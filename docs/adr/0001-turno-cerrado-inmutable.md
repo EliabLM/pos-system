@@ -1,0 +1,12 @@
+# Toda venta pertenece a un turno y un turno cerrado es inmutable
+
+Para que el arqueo de cada caja sea confiable, toda venta se registra dentro de un turno abierto, y un turno cerrado no se reabre ni se modifica. Cualquier corrección posterior (anular una venta de un turno cerrado, vender después del cierre) se registra en un turno abierto: una devolución en el turno donde se entrega el dinero, o un turno nuevo y corto para la venta tardía.
+
+## Opciones consideradas
+
+- **Reabrir el turno cerrado para corregirlo**: descartada, porque el propietario puede haber revisado ya ese arqueo y un cierre que cambia después deja de ser confiable.
+- **Permitir ventas sin turno ("fuera de turno") que se cuelgan del siguiente**: descartada, porque ese efectivo queda en la caja sin responsable y aparece como una diferencia inexplicable en la siguiente apertura.
+
+## Consecuencias
+
+- Vender fuera de horario obliga a abrir y cerrar un turno corto; por eso la apertura propone como base lo contado en el último cierre.

@@ -1,0 +1,68 @@
+# POS Ágil
+
+Punto de venta para negocios pequeños: cada organización vende desde una o más tiendas y controla su inventario y su dinero.
+
+## Lenguaje
+
+### Personas
+
+**Propietario**:
+Persona con potestad total sobre la organización y todas sus tiendas.
+_Evitar_: dueño, administrador general, gerente
+
+**Administrador**:
+Persona que opera la caja de una tienda: abre y cierra turnos y registra las ventas. Está asignado a una sola tienda; una tienda puede tener varios.
+_Evitar_: encargado, administrador de tienda, cajero
+
+**Vendedor**:
+Persona a quien se atribuye una venta. No entra a POS ni registra ventas; solo el propietario lo crea, y un administrador lo elige al registrar cada venta, en cualquier tienda de la organización.
+_Evitar_: asesor, usuario vendedor
+
+### Caja y turnos
+
+**Caja**:
+Punto de cobro físico dentro de una tienda. Una tienda puede tener varias.
+_Evitar_: registradora, terminal, POS (para el punto de cobro)
+
+**Turno**:
+Periodo en que un solo administrador responde por una caja, desde la apertura hasta el cierre. Una caja tiene como máximo un turno abierto a la vez, y toda venta pertenece a un turno.
+_Evitar_: sesión de caja, jornada
+
+**Apertura**:
+Inicio de un turno: el responsable cuenta el efectivo de la caja y lo registra como base.
+
+**Base**:
+Efectivo con que arranca un turno, contado por el responsable en la apertura. Si no coincide con lo contado en el último cierre de esa caja, la diferencia queda anotada en la apertura.
+_Evitar_: fondo, sencillo, caja menor
+
+**Cierre**:
+Fin de un turno: el responsable cuenta el efectivo sin ver el efectivo esperado (conteo ciego) y se hace el arqueo. Un turno cerrado no se reabre ni se modifica.
+
+**Cierre forzado**:
+Cierre que hace el propietario, con su propio conteo, de un turno que el responsable dejó abierto. Queda marcado como forzado.
+
+**Retiro**:
+Salida de efectivo de la caja durante un turno que no es una venta ni una devolución (por ejemplo, llevar dinero a la caja fuerte). Lleva monto y motivo.
+_Evitar_: gasto, egreso
+
+**Ingreso**:
+Entrada de efectivo a la caja durante un turno que no viene de un cobro (por ejemplo, cambio que trae el propietario). Lleva monto y motivo.
+_Evitar_: aporte, depósito
+
+**Devolución**:
+Salida de efectivo por anular una venta de un turno ya cerrado; se registra en el turno abierto donde se entrega el dinero.
+
+**Responsable del turno**:
+El administrador que abre el turno, registra sus ventas, lo cierra y responde por su descuadre.
+_Evitar_: cajero (cuando se habla del turno)
+
+**Arqueo**:
+Comparación, al cerrar el turno, entre el efectivo esperado y el efectivo contado. Solo el efectivo se cuenta; los demás medios de pago aparecen como totales informativos.
+_Evitar_: cuadre, conteo
+
+**Efectivo esperado**:
+El efectivo que debería haber en la caja al cerrar el turno según lo registrado en POS: base, más cobros en efectivo e ingresos, menos retiros y devoluciones. Un cobro cuenta en el turno donde entra el dinero, no en el de la venta.
+
+**Descuadre**:
+Diferencia entre el efectivo contado y el esperado: **sobrante** si es positiva, **faltante** si es negativa.
+_Evitar_: diferencia de caja, desfase

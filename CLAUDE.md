@@ -95,6 +95,10 @@ pnpm lint           # expo lint
 
 GitHub Issues de EliabLM/pos-system (con `gh`), siguiendo las etiquetas del equipo. See `docs/agents/issue-tracker.md`.
 
+### Triage labels
+
+Las cinco por defecto (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), además de las del equipo. See `docs/agents/triage-labels.md`.
+
 ### Domain docs
 
 Single-context: `GLOSSARY.md` en la raíz + `docs/adr/`. See `docs/agents/domain.md`.
