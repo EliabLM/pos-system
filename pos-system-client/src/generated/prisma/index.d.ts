@@ -3424,12 +3424,14 @@ export namespace Prisma {
     sales: number
     memberships: number
     cashRegisters: number
+    invitations: number
   }
 
   export type StoreCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sales?: boolean | StoreCountOutputTypeCountSalesArgs
     memberships?: boolean | StoreCountOutputTypeCountMembershipsArgs
     cashRegisters?: boolean | StoreCountOutputTypeCountCashRegistersArgs
+    invitations?: boolean | StoreCountOutputTypeCountInvitationsArgs
   }
 
   // Custom InputTypes
@@ -3462,6 +3464,13 @@ export namespace Prisma {
    */
   export type StoreCountOutputTypeCountCashRegistersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CashRegisterWhereInput
+  }
+
+  /**
+   * StoreCountOutputType without action
+   */
+  export type StoreCountOutputTypeCountInvitationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: InvitationWhereInput
   }
 
 
@@ -5809,6 +5818,7 @@ export namespace Prisma {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     memberships?: boolean | Store$membershipsArgs<ExtArgs>
     cashRegisters?: boolean | Store$cashRegistersArgs<ExtArgs>
+    invitations?: boolean | Store$invitationsArgs<ExtArgs>
     _count?: boolean | StoreCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["store"]>
 
@@ -5874,6 +5884,7 @@ export namespace Prisma {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     memberships?: boolean | Store$membershipsArgs<ExtArgs>
     cashRegisters?: boolean | Store$cashRegistersArgs<ExtArgs>
+    invitations?: boolean | Store$invitationsArgs<ExtArgs>
     _count?: boolean | StoreCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StoreIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5890,6 +5901,7 @@ export namespace Prisma {
       organization: Prisma.$OrganizationPayload<ExtArgs>
       memberships: Prisma.$MembershipPayload<ExtArgs>[]
       cashRegisters: Prisma.$CashRegisterPayload<ExtArgs>[]
+      invitations: Prisma.$InvitationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6305,6 +6317,7 @@ export namespace Prisma {
     organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     memberships<T extends Store$membershipsArgs<ExtArgs> = {}>(args?: Subset<T, Store$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     cashRegisters<T extends Store$cashRegistersArgs<ExtArgs> = {}>(args?: Subset<T, Store$cashRegistersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    invitations<T extends Store$invitationsArgs<ExtArgs> = {}>(args?: Subset<T, Store$invitationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$InvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6814,6 +6827,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
+   * Store.invitations
+   */
+  export type Store$invitationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Invitation
+     */
+    select?: InvitationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Invitation
+     */
+    omit?: InvitationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: InvitationInclude<ExtArgs> | null
+    where?: InvitationWhereInput
+    orderBy?: InvitationOrderByWithRelationInput | InvitationOrderByWithRelationInput[]
+    cursor?: InvitationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: InvitationScalarFieldEnum | InvitationScalarFieldEnum[]
   }
 
   /**
@@ -31240,6 +31277,7 @@ export namespace Prisma {
     organizationId: string | null
     email: string | null
     role: $Enums.MembershipRole | null
+    storeId: string | null
     status: string | null
     inviterId: string | null
     expiresAt: Date | null
@@ -31252,6 +31290,7 @@ export namespace Prisma {
     organizationId: string | null
     email: string | null
     role: $Enums.MembershipRole | null
+    storeId: string | null
     status: string | null
     inviterId: string | null
     expiresAt: Date | null
@@ -31264,6 +31303,7 @@ export namespace Prisma {
     organizationId: number
     email: number
     role: number
+    storeId: number
     status: number
     inviterId: number
     expiresAt: number
@@ -31278,6 +31318,7 @@ export namespace Prisma {
     organizationId?: true
     email?: true
     role?: true
+    storeId?: true
     status?: true
     inviterId?: true
     expiresAt?: true
@@ -31290,6 +31331,7 @@ export namespace Prisma {
     organizationId?: true
     email?: true
     role?: true
+    storeId?: true
     status?: true
     inviterId?: true
     expiresAt?: true
@@ -31302,6 +31344,7 @@ export namespace Prisma {
     organizationId?: true
     email?: true
     role?: true
+    storeId?: true
     status?: true
     inviterId?: true
     expiresAt?: true
@@ -31387,6 +31430,7 @@ export namespace Prisma {
     organizationId: string
     email: string
     role: $Enums.MembershipRole
+    storeId: string | null
     status: string
     inviterId: string
     expiresAt: Date
@@ -31416,6 +31460,7 @@ export namespace Prisma {
     organizationId?: boolean
     email?: boolean
     role?: boolean
+    storeId?: boolean
     status?: boolean
     inviterId?: boolean
     expiresAt?: boolean
@@ -31423,6 +31468,7 @@ export namespace Prisma {
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }, ExtArgs["result"]["invitation"]>
 
   export type InvitationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -31430,6 +31476,7 @@ export namespace Prisma {
     organizationId?: boolean
     email?: boolean
     role?: boolean
+    storeId?: boolean
     status?: boolean
     inviterId?: boolean
     expiresAt?: boolean
@@ -31437,6 +31484,7 @@ export namespace Prisma {
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }, ExtArgs["result"]["invitation"]>
 
   export type InvitationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -31444,6 +31492,7 @@ export namespace Prisma {
     organizationId?: boolean
     email?: boolean
     role?: boolean
+    storeId?: boolean
     status?: boolean
     inviterId?: boolean
     expiresAt?: boolean
@@ -31451,6 +31500,7 @@ export namespace Prisma {
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }, ExtArgs["result"]["invitation"]>
 
   export type InvitationSelectScalar = {
@@ -31458,6 +31508,7 @@ export namespace Prisma {
     organizationId?: boolean
     email?: boolean
     role?: boolean
+    storeId?: boolean
     status?: boolean
     inviterId?: boolean
     expiresAt?: boolean
@@ -31465,18 +31516,21 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type InvitationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "email" | "role" | "status" | "inviterId" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["invitation"]>
+  export type InvitationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "email" | "role" | "storeId" | "status" | "inviterId" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["invitation"]>
   export type InvitationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }
   export type InvitationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }
   export type InvitationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     inviter?: boolean | UserDefaultArgs<ExtArgs>
+    store?: boolean | Invitation$storeArgs<ExtArgs>
   }
 
   export type $InvitationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -31484,12 +31538,14 @@ export namespace Prisma {
     objects: {
       organization: Prisma.$OrganizationPayload<ExtArgs>
       inviter: Prisma.$UserPayload<ExtArgs>
+      store: Prisma.$StorePayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       organizationId: string
       email: string
       role: $Enums.MembershipRole
+      storeId: string | null
       status: string
       inviterId: string
       expiresAt: Date
@@ -31891,6 +31947,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     inviter<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    store<T extends Invitation$storeArgs<ExtArgs> = {}>(args?: Subset<T, Invitation$storeArgs<ExtArgs>>): Prisma__StoreClient<$Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -31924,6 +31981,7 @@ export namespace Prisma {
     readonly organizationId: FieldRef<"Invitation", 'String'>
     readonly email: FieldRef<"Invitation", 'String'>
     readonly role: FieldRef<"Invitation", 'MembershipRole'>
+    readonly storeId: FieldRef<"Invitation", 'String'>
     readonly status: FieldRef<"Invitation", 'String'>
     readonly inviterId: FieldRef<"Invitation", 'String'>
     readonly expiresAt: FieldRef<"Invitation", 'DateTime'>
@@ -32322,6 +32380,25 @@ export namespace Prisma {
      * Limit how many Invitations to delete.
      */
     limit?: number
+  }
+
+  /**
+   * Invitation.store
+   */
+  export type Invitation$storeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Store
+     */
+    select?: StoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Store
+     */
+    omit?: StoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StoreInclude<ExtArgs> | null
+    where?: StoreWhereInput
   }
 
   /**
@@ -36017,6 +36094,7 @@ export namespace Prisma {
     organizationId: 'organizationId',
     email: 'email',
     role: 'role',
+    storeId: 'storeId',
     status: 'status',
     inviterId: 'inviterId',
     expiresAt: 'expiresAt',
@@ -36507,6 +36585,7 @@ export namespace Prisma {
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     memberships?: MembershipListRelationFilter
     cashRegisters?: CashRegisterListRelationFilter
+    invitations?: InvitationListRelationFilter
   }
 
   export type StoreOrderByWithRelationInput = {
@@ -36529,6 +36608,7 @@ export namespace Prisma {
     organization?: OrganizationOrderByWithRelationInput
     memberships?: MembershipOrderByRelationAggregateInput
     cashRegisters?: CashRegisterOrderByRelationAggregateInput
+    invitations?: InvitationOrderByRelationAggregateInput
   }
 
   export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -36554,6 +36634,7 @@ export namespace Prisma {
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     memberships?: MembershipListRelationFilter
     cashRegisters?: CashRegisterListRelationFilter
+    invitations?: InvitationListRelationFilter
   }, "id">
 
   export type StoreOrderByWithAggregationInput = {
@@ -38598,6 +38679,7 @@ export namespace Prisma {
     organizationId?: UuidFilter<"Invitation"> | string
     email?: StringFilter<"Invitation"> | string
     role?: EnumMembershipRoleFilter<"Invitation"> | $Enums.MembershipRole
+    storeId?: UuidNullableFilter<"Invitation"> | string | null
     status?: StringFilter<"Invitation"> | string
     inviterId?: UuidFilter<"Invitation"> | string
     expiresAt?: DateTimeFilter<"Invitation"> | Date | string
@@ -38605,6 +38687,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Invitation"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     inviter?: XOR<UserScalarRelationFilter, UserWhereInput>
+    store?: XOR<StoreNullableScalarRelationFilter, StoreWhereInput> | null
   }
 
   export type InvitationOrderByWithRelationInput = {
@@ -38612,6 +38695,7 @@ export namespace Prisma {
     organizationId?: SortOrder
     email?: SortOrder
     role?: SortOrder
+    storeId?: SortOrderInput | SortOrder
     status?: SortOrder
     inviterId?: SortOrder
     expiresAt?: SortOrder
@@ -38619,6 +38703,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
     inviter?: UserOrderByWithRelationInput
+    store?: StoreOrderByWithRelationInput
   }
 
   export type InvitationWhereUniqueInput = Prisma.AtLeast<{
@@ -38629,6 +38714,7 @@ export namespace Prisma {
     organizationId?: UuidFilter<"Invitation"> | string
     email?: StringFilter<"Invitation"> | string
     role?: EnumMembershipRoleFilter<"Invitation"> | $Enums.MembershipRole
+    storeId?: UuidNullableFilter<"Invitation"> | string | null
     status?: StringFilter<"Invitation"> | string
     inviterId?: UuidFilter<"Invitation"> | string
     expiresAt?: DateTimeFilter<"Invitation"> | Date | string
@@ -38636,6 +38722,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Invitation"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     inviter?: XOR<UserScalarRelationFilter, UserWhereInput>
+    store?: XOR<StoreNullableScalarRelationFilter, StoreWhereInput> | null
   }, "id">
 
   export type InvitationOrderByWithAggregationInput = {
@@ -38643,6 +38730,7 @@ export namespace Prisma {
     organizationId?: SortOrder
     email?: SortOrder
     role?: SortOrder
+    storeId?: SortOrderInput | SortOrder
     status?: SortOrder
     inviterId?: SortOrder
     expiresAt?: SortOrder
@@ -38661,6 +38749,7 @@ export namespace Prisma {
     organizationId?: UuidWithAggregatesFilter<"Invitation"> | string
     email?: StringWithAggregatesFilter<"Invitation"> | string
     role?: EnumMembershipRoleWithAggregatesFilter<"Invitation"> | $Enums.MembershipRole
+    storeId?: UuidNullableWithAggregatesFilter<"Invitation"> | string | null
     status?: StringWithAggregatesFilter<"Invitation"> | string
     inviterId?: UuidWithAggregatesFilter<"Invitation"> | string
     expiresAt?: DateTimeWithAggregatesFilter<"Invitation"> | Date | string
@@ -39123,6 +39212,7 @@ export namespace Prisma {
     organization: OrganizationCreateNestedOneWithoutStoresInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
+    invitations?: InvitationCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateInput = {
@@ -39144,6 +39234,7 @@ export namespace Prisma {
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUpdateInput = {
@@ -39165,6 +39256,7 @@ export namespace Prisma {
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateInput = {
@@ -39186,6 +39278,7 @@ export namespace Prisma {
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreCreateManyInput = {
@@ -41487,6 +41580,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutInvitationsInput
     inviter: UserCreateNestedOneWithoutInvitationsInput
+    store?: StoreCreateNestedOneWithoutInvitationsInput
   }
 
   export type InvitationUncheckedCreateInput = {
@@ -41494,6 +41588,7 @@ export namespace Prisma {
     organizationId: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     inviterId: string
     expiresAt: Date | string
@@ -41511,6 +41606,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutInvitationsNestedInput
     inviter?: UserUpdateOneRequiredWithoutInvitationsNestedInput
+    store?: StoreUpdateOneWithoutInvitationsNestedInput
   }
 
   export type InvitationUncheckedUpdateInput = {
@@ -41518,6 +41614,7 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     inviterId?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -41530,6 +41627,7 @@ export namespace Prisma {
     organizationId: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     inviterId: string
     expiresAt: Date | string
@@ -41552,6 +41650,7 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     inviterId?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -43713,6 +43812,7 @@ export namespace Prisma {
     organizationId?: SortOrder
     email?: SortOrder
     role?: SortOrder
+    storeId?: SortOrder
     status?: SortOrder
     inviterId?: SortOrder
     expiresAt?: SortOrder
@@ -43725,6 +43825,7 @@ export namespace Prisma {
     organizationId?: SortOrder
     email?: SortOrder
     role?: SortOrder
+    storeId?: SortOrder
     status?: SortOrder
     inviterId?: SortOrder
     expiresAt?: SortOrder
@@ -43737,6 +43838,7 @@ export namespace Prisma {
     organizationId?: SortOrder
     email?: SortOrder
     role?: SortOrder
+    storeId?: SortOrder
     status?: SortOrder
     inviterId?: SortOrder
     expiresAt?: SortOrder
@@ -44563,6 +44665,13 @@ export namespace Prisma {
     connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
   }
 
+  export type InvitationCreateNestedManyWithoutStoreInput = {
+    create?: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput> | InvitationCreateWithoutStoreInput[] | InvitationUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: InvitationCreateOrConnectWithoutStoreInput | InvitationCreateOrConnectWithoutStoreInput[]
+    createMany?: InvitationCreateManyStoreInputEnvelope
+    connect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+  }
+
   export type SaleUncheckedCreateNestedManyWithoutStoreInput = {
     create?: XOR<SaleCreateWithoutStoreInput, SaleUncheckedCreateWithoutStoreInput> | SaleCreateWithoutStoreInput[] | SaleUncheckedCreateWithoutStoreInput[]
     connectOrCreate?: SaleCreateOrConnectWithoutStoreInput | SaleCreateOrConnectWithoutStoreInput[]
@@ -44582,6 +44691,13 @@ export namespace Prisma {
     connectOrCreate?: CashRegisterCreateOrConnectWithoutStoreInput | CashRegisterCreateOrConnectWithoutStoreInput[]
     createMany?: CashRegisterCreateManyStoreInputEnvelope
     connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+  }
+
+  export type InvitationUncheckedCreateNestedManyWithoutStoreInput = {
+    create?: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput> | InvitationCreateWithoutStoreInput[] | InvitationUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: InvitationCreateOrConnectWithoutStoreInput | InvitationCreateOrConnectWithoutStoreInput[]
+    createMany?: InvitationCreateManyStoreInputEnvelope
+    connect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
   }
 
   export type IntFieldUpdateOperationsInput = {
@@ -44642,6 +44758,20 @@ export namespace Prisma {
     deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
   }
 
+  export type InvitationUpdateManyWithoutStoreNestedInput = {
+    create?: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput> | InvitationCreateWithoutStoreInput[] | InvitationUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: InvitationCreateOrConnectWithoutStoreInput | InvitationCreateOrConnectWithoutStoreInput[]
+    upsert?: InvitationUpsertWithWhereUniqueWithoutStoreInput | InvitationUpsertWithWhereUniqueWithoutStoreInput[]
+    createMany?: InvitationCreateManyStoreInputEnvelope
+    set?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    disconnect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    delete?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    connect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    update?: InvitationUpdateWithWhereUniqueWithoutStoreInput | InvitationUpdateWithWhereUniqueWithoutStoreInput[]
+    updateMany?: InvitationUpdateManyWithWhereWithoutStoreInput | InvitationUpdateManyWithWhereWithoutStoreInput[]
+    deleteMany?: InvitationScalarWhereInput | InvitationScalarWhereInput[]
+  }
+
   export type SaleUncheckedUpdateManyWithoutStoreNestedInput = {
     create?: XOR<SaleCreateWithoutStoreInput, SaleUncheckedCreateWithoutStoreInput> | SaleCreateWithoutStoreInput[] | SaleUncheckedCreateWithoutStoreInput[]
     connectOrCreate?: SaleCreateOrConnectWithoutStoreInput | SaleCreateOrConnectWithoutStoreInput[]
@@ -44682,6 +44812,20 @@ export namespace Prisma {
     update?: CashRegisterUpdateWithWhereUniqueWithoutStoreInput | CashRegisterUpdateWithWhereUniqueWithoutStoreInput[]
     updateMany?: CashRegisterUpdateManyWithWhereWithoutStoreInput | CashRegisterUpdateManyWithWhereWithoutStoreInput[]
     deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+  }
+
+  export type InvitationUncheckedUpdateManyWithoutStoreNestedInput = {
+    create?: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput> | InvitationCreateWithoutStoreInput[] | InvitationUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: InvitationCreateOrConnectWithoutStoreInput | InvitationCreateOrConnectWithoutStoreInput[]
+    upsert?: InvitationUpsertWithWhereUniqueWithoutStoreInput | InvitationUpsertWithWhereUniqueWithoutStoreInput[]
+    createMany?: InvitationCreateManyStoreInputEnvelope
+    set?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    disconnect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    delete?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    connect?: InvitationWhereUniqueInput | InvitationWhereUniqueInput[]
+    update?: InvitationUpdateWithWhereUniqueWithoutStoreInput | InvitationUpdateWithWhereUniqueWithoutStoreInput[]
+    updateMany?: InvitationUpdateManyWithWhereWithoutStoreInput | InvitationUpdateManyWithWhereWithoutStoreInput[]
+    deleteMany?: InvitationScalarWhereInput | InvitationScalarWhereInput[]
   }
 
   export type OrganizationCreateNestedOneWithoutCashRegistersInput = {
@@ -46188,6 +46332,12 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
+  export type StoreCreateNestedOneWithoutInvitationsInput = {
+    create?: XOR<StoreCreateWithoutInvitationsInput, StoreUncheckedCreateWithoutInvitationsInput>
+    connectOrCreate?: StoreCreateOrConnectWithoutInvitationsInput
+    connect?: StoreWhereUniqueInput
+  }
+
   export type OrganizationUpdateOneRequiredWithoutInvitationsNestedInput = {
     create?: XOR<OrganizationCreateWithoutInvitationsInput, OrganizationUncheckedCreateWithoutInvitationsInput>
     connectOrCreate?: OrganizationCreateOrConnectWithoutInvitationsInput
@@ -46202,6 +46352,16 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutInvitationsInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutInvitationsInput, UserUpdateWithoutInvitationsInput>, UserUncheckedUpdateWithoutInvitationsInput>
+  }
+
+  export type StoreUpdateOneWithoutInvitationsNestedInput = {
+    create?: XOR<StoreCreateWithoutInvitationsInput, StoreUncheckedCreateWithoutInvitationsInput>
+    connectOrCreate?: StoreCreateOrConnectWithoutInvitationsInput
+    upsert?: StoreUpsertWithoutInvitationsInput
+    disconnect?: StoreWhereInput | boolean
+    delete?: StoreWhereInput | boolean
+    connect?: StoreWhereUniqueInput
+    update?: XOR<XOR<StoreUpdateToOneWithWhereWithoutInvitationsInput, StoreUpdateWithoutInvitationsInput>, StoreUncheckedUpdateWithoutInvitationsInput>
   }
 
   export type NullableEnumVerificationTypeFieldUpdateOperationsInput = {
@@ -46822,12 +46982,14 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     inviter: UserCreateNestedOneWithoutInvitationsInput
+    store?: StoreCreateNestedOneWithoutInvitationsInput
   }
 
   export type InvitationUncheckedCreateWithoutOrganizationInput = {
     id?: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     inviterId: string
     expiresAt: Date | string
@@ -47085,6 +47247,7 @@ export namespace Prisma {
     sales?: SaleCreateNestedManyWithoutStoreInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
+    invitations?: InvitationCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutOrganizationInput = {
@@ -47105,6 +47268,7 @@ export namespace Prisma {
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutOrganizationInput = {
@@ -47423,6 +47587,7 @@ export namespace Prisma {
     organizationId?: UuidFilter<"Invitation"> | string
     email?: StringFilter<"Invitation"> | string
     role?: EnumMembershipRoleFilter<"Invitation"> | $Enums.MembershipRole
+    storeId?: UuidNullableFilter<"Invitation"> | string | null
     status?: StringFilter<"Invitation"> | string
     inviterId?: UuidFilter<"Invitation"> | string
     expiresAt?: DateTimeFilter<"Invitation"> | Date | string
@@ -47974,6 +48139,40 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type InvitationCreateWithoutStoreInput = {
+    id?: string
+    email: string
+    role?: $Enums.MembershipRole
+    status?: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutInvitationsInput
+    inviter: UserCreateNestedOneWithoutInvitationsInput
+  }
+
+  export type InvitationUncheckedCreateWithoutStoreInput = {
+    id?: string
+    organizationId: string
+    email: string
+    role?: $Enums.MembershipRole
+    status?: string
+    inviterId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type InvitationCreateOrConnectWithoutStoreInput = {
+    where: InvitationWhereUniqueInput
+    create: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput>
+  }
+
+  export type InvitationCreateManyStoreInputEnvelope = {
+    data: InvitationCreateManyStoreInput | InvitationCreateManyStoreInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SaleUpsertWithWhereUniqueWithoutStoreInput = {
     where: SaleWhereUniqueInput
     update: XOR<SaleUpdateWithoutStoreInput, SaleUncheckedUpdateWithoutStoreInput>
@@ -48125,6 +48324,22 @@ export namespace Prisma {
     data: XOR<CashRegisterUpdateManyMutationInput, CashRegisterUncheckedUpdateManyWithoutStoreInput>
   }
 
+  export type InvitationUpsertWithWhereUniqueWithoutStoreInput = {
+    where: InvitationWhereUniqueInput
+    update: XOR<InvitationUpdateWithoutStoreInput, InvitationUncheckedUpdateWithoutStoreInput>
+    create: XOR<InvitationCreateWithoutStoreInput, InvitationUncheckedCreateWithoutStoreInput>
+  }
+
+  export type InvitationUpdateWithWhereUniqueWithoutStoreInput = {
+    where: InvitationWhereUniqueInput
+    data: XOR<InvitationUpdateWithoutStoreInput, InvitationUncheckedUpdateWithoutStoreInput>
+  }
+
+  export type InvitationUpdateManyWithWhereWithoutStoreInput = {
+    where: InvitationScalarWhereInput
+    data: XOR<InvitationUpdateManyMutationInput, InvitationUncheckedUpdateManyWithoutStoreInput>
+  }
+
   export type OrganizationCreateWithoutCashRegistersInput = {
     id?: string
     slug?: string
@@ -48216,6 +48431,7 @@ export namespace Prisma {
     sales?: SaleCreateNestedManyWithoutStoreInput
     organization: OrganizationCreateNestedOneWithoutStoresInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+    invitations?: InvitationCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutCashRegistersInput = {
@@ -48236,6 +48452,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutCashRegistersInput = {
@@ -48351,6 +48568,7 @@ export namespace Prisma {
     sales?: SaleUpdateManyWithoutStoreNestedInput
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+    invitations?: InvitationUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutCashRegistersInput = {
@@ -48371,6 +48589,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type SaleCreateWithoutUserInput = {
@@ -48678,6 +48897,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutInvitationsInput
+    store?: StoreCreateNestedOneWithoutInvitationsInput
   }
 
   export type InvitationUncheckedCreateWithoutInviterInput = {
@@ -48685,6 +48905,7 @@ export namespace Prisma {
     organizationId: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     expiresAt: Date | string
     createdAt?: Date | string
@@ -51698,6 +51919,7 @@ export namespace Prisma {
     organization: OrganizationCreateNestedOneWithoutStoresInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
+    invitations?: InvitationCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutSalesInput = {
@@ -51718,6 +51940,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
     cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutSalesInput = {
@@ -51919,6 +52142,7 @@ export namespace Prisma {
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutSalesInput = {
@@ -51939,6 +52163,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type UserUpsertWithoutSalesInput = {
@@ -53557,6 +53782,7 @@ export namespace Prisma {
     sales?: SaleCreateNestedManyWithoutStoreInput
     organization: OrganizationCreateNestedOneWithoutStoresInput
     cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
+    invitations?: InvitationCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutMembershipsInput = {
@@ -53577,6 +53803,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutMembershipsInput = {
@@ -53753,6 +53980,7 @@ export namespace Prisma {
     sales?: SaleUpdateManyWithoutStoreNestedInput
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutMembershipsInput = {
@@ -53773,6 +54001,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type OrganizationCreateWithoutInvitationsInput = {
@@ -53901,6 +54130,53 @@ export namespace Prisma {
   export type UserCreateOrConnectWithoutInvitationsInput = {
     where: UserWhereUniqueInput
     create: XOR<UserCreateWithoutInvitationsInput, UserUncheckedCreateWithoutInvitationsInput>
+  }
+
+  export type StoreCreateWithoutInvitationsInput = {
+    id?: string
+    name: string
+    description?: string | null
+    address: string
+    city?: string | null
+    department?: string | null
+    phone?: string | null
+    saleNumberPrefix?: string
+    lastSaleNumber?: number
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleCreateNestedManyWithoutStoreInput
+    organization: OrganizationCreateNestedOneWithoutStoresInput
+    memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
+  }
+
+  export type StoreUncheckedCreateWithoutInvitationsInput = {
+    id?: string
+    organizationId: string
+    name: string
+    description?: string | null
+    address: string
+    city?: string | null
+    department?: string | null
+    phone?: string | null
+    saleNumberPrefix?: string
+    lastSaleNumber?: number
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
+    memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+  }
+
+  export type StoreCreateOrConnectWithoutInvitationsInput = {
+    where: StoreWhereUniqueInput
+    create: XOR<StoreCreateWithoutInvitationsInput, StoreUncheckedCreateWithoutInvitationsInput>
   }
 
   export type OrganizationUpsertWithoutInvitationsInput = {
@@ -54041,6 +54317,59 @@ export namespace Prisma {
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutUserNestedInput
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type StoreUpsertWithoutInvitationsInput = {
+    update: XOR<StoreUpdateWithoutInvitationsInput, StoreUncheckedUpdateWithoutInvitationsInput>
+    create: XOR<StoreCreateWithoutInvitationsInput, StoreUncheckedCreateWithoutInvitationsInput>
+    where?: StoreWhereInput
+  }
+
+  export type StoreUpdateToOneWithWhereWithoutInvitationsInput = {
+    where?: StoreWhereInput
+    data: XOR<StoreUpdateWithoutInvitationsInput, StoreUncheckedUpdateWithoutInvitationsInput>
+  }
+
+  export type StoreUpdateWithoutInvitationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: StringFieldUpdateOperationsInput | string
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    saleNumberPrefix?: StringFieldUpdateOperationsInput | string
+    lastSaleNumber?: IntFieldUpdateOperationsInput | number
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUpdateManyWithoutStoreNestedInput
+    organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
+    memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
+  }
+
+  export type StoreUncheckedUpdateWithoutInvitationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: StringFieldUpdateOperationsInput | string
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    saleNumberPrefix?: StringFieldUpdateOperationsInput | string
+    lastSaleNumber?: IntFieldUpdateOperationsInput | number
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
+    memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type UserCreateWithoutAccountsInput = {
@@ -54217,6 +54546,7 @@ export namespace Prisma {
     id?: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     inviterId: string
     expiresAt: Date | string
@@ -54550,12 +54880,14 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     inviter?: UserUpdateOneRequiredWithoutInvitationsNestedInput
+    store?: StoreUpdateOneWithoutInvitationsNestedInput
   }
 
   export type InvitationUncheckedUpdateWithoutOrganizationInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     inviterId?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54567,6 +54899,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     inviterId?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54845,6 +55178,7 @@ export namespace Prisma {
     sales?: SaleUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutOrganizationInput = {
@@ -54865,6 +55199,7 @@ export namespace Prisma {
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
     cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateManyWithoutOrganizationInput = {
@@ -55087,6 +55422,18 @@ export namespace Prisma {
     deletedAt?: Date | string | null
   }
 
+  export type InvitationCreateManyStoreInput = {
+    id?: string
+    organizationId: string
+    email: string
+    role?: $Enums.MembershipRole
+    status?: string
+    inviterId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type SaleUpdateWithoutStoreInput = {
     id?: StringFieldUpdateOperationsInput | string
     organizationId?: StringFieldUpdateOperationsInput | string
@@ -55223,6 +55570,42 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
+  export type InvitationUpdateWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    status?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutInvitationsNestedInput
+    inviter?: UserUpdateOneRequiredWithoutInvitationsNestedInput
+  }
+
+  export type InvitationUncheckedUpdateWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    status?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type InvitationUncheckedUpdateManyWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    status?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type SaleCreateManyUserInput = {
     id?: string
     organizationId: string
@@ -55338,6 +55721,7 @@ export namespace Prisma {
     organizationId: string
     email: string
     role?: $Enums.MembershipRole
+    storeId?: string | null
     status?: string
     expiresAt: Date | string
     createdAt?: Date | string
@@ -55689,6 +56073,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutInvitationsNestedInput
+    store?: StoreUpdateOneWithoutInvitationsNestedInput
   }
 
   export type InvitationUncheckedUpdateWithoutInviterInput = {
@@ -55696,6 +56081,7 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -55707,6 +56093,7 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumMembershipRoleFieldUpdateOperationsInput | $Enums.MembershipRole
+    storeId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
