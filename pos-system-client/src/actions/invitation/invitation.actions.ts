@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { MembershipRole } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
+import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { auth } from '@/lib/auth/better-auth';
 import { prisma } from '../utils';
@@ -67,11 +68,8 @@ export const createInvitation = async (input: {
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? 'Datos inválidos');
 
     const { email, storeId } = parsed.data;
-    const store = await prisma.store.findFirst({
-      where: { id: storeId, organizationId: actor.organizationId, isActive: true, isDeleted: false },
-      select: { id: true, name: true },
-    });
-    if (!store) return badRequest('La tienda no existe, está inactiva o no es de tu organización');
+    const store = await findAssignableStore(prisma, storeId, actor.organizationId);
+    if (!store) return badRequest(STORE_NOT_AVAILABLE_MESSAGE);
 
     // Re-inviting the same e-mail cancels the previous pending invitation.
     const invitation = await auth.api
@@ -93,7 +91,7 @@ export const createInvitation = async (input: {
     return {
       status: 201,
       message: 'Invitación creada. Copia el enlace y compártelo con el administrador',
-      data: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt, store },
+      data: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt, store: { id: store.id, name: store.name } },
     };
   } catch (error) {
     const denied = actorErrorResponse(error);
