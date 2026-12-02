@@ -52,6 +52,8 @@ const prisma = {
     updateMany: write('membership', 'updateMany'),
   },
   store: { findFirst: async ({ where }) => (where.id === ID.storeA && where.organizationId === 'org-a' ? { id: ID.storeA } : null) },
+  // #75/#87: the account-linked seller follows the user's name.
+  seller: { updateMany: write('seller', 'updateMany') },
   sale: { count: async () => 0 },
   stockMovement: { count: async () => 0 },
   $transaction: async (arg) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)),
@@ -168,6 +170,22 @@ test('OWNER: editar la contraseña de un usuario exige la misma política que el
   }
   reset(OWNER_A);
   assert.equal((await users.updateUser(ID.sellerA, { password: 'Otra#Clave2026' })).status, 200);
+});
+
+test('OWNER: al cambiar el nombre del usuario, su vendedor propio lo acompaña', async () => {
+  reset(OWNER_A);
+  const result = await users.updateUser(ID.sellerA, { name: 'Nombre Nuevo' });
+  assert.equal(result.status, 200, result.message);
+  const sellerUpdate = state.writes.find((w) => w.model === 'seller' && w.method === 'updateMany');
+  assert.deepEqual(
+    {
+      organizationId: sellerUpdate.where.organizationId,
+      userId: sellerUpdate.where.userId,
+      isDeleted: sellerUpdate.where.isDeleted,
+      name: sellerUpdate.data.name,
+    },
+    { organizationId: 'org-a', userId: ID.sellerA, isDeleted: false, name: 'Nombre Nuevo' },
+  );
 });
 
 test('OWNER: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)', async () => {

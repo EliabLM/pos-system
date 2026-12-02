@@ -329,6 +329,7 @@ exports.Prisma.SupplierScalarFieldEnum = {
 exports.Prisma.SellerScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
+  userId: 'userId',
   name: 'name',
   isActive: 'isActive',
   isDeleted: 'isDeleted',

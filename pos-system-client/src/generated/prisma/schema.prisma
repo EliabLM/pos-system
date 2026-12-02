@@ -142,6 +142,7 @@ model User {
 
   // Relaciones
   sales          Sale[]
+  sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
   auditLogs      AuditLog[]
@@ -399,6 +400,9 @@ model Supplier {
 model Seller {
   id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
+  // Optional account link: every OWNER/ADMIN has its own seller. NULL = a
+  // seller created by the owner, without an account.
+  userId         String?      @map("user_id") @db.Uuid
   name           String
   isActive       Boolean      @default(true) @map("is_active")
   isDeleted      Boolean      @default(false) @map("is_deleted")
@@ -407,9 +411,13 @@ model Seller {
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
   sales          Sale[]
   organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
+  // unique (organization_id, user_id) WHERE user_id IS NOT NULL
+  // unique (organization_id, name) WHERE deleted_at IS NULL AND user_id IS NULL
+  // — partial indexes in SQL
   @@index([organizationId, isDeleted])
+  @@index([userId])
   @@map("sellers")
 }
 

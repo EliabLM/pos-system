@@ -11,6 +11,7 @@ import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma }
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireOnboardingUser } from '@/lib/auth/actor';
 import { prisma } from '../utils';
+import { createOwnSeller } from '../seller/own-seller';
 import { BUSINESS_TYPE_KEY, BusinessType, businessTypeSchema } from '../system-config/system-config.schemas';
 
 
@@ -294,6 +295,9 @@ export const createOrganization = async (
           acceptedAt: new Date(),
         },
       });
+      // #75: the owner's own seller, so the quick sale can default to it.
+      const creator = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } });
+      await createOwnSeller(tx, { organizationId: organization.id, userId, name: creator.name });
       // The creator's sessions work in the new organization (#20).
       await tx.session.updateMany({
         where: { userId },

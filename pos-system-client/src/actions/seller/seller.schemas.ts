@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { name, shortText } from '../common.schemas';
 
-/** Campos editables del vendedor; organización y auditoría los pone el servidor. */
+/** Editable seller fields; organization and audit fields come from the server. */
 export const createSellerInputSchema = z.object({
   name,
 });

@@ -30,8 +30,8 @@ import { ActionComponent } from './action-component';
 import NewSeller from './new-seller';
 
 /**
- * Pantalla del propietario: crear, renombrar y desactivar vendedores (#75).
- * El administrador no llega aquí (lib/rbac.ts).
+ * Owner screen: create, rename and deactivate sellers (#75). Account-linked
+ * sellers are read-only here. An admin never reaches this page (lib/rbac.ts).
  */
 const SellersList = () => {
   const sellers = useSellers();
@@ -51,8 +51,9 @@ const SellersList = () => {
             <CardHeader>
               <CardTitle>Vendedores</CardTitle>
               <CardDescription>
-                Personas a las que se atribuyen las ventas. No tienen cuenta ni
-                entran a POS; el administrador elige uno en cada venta.
+                Personas a las que se atribuyen las ventas. Cada propietario y
+                administrador tiene su vendedor propio; aquí también se crean
+                vendedores sin cuenta.
               </CardDescription>
 
               <CardAction>
@@ -93,18 +94,31 @@ const SellersList = () => {
                   <TableBody>
                     {sellers.data.sellers.map((seller) => (
                       <TableRow key={seller.id}>
-                        <TableCell className='font-medium'>{seller.name}</TableCell>
+                        <TableCell>
+                          <div className='flex items-center gap-2'>
+                            <span className='font-medium'>{seller.name}</span>
+                            {seller.userId && (
+                              <Badge variant='outline'>Cuenta</Badge>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <Badge variant={seller.isActive ? 'default' : 'secondary'}>
                             {seller.isActive ? 'Activo' : 'Inactivo'}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <ActionComponent
-                            item={seller}
-                            setItemSelected={setItemSelected}
-                            setSheetOpen={setSheetOpen}
-                          />
+                          {seller.userId ? (
+                            <span className='text-xs text-muted-foreground'>
+                              Solo lectura
+                            </span>
+                          ) : (
+                            <ActionComponent
+                              item={seller}
+                              setItemSelected={setItemSelected}
+                              setSheetOpen={setSheetOpen}
+                            />
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -113,7 +127,8 @@ const SellersList = () => {
               )}
               <p className='mt-4 text-xs text-muted-foreground'>
                 Un vendedor inactivo deja de aparecer al registrar ventas, pero
-                sus ventas anteriores lo conservan.
+                sus ventas anteriores lo conservan. Los vendedores con cuenta se
+                editan desde Usuarios.
               </p>
             </CardContent>
           </Card>

@@ -12,7 +12,8 @@ async function main() {
   assert.equal(await client.membership.count(), 7);
   assert.equal(await client.product.count(), 8);
   assert.equal(await client.purchase.count(), 2);
-  assert.equal(await client.seller.count(), 3);
+  assert.equal(await client.seller.count(), 9);
+  assert.equal(await client.seller.count({ where: { userId: { not: null } } }), 6);
   assert.equal(await client.sale.count(), 1);
 
   const organizations = await client.organization.findMany();
@@ -40,6 +41,11 @@ async function main() {
       });
       assert.equal(credential?.userId, member.user.id);
       assert.equal(credential?.password, member.user.passwordHash);
+      // #75: every live member has its own seller, named after the user.
+      const ownSeller = await client.seller.findFirst({
+        where: { organizationId: org.id, userId: member.userId, isDeleted: false },
+      });
+      assert.equal(ownSeller?.name, member.user.name);
     }
   }
 

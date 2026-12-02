@@ -18,6 +18,7 @@ import {
   IconMinus,
   IconPlus,
   IconUser,
+  IconChevronDown,
 } from '@tabler/icons-react';
 
 import {
@@ -35,6 +36,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,7 +55,7 @@ import { useCreateSale } from '@/hooks/useSales';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
-import { useActiveSellers } from '@/hooks/useSellers';
+import { useActiveSellers, useMySeller } from '@/hooks/useSellers';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 
 // Props interface
@@ -61,7 +68,6 @@ interface QuickSaleDialogProps {
 // Validation schema
 const validationSchema = yup.object({
   storeId: yup.string().required('La tienda es requerida'),
-  sellerId: yup.string().required('El vendedor es requerido'),
   productId: yup.string().required('El producto es requerido'),
   quantity: yup
     .number()
@@ -111,6 +117,7 @@ export function QuickSaleDialog({
     useActivePaymentMethods();
   const { data: businessType } = useBusinessType();
   const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers();
+  const mySeller = useMySeller();
   const createSaleMutation = useCreateSale();
 
   // Local state for selected product details
@@ -127,6 +134,9 @@ export function QuickSaleDialog({
     size?: string | null;
     color?: string | null;
   } | null>(null);
+
+  // Seller the sale is attributed to (#75): own seller by default, changeable.
+  const [sellerId, setSellerId] = useState('');
 
   // Get store name for display
   const storeName = useMemo(() => {
@@ -145,7 +155,6 @@ export function QuickSaleDialog({
     resolver: yupResolver(validationSchema),
     defaultValues: {
       storeId: user?.storeId || '',
-      sellerId: '',
       productId: '',
       quantity: 1,
       unitPrice: 0,
@@ -157,6 +166,16 @@ export function QuickSaleDialog({
   const quantity = form.watch('quantity');
   const unitPrice = form.watch('unitPrice');
   const productId = form.watch('productId');
+
+  // Default to the seller of the account that registers the sale.
+  useEffect(() => {
+    if (mySeller.data && !sellerId) setSellerId(mySeller.data.id);
+  }, [mySeller.data, sellerId]);
+
+  const selectedSeller = useMemo(
+    () => sellers?.find((seller) => seller.id === sellerId) ?? mySeller.data ?? null,
+    [sellers, sellerId, mySeller.data]
+  );
 
   // Calculate totals (subtotal, tax, total)
   const totals = useMemo(() => {
@@ -249,9 +268,13 @@ export function QuickSaleDialog({
         return;
       }
 
-      // 2. Validate user data
+      // 2. Validate user and the attributed seller
       if (!user?.id) {
         toast.error('Usuario no identificado');
+        return;
+      }
+      if (!sellerId) {
+        toast.error('No hay un vendedor para atribuir la venta');
         return;
       }
 
@@ -267,7 +290,7 @@ export function QuickSaleDialog({
       const payload = {
         saleData: {
           storeId: data.storeId,
-          sellerId: data.sellerId,
+          sellerId,
           customerId: null,
           saleDate: new Date(),
           status: 'PAID' as const,
@@ -322,14 +345,14 @@ export function QuickSaleDialog({
     if (!open) {
       form.reset({
         storeId: user?.storeId || '',
-        sellerId: '',
         productId: '',
         quantity: 1,
         unitPrice: 0,
       });
+      setSellerId(mySeller.data?.id ?? '');
       setSelectedProduct(null);
     }
-  }, [open, form, user?.storeId]);
+  }, [open, form, user?.storeId, mySeller.data?.id]);
 
   // Current date/time formatted for display
   const currentDateTime = format(new Date(), 'dd/MM/yyyy HH:mm', {
@@ -412,54 +435,6 @@ export function QuickSaleDialog({
                 </div>
               </div>
             )}
-
-            {/* Seller selector (#75): every sale is attributed to an active seller */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1">
-                <IconUser className="h-4 w-4" />
-                Vendedor
-                <span className="text-destructive">*</span>
-              </Label>
-              <Select
-                value={form.watch('sellerId')}
-                onValueChange={(value) =>
-                  form.setValue('sellerId', value, { shouldValidate: true })
-                }
-                disabled={isLoadingSellers}
-              >
-                <SelectTrigger
-                  id="seller-select"
-                  className="w-full"
-                  aria-label="Seleccionar vendedor"
-                  aria-required="true"
-                >
-                  <SelectValue
-                    placeholder={
-                      isLoadingSellers
-                        ? 'Cargando vendedores...'
-                        : 'Selecciona un vendedor'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {sellers?.map((seller) => (
-                    <SelectItem key={seller.id} value={seller.id}>
-                      {seller.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {form.formState.errors.sellerId && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.sellerId.message}
-                </p>
-              )}
-              {!isLoadingSellers && sellers?.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No hay vendedores activos. Pide al propietario que cree uno.
-                </p>
-              )}
-            </div>
 
             {/* Date and Status Row */}
             <div className="grid grid-cols-2 gap-3">
@@ -716,17 +691,50 @@ export function QuickSaleDialog({
 
             <Separator />
 
-            {/* Total */}
-            <div className="flex justify-between text-lg font-bold">
+            {/* Total + compact seller chip (#75): own seller by default */}
+            <div className="flex items-center justify-between gap-2 text-lg font-bold">
               <span>Total:</span>
-              <span className="text-primary">
-                $
-                {totals.total.toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 text-xs font-normal"
+                      disabled={isLoadingSellers || mySeller.isError}
+                      title="Cambiar el vendedor de esta venta"
+                    >
+                      <IconUser className="h-3.5 w-3.5" />
+                      Vendedor: {selectedSeller?.name ?? 'Sin asignar'}
+                      <IconChevronDown className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="max-h-60 overflow-y-auto">
+                    {sellers?.map((seller) => (
+                      <DropdownMenuItem
+                        key={seller.id}
+                        onSelect={() => setSellerId(seller.id)}
+                        className="justify-between gap-2"
+                      >
+                        {seller.name}
+                        {seller.id === sellerId && <IconCheck className="h-4 w-4" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <span className="text-primary">
+                  $
+                  {totals.total.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </div>
             </div>
+            {mySeller.isError && (
+              <p className="text-xs text-destructive">{mySeller.error.message}</p>
+            )}
           </div>
 
           {/* Footer Actions */}
@@ -746,6 +754,9 @@ export function QuickSaleDialog({
               type="submit"
               disabled={
                 !form.formState.isValid ||
+                !sellerId ||
+                mySeller.isLoading ||
+                mySeller.isError ||
                 form.formState.isSubmitting ||
                 createSaleMutation.isPending ||
                 isLoadingPaymentMethods
