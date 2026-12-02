@@ -26,7 +26,8 @@
 
 ```bash
 # 1. Levantar el stack (desde la raíz del monorepo)
-docker compose up -d --build db client    # server y app son opcionales para E2E
+export NODE_VERSION=$(cat .nvmrc)          # única fuente de la versión de Node
+docker compose up -d --build db client    # server, migrate y app los resuelve compose
 
 # 2. Esperar a que /auth/login responda (≈30s tras build)
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/auth/login    # debe dar 200

@@ -44,8 +44,11 @@
 cp .env.example .env
 #    al menos setea CLIENT_AUTH_SECRET con >= 32 chars (secreto de Better Auth):
 #    openssl rand -base64 48
+#    La versión de Node de las imágenes sale de .nvmrc (única fuente); Docker no
+#    puede leer archivos para el FROM, así que se pasa por entorno:
+export NODE_VERSION=$(cat .nvmrc)
 
-# 2. Levantar el stack base (db + server + client)
+# 2. Levantar el stack base (db + migrate + server + client)
 docker compose up --build
 
 # 3. (Opcional) con la app web también

@@ -1,3 +1,6 @@
+# syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom  (a propósito: la versión viene de .nvmrc)
+
 # pos-system-client — imagen de producción (Next.js standalone)
 #
 # BUILD CONTEXT = raíz del repo: el cliente necesita pos-system-server/prisma/
@@ -11,10 +14,13 @@
 # La app NO aplica migraciones: las corre el servicio `migrate`
 # (`prisma migrate deploy`, ver docker-compose.yml) con el rol migrador.
 # Ver docs/deployment/docker-produccion.md.
-
-# syntax=docker/dockerfile:1
-
-FROM node:22-bookworm-slim AS base
+#
+# La versión de Node es la de .nvmrc (única fuente). Docker no puede leer un
+# archivo para resolver el FROM, así que hay que pasarla:
+#   docker build --build-arg NODE_VERSION="$(cat .nvmrc)" ...
+# CI y docker-compose lo hacen; ver docs/deployment/docker-produccion.md.
+ARG NODE_VERSION
+FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1
@@ -63,8 +69,9 @@ RUN rm -rf /app/pos-system-server
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 # `output: 'standalone'` reproduce el layout del monorepo dentro de
-# .next/standalone (/app/node_modules/.pnpm + /app/pos-system-client/*). static/
-# y public/ no los copia Next y van aparte.
+# .next/standalone (pos-system-client/server.js + el node_modules trazado con
+# enlaces relativos). Se copia el árbol entero a /app. static/ y public/ no los
+# copia Next y van aparte.
 COPY --from=builder --chown=node:node /app/pos-system-client/.next/standalone/ /app/
 COPY --from=builder --chown=node:node /app/pos-system-client/.next/static /app/pos-system-client/.next/static
 COPY --from=builder --chown=node:node /app/pos-system-client/public /app/pos-system-client/public

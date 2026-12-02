@@ -36,7 +36,7 @@ Client unit/contract tests use `node --test` (`pnpm test`, plus `pnpm test:image
 ### pos-system-client E2E (Playwright)
 Runs against the local docker stack (does not start a webServer itself):
 ```bash
-# from repo root: cp .env.example .env, then
+# from repo root: cp .env.example .env and export NODE_VERSION=$(cat .nvmrc), then
 docker compose up --build          # db :5432, server :3001, client :3000
 # from pos-system-client/
 pnpm test:e2e                      # full suite (globalSetup waits for stack + reseeds)

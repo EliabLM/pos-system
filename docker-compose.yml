@@ -47,6 +47,10 @@ services:
       context: .
       dockerfile: pos-system-server/Dockerfile
       target: migrate
+      args:
+        # Docker no lee .nvmrc para el FROM: la versión se pasa desde la shell
+        # (única fuente). `export NODE_VERSION=$(cat .nvmrc)` una vez.
+        NODE_VERSION: "${NODE_VERSION:?export NODE_VERSION=$(cat .nvmrc)}"
     restart: "no"
     depends_on:
       db:
@@ -59,6 +63,8 @@ services:
     build:
       context: .
       dockerfile: pos-system-server/Dockerfile
+      args:
+        NODE_VERSION: "${NODE_VERSION:?export NODE_VERSION=$(cat .nvmrc)}"
     restart: unless-stopped
     depends_on:
       db:
@@ -91,6 +97,8 @@ services:
       # Prisma que ahora vive en pos-system-server/prisma/ (Fase 1).
       context: .
       dockerfile: pos-system-client/Dockerfile
+      args:
+        NODE_VERSION: "${NODE_VERSION:?export NODE_VERSION=$(cat .nvmrc)}"
     restart: unless-stopped
     depends_on:
       db:

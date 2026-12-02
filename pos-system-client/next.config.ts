@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Explicit, so the layout does not depend on which lockfiles the build host
   // has (repo root locally; the Docker build only copies the client's). The
-  // standalone mirrors the monorepo: .next/standalone/pos-system-client/server.js
-  // and .next/standalone/node_modules/.pnpm. The Dockerfile copies that subtree.
+  // standalone mirrors the monorepo (server.js under pos-system-client/) and the
+  // Dockerfile copies the whole subtree to /app.
   outputFileTracingRoot: path.resolve(process.cwd(), '..'),
   // Product images are served locally from /api/images (see docs/deployment/imagenes-producto.md).
   images: {

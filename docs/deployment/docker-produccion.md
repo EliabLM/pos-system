@@ -14,8 +14,12 @@
 | `server` | `pos-system-server/Dockerfile` (runner) | `node` | 3001 | `GET /api/v1/health` |
 | `migrate` | `pos-system-server/Dockerfile` target `migrate` | `node` | — (one-shot) | — |
 
-- **Node:** el de `.nvmrc` (`22`), imagen `node:22-bookworm-slim`. Debian, no
-  Alpine: Prisma necesita glibc y openssl 3.
+- **Node:** el de `.nvmrc` (única fuente), imagen `node:<versión>-bookworm-slim`.
+  Debian, no Alpine: Prisma necesita glibc y openssl 3. Docker no puede leer un
+  archivo para resolver el `FROM`, así que los Dockerfiles declaran
+  `ARG NODE_VERSION` sin valor y quien construye lo pasa:
+  `docker build --build-arg NODE_VERSION="$(cat .nvmrc)" …` (CI y compose lo
+  hacen). No hay versión escrita en los Dockerfiles.
 - **Build context:** la raíz del repo (el client necesita
   `pos-system-server/prisma/`; el server necesita el `pnpm-lock.yaml` raíz).
   `pnpm install --frozen-lockfile` en ambas imágenes.
@@ -28,12 +32,11 @@
 monorepo:
 
 ```
-.next/standalone/
-├── node_modules/.pnpm/…          # dependencias trazadas (sin devDependencies)
+.next/standalone/              # espejo del monorepo; se copia entero a /app
 └── pos-system-client/
-    ├── server.js                 # entrypoint
-    ├── src/generated/prisma/     # cliente Prisma + query engine
-    └── node_modules/             # enlaces al store de arriba
+    ├── server.js              # entrypoint
+    ├── src/generated/prisma/  # cliente Prisma + query engine
+    └── node_modules/          # dependencias trazadas (sin devDependencies)
 ```
 
 El runner copia `.next/standalone/` a `/app` y arranca `node server.js` desde
@@ -97,7 +100,9 @@ y `server`/`client` esperan a que termine (`service_completed_successfully`).
 `.github/workflows/pr-ci.yml` → job `docker-arm64`:
 
 1. Construye `client`, `server` y el target `migrate` para `linux/arm64`
-   (arquitectura de Oracle) con qemu, sin publicar.
+   (arquitectura de Oracle) con qemu, sin publicar. La versión de Node sale de
+   `.nvmrc` (`--build-arg NODE_VERSION="$(cat .nvmrc)"`), la misma que usa
+   `setup-node` en el resto del workflow.
 2. Reporta en el resumen del run el tamaño de cada imagen y el uid del
    contenedor (`docker run … id -u`); falla si alguna corre como root.
 

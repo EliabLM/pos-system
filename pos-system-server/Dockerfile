@@ -1,3 +1,6 @@
+# syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom  (a propósito: la versión viene de .nvmrc)
+
 # pos-system-server — imagen de producción (Express 5 + TypeScript)
 #
 # BUILD CONTEXT = raíz del repo (pnpm workspace + pnpm-lock.yaml raíz, instalación
@@ -9,10 +12,13 @@
 # Ver docs/deployment/docker-produccion.md.
 #
 # Node/pnpm siguen .nvmrc y el packageManager del repo.
-
-# syntax=docker/dockerfile:1
-
-FROM node:22-bookworm-slim AS base
+#
+# La versión de Node es la de .nvmrc (única fuente). Docker no puede leer un
+# archivo para resolver el FROM, así que hay que pasarla:
+#   docker build --build-arg NODE_VERSION="$(cat .nvmrc)" ...
+# CI y docker-compose lo hacen; ver docs/deployment/docker-produccion.md.
+ARG NODE_VERSION
+FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH
 RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
