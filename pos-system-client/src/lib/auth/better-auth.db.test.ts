@@ -169,6 +169,32 @@ test('invitación real: el propietario invita, el administrador se registra con 
   await call('/sign-out', { cookie: adminCookie, body: {} });
 });
 
+test('reparación: un miembro ACTIVE sin vendedor propio lo recupera al iniciar sesión', async () => {
+  const { user, email } = await signUp('reparacion');
+  await db.session.deleteMany({ where: { userId: user.id } });
+  const org = await demoOrg();
+  const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
+  // Simulates the invitation hook failing after Better Auth created the membership.
+  await db.membership.create({ data: { userId: user.id, organizationId: org.id, role: 'ADMIN', status: 'ACTIVE' } });
+  await db.membership.create({ data: { userId: user.id, organizationId: isolation.id, role: 'ADMIN', status: 'INVITED' } });
+  assert.equal(await db.seller.count({ where: { userId: user.id } }), 0);
+
+  const res = await call('/sign-in/email', { body: { email, password: PASSWORD } });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+
+  const sellers = await db.seller.findMany({
+    where: { userId: user.id },
+    select: { organizationId: true, name: true },
+  });
+  assert.deepEqual(sellers, [{ organizationId: org.id, name: user.name }]);
+  assert.equal(
+    await db.seller.count({ where: { organizationId: isolation.id, userId: user.id } }),
+    0,
+    'una membresía INVITED no genera vendedor',
+  );
+  await call('/sign-out', { cookie: res.cookie, body: {} });
+});
+
 test('quien ya pertenece a una organización no acepta la invitación de otra', async () => {
   const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
   const isolationAdmin = await signInAs('propietario.isolation@pos.test', 'Propietario123!');

@@ -178,8 +178,13 @@ test('OWNER: al cambiar el nombre del usuario, su vendedor propio lo acompaña',
   assert.equal(result.status, 200, result.message);
   const sellerUpdate = state.writes.find((w) => w.model === 'seller' && w.method === 'updateMany');
   assert.deepEqual(
-    { organizationId: sellerUpdate.where.organizationId, userId: sellerUpdate.where.userId, name: sellerUpdate.data.name },
-    { organizationId: 'org-a', userId: ID.sellerA, name: 'Nombre Nuevo' },
+    {
+      organizationId: sellerUpdate.where.organizationId,
+      userId: sellerUpdate.where.userId,
+      isDeleted: sellerUpdate.where.isDeleted,
+      name: sellerUpdate.data.name,
+    },
+    { organizationId: 'org-a', userId: ID.sellerA, isDeleted: false, name: 'Nombre Nuevo' },
   );
 });
 

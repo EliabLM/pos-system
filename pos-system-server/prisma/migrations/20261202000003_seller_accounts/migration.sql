@@ -20,11 +20,13 @@ CREATE UNIQUE INDEX "sellers_organization_id_name_key"
   ON "sellers"("organization_id", "name")
   WHERE "deleted_at" IS NULL AND "user_id" IS NULL;
 
--- Own seller for every live membership that already exists. Historical sales
--- keep their attributed seller (the "Ventas anteriores" backfill is untouched).
+-- Own seller for every usable membership that already exists (same rule as
+-- ACTIVE_MEMBERSHIP_WHERE: ACTIVE, not deleted). INVITED and REVOKED accounts
+-- have no access and must not get a seller. Historical sales keep their
+-- attributed seller (the "Ventas anteriores" backfill is untouched).
 INSERT INTO "sellers" ("organization_id", "user_id", "name")
 SELECT m."organization_id", m."user_id", u."name"
 FROM "memberships" m
 JOIN "users" u ON u."id" = m."user_id"
-WHERE m."deleted_at" IS NULL
+WHERE m."deleted_at" IS NULL AND m."status" = 'ACTIVE'
 ON CONFLICT DO NOTHING;

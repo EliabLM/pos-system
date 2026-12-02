@@ -3,7 +3,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { MembershipStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
-import { createOwnSeller } from '@/actions/seller/own-seller';
+import { createOwnSeller, ensureOwnSellers } from '@/actions/seller/own-seller';
 import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from './auth-options';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-rules';
@@ -72,6 +72,9 @@ async function canSignIn(userId: string): Promise<SignInDenial | null> {
   if (membership?.defaultStore && !membership.defaultStore.isActive) {
     return { status: 'FORBIDDEN', message: 'Su tienda ha sido desactivada. Por favor contacte al propietario' };
   }
+  // #87: repair a usable member left without its own seller (e.g. the
+  // invitation hook failed after Better Auth had already created the membership).
+  await ensureOwnSellers(prisma, userId);
   return null;
 }
 
