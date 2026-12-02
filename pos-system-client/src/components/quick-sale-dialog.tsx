@@ -42,7 +42,7 @@ import { Separator } from '@/components/ui/separator';
 import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 
 import { useStore } from '@/store';
-import { isSeller } from '@/lib/rbac';
+import { isAdmin } from '@/lib/rbac';
 import { useCreateSale } from '@/hooks/useSales';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
@@ -98,8 +98,8 @@ export function QuickSaleDialog({
 }: QuickSaleDialogProps) {
   // Get user data from Zustand store
   const user = useStore((state) => state.user);
-  // Sellers sell at the list price; the server enforces it
-  const priceLocked = isSeller(user?.role ?? '');
+  // Admins sell at the list price; the server enforces it
+  const priceLocked = isAdmin(user?.role ?? '');
 
   // Fetch data with hooks
   const { data: products } = useActiveProducts();

@@ -16,11 +16,11 @@
  * - Products management
  * - Inventory movements
  *
- * SELLER: Limited access only to:
+ * ADMIN: Limited access only to:
  * - Dashboard (view only)
  * - Sales operations (create, view sales)
  *
- * SELLER RESTRICTIONS:
+ * ADMIN RESTRICTIONS:
  * - NO access to Reports module
  * - NO access to Suppliers management
  * - NO access to Parametrization
@@ -44,10 +44,10 @@ export const ROLE_ROUTES = {
     '/dashboard/suppliers', // Suppliers - OWNER ONLY
     '/dashboard/users',
   ],
-  SELLER: [
+  ADMIN: [
     '/dashboard',
     '/dashboard/sales',
-    // SELLER ONLY has access to Dashboard and Sales
+    // ADMIN ONLY has access to Dashboard and Sales
     // NO access to: /dashboard/reports
     // NO access to: /dashboard/suppliers
     // NO access to: /dashboard/customers
@@ -61,7 +61,7 @@ export const ROLE_ROUTES = {
 /**
  * Check if a user role has access to a specific route
  *
- * @param role - User role (OWNER or SELLER)
+ * @param role - User role (OWNER or ADMIN)
  * @param pathname - Route pathname to check
  * @returns true if user has access, false otherwise
  */
@@ -71,13 +71,13 @@ export function hasRouteAccess(role: string, pathname: string): boolean {
     return true;
   }
 
-  // SELLER only has access to specific routes
-  if (role === 'SELLER') {
-    const sellerRoutes = ROLE_ROUTES.SELLER;
+  // ADMIN only has access to specific routes
+  if (role === 'ADMIN') {
+    const adminRoutes = ROLE_ROUTES.ADMIN;
 
     // Sort routes by length (longest first) to match most specific routes first
     // This prevents /dashboard from matching /dashboard/products
-    const sortedRoutes = [...sellerRoutes].sort((a, b) => b.length - a.length);
+    const sortedRoutes = [...adminRoutes].sort((a, b) => b.length - a.length);
 
     for (const route of sortedRoutes) {
       // Exact match
@@ -129,17 +129,17 @@ export function canDeleteSale(role: string): boolean {
 }
 
 /**
- * Check if a user has admin role
+ * Check if a user has the owner role
  */
 export function isOwner(role: string): boolean {
   return role === 'OWNER';
 }
 
 /**
- * Check if a user has seller role
+ * Check if a user has the admin role
  */
-export function isSeller(role: string): boolean {
-  return role === 'SELLER';
+export function isAdmin(role: string): boolean {
+  return role === 'ADMIN';
 }
 
 /**

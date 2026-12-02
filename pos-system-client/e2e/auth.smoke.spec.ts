@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { OWNER, SELLER, isSessionCookie, loginUI, logout } from './fixtures/auth';
+import { OWNER, ADMIN, isSessionCookie, loginUI, logout } from './fixtures/auth';
 
 /**
  * Smoke de autenticación (P0 — E001, E002 del plan).
@@ -17,7 +17,7 @@ test.describe('Auth — login smoke (P0)', () => {
   });
 
   test('E002 — Seller puede iniciar sesión y llega al dashboard', async ({ page }) => {
-    await loginUI(page, SELLER);
+    await loginUI(page, ADMIN);
     await expect(page).toHaveURL(/\/dashboard(\?|$)/);
 
     const cookies = await page.context().cookies();

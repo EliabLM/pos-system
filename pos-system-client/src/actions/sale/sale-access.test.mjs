@@ -20,7 +20,7 @@ const ID = {
 };
 const dec = (n) => new Decimal(n);
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
-const SELLER_A = { userId: 'seller-a', organizationId: 'org-a', role: 'SELLER', storeId: ID.storeA };
+const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
 const state = { actor: null, calls: [], writes: [], stock: [] };
@@ -98,7 +98,7 @@ globalThis.__salePrisma = prisma;
 const mocks = {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
-    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -167,7 +167,7 @@ for (const [name, { run, expectA, adminOnly, emptyList }] of Object.entries(reso
     assert.equal(state.calls.length, 0);
 
     if (adminOnly) {
-      reset(SELLER_A);
+      reset(ADMIN_A);
       result = await run();
       assert.equal(result.status, 403);
       assert.equal(state.calls.length, 0);
@@ -202,7 +202,7 @@ test('createSale: sin sesión 401 y sin escrituras', async () => {
 });
 
 test('createSale: ignora organizationId/userId/totales enviados por el cliente', async () => {
-  reset(SELLER_A);
+  reset(ADMIN_A);
   const result = await sale.createSale({
     ...foreign,
     saleData: { storeId: ID.storeA, status: 'PAID', ...foreign, subtotal: 1, total: 1, saleNumber: 'X' },
@@ -230,7 +230,7 @@ test('createSale: ignora organizationId/userId/totales enviados por el cliente',
 });
 
 test('createSale: seller con tienda asignada no vende en otra tienda de su organización', async () => {
-  reset(SELLER_A);
+  reset(ADMIN_A);
   const otherStoreA = '00000000-0000-4000-8000-0000000000a9';
   const result = await sale.createSale({
     saleData: { storeId: otherStoreA },
@@ -280,7 +280,7 @@ test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrit
 });
 
 test('getSales: organización del actor aunque el cliente mande otra; seller limitado a su tienda', async () => {
-  reset(SELLER_A);
+  reset(ADMIN_A);
   const result = await sale.getSales({ storeId: ID.storeB, organizationId: 'org-b', orgId: 'org-b' }, true);
   assert.equal(result.status, 200);
   const where = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany').where;
@@ -304,7 +304,7 @@ test('analíticas, pendientes y vencidas: solo la organización del actor', asyn
   }
 });
 
-test('updateSaleItem: el OWNER cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
+test('updateSaleItem: el propietario cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
   reset(OWNER_B);
   const result = await saleItem.updateSaleItem(ID.itemB, { unitPrice: 33.333 });
   assert.equal(result.status, 200, result.message);

@@ -60,7 +60,7 @@ export const createStore = async (input: CreateStoreInput): Promise<ActionRespon
   }
 };
 
-// GET MANY (any member: the seller picks a store while selling, only active ones)
+// GET MANY (any member: the admin picks a store while selling, only active ones)
 export const getStores = async (
   isActive?: boolean,
   includeDeleted: boolean = false
@@ -87,7 +87,7 @@ export const getStores = async (
   }
 };
 
-// GET ONE (any member; the seller only sees active stores)
+// GET ONE (any member; the admin only sees active stores)
 export const getStoreById = async (storeId: string): Promise<ActionResponse<Store | null>> => {
   try {
     const actor = await requireActor();
@@ -199,7 +199,7 @@ export const getNextSaleNumber = async (
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
-        // Same rule as getStores/getStoreById: a SELLER only sells in active stores.
+        // Same rule as getStores/getStoreById: a ADMIN only sells in active stores.
         ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
       },
       select: { lastSaleNumber: true, saleNumberPrefix: true },

@@ -35,8 +35,8 @@ export const createSaleForActor = async (
     const { saleData, saleItems, salePayments } = parsed.data;
     const orgId = actor.organizationId;
 
-    // Un vendedor con tienda asignada solo vende en su tienda
-    if (actor.role === 'SELLER' && actor.storeId && saleData.storeId !== actor.storeId) {
+    // Un administrador con tienda asignada solo vende en su tienda
+    if (actor.role === 'ADMIN' && actor.storeId && saleData.storeId !== actor.storeId) {
       return {
         status: 403,
         message: 'Solo puedes registrar ventas en tu tienda asignada',
@@ -68,10 +68,10 @@ export const createSaleForActor = async (
       return invalidInput('Uno o más productos no existen o están inactivos');
     }
 
-    // El vendedor no cambia precios: solo vende al precio de lista del producto
+    // El administrador no cambia precios: solo vende al precio de lista del producto
     const productById = new Map(products.map((p) => [p.id, p]));
-    if (actor.role === 'SELLER') {
-      // A different price from a seller means the list price changed while the sale was open
+    if (actor.role === 'ADMIN') {
+      // A different price from a admin means the list price changed while the sale was open
       const stale = saleItems.find(
         (item) => item.unitPrice !== undefined && !productById.get(item.productId)!.salePrice.equals(toMoney(item.unitPrice))
       );

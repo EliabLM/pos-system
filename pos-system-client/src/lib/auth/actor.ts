@@ -43,7 +43,7 @@ export class ActorError extends Error {
   }
 }
 
-const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.OWNER, MembershipRole.SELLER];
+const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.OWNER, MembershipRole.ADMIN];
 
 /**
  * Session mechanism (Better Auth, #19): the session cookie is looked up in the
@@ -166,7 +166,7 @@ export async function getActor(): Promise<Actor> {
   };
 }
 
-/** `getActor()` plus a role check. Without `roles`, any member (OWNER or SELLER) passes. */
+/** `getActor()` plus a role check. Without `roles`, any member (OWNER or ADMIN) passes. */
 export async function requireActor(options: { roles?: readonly ActorRole[] } = {}): Promise<Actor> {
   const actor = await getActor();
   if (options.roles && !options.roles.includes(actor.role)) {

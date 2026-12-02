@@ -19,7 +19,7 @@ import {
   type UpdatePurchaseInput,
 } from './purchase.schemas';
 
-// Purchases are administration only (lib/rbac.ts): the seller has no
+// Purchases are administration only (lib/rbac.ts): the admin has no
 // purchases screen and does not need them to sell.
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 

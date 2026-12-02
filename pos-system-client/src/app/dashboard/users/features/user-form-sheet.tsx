@@ -79,7 +79,7 @@ export default function UserFormSheet({
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Edit only: sellers join by invitation (#20, invite-seller-dialog.tsx).
+  // Edit only: admins join by invitation (#20, invite-admin-dialog.tsx).
   const form = useForm<UserFormData>({
     criteriaMode: 'firstError',
     defaultValues: {
@@ -231,14 +231,14 @@ export default function UserFormSheet({
                   <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
                     <IconUser className="size-5 text-muted-foreground" />
                     <div className="flex-1">
-                      <p className="font-medium">Vendedor</p>
+                      <p className="font-medium">Administrador</p>
                       <p className="text-xs text-muted-foreground">
                         Acceso limitado a operaciones de venta
                       </p>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Los nuevos usuarios siempre se crean como Vendedores
+                    Los nuevos usuarios siempre se crean como Administradores
                   </p>
                 </FormItem>
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de compras (#13): solo administración; tenant e identidad salen del actor.
 const purchase = await load('src/actions/purchase/purchase.actions.ts');
@@ -85,8 +85,8 @@ test('purchase.updatePurchase: solo cambia las notas', async () => {
   assert.equal(update.where.organizationId, 'org-b');
 });
 
-test('purchase.getPurchases: el SELLER no lista compras', async () => {
-  reset(SELLER_A);
+test('purchase.getPurchases: el administrador no lista compras', async () => {
+  reset(ADMIN_A);
   const result = await purchase.getPurchases();
   assert.equal(result.status, 403);
   assert.equal(state.calls.length, 0);

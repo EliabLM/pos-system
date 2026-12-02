@@ -62,14 +62,14 @@ export const INVITATION_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Roles (#20). The plugin only manages invitations: the OWNER creates and
- * cancels them; the SELLER has no organization permission. Members, roles and
+ * cancels them; the ADMIN has no organization permission. Members, roles and
  * the organization itself are edited by the app's own actions (user and
  * organization modules), which check the actor and the soft delete.
  */
 const accessControl = createAccessControl({ invitation: ['create', 'cancel'] } as const);
 export const ORGANIZATION_ROLES = {
   OWNER: accessControl.newRole({ invitation: ['create', 'cancel'] }),
-  SELLER: accessControl.newRole({ invitation: [] }),
+  ADMIN: accessControl.newRole({ invitation: [] }),
 };
 
 /**
@@ -198,10 +198,10 @@ export function buildAuthOptions(input: AuthOptionsInput) {
           invitation: { modelName: 'invitation' },
         },
         organizationHooks: {
-          // Invitations are for sellers only (the OWNER is whoever created the business).
+          // Invitations are for admins only (the OWNER is whoever created the business).
           beforeCreateInvitation: async ({ invitation }) => {
-            if (invitation.role !== 'SELLER') {
-              throw new APIError('BAD_REQUEST', { message: 'Solo se puede invitar con el rol de vendedor' });
+            if (invitation.role !== 'ADMIN') {
+              throw new APIError('BAD_REQUEST', { message: 'Solo se puede invitar con el rol de administrador' });
             }
           },
           beforeAcceptInvitation: async ({ invitation, user }) => {

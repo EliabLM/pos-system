@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de medios de pago (#13): el vendedor los lista para cobrar; administrarlos es del OWNER.
+// Contrato de medios de pago (#13): el administrador los lista para cobrar; administrarlos es del propietario.
 const paymentMethod = await load('src/actions/payment-methods/payment-methods.action.ts');
 
 const actions = {
@@ -14,8 +14,8 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `paymentMethod.${name}`, spec);
 
-test('paymentMethod.createPaymentMethod: sin sesión 401, sin membresía 403, SELLER 403, sin tocar la BD', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [SELLER_A, 403]]) {
+test('paymentMethod.createPaymentMethod: sin sesión 401, sin membresía 403, ADMIN 403, sin tocar la BD', async () => {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [ADMIN_A, 403]]) {
     reset(actor);
     const result = await paymentMethod.createPaymentMethod({ name: 'Nequi', type: 'TRANSFER' });
     assert.equal(result.status, status);
@@ -37,8 +37,8 @@ test('paymentMethod.createPaymentMethod: ignora tenancy y campos no permitidos; 
   assert.deepEqual(state.writes, []);
 });
 
-test('paymentMethod.getPaymentMethods: el vendedor solo ve los activos', async () => {
-  reset(SELLER_A);
+test('paymentMethod.getPaymentMethods: el administrador solo ve los activos', async () => {
+  reset(ADMIN_A);
   const result = await paymentMethod.getPaymentMethods(false);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'paymentMethod' && c.method === 'findMany');

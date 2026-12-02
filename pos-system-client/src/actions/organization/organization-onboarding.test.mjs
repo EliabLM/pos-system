@@ -30,7 +30,7 @@ globalThis.__orgPrisma = prisma;
 const { createOrganization } = await loadWithMocks('src/actions/organization/organization.action.ts', {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error {} };
-    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }

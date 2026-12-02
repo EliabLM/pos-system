@@ -41,7 +41,7 @@ const prisma = {
 };
 globalThis.__purchaseNumberTest = { state, prisma };
 const mocks = {
-  '@/generated/prisma': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { OWNER: "OWNER", SELLER: "SELLER" };',
+  '@/generated/prisma': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" };',
   '../utils': 'export const prisma = globalThis.__purchaseNumberTest.prisma; export const serializeDecimals = x => x;',
   '@/lib/auth/actor': `
     class ActorError extends Error { constructor(status) { super('denied'); this.status = status; } }
@@ -107,7 +107,7 @@ test('P0 contrato: día de negocio America/Bogota, cambio de día y createdAt co
 });
 
 test('P0 contrato: sin sesión y seller no adquieren lock ni escriben', async () => {
-  for (const actor of [null, { organizationId: 'org-a', role: 'SELLER' }]) {
+  for (const actor of [null, { organizationId: 'org-a', role: 'ADMIN' }]) {
     state.actor = actor;
     const locks = state.locks.length;
     const count = state.purchases.length;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de productos (#12): tenant e identidad salen del actor de sesión.
 const product = await load('src/actions/product/products.actions.ts');
@@ -59,8 +59,8 @@ test('updateProduct: no cambia el stock por esta vía', async () => {
   assert.equal(update.where.organizationId, 'org-b', 'el update filtra por la organización, no solo por id');
 });
 
-test('getProducts: el SELLER solo ve productos activos y no borrados, aunque pida los borrados', async () => {
-  reset(SELLER_A);
+test('getProducts: el administrador solo ve productos activos y no borrados, aunque pida los borrados', async () => {
+  reset(ADMIN_A);
   const result = await product.getProducts({ isActive: false }, true);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'product' && c.method === 'findMany');

@@ -23,14 +23,14 @@ async function main() {
       where: { organizationId: org.id, deletedAt: null }, include: { user: true, defaultStore: true },
     });
     assert.ok(members.some((member) => member.role === MembershipRole.OWNER));
-    assert.ok(members.some((member) => member.role === MembershipRole.SELLER));
+    assert.ok(members.some((member) => member.role === MembershipRole.ADMIN));
     for (const member of members) {
       assert.equal(member.defaultStore?.organizationId, org.id);
       assert.equal(member.user.isDeleted, false);
       assert.ok(member.user.passwordHash);
       const password = member.role === MembershipRole.OWNER ? 'Propietario123!' :
         member.user.email === 'conflict@pos.test' ? 'Conflict123!' :
-        member.user.email === 'lock@pos.test' ? 'Lock123!' : 'Seller123!';
+        member.user.email === 'lock@pos.test' ? 'Lock123!' : 'Administrador123!';
       assert.equal(await bcrypt.compare(password, member.user.passwordHash), true);
       // #19: Better Auth reads the password from the credential account
       // (copied from users.password_hash by the users_sync_credential_account trigger).

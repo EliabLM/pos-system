@@ -125,9 +125,9 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: SELLER users must use their assigned storeId (ignoring selectedStoreId prop)
+  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
   // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
-  const storeId = user?.role === 'SELLER' ? user?.storeId : selectedStoreId;
+  const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
   // Fetch sales data using the hook
   const { data, isLoading, error } = useSalesByPeriod(

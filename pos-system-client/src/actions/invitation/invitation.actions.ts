@@ -9,11 +9,11 @@ import { prisma } from '../utils';
 import { createInvitationInputSchema, invitationIdSchema } from './invitation.schemas';
 
 // ============================================================
-// Invitaciones (#20). Los vendedores entran solo por invitación del OWNER:
-// el OWNER crea una invitación para un correo y copia el enlace
+// Invitaciones (#20). Los administradores entran solo por invitación del propietario:
+// el propietario crea una invitación para un correo y copia el enlace
 // /invitacion/<id> (no hay servicio de correo). El plugin organization de
-// Better Auth guarda la invitación y, al aceptarla, crea la membresía SELLER.
-// La organización sale del actor y el rol es siempre SELLER.
+// Better Auth guarda la invitación y, al aceptarla, crea la membresía ADMIN.
+// La organización sale del actor y el rol es siempre ADMIN.
 // ============================================================
 
 export interface InvitationView {
@@ -52,7 +52,7 @@ const isDeletedMember = async (email: string, organizationId: string) =>
     select: { id: true },
   }));
 
-// CREATE — el OWNER invita un correo a SU organización como vendedor
+// CREATE — el propietario invita un correo a SU organización como administrador
 export const createInvitation = async (input: {
   email: string;
 }): Promise<ActionResponse<InvitationView | null>> => {
@@ -67,7 +67,7 @@ export const createInvitation = async (input: {
     const invitation = await auth.api
       .createInvitation({
         headers: await headers(),
-        body: { email, role: MembershipRole.SELLER, organizationId: actor.organizationId },
+        body: { email, role: MembershipRole.ADMIN, organizationId: actor.organizationId },
       })
       .catch(async (error: unknown) => {
         if (
@@ -82,7 +82,7 @@ export const createInvitation = async (input: {
 
     return {
       status: 201,
-      message: 'Invitación creada. Copia el enlace y compártelo con el vendedor',
+      message: 'Invitación creada. Copia el enlace y compártelo con el administrador',
       data: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt },
     };
   } catch (error) {
@@ -115,7 +115,7 @@ export const getPendingInvitations = async (): Promise<ActionResponse<Invitation
   }
 };
 
-// CANCEL — el OWNER revoca una invitación pendiente de su organización
+// CANCEL — el propietario revoca una invitación pendiente de su organización
 export const cancelInvitation = async (invitationId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { OWNER, SELLER, loginUI } from './fixtures/auth';
+import { OWNER, ADMIN, loginUI } from './fixtures/auth';
 
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 const db = new PrismaClient();
@@ -77,13 +77,13 @@ test('P0 venta: sesión A con tienda de B se rechaza y no escribe ventas ni stoc
   expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).currentStock).toBe(product.currentStock);
 });
 
-test('P0 venta: SELLER vende al precio del producto sin poder editarlo', async ({ page }) => {
+test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({ page }) => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const seller = await db.user.findFirstOrThrow({ where: { email: SELLER.email, isDeleted: false } });
+  const seller = await db.user.findFirstOrThrow({ where: { email: ADMIN.email, isDeleted: false } });
   const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
   const startedAt = new Date();
 
-  await loginUI(page, SELLER);
+  await loginUI(page, ADMIN);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()), false);
   await expect(page.getByRole('textbox', { name: 'Precio unitario de Producto A' })).toBeDisabled();
   await page.getByRole('button', { name: 'Crear Factura' }).click();

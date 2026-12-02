@@ -17,7 +17,7 @@ import {
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-// The admin sees the latest sales of each customer; the seller only needs
+// The owner sees the latest sales of each customer; the admin only needs
 // the customer's own data to pick it in a sale.
 const customerInclude = {
   sales: {
@@ -76,7 +76,7 @@ const checkUniqueFields = async (
 // CUSTOMER ACTIONS
 // ===========================
 
-// CREATE (any member: the seller registers the customer while selling)
+// CREATE (any member: the admin registers the customer while selling)
 export const createCustomer = async (input: CreateCustomerInput): Promise<ActionResponse<Customer | null>> => {
   try {
     const actor = await requireActor();
@@ -98,7 +98,7 @@ export const createCustomer = async (input: CreateCustomerInput): Promise<Action
   }
 };
 
-// GET MANY (any member; the seller only sees active customers)
+// GET MANY (any member; the admin only sees active customers)
 export const getCustomers = async (
   filters?: CustomerFiltersInput,
   includeDeleted: boolean = false,
@@ -150,7 +150,7 @@ export const getCustomers = async (
   }
 };
 
-/** One live customer of the organization; the seller only finds active ones. */
+/** One live customer of the organization; the admin only finds active ones. */
 const findCustomer = async (actor: Actor, where: Prisma.CustomerWhereInput) => {
   const customer = await prisma.customer.findFirst({
     where: {

@@ -68,8 +68,8 @@ export const getSales = async (
       isDeleted: includeDeleted === true && actor.role === MembershipRole.OWNER ? undefined : false,
     };
 
-    // RBAC: SELLER con tienda asignada solo ve las ventas de su tienda
-    if (actor.role === MembershipRole.SELLER && actor.storeId) {
+    // RBAC: ADMIN con tienda asignada solo ve las ventas de su tienda
+    if (actor.role === MembershipRole.ADMIN && actor.storeId) {
       whereClause.storeId = actor.storeId;
     } else if (filters?.storeId) {
       whereClause.storeId = filters.storeId;

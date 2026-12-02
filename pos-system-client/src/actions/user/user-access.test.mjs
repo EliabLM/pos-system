@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Gestión de usuarios (#11): solo el OWNER y solo dentro de SU organización.
+// Gestión de usuarios (#11): solo el propietario y solo dentro de SU organización.
 // Un usuario sin membresía no tiene ningún rol.
 const ID = {
   adminA: '00000000-0000-4000-8000-0000000000a0',
@@ -12,14 +12,14 @@ const ID = {
   storeB: '00000000-0000-4000-8000-0000000000b1',
 };
 const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
-const SELLER_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'SELLER', storeId: ID.storeA };
+const ADMIN_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 
 const state = { actor: null, reads: [], writes: [], updateError: null };
 globalThis.__userTest = state;
 
 const userRow = (id, org) => ({
   id, name: id, email: `${id}@x.co`, isActive: true, isDeleted: false,
-  memberships: [{ role: 'SELLER', organizationId: org, defaultStoreId: null, organization: { id: org }, defaultStore: null }],
+  memberships: [{ role: 'ADMIN', organizationId: org, defaultStoreId: null, organization: { id: org }, defaultStore: null }],
 });
 const MEMBERS = { [ID.adminA]: 'org-a', [ID.sellerA]: 'org-a', [ID.userB]: 'org-b' };
 
@@ -62,7 +62,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(code) { super(code); this.code = code; } } };
     globalThis.__userPrismaNs = Prisma;
-    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -87,7 +87,7 @@ const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
 /** Acciones de administración con un usuario de la organización B como objetivo. */
 const adminActions = {
   getUsers: () => users.getUsers(),
-  getUsersByRole: () => users.getUsersByRole('SELLER'),
+  getUsersByRole: () => users.getUsersByRole('ADMIN'),
   updateUser: () => users.updateUser(ID.userB, { name: 'x', ...foreign }),
   updateUserRole: () => users.updateUserRole(ID.userB, 'OWNER'),
   toggleUserStatus: () => users.toggleUserStatus(ID.userB, false),
@@ -110,9 +110,9 @@ test('sin sesión: 401', async () => {
   assert.equal((await users.getUsers()).status, 401);
 });
 
-test('SELLER: 403 en las acciones de administración', async () => {
+test('ADMIN: 403 en las acciones de administración', async () => {
   for (const [name, run] of Object.entries(adminActions)) {
-    reset(SELLER_A);
+    reset(ADMIN_A);
     assert.equal((await run()).status, 403, name);
     assert.deepEqual(state.writes, [], name);
   }
@@ -131,13 +131,13 @@ test('OWNER de A: un usuario de B es inexistente (404) y no se escribe nada', as
 test('OWNER de A: listados filtrados por su organización', async () => {
   reset(OWNER_A);
   await users.getUsers({ search: 'x' });
-  await users.getUsersByRole('SELLER');
+  await users.getUsersByRole('ADMIN');
   const lists = state.reads.filter((r) => r.where.memberships);
   assert.equal(lists.length, 2);
   for (const r of lists) assert.equal(r.where.memberships.some.organizationId, 'org-a');
 });
 
-test('el OWNER ya no crea vendedores con contraseña: entran solo por invitación (#20)', () => {
+test('el propietario ya no crea administradores con contraseña: entran solo por invitación (#20)', () => {
   assert.equal('createUser' in users, false);
 });
 
@@ -148,14 +148,14 @@ test('OWNER de A: gestiona usuarios de su organización y no puede quitarse el r
   assert.equal(update.where.organizationId, 'org-a');
 
   reset(OWNER_A);
-  assert.equal((await users.updateUserRole(ID.adminA, 'SELLER')).status, 400);
+  assert.equal((await users.updateUserRole(ID.adminA, 'ADMIN')).status, 400);
   assert.equal((await users.toggleUserStatus(ID.adminA, false)).status, 400);
   assert.equal((await users.softDeleteUser(ID.adminA)).status, 400);
   assert.deepEqual(state.writes, []);
 });
 
-test('SELLER: solo se ve a sí mismo', async () => {
-  reset(SELLER_A);
+test('ADMIN: solo se ve a sí mismo', async () => {
+  reset(ADMIN_A);
   assert.equal((await users.getUserById(ID.sellerA)).status, 200);
   assert.equal((await users.getUserById(ID.adminA)).status, 404);
 });

@@ -11,10 +11,10 @@ import { Prisma } from '@/generated/prisma';
 /**
  * Calculates dashboard KPIs comparing today's sales with yesterday's.
  *
- * Any member can read it. The organization comes from the session; a SELLER
+ * Any member can read it. The organization comes from the session; a ADMIN
  * bound to a store only sees that store, whatever `storeId` says.
  *
- * @param storeId - Optional store filter (ignored for a SELLER bound to a store)
+ * @param storeId - Optional store filter (ignored for a ADMIN bound to a store)
  * @returns ActionResponse with DashboardKPIs data
  */
 export const getDashboardKPIs = async (

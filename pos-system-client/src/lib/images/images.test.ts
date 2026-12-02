@@ -82,10 +82,10 @@ test('detectImageType usa magic bytes, no extensión', async () => {
   assert.equal(detectImageType(Buffer.from('hola')), null);
 });
 
-test('SELLER o sin sesión no pueden subir; no se escribe nada', async () => {
+test('ADMIN o sin sesión no pueden subir; no se escribe nada', async () => {
   const storage = new MemoryStorage();
   const png = await noisyPng(10, 10);
-  const seller = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'SELLER' } });
+  const seller = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'ADMIN' } });
   const forbidden = async (): Promise<UploadAccess> => ({ status: 403 });
   const anonymous = async (): Promise<UploadAccess> => ({ status: 401 });
   assert.equal((await handleProductImageUpload(await uploadRequest(png), { getActor: seller, storage })).status, 403);

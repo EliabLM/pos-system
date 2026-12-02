@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de reportes (#15): son del OWNER (lib/rbac.ts), siempre de su organización
+// Contrato de reportes (#15): son del propietario (lib/rbac.ts), siempre de su organización
 // y siempre con un rango de fechas.
 const reports = await load('src/actions/reports/index.ts');
 

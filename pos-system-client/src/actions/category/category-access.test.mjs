@@ -14,8 +14,8 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `category.${name}`, spec);
 
-test('category.createCategory: sin sesión 401, SELLER 403, sin escrituras', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [{ ...OWNER_A, role: 'SELLER' }, 403]]) {
+test('category.createCategory: sin sesión 401, ADMIN 403, sin escrituras', async () => {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [{ ...OWNER_A, role: 'ADMIN' }, 403]]) {
     reset(actor);
     const result = await category.createCategory({ name: 'Nueva' });
     assert.equal(result.status, status);

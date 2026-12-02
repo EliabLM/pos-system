@@ -52,7 +52,7 @@ export const createPaymentMethod = async (
   }
 };
 
-// GET MANY (any member: the seller picks one while selling, only active ones)
+// GET MANY (any member: the admin picks one while selling, only active ones)
 export const getPaymentMethods = async (isActive?: boolean): Promise<ActionResponse<PaymentMethod[] | null>> => {
   try {
     const actor = await requireActor();

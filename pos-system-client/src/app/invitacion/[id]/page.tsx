@@ -32,7 +32,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
             <CardHeader className="text-center">
               <CardTitle className="text-xl">Te invitaron a {invitation.organizationName}</CardTitle>
               <CardDescription>
-                Entrarás como vendedor con el correo <strong>{invitation.email}</strong>.
+                Entrarás como administrador con el correo <strong>{invitation.email}</strong>.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">

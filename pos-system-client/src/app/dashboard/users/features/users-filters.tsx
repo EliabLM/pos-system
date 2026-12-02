@@ -87,7 +87,7 @@ export function UsersFilters({
           <SelectContent>
             <SelectItem value="all">Todos los roles</SelectItem>
             <SelectItem value="OWNER">Propietario</SelectItem>
-            <SelectItem value="SELLER">Vendedor</SelectItem>
+            <SelectItem value="ADMIN">Administrador</SelectItem>
           </SelectContent>
         </Select>
       </div>

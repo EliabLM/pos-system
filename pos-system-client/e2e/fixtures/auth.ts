@@ -7,7 +7,7 @@
  *
  * Las credenciales están sembradas en `prisma/seed.ts`:
  *   propietario@pos.test / Propietario123!    (OWNER)
- *   seller@pos.test / Seller123!  (SELLER)
+ *   administrador@pos.test / Administrador123!  (ADMIN)
  */
 import { Page, expect } from '@playwright/test';
 
@@ -17,7 +17,7 @@ export interface Credentials {
 }
 
 export const OWNER: Credentials = { email: 'propietario@pos.test', password: 'Propietario123!' };
-export const SELLER: Credentials = { email: 'seller@pos.test', password: 'Seller123!' };
+export const ADMIN: Credentials = { email: 'administrador@pos.test', password: 'Administrador123!' };
 
 /** Better Auth session cookie (with `__Secure-` prefix under HTTPS). */
 export const isSessionCookie = (name: string): boolean => /(^|\.)session_token$/.test(name);

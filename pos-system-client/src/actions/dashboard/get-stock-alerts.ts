@@ -17,7 +17,7 @@ import { dashboardStoreSchema } from './dashboard.schemas';
  * - Severity level (critical, warning, info)
  *
  * Any member can read it; the organization comes from the session and a
- * SELLER bound to a store only sees that store.
+ * ADMIN bound to a store only sees that store.
  *
  * @param storeId - Optional store ID to filter sales data (for predictions)
  * @returns ActionResponse with StockAlert[] data sorted by severity and stock level

@@ -58,9 +58,9 @@ export function DashboardHeader({
   // Fetch active stores for the organization (only for OWNER users)
   const { data: stores } = useActiveStores();
 
-  // RBAC: Determine if user is a SELLER (can only see their assigned store)
+  // RBAC: Determine if user is a ADMIN (can only see their assigned store)
   const isOwner = user?.role === 'OWNER';
-  const isSeller = user?.role === 'SELLER';
+  const isAdmin = user?.role === 'ADMIN';
   const userStoreName = user?.store?.name;
 
   // Update relative time every minute
@@ -155,7 +155,7 @@ export function DashboardHeader({
           )}
         </div>
 
-        {/* Right side: Store Selector for OWNER or Badge for SELLER */}
+        {/* Right side: Store Selector for OWNER or Badge for ADMIN */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Store Selector for OWNER */}
           {isOwner && onStoreChange && (
@@ -196,8 +196,8 @@ export function DashboardHeader({
             </div>
           )}
 
-          {/* Badge for SELLER - showing assigned store */}
-          {isSeller && userStoreName && (
+          {/* Badge for ADMIN - showing assigned store */}
+          {isAdmin && userStoreName && (
             <Badge variant="secondary" className="gap-1.5 text-sm px-3 py-1.5">
               <IconBuildingStore className="h-4 w-4" />
               {userStoreName}

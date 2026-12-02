@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de proveedores (#13): solo administración; tenant e identidad salen del actor.
 const supplier = await load('src/actions/supplier/supplier.actions.ts');
@@ -19,8 +19,8 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `supplier.${name}`, spec);
 
-test('supplier.createSupplier: sin sesión 401, sin membresía 403, SELLER 403, sin tocar la BD', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [SELLER_A, 403]]) {
+test('supplier.createSupplier: sin sesión 401, sin membresía 403, ADMIN 403, sin tocar la BD', async () => {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [ADMIN_A, 403]]) {
     reset(actor);
     const result = await supplier.createSupplier({ name: 'Nuevo' });
     assert.equal(result.status, status);

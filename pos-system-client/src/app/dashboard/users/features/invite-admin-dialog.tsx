@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { useCreateInvitation } from '@/hooks/useInvitations';
 
-/** Link the OWNER shares with the seller (there is no e-mail service, #20). */
+/** Link the OWNER shares with the admin (there is no e-mail service, #20). */
 export const invitationLink = (id: string) => `${window.location.origin}/invitacion/${id}`;
 
 export async function copyInvitationLink(id: string) {
@@ -30,7 +30,7 @@ export async function copyInvitationLink(id: string) {
   }
 }
 
-export function InviteSellerDialog() {
+export function InviteAdminDialog() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [link, setLink] = useState<{ id: string; email: string } | null>(null);
@@ -63,15 +63,15 @@ export function InviteSellerDialog() {
       <DialogTrigger asChild>
         <Button className="gap-2">
           <IconUserPlus className="size-4" />
-          <span className="hidden sm:inline">Invitar vendedor</span>
+          <span className="hidden sm:inline">Invitar administrador</span>
           <span className="sm:hidden">Invitar</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invitar vendedor</DialogTitle>
+          <DialogTitle>Invitar administrador</DialogTitle>
           <DialogDescription>
-            Escribe el correo del vendedor. Te daremos un enlace para que se lo envíes; vence en 7 días.
+            Escribe el correo del administrador. Te daremos un enlace para que se lo envíes; vence en 7 días.
           </DialogDescription>
         </DialogHeader>
 
@@ -96,12 +96,12 @@ export function InviteSellerDialog() {
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="invite-email">Correo del vendedor</Label>
+              <Label htmlFor="invite-email">Correo del administrador</Label>
               <Input
                 id="invite-email"
                 type="email"
                 required
-                placeholder="vendedor@ejemplo.com"
+                placeholder="administrador@ejemplo.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />

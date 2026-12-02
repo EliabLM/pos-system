@@ -39,10 +39,10 @@ test('relleno: la membresía más antigua de una organización desactivada no ga
       const on = await tx.organization.create({ data: { name: `${tag} on`, email: 'on@pos.test' } });
       const user = await tx.user.create({ data: { name: 'Relleno', email: `${tag}@pos.test` } });
       await tx.membership.create({
-        data: { userId: user.id, organizationId: off.id, role: 'SELLER', createdAt: new Date('2026-01-01T00:00:00Z') },
+        data: { userId: user.id, organizationId: off.id, role: 'ADMIN', createdAt: new Date('2026-01-01T00:00:00Z') },
       });
       await tx.membership.create({
-        data: { userId: user.id, organizationId: on.id, role: 'SELLER', createdAt: new Date('2026-06-01T00:00:00Z') },
+        data: { userId: user.id, organizationId: on.id, role: 'ADMIN', createdAt: new Date('2026-06-01T00:00:00Z') },
       });
       const session = await tx.session.create({
         data: { userId: user.id, token: `${tag}-token`, expiresAt: new Date(Date.now() + 86_400_000) },

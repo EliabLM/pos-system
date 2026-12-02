@@ -100,7 +100,7 @@ test('usuario desactivado o eliminado: no inicia sesión ni crea sesión', async
   assert.equal(await db.session.count({ where: { userId: user.id } }), 0);
 });
 
-test('la contraseña que pone el OWNER (users.password_hash) es la que acepta el login', async () => {
+test('la contraseña que pone el propietario (users.password_hash) es la que acepta el login', async () => {
   const { user, email } = await signUp('cambio');
   // Same write the user module does when an OWNER sets a password.
   const bcrypt = await import('bcrypt');
@@ -120,7 +120,7 @@ const signInAs = async (email: string, password: string) => {
 };
 const demoOrg = () => db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org' } });
 const inviteAs = (cookie: string, email: string) =>
-  auth.api.createInvitation({ headers: new Headers({ cookie }), body: { email, role: 'SELLER' } });
+  auth.api.createInvitation({ headers: new Headers({ cookie }), body: { email, role: 'ADMIN' } });
 
 test('al iniciar sesión, la sesión queda con la organización de su membresía activa', async () => {
   const cookie = await signInAs('propietario@pos.test', 'Propietario123!');
@@ -129,7 +129,7 @@ test('al iniciar sesión, la sesión queda con la organización de su membresía
   await call('/sign-out', { cookie, body: {} });
 });
 
-test('invitación real: el OWNER invita, el vendedor se registra con ese correo, acepta y queda SELLER activo', async () => {
+test('invitación real: el propietario invita, el administrador se registra con ese correo, acepta y queda ADMIN activo', async () => {
   const org = await demoOrg();
   const adminCookie = await signInAs('propietario@pos.test', 'Propietario123!');
   const email = `${TAG}-invitado@pos.test`;
@@ -137,7 +137,7 @@ test('invitación real: el OWNER invita, el vendedor se registra con ese correo,
   const invitation = await inviteAs(adminCookie, email);
   assert.match(invitation.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4/, 'id UUIDv4 (secreto del enlace)');
   const row = await db.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
-  assert.equal(row.role, 'SELLER');
+  assert.equal(row.role, 'ADMIN');
   assert.equal(row.organizationId, org.id);
 
   const seller = await call('/sign-up/email', { body: { name: 'Invitado', email, password: PASSWORD } });
@@ -147,7 +147,7 @@ test('invitación real: el OWNER invita, el vendedor se registra con ese correo,
   const user = await db.user.findFirstOrThrow({ where: { email } });
   const membership = await db.membership.findFirstOrThrow({ where: { userId: user.id } });
   assert.equal(membership.organizationId, org.id);
-  assert.equal(membership.role, 'SELLER');
+  assert.equal(membership.role, 'ADMIN');
   assert.equal(membership.status, 'ACTIVE');
   assert.ok(membership.acceptedAt);
   assert.equal(membership.invitedBy, row.inviterId);
@@ -160,18 +160,18 @@ test('invitación real: el OWNER invita, el vendedor se registra con ese correo,
 test('quien ya pertenece a una organización no acepta la invitación de otra', async () => {
   const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
   const isolationAdmin = await signInAs('propietario.isolation@pos.test', 'Propietario123!');
-  const invitation = await inviteAs(isolationAdmin, 'seller@pos.test');
-  const sellerCookie = await signInAs('seller@pos.test', 'Seller123!');
+  const invitation = await inviteAs(isolationAdmin, 'administrador@pos.test');
+  const sellerCookie = await signInAs('administrador@pos.test', 'Administrador123!');
   const res = await call('/organization/accept-invitation', { cookie: sellerCookie, body: { invitationId: invitation.id } });
   assert.equal(res.status, 403);
-  assert.equal(await db.membership.count({ where: { organizationId: isolation.id, user: { email: 'seller@pos.test' } } }), 0);
+  assert.equal(await db.membership.count({ where: { organizationId: isolation.id, user: { email: 'administrador@pos.test' } } }), 0);
   await db.invitation.delete({ where: { id: invitation.id } });
 });
 
-test('vendedor con la membresía suspendida (organización activa): su propio mensaje, no el de organización desactivada', async () => {
+test('administrador con la membresía suspendida (organización activa): su propio mensaje, no el de organización desactivada', async () => {
   const { user, email } = await signUp('suspendido');
   const org = await demoOrg();
-  await db.membership.create({ data: { userId: user.id, organizationId: org.id, role: 'SELLER', status: 'REVOKED' } });
+  await db.membership.create({ data: { userId: user.id, organizationId: org.id, role: 'ADMIN', status: 'REVOKED' } });
   await db.session.deleteMany({ where: { userId: user.id } });
   const res = await call('/sign-in/email', { body: { email, password: PASSWORD } });
   assert.equal(res.status, 403);

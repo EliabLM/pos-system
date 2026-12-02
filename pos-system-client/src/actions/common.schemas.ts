@@ -41,12 +41,12 @@ export const businessDateInput = z.union([
 ]);
 
 /**
- * Store a sales read is limited to: a SELLER bound to a store only sees that
+ * Store a sales read is limited to: a ADMIN bound to a store only sees that
  * store, whatever the client asks; anyone else gets the store they asked for
  * (always inside their own organization, which the query filters separately).
  */
 export const scopedStoreId = (actor: Actor, requested?: string | null): string | undefined =>
-  actor.role === 'SELLER' && actor.storeId ? actor.storeId : requested ?? undefined;
+  actor.role === 'ADMIN' && actor.storeId ? actor.storeId : requested ?? undefined;
 
 export const paginationSchema = z
   .object({

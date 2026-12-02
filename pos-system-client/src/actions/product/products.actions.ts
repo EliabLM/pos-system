@@ -199,7 +199,7 @@ export const createProduct = async (
   }
 };
 
-// GET MANY. Any member; a SELLER only sees active, non-deleted products (what it can sell).
+// GET MANY. Any member; a ADMIN only sees active, non-deleted products (what it can sell).
 export const getProducts = async (
   filters?: ProductFiltersInput,
   includeDeleted: boolean = false

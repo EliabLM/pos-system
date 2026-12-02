@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de tiendas (#14): el vendedor lee las tiendas activas para vender; administrarlas es del OWNER.
+// Contrato de tiendas (#14): el administrador lee las tiendas activas para vender; administrarlas es del propietario.
 const store = await load('src/actions/store/store.actions.ts');
 
 const actions = {
@@ -17,23 +17,23 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `store.${name}`, spec);
 
-test('store.getStores: el vendedor solo ve las activas, aunque pida las borradas', async () => {
-  reset(SELLER_A);
+test('store.getStores: el administrador solo ve las activas, aunque pida las borradas', async () => {
+  reset(ADMIN_A);
   const result = await store.getStores(false, true);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findMany');
   assert.deepEqual(call.where, { organizationId: 'org-a', isDeleted: false, isActive: true });
 });
 
-test('store.getStoreById: el vendedor solo ve tiendas activas', async () => {
-  reset(SELLER_A);
+test('store.getStoreById: el administrador solo ve tiendas activas', async () => {
+  reset(ADMIN_A);
   await store.getStoreById(ID.storeB);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
   assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-a', isDeleted: false, isActive: true });
 });
 
-test('store.getNextSaleNumber: el vendedor solo obtiene el consecutivo de tiendas activas', async () => {
-  reset(SELLER_A);
+test('store.getNextSaleNumber: el administrador solo obtiene el consecutivo de tiendas activas', async () => {
+  reset(ADMIN_A);
   await store.getNextSaleNumber(ID.storeB);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
   assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-a', isDeleted: false, isActive: true });
@@ -64,8 +64,8 @@ test('store: un ID mal formado responde 400 sin tocar la BD', async () => {
   assert.equal(state.calls.length, 0);
 });
 
-test('store.createStore: sin sesión 401, sin membresía 403, SELLER 403, sin tocar la BD', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [SELLER_A, 403]]) {
+test('store.createStore: sin sesión 401, sin membresía 403, ADMIN 403, sin tocar la BD', async () => {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [ADMIN_A, 403]]) {
     reset(actor);
     const result = await store.createStore({ name: 'Centro', address: 'Calle 1' });
     assert.equal(result.status, status);

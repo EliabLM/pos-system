@@ -254,7 +254,7 @@ async function orgWithAdmin(db: MemoryDb, auth: Auth, label: string) {
 }
 
 /** Server-side call (as the invitation server actions do), with the cookie of the caller. */
-const invite = (auth: Auth, cookie: string, email: string, role: 'OWNER' | 'SELLER' = 'SELLER') =>
+const invite = (auth: Auth, cookie: string, email: string, role: 'OWNER' | 'ADMIN' = 'ADMIN') =>
   auth.api.createInvitation({ headers: new Headers({ cookie }), body: { email, role } });
 
 const accept = (auth: Auth, cookie: string, invitationId: string) =>
@@ -270,22 +270,22 @@ test('sesión nueva: la organización activa es la de su membresía', async () =
   assert.equal(freshSession.session.activeOrganizationId ?? null, null);
 });
 
-test('el OWNER invita, el vendedor acepta con su correo y entra como SELLER con esa organización activa', async () => {
+test('el propietario invita, el administrador acepta con su correo y entra como ADMIN con esa organización activa', async () => {
   const { db, auth } = setup();
   const { organizationId, adminId, cookie: adminCookie } = await orgWithAdmin(db, auth, 'invita');
-  const invitation = await invite(auth, adminCookie, 'Vendedor@pos.test');
+  const invitation = await invite(auth, adminCookie, 'Administrador@pos.test');
   assert.equal(invitation.status, 'pending');
-  assert.equal(invitation.email, 'vendedor@pos.test');
+  assert.equal(invitation.email, 'administrador@pos.test');
   assert.equal(invitation.inviterId, adminId);
   const days = (new Date(invitation.expiresAt).getTime() - Date.now()) / 86_400_000;
   assert.ok(days > 6.9 && days <= 7, `caduca en 7 días (${days})`);
 
-  const seller = await signUp(auth, 'vendedor@pos.test');
+  const seller = await signUp(auth, 'administrador@pos.test');
   const res = await accept(auth, seller.cookie, invitation.id);
   assert.equal(res.status, 200, JSON.stringify(res.json));
-  const sellerId = db.user.find((u) => u.email === 'vendedor@pos.test')?.id;
+  const sellerId = db.user.find((u) => u.email === 'administrador@pos.test')?.id;
   const member = db.membership.find((m) => m.userId === sellerId);
-  assert.equal(member?.role, 'SELLER');
+  assert.equal(member?.role, 'ADMIN');
   assert.equal(member?.organizationId, organizationId);
   const session = (await sessionUser(auth, seller.cookie)) as { session: { activeOrganizationId: string } };
   assert.equal(session.session.activeOrganizationId, organizationId);
@@ -316,17 +316,17 @@ test('una invitación caducada o revocada no se puede aceptar', async () => {
   await auth.api.cancelInvitation({ headers: new Headers({ cookie }), body: { invitationId: revoked.id } });
   const user = await signUp(auth, 'revocado@pos.test');
   assert.equal((await accept(auth, user.cookie, revoked.id)).status, 400);
-  assert.equal(db.membership.length, 1, 'solo el OWNER');
+  assert.equal(db.membership.length, 1, 'solo el propietario');
 });
 
-test('un SELLER no puede invitar', async () => {
+test('un administrador no puede invitar', async () => {
   const { db, auth } = setup();
   const { cookie } = await orgWithAdmin(db, auth, 'seller-no');
   const invitation = await invite(auth, cookie, 'vende@pos.test');
   const seller = await signUp(auth, 'vende@pos.test');
   await accept(auth, seller.cookie, invitation.id);
   await assert.rejects(invite(auth, seller.cookie, 'otro@pos.test'), (error: { status?: string }) => error.status === 'FORBIDDEN');
-  await assert.rejects(invite(auth, cookie, 'otro-propietario@pos.test', 'OWNER'), 'el OWNER solo invita vendedores');
+  await assert.rejects(invite(auth, cookie, 'otro-propietario@pos.test', 'OWNER'), 'el propietario solo invita administradores');
 });
 
 test('canAcceptInvitation deniega (ya pertenece a otra organización): 403 con su mensaje y sin membresía', async () => {
@@ -352,7 +352,7 @@ test('ninguna ruta HTTP permite unirse o cambiar de organización sin invitació
     ['/organization/create', { name: 'Mía', slug: 'mia' }, outsider.cookie],
     ['/organization/set-active', { organizationId }, outsider.cookie],
     ['/organization/update-member-role', { memberId: 'x', role: 'OWNER', organizationId }, outsider.cookie],
-    ['/organization/invite-member', { email: 'fuera@pos.test', role: 'SELLER', organizationId }, adminCookie],
+    ['/organization/invite-member', { email: 'fuera@pos.test', role: 'ADMIN', organizationId }, adminCookie],
     ['/organization/cancel-invitation', { invitationId: 'x' }, adminCookie],
     ['/organization/remove-member', { memberIdOrEmail: 'x', organizationId }, adminCookie],
     ['/organization/leave', { organizationId }, adminCookie],

@@ -45,7 +45,7 @@ const prisma = {
 };
 globalThis.__businessDayTest = { prisma };
 
-// El actor es el OWNER de org-a: la organización sale de la sesión, no de los parámetros.
+// El actor es el propietario de org-a: la organización sale de la sesión, no de los parámetros.
 const MOCKS = {
   '../utils': 'export const prisma = globalThis.__businessDayTest.prisma;',
   '@/generated/prisma': 'export const Prisma = {};',

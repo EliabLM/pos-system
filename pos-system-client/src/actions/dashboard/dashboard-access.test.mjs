@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato del dashboard (#15): todo miembro lo lee, siempre acotado a su organización;
-// el vendedor con tienda asignada solo ve su tienda.
+// el administrador con tienda asignada solo ve su tienda.
 const dashboard = await load('src/actions/dashboard/index.ts');
 
 const emptyList = (data) => assert.deepEqual(data, []);
@@ -27,8 +27,8 @@ test('dashboard: no acepta el ID de organización del cliente (lo que llegue se 
   assertScopedTo('org-a');
 });
 
-test('dashboard: el vendedor con tienda asignada solo ve su tienda, aunque pida otra', async () => {
-  reset({ ...SELLER_A, storeId: ID.storeA });
+test('dashboard: el administrador con tienda asignada solo ve su tienda, aunque pida otra', async () => {
+  reset({ ...ADMIN_A, storeId: ID.storeA });
   for (const run of [
     () => dashboard.getDashboardKPIs(ID.storeB),
     () => dashboard.getSalesByPeriod('week', ID.storeB),
@@ -40,7 +40,7 @@ test('dashboard: el vendedor con tienda asignada solo ve su tienda, aunque pida 
     assert.equal(result.status, 200);
     for (const call of state.calls) {
       const storeId = call.where.storeId ?? call.where.sale?.storeId;
-      assert.equal(storeId, ID.storeA, `${call.model}.${call.method} filtra por la tienda del vendedor`);
+      assert.equal(storeId, ID.storeA, `${call.model}.${call.method} filtra por la tienda del administrador`);
     }
   }
 });

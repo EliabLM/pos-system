@@ -23,9 +23,9 @@ import {
 // D3.3: users es identidad global; la tenancy (org, store, role) vive en
 // memberships. Estas actions exponen la vista compuesta que consume la UI.
 //
-// Autorización (#11): todo sale de requireActor(). Solo el OWNER gestiona
+// Autorización (#11): todo sale de requireActor(). Solo el propietario gestiona
 // usuarios y solo los de SU organización; no hay acciones multi-organización.
-// Los vendedores entran solo por invitación (#20, src/actions/invitation).
+// Los administradores entran solo por invitación (#20, src/actions/invitation).
 // ============================================================
 
 export type UserWithTenancy = Omit<User, 'passwordHash'> & {
@@ -134,7 +134,7 @@ const findOrgUser = (
   });
 
 /**
- * La identidad (email, contraseña, estado, borrado) es global: el OWNER de una
+ * La identidad (email, contraseña, estado, borrado) es global: el propietario de una
  * organización no puede cambiarla si el usuario también pertenece a otra.
  */
 const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
@@ -149,16 +149,16 @@ const sharedIdentityResponse = () => ({
 });
 
 /**
- * Regla de negocio: una tienda solo puede tener UN vendedor activo asignado.
+ * Regla de negocio: una tienda solo puede tener UN administrador activo asignado.
  */
-const storeHasActiveSeller = async (
+const storeHasActiveAdmin = async (
   storeId: string,
   excludeUserId?: string
 ): Promise<boolean> => {
   const existing = await prisma.membership.findFirst({
     where: {
       defaultStoreId: storeId,
-      role: MembershipRole.SELLER,
+      role: MembershipRole.ADMIN,
       status: MembershipStatus.ACTIVE,
       deletedAt: null,
       ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
@@ -228,7 +228,7 @@ export const getUsers = async (
   }
 };
 
-// GET ONE — el OWNER ve usuarios de su organización; el SELLER solo a sí mismo
+// GET ONE — el propietario ve usuarios de su organización; el administrador solo a sí mismo
 export const getUserById = async (
   userId: string
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
@@ -324,12 +324,12 @@ export const updateUser = async (
 
       const effectiveRole = data.role ?? membership?.role;
       if (
-        effectiveRole === MembershipRole.SELLER &&
-        (await storeHasActiveSeller(data.storeId, userId))
+        effectiveRole === MembershipRole.ADMIN &&
+        (await storeHasActiveAdmin(data.storeId, userId))
       ) {
         return {
           status: 409,
-          message: 'La tienda ya tiene un vendedor asignado',
+          message: 'La tienda ya tiene un administrador asignado',
           data: null,
         };
       }

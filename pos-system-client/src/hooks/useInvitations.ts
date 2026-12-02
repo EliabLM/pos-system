@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cancelInvitation, createInvitation, getPendingInvitations } from '@/actions/invitation';
 import { useStore } from '@/store';
 
-// Invitaciones pendientes de la organización (#20). Solo el OWNER.
+// Invitaciones pendientes de la organización (#20). Solo el propietario.
 export const usePendingInvitations = () => {
   const user = useStore((state) => state.user);
 

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de clientes (#13): tenant e identidad salen del actor de sesión.
-// El vendedor crea y busca clientes para vender; el resto es de administración.
+// El administrador crea y busca clientes para vender; el resto es de administración.
 const customer = await load('src/actions/customer/customer.actions.ts');
 const emptyList = (data) => assert.deepEqual(data, []);
 
@@ -31,8 +31,8 @@ test('customer.createCustomer: sin sesión 401 y sin membresía 403, sin tocar l
   }
 });
 
-test('customer.createCustomer: el vendedor crea en su organización e ignora tenancy y campos no permitidos', async () => {
-  reset(SELLER_A);
+test('customer.createCustomer: el administrador crea en su organización e ignora tenancy y campos no permitidos', async () => {
+  reset(ADMIN_A);
   const result = await customer.createCustomer({ firstName: 'Ana', lastName: 'Ruiz', email: '', document: '  ', ...foreign, deletedAt: new Date() });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'customer' && w.method === 'create').data;
@@ -50,8 +50,8 @@ test('customer.createCustomer: el email repetido se busca solo en la organizaci�
   assertScopedTo('org-a');
 });
 
-test('customer.getCustomers: el vendedor solo ve clientes activos y no borrados, sin sus ventas', async () => {
-  reset(SELLER_A);
+test('customer.getCustomers: el administrador solo ve clientes activos y no borrados, sin sus ventas', async () => {
+  reset(ADMIN_A);
   const result = await customer.getCustomers({ isActive: false }, true);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'customer' && c.method === 'findMany');
