@@ -4,7 +4,7 @@ Sistema POS (Point of Sale) multi-tenant en migración de monolito a 3 proyectos
 
 ## Descripción
 
-Sistema de punto de venta multi-tenant (multi-organization) construido sobre Next.js 15, Prisma/PostgreSQL y autenticación con Better Auth (correo y contraseña). Soporta gestión de productos, marcas, categorías, ventas, pagos, movimientos de stock, usuarios y tiendas con RBAC (propietario/administrador). Deploy self-hosted con PM2 + Nginx + Cloudflare sobre Oracle Cloud Infrastructure.
+Sistema de punto de venta multi-tenant (multi-organization) construido sobre Next.js 15, Prisma/PostgreSQL y autenticación con Better Auth (correo y contraseña). Soporta gestión de productos, marcas, categorías, ventas, pagos, movimientos de stock, usuarios y tiendas con RBAC (propietario/administrador). Despliegue propio: imágenes ARM64 en GHCR sobre Coolify, con Postgres del mismo Coolify.
 
 El proyecto está en plena migración incremental (strangler-fig) desde un monolito Next.js hacia una arquitectura de 3 componentes:
 
@@ -18,9 +18,9 @@ El proyecto está en plena migración incremental (strangler-fig) desde un monol
 - **Frontend**: Next.js 15, React 19, Tailwind CSS v4, shadcn/ui, TanStack Query + Table, Zustand, Recharts
 - **Backend**: Express 5, TypeScript, Vitest, Zod validation (destino: Node 22 LTS)
 - **Mobile**: Expo SDK 57, expo-router
-- **DB**: PostgreSQL (Supabase) + Prisma ORM 6
+- **DB**: PostgreSQL 17 + Prisma ORM 6
 - **Auth**: Better Auth (sesiones en BD, límite de intentos de login), RBAC propietario/administrador
-- **Infra**: PM2, Nginx, Cloudflare, Oracle Cloud
+- **Infra**: GitHub Actions (imágenes ARM64 en GHCR) + Coolify en Oracle Cloud (VPS ARM)
 
 ## Documentación
 
@@ -28,7 +28,7 @@ Toda la documentación vive en `docs/`. Empezar por [`docs/STATUS.md`](docs/STAT
 
 - [`docs/planning/migracion-3-proyectos.md`](docs/planning/migracion-3-proyectos.md) — plan de migración detallado (fases, orden topológico)
 - [`docs/auth/`](docs/auth/) — autenticación, RBAC, middleware (los documentos del JWT son históricos)
-- [`docs/deployment/`](docs/deployment/) — PM2, SSL, Cloudflare, DB remoto
+- [`docs/deployment/`](docs/deployment/) — despliegue en Coolify, imágenes GHCR, variables, health checks y compose local
 - [`docs/features/`](docs/features/) — planes de features (offline-mode, compras)
 
 ## Estado

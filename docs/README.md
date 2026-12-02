@@ -50,20 +50,11 @@ docs/
 
 | Documento | Descripción |
 |-----------|-------------|
-| [estrategia-despliegue.md](./deployment/estrategia-despliegue.md) | Estrategia global: local (docker-compose) + testing (Vercel+Supabase) + prod (VPS+Coolify+Postgres) |
-| [deploy-vercel-monorepo.md](./deployment/deploy-vercel-monorepo.md) | Paso a paso para deployar el client en Vercel desde el monorepo (testing con Supabase) |
+| [estrategia-despliegue.md](./deployment/estrategia-despliegue.md) | Estrategia global: local (docker-compose) + producción (imágenes ARM64 en GHCR + Coolify + Postgres propio), secretos y despliegue manual aprobado |
 | [auth-better-auth.md](./deployment/auth-better-auth.md) | Variables de Better Auth, cookie `Secure` e IP del cliente para el límite de intentos |
-| [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` |
+| [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` (solo local) |
 | [docker-produccion.md](./deployment/docker-produccion.md) | Imágenes de producción (standalone, no root), health checks y servicio de migraciones |
 | [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en volumen persistente (Coolify), `StorageProvider` y variables |
-| [PM2_DEPLOYMENT_GUIDE.md](./deployment/PM2_DEPLOYMENT_GUIDE.md) | Deploy con PM2 en producción (legacy) |
-| [SELF-HOST.MD](./deployment/SELF-HOST.MD) | Self-hosting (legacy) |
-| [ssl-troubleshooting-nginx-cloudflare-oracle.md](./deployment/ssl-troubleshooting-nginx-cloudflare-oracle.md) | SSL con Nginx + Cloudflare + OCI (legacy) |
-| [fix-database-ssl-production.md](./deployment/fix-database-ssl-production.md) | Fix de SSL de base de datos en producción |
-| [DATABASE_REMOTE_ACCESS.md](./deployment/DATABASE_REMOTE_ACCESS.md) | Acceso remoto a PostgreSQL |
-| [ROUTER_REDIRECT_FIX.md](./deployment/ROUTER_REDIRECT_FIX.md) | Fix de redirección en App Router |
-
-Scripts relacionados: `pos-system-client/scripts/` (`deploy-fix-ssl.sh`, `quick-restart-pm2.sh`).
 
 ### Mantenimiento
 

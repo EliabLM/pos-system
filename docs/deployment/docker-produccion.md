@@ -1,10 +1,11 @@
 # Imágenes de producción y health checks
 
 > **Alcance:** Dockerfiles de producción, health checks y canal de migraciones.
-> Implementado en #24 (CC-POS-16). Publicar en GHCR y desplegar en Coolify es #25.
+> Implementado en #24 (CC-POS-16). La publicación en GHCR y la guía de recursos
+> de Coolify están en [`estrategia-despliegue.md`](./estrategia-despliegue.md) (#25).
 >
-> **Fecha:** 2026-12-02 · **Estado:** listo para revisión (CI construye las imágenes
-> `linux/arm64` en cada PR, sin publicarlas).
+> **Fecha:** 2026-12-02 · **Estado:** vigente (CI construye las imágenes
+> `linux/arm64` en cada PR; `build-push.yml` las publica al fusionar en `main`).
 
 ## Resumen
 
@@ -87,11 +88,10 @@ Ninguna app aplica migraciones. El servicio `migrate` de `docker-compose.yml`
 y `server`/`client` esperan a que termine (`service_completed_successfully`).
 
 - **Local:** el mismo servicio usa el usuario de `POSTGRES_*`.
-- **Producción (#25):** el override de producción apuntará `DATABASE_URL` del
-  servicio `migrate` al rol migrador (`pos_migrator`, con DDL) y el del
-  `server`/`client` a `pos_app` (non-owner; ver
-  `pos-system-server/scripts/db/rls-roles.sql` y
-  [estrategia-despliegue.md](./estrategia-despliegue.md)).
+- **Producción:** el recurso `migrate` apunta `DATABASE_URL` al rol migrador
+  (`pos_migrator`, con DDL) y el del `server`/`client` a `pos_app` (non-owner;
+  ver `pos-system-server/scripts/db/rls-roles.sql` y
+  [`estrategia-despliegue.md`](./estrategia-despliegue.md)).
 - Las migraciones se mantienen aditivas/compatibles hacia atrás para que volver
   a una imagen anterior de la app no rompa la base.
 
@@ -120,9 +120,6 @@ Así el VPS nunca compila: solo descarga una imagen ya construida y validada.
 - **`@prisma/client` del server es devDependency:** lo necesita `prisma generate`
   junto al schema, no el runtime (que hoy usa `pg`). En Fase 2, al añadir Prisma
   al server, vuelve a `dependencies` con un segundo generator local.
-- **`binaryTargets` incluye `rhel-openssl-3.0.x`** (herencia del deploy Vercel
-  congelado). En las imágenes es peso muerto; se puede quitar cuando nada apunte
-  a RHEL.
 - **`outputFileTracingIncludes` copia `src/generated/prisma/**` en las trazas de
   cada ruta**, así que los engines aparecen duplicados dentro de `.next/server`.
   La imagen ya es mucho menor que la anterior, pero se puede afinar después.

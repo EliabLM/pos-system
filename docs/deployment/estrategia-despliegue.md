@@ -1,147 +1,240 @@
 # Estrategia de despliegue
 
-> **Objetivo:** definir dónde y cómo corre cada uno de los 3 proyectos del monorepo
-> durante la migración y en producción, para que testing y producción estén
-> claramente separados y un `docker compose up` baste para probar todo local.
+> **Objetivo:** cómo se construye, publica y ejecuta el monorepo, con un único
+> entorno de producción y sin compilar en el VPS.
 >
-> **Fecha:** 2026-08-10 · **Actualizado:** 2026-08-20 · **Estado:** Definida
+> **Fecha:** 2026-08-10 · **Actualizado:** 2026-12-02 (CC-POS-17, #25) · **Estado:** vigente
 >
-> **Decisión 2026-08-20:** el deploy Vercel + Supabase existente queda **congelado
-> apuntando al repo anterior (pre-monorepo)** y no se toca. El monorepo NO se
-> deploya a Vercel. La migración se desarrolla contra el stack docker local y el
-> sistema migrado se deploya **directo al VPS + Coolify** cuando esté listo (el
-> VPS se aprovisiona en ese momento).
+> **Decisiones de infraestructura:** ADR-004 y ADR-016. Imágenes `linux/arm64`
+> en GHCR, un recurso de Coolify por contenedor (tipo *Docker Image*), base de
+> datos propia en Coolify y builds **solo** en GitHub Actions. El
+> `docker-compose.yml` del repo es exclusivamente para local.
 
-## Resumen ejecutivo
+## Resumen
 
-| Entorno | Plataforma | DB | Qué corre | Cuándo |
-|---------|-----------|----|-----------|--------|
-| **Local** (dev/testing del monorepo) | `docker compose up` | Postgres 17 en el stack | `db` + `server` + `client` + (`app` web opcional) | Único entorno durante la migración (Fases 1–3) |
-| **Testing / staging (legacy, congelado)** | **Vercel** | **Supabase** (Postgres gestionado) | El client del **repo anterior** (pre-monorepo) | Sigue vivo tal cual; no recibe la migración |
-| **Producción** | **VPS + Coolify** | **Postgres en el mismo VPS** | Los 3 proyectos (client + server + app web) vía `docker-compose.yml` | Cuando la migración esté lista para deployar |
+| Entorno | Plataforma | Base de datos | Artefacto que corre |
+|---------|-----------|---------------|---------------------|
+| **Local** (dev y pruebas) | `docker compose up` | Postgres 17 del propio compose (`127.0.0.1`) | Build local con los Dockerfiles de producción |
+| **Producción** | Coolify en el VPS (Oracle Cloud, ARM64) | Recurso PostgreSQL de Coolify | Imágenes `linux/arm64` publicadas en GHCR |
 
-## Decisión: por qué estos stacks
+No hay staging remoto. Cada cambio se valida en local y en el CI del PR; al
+fusionar en `main` se publica la imagen, y el despliegue se aprueba y lanza a
+mano. El VPS descarga imágenes: nunca compila.
 
-- **Test = Vercel + Supabase (solo legacy):** provisioning rápido y HTTPS/CI
-  automáticos para el client pre-monorepo. Se mantiene congelado como entorno de
-  referencia mientras dura la migración; el monorepo no se deploya ahí.
-- **Prod = VPS + Coolify + Postgres local:** control total del runtime (Node 22,
-  Postgres 17, RLS, roles non-owner, pooling del propio Postgres). Mismo
-  `docker-compose.yml` del repo corre en el VPS vía Coolify → un solo artefacto
-  reproducible local y en prod. Postgres en el mismo host reduce latencia de red
-  y simplifica backups (volumen Coolify/vps).
-- **Coolify** soporta deploy por Dockerfile / Compose. Usaremos el `docker-compose.yml`
-  del repo (el mismo de local) con un override de producción
-  (`docker-compose.prod.yml`) para: TLS, variables reales, restart policies, y el
-  proxy inverso que Coolify ya aporta (traefik/Caddy interno) — sin que nosotros
-  mantengamos Nginx.
-
-## Fases de la migración vs despliegue
-
-Cada fase del plan de migración
-([`planning/migracion-3-proyectos.md`](../planning/migracion-3-proyectos.md))
-afecta qué se deploya:
-
-| Fase | Local | Legacy (Vercel+Supabase, congelado) | Producción (VPS+Coolify+Postgres) |
-|------|-------|-------------------------------------|----------------------------------|
-| Fase 1 (DB foundation) | `docker compose up` — schema nuevo (RLS, UUIDv7, Decimal) | repo anterior sigue tal cual | VPS aún no aprovisionado |
-| Fase 2 (auth surface) | `docker compose up` — client + server con auth vía API | idem | VPS aún no aprovisionado |
-| Fase 3 (strangler fig) | `docker compose up` — extracción módulo a módulo | idem | **Aprovisionar VPS + Coolify cuando el stack migrado esté listo para deployar**; primer deploy de los 3 proyectos + migración de datos |
-| Fase 4 (app móvil) | `pnpm start` fuera de docker (dispositivo) | idem (se apaga cuando prod esté estable) | EAS → store / APK firmado; API en VPS |
-| Fase 5 (cleanup) | client UI-only | **dar de baja el deploy legacy** | todo en VPS |
-
-## Local — `docker compose up`
-
-Ver [`docker-local.md`](./docker-local.md). Un solo comando monta:
+## Pipeline: de `main` a Coolify
 
 ```
-db       Postgres 17    :5432
-migrate  one-shot       —       `prisma migrate deploy` (rol migrador), antes de las apps
-server   Express        :3001
-client   Next.js        :3000   (standalone; no aplica migraciones)
-app      Expo web       :8082   (profile `app`; opcional)
+PR ──► pr-ci.yml (pos-p0 + docker-arm64, sin publicar)
+          │
+          ▼ merge en main
+      build-push.yml
+          ├── docker buildx --platform linux/arm64
+          └── push a GHCR con tag <sha> y latest
+                  │
+                  ▼ workflow_dispatch deploy=true
+          job deploy (environment "production" → aprobación manual)
+                  │
+                  ▼ POST webhook (secret COOLIFY_WEBHOOK)
+          Coolify descarga la imagen y hace el rollout
 ```
 
-No es necesario para deployar en Vercel — es para probar el monorepo completo antes
-de avanzar fases. Útil para validar que el `pos-system-server` y el `pos-system-app`
-siguen buildables.
+### Imágenes publicadas
 
-## Testing / staging legacy — Vercel + Supabase (congelado 2026-08-20)
+Workflow: [`.github/workflows/build-push.yml`](../../.github/workflows/build-push.yml).
+Corre en `push` a `main` y, a mano, con `workflow_dispatch`.
 
-El deploy existente en Vercel + Supabase corresponde al **repo anterior**
-(pre-monorepo) y queda congelado tal como funciona hoy: no se le apunta el
-monorepo ni se le aplican las migraciones nuevas. Se da de baja en Fase 5,
-cuando producción (VPS) esté estable.
+| Imagen | Dockerfile / target | Contenido |
+|--------|---------------------|-----------|
+| `ghcr.io/<owner>/pos-system-client` | `pos-system-client/Dockerfile` | Next.js standalone (`node server.js`, :3000) |
+| `ghcr.io/<owner>/pos-system-server` | `pos-system-server/Dockerfile` (`runner`) | Express (`node dist/server.js`, :3001) |
+| `ghcr.io/<owner>/pos-system-migrate` | `pos-system-server/Dockerfile` (`migrate`) | `prisma migrate deploy` one-shot |
 
-> [`deploy-vercel-monorepo.md`](./deploy-vercel-monorepo.md) queda como
-> referencia histórica por si se retoma un deploy del monorepo en Vercel.
-> Su caveat de `prisma migrate resolve --applied 20260811000000_...` solo
-> aplica en ese escenario.
+- `<owner>` va en minúsculas (`eliablm`), como exige GHCR.
+- Cada imagen lleva **dos tags**: el SHA completo del commit (trazabilidad y
+  rollback) y `latest`. El SHA es el recomendado para fijar la versión.
+- El push usa el `GITHUB_TOKEN` del workflow (`packages: write`): no hay ningún
+  PAT en el repo.
+- Un PR **no** publica nada: el CI solo construye para validar.
 
-## Producción — VPS + Coolify + Postgres en el mismo VPS
+### Despliegue manual y aprobado
 
-### Arquitectura en el VPS
+El job `deploy` del mismo workflow se pide a mano y pasa por el environment
+`production`, que tiene revisores obligatorios en GitHub: hasta que Eliab
+aprueba, Coolify no recibe nada.
+
+```bash
+# tras fusionar en main (o cuando se quiera redesplegar la imagen actual)
+gh workflow run build-push.yml -f deploy=true
+```
+
+El job llama al webhook del recurso de Coolify con `curl` (`POST`). Si el
+secreto no existe, escribe un aviso y termina sin fallar, así que el repo sigue
+publicando imágenes aunque el despliegue no esté configurado.
+
+### Secretos de GitHub (los crea Eliab, nunca van al repo)
+
+| Secreto | Para qué | Obligatorio |
+|---------|----------|-------------|
+| `COOLIFY_WEBHOOK` | URL del webhook del recurso de Coolify que se despliega | Solo para desplegar |
+| `COOLIFY_TOKEN` | Token de API de Coolify; se envía como `Authorization: Bearer` | Solo si la API de Coolify está protegida |
+
+Además, en **Settings → Environments → `production`** hay que añadir los
+revisores que aprueban el despliegue. Y en Coolify, una credencial de registro
+para GHCR (usuario de GitHub + PAT con `read:packages`): los paquetes son
+privados aunque el repo sea visible. Ese PAT se guarda **en Coolify**, no en
+GitHub Actions.
+
+## Producción: Coolify sobre el VPS
 
 ```
-VPS (Coolify)
-├── Coolify (orchestrator + proxy TLS automático)
-│   ├── client  (Next.js, contenedor)         →暴露 https://app.tudominio.com
-│   ├── server  (Express, contenedor)          → https://api.tudominio.com   (o path /api)
-│   └── app-web (Expo web, contenedor)        → https://m.tudominio.com     (opcional)
-└── Postgres 17 (contenedor del mismo stack)   → solo accesible desde la red interna del compose
+VPS (Oracle Cloud, ARM64)
+└── Coolify
+    ├── proxy TLS (Traefik interno)
+    ├── client        Docker Image  → dominio público (posagil.<dominio>)
+    ├── server        Docker Image  → interno :3001 (o api.<dominio>)
+    ├── migrate       Docker Image  → one-shot, sin puerto ni dominio
+    ├── PostgreSQL 17 recurso de Coolify → red privada, sin puerto público
+    └── volumen pos-uploads → /app/uploads del client
 ```
 
-- **Postgres** corre como servicio `db` del mismo `docker-compose.yml`. Se accede
-  por el nombre de servicio (`db:5432`) desde client y server. **No exponerlo a
-  internet** (sin puerto publicado en prod).
-- **TLS:** Coolify gestiona certificados Let's Encrypt automáticamente vía su proxy.
-  No configuramos Nginx manual (deprecamos el enfoque viejo de
-  `ssl-troubleshooting-nginx-cloudflare-oracle.md` para este stack nuevo).
-- **Secrets:** variables desde el panel de Coolify (equivalente a env vars de
-  Vercel). Nunca committear `.env` de producción.
-- **Migraciones Prisma:** **no las aplica ninguna app**. Un servicio `migrate`
-  (one-shot, mismo compose) corre `prisma migrate deploy` con el **rol migrador**
-  (`pos_migrator`, con DDL) antes de arrancar `server` y `client`; el runtime usa
-  `pos_app` (non-owner). Ver [`docker-produccion.md`](./docker-produccion.md).
-  Las migraciones se mantienen aditivas/compatibles hacia atrás.
-- **Health checks:** `client` expone `/api/health` (liveness) y `/api/ready`
-  (`SELECT 1`); `server` expone `/api/v1/health` y `/api/v1/ready`. Las imágenes
-  traen `HEALTHCHECK` con la liveness; la readiness decide si se recibe tráfico.
-- **Backups:** volumen Coolify para `pgdata`; snapshot del volumen + `pg_dump`
-  cron.
+- **Un recurso por contenedor** (tipo *Docker Image*). No se usa el
+  `docker-compose.yml` en producción: es solo local.
+- **Red:** los recursos comparten la red de Coolify. El client y el server
+  resuelven Postgres por el nombre interno del recurso; el client llama al
+  server por su nombre interno (`http://<recurso-server>:3001`). Sin pooler.
+- **TLS y dominio:** los gestiona el proxy de Coolify (Let's Encrypt). El
+  dominio definitivo (`posagil.eliablopez.com`) aún no está comprado; hasta
+  entonces se usa el dominio temporal de Coolify. Ver
+  [`auth-better-auth.md`](./auth-better-auth.md) para `BETTER_AUTH_URL`.
+- **Postgres propio:** se crea como recurso *PostgreSQL 17* de Coolify con
+  volumen persistente; no se expone a internet. Roles:
+  - `pos_migrator`: dueño del schema y DDL (solo lo usa la imagen `migrate`).
+  - `pos_app`: runtime sin DDL (lo usan client y server).
 
-### Override de producción
+  Se crean con `pos-system-server/scripts/db/rls-roles.sql`. `FORCE ROW LEVEL
+  SECURITY` y `SET LOCAL app.tenant_id` por petición siguen pendientes de Fase
+  2 (ver [`STATUS.md`](../STATUS.md)).
 
-Usar `docker-compose.prod.yml` (a crear en Fase 2) que sobreescribe:
+### Recursos a crear en Coolify
 
-- No publica `5432` en el host (quita el `ports` de `db`).
-- Variables reales: `DATABASE_URL` apunta a `postgresql://<user>:<pass>@db:5432/<db>`
-  (sin pooler externo, no hace falta `?pgbouncer`), con `pos_app` para el runtime y
-  el servicio `migrate` apuntando a `pos_migrator`.
-- `restart: unless-stopped` ya está; en prod se puede subir a `always`.
-- Healthchecks ya definidos; Coolify los respeta para el rollout.
+| Recurso | Tipo | Imagen | Puerto | Volumen | Health check |
+|---------|------|--------|--------|---------|--------------|
+| `pos-client` | Docker Image | `…/pos-system-client:<sha>` | 3000 | `pos-uploads` → `/app/uploads` | `/api/ready` (readiness) |
+| `pos-server` | Docker Image | `…/pos-system-server:<sha>` | 3001 | — | `/api/v1/ready` (readiness) |
+| `pos-migrate` | Docker Image (one-shot) | `…/pos-system-migrate:<sha>` | — | — | — |
+| `pos-db` | PostgreSQL 17 (recurso de Coolify) | — | 5432 (interno) | volumen de datos | `pg_isready` |
 
-### Hardening Postgres (cuando llegue el momento)
+- El `HEALTHCHECK` de las imágenes usa la **liveness** (`/api/health` y
+  `/api/v1/health`) para no reiniciar en bucle si la base se cae. En Coolify,
+  configura el health check del recurso con la **readiness** (`/api/ready` y
+  `/api/v1/ready`): retira tráfico mientras Postgres no responde. Detalle en
+  [`docker-produccion.md`](./docker-produccion.md).
+- El client corre como `node` (uid 1000) y el Dockerfile crea `/app/uploads`
+  con ese dueño; el volumen debe montarse en `/app/uploads`.
+- Sin dominio ni puerto público en `server`, `migrate` ni `pos-db`.
 
-Aplicar lo que define la skill `postgresql-table-design`:
+### Variables de entorno (sin valores)
 
-- Role `pos_app` non-owner para runtime (client/server). Role `pos_migrator` para
-  migrations (owner o con grant de DDL).
-- `FORCE ROW LEVEL SECURITY` en tablas tenant-scoped + policy por
-  `organization_id` usando `current_setting('app.tenant_id')`.
-- `updated_at` por trigger `BEFORE UPDATE`.
-- Índices con `organization_id` como leading column.
+Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
+`.env.example` solo sirve para local.
 
-## Cómo actualizar este doc
+**client**
 
-- Cada vez que movas un componente entre stacks (client de Vercel → VPS, server a
-  producción, app a EAS) → actualizar la tabla "Fases de la migración vs despliegue"
-  y [`STATUS.md`](../STATUS.md).
-- Cuando se cree el override de producción, linkearlo acá.
+| Variable | Para qué |
+|----------|----------|
+| `DATABASE_URL` | Conexión a Postgres como `pos_app` (runtime) |
+| `DIRECT_URL` | Misma conexión para Prisma (sin pooler) |
+| `BETTER_AUTH_SECRET` | Firma de cookies de sesión (≥ 32 caracteres) |
+| `BETTER_AUTH_URL` | Origen público real (`https://…`); sin él no arranca en producción |
+| `UPLOADS_DIR` | `/app/uploads` (volumen persistente de imágenes) |
+| `MAX_IMAGE_UPLOAD_MB` | Límite de subida (por defecto 5) |
+| `NEXT_PUBLIC_API_URL` | URL pública o interna del server (cuando Fase 2 la use) |
+| `HTTPS_ENABLED` | Sin definir en producción (Better Auth marca la cookie `Secure`) |
+| `PORT` / `HOSTNAME` | `3000` / `0.0.0.0` |
+
+**server**
+
+| Variable | Para qué |
+|----------|----------|
+| `DATABASE_URL` | Conexión como `pos_app` (readiness con `SELECT 1`) |
+| `PORT` / `LOG_LEVEL` | `3001` / `info` |
+| `JWT_SECRET` | Sin uso de dominio todavía (Fase 2); puede quedar vacío |
+
+**migrate**
+
+| Variable | Para qué |
+|----------|----------|
+| `DATABASE_URL` / `DIRECT_URL` | Conexión como `pos_migrator` (DDL) |
+
+### Paso de migraciones
+
+Ninguna app aplica migraciones al arrancar (desde #24). Por cada release:
+
+1. El workflow publica `pos-system-migrate:<sha>` junto con client y server.
+2. **Antes** de desplegar client/server, ejecuta la imagen `migrate` una vez
+   contra la base. En el VPS, con la red de Coolify y el rol migrador:
+
+   ```bash
+   docker run --rm \
+     --network <red-de-coolify> \
+     -e DATABASE_URL='postgresql://pos_migrator:…@<host-interno>:5432/<db>' \
+     ghcr.io/eliablm/pos-system-migrate:<sha>
+   ```
+
+   Solo descarga la imagen (`docker pull`): no compila. También vale crear el
+   recurso `pos-migrate` en Coolify y lanzarlo como one-shot con su deploy.
+3. `prisma migrate deploy` es idempotente; si no hay migraciones nuevas, no
+   hace nada y el paso es seguro.
+4. Las migraciones se mantienen **aditivas y compatibles hacia atrás** para que
+   volver a la imagen anterior de la app no rompa la base (rollback = desplegar
+   el SHA anterior; no se revierten migraciones).
+
+### Volumen de imágenes de producto (#23)
+
+Ver [`imagenes-producto.md`](./imagenes-producto.md). En el recurso del client:
+*Persistent Storage* → volumen `pos-uploads` montado en `/app/uploads`, con
+`UPLOADS_DIR=/app/uploads`. Sin backups del volumen por ahora (decisión: sin
+datos reales mientras sea demo/MVP).
+
+### Rollback
+
+Redesplegar el recurso con el tag del SHA anterior (las imágenes se conservan
+en GHCR). Las migraciones no se revierten.
+
+## Local: `docker compose up`
+
+Ver [`docker-local.md`](./docker-local.md). El compose es **solo local**:
+
+- `db` publica `127.0.0.1:5432` (solo loopback, no todas las interfaces).
+- `migrate` aplica `prisma migrate deploy` una vez; `server` y `client` esperan
+  a que termine.
+- `app` (Expo web) va en el profile `app` y no se despliega: la app móvil usa
+  EAS (Fase 4).
+
+## Fuera de alcance de este documento
+
+- Configurar Coolify: lo hace `ops` después de fusionar este cambio, siguiendo
+  las tablas de arriba.
+- Dominio propio `posagil.` (aún no comprado).
+- Backups de Postgres y del volumen de subidas.
+- Apagar el despliegue antiguo del usuario: es una acción suya, no del repo.
+
+## Cómo actualizar este documento
+
+- Cambia de imagen, tag o recurso de Coolify → actualiza las tablas de
+  imágenes y recursos.
+- Cambia una variable de entorno → actualiza la tabla y el `.env.example` de
+  local si aplica.
+- Cambia el flujo de despliegue → actualiza el diagrama y
+  [`docker-produccion.md`](./docker-produccion.md).
 
 ## Puntos de no-regresión
 
-- **Local y prod comparten el mismo `docker-compose.yml`.** Cualquier divergencia
-  se expresa como override (`docker-compose.prod.yml`), no editando el base.
-- Postgres nunca se publica a internet en producción.
-- `JWT_SECRET` ≥ 32 chars y distinto entre testing y producción.
+- **Solo GitHub Actions compila.** El VPS únicamente descarga imágenes.
+- **Producción no usa `docker-compose.yml`.** Ese archivo es de local; Coolify
+  usa un recurso por contenedor.
+- **Postgres no se publica a internet** ni en local (loopback) ni en producción
+  (red privada de Coolify).
+- **Secretos solo en GitHub Actions y Coolify.** Nunca en el repo, issues ni PR.
+- Las apps no aplican migraciones; el paso `migrate` es explícito y previo.
+- Cada despliegue usa un tag por SHA; `latest` es solo comodidad.

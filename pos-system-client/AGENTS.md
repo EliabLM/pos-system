@@ -46,7 +46,7 @@ pnpm db:generate    # regenerate the Prisma client only
 
 ## Environment
 
-`.env` requires: `DATABASE_URL` (pooled), `DIRECT_URL` (migrations), `BETTER_AUTH_SECRET` (≥ 32 chars) and `BETTER_AUTH_URL` (public origin; both required in production, the server refuses to start without them), `HTTPS_ENABLED` (only `'true'`/`'false'` override the Secure cookie; unset = Better Auth decides), see `../docs/deployment/auth-better-auth.md`, `UPLOADS_DIR` (product images; persistent volume in production). (The `vercel-build` script was removed — the legacy Vercel deploy is frozen on the pre-monorepo repo; migrations are applied by `pos-system-server`.)
+`.env` requires: `DATABASE_URL` (pooled), `DIRECT_URL` (migrations), `BETTER_AUTH_SECRET` (≥ 32 chars) and `BETTER_AUTH_URL` (public origin; both required in production, the server refuses to start without them), `HTTPS_ENABLED` (only `'true'`/`'false'` override the Secure cookie; unset = Better Auth decides), see `../docs/deployment/auth-better-auth.md`, `UPLOADS_DIR` (product images; persistent volume in production). Migrations are applied by the separate `migrate` image, never by the app entrypoint.
 
 ## Git workflow
 
@@ -57,4 +57,4 @@ Same flow as the root `CLAUDE.md`: `main` is the only long-lived branch (no `dev
 - `CLAUDE.md` — full pattern catalog (actions, hooks, forms, sales flow)
 - `.claude/agent-rules.md` — the strict typing/schema rules with examples
 - `.claude/RECHARTS_CHARTS_TROUBLESHOOTING.md` — chart pitfalls (horizontal bars need `layout="vertical"`)
-- Project documentation lives in the **parent repo** at `../docs/` (start with `../docs/STATUS.md`): `../docs/auth/` (auth, RBAC, middleware; JWT docs there are history), `../docs/deployment/` (PM2/SSL/Cloudflare, DB remote access), `../docs/features/`, `../docs/planning/`, `../docs/maintenance/`
+- Project documentation lives in the **parent repo** at `../docs/` (start with `../docs/STATUS.md`): `../docs/auth/` (auth, RBAC, middleware; JWT docs there are history), `../docs/deployment/` (Coolify, GHCR, local compose, product images), `../docs/features/`, `../docs/planning/`, `../docs/maintenance/`

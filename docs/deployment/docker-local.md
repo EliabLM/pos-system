@@ -1,16 +1,17 @@
 # Docker compose local (pruebas del monorepo)
 
 > **Objetivo:** con `docker compose up` levantar localmente los 3 proyectos + una
-> Postgres 17, para validar el stack completo antes de avanzar fases de la
-> migración o antes de deployar a testing/producción.
+> Postgres 17, para validar el stack completo antes de publicar imágenes o
+> desplegar en Coolify. Este compose es **solo local**: producción corre las
+> imágenes de GHCR en Coolify (ver [`estrategia-despliegue.md`](./estrategia-despliegue.md)).
 >
-> **Fecha:** 2026-08-10 · **Estado:** ✅ Probado end-to-end el 2026-08-11 (stack up + seed + suite E2E smoke 17/17) · ✅ Reverificado el 2026-08-20 tras mover el schema Prisma al server (Fase 1 paso 1): migraciones aplicadas por el contenedor `server` desde volumen limpio + smoke 17/17
+> **Fecha:** 2026-08-10 · **Estado:** ✅ Probado end-to-end el 2026-08-11 (stack up + seed + suite E2E smoke 17/17) · ✅ Reverificado el 2026-08-20 tras mover el schema Prisma al server (Fase 1 paso 1): migraciones aplicadas desde volumen limpio + smoke 17/17
 
 ## Qué levanta
 
 | Servicio  | Imagen/Build              | Host:Container | Notas |
 |-----------|---------------------------|----------------|-------|
-| `db`      | `postgres:17-alpine`      | 5432:5432      | volumen `pgdata`, healthcheck `pg_isready` |
+| `db`      | `postgres:17-alpine`      | 127.0.0.1:5432 | volumen `pgdata`, healthcheck `pg_isready`; solo escucha en loopback |
 | `migrate` | build `pos-system-server` (target `migrate`) | — (one-shot) | `prisma migrate deploy` con el rol migrador; `server` y `client` esperan a que termine |
 | `server`  | build `pos-system-server` | 3001:3001      | Express; **dueño del schema (Fase 1)** pero **no aplica migraciones**; healthcheck `GET /api/v1/health`, readiness `GET /api/v1/ready` |
 | `client`  | build (contexto = raíz)   | 3000:3000      | Next.js **standalone**; espera migraciones y `server` healthy; healthcheck `GET /api/health`, readiness `GET /api/ready` |
@@ -97,11 +98,10 @@ URLs locales:
    `prisma/migrations/20260811000000_migrate_auth_clerk_to_custom_jwt/` vía
    `prisma migrate diff --from-migrations --to-schema-datamodel` (la vía
    no-interactiva; `migrate dev` requiere TTY).
-   - ⚠️ **Al conectar Vercel+Supabase:** la DB de Supabase ya tiene el schema
-     nuevo (aplicado por `db push`), y esta migración incluye
-     `ADD COLUMN "password" TEXT NOT NULL` sin default — fallaría sobre datos
-     existentes. Antes del primer `migrate deploy` contra Supabase, marcarla
-     como aplicada: `prisma migrate resolve --applied 20260811000000_migrate_auth_clerk_to_custom_jwt`.
+   - Nota histórica: esta migración asume una base sin usuarios. En una base
+     heredada con usuarios habría que marcarla como aplicada antes del primer
+     `migrate deploy`:
+     `prisma migrate resolve --applied 20260811000000_migrate_auth_clerk_to_custom_jwt`.
 2. **Login form sin asociación label↔input.** Los `id` hardcodeados pisaban el
    `id` que genera `FormControl` (shadcn), y en el password el `FormControl`
    envolvía un `<div>` en vez del `<Input>`. Corregido en
