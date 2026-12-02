@@ -113,7 +113,7 @@ const mocks = {
       if (options.roles && !options.roles.includes(actor.role)) throw new ActorError('FORBIDDEN');
       return actor;
     };
-    export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
+    export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
     export class StockMovementError extends Error {}
@@ -229,7 +229,7 @@ test('createSale: ignora organizationId/userId/totales enviados por el cliente',
   }
 });
 
-test('createSale: seller con tienda asignada no vende en otra tienda de su organización', async () => {
+test('createSale: el administrador no vende en otra tienda de su organización', async () => {
   reset(ADMIN_A);
   const otherStoreA = '00000000-0000-4000-8000-0000000000a9';
   const result = await sale.createSale({
@@ -239,6 +239,25 @@ test('createSale: seller con tienda asignada no vende en otra tienda de su organ
   assert.equal(result.status, 403);
   assert.deepEqual(state.writes, []);
   assert.deepEqual(state.stock, []);
+});
+
+test('createSale: el administrador sin tienda asignada no puede vender (403, sin escrituras)', async () => {
+  reset({ ...ADMIN_A, storeId: null });
+  const result = await sale.createSale({
+    saleData: { storeId: ID.storeA },
+    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
+  });
+  assert.equal(result.status, 403);
+  assert.match(result.message, /tienda asignada/);
+  assert.deepEqual(state.writes, []);
+  assert.deepEqual(state.stock, []);
+});
+
+test('getSales: el administrador sin tienda asignada recibe 403 y no lee ventas', async () => {
+  reset({ ...ADMIN_A, storeId: null });
+  const result = await sale.getSales({ storeId: ID.storeA });
+  assert.equal(result.status, 403);
+  assert.equal(state.calls.filter((c) => c.model === 'sale').length, 0);
 });
 
 test('respuestas de ventas: el vendedor incluido solo expone id, nombre y email', async () => {
@@ -279,14 +298,14 @@ test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrit
   assert.deepEqual(state.writes, []);
 });
 
-test('getSales: organización del actor aunque el cliente mande otra; seller limitado a su tienda', async () => {
+test('getSales: organización del actor aunque el cliente mande otra; administrador limitado a su tienda', async () => {
   reset(ADMIN_A);
   const result = await sale.getSales({ storeId: ID.storeB, organizationId: 'org-b', orgId: 'org-b' }, true);
   assert.equal(result.status, 200);
   const where = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany').where;
   assert.equal(where.organizationId, 'org-a');
   assert.equal(where.storeId, ID.storeA);
-  assert.equal(where.isDeleted, false, 'seller no ve ventas eliminadas');
+  assert.equal(where.isDeleted, false, 'el administrador no ve ventas eliminadas');
 
   reset(null);
   assert.equal((await sale.getSales()).status, 401);

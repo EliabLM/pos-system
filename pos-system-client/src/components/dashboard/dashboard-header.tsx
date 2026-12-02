@@ -58,7 +58,7 @@ export function DashboardHeader({
   // Fetch active stores for the organization (only for OWNER users)
   const { data: stores } = useActiveStores();
 
-  // RBAC: Determine if user is a ADMIN (can only see their assigned store)
+  // RBAC: Determine if user is an ADMIN (can only see their assigned store)
   const isOwner = user?.role === 'OWNER';
   const isAdmin = user?.role === 'ADMIN';
   const userStoreName = user?.store?.name;

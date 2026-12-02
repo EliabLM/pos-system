@@ -45,7 +45,22 @@ test('dashboard: el administrador con tienda asignada solo ve su tienda, aunque 
   }
 });
 
-test('dashboard: el admin filtra por la tienda que pide, dentro de su organización', async () => {
+test('dashboard: el administrador sin tienda asignada recibe 403 y no lee la BD', async () => {
+  for (const run of [
+    () => dashboard.getDashboardKPIs(ID.storeA),
+    () => dashboard.getSalesByPeriod('week', ID.storeA),
+    () => dashboard.getTopProducts('week', ID.storeA),
+    () => dashboard.getCashStatus(ID.storeA),
+    () => dashboard.getStockAlerts(ID.storeA),
+  ]) {
+    reset({ ...ADMIN_A, storeId: null });
+    const result = await run();
+    assert.equal(result.status, 403);
+    assert.equal(state.calls.length, 0);
+  }
+});
+
+test('dashboard: el propietario filtra por la tienda que pide, dentro de su organización', async () => {
   reset(OWNER_A);
   await dashboard.getDashboardKPIs(ID.storeA);
   const call = state.calls.find((c) => c.model === 'sale' && c.method === 'aggregate');

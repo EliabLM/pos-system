@@ -167,7 +167,7 @@ export const mocks = {
       if (options.roles && !options.roles.includes(actor.role)) throw new ActorError('FORBIDDEN');
       return actor;
     };
-    export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
+    export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__catalogPrisma; export const serializeDecimals = (value) => value;',
   '@/lib/images/product-image-refs': `
     export const isOrgProductImageUrl = (url, org) => url == null || url.startsWith('/api/images/' + org + '/');

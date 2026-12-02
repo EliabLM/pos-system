@@ -29,19 +29,8 @@ export interface Actor {
   storeId: string | null;
 }
 
-export type ActorErrorCode = 'UNAUTHENTICATED' | 'FORBIDDEN';
-
-export class ActorError extends Error {
-  readonly code: ActorErrorCode;
-  readonly status: 401 | 403;
-
-  constructor(code: ActorErrorCode) {
-    super(code === 'UNAUTHENTICATED' ? 'No autenticado' : 'Acción no autorizada');
-    this.name = 'ActorError';
-    this.code = code;
-    this.status = code === 'UNAUTHENTICATED' ? 401 : 403;
-  }
-}
+export { ActorError, type ActorErrorCode } from './actor-error';
+import { ActorError } from './actor-error';
 
 const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.OWNER, MembershipRole.ADMIN];
 

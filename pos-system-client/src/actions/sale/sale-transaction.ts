@@ -4,6 +4,7 @@ import type { Actor } from '@/lib/auth/actor';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
 import { calculateSaleTotals, lineSubtotal, sumAmounts, toMoney } from './sale-totals';
 import { saleInclude } from './sale.include';
+import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from './sale.schemas';
 
 /**
@@ -35,8 +36,11 @@ export const createSaleForActor = async (
     const { saleData, saleItems, salePayments } = parsed.data;
     const orgId = actor.organizationId;
 
-    // Un administrador con tienda asignada solo vende en su tienda
-    if (actor.role === 'ADMIN' && actor.storeId && saleData.storeId !== actor.storeId) {
+    // El administrador solo vende en su tienda asignada; sin tienda no vende
+    if (actor.role === 'ADMIN' && !actor.storeId) {
+      return { status: 403, message: NO_ASSIGNED_STORE_MESSAGE, data: null };
+    }
+    if (actor.role === 'ADMIN' && saleData.storeId !== actor.storeId) {
       return {
         status: 403,
         message: 'Solo puedes registrar ventas en tu tienda asignada',

@@ -199,7 +199,7 @@ export const getNextSaleNumber = async (
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
-        // Same rule as getStores/getStoreById: a ADMIN only sells in active stores.
+        // Same rule as getStores/getStoreById: an ADMIN only sells in active stores.
         ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
       },
       select: { lastSaleNumber: true, saleNumberPrefix: true },

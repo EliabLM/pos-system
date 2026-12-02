@@ -17,6 +17,7 @@ import {
   type SaleFiltersInput,
   type UpdateSaleInput,
 } from './sale.schemas';
+import { scopedStoreId } from '../common.schemas';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -68,12 +69,9 @@ export const getSales = async (
       isDeleted: includeDeleted === true && actor.role === MembershipRole.OWNER ? undefined : false,
     };
 
-    // RBAC: ADMIN con tienda asignada solo ve las ventas de su tienda
-    if (actor.role === MembershipRole.ADMIN && actor.storeId) {
-      whereClause.storeId = actor.storeId;
-    } else if (filters?.storeId) {
-      whereClause.storeId = filters.storeId;
-    }
+    // RBAC: el administrador solo ve las ventas de su tienda asignada (403 sin tienda)
+    const storeId = scopedStoreId(actor, filters?.storeId);
+    if (storeId) whereClause.storeId = storeId;
 
     if (filters?.customerId) {
       whereClause.customerId = filters.customerId;

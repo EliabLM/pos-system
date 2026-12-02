@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Actor } from '@/lib/auth/actor';
+import { ActorError } from '@/lib/auth/actor-error';
 
 /**
  * Shared input building blocks for server actions. Zod objects strip unknown
@@ -40,13 +41,25 @@ export const businessDateInput = z.union([
   z.string().trim().max(40).refine((value) => !Number.isNaN(Date.parse(value)), 'Fecha inválida'),
 ]);
 
+/** An ADMIN (administrador) works only in its assigned store; without one it cannot sell or read sales. */
+export const NO_ASSIGNED_STORE_MESSAGE = 'No tienes una tienda asignada. Pide al propietario que te asigne una';
+
 /**
- * Store a sales read is limited to: a ADMIN bound to a store only sees that
- * store, whatever the client asks; anyone else gets the store they asked for
- * (always inside their own organization, which the query filters separately).
+ * Store an ADMIN works in. Throws FORBIDDEN when it has no assigned store.
+ */
+export const requireAssignedStore = (actor: Actor): string => {
+  if (!actor.storeId) throw new ActorError('FORBIDDEN', NO_ASSIGNED_STORE_MESSAGE);
+  return actor.storeId;
+};
+
+/**
+ * Store a sales read is limited to: an ADMIN only sees its assigned store,
+ * whatever the client asks (403 without one); the OWNER gets the store it
+ * asked for (always inside its own organization, which the query filters
+ * separately).
  */
 export const scopedStoreId = (actor: Actor, requested?: string | null): string | undefined =>
-  actor.role === 'ADMIN' && actor.storeId ? actor.storeId : requested ?? undefined;
+  actor.role === 'ADMIN' ? requireAssignedStore(actor) : requested ?? undefined;
 
 export const paginationSchema = z
   .object({
