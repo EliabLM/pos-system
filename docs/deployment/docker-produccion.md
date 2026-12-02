@@ -97,10 +97,12 @@ y `server`/`client` esperan a que termine (`service_completed_successfully`).
 
 ## Tamaño medido
 
-Run 46959100605 (PR #24, `linux/arm64`, qemu, sin publicar): `pos-system-client`
-**156 MiB**, `pos-system-server` **85 MiB**, target `migrate` **268 MiB**; uid
-1000 en las tres. La imagen anterior del client partía de 1,3 GB de
-`node_modules` + 1,2 GB de `.next`.
+Run 46980757092 (PR #96, `linux/arm64`, qemu, sin publicar): `pos-system-client`
+**133 MiB**, `pos-system-server` **85 MiB**, target `migrate` **268 MiB**; uid
+1000 en las tres. El client baja de 156 MiB (#24, run 46959100605) a 133 MiB al
+quitar `rhel-openssl-3.0.x` de `binaryTargets`: ese engine viajaba en las trazas
+de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` +
+1,2 GB de `.next`.
 
 ## CI
 
