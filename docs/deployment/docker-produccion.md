@@ -1,0 +1,116 @@
+# Imágenes de producción y health checks
+
+> **Alcance:** Dockerfiles de producción, health checks y canal de migraciones.
+> Implementado en #24 (CC-POS-16). Publicar en GHCR y desplegar en Coolify es #25.
+>
+> **Fecha:** 2026-12-02 · **Estado:** listo para revisión (CI construye las imágenes
+> `linux/arm64` en cada PR, sin publicarlas).
+
+## Resumen
+
+| Servicio | Dockerfile / target | Usuario | Puerto | `HEALTHCHECK` |
+|----------|---------------------|---------|--------|----------------|
+| `client` | `pos-system-client/Dockerfile` (runner) | `node` (uid 1000) | 3000 | `GET /api/health` |
+| `server` | `pos-system-server/Dockerfile` (runner) | `node` | 3001 | `GET /api/v1/health` |
+| `migrate` | `pos-system-server/Dockerfile` target `migrate` | `node` | — (one-shot) | — |
+
+- **Node:** el de `.nvmrc` (`22`), imagen `node:22-bookworm-slim`. Debian, no
+  Alpine: Prisma necesita glibc y openssl 3.
+- **Build context:** la raíz del repo (el client necesita
+  `pos-system-server/prisma/`; el server necesita el `pnpm-lock.yaml` raíz).
+  `pnpm install --frozen-lockfile` en ambas imágenes.
+- **Runtime sin devDependencies** y **usuario no root** en las tres.
+
+## Client (Next.js standalone)
+
+`next.config.ts` usa `output: 'standalone'` con
+`outputFileTracingRoot = <repo>/` explícito. El output reproduce el layout del
+monorepo:
+
+```
+.next/standalone/
+├── node_modules/.pnpm/…          # dependencias trazadas (sin devDependencies)
+└── pos-system-client/
+    ├── server.js                 # entrypoint
+    ├── src/generated/prisma/     # cliente Prisma + query engine
+    └── node_modules/             # enlaces al store de arriba
+```
+
+El runner copia `.next/standalone/` a `/app` y arranca `node server.js` desde
+`/app/pos-system-client`, con `.next/static` y `public` copiados aparte (Next no
+los incluye).
+
+`UPLOADS_DIR=/app/uploads` (imágenes de producto): el Dockerfile crea el
+directorio con dueño `node`, y el volumen de compose/Coolify hereda ese dueño
+en su primera inicialización.
+
+El `postinstall`/`build` regenera el cliente Prisma para la plataforma del
+contenedor. `prisma generate` resuelve `@prisma/client` **junto al schema**
+(`pos-system-server/`), así que el Dockerfile crea ese enlace durante el build
+(el schema es del server desde Fase 1).
+
+## Server (Express)
+
+`tsc` → `dist/` y `node dist/server.js`. No aplica migraciones. El proceso no
+usa Prisma en runtime todavía: `/api/v1/ready` comprueba la base con `pg`
+(pool perezoso de una conexión, `SELECT 1`). Cuando Fase 2 traiga los módulos de
+dominio, `src/shared/infra/db/pg.ts` es el único sitio que cambia (misma firma
+`ReadinessCheck`).
+
+## Health checks
+
+| Ruta | Tipo | Qué comprueba | Respuesta |
+|------|------|---------------|-----------|
+| `GET /api/health` (client) | liveness | el proceso responde | siempre 200 `{status:"ok"}` |
+| `GET /api/ready` (client) | readiness | `SELECT 1` contra Postgres | 200 `{status:"ready"}` / 503 `{status:"unavailable"}` |
+| `GET /api/v1/health` (server) | liveness | el proceso responde | 200 `{status:"ok"}` |
+| `GET /api/v1/ready` (server) | readiness | `SELECT 1` contra Postgres | 200 `{status:"ready"}` / 503 `{status:"unavailable"}` |
+
+- Las rutas de salud son **públicas** (no pasan por el middleware de sesión): las
+  consulta el orquestador, no un usuario.
+- El `HEALTHCHECK` de las imágenes usa la **liveness**: si Postgres se cae, el
+  contenedor no se reinicia en bucle; la readiness es la que retira tráfico.
+- El cuerpo del 503 no incluye el error del driver (host, puerto, credenciales).
+- El `HEALTHCHECK` usa `node -e "fetch(...)"`: las imágenes slim no traen `curl`
+  ni `wget`.
+- Una conexión ociosa que muere (reinicio de Postgres) no tumba el server: el
+  pool de `pg` tiene listener de `error` y la siguiente comprobación responde
+  503 (o 200 si la base ya volvió).
+
+## Migraciones (fuera del arranque de la app)
+
+Ninguna app aplica migraciones. El servicio `migrate` de `docker-compose.yml`
+(target `migrate` de la imagen del server) corre `prisma migrate deploy` una vez
+y `server`/`client` esperan a que termine (`service_completed_successfully`).
+
+- **Local:** el mismo servicio usa el usuario de `POSTGRES_*`.
+- **Producción (#25):** el override de producción apuntará `DATABASE_URL` del
+  servicio `migrate` al rol migrador (`pos_migrator`, con DDL) y el del
+  `server`/`client` a `pos_app` (non-owner; ver
+  `pos-system-server/scripts/db/rls-roles.sql` y
+  [estrategia-despliegue.md](./estrategia-despliegue.md)).
+- Las migraciones se mantienen aditivas/compatibles hacia atrás para que volver
+  a una imagen anterior de la app no rompa la base.
+
+## CI
+
+`.github/workflows/pr-ci.yml` → job `docker-arm64`:
+
+1. Construye `client`, `server` y el target `migrate` para `linux/arm64`
+   (arquitectura de Oracle) con qemu, sin publicar.
+2. Reporta en el resumen del run el tamaño de cada imagen y el uid del
+   contenedor (`docker run … id -u`); falla si alguna corre como root.
+
+Así el VPS nunca compila: solo descarga una imagen ya construida y validada.
+
+## Deuda y decisiones abiertas
+
+- **`@prisma/client` del server es devDependency:** lo necesita `prisma generate`
+  junto al schema, no el runtime (que hoy usa `pg`). En Fase 2, al añadir Prisma
+  al server, vuelve a `dependencies` con un segundo generator local.
+- **`binaryTargets` incluye `rhel-openssl-3.0.x`** (herencia del deploy Vercel
+  congelado). En las imágenes es peso muerto; se puede quitar cuando nada apunte
+  a RHEL.
+- **`outputFileTracingIncludes` copia `src/generated/prisma/**` en las trazas de
+  cada ruta**, así que los engines aparecen duplicados dentro de `.next/server`.
+  La imagen ya es mucho menor que la anterior, pero se puede afinar después.
