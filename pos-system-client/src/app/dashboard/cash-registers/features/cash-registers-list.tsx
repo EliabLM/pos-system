@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { IconCash, IconCheck, IconPencil, IconPlus, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconCash, IconCheck, IconPencil, IconPlus, IconX } from '@tabler/icons-react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,8 +24,8 @@ interface StoreGroup {
 }
 
 /**
- * Pantalla de cajas: el propietario agrega, renombra y desactiva cajas de cada
- * tienda; el administrador solo ve las de su tienda asignada y no las edita.
+ * Cash registers screen: the owner adds, renames and deactivates the registers
+ * of each store; an ADMIN only sees the ones of its assigned store, read-only.
  */
 const CashRegistersList = () => {
   const user = useStore((state) => state.user);
@@ -101,6 +102,33 @@ const CashRegistersList = () => {
 
   const loading = registers.isFetching && !registers.data;
 
+  // A failed read (403 because the admin has no store, 500, offline) is shown as
+  // an error with retry, never as an empty list.
+  const errorView = registers.isError && (
+    <div className="px-4 lg:px-6">
+      <Alert variant="destructive">
+        <IconAlertCircle />
+        <AlertTitle>No se pudieron cargar las cajas</AlertTitle>
+        <AlertDescription>
+          <p>
+            {registers.error instanceof Error && registers.error.message
+              ? registers.error.message
+              : 'Intenta de nuevo en unos segundos.'}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={registers.isFetching}
+            onClick={() => void registers.refetch()}
+          >
+            {registers.isFetching ? 'Reintentando…' : 'Reintentar'}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+
   return (
     <div className="@container/main flex flex-1 flex-col gap-2">
       <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
@@ -117,7 +145,9 @@ const CashRegistersList = () => {
           </Card>
         </div>
 
-        {loading ? (
+        {registers.isError ? (
+          errorView
+        ) : loading ? (
           <div className="flex flex-col gap-4 px-4 lg:px-6">
             <Skeleton className="h-32 w-full" />
             <Skeleton className="h-32 w-full" />
