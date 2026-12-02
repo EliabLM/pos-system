@@ -475,6 +475,7 @@ exports.Prisma.InvitationScalarFieldEnum = {
   organizationId: 'organizationId',
   email: 'email',
   role: 'role',
+  storeId: 'storeId',
   status: 'status',
   inviterId: 'inviterId',
   expiresAt: 'expiresAt',

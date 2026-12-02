@@ -20,6 +20,8 @@ export interface InvitationView {
   id: string;
   email: string;
   expiresAt: Date;
+  /** Store the invited administrator will operate (#89); null for older invitations. */
+  store: { id: string; name: string } | null;
 }
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -52,9 +54,11 @@ const isDeletedMember = async (email: string, organizationId: string) =>
     select: { id: true },
   }));
 
-// CREATE — el propietario invita un correo a SU organización como administrador
+// CREATE — el propietario invita un correo a SU organización como administrador,
+// con la tienda que operará (#89). Sin tienda activa de la organización, 400.
 export const createInvitation = async (input: {
   email: string;
+  storeId: string;
 }): Promise<ActionResponse<InvitationView | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -62,12 +66,18 @@ export const createInvitation = async (input: {
     const parsed = createInvitationInputSchema.safeParse(input);
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? 'Datos inválidos');
 
-    const { email } = parsed.data;
+    const { email, storeId } = parsed.data;
+    const store = await prisma.store.findFirst({
+      where: { id: storeId, organizationId: actor.organizationId, isActive: true, isDeleted: false },
+      select: { id: true, name: true },
+    });
+    if (!store) return badRequest('La tienda no existe, está inactiva o no es de tu organización');
+
     // Re-inviting the same e-mail cancels the previous pending invitation.
     const invitation = await auth.api
       .createInvitation({
         headers: await headers(),
-        body: { email, role: MembershipRole.ADMIN, organizationId: actor.organizationId },
+        body: { email, role: MembershipRole.ADMIN, organizationId: actor.organizationId, storeId: store.id },
       })
       .catch(async (error: unknown) => {
         if (
@@ -83,7 +93,7 @@ export const createInvitation = async (input: {
     return {
       status: 201,
       message: 'Invitación creada. Copia el enlace y compártelo con el administrador',
-      data: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt },
+      data: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt, store },
     };
   } catch (error) {
     const denied = actorErrorResponse(error);
@@ -102,7 +112,7 @@ export const getPendingInvitations = async (): Promise<ActionResponse<Invitation
 
     const invitations = await prisma.invitation.findMany({
       where: { organizationId: actor.organizationId, status: 'pending', expiresAt: { gt: new Date() } },
-      select: { id: true, email: true, expiresAt: true },
+      select: { id: true, email: true, expiresAt: true, store: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
 

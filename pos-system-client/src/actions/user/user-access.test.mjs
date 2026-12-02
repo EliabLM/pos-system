@@ -47,7 +47,11 @@ const prisma = {
   },
   membership: {
     count: async ({ where }) => (MEMBERS[where.userId] && MEMBERS[where.userId] !== where.organizationId.not ? 1 : 0),
-    findFirst: async () => null,
+    // #89: an admin already assigned to the store must no longer block another one.
+    findFirst: async (args) => {
+      state.reads.push({ model: 'membership', where: args?.where });
+      return args?.where?.defaultStoreId ? { id: 'other-admin-membership' } : null;
+    },
     create: write('membership', 'create'),
     updateMany: write('membership', 'updateMany'),
   },
@@ -185,6 +189,20 @@ test('OWNER: al cambiar el nombre del usuario, su vendedor propio lo acompaña',
       name: sellerUpdate.data.name,
     },
     { organizationId: 'org-a', userId: ID.sellerA, isDeleted: false, name: 'Nombre Nuevo' },
+  );
+});
+
+test('OWNER: dos administradores pueden compartir tienda; ya no hay 409 de "un administrador por tienda" (#89)', async () => {
+  reset(OWNER_A);
+  // The mocked membership.findFirst returns an existing ADMIN of that store.
+  const result = await users.updateUser(ID.sellerA, { storeId: ID.storeA });
+  assert.equal(result.status, 200, result.message);
+  const update = state.writes.find((w) => w.model === 'membership' && w.method === 'updateMany');
+  assert.equal(update.data.defaultStoreId, ID.storeA);
+  assert.equal(
+    state.reads.some((r) => r.model === 'membership' && r.where?.defaultStoreId),
+    false,
+    'ya no se consulta si la tienda tiene otro administrador',
   );
 });
 

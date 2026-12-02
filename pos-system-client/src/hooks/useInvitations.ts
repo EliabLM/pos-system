@@ -17,12 +17,18 @@ export const usePendingInvitations = () => {
   });
 };
 
+export interface CreateInvitationInput {
+  email: string;
+  /** Store the administrator will operate (#89). */
+  storeId: string;
+}
+
 export const useCreateInvitation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (email: string) => {
-      const response = await createInvitation({ email });
+    mutationFn: async ({ email, storeId }: CreateInvitationInput) => {
+      const response = await createInvitation({ email, storeId });
       if (response.status !== 201 || !response.data) throw new Error(response.message);
       return response.data;
     },

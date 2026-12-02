@@ -36,6 +36,7 @@ export function PendingInvitations() {
           <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span>
               {invitation.email}
+              {invitation.store && <span className="text-muted-foreground"> · {invitation.store.name}</span>}
               <span className="text-muted-foreground"> · vence el {dateFormat.format(new Date(invitation.expiresAt))}</span>
             </span>
             <span className="flex gap-2">

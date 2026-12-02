@@ -80,6 +80,7 @@ model Store {
   organization     Organization @relation(fields: [organizationId], references: [id])
   memberships      Membership[]
   cashRegisters    CashRegister[]
+  invitations      Invitation[]
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -637,6 +638,8 @@ model Invitation {
   organizationId String         @map("organization_id") @db.Uuid
   email          String
   role           MembershipRole @default(ADMIN)
+  // Store the invited ADMIN will operate (#89); null only for older invitations.
+  storeId        String?        @map("store_id") @db.Uuid
   // pending | accepted | rejected | canceled (CHECK en SQL)
   status         String         @default("pending")
   inviterId      String         @map("inviter_id") @db.Uuid
@@ -646,10 +649,12 @@ model Invitation {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   inviter      User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  store        Store?       @relation(fields: [storeId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, status])
   @@index([email])
   @@index([inviterId])
+  @@index([storeId])
   @@map("invitations")
 }
 

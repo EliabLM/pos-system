@@ -5,6 +5,8 @@ export interface InvitationLinkView {
   id: string;
   email: string;
   organizationName: string;
+  /** Store the member will operate (#89); null only for invitations created before it was required. */
+  storeName: string | null;
 }
 
 /**
@@ -22,8 +24,13 @@ export async function getInvitationLinkView(id: string): Promise<InvitationLinkV
       expiresAt: { gt: new Date() },
       organization: { isActive: true, isDeleted: false },
     },
-    select: { id: true, email: true, organization: { select: { name: true } } },
+    select: { id: true, email: true, organization: { select: { name: true } }, store: { select: { name: true } } },
   });
   if (!invitation) return null;
-  return { id: invitation.id, email: invitation.email, organizationName: invitation.organization.name };
+  return {
+    id: invitation.id,
+    email: invitation.email,
+    organizationName: invitation.organization.name,
+    storeName: invitation.store?.name ?? null,
+  };
 }
