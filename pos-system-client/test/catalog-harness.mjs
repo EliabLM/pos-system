@@ -66,7 +66,7 @@ const records = {
     isActive: true, isDeleted: false, _count: { purchases: 0 },
   }),
   paymentMethod: () => ({ id: ID.paymentMethod, organizationId: 'org-b', name: 'Efectivo', type: 'CASH', isActive: true, isDeleted: false }),
-  seller: () => ({ id: ID.seller, organizationId: 'org-b', name: 'Vendedor B', isActive: true, isDeleted: false }),
+  seller: () => ({ id: ID.seller, organizationId: 'org-b', userId: null, name: 'Vendedor B', isActive: true, isDeleted: false }),
   purchase: () => ({
     id: ID.purchase, organizationId: 'org-b', supplierId: ID.supplier, purchaseNumber: 'COMP-20261118-0001',
     status: 'PENDING', notes: null, total: dec(8), isDeleted: false,
@@ -97,7 +97,8 @@ const scopeOf = (model, where = {}) => (PARENT[model] ? where[PARENT[model]]?.or
 /** Modelos de una organización: toda consulta sobre ellos debe filtrar por la organización del actor. */
 export const SCOPED_MODELS = new Set(Object.keys(records));
 
-export const state = { actor: null, calls: [], writes: [] };
+/** `state.overrides.<model>` changes the record a fake returns (per test). */
+export const state = { actor: null, calls: [], writes: [], overrides: {} };
 globalThis.__catalogTest = state;
 
 const visibleToB = (model, where = {}) => {
@@ -106,10 +107,11 @@ const visibleToB = (model, where = {}) => {
 };
 const matches = (model, rec, where = {}) => {
   // Scalar filters the fake knows how to compare: id and, when the record has
-  // them, name/storeId. Records without the field keep the old permissive match.
+  // them, name/storeId/userId. Records without the field keep the old
+  // permissive match.
   const scalar = (key) =>
     where[key] === undefined || typeof where[key] === 'object' || rec[key] === undefined || where[key] === rec[key];
-  return visibleToB(model, where) && scalar('id') && scalar('name') && scalar('storeId');
+  return visibleToB(model, where) && scalar('id') && scalar('name') && scalar('storeId') && scalar('userId');
 };
 
 const read = (model, method, handler) => async (args = {}) => {
@@ -123,7 +125,7 @@ const write = (model, method) => async (args = {}) => {
 };
 
 function modelFake(model) {
-  const rec = records[model];
+  const rec = () => ({ ...records[model](), ...(state.overrides?.[model] ?? {}) });
   return {
     findFirst: read(model, 'findFirst', ({ where }) => (matches(model, rec(), where) ? rec() : null)),
     findUnique: read(model, 'findUnique', ({ where }) => (matches(model, rec(), where) ? rec() : null)),
@@ -194,6 +196,7 @@ export function reset(actor) {
   state.actor = actor;
   state.calls = [];
   state.writes = [];
+  state.overrides = {};
 }
 
 /**

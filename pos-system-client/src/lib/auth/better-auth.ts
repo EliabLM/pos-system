@@ -3,6 +3,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { MembershipStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
+import { createOwnSeller } from '@/actions/seller/own-seller';
 import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from './auth-options';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-rules';
@@ -105,11 +106,26 @@ async function canAcceptInvitation({
   return null;
 }
 
-/** The plugin creates the membership; the app also records who invited and when. */
+/**
+ * The plugin creates the membership; the app records who invited and when and
+ * creates the member's own seller (#75), so the quick sale can default to it.
+ */
 async function recordAcceptedInvitation({ memberId, inviterId }: { memberId: string; inviterId: string }) {
-  await prisma.membership.update({
-    where: { id: memberId },
-    data: { invitedBy: inviterId, acceptedAt: new Date(), status: MembershipStatus.ACTIVE },
+  await prisma.$transaction(async (tx) => {
+    const membership = await tx.membership.update({
+      where: { id: memberId },
+      data: { invitedBy: inviterId, acceptedAt: new Date(), status: MembershipStatus.ACTIVE },
+      select: { userId: true, organizationId: true },
+    });
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: membership.userId },
+      select: { name: true },
+    });
+    await createOwnSeller(tx, {
+      organizationId: membership.organizationId,
+      userId: membership.userId,
+      name: user.name,
+    });
   });
 }
 

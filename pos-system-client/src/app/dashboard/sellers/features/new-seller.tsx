@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { useForm } from 'react-hook-form';
+import { Resolver, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -59,7 +59,7 @@ const NewSeller = ({
       active: itemSelected?.isActive ?? true,
     },
     mode: 'onChange',
-    resolver: yupResolver(schema),
+    resolver: yupResolver(schema) as unknown as Resolver<SellerFormData>,
   });
 
   useEffect(() => {
@@ -82,7 +82,7 @@ const NewSeller = ({
       setSheetOpen(false);
       setItemSelected(null);
     } catch (error) {
-      console.error('Error guardando el vendedor:', error);
+      console.error('Error saving seller:', error);
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el vendedor');
     } finally {
       setIsLoading(false);

@@ -180,6 +180,13 @@ async function seed(prisma: Prisma.TransactionClient) {
       },
     });
 
+    // #75: every live member has its own seller, named after the user.
+    if (!input.deleted) {
+      await prisma.seller.create({
+        data: { organizationId: org.id, userId: user.id, name: input.name },
+      });
+    }
+
     return user;
   };
 
@@ -488,13 +495,16 @@ async function seed(prisma: Prisma.TransactionClient) {
     { email: 'propietario.isolation@pos.test', name: 'Propietario Aislamiento', role: MembershipRole.OWNER, passwordHash: ownerPass },
     { email: 'administrador.isolation@pos.test', name: 'Administrador Aislamiento', role: MembershipRole.ADMIN, passwordHash: adminPass },
   ]) {
-    await prisma.user.create({ data: {
+    const isolationUser = await prisma.user.create({ data: {
       email: input.email, name: input.name, passwordHash: input.passwordHash,
       emailVerified: true, passwordChangedAt: new Date(),
       memberships: { create: { organizationId: isolationOrg.id,
         defaultStoreId: isolationStore.id, role: input.role,
         status: MembershipStatus.ACTIVE, acceptedAt: new Date() } },
     } });
+    await prisma.seller.create({
+      data: { organizationId: isolationOrg.id, userId: isolationUser.id, name: input.name },
+    });
   }
   const isolationCategory = await prisma.category.create({
     data: { organizationId: isolationOrg.id, name: 'Bebidas' },

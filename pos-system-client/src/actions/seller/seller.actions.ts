@@ -22,9 +22,10 @@ import {
 } from './seller.schemas';
 
 /**
- * Vendedores (#75): personas a las que se atribuye una venta, sin cuenta ni
- * membresía. Solo el propietario los gestiona; el administrador únicamente
- * lee los activos para elegirlos al vender.
+ * Sellers (#75): people a sale is attributed to. A seller may be linked to an
+ * account (every OWNER/ADMIN has its own) or created by the owner without one.
+ * Only the owner manages them; an ADMIN only reads active sellers to choose
+ * one when selling.
  */
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -44,14 +45,14 @@ const handleError = (error: unknown, context: string) => {
 const findSeller = (organizationId: string, sellerId: string) =>
   prisma.seller.findFirst({
     where: { id: sellerId, organizationId, isDeleted: false },
-    select: { id: true },
+    select: { id: true, userId: true },
   });
 
 // ===========================
 // SELLER ACTIONS
 // ===========================
 
-// CREATE (solo propietario)
+// CREATE (owner only)
 export const createSeller = async (
   input: CreateSellerInput
 ): Promise<ActionResponse<Seller | null>> => {
@@ -70,7 +71,7 @@ export const createSeller = async (
   }
 };
 
-// GET MANY (solo propietario: pantalla de gestión, incluye inactivos)
+// GET MANY (owner only: management screen, includes inactive sellers)
 export const getSellers = async (
   filters?: SellerFiltersInput,
   pagination?: PaginationInput
@@ -107,7 +108,7 @@ export const getSellers = async (
   }
 };
 
-// GET ACTIVE (propietario y administrador: selector de la venta)
+// GET ACTIVE (owner and admin: selector of the sale)
 export const getActiveSellers = async (): Promise<ActionResponse<Seller[] | null>> => {
   try {
     const actor = await requireActor();
@@ -121,7 +122,32 @@ export const getActiveSellers = async (): Promise<ActionResponse<Seller[] | null
   }
 };
 
-// UPDATE / ACTIVATE / DEACTIVATE (solo propietario)
+// GET MY OWN (the seller of the account that registers the quick sale)
+export const getMySeller = async (): Promise<ActionResponse<Seller | null>> => {
+  try {
+    const actor = await requireActor();
+    const seller = await prisma.seller.findFirst({
+      where: {
+        organizationId: actor.organizationId,
+        userId: actor.userId,
+        isActive: true,
+        isDeleted: false,
+      },
+    });
+    if (!seller) {
+      return {
+        status: 404,
+        message: 'Tu usuario no tiene un vendedor propio. Pide al propietario que lo cree',
+        data: null,
+      };
+    }
+    return { status: 200, message: 'Vendedor propio obtenido exitosamente', data: seller };
+  } catch (error) {
+    return handleError(error, 'obteniendo el vendedor propio');
+  }
+};
+
+// UPDATE / ACTIVATE / DEACTIVATE (owner only; account-linked sellers are read-only)
 export const updateSeller = async (
   sellerId: string,
   input: UpdateSellerInput
@@ -135,6 +161,13 @@ export const updateSeller = async (
 
     const existing = await findSeller(actor.organizationId, id.data);
     if (!existing) return sellerNotFound();
+    if (existing.userId) {
+      return {
+        status: 403,
+        message: 'Los vendedores vinculados a una cuenta se administran desde Usuarios',
+        data: null,
+      };
+    }
 
     const seller = await prisma.seller.update({
       where: { id: existing.id },

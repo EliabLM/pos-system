@@ -11,6 +11,7 @@ import {
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
+import { syncOwnSellerName } from '../seller/own-seller';
 import bcrypt from 'bcrypt';
 import {
   idSchema,
@@ -349,6 +350,15 @@ export const updateUser = async (
       }
 
       await tx.user.update({ where: { id: userId }, data: userChanges });
+
+      // #75: the account-linked seller follows the user's name.
+      if (data.name !== undefined) {
+        await syncOwnSellerName(tx, {
+          organizationId: actor.organizationId,
+          userId,
+          name: data.name,
+        });
+      }
 
       if (data.role !== undefined || data.storeId !== undefined) {
         await tx.membership.updateMany({

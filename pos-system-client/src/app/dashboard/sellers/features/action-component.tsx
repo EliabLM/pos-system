@@ -36,7 +36,7 @@ export const ActionComponent = ({
         sellerData: { isActive: !item.isActive },
       });
     } catch (error) {
-      console.error('Error cambiando el estado del vendedor:', error);
+      console.error('Error toggling seller status:', error);
       toast.error('No se pudo cambiar el estado del vendedor');
     }
   };

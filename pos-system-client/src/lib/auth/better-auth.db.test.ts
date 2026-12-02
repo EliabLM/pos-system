@@ -21,6 +21,12 @@ const createdEmails: string[] = [];
 let ipCounter = 0;
 
 after(async () => {
+  // #75: invitations create the member's own seller (FK RESTRICT on users).
+  const createdUsers = await db.user.findMany({
+    where: { email: { in: createdEmails } },
+    select: { id: true },
+  });
+  await db.seller.deleteMany({ where: { userId: { in: createdUsers.map((user) => user.id) } } });
   await db.user.deleteMany({ where: { email: { in: createdEmails } } });
   await db.$disconnect();
 });
@@ -151,6 +157,12 @@ test('invitación real: el propietario invita, el administrador se registra con 
   assert.equal(membership.status, 'ACTIVE');
   assert.ok(membership.acceptedAt);
   assert.equal(membership.invitedBy, row.inviterId);
+  // #75: the accepted invitation creates the member's own seller.
+  const ownSeller = await db.seller.findFirstOrThrow({
+    where: { organizationId: org.id, userId: user.id, isDeleted: false },
+  });
+  assert.equal(ownSeller.name, 'Invitado');
+  assert.equal(ownSeller.isActive, true);
   const session = (await sessionOf(seller.cookie)) as { session: { activeOrganizationId: string } };
   assert.equal(session.session.activeOrganizationId, org.id);
   assert.equal((await db.invitation.findUniqueOrThrow({ where: { id: invitation.id } })).status, 'accepted');

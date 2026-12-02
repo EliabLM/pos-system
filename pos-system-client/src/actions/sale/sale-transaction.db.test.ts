@@ -21,11 +21,13 @@ let actor: Actor;
 let storeId: string;
 let cashId: string;
 let sellerId: string;
+let ownSellerId: string;
 let inactiveSellerId: string;
 let foreignSellerId: string;
 let foreignOrgId: string;
 const productIds: string[] = [];
 const sellerIds: string[] = [];
+const extraUserIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
@@ -50,6 +52,12 @@ before(async () => {
   const foreign = await db.seller.create({ data: { organizationId: foreignOrgId, name: `${TAG}-ajeno` } });
   foreignSellerId = foreign.id;
   sellerIds.push(seller.id, inactive.id, foreign.id);
+
+  // #75: the seed gives every live member its own account-linked seller.
+  const own = await db.seller.findFirstOrThrow({
+    where: { organizationId: org.id, userId: actor.userId, isDeleted: false },
+  });
+  ownSellerId = own.id;
 });
 
 
@@ -62,6 +70,7 @@ after(async () => {
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
   await db.seller.deleteMany({ where: { id: { in: sellerIds } } });
+  await db.user.deleteMany({ where: { id: { in: extraUserIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
   await db.store.deleteMany({ where: { id: storeId } });
   await db.$disconnect();
@@ -194,7 +203,21 @@ test('vender con un vendedor de otra organización falla sin dejar nada guardado
   await intactAfter(productId, salesBefore, counterBefore);
 });
 
-test('la venta guarda el vendedor atribuido y aparte el usuario que la registra', async () => {
+test('la venta rápida se atribuye al vendedor propio del que registra y guarda aparte el usuario', async () => {
+  const productId = await newProduct(5);
+
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId: ownSellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  });
+
+  assert.equal(result.status, 201, result.message);
+  const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id } });
+  assert.equal(saved.sellerId, ownSellerId);
+  assert.equal(saved.userId, actor.userId);
+});
+
+test('cambiar de vendedor atribuye la venta al elegido', async () => {
   const productId = await newProduct(5);
 
   const result = await createSaleForActor(db, actor, {
@@ -206,6 +229,36 @@ test('la venta guarda el vendedor atribuido y aparte el usuario que la registra'
   const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id } });
   assert.equal(saved.sellerId, sellerId);
   assert.equal(saved.userId, actor.userId);
+});
+
+test('dos vendedores con el mismo nombre conviven si solo uno tiene cuenta', async () => {
+  // Manual seller without an account.
+  const manual = await db.seller.create({
+    data: { organizationId: actor.organizationId, name: `${TAG}-mismo-nombre` },
+  });
+  sellerIds.push(manual.id);
+
+  // Account-linked seller with the same name (allowed by the partial name index).
+  const user = await db.user.create({
+    data: { email: `${TAG.toLowerCase()}-solo@test.co`, name: `${TAG} Solo`, emailVerified: true },
+  });
+  extraUserIds.push(user.id);
+  const linked = await db.seller.create({
+    data: { organizationId: actor.organizationId, userId: user.id, name: `${TAG}-mismo-nombre` },
+  });
+  sellerIds.push(linked.id);
+
+  const sameName = await db.seller.findMany({
+    where: { organizationId: actor.organizationId, name: `${TAG}-mismo-nombre`, isDeleted: false },
+  });
+  assert.deepEqual(new Set(sameName.map((seller) => seller.userId)), new Set([user.id, null]));
+
+  // A second linked seller for the same user in the same organization is rejected.
+  await assert.rejects(
+    db.seller.create({
+      data: { organizationId: actor.organizationId, userId: user.id, name: `${TAG}-otro` },
+    })
+  );
 });
 
 test('anular una venta devuelve el stock en la misma transacción', async () => {

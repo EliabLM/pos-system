@@ -16,6 +16,8 @@ const prisma = {
     findFirst: async () => (state.memberInTx ? { id: 'm-1' } : null),
     create: async ({ data }) => { state.writes.push({ model: 'membership', data }); return { id: 'm-new', ...data }; },
   },
+  user: { findUniqueOrThrow: async ({ where }) => ({ id: where.id, name: 'Ana Creadora' }) },
+  seller: { create: async ({ data }) => { state.writes.push({ model: 'seller', data }); return { id: 'seller-new', ...data }; } },
   category: { createMany: async ({ data }) => { state.catalog.push({ model: 'category', data }); return { count: data.length }; } },
   brand: { createMany: async ({ data }) => { state.catalog.push({ model: 'brand', data }); return { count: data.length }; } },
   paymentMethod: { createMany: async ({ data }) => { state.catalog.push({ model: 'paymentMethod', data }); return { count: data.length }; } },
@@ -66,6 +68,12 @@ test('onboarding: el usuario sin membresía crea su organización y queda como O
   assert.deepEqual(
     { userId: membership.data.userId, organizationId: membership.data.organizationId, role: membership.data.role, status: membership.data.status },
     { userId: 'user-new', organizationId: 'org-new', role: 'OWNER', status: 'ACTIVE' },
+  );
+  // #75: the owner gets its own seller, named after the user.
+  const ownSeller = state.writes.find((w) => w.model === 'seller');
+  assert.deepEqual(
+    { organizationId: ownSeller.data.organizationId, userId: ownSeller.data.userId, name: ownSeller.data.name },
+    { organizationId: 'org-new', userId: 'user-new', name: 'Ana Creadora' },
   );
   // La organización nueva queda activa en las sesiones del usuario (#20).
   const session = state.writes.find((w) => w.model === 'session');

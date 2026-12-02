@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import {
   createSeller,
   getActiveSellers,
+  getMySeller,
   getSellers,
   updateSeller,
 } from '@/actions/seller';
@@ -29,7 +30,7 @@ const invalidateSellers = (queryClient: ReturnType<typeof useQueryClient>, organ
   queryClient.invalidateQueries({ queryKey: ['sellers', 'active', organizationId] });
 };
 
-/** Vendedores de la organización con su estado (solo propietario). */
+/** Sellers of the organization with their status (owner only). */
 export const useSellers = (filters?: SellerFilters, pagination?: SellerPagination) => {
   const user = useStore((state) => state.user);
 
@@ -47,7 +48,7 @@ export const useSellers = (filters?: SellerFilters, pagination?: SellerPaginatio
   });
 };
 
-/** Vendedores activos para el selector de la venta (propietario y administrador). */
+/** Active sellers for the sale selector (owner and admin). */
 export const useActiveSellers = () => {
   const user = useStore((state) => state.user);
 
@@ -61,6 +62,24 @@ export const useActiveSellers = () => {
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
+  });
+};
+
+/** Seller of the account registering the sale (quick sale default). */
+export const useMySeller = () => {
+  const user = useStore((state) => state.user);
+
+  return useQuery({
+    queryKey: ['sellers', 'me', user?.organizationId, user?.id],
+    queryFn: async () => {
+      const response = await getMySeller();
+      if (response.status !== 200) throw new Error(response.message);
+      return response.data;
+    },
+    enabled: !!user?.organizationId && !!user?.id,
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: false,
   });
 };
 
