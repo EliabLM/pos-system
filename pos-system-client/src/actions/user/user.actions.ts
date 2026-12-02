@@ -12,6 +12,7 @@ import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '../seller/own-seller';
+import { restoreMember, softDeleteMember } from './membership-lifecycle';
 import bcrypt from 'bcrypt';
 import {
   idSchema,
@@ -107,6 +108,8 @@ const composeUser = (user: UserWithMemberships): UserWithTenancy => {
 };
 
 const badRequest = (message: string) => ({ status: 400, message, data: null });
+const SELLER_LINKED_MESSAGE =
+  'No se puede eliminar permanentemente el usuario porque tiene un vendedor ligado. Usa la eliminación suave.';
 const notFound = () => ({ status: 404, message: 'Usuario no encontrado', data: null });
 const firstIssue = (error: { issues: Array<{ message: string }> }) =>
   error.issues[0]?.message ?? 'Datos inválidos';
@@ -557,21 +560,11 @@ export const softDeleteUser = async (userId: string): Promise<ActionResponse> =>
       };
     }
 
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: userId },
-        data: {
-          isDeleted: true,
-          deletedAt: new Date(),
-          isActive: false,
-          updatedAt: new Date(),
-        },
-      }),
-      prisma.membership.updateMany({
-        where: { userId, organizationId: actor.organizationId, deletedAt: null },
-        data: { deletedAt: new Date() },
-      }),
-    ]);
+    // #90: la baja desactiva el vendedor ligado en esta organización (sin
+    // borrarlo) en la misma transacción.
+    await prisma.$transaction((tx) =>
+      softDeleteMember(tx, { userId, organizationId: actor.organizationId })
+    );
 
     return {
       status: 200,
@@ -610,20 +603,10 @@ export const restoreUser = async (
       return sharedIdentityResponse();
     }
 
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: userId },
-        data: {
-          isDeleted: false,
-          deletedAt: null,
-          updatedAt: new Date(),
-        },
-      }),
-      prisma.membership.updateMany({
-        where: { userId, organizationId: actor.organizationId },
-        data: { deletedAt: null },
-      }),
-    ]);
+    // #90: reactiva el mismo vendedor ligado; no se crea otro.
+    await prisma.$transaction((tx) =>
+      restoreMember(tx, { userId, organizationId: actor.organizationId })
+    );
 
     const composed = await prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -689,6 +672,13 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
       };
     }
 
+    // #90: el vendedor ligado (FK RESTRICT) bloquea el borrado duro; se explica
+    // en vez del 409 genérico.
+    const linkedSellerCount = await prisma.seller.count({ where: { userId } });
+    if (linkedSellerCount > 0) {
+      return { status: 409, message: SELLER_LINKED_MESSAGE, data: null };
+    }
+
     // Memberships y sesiones caen por FK ON DELETE CASCADE
     await prisma.user.delete({ where: { id: userId } });
 
@@ -706,10 +696,12 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2025') return notFound();
       if (error.code === 'P2003') {
+        const field = typeof error.meta?.field_name === 'string' ? error.meta.field_name : '';
         return {
           status: 409,
-          message:
-            'No se puede eliminar el usuario porque tiene registros asociados',
+          message: field.includes('sellers')
+            ? SELLER_LINKED_MESSAGE
+            : 'No se puede eliminar el usuario porque tiene registros asociados',
           data: null,
         };
       }

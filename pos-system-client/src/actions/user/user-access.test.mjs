@@ -14,7 +14,7 @@ const ID = {
 const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 
-const state = { actor: null, reads: [], writes: [], updateError: null };
+const state = { actor: null, reads: [], writes: [], updateError: null, sellerCount: 0 };
 globalThis.__userTest = state;
 
 const userRow = (id, org) => ({
@@ -57,7 +57,13 @@ const prisma = {
   },
   store: { findFirst: async ({ where }) => (where.id === ID.storeA && where.organizationId === 'org-a' ? { id: ID.storeA } : null) },
   // #75/#87: the account-linked seller follows the user's name.
-  seller: { updateMany: write('seller', 'updateMany') },
+  seller: {
+    updateMany: write('seller', 'updateMany'),
+    count: async ({ where }) => {
+      state.reads.push({ model: 'seller', where });
+      return state.sellerCount;
+    },
+  },
   sale: { count: async () => 0 },
   stockMovement: { count: async () => 0 },
   $transaction: async (arg) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)),
@@ -85,7 +91,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
 });
 
 function reset(actor) {
-  Object.assign(state, { actor, reads: [], writes: [], updateError: null });
+  Object.assign(state, { actor, reads: [], writes: [], updateError: null, sellerCount: 0 });
 }
 
 const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
@@ -210,4 +216,59 @@ test('OWNER: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)',
   reset(OWNER_A);
   state.updateError = new globalThis.__userPrismaNs.PrismaClientKnownRequestError('P2002');
   assert.equal((await users.restoreUser(ID.sellerA)).status, 409);
+});
+
+test('baja de membresía: desactiva el vendedor ligado en esa organización, sin borrarlo (#90)', async () => {
+  reset(OWNER_A);
+  const result = await users.softDeleteUser(ID.sellerA);
+  assert.equal(result.status, 200, result.message);
+
+  const sellerWrite = state.writes.find((w) => w.model === 'seller' && w.method === 'updateMany');
+  assert.ok(sellerWrite, 'la baja toca el vendedor ligado');
+  assert.deepEqual(sellerWrite.where, {
+    organizationId: 'org-a',
+    userId: ID.sellerA,
+    isDeleted: false,
+  });
+  assert.deepEqual(sellerWrite.data, { isActive: false }, 'se desactiva, no se borra');
+
+  const membershipWrite = state.writes.find((w) => w.model === 'membership' && w.method === 'updateMany');
+  assert.equal(membershipWrite.where.organizationId, 'org-a');
+  assert.ok(membershipWrite.data.deletedAt instanceof Date, 'membresía dada de baja');
+});
+
+test('restaurar membresía: reactiva el mismo vendedor ligado y no crea otro (#90)', async () => {
+  reset(OWNER_A);
+  const result = await users.restoreUser(ID.sellerA);
+  assert.equal(result.status, 200, result.message);
+
+  const sellerWrite = state.writes.find((w) => w.model === 'seller' && w.method === 'updateMany');
+  assert.ok(sellerWrite, 'la restauración reactiva el vendedor ligado');
+  assert.deepEqual(sellerWrite.where, {
+    organizationId: 'org-a',
+    userId: ID.sellerA,
+    isDeleted: false,
+  });
+  assert.deepEqual(sellerWrite.data, { isActive: true });
+  assert.equal(
+    state.writes.some((w) => w.model === 'seller' && w.method === 'create'),
+    false,
+    'no se crea un vendedor nuevo',
+  );
+});
+
+test('borrado duro: el vendedor ligado da un mensaje explícito, no el 409 genérico (#90)', async () => {
+  reset(OWNER_A);
+  state.sellerCount = 1;
+  const result = await users.deleteUser(ID.sellerA);
+  assert.equal(result.status, 409);
+  assert.match(result.message, /vendedor ligado/);
+  assert.equal(state.writes.some((w) => w.model === 'user' && w.method === 'delete'), false);
+});
+
+test('borrado duro: sin vendedor ligado elimina el usuario (#90)', async () => {
+  reset(OWNER_A);
+  const result = await users.deleteUser(ID.sellerA);
+  assert.equal(result.status, 200, result.message);
+  assert.ok(state.writes.some((w) => w.model === 'user' && w.method === 'delete'));
 });

@@ -86,6 +86,9 @@ export const getSellers = async (
     const whereClause: Prisma.SellerWhereInput = {
       organizationId: actor.organizationId,
       isDeleted: false,
+      // #90: el vendedor de una cuenta dada de baja no se lista; la fila sigue
+      // viva (sus ventas la conservan) y vuelve al restaurar la membresía.
+      OR: [{ userId: null }, { user: { isDeleted: false } }],
     };
     if (f?.isActive !== undefined) whereClause.isActive = f.isActive;
     if (f?.search) whereClause.name = { contains: f.search, mode: 'insensitive' };

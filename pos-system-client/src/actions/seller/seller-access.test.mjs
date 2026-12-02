@@ -75,6 +75,18 @@ test('updateSeller: an account-linked seller is read-only from Sellers', async (
   }
 });
 
+test('getSellers: el vendedor de una cuenta dada de baja no aparece en la lista (#90)', async () => {
+  reset(OWNER_B);
+  const result = await sellers.getSellers();
+  assert.equal(result.status, 200);
+  const call = state.calls.find((c) => c.model === 'seller' && c.method === 'findMany');
+  assert.deepEqual(
+    call.where.OR,
+    [{ userId: null }, { user: { isDeleted: false } }],
+    'solo se listan vendedores sin cuenta o de cuentas vivas',
+  );
+});
+
 test('getActiveSellers: the admin can read the active sellers of its organization', async () => {
   reset(null);
   assert.equal((await sellers.getActiveSellers()).status, 401);
