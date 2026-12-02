@@ -13,7 +13,7 @@ Se conserva la historia de migraciones. No usar `db push`, no consolidar migraci
 - `Pos Demo Org`: dos tiendas; usuarios admin/seller y auxiliares conflict/lock/trash; categorías, marcas, unidades, medios de pago, proveedores y clientes; siete productos con stock normal/bajo/cero, inactivo y borrado; una venta PAID con pago/movimientos y una compra PENDING.
 - `Pos Isolation Org`: tienda, admin/seller propios, categoría, proveedor, producto y compra propios. Repite códigos/nombres intencionalmente para detectar filtros de tenant ausentes. Incluye precios con centavos para comprobar Decimal.
 - IDs generados por UUIDv7. No son fijos entre ejecuciones; resolverlos por claves de fixture o consulta.
-- Contraseñas de desarrollo existentes: `admin@pos.test` y `admin.isolation@pos.test` usan `Admin123!`; seller y seller.isolation usan `Seller123!`. Son fixtures públicos, nunca cuentas de producción.
+- Contraseñas de desarrollo existentes: `propietario@pos.test` y `propietario.isolation@pos.test` usan `Propietario123!`; `administrador@pos.test` y `administrador.isolation@pos.test` usan `Administrador123!`. Son fixtures públicos, nunca cuentas de producción.
 
 ## Arranque aislado autorizado (PC o runner temporal)
 

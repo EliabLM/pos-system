@@ -51,11 +51,11 @@ E2E_SKIP_SEED=1 corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e
 
 | Email | Password | Rol | Notas |
 |-------|----------|-----|-------|
-| `admin@pos.test` | `Admin123!` | ADMIN | Login admin full-access. |
-| `seller@pos.test` | `Seller123!` | SELLER | Login seller — solo `/dashboard` y `/dashboard/sales`. |
-| `conflict@pos.test` | `Conflict123!` | SELLER | Auxiliar para tests de unique de email/username en registro. |
-| `lock@pos.test` | `Lock123!` | SELLER | Auxiliar para tests de lockout (`MAX_LOGIN_ATTEMPTS=5`). |
-| `trash@pos.test` | `Trash123!` | SELLER | `isDeleted=true` — tests de "email usado previamente". |
+| `propietario@pos.test` | `Propietario123!` | OWNER | Propietario, acceso total. |
+| `administrador@pos.test` | `Administrador123!` | ADMIN | Administrador de la Tienda Central — solo `/dashboard` y `/dashboard/sales`. |
+| `conflict@pos.test` | `Conflict123!` | ADMIN | Auxiliar para tests de unique de email/username en registro. |
+| `lock@pos.test` | `Lock123!` | ADMIN | Auxiliar para tests de lockout (`MAX_LOGIN_ATTEMPTS=5`). |
+| `trash@pos.test` | `Trash123!` | ADMIN | `isDeleted=true` — tests de "email usado previamente". |
 
 Organización: `Pos Demo Org` · Stores: `Store Central` (prefix `SC`, `lastSaleNumber=1`), `Store Sucursal Norte` (prefix `SN`). Sale histórica `SC-000001` PAID lista para poblar el dashboard y reports.
 
@@ -71,7 +71,7 @@ pos-system-client/
 └── e2e/
     ├── globalSetup.ts     # espera stack + reseed (skip con E2E_SKIP_SEED=1)
     ├── fixtures/
-    │   └── auth.ts        # ADMIN/SELLER creds + loginUI / loginAs / logout
+    │   └── auth.ts        # OWNER/ADMIN creds + loginUI / loginAs / logout
     ├── auth.smoke.spec.ts # P0: E001/E002 (login admin+seller), E006 (bad creds), logout
     └── navigation-rbac.smoke.spec.ts  # P0: seller redirigido de 12 rutas + permitidas
 ```
