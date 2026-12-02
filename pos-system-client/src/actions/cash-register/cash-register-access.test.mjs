@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADMIN_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de cajas (CC-POS-38): el propietario las administra; el administrador solo ve las de su tienda.
+// Cash register contract (CC-POS-38): the owner manages them; an ADMIN only sees the ones of its store.
 const cash = await load('src/actions/cash-register/cash-register.actions.ts');
 
 const actions = {
@@ -18,7 +18,12 @@ test('cashRegister.getCashRegisters: el propietario lee las cajas de una tienda 
   const result = await cash.getCashRegisters(ID.storeB);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'cashRegister' && c.method === 'findMany');
-  assert.deepEqual(call.where, { organizationId: 'org-b', isDeleted: false, storeId: ID.storeB });
+  assert.deepEqual(call.where, {
+    organizationId: 'org-b',
+    isDeleted: false,
+    store: { isDeleted: false },
+    storeId: ID.storeB,
+  });
   assert.deepEqual(call.include.store.select, { id: true, name: true });
 });
 
@@ -29,6 +34,7 @@ test('cashRegister.getCashRegisters: el administrador solo ve las cajas de su ti
   const call = state.calls.find((c) => c.model === 'cashRegister' && c.method === 'findMany');
   assert.equal(call.where.storeId, ID.storeA);
   assert.equal(call.where.organizationId, 'org-a');
+  assert.deepEqual(call.where.store, { isDeleted: false });
 });
 
 test('cashRegister.getCashRegisters: el administrador sin tienda asignada recibe 403 sin tocar la BD', async () => {

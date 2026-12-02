@@ -63,6 +63,8 @@ export const getCashRegisters = async (
       where: {
         organizationId: actor.organizationId,
         isDeleted: false,
+        // Registers of a soft-deleted store are gone with it from every screen.
+        store: { isDeleted: false },
         ...(scope ? { storeId: scope } : {}),
       },
       include: withStore,
@@ -87,6 +89,7 @@ export const getCashRegisterById = async (cashRegisterId: string): Promise<Actio
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
+        store: { isDeleted: false },
         ...(actor.role === MembershipRole.ADMIN ? { storeId: requireAssignedStore(actor) } : {}),
       },
       include: withStore,
