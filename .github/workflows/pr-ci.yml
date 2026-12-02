@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
       - name: Corepack pnpm 10.7.1
         run: |
           corepack enable
@@ -119,3 +119,59 @@ jobs:
       - name: FORCE RLS temporal (después de P0, rollback y cleanup)
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
         run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/force-rls-ci.sql
+
+  # CC-POS-16: valida los Dockerfiles de producción sin publicar. El VPS solo
+  # descarga imágenes ya construidas, así que el build (arm64, el de Oracle)
+  # tiene que pasar aquí. Reporta tamaño y usuario no root.
+  docker-arm64:
+    name: Imágenes linux/arm64 (sin publicar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir client, server y migrador para linux/arm64
+        run: |
+          # Node sale de .nvmrc: única fuente de la versión (también la usa setup-node).
+          node_version="$(cat .nvmrc)"
+          docker buildx build --platform linux/arm64 \
+            --build-arg NODE_VERSION="$node_version" \
+            --file pos-system-client/Dockerfile \
+            --tag pos-system-client:pr \
+            --load .
+          docker buildx build --platform linux/arm64 \
+            --build-arg NODE_VERSION="$node_version" \
+            --file pos-system-server/Dockerfile \
+            --tag pos-system-server:pr \
+            --load .
+          docker buildx build --platform linux/arm64 \
+            --build-arg NODE_VERSION="$node_version" \
+            --file pos-system-server/Dockerfile \
+            --target migrate \
+            --tag pos-system-server:migrate-pr \
+            --load .
+      - name: Reportar tamaño y usuario del contenedor
+        run: |
+          set -euo pipefail
+          summary=0
+          report() {
+            local name="$1" size uid line
+            size=$(docker image inspect --format '{{.Size}}' "$name")
+            uid=$(docker run --rm --platform linux/arm64 --network none "$name" id -u)
+            line="- \`${name}\`: $((size / 1024 / 1024)) MiB, uid del contenedor = ${uid}"
+            echo "$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$uid" = "0" ]; then
+              echo "::error::$name corre como root"
+              summary=1
+            fi
+          }
+          {
+            echo "### Imágenes de producción linux/arm64"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          report pos-system-client:pr
+          report pos-system-server:pr
+          report pos-system-server:migrate-pr
+          exit "$summary"

@@ -11,28 +11,31 @@
 | Servicio  | Imagen/Build              | Host:Container | Notas |
 |-----------|---------------------------|----------------|-------|
 | `db`      | `postgres:17-alpine`      | 5432:5432      | volumen `pgdata`, healthcheck `pg_isready` |
-| `server`  | build `pos-system-server` | 3001:3001      | Express; **dueño del schema (Fase 1)**: entrypoint corre `prisma migrate deploy && node dist/server.js`; healthcheck `GET /health` |
-| `client`  | build (contexto = raíz)   | 3000:3000      | Next.js; espera `server` healthy (migraciones ya aplicadas) y corre `next start` |
+| `migrate` | build `pos-system-server` (target `migrate`) | — (one-shot) | `prisma migrate deploy` con el rol migrador; `server` y `client` esperan a que termine |
+| `server`  | build `pos-system-server` | 3001:3001      | Express; **dueño del schema (Fase 1)** pero **no aplica migraciones**; healthcheck `GET /api/v1/health`, readiness `GET /api/v1/ready` |
+| `client`  | build (contexto = raíz)   | 3000:3000      | Next.js **standalone**; espera migraciones y `server` healthy; healthcheck `GET /api/health`, readiness `GET /api/ready` |
 | `app`     | build `pos-system-app`    | 8082:8082      | **profile `app`** — solo arranca con `--profile app` |
 
 > **Por qué la app tiene un profile:** Expo en docker solo sirve el bundle **web**.
 > Para probar en dispositivo/emulador se corre `pnpm start` fuera de docker. Por
-> default `docker compose up` levanta `db + server + client`; si querés también la
-> app web: `docker compose --profile app up`.
+> default `docker compose up` levanta `db + migrate + server + client`; si querés
+> también la app web: `docker compose --profile app up`.
 
 ## Archivos involucrados
 
 - `docker-compose.yml` (raíz del repo) — stack base.
-- `pos-system-client/Dockerfile` — multi-stage Next.js (non-standalone, su propio
+- `pos-system-client/Dockerfile` — multi-stage Next.js **standalone** (su propio
   `pnpm-lock.yaml`). **Build context = raíz del repo** (necesita
   `pos-system-server/prisma/` para `prisma generate`); la imagen replica el layout
-  del monorepo. No aplica migraciones.
-- `pos-system-server/Dockerfile` — multi-stage Express (`tsc` → `node dist/server.js`).
-  Incluye `prisma/` + CLI y aplica `migrate deploy` al arrancar (dueño del schema).
+  del monorepo, corre como usuario `node` y no aplica migraciones.
+- `pos-system-server/Dockerfile` — multi-stage Express (`tsc` → `node dist/server.js`),
+  usuario `node`, sin devDependencies en el runner. El target `migrate` trae el CLI
+  de Prisma y corre `prisma migrate deploy` una vez.
 - `pos-system-app/Dockerfile` — single-stage Expo `expo start --web`.
 - `.env.example` (raíz) — valores para el compose. `cp .env.example .env` y editar.
-- `.dockerignore` (raíz, para el contexto del client) y `**/.dockerignore` — excluyen
-  `node_modules`, `.next`, `dist`, logs, y el cliente Prisma generado del host.
+- `.dockerignore` (raíz, compartido por los contextos del client y del server) —
+  excluye `node_modules`, `.next`, `dist`, logs y el cliente Prisma generado del host.
+- Detalle de las imágenes de producción: [`docker-produccion.md`](./docker-produccion.md).
 
 ## Cómo correrlo
 
@@ -41,8 +44,11 @@
 cp .env.example .env
 #    al menos setea CLIENT_AUTH_SECRET con >= 32 chars (secreto de Better Auth):
 #    openssl rand -base64 48
+#    La versión de Node de las imágenes sale de .nvmrc (única fuente); Docker no
+#    puede leer archivos para el FROM, así que se pasa por entorno:
+export NODE_VERSION=$(cat .nvmrc)
 
-# 2. Levantar el stack base (db + server + client)
+# 2. Levantar el stack base (db + migrate + server + client)
 docker compose up --build
 
 # 3. (Opcional) con la app web también
@@ -50,8 +56,8 @@ docker compose --profile app up --build
 ```
 
 URLs locales:
-- Client: http://localhost:3000
-- Server (health): http://localhost:3001/api/v1/health
+- Client: http://localhost:3000 · health `http://localhost:3000/api/health` · readiness `http://localhost:3000/api/ready`
+- Server: health `http://localhost:3001/api/v1/health` · readiness `http://localhost:3001/api/v1/ready`
 - App web: http://localhost:8082
 - Postgres: `localhost:5432` (user/db `pos`/`pos` por defecto del `.env.example`)
 
@@ -67,24 +73,19 @@ URLs locales:
 
 ## Limitaciones conocidas
 
-- **`prisma migrate deploy` corre en el server (Fase 1):** el contenedor `server`
-  aplica las migraciones de `pos-system-server/prisma/migrations/` contra la `db`
-  local al arrancar; el `client` espera a que el server esté healthy. Si la DB ya
-  estaba en un estado distinto (volumen persistente de una corrida anterior con
-  otro schema) `prisma migrate deploy` puede fallar con drift. Solución:
-  `docker compose down -v` para borrar el volumen y volver a levantar limpio.
+- **`prisma migrate deploy` corre en el servicio `migrate`, no en la app:** el
+  one-shot aplica las migraciones de `pos-system-server/prisma/migrations/` contra
+  la `db` local; `server` y `client` esperan a que termine. Si la DB ya estaba en
+  un estado distinto (volumen persistente de una corrida anterior con otro schema)
+  `prisma migrate deploy` puede fallar con drift. Solución:
+  `docker compose down -v` para borrar el volumen y volver a levantar limpio. Para
+  migrar a mano: `docker compose run --rm migrate`.
 - **App móvil en docker = web only.** Expo/device testing va fuera de docker.
-- **`pos-system-app` y `pos-system-server` usan `--ignore-workspace --no-frozen-lockfile`
-  dentro de su Dockerfile**: estas dos imágenes no resuelven desde el lockfile del
-  monorepo — instalan la última versión dentro de los rangos del `package.json` de
-  cada proyecto (Prisma está pineado exacto a `6.14.0`, así que no dryfta). Esto es
-  **aceptable para local**; en Fase 2 (cuando el server tenga dependencias workspace
-  como `@pos/dto-types`) se migrará a build context = raíz con
-  `pnpm install --filter @pos/server... --frozen-lockfile`.
-- **El server aún no usa Prisma en runtime.** Su entrypoint aplica las migraciones
-  (CLI) pero el proceso Express no abre conexiones a la DB hasta Fase 2. `JWT_SECRET`
-  sigue opcional en `env.ts`; `DATABASE_URL`/`DIRECT_URL` las inyecta el compose para
-  el `migrate deploy`.
+- **El server aún no usa Prisma en runtime:** `/api/v1/ready` comprueba la base con
+  un pool `pg` de una conexión (`SELECT 1`, ver `src/shared/infra/db/pg.ts`). Los
+  módulos de dominio con Prisma llegan en Fase 2. `JWT_SECRET` sigue opcional en
+  `env.ts`; `DATABASE_URL`/`DIRECT_URL` las inyecta el compose para la readiness y
+  para el `migrate deploy`.
 
 ## Fixes aplicados en la prueba end-to-end (2026-08-11)
 
@@ -114,11 +115,16 @@ URLs locales:
 # Estado de los servicios
 docker compose ps
 
-# Logs del client (debería terminar con `next start` Ready)
+# Logs del client (debería terminar con `Ready in ...`)
 docker compose logs client
 
-# Health del server
+# Health y readiness del server (ready = 503 si la DB no responde)
 curl -s http://localhost:3001/api/v1/health
+curl -s http://localhost:3001/api/v1/ready
+
+# Health y readiness del client
+curl -s http://localhost:3000/api/health
+curl -s http://localhost:3000/api/ready
 
 # Conexión a la DB desde el host
 docker compose exec db psql -U pos -d pos -c '\dt'   # deberías ver las tablas del schema

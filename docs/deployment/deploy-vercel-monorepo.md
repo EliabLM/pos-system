@@ -167,6 +167,7 @@ los 3 proyectos con el mismo `docker-compose.yml`. Ver
 - No borrar/modificar `pos-system-client/vercel.json`.
 - No sacar `serverExternalPackages` / `outputFileTracingIncludes` / `PrismaPlugin`
   de `next.config.ts` — son necesarios para Prisma en Vercel.
-- No agregar `output: 'standalone'` a `next.config.ts` solo por Docker: Vercel no lo
-  necesita y cambia el output. La imagen de Docker del client usa build non-standalone.
+- El client del monorepo usa `output: 'standalone'` desde #24 (imagen de Docker
+  de producción); Vercel no lo necesita, pero este deploy quedó congelado en el
+  repo anterior y no le afecta. Ver [`docker-produccion.md`](./docker-produccion.md).
 - `JWT_SECRET` siempre ≥ 32 caracteres. No commitear `.env`.

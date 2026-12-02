@@ -11,7 +11,8 @@ import { getSessionCookie } from 'better-auth/cookies';
 
 /** Everything else needs the cookie (as before #19). */
 /** /invitacion/<id>: the invitee may not have an account yet (#20). */
-const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/invitacion/'];
+/** /api/health y /api/ready: los consulta Docker/Coolify, no un usuario. */
+const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/invitacion/', '/api/health', '/api/ready'];
 
 const isPublicRoute = (pathname: string) => PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
 

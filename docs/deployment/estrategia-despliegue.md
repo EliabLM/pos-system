@@ -56,8 +56,9 @@ Ver [`docker-local.md`](./docker-local.md). Un solo comando monta:
 
 ```
 db       Postgres 17    :5432
+migrate  one-shot       —       `prisma migrate deploy` (rol migrador), antes de las apps
 server   Express        :3001
-client   Next.js        :3000   (aplica migraciones Prisma al arrancar)
+client   Next.js        :3000   (standalone; no aplica migraciones)
 app      Expo web       :8082   (profile `app`; opcional)
 ```
 
@@ -98,9 +99,14 @@ VPS (Coolify)
   `ssl-troubleshooting-nginx-cloudflare-oracle.md` para este stack nuevo).
 - **Secrets:** variables desde el panel de Coolify (equivalente a env vars de
   Vercel). Nunca committear `.env` de producción.
-- **Migraciones Prisma:** corren en el contenedor `client` al arrancar (entrypoint
-  `prisma migrate deploy && next start`). En Fase 1, cuando el **server** sea dueño
-  del schema, esa responsabilidad se mueve al `server`.
+- **Migraciones Prisma:** **no las aplica ninguna app**. Un servicio `migrate`
+  (one-shot, mismo compose) corre `prisma migrate deploy` con el **rol migrador**
+  (`pos_migrator`, con DDL) antes de arrancar `server` y `client`; el runtime usa
+  `pos_app` (non-owner). Ver [`docker-produccion.md`](./docker-produccion.md).
+  Las migraciones se mantienen aditivas/compatibles hacia atrás.
+- **Health checks:** `client` expone `/api/health` (liveness) y `/api/ready`
+  (`SELECT 1`); `server` expone `/api/v1/health` y `/api/v1/ready`. Las imágenes
+  traen `HEALTHCHECK` con la liveness; la readiness decide si se recibe tráfico.
 - **Backups:** volumen Coolify para `pgdata`; snapshot del volumen + `pg_dump`
   cron.
 
@@ -110,7 +116,8 @@ Usar `docker-compose.prod.yml` (a crear en Fase 2) que sobreescribe:
 
 - No publica `5432` en el host (quita el `ports` de `db`).
 - Variables reales: `DATABASE_URL` apunta a `postgresql://<user>:<pass>@db:5432/<db>`
-  (sin pooler externo, no hace falta `?pgbouncer`).
+  (sin pooler externo, no hace falta `?pgbouncer`), con `pos_app` para el runtime y
+  el servicio `migrate` apuntando a `pos_migrator`.
 - `restart: unless-stopped` ya está; en prod se puede subir a `always`.
 - Healthchecks ya definidos; Coolify los respeta para el rollout.
 

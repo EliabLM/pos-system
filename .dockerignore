@@ -1,6 +1,6 @@
-# .dockerignore del contexto RAÍZ — usado por el build del client
-# (docker-compose.yml: context "." + dockerfile pos-system-client/Dockerfile).
-# Los builds de server y app usan sus propios contextos/subcarpetas y no leen este.
+# .dockerignore del contexto RAÍZ — lo usan los builds del client y del server
+# (docker-compose.yml: context "." con pos-system-client/Dockerfile o
+# pos-system-server/Dockerfile). Los builds de app usan su propio contexto.
 
 .git
 .env
@@ -10,13 +10,9 @@ docs
 .codegraph
 .vercel
 
-# Proyectos que el build del client no necesita (solo usa pos-system-client/ y
-# pos-system-server/prisma/).
-pos-system-app
-packages
-pos-system-server/src
-pos-system-server/node_modules
-pos-system-server/dist
+# Los demás miembros del monorepo solo aportan su package.json (importadores del
+# lockfile raíz), pero el context del client no los copia: se dejan completos
+# (scaffolds pequeños) para no pelearse con las negaciones de .dockerignore.
 
 **/node_modules
 **/.next
@@ -27,10 +23,10 @@ pos-system-server/dist
 **/.env.local
 **/.env*.local
 
-# Cliente Prisma generado en el host (Windows): la imagen lo regenera para su
-# propia plataforma en el stage de deps/build.
+# Cliente Prisma generado en el host (Windows/macOS): la imagen lo regenera para
+# su propia plataforma en el stage de deps/build.
 pos-system-client/src/generated
 
-# Artefactos de Playwright
+# Artefactos de Playwright y del cliente que ningún build usa.
 pos-system-client/e2e/.report
 pos-system-client/e2e/.results

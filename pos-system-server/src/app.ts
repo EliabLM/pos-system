@@ -4,11 +4,17 @@ import rateLimit from 'express-rate-limit';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler } from './shared/infra/http/errorHandler.js';
-import { healthRouter } from './health/health.route.js';
+import { createHealthRouter, type ReadinessCheck } from './health/health.route.js';
+import { createDatabaseCheck } from './shared/infra/db/pg.js';
+
+export interface AppDependencies {
+  checkDatabase?: ReadinessCheck;
+}
 
 // Separate app from server so supertest can import `app` without binding a port
 // (goldberg 1.4 — server ≠ app).
-export function createApp() {
+export function createApp(deps: AppDependencies = {}) {
+  const checkDatabase = deps.checkDatabase ?? createDatabaseCheck(env.DATABASE_URL);
   const app = express();
 
   app.disable('x-powered-by');
@@ -26,7 +32,7 @@ export function createApp() {
   const pinoOpts: Options = { level: env.LOG_LEVEL, autoLogging: true };
   app.use(pinoHttp(pinoOpts));
 
-  app.use('/api/v1', healthRouter);
+  app.use('/api/v1', createHealthRouter(checkDatabase));
 
   // 404 → standard error shape.
   app.use((_req, res) => {

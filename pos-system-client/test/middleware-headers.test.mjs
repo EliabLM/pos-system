@@ -54,6 +54,12 @@ test('middleware: login, registro y /api/auth/* son públicos', async () => {
   }
 });
 
+test('middleware: las rutas de salud del contenedor son públicas (sin cookie)', async () => {
+  for (const path of ['/api/health', '/api/ready']) {
+    assert.equal((await middleware(request(path))).kind, 'next', path);
+  }
+});
+
 test('lib/auth/server.ts (lectura de cabeceras x-user-*) ya no existe', () => {
   assert.equal(existsSync(new URL('../src/lib/auth/server.ts', import.meta.url)), false);
 });

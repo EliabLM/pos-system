@@ -28,6 +28,12 @@ const PUBLIC = {
   'api/images/[...key]/route.ts': {
     GET: 'imágenes de producto con clave aleatoria; ver docs/deployment/imagenes-producto.md',
   },
+  'api/health/route.ts': {
+    GET: 'liveness para Docker/Coolify: solo dice que el proceso responde, sin datos',
+  },
+  'api/ready/route.ts': {
+    GET: 'readiness para Docker/Coolify: SELECT 1 y 200/503, sin datos de negocio',
+  },
 };
 
 function walk(dir) {
