@@ -1,4 +1,4 @@
-> **Histórico.** Desde #19 (CC-POS-11) la autenticación es Better Auth y este documento describe el JWT propio que se eliminó. Estado actual: `pos-system-client/AGENTS.md` (Auth) y `docs/STATUS.md`.
+> **Histórico.** Desde #19 (CC-POS-11) la autenticación es Better Auth y este documento describe el JWT propio que se eliminó. Estado actual: `pos-system-client/AGENTS.md` (Auth) y `docs/STATUS.md`. Desde #74 los roles son `OWNER` (propietario, antes ADMIN) y `ADMIN` (administrador, antes SELLER).
 
 # 🛡️ MIDDLEWARE DE AUTENTICACIÓN
 

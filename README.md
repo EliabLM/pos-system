@@ -4,7 +4,7 @@ Sistema POS (Point of Sale) multi-tenant en migración de monolito a 3 proyectos
 
 ## Descripción
 
-Sistema de punto de venta multi-tenant (multi-organization) construido sobre Next.js 15, Prisma/PostgreSQL y autenticación con Better Auth (correo y contraseña). Soporta gestión de productos, marcas, categorías, ventas, pagos, movimientos de stock, usuarios y tiendas con RBAC (Admin/Seller). Deploy self-hosted con PM2 + Nginx + Cloudflare sobre Oracle Cloud Infrastructure.
+Sistema de punto de venta multi-tenant (multi-organization) construido sobre Next.js 15, Prisma/PostgreSQL y autenticación con Better Auth (correo y contraseña). Soporta gestión de productos, marcas, categorías, ventas, pagos, movimientos de stock, usuarios y tiendas con RBAC (propietario/administrador). Deploy self-hosted con PM2 + Nginx + Cloudflare sobre Oracle Cloud Infrastructure.
 
 El proyecto está en plena migración incremental (strangler-fig) desde un monolito Next.js hacia una arquitectura de 3 componentes:
 
@@ -19,7 +19,7 @@ El proyecto está en plena migración incremental (strangler-fig) desde un monol
 - **Backend**: Express 5, TypeScript, Vitest, Zod validation (destino: Node 22 LTS)
 - **Mobile**: Expo SDK 57, expo-router
 - **DB**: PostgreSQL (Supabase) + Prisma ORM 6
-- **Auth**: Better Auth (sesiones en BD, límite de intentos de login), RBAC Admin/Seller
+- **Auth**: Better Auth (sesiones en BD, límite de intentos de login), RBAC propietario/administrador
 - **Infra**: PM2, Nginx, Cloudflare, Oracle Cloud
 
 ## Documentación

@@ -1,3 +1,5 @@
+> **Histórico.** Desde #74 (CC-POS-36) los roles son `OWNER` (propietario, el ADMIN de este documento) y `ADMIN` (administrador, el SELLER de este documento). Estado actual: `pos-system-client/AGENTS.md`, `src/lib/auth/actor.ts` y `docs/STATUS.md`.
+
 # 🔐 GUÍA DE AUTORIZACIÓN - POS SYSTEM
 
 **Sistema de Permisos y Control de Acceso**

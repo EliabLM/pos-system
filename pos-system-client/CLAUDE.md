@@ -561,11 +561,11 @@ The system tracks all inventory changes through the `StockMovement` model:
 - `/dashboard/sales/new` - New sale form
 - `/dashboard/products` - Product catalog management
 - `/dashboard/movements` - Stock movements tracking
-- `/dashboard/users` - User administration (Admin only)
-- `/dashboard/categories` - Category parametrization (Admin only)
-- `/dashboard/brands` - Brand management (Admin only)
-- `/dashboard/payment-methods` - Payment methods configuration (Admin only)
-- `/dashboard/stores` - Store management (Admin only)
+- `/dashboard/users` - User administration (OWNER only)
+- `/dashboard/categories` - Category parametrization (OWNER only)
+- `/dashboard/brands` - Brand management (OWNER only)
+- `/dashboard/payment-methods` - Payment methods configuration (OWNER only)
+- `/dashboard/stores` - Store management (OWNER only)
 
 ## Dashboard Features
 
