@@ -24,6 +24,11 @@ export type Organization = $Result.DefaultSelection<Prisma.$OrganizationPayload>
  */
 export type Store = $Result.DefaultSelection<Prisma.$StorePayload>
 /**
+ * Model CashRegister
+ * 
+ */
+export type CashRegister = $Result.DefaultSelection<Prisma.$CashRegisterPayload>
+/**
  * Model User
  * 
  */
@@ -404,6 +409,16 @@ export class PrismaClient<
     * ```
     */
   get store(): Prisma.StoreDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.cashRegister`: Exposes CRUD operations for the **CashRegister** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CashRegisters
+    * const cashRegisters = await prisma.cashRegister.findMany()
+    * ```
+    */
+  get cashRegister(): Prisma.CashRegisterDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.user`: Exposes CRUD operations for the **User** model.
@@ -1066,6 +1081,7 @@ export namespace Prisma {
   export const ModelName: {
     Organization: 'Organization',
     Store: 'Store',
+    CashRegister: 'CashRegister',
     User: 'User',
     Session: 'Session',
     AuditLog: 'AuditLog',
@@ -1106,7 +1122,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "organization" | "store" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap"
+      modelProps: "organization" | "store" | "cashRegister" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1255,6 +1271,80 @@ export namespace Prisma {
           count: {
             args: Prisma.StoreCountArgs<ExtArgs>
             result: $Utils.Optional<StoreCountAggregateOutputType> | number
+          }
+        }
+      }
+      CashRegister: {
+        payload: Prisma.$CashRegisterPayload<ExtArgs>
+        fields: Prisma.CashRegisterFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CashRegisterFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CashRegisterFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          findFirst: {
+            args: Prisma.CashRegisterFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CashRegisterFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          findMany: {
+            args: Prisma.CashRegisterFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>[]
+          }
+          create: {
+            args: Prisma.CashRegisterCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          createMany: {
+            args: Prisma.CashRegisterCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CashRegisterCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>[]
+          }
+          delete: {
+            args: Prisma.CashRegisterDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          update: {
+            args: Prisma.CashRegisterUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          deleteMany: {
+            args: Prisma.CashRegisterDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CashRegisterUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CashRegisterUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>[]
+          }
+          upsert: {
+            args: Prisma.CashRegisterUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CashRegisterPayload>
+          }
+          aggregate: {
+            args: Prisma.CashRegisterAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCashRegister>
+          }
+          groupBy: {
+            args: Prisma.CashRegisterGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CashRegisterGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CashRegisterCountArgs<ExtArgs>
+            result: $Utils.Optional<CashRegisterCountAggregateOutputType> | number
           }
         }
       }
@@ -2980,6 +3070,7 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     organization?: OrganizationOmit
     store?: StoreOmit
+    cashRegister?: CashRegisterOmit
     user?: UserOmit
     session?: SessionOmit
     auditLog?: AuditLogOmit
@@ -3095,6 +3186,7 @@ export namespace Prisma {
     suppliers: number
     systemConfigs: number
     unitMeasures: number
+    cashRegisters: number
   }
 
   export type OrganizationCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3111,6 +3203,7 @@ export namespace Prisma {
     suppliers?: boolean | OrganizationCountOutputTypeCountSuppliersArgs
     systemConfigs?: boolean | OrganizationCountOutputTypeCountSystemConfigsArgs
     unitMeasures?: boolean | OrganizationCountOutputTypeCountUnitMeasuresArgs
+    cashRegisters?: boolean | OrganizationCountOutputTypeCountCashRegistersArgs
   }
 
   // Custom InputTypes
@@ -3215,6 +3308,13 @@ export namespace Prisma {
     where?: UnitMeasureWhereInput
   }
 
+  /**
+   * OrganizationCountOutputType without action
+   */
+  export type OrganizationCountOutputTypeCountCashRegistersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CashRegisterWhereInput
+  }
+
 
   /**
    * Count Type StoreCountOutputType
@@ -3223,11 +3323,13 @@ export namespace Prisma {
   export type StoreCountOutputType = {
     sales: number
     memberships: number
+    cashRegisters: number
   }
 
   export type StoreCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sales?: boolean | StoreCountOutputTypeCountSalesArgs
     memberships?: boolean | StoreCountOutputTypeCountMembershipsArgs
+    cashRegisters?: boolean | StoreCountOutputTypeCountCashRegistersArgs
   }
 
   // Custom InputTypes
@@ -3253,6 +3355,13 @@ export namespace Prisma {
    */
   export type StoreCountOutputTypeCountMembershipsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MembershipWhereInput
+  }
+
+  /**
+   * StoreCountOutputType without action
+   */
+  export type StoreCountOutputTypeCountCashRegistersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CashRegisterWhereInput
   }
 
 
@@ -3933,6 +4042,7 @@ export namespace Prisma {
     suppliers?: boolean | Organization$suppliersArgs<ExtArgs>
     systemConfigs?: boolean | Organization$systemConfigsArgs<ExtArgs>
     unitMeasures?: boolean | Organization$unitMeasuresArgs<ExtArgs>
+    cashRegisters?: boolean | Organization$cashRegistersArgs<ExtArgs>
     _count?: boolean | OrganizationCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["organization"]>
 
@@ -4011,6 +4121,7 @@ export namespace Prisma {
     suppliers?: boolean | Organization$suppliersArgs<ExtArgs>
     systemConfigs?: boolean | Organization$systemConfigsArgs<ExtArgs>
     unitMeasures?: boolean | Organization$unitMeasuresArgs<ExtArgs>
+    cashRegisters?: boolean | Organization$cashRegistersArgs<ExtArgs>
     _count?: boolean | OrganizationCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -4032,6 +4143,7 @@ export namespace Prisma {
       suppliers: Prisma.$SupplierPayload<ExtArgs>[]
       systemConfigs: Prisma.$SystemConfigPayload<ExtArgs>[]
       unitMeasures: Prisma.$UnitMeasurePayload<ExtArgs>[]
+      cashRegisters: Prisma.$CashRegisterPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -4458,6 +4570,7 @@ export namespace Prisma {
     suppliers<T extends Organization$suppliersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$suppliersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     systemConfigs<T extends Organization$systemConfigsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$systemConfigsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SystemConfigPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     unitMeasures<T extends Organization$unitMeasuresArgs<ExtArgs> = {}>(args?: Subset<T, Organization$unitMeasuresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitMeasurePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    cashRegisters<T extends Organization$cashRegistersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$cashRegistersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5204,6 +5317,30 @@ export namespace Prisma {
   }
 
   /**
+   * Organization.cashRegisters
+   */
+  export type Organization$cashRegistersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    where?: CashRegisterWhereInput
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    cursor?: CashRegisterWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
    * Organization without action
    */
   export type OrganizationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5503,6 +5640,7 @@ export namespace Prisma {
     sales?: boolean | Store$salesArgs<ExtArgs>
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     memberships?: boolean | Store$membershipsArgs<ExtArgs>
+    cashRegisters?: boolean | Store$cashRegistersArgs<ExtArgs>
     _count?: boolean | StoreCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["store"]>
 
@@ -5567,6 +5705,7 @@ export namespace Prisma {
     sales?: boolean | Store$salesArgs<ExtArgs>
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     memberships?: boolean | Store$membershipsArgs<ExtArgs>
+    cashRegisters?: boolean | Store$cashRegistersArgs<ExtArgs>
     _count?: boolean | StoreCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StoreIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5582,6 +5721,7 @@ export namespace Prisma {
       sales: Prisma.$SalePayload<ExtArgs>[]
       organization: Prisma.$OrganizationPayload<ExtArgs>
       memberships: Prisma.$MembershipPayload<ExtArgs>[]
+      cashRegisters: Prisma.$CashRegisterPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -5996,6 +6136,7 @@ export namespace Prisma {
     sales<T extends Store$salesArgs<ExtArgs> = {}>(args?: Subset<T, Store$salesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     memberships<T extends Store$membershipsArgs<ExtArgs> = {}>(args?: Subset<T, Store$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    cashRegisters<T extends Store$cashRegistersArgs<ExtArgs> = {}>(args?: Subset<T, Store$cashRegistersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6484,6 +6625,30 @@ export namespace Prisma {
   }
 
   /**
+   * Store.cashRegisters
+   */
+  export type Store$cashRegistersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    where?: CashRegisterWhereInput
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    cursor?: CashRegisterWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
    * Store without action
    */
   export type StoreDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6499,6 +6664,1124 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: StoreInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CashRegister
+   */
+
+  export type AggregateCashRegister = {
+    _count: CashRegisterCountAggregateOutputType | null
+    _min: CashRegisterMinAggregateOutputType | null
+    _max: CashRegisterMaxAggregateOutputType | null
+  }
+
+  export type CashRegisterMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    storeId: string | null
+    name: string | null
+    isActive: boolean | null
+    isDeleted: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    deletedAt: Date | null
+  }
+
+  export type CashRegisterMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    storeId: string | null
+    name: string | null
+    isActive: boolean | null
+    isDeleted: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    deletedAt: Date | null
+  }
+
+  export type CashRegisterCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    storeId: number
+    name: number
+    isActive: number
+    isDeleted: number
+    createdAt: number
+    updatedAt: number
+    deletedAt: number
+    _all: number
+  }
+
+
+  export type CashRegisterMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    storeId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+  }
+
+  export type CashRegisterMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    storeId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+  }
+
+  export type CashRegisterCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    storeId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+    _all?: true
+  }
+
+  export type CashRegisterAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CashRegister to aggregate.
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CashRegisters to fetch.
+     */
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CashRegisterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CashRegisters from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CashRegisters.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CashRegisters
+    **/
+    _count?: true | CashRegisterCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CashRegisterMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CashRegisterMaxAggregateInputType
+  }
+
+  export type GetCashRegisterAggregateType<T extends CashRegisterAggregateArgs> = {
+        [P in keyof T & keyof AggregateCashRegister]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCashRegister[P]>
+      : GetScalarType<T[P], AggregateCashRegister[P]>
+  }
+
+
+
+
+  export type CashRegisterGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CashRegisterWhereInput
+    orderBy?: CashRegisterOrderByWithAggregationInput | CashRegisterOrderByWithAggregationInput[]
+    by: CashRegisterScalarFieldEnum[] | CashRegisterScalarFieldEnum
+    having?: CashRegisterScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CashRegisterCountAggregateInputType | true
+    _min?: CashRegisterMinAggregateInputType
+    _max?: CashRegisterMaxAggregateInputType
+  }
+
+  export type CashRegisterGroupByOutputType = {
+    id: string
+    organizationId: string
+    storeId: string
+    name: string
+    isActive: boolean
+    isDeleted: boolean
+    createdAt: Date
+    updatedAt: Date
+    deletedAt: Date | null
+    _count: CashRegisterCountAggregateOutputType | null
+    _min: CashRegisterMinAggregateOutputType | null
+    _max: CashRegisterMaxAggregateOutputType | null
+  }
+
+  type GetCashRegisterGroupByPayload<T extends CashRegisterGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CashRegisterGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CashRegisterGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CashRegisterGroupByOutputType[P]>
+            : GetScalarType<T[P], CashRegisterGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CashRegisterSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    storeId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["cashRegister"]>
+
+  export type CashRegisterSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    storeId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["cashRegister"]>
+
+  export type CashRegisterSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    storeId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["cashRegister"]>
+
+  export type CashRegisterSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    storeId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+  }
+
+  export type CashRegisterOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "storeId" | "name" | "isActive" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["cashRegister"]>
+  export type CashRegisterInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }
+  export type CashRegisterIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }
+  export type CashRegisterIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    store?: boolean | StoreDefaultArgs<ExtArgs>
+  }
+
+  export type $CashRegisterPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CashRegister"
+    objects: {
+      organization: Prisma.$OrganizationPayload<ExtArgs>
+      store: Prisma.$StorePayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string
+      storeId: string
+      name: string
+      isActive: boolean
+      isDeleted: boolean
+      createdAt: Date
+      updatedAt: Date
+      deletedAt: Date | null
+    }, ExtArgs["result"]["cashRegister"]>
+    composites: {}
+  }
+
+  type CashRegisterGetPayload<S extends boolean | null | undefined | CashRegisterDefaultArgs> = $Result.GetResult<Prisma.$CashRegisterPayload, S>
+
+  type CashRegisterCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CashRegisterFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CashRegisterCountAggregateInputType | true
+    }
+
+  export interface CashRegisterDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CashRegister'], meta: { name: 'CashRegister' } }
+    /**
+     * Find zero or one CashRegister that matches the filter.
+     * @param {CashRegisterFindUniqueArgs} args - Arguments to find a CashRegister
+     * @example
+     * // Get one CashRegister
+     * const cashRegister = await prisma.cashRegister.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CashRegisterFindUniqueArgs>(args: SelectSubset<T, CashRegisterFindUniqueArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CashRegister that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CashRegisterFindUniqueOrThrowArgs} args - Arguments to find a CashRegister
+     * @example
+     * // Get one CashRegister
+     * const cashRegister = await prisma.cashRegister.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CashRegisterFindUniqueOrThrowArgs>(args: SelectSubset<T, CashRegisterFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CashRegister that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterFindFirstArgs} args - Arguments to find a CashRegister
+     * @example
+     * // Get one CashRegister
+     * const cashRegister = await prisma.cashRegister.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CashRegisterFindFirstArgs>(args?: SelectSubset<T, CashRegisterFindFirstArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CashRegister that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterFindFirstOrThrowArgs} args - Arguments to find a CashRegister
+     * @example
+     * // Get one CashRegister
+     * const cashRegister = await prisma.cashRegister.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CashRegisterFindFirstOrThrowArgs>(args?: SelectSubset<T, CashRegisterFindFirstOrThrowArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CashRegisters that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CashRegisters
+     * const cashRegisters = await prisma.cashRegister.findMany()
+     * 
+     * // Get first 10 CashRegisters
+     * const cashRegisters = await prisma.cashRegister.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const cashRegisterWithIdOnly = await prisma.cashRegister.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CashRegisterFindManyArgs>(args?: SelectSubset<T, CashRegisterFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CashRegister.
+     * @param {CashRegisterCreateArgs} args - Arguments to create a CashRegister.
+     * @example
+     * // Create one CashRegister
+     * const CashRegister = await prisma.cashRegister.create({
+     *   data: {
+     *     // ... data to create a CashRegister
+     *   }
+     * })
+     * 
+     */
+    create<T extends CashRegisterCreateArgs>(args: SelectSubset<T, CashRegisterCreateArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CashRegisters.
+     * @param {CashRegisterCreateManyArgs} args - Arguments to create many CashRegisters.
+     * @example
+     * // Create many CashRegisters
+     * const cashRegister = await prisma.cashRegister.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CashRegisterCreateManyArgs>(args?: SelectSubset<T, CashRegisterCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CashRegisters and returns the data saved in the database.
+     * @param {CashRegisterCreateManyAndReturnArgs} args - Arguments to create many CashRegisters.
+     * @example
+     * // Create many CashRegisters
+     * const cashRegister = await prisma.cashRegister.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CashRegisters and only return the `id`
+     * const cashRegisterWithIdOnly = await prisma.cashRegister.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CashRegisterCreateManyAndReturnArgs>(args?: SelectSubset<T, CashRegisterCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CashRegister.
+     * @param {CashRegisterDeleteArgs} args - Arguments to delete one CashRegister.
+     * @example
+     * // Delete one CashRegister
+     * const CashRegister = await prisma.cashRegister.delete({
+     *   where: {
+     *     // ... filter to delete one CashRegister
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CashRegisterDeleteArgs>(args: SelectSubset<T, CashRegisterDeleteArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CashRegister.
+     * @param {CashRegisterUpdateArgs} args - Arguments to update one CashRegister.
+     * @example
+     * // Update one CashRegister
+     * const cashRegister = await prisma.cashRegister.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CashRegisterUpdateArgs>(args: SelectSubset<T, CashRegisterUpdateArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CashRegisters.
+     * @param {CashRegisterDeleteManyArgs} args - Arguments to filter CashRegisters to delete.
+     * @example
+     * // Delete a few CashRegisters
+     * const { count } = await prisma.cashRegister.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CashRegisterDeleteManyArgs>(args?: SelectSubset<T, CashRegisterDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CashRegisters.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CashRegisters
+     * const cashRegister = await prisma.cashRegister.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CashRegisterUpdateManyArgs>(args: SelectSubset<T, CashRegisterUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CashRegisters and returns the data updated in the database.
+     * @param {CashRegisterUpdateManyAndReturnArgs} args - Arguments to update many CashRegisters.
+     * @example
+     * // Update many CashRegisters
+     * const cashRegister = await prisma.cashRegister.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CashRegisters and only return the `id`
+     * const cashRegisterWithIdOnly = await prisma.cashRegister.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CashRegisterUpdateManyAndReturnArgs>(args: SelectSubset<T, CashRegisterUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CashRegister.
+     * @param {CashRegisterUpsertArgs} args - Arguments to update or create a CashRegister.
+     * @example
+     * // Update or create a CashRegister
+     * const cashRegister = await prisma.cashRegister.upsert({
+     *   create: {
+     *     // ... data to create a CashRegister
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CashRegister we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CashRegisterUpsertArgs>(args: SelectSubset<T, CashRegisterUpsertArgs<ExtArgs>>): Prisma__CashRegisterClient<$Result.GetResult<Prisma.$CashRegisterPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CashRegisters.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterCountArgs} args - Arguments to filter CashRegisters to count.
+     * @example
+     * // Count the number of CashRegisters
+     * const count = await prisma.cashRegister.count({
+     *   where: {
+     *     // ... the filter for the CashRegisters we want to count
+     *   }
+     * })
+    **/
+    count<T extends CashRegisterCountArgs>(
+      args?: Subset<T, CashRegisterCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CashRegisterCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CashRegister.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CashRegisterAggregateArgs>(args: Subset<T, CashRegisterAggregateArgs>): Prisma.PrismaPromise<GetCashRegisterAggregateType<T>>
+
+    /**
+     * Group by CashRegister.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CashRegisterGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CashRegisterGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CashRegisterGroupByArgs['orderBy'] }
+        : { orderBy?: CashRegisterGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CashRegisterGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCashRegisterGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CashRegister model
+   */
+  readonly fields: CashRegisterFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CashRegister.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CashRegisterClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    store<T extends StoreDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StoreDefaultArgs<ExtArgs>>): Prisma__StoreClient<$Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CashRegister model
+   */
+  interface CashRegisterFieldRefs {
+    readonly id: FieldRef<"CashRegister", 'String'>
+    readonly organizationId: FieldRef<"CashRegister", 'String'>
+    readonly storeId: FieldRef<"CashRegister", 'String'>
+    readonly name: FieldRef<"CashRegister", 'String'>
+    readonly isActive: FieldRef<"CashRegister", 'Boolean'>
+    readonly isDeleted: FieldRef<"CashRegister", 'Boolean'>
+    readonly createdAt: FieldRef<"CashRegister", 'DateTime'>
+    readonly updatedAt: FieldRef<"CashRegister", 'DateTime'>
+    readonly deletedAt: FieldRef<"CashRegister", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CashRegister findUnique
+   */
+  export type CashRegisterFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter, which CashRegister to fetch.
+     */
+    where: CashRegisterWhereUniqueInput
+  }
+
+  /**
+   * CashRegister findUniqueOrThrow
+   */
+  export type CashRegisterFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter, which CashRegister to fetch.
+     */
+    where: CashRegisterWhereUniqueInput
+  }
+
+  /**
+   * CashRegister findFirst
+   */
+  export type CashRegisterFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter, which CashRegister to fetch.
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CashRegisters to fetch.
+     */
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CashRegisters.
+     */
+    cursor?: CashRegisterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CashRegisters from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CashRegisters.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CashRegisters.
+     */
+    distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
+   * CashRegister findFirstOrThrow
+   */
+  export type CashRegisterFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter, which CashRegister to fetch.
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CashRegisters to fetch.
+     */
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CashRegisters.
+     */
+    cursor?: CashRegisterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CashRegisters from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CashRegisters.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CashRegisters.
+     */
+    distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
+   * CashRegister findMany
+   */
+  export type CashRegisterFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter, which CashRegisters to fetch.
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CashRegisters to fetch.
+     */
+    orderBy?: CashRegisterOrderByWithRelationInput | CashRegisterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CashRegisters.
+     */
+    cursor?: CashRegisterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CashRegisters from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CashRegisters.
+     */
+    skip?: number
+    distinct?: CashRegisterScalarFieldEnum | CashRegisterScalarFieldEnum[]
+  }
+
+  /**
+   * CashRegister create
+   */
+  export type CashRegisterCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CashRegister.
+     */
+    data: XOR<CashRegisterCreateInput, CashRegisterUncheckedCreateInput>
+  }
+
+  /**
+   * CashRegister createMany
+   */
+  export type CashRegisterCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CashRegisters.
+     */
+    data: CashRegisterCreateManyInput | CashRegisterCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CashRegister createManyAndReturn
+   */
+  export type CashRegisterCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * The data used to create many CashRegisters.
+     */
+    data: CashRegisterCreateManyInput | CashRegisterCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CashRegister update
+   */
+  export type CashRegisterUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CashRegister.
+     */
+    data: XOR<CashRegisterUpdateInput, CashRegisterUncheckedUpdateInput>
+    /**
+     * Choose, which CashRegister to update.
+     */
+    where: CashRegisterWhereUniqueInput
+  }
+
+  /**
+   * CashRegister updateMany
+   */
+  export type CashRegisterUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CashRegisters.
+     */
+    data: XOR<CashRegisterUpdateManyMutationInput, CashRegisterUncheckedUpdateManyInput>
+    /**
+     * Filter which CashRegisters to update
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * Limit how many CashRegisters to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CashRegister updateManyAndReturn
+   */
+  export type CashRegisterUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * The data used to update CashRegisters.
+     */
+    data: XOR<CashRegisterUpdateManyMutationInput, CashRegisterUncheckedUpdateManyInput>
+    /**
+     * Filter which CashRegisters to update
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * Limit how many CashRegisters to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CashRegister upsert
+   */
+  export type CashRegisterUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CashRegister to update in case it exists.
+     */
+    where: CashRegisterWhereUniqueInput
+    /**
+     * In case the CashRegister found by the `where` argument doesn't exist, create a new CashRegister with this data.
+     */
+    create: XOR<CashRegisterCreateInput, CashRegisterUncheckedCreateInput>
+    /**
+     * In case the CashRegister was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CashRegisterUpdateInput, CashRegisterUncheckedUpdateInput>
+  }
+
+  /**
+   * CashRegister delete
+   */
+  export type CashRegisterDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
+    /**
+     * Filter which CashRegister to delete.
+     */
+    where: CashRegisterWhereUniqueInput
+  }
+
+  /**
+   * CashRegister deleteMany
+   */
+  export type CashRegisterDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CashRegisters to delete
+     */
+    where?: CashRegisterWhereInput
+    /**
+     * Limit how many CashRegisters to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CashRegister without action
+   */
+  export type CashRegisterDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashRegister
+     */
+    select?: CashRegisterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashRegister
+     */
+    omit?: CashRegisterOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashRegisterInclude<ExtArgs> | null
   }
 
 
@@ -32973,6 +34256,21 @@ export namespace Prisma {
   export type StoreScalarFieldEnum = (typeof StoreScalarFieldEnum)[keyof typeof StoreScalarFieldEnum]
 
 
+  export const CashRegisterScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    storeId: 'storeId',
+    name: 'name',
+    isActive: 'isActive',
+    isDeleted: 'isDeleted',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    deletedAt: 'deletedAt'
+  };
+
+  export type CashRegisterScalarFieldEnum = (typeof CashRegisterScalarFieldEnum)[keyof typeof CashRegisterScalarFieldEnum]
+
+
   export const UserScalarFieldEnum: {
     id: 'id',
     email: 'email',
@@ -33663,6 +34961,7 @@ export namespace Prisma {
     suppliers?: SupplierListRelationFilter
     systemConfigs?: SystemConfigListRelationFilter
     unitMeasures?: UnitMeasureListRelationFilter
+    cashRegisters?: CashRegisterListRelationFilter
   }
 
   export type OrganizationOrderByWithRelationInput = {
@@ -33696,6 +34995,7 @@ export namespace Prisma {
     suppliers?: SupplierOrderByRelationAggregateInput
     systemConfigs?: SystemConfigOrderByRelationAggregateInput
     unitMeasures?: UnitMeasureOrderByRelationAggregateInput
+    cashRegisters?: CashRegisterOrderByRelationAggregateInput
   }
 
   export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -33732,6 +35032,7 @@ export namespace Prisma {
     suppliers?: SupplierListRelationFilter
     systemConfigs?: SystemConfigListRelationFilter
     unitMeasures?: UnitMeasureListRelationFilter
+    cashRegisters?: CashRegisterListRelationFilter
   }, "id" | "slug">
 
   export type OrganizationOrderByWithAggregationInput = {
@@ -33802,6 +35103,7 @@ export namespace Prisma {
     sales?: SaleListRelationFilter
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     memberships?: MembershipListRelationFilter
+    cashRegisters?: CashRegisterListRelationFilter
   }
 
   export type StoreOrderByWithRelationInput = {
@@ -33823,6 +35125,7 @@ export namespace Prisma {
     sales?: SaleOrderByRelationAggregateInput
     organization?: OrganizationOrderByWithRelationInput
     memberships?: MembershipOrderByRelationAggregateInput
+    cashRegisters?: CashRegisterOrderByRelationAggregateInput
   }
 
   export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -33847,6 +35150,7 @@ export namespace Prisma {
     sales?: SaleListRelationFilter
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     memberships?: MembershipListRelationFilter
+    cashRegisters?: CashRegisterListRelationFilter
   }, "id">
 
   export type StoreOrderByWithAggregationInput = {
@@ -33891,6 +35195,84 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"Store"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Store"> | Date | string
     deletedAt?: DateTimeNullableWithAggregatesFilter<"Store"> | Date | string | null
+  }
+
+  export type CashRegisterWhereInput = {
+    AND?: CashRegisterWhereInput | CashRegisterWhereInput[]
+    OR?: CashRegisterWhereInput[]
+    NOT?: CashRegisterWhereInput | CashRegisterWhereInput[]
+    id?: UuidFilter<"CashRegister"> | string
+    organizationId?: UuidFilter<"CashRegister"> | string
+    storeId?: UuidFilter<"CashRegister"> | string
+    name?: StringFilter<"CashRegister"> | string
+    isActive?: BoolFilter<"CashRegister"> | boolean
+    isDeleted?: BoolFilter<"CashRegister"> | boolean
+    createdAt?: DateTimeFilter<"CashRegister"> | Date | string
+    updatedAt?: DateTimeFilter<"CashRegister"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"CashRegister"> | Date | string | null
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
+  }
+
+  export type CashRegisterOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    storeId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    organization?: OrganizationOrderByWithRelationInput
+    store?: StoreOrderByWithRelationInput
+  }
+
+  export type CashRegisterWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CashRegisterWhereInput | CashRegisterWhereInput[]
+    OR?: CashRegisterWhereInput[]
+    NOT?: CashRegisterWhereInput | CashRegisterWhereInput[]
+    organizationId?: UuidFilter<"CashRegister"> | string
+    storeId?: UuidFilter<"CashRegister"> | string
+    name?: StringFilter<"CashRegister"> | string
+    isActive?: BoolFilter<"CashRegister"> | boolean
+    isDeleted?: BoolFilter<"CashRegister"> | boolean
+    createdAt?: DateTimeFilter<"CashRegister"> | Date | string
+    updatedAt?: DateTimeFilter<"CashRegister"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"CashRegister"> | Date | string | null
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
+  }, "id">
+
+  export type CashRegisterOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    storeId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    _count?: CashRegisterCountOrderByAggregateInput
+    _max?: CashRegisterMaxOrderByAggregateInput
+    _min?: CashRegisterMinOrderByAggregateInput
+  }
+
+  export type CashRegisterScalarWhereWithAggregatesInput = {
+    AND?: CashRegisterScalarWhereWithAggregatesInput | CashRegisterScalarWhereWithAggregatesInput[]
+    OR?: CashRegisterScalarWhereWithAggregatesInput[]
+    NOT?: CashRegisterScalarWhereWithAggregatesInput | CashRegisterScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"CashRegister"> | string
+    organizationId?: UuidWithAggregatesFilter<"CashRegister"> | string
+    storeId?: UuidWithAggregatesFilter<"CashRegister"> | string
+    name?: StringWithAggregatesFilter<"CashRegister"> | string
+    isActive?: BoolWithAggregatesFilter<"CashRegister"> | boolean
+    isDeleted?: BoolWithAggregatesFilter<"CashRegister"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"CashRegister"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"CashRegister"> | Date | string
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"CashRegister"> | Date | string | null
   }
 
   export type UserWhereInput = {
@@ -36058,6 +37440,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateInput = {
@@ -36091,6 +37474,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUpdateInput = {
@@ -36124,6 +37508,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateInput = {
@@ -36157,6 +37542,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationCreateManyInput = {
@@ -36237,6 +37623,7 @@ export namespace Prisma {
     sales?: SaleCreateNestedManyWithoutStoreInput
     organization: OrganizationCreateNestedOneWithoutStoresInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateInput = {
@@ -36257,6 +37644,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUpdateInput = {
@@ -36277,6 +37665,7 @@ export namespace Prisma {
     sales?: SaleUpdateManyWithoutStoreNestedInput
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateInput = {
@@ -36297,6 +37686,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreCreateManyInput = {
@@ -36345,6 +37735,88 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     saleNumberPrefix?: StringFieldUpdateOperationsInput | string
     lastSaleNumber?: IntFieldUpdateOperationsInput | number
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterCreateInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    organization: OrganizationCreateNestedOneWithoutCashRegistersInput
+    store: StoreCreateNestedOneWithoutCashRegistersInput
+  }
+
+  export type CashRegisterUncheckedCreateInput = {
+    id?: string
+    organizationId: string
+    storeId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    organization?: OrganizationUpdateOneRequiredWithoutCashRegistersNestedInput
+    store?: StoreUpdateOneRequiredWithoutCashRegistersNestedInput
+  }
+
+  export type CashRegisterUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterCreateManyInput = {
+    id?: string
+    organizationId: string
+    storeId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     isDeleted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -38911,6 +40383,12 @@ export namespace Prisma {
     none?: UnitMeasureWhereInput
   }
 
+  export type CashRegisterListRelationFilter = {
+    every?: CashRegisterWhereInput
+    some?: CashRegisterWhereInput
+    none?: CashRegisterWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -38965,6 +40443,10 @@ export namespace Prisma {
   }
 
   export type UnitMeasureOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CashRegisterOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -39217,6 +40699,47 @@ export namespace Prisma {
     _sum?: NestedIntFilter<$PrismaModel>
     _min?: NestedIntFilter<$PrismaModel>
     _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type StoreScalarRelationFilter = {
+    is?: StoreWhereInput
+    isNot?: StoreWhereInput
+  }
+
+  export type CashRegisterCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    storeId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type CashRegisterMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    storeId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type CashRegisterMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    storeId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
   }
 
   export type AuditLogListRelationFilter = {
@@ -40007,11 +41530,6 @@ export namespace Prisma {
   export type CustomerNullableScalarRelationFilter = {
     is?: CustomerWhereInput | null
     isNot?: CustomerWhereInput | null
-  }
-
-  export type StoreScalarRelationFilter = {
-    is?: StoreWhereInput
-    isNot?: StoreWhereInput
   }
 
   export type SaleCountOrderByAggregateInput = {
@@ -40810,6 +42328,13 @@ export namespace Prisma {
     connect?: UnitMeasureWhereUniqueInput | UnitMeasureWhereUniqueInput[]
   }
 
+  export type CashRegisterCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput> | CashRegisterCreateWithoutOrganizationInput[] | CashRegisterUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutOrganizationInput | CashRegisterCreateOrConnectWithoutOrganizationInput[]
+    createMany?: CashRegisterCreateManyOrganizationInputEnvelope
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+  }
+
   export type BrandUncheckedCreateNestedManyWithoutOrganizationInput = {
     create?: XOR<BrandCreateWithoutOrganizationInput, BrandUncheckedCreateWithoutOrganizationInput> | BrandCreateWithoutOrganizationInput[] | BrandUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: BrandCreateOrConnectWithoutOrganizationInput | BrandCreateOrConnectWithoutOrganizationInput[]
@@ -40899,6 +42424,13 @@ export namespace Prisma {
     connectOrCreate?: UnitMeasureCreateOrConnectWithoutOrganizationInput | UnitMeasureCreateOrConnectWithoutOrganizationInput[]
     createMany?: UnitMeasureCreateManyOrganizationInputEnvelope
     connect?: UnitMeasureWhereUniqueInput | UnitMeasureWhereUniqueInput[]
+  }
+
+  export type CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput> | CashRegisterCreateWithoutOrganizationInput[] | CashRegisterUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutOrganizationInput | CashRegisterCreateOrConnectWithoutOrganizationInput[]
+    createMany?: CashRegisterCreateManyOrganizationInputEnvelope
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -41103,6 +42635,20 @@ export namespace Prisma {
     deleteMany?: UnitMeasureScalarWhereInput | UnitMeasureScalarWhereInput[]
   }
 
+  export type CashRegisterUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput> | CashRegisterCreateWithoutOrganizationInput[] | CashRegisterUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutOrganizationInput | CashRegisterCreateOrConnectWithoutOrganizationInput[]
+    upsert?: CashRegisterUpsertWithWhereUniqueWithoutOrganizationInput | CashRegisterUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: CashRegisterCreateManyOrganizationInputEnvelope
+    set?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    disconnect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    delete?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    update?: CashRegisterUpdateWithWhereUniqueWithoutOrganizationInput | CashRegisterUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: CashRegisterUpdateManyWithWhereWithoutOrganizationInput | CashRegisterUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+  }
+
   export type BrandUncheckedUpdateManyWithoutOrganizationNestedInput = {
     create?: XOR<BrandCreateWithoutOrganizationInput, BrandUncheckedCreateWithoutOrganizationInput> | BrandCreateWithoutOrganizationInput[] | BrandUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: BrandCreateOrConnectWithoutOrganizationInput | BrandCreateOrConnectWithoutOrganizationInput[]
@@ -41285,6 +42831,20 @@ export namespace Prisma {
     deleteMany?: UnitMeasureScalarWhereInput | UnitMeasureScalarWhereInput[]
   }
 
+  export type CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput> | CashRegisterCreateWithoutOrganizationInput[] | CashRegisterUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutOrganizationInput | CashRegisterCreateOrConnectWithoutOrganizationInput[]
+    upsert?: CashRegisterUpsertWithWhereUniqueWithoutOrganizationInput | CashRegisterUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: CashRegisterCreateManyOrganizationInputEnvelope
+    set?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    disconnect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    delete?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    update?: CashRegisterUpdateWithWhereUniqueWithoutOrganizationInput | CashRegisterUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: CashRegisterUpdateManyWithWhereWithoutOrganizationInput | CashRegisterUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+  }
+
   export type SaleCreateNestedManyWithoutStoreInput = {
     create?: XOR<SaleCreateWithoutStoreInput, SaleUncheckedCreateWithoutStoreInput> | SaleCreateWithoutStoreInput[] | SaleUncheckedCreateWithoutStoreInput[]
     connectOrCreate?: SaleCreateOrConnectWithoutStoreInput | SaleCreateOrConnectWithoutStoreInput[]
@@ -41305,6 +42865,13 @@ export namespace Prisma {
     connect?: MembershipWhereUniqueInput | MembershipWhereUniqueInput[]
   }
 
+  export type CashRegisterCreateNestedManyWithoutStoreInput = {
+    create?: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput> | CashRegisterCreateWithoutStoreInput[] | CashRegisterUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutStoreInput | CashRegisterCreateOrConnectWithoutStoreInput[]
+    createMany?: CashRegisterCreateManyStoreInputEnvelope
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+  }
+
   export type SaleUncheckedCreateNestedManyWithoutStoreInput = {
     create?: XOR<SaleCreateWithoutStoreInput, SaleUncheckedCreateWithoutStoreInput> | SaleCreateWithoutStoreInput[] | SaleUncheckedCreateWithoutStoreInput[]
     connectOrCreate?: SaleCreateOrConnectWithoutStoreInput | SaleCreateOrConnectWithoutStoreInput[]
@@ -41317,6 +42884,13 @@ export namespace Prisma {
     connectOrCreate?: MembershipCreateOrConnectWithoutDefaultStoreInput | MembershipCreateOrConnectWithoutDefaultStoreInput[]
     createMany?: MembershipCreateManyDefaultStoreInputEnvelope
     connect?: MembershipWhereUniqueInput | MembershipWhereUniqueInput[]
+  }
+
+  export type CashRegisterUncheckedCreateNestedManyWithoutStoreInput = {
+    create?: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput> | CashRegisterCreateWithoutStoreInput[] | CashRegisterUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutStoreInput | CashRegisterCreateOrConnectWithoutStoreInput[]
+    createMany?: CashRegisterCreateManyStoreInputEnvelope
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
   }
 
   export type IntFieldUpdateOperationsInput = {
@@ -41363,6 +42937,20 @@ export namespace Prisma {
     deleteMany?: MembershipScalarWhereInput | MembershipScalarWhereInput[]
   }
 
+  export type CashRegisterUpdateManyWithoutStoreNestedInput = {
+    create?: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput> | CashRegisterCreateWithoutStoreInput[] | CashRegisterUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutStoreInput | CashRegisterCreateOrConnectWithoutStoreInput[]
+    upsert?: CashRegisterUpsertWithWhereUniqueWithoutStoreInput | CashRegisterUpsertWithWhereUniqueWithoutStoreInput[]
+    createMany?: CashRegisterCreateManyStoreInputEnvelope
+    set?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    disconnect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    delete?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    update?: CashRegisterUpdateWithWhereUniqueWithoutStoreInput | CashRegisterUpdateWithWhereUniqueWithoutStoreInput[]
+    updateMany?: CashRegisterUpdateManyWithWhereWithoutStoreInput | CashRegisterUpdateManyWithWhereWithoutStoreInput[]
+    deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+  }
+
   export type SaleUncheckedUpdateManyWithoutStoreNestedInput = {
     create?: XOR<SaleCreateWithoutStoreInput, SaleUncheckedCreateWithoutStoreInput> | SaleCreateWithoutStoreInput[] | SaleUncheckedCreateWithoutStoreInput[]
     connectOrCreate?: SaleCreateOrConnectWithoutStoreInput | SaleCreateOrConnectWithoutStoreInput[]
@@ -41389,6 +42977,48 @@ export namespace Prisma {
     update?: MembershipUpdateWithWhereUniqueWithoutDefaultStoreInput | MembershipUpdateWithWhereUniqueWithoutDefaultStoreInput[]
     updateMany?: MembershipUpdateManyWithWhereWithoutDefaultStoreInput | MembershipUpdateManyWithWhereWithoutDefaultStoreInput[]
     deleteMany?: MembershipScalarWhereInput | MembershipScalarWhereInput[]
+  }
+
+  export type CashRegisterUncheckedUpdateManyWithoutStoreNestedInput = {
+    create?: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput> | CashRegisterCreateWithoutStoreInput[] | CashRegisterUncheckedCreateWithoutStoreInput[]
+    connectOrCreate?: CashRegisterCreateOrConnectWithoutStoreInput | CashRegisterCreateOrConnectWithoutStoreInput[]
+    upsert?: CashRegisterUpsertWithWhereUniqueWithoutStoreInput | CashRegisterUpsertWithWhereUniqueWithoutStoreInput[]
+    createMany?: CashRegisterCreateManyStoreInputEnvelope
+    set?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    disconnect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    delete?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    connect?: CashRegisterWhereUniqueInput | CashRegisterWhereUniqueInput[]
+    update?: CashRegisterUpdateWithWhereUniqueWithoutStoreInput | CashRegisterUpdateWithWhereUniqueWithoutStoreInput[]
+    updateMany?: CashRegisterUpdateManyWithWhereWithoutStoreInput | CashRegisterUpdateManyWithWhereWithoutStoreInput[]
+    deleteMany?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+  }
+
+  export type OrganizationCreateNestedOneWithoutCashRegistersInput = {
+    create?: XOR<OrganizationCreateWithoutCashRegistersInput, OrganizationUncheckedCreateWithoutCashRegistersInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutCashRegistersInput
+    connect?: OrganizationWhereUniqueInput
+  }
+
+  export type StoreCreateNestedOneWithoutCashRegistersInput = {
+    create?: XOR<StoreCreateWithoutCashRegistersInput, StoreUncheckedCreateWithoutCashRegistersInput>
+    connectOrCreate?: StoreCreateOrConnectWithoutCashRegistersInput
+    connect?: StoreWhereUniqueInput
+  }
+
+  export type OrganizationUpdateOneRequiredWithoutCashRegistersNestedInput = {
+    create?: XOR<OrganizationCreateWithoutCashRegistersInput, OrganizationUncheckedCreateWithoutCashRegistersInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutCashRegistersInput
+    upsert?: OrganizationUpsertWithoutCashRegistersInput
+    connect?: OrganizationWhereUniqueInput
+    update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutCashRegistersInput, OrganizationUpdateWithoutCashRegistersInput>, OrganizationUncheckedUpdateWithoutCashRegistersInput>
+  }
+
+  export type StoreUpdateOneRequiredWithoutCashRegistersNestedInput = {
+    create?: XOR<StoreCreateWithoutCashRegistersInput, StoreUncheckedCreateWithoutCashRegistersInput>
+    connectOrCreate?: StoreCreateOrConnectWithoutCashRegistersInput
+    upsert?: StoreUpsertWithoutCashRegistersInput
+    connect?: StoreWhereUniqueInput
+    update?: XOR<XOR<StoreUpdateToOneWithWhereWithoutCashRegistersInput, StoreUpdateWithoutCashRegistersInput>, StoreUncheckedUpdateWithoutCashRegistersInput>
   }
 
   export type SaleCreateNestedManyWithoutUserInput = {
@@ -43601,6 +45231,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleCreateNestedManyWithoutStoreInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutOrganizationInput = {
@@ -43620,6 +45251,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutOrganizationInput = {
@@ -43745,6 +45377,38 @@ export namespace Prisma {
 
   export type UnitMeasureCreateManyOrganizationInputEnvelope = {
     data: UnitMeasureCreateManyOrganizationInput | UnitMeasureCreateManyOrganizationInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CashRegisterCreateWithoutOrganizationInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    store: StoreCreateNestedOneWithoutCashRegistersInput
+  }
+
+  export type CashRegisterUncheckedCreateWithoutOrganizationInput = {
+    id?: string
+    storeId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterCreateOrConnectWithoutOrganizationInput = {
+    where: CashRegisterWhereUniqueInput
+    create: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type CashRegisterCreateManyOrganizationInputEnvelope = {
+    data: CashRegisterCreateManyOrganizationInput | CashRegisterCreateManyOrganizationInput[]
     skipDuplicates?: boolean
   }
 
@@ -44200,6 +45864,37 @@ export namespace Prisma {
     deletedAt?: DateTimeNullableFilter<"UnitMeasure"> | Date | string | null
   }
 
+  export type CashRegisterUpsertWithWhereUniqueWithoutOrganizationInput = {
+    where: CashRegisterWhereUniqueInput
+    update: XOR<CashRegisterUpdateWithoutOrganizationInput, CashRegisterUncheckedUpdateWithoutOrganizationInput>
+    create: XOR<CashRegisterCreateWithoutOrganizationInput, CashRegisterUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type CashRegisterUpdateWithWhereUniqueWithoutOrganizationInput = {
+    where: CashRegisterWhereUniqueInput
+    data: XOR<CashRegisterUpdateWithoutOrganizationInput, CashRegisterUncheckedUpdateWithoutOrganizationInput>
+  }
+
+  export type CashRegisterUpdateManyWithWhereWithoutOrganizationInput = {
+    where: CashRegisterScalarWhereInput
+    data: XOR<CashRegisterUpdateManyMutationInput, CashRegisterUncheckedUpdateManyWithoutOrganizationInput>
+  }
+
+  export type CashRegisterScalarWhereInput = {
+    AND?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+    OR?: CashRegisterScalarWhereInput[]
+    NOT?: CashRegisterScalarWhereInput | CashRegisterScalarWhereInput[]
+    id?: UuidFilter<"CashRegister"> | string
+    organizationId?: UuidFilter<"CashRegister"> | string
+    storeId?: UuidFilter<"CashRegister"> | string
+    name?: StringFilter<"CashRegister"> | string
+    isActive?: BoolFilter<"CashRegister"> | boolean
+    isDeleted?: BoolFilter<"CashRegister"> | boolean
+    createdAt?: DateTimeFilter<"CashRegister"> | Date | string
+    updatedAt?: DateTimeFilter<"CashRegister"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"CashRegister"> | Date | string | null
+  }
+
   export type SaleCreateWithoutStoreInput = {
     id?: string
     organizationId: string
@@ -44282,6 +45977,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutStoresInput = {
@@ -44314,6 +46010,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutStoresInput = {
@@ -44354,6 +46051,38 @@ export namespace Prisma {
 
   export type MembershipCreateManyDefaultStoreInputEnvelope = {
     data: MembershipCreateManyDefaultStoreInput | MembershipCreateManyDefaultStoreInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CashRegisterCreateWithoutStoreInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    organization: OrganizationCreateNestedOneWithoutCashRegistersInput
+  }
+
+  export type CashRegisterUncheckedCreateWithoutStoreInput = {
+    id?: string
+    organizationId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterCreateOrConnectWithoutStoreInput = {
+    where: CashRegisterWhereUniqueInput
+    create: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput>
+  }
+
+  export type CashRegisterCreateManyStoreInputEnvelope = {
+    data: CashRegisterCreateManyStoreInput | CashRegisterCreateManyStoreInput[]
     skipDuplicates?: boolean
   }
 
@@ -44437,6 +46166,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutStoresInput = {
@@ -44469,6 +46199,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type MembershipUpsertWithWhereUniqueWithoutDefaultStoreInput = {
@@ -44485,6 +46216,266 @@ export namespace Prisma {
   export type MembershipUpdateManyWithWhereWithoutDefaultStoreInput = {
     where: MembershipScalarWhereInput
     data: XOR<MembershipUpdateManyMutationInput, MembershipUncheckedUpdateManyWithoutDefaultStoreInput>
+  }
+
+  export type CashRegisterUpsertWithWhereUniqueWithoutStoreInput = {
+    where: CashRegisterWhereUniqueInput
+    update: XOR<CashRegisterUpdateWithoutStoreInput, CashRegisterUncheckedUpdateWithoutStoreInput>
+    create: XOR<CashRegisterCreateWithoutStoreInput, CashRegisterUncheckedCreateWithoutStoreInput>
+  }
+
+  export type CashRegisterUpdateWithWhereUniqueWithoutStoreInput = {
+    where: CashRegisterWhereUniqueInput
+    data: XOR<CashRegisterUpdateWithoutStoreInput, CashRegisterUncheckedUpdateWithoutStoreInput>
+  }
+
+  export type CashRegisterUpdateManyWithWhereWithoutStoreInput = {
+    where: CashRegisterScalarWhereInput
+    data: XOR<CashRegisterUpdateManyMutationInput, CashRegisterUncheckedUpdateManyWithoutStoreInput>
+  }
+
+  export type OrganizationCreateWithoutCashRegistersInput = {
+    id?: string
+    slug?: string
+    name: string
+    email: string
+    nit?: string | null
+    phone?: string | null
+    address?: string | null
+    city?: string | null
+    department?: string | null
+    taxId?: string | null
+    logo?: string | null
+    metadata?: string | null
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    brands?: BrandCreateNestedManyWithoutOrganizationInput
+    categories?: CategoryCreateNestedManyWithoutOrganizationInput
+    customers?: CustomerCreateNestedManyWithoutOrganizationInput
+    memberships?: MembershipCreateNestedManyWithoutOrganizationInput
+    invitations?: InvitationCreateNestedManyWithoutOrganizationInput
+    activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
+    paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
+    products?: ProductCreateNestedManyWithoutOrganizationInput
+    stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
+    stores?: StoreCreateNestedManyWithoutOrganizationInput
+    suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
+    systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
+    unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
+    id?: string
+    slug?: string
+    name: string
+    email: string
+    nit?: string | null
+    phone?: string | null
+    address?: string | null
+    city?: string | null
+    department?: string | null
+    taxId?: string | null
+    logo?: string | null
+    metadata?: string | null
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    brands?: BrandUncheckedCreateNestedManyWithoutOrganizationInput
+    categories?: CategoryUncheckedCreateNestedManyWithoutOrganizationInput
+    customers?: CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+    memberships?: MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+    activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
+    paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+    products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
+    stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
+    suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
+    systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+    unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationCreateOrConnectWithoutCashRegistersInput = {
+    where: OrganizationWhereUniqueInput
+    create: XOR<OrganizationCreateWithoutCashRegistersInput, OrganizationUncheckedCreateWithoutCashRegistersInput>
+  }
+
+  export type StoreCreateWithoutCashRegistersInput = {
+    id?: string
+    name: string
+    description?: string | null
+    address: string
+    city?: string | null
+    department?: string | null
+    phone?: string | null
+    saleNumberPrefix?: string
+    lastSaleNumber?: number
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleCreateNestedManyWithoutStoreInput
+    organization: OrganizationCreateNestedOneWithoutStoresInput
+    memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+  }
+
+  export type StoreUncheckedCreateWithoutCashRegistersInput = {
+    id?: string
+    organizationId: string
+    name: string
+    description?: string | null
+    address: string
+    city?: string | null
+    department?: string | null
+    phone?: string | null
+    saleNumberPrefix?: string
+    lastSaleNumber?: number
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
+    memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+  }
+
+  export type StoreCreateOrConnectWithoutCashRegistersInput = {
+    where: StoreWhereUniqueInput
+    create: XOR<StoreCreateWithoutCashRegistersInput, StoreUncheckedCreateWithoutCashRegistersInput>
+  }
+
+  export type OrganizationUpsertWithoutCashRegistersInput = {
+    update: XOR<OrganizationUpdateWithoutCashRegistersInput, OrganizationUncheckedUpdateWithoutCashRegistersInput>
+    create: XOR<OrganizationCreateWithoutCashRegistersInput, OrganizationUncheckedCreateWithoutCashRegistersInput>
+    where?: OrganizationWhereInput
+  }
+
+  export type OrganizationUpdateToOneWithWhereWithoutCashRegistersInput = {
+    where?: OrganizationWhereInput
+    data: XOR<OrganizationUpdateWithoutCashRegistersInput, OrganizationUncheckedUpdateWithoutCashRegistersInput>
+  }
+
+  export type OrganizationUpdateWithoutCashRegistersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    nit?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    logo?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableStringFieldUpdateOperationsInput | string | null
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    brands?: BrandUpdateManyWithoutOrganizationNestedInput
+    categories?: CategoryUpdateManyWithoutOrganizationNestedInput
+    customers?: CustomerUpdateManyWithoutOrganizationNestedInput
+    memberships?: MembershipUpdateManyWithoutOrganizationNestedInput
+    invitations?: InvitationUpdateManyWithoutOrganizationNestedInput
+    activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
+    paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
+    products?: ProductUpdateManyWithoutOrganizationNestedInput
+    stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
+    stores?: StoreUpdateManyWithoutOrganizationNestedInput
+    suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
+    systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
+    unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    nit?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    logo?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableStringFieldUpdateOperationsInput | string | null
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    brands?: BrandUncheckedUpdateManyWithoutOrganizationNestedInput
+    categories?: CategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+    customers?: CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+    memberships?: MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+    activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+    paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
+    products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+    stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+    suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
+    systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+    unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type StoreUpsertWithoutCashRegistersInput = {
+    update: XOR<StoreUpdateWithoutCashRegistersInput, StoreUncheckedUpdateWithoutCashRegistersInput>
+    create: XOR<StoreCreateWithoutCashRegistersInput, StoreUncheckedCreateWithoutCashRegistersInput>
+    where?: StoreWhereInput
+  }
+
+  export type StoreUpdateToOneWithWhereWithoutCashRegistersInput = {
+    where?: StoreWhereInput
+    data: XOR<StoreUpdateWithoutCashRegistersInput, StoreUncheckedUpdateWithoutCashRegistersInput>
+  }
+
+  export type StoreUpdateWithoutCashRegistersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: StringFieldUpdateOperationsInput | string
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    saleNumberPrefix?: StringFieldUpdateOperationsInput | string
+    lastSaleNumber?: IntFieldUpdateOperationsInput | number
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUpdateManyWithoutStoreNestedInput
+    organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
+    memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+  }
+
+  export type StoreUncheckedUpdateWithoutCashRegistersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: StringFieldUpdateOperationsInput | string
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    saleNumberPrefix?: StringFieldUpdateOperationsInput | string
+    lastSaleNumber?: IntFieldUpdateOperationsInput | number
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
+    memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
   }
 
   export type SaleCreateWithoutUserInput = {
@@ -45015,6 +47006,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
@@ -45047,6 +47039,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutActiveSessionsInput = {
@@ -45154,6 +47147,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
@@ -45186,6 +47180,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UserCreateWithoutAuditLogsInput = {
@@ -45330,6 +47325,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutCategoriesInput = {
@@ -45362,6 +47358,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutCategoriesInput = {
@@ -45478,6 +47475,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
@@ -45510,6 +47508,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type ProductUpsertWithWhereUniqueWithoutCategoryInput = {
@@ -45558,6 +47557,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutBrandsInput = {
@@ -45590,6 +47590,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutBrandsInput = {
@@ -45706,6 +47707,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutBrandsInput = {
@@ -45738,6 +47740,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type ProductUpsertWithWhereUniqueWithoutBrandInput = {
@@ -45890,6 +47893,7 @@ export namespace Prisma {
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
@@ -45922,6 +47926,7 @@ export namespace Prisma {
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutUnitMeasuresInput = {
@@ -46019,6 +48024,7 @@ export namespace Prisma {
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
@@ -46051,6 +48057,7 @@ export namespace Prisma {
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type BrandCreateWithoutProductsInput = {
@@ -46143,6 +48150,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutProductsInput = {
@@ -46175,6 +48183,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutProductsInput = {
@@ -46434,6 +48443,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutProductsInput = {
@@ -46466,6 +48476,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UnitMeasureUpsertWithoutProductsInput = {
@@ -46599,6 +48610,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutCustomersInput = {
@@ -46631,6 +48643,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutCustomersInput = {
@@ -46731,6 +48744,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutCustomersInput = {
@@ -46763,6 +48777,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type SaleUpsertWithWhereUniqueWithoutCustomerInput = {
@@ -46853,6 +48868,7 @@ export namespace Prisma {
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutSuppliersInput = {
@@ -46885,6 +48901,7 @@ export namespace Prisma {
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutSuppliersInput = {
@@ -46968,6 +48985,7 @@ export namespace Prisma {
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
@@ -47000,6 +49018,7 @@ export namespace Prisma {
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationCreateWithoutPaymentMethodsInput = {
@@ -47032,6 +49051,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
@@ -47064,6 +49084,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutPaymentMethodsInput = {
@@ -47148,6 +49169,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
@@ -47180,6 +49202,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type SalePaymentUpsertWithWhereUniqueWithoutPaymentMethodInput = {
@@ -47347,6 +49370,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     organization: OrganizationCreateNestedOneWithoutStoresInput
     memberships?: MembershipCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutSalesInput = {
@@ -47366,6 +49390,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     deletedAt?: Date | string | null
     memberships?: MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutSalesInput = {
@@ -47535,6 +49560,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutSalesInput = {
@@ -47554,6 +49580,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type UserUpsertWithoutSalesInput = {
@@ -48459,6 +50486,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
@@ -48491,6 +50519,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutStockMovementsInput = {
@@ -48655,6 +50684,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
@@ -48687,6 +50717,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type ProductUpsertWithoutStockMovementsInput = {
@@ -48847,6 +50878,7 @@ export namespace Prisma {
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
@@ -48879,6 +50911,7 @@ export namespace Prisma {
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutSystemConfigsInput = {
@@ -48927,6 +50960,7 @@ export namespace Prisma {
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
@@ -48959,6 +50993,7 @@ export namespace Prisma {
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UserCreateWithoutMembershipsInput = {
@@ -49044,6 +51079,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutMembershipsInput = {
@@ -49076,6 +51112,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutMembershipsInput = {
@@ -49100,6 +51137,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     sales?: SaleCreateNestedManyWithoutStoreInput
     organization: OrganizationCreateNestedOneWithoutStoresInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutStoreInput
   }
 
   export type StoreUncheckedCreateWithoutMembershipsInput = {
@@ -49119,6 +51157,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     deletedAt?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutStoreInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   }
 
   export type StoreCreateOrConnectWithoutMembershipsInput = {
@@ -49226,6 +51265,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
@@ -49258,6 +51298,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type StoreUpsertWithoutMembershipsInput = {
@@ -49288,6 +51329,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutStoreNestedInput
     organization?: OrganizationUpdateOneRequiredWithoutStoresNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutMembershipsInput = {
@@ -49307,6 +51349,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type OrganizationCreateWithoutInvitationsInput = {
@@ -49339,6 +51382,7 @@ export namespace Prisma {
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutInvitationsInput = {
@@ -49371,6 +51415,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
     unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+    cashRegisters?: CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutInvitationsInput = {
@@ -49472,6 +51517,7 @@ export namespace Prisma {
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
@@ -49504,6 +51550,7 @@ export namespace Prisma {
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UserUpsertWithoutInvitationsInput = {
@@ -49862,6 +51909,17 @@ export namespace Prisma {
     id?: string
     name: string
     abbreviation: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterCreateManyOrganizationInput = {
+    id?: string
+    storeId: string
+    name: string
     isActive?: boolean
     isDeleted?: boolean
     createdAt?: Date | string
@@ -50305,6 +52363,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateWithoutOrganizationInput = {
@@ -50324,6 +52383,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutStoreNestedInput
     memberships?: MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+    cashRegisters?: CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   }
 
   export type StoreUncheckedUpdateManyWithoutOrganizationInput = {
@@ -50469,6 +52529,39 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
+  export type CashRegisterUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    store?: StoreUpdateOneRequiredWithoutCashRegistersNestedInput
+  }
+
+  export type CashRegisterUncheckedUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterUncheckedUpdateManyWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type SaleCreateManyStoreInput = {
     id?: string
     organizationId: string
@@ -50496,6 +52589,17 @@ export namespace Prisma {
     status?: $Enums.MembershipStatus
     invitedBy?: string | null
     acceptedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type CashRegisterCreateManyStoreInput = {
+    id?: string
+    organizationId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
@@ -50596,6 +52700,39 @@ export namespace Prisma {
     status?: EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
     invitedBy?: NullableStringFieldUpdateOperationsInput | string | null
     acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterUpdateWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    organization?: OrganizationUpdateOneRequiredWithoutCashRegistersNestedInput
+  }
+
+  export type CashRegisterUncheckedUpdateWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashRegisterUncheckedUpdateManyWithoutStoreInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
