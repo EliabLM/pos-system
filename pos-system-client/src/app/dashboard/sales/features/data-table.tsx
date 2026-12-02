@@ -87,6 +87,10 @@ type SaleWithRelations = Serialized<Sale> & {
     name?: string | null;
     email?: string | null;
   };
+  seller?: {
+    id: string;
+    name: string;
+  };
   store?: {
     id: string;
     name: string;
@@ -192,19 +196,18 @@ const getColumns = (): ColumnDef<SaleWithRelations>[] => {
       },
     },
     {
-      accessorKey: 'user',
+      accessorKey: 'seller',
       header: 'Vendedor',
       enableHiding: true,
       cell: ({ row }) => {
         const sale = row.original;
-        const user = sale.user;
 
         return (
           <div className="flex flex-col">
-            <span className="font-medium">
-              {user?.name}
+            <span className="font-medium">{sale.seller?.name}</span>
+            <span className="text-xs text-muted-foreground">
+              Registró: {sale.user?.name}
             </span>
-            <span className="text-xs text-muted-foreground">{user?.email}</span>
           </div>
         );
       },

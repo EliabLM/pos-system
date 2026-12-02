@@ -71,7 +71,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
 
   const { exportToPDF, exportToExcel, isExporting } = useExport<{
     vendedor: string;
-    email: string;
     ventas: number;
     ingresos: string;
     ticketPromedio: string;
@@ -120,7 +119,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     if (!sellers) return [];
     return sellers.map((seller) => ({
       vendedor: seller.sellerName,
-      email: seller.sellerEmail,
       ventas: seller.salesCount,
       ingresos: formatCurrency(seller.totalRevenue),
       ticketPromedio: formatCurrency(seller.averageTicket),
@@ -240,8 +238,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <p className="font-semibold text-lg mb-0.5">{seller.sellerName}</p>
-                      <p className="text-xs text-muted-foreground mb-3">{seller.sellerEmail}</p>
+                      <p className="font-semibold text-lg mb-3">{seller.sellerName}</p>
                       <div className="space-y-1 text-sm">
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Ingresos:</span>
@@ -369,7 +366,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                     <tr className="border-b">
                       <th className="text-left p-2 font-medium">Ranking</th>
                       <th className="text-left p-2 font-medium">Vendedor</th>
-                      <th className="text-left p-2 font-medium">Email</th>
                       <th className="text-right p-2 font-medium">Ventas</th>
                       <th className="text-right p-2 font-medium">Ingresos</th>
                       <th className="text-right p-2 font-medium">Ticket Promedio</th>
@@ -392,9 +388,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                           </div>
                         </td>
                         <td className="p-2 font-medium">{seller.sellerName}</td>
-                        <td className="p-2 text-muted-foreground text-xs">
-                          {seller.sellerEmail}
-                        </td>
                         <td className="p-2 text-right">{seller.salesCount}</td>
                         <td className="p-2 text-right font-medium">
                           {formatCurrency(seller.totalRevenue)}
@@ -408,7 +401,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                   </tbody>
                   <tfoot>
                     <tr className="border-t-2 font-bold">
-                      <td colSpan={3} className="p-2">Total</td>
+                      <td colSpan={2} className="p-2">Total</td>
                       <td className="p-2 text-right">{summary.totalSales}</td>
                       <td className="p-2 text-right">{formatCurrency(summary.totalRevenue)}</td>
                       <td className="p-2 text-right">

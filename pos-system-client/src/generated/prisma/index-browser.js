@@ -314,6 +314,17 @@ exports.Prisma.SupplierScalarFieldEnum = {
   deletedAt: 'deletedAt'
 };
 
+exports.Prisma.SellerScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  isActive: 'isActive',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+};
+
 exports.Prisma.PaymentMethodScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -333,6 +344,7 @@ exports.Prisma.SaleScalarFieldEnum = {
   saleNumber: 'saleNumber',
   customerId: 'customerId',
   userId: 'userId',
+  sellerId: 'sellerId',
   subtotal: 'subtotal',
   total: 'total',
   status: 'status',
@@ -605,6 +617,7 @@ exports.Prisma.ModelName = {
   Product: 'Product',
   Customer: 'Customer',
   Supplier: 'Supplier',
+  Seller: 'Seller',
   PaymentMethod: 'PaymentMethod',
   Sale: 'Sale',
   SaleItem: 'SaleItem',

@@ -19,6 +19,7 @@ import {
   IconChartBar,
   IconRuler,
   IconTruck,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 
 import { NavParametrization } from '@/components/nav-parametrization';
@@ -83,6 +84,11 @@ const data = {
       title: 'Usuarios',
       url: '/dashboard/users',
       icon: IconUsers,
+    },
+    {
+      title: 'Vendedores',
+      url: '/dashboard/sellers',
+      icon: IconUsersGroup,
     },
   ],
   navClouds: [

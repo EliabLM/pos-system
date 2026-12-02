@@ -14,6 +14,9 @@ async function fillSaleOfProductA(page: Page, amount: string, pickStore = true):
     await page.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
     await page.getByRole('option', { name: 'Store Central' }).click();
   }
+  // #75: toda venta se atribuye a un vendedor activo.
+  await page.getByRole('combobox', { name: 'Seleccionar vendedor' }).click();
+  await page.getByRole('option', { name: 'Vendedor Demo' }).click();
   await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
   await page.getByRole('listitem', { name: 'Agregar Producto A a la venta' }).click();
   await expect(page.getByRole('spinbutton', { name: 'Cantidad de Producto A' })).toBeVisible();
@@ -24,6 +27,7 @@ test('P0 venta: OWNER crea venta de punta a punta; organización y vendedor sale
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
   const admin = await db.user.findFirstOrThrow({ where: { email: OWNER.email, isDeleted: false } });
   const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
+  const seller = await db.seller.findFirstOrThrow({ where: { organizationId: org.id, name: 'Vendedor Demo', isDeleted: false } });
   const before = product.currentStock;
   const startedAt = new Date();
 
@@ -39,6 +43,7 @@ test('P0 venta: OWNER crea venta de punta a punta; organización y vendedor sale
     orderBy: { createdAt: 'desc' },
   });
   expect(sale.userId).toBe(admin.id);
+  expect(sale.sellerId).toBe(seller.id);
   expect(sale.status).toBe('PAID');
   expect(sale.total.toNumber()).toBe(product.salePrice.toNumber());
   expect(sale.saleItems).toHaveLength(1);
@@ -79,7 +84,7 @@ test('P0 venta: sesión A con tienda de B se rechaza y no escribe ventas ni stoc
 
 test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({ page }) => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const seller = await db.user.findFirstOrThrow({ where: { email: ADMIN.email, isDeleted: false } });
+  const adminUser = await db.user.findFirstOrThrow({ where: { email: ADMIN.email, isDeleted: false } });
   const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
   const startedAt = new Date();
 
@@ -90,7 +95,7 @@ test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
 
   const sale = await db.sale.findFirstOrThrow({
-    where: { organizationId: org.id, userId: seller.id, createdAt: { gte: startedAt } },
+    where: { organizationId: org.id, userId: adminUser.id, createdAt: { gte: startedAt } },
     include: { saleItems: true },
   });
   expect(sale.saleItems.map((i) => i.unitPrice.toString())).toEqual([product.salePrice.toString()]);

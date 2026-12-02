@@ -40,6 +40,7 @@ export const ROLE_ROUTES = {
     '/dashboard/products',
     '/dashboard/reports', // Reports module - OWNER ONLY
     '/dashboard/sales',
+    '/dashboard/sellers', // Vendedores (sin cuenta) - OWNER ONLY
     '/dashboard/stores',
     '/dashboard/suppliers', // Suppliers - OWNER ONLY
     '/dashboard/users',

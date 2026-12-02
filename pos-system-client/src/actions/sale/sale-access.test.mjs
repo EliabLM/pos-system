@@ -17,6 +17,9 @@ const ID = {
   storeB: '00000000-0000-4000-8000-0000000000b4',
   productA: '00000000-0000-4000-8000-0000000000a2',
   methodA: '00000000-0000-4000-8000-0000000000a3',
+  sellerA: '00000000-0000-4000-8000-0000000000a4',
+  sellerInactive: '00000000-0000-4000-8000-0000000000a5',
+  sellerB: '00000000-0000-4000-8000-0000000000b5',
 };
 const dec = (n) => new Decimal(n);
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -78,6 +81,14 @@ const prisma = {
     findUnique: read('store', 'findUnique', () => ({ id: ID.storeA, lastSaleNumber: 0, saleNumberPrefix: 'A' })),
     findMany: read('store', 'findMany', () => []),
     update: write('store', 'update', () => ({ saleNumberPrefix: 'A', lastSaleNumber: 1 })),
+  },
+  // #75: solo el vendedor activo de la organización A es válido.
+  seller: {
+    findFirst: read('seller', 'findFirst', ({ where }) =>
+      where.id === ID.sellerA && where.organizationId === 'org-a' && where.isActive === true && where.isDeleted === false
+        ? { id: ID.sellerA }
+        : null
+    ),
   },
   customer: { findFirst: read('customer', 'findFirst', () => null) },
   product: {
@@ -195,17 +206,17 @@ test('control positivo: el admin de B sí lee su venta (el doble de BD no es tri
 
 test('createSale: sin sesión 401 y sin escrituras', async () => {
   reset(null);
-  const result = await sale.createSale({ saleData: { storeId: ID.storeA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }] });
+  const result = await sale.createSale({ saleData: { storeId: ID.storeA, sellerId: ID.sellerA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }] });
   assert.equal(result.status, 401);
   assert.equal(state.calls.length, 0);
   assert.deepEqual(state.writes, []);
 });
 
-test('createSale: ignora organizationId/userId/totales enviados por el cliente', async () => {
+test('createSale: ignora organizationId/userId/totales y el vendedor enviados por el cliente', async () => {
   reset(ADMIN_A);
   const result = await sale.createSale({
     ...foreign,
-    saleData: { storeId: ID.storeA, status: 'PAID', ...foreign, subtotal: 1, total: 1, saleNumber: 'X' },
+    saleData: { storeId: ID.storeA, sellerId: ID.sellerA, status: 'PAID', ...foreign, subtotal: 1, total: 1, saleNumber: 'X' },
     saleItems: [{ productId: ID.productA, quantity: 2, unitPrice: 5, subtotal: 1, saleId: 'other', ...foreign }],
     salePayments: [{ paymentMethodId: ID.methodA, amount: 10, saleId: 'other', ...foreign }],
   });
@@ -213,6 +224,7 @@ test('createSale: ignora organizationId/userId/totales enviados por el cliente',
   const created = state.writes.find((w) => w.model === 'sale' && w.method === 'create').data;
   assert.equal(created.organizationId, 'org-a');
   assert.equal(created.userId, 'seller-a');
+  assert.equal(created.sellerId, ID.sellerA);
   assert.equal(String(created.total), '10');
   assert.equal(String(created.subtotal), '10');
   assert.equal(created.saleNumber, 'A-000001', 'consecutivo del contador de la tienda, no del cliente');
@@ -227,13 +239,30 @@ test('createSale: ignora organizationId/userId/totales enviados por el cliente',
   for (const call of state.calls.filter((c) => ['store', 'product', 'paymentMethod'].includes(c.model) && c.method !== 'findUnique')) {
     assert.equal(call.where.organizationId, 'org-a');
   }
+  const sellerCall = state.calls.find((c) => c.model === 'seller');
+  assert.equal(sellerCall.where.id, ID.sellerA);
+  assert.equal(sellerCall.where.organizationId, 'org-a');
+  assert.equal(sellerCall.where.isActive, true);
+});
+
+test('createSale: sin vendedor, con uno inactivo o de otra organización falla sin escrituras', async () => {
+  for (const sellerId of [undefined, ID.sellerInactive, ID.sellerB]) {
+    reset(ADMIN_A);
+    const result = await sale.createSale({
+      saleData: { storeId: ID.storeA, sellerId },
+      saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
+    });
+    assert.equal(result.status, 400, `vendedor ${sellerId ?? 'ausente'}: ${result.message}`);
+    assert.deepEqual(state.writes, [], `sin venta ni ítems con el vendedor ${sellerId ?? 'ausente'}`);
+    assert.deepEqual(state.stock, []);
+  }
 });
 
 test('createSale: el administrador no vende en otra tienda de su organización', async () => {
   reset(ADMIN_A);
   const otherStoreA = '00000000-0000-4000-8000-0000000000a9';
   const result = await sale.createSale({
-    saleData: { storeId: otherStoreA },
+    saleData: { storeId: otherStoreA, sellerId: ID.sellerA },
     saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
   });
   assert.equal(result.status, 403);
@@ -244,7 +273,7 @@ test('createSale: el administrador no vende en otra tienda de su organización',
 test('createSale: el administrador sin tienda asignada no puede vender (403, sin escrituras)', async () => {
   reset({ ...ADMIN_A, storeId: null });
   const result = await sale.createSale({
-    saleData: { storeId: ID.storeA },
+    saleData: { storeId: ID.storeA, sellerId: ID.sellerA },
     saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
   });
   assert.equal(result.status, 403);
@@ -260,7 +289,7 @@ test('getSales: el administrador sin tienda asignada recibe 403 y no lee ventas'
   assert.equal(state.calls.filter((c) => c.model === 'sale').length, 0);
 });
 
-test('respuestas de ventas: el vendedor incluido solo expone id, nombre y email', async () => {
+test('respuestas de ventas: incluyen el vendedor atribuido y solo datos públicos del usuario que registró', async () => {
   reset(OWNER_B);
   await sale.getSaleById(ID.saleB);
   await sale.getSales();
@@ -269,13 +298,14 @@ test('respuestas de ventas: el vendedor incluido solo expone id, nombre y email'
   assert.ok(includes.length >= 3);
   for (const include of includes) {
     assert.deepEqual(include.user, { select: { id: true, name: true, email: true } });
+    assert.deepEqual(include.seller, { select: { id: true, name: true } });
   }
 });
 
 test('createSale: tienda de otra organización se rechaza sin escrituras', async () => {
   reset(OWNER_A);
   const result = await sale.createSale({
-    saleData: { storeId: ID.storeB },
+    saleData: { storeId: ID.storeB, sellerId: ID.sellerA },
     saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
   });
   assert.equal(result.status, 400);
@@ -286,11 +316,12 @@ test('createSale: tienda de otra organización se rechaza sin escrituras', async
 test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrituras', async () => {
   reset(OWNER_A);
   for (const input of [
-    { saleData: { storeId: ID.storeA }, saleItems: [] },
-    { saleData: { storeId: ID.storeA }, saleItems: [{ productId: ID.productA, quantity: 0, unitPrice: 5 }] },
-    { saleData: { storeId: ID.storeA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: -1 }] },
-    { saleData: { storeId: ID.storeA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }], salePayments: [{ paymentMethodId: ID.methodA, amount: -5 }] },
-    { saleData: { storeId: 'not-an-id' }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }] },
+    { saleData: { storeId: ID.storeA, sellerId: ID.sellerA }, saleItems: [] },
+    { saleData: { storeId: ID.storeA, sellerId: ID.sellerA }, saleItems: [{ productId: ID.productA, quantity: 0, unitPrice: 5 }] },
+    { saleData: { storeId: ID.storeA, sellerId: ID.sellerA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: -1 }] },
+    { saleData: { storeId: ID.storeA, sellerId: ID.sellerA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }], salePayments: [{ paymentMethodId: ID.methodA, amount: -5 }] },
+    { saleData: { storeId: 'not-an-id', sellerId: ID.sellerA }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }] },
+    { saleData: { storeId: ID.storeA, sellerId: 'no-es-un-id' }, saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }] },
   ]) {
     const result = await sale.createSale(input);
     assert.equal(result.status, 400);

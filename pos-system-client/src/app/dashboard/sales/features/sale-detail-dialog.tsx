@@ -246,7 +246,16 @@ export function SaleDetailDialog({
                     <span>Vendedor</span>
                   </div>
                   <p className="font-medium">
-                    {sale.user ? sale.user.name : 'Sin vendedor'}
+                    {sale.seller ? sale.seller.name : 'Sin vendedor'}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <IconUserCircle className="size-4" aria-hidden="true" />
+                    <span>Registró la venta</span>
+                  </div>
+                  <p className="font-medium">
+                    {sale.user ? sale.user.name : 'Sin usuario'}
                   </p>
                 </div>
                 <div className="space-y-1">
