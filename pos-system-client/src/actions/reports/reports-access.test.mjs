@@ -64,15 +64,21 @@ test('reports: ignora la organización enviada por el cliente y filtra por la de
   }
 });
 
-test('reports: control positivo, el admin de B filtra por tienda y vendedor dentro de su organización', async () => {
+test('reports: control positivo, el admin de B filtra por tienda y vendedor atribuido dentro de su organización', async () => {
   reset(OWNER_B);
-  const result = await reports.getSalesBySeller({ ...filters, storeId: ID.storeB, sellerId: '00000000-0000-4000-8000-0000000000c1' });
+  const sellerId = '00000000-0000-4000-8000-0000000000c1';
+  const result = await reports.getSalesBySeller({ ...filters, storeId: ID.storeB, sellerId });
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany');
   assert.equal(call.where.organizationId, 'org-b');
   assert.equal(call.where.storeId, ID.storeB);
-  assert.equal(call.where.userId, '00000000-0000-4000-8000-0000000000c1');
-  assert.deepEqual(result.data.map((s) => [s.sellerName, s.salesCount, s.totalRevenue]), [['Vendedor B', 1, 10]]);
+  assert.equal(call.where.sellerId, sellerId, 'filtra por el vendedor atribuido, no por quien registra');
+  assert.deepEqual(call.include.seller, { select: { id: true, name: true } });
+  assert.deepEqual(
+    result.data.map((s) => [s.sellerId, s.sellerName, s.salesCount, s.totalRevenue]),
+    [[ID.seller, 'Vendedor B', 1, 10]],
+    'agrupa por el vendedor atribuido aunque la venta la registre otra persona'
+  );
 });
 
 test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async () => {

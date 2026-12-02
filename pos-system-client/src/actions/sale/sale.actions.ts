@@ -5,7 +5,7 @@ import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
-import { saleInclude, saleUserSelect } from './sale.include';
+import { saleInclude, saleSellerSelect, saleUserSelect } from './sale.include';
 import {
   analyticsInputSchema,
   idSchema,
@@ -153,6 +153,7 @@ const saleIncludeForType = {
   store: true,
   customer: true,
   user: { select: saleUserSelect },
+  seller: { select: saleSellerSelect },
   saleItems: {
     include: {
       product: {

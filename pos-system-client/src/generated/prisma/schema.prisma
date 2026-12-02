@@ -49,6 +49,7 @@ model Organization {
   activeSessions Session[]
   paymentMethods PaymentMethod[]
   products       Product[]
+  sellers        Seller[]
   stockMovements StockMovement[]
   stores         Store[]
   suppliers      Supplier[]
@@ -391,6 +392,27 @@ model Supplier {
   @@map("suppliers")
 }
 
+// Vendedor (#75): persona a la que se atribuye una venta (GLOSSARY.md). No
+// tiene cuenta ni membresía; solo el propietario lo crea y el administrador lo
+// elige al vender. Un vendedor inactivo no aparece al vender, pero sus ventas
+// pasadas lo conservan.
+model Seller {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  isActive       Boolean      @default(true) @map("is_active")
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  sales          Sale[]
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
+  @@index([organizationId, isDeleted])
+  @@map("sellers")
+}
+
 model PaymentMethod {
   id             String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   organizationId String        @map("organization_id") @db.Uuid
@@ -416,6 +438,7 @@ model Sale {
   saleNumber     String        @map("sale_number")
   customerId     String?       @map("customer_id") @db.Uuid
   userId         String        @map("user_id") @db.Uuid
+  sellerId       String        @map("seller_id") @db.Uuid
   subtotal       Decimal       @db.Decimal(12, 2)
   total          Decimal       @db.Decimal(12, 2)
   status         SaleStatus    @default(PAID)
@@ -432,12 +455,14 @@ model Sale {
   customer       Customer?     @relation(fields: [customerId], references: [id])
   store          Store         @relation(fields: [storeId], references: [id])
   user           User          @relation(fields: [userId], references: [id])
+  seller         Seller        @relation(fields: [sellerId], references: [id])
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
   @@index([storeId])
   @@index([customerId])
   @@index([userId])
+  @@index([sellerId])
   @@map("sales")
 }
 

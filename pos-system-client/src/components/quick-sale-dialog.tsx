@@ -17,6 +17,7 @@ import {
   IconPackage,
   IconMinus,
   IconPlus,
+  IconUser,
 } from '@tabler/icons-react';
 
 import {
@@ -47,6 +48,7 @@ import { useCreateSale } from '@/hooks/useSales';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
+import { useActiveSellers } from '@/hooks/useSellers';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 
 // Props interface
@@ -59,6 +61,7 @@ interface QuickSaleDialogProps {
 // Validation schema
 const validationSchema = yup.object({
   storeId: yup.string().required('La tienda es requerida'),
+  sellerId: yup.string().required('El vendedor es requerido'),
   productId: yup.string().required('El producto es requerido'),
   quantity: yup
     .number()
@@ -107,6 +110,7 @@ export function QuickSaleDialog({
   const { data: paymentMethods, isLoading: isLoadingPaymentMethods } =
     useActivePaymentMethods();
   const { data: businessType } = useBusinessType();
+  const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers();
   const createSaleMutation = useCreateSale();
 
   // Local state for selected product details
@@ -141,6 +145,7 @@ export function QuickSaleDialog({
     resolver: yupResolver(validationSchema),
     defaultValues: {
       storeId: user?.storeId || '',
+      sellerId: '',
       productId: '',
       quantity: 1,
       unitPrice: 0,
@@ -262,6 +267,7 @@ export function QuickSaleDialog({
       const payload = {
         saleData: {
           storeId: data.storeId,
+          sellerId: data.sellerId,
           customerId: null,
           saleDate: new Date(),
           status: 'PAID' as const,
@@ -316,6 +322,7 @@ export function QuickSaleDialog({
     if (!open) {
       form.reset({
         storeId: user?.storeId || '',
+        sellerId: '',
         productId: '',
         quantity: 1,
         unitPrice: 0,
@@ -405,6 +412,54 @@ export function QuickSaleDialog({
                 </div>
               </div>
             )}
+
+            {/* Seller selector (#75): every sale is attributed to an active seller */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1">
+                <IconUser className="h-4 w-4" />
+                Vendedor
+                <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={form.watch('sellerId')}
+                onValueChange={(value) =>
+                  form.setValue('sellerId', value, { shouldValidate: true })
+                }
+                disabled={isLoadingSellers}
+              >
+                <SelectTrigger
+                  id="seller-select"
+                  className="w-full"
+                  aria-label="Seleccionar vendedor"
+                  aria-required="true"
+                >
+                  <SelectValue
+                    placeholder={
+                      isLoadingSellers
+                        ? 'Cargando vendedores...'
+                        : 'Selecciona un vendedor'
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {sellers?.map((seller) => (
+                    <SelectItem key={seller.id} value={seller.id}>
+                      {seller.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.formState.errors.sellerId && (
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.sellerId.message}
+                </p>
+              )}
+              {!isLoadingSellers && sellers?.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  No hay vendedores activos. Pide al propietario que cree uno.
+                </p>
+              )}
+            </div>
 
             {/* Date and Status Row */}
             <div className="grid grid-cols-2 gap-3">

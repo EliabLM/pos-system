@@ -17,6 +17,7 @@ import {
   IconAlertCircle,
   IconCheck,
   IconUserHeart,
+  IconUser,
 } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -52,6 +53,7 @@ import { useStores } from '@/hooks/useStores';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useCreateSale } from '@/hooks/useSales';
+import { useActiveSellers } from '@/hooks/useSellers';
 import type { Product, UnitMeasure } from '@/generated/prisma';
 import type { Serialized } from '@/interfaces';
 import { isAdmin } from '@/lib/rbac';
@@ -79,6 +81,10 @@ const schema = yup.object().shape({
     .string()
     .required('La tienda es requerida')
     .min(1, 'Debes seleccionar una tienda'),
+  seller: yup
+    .string()
+    .required('El vendedor es requerido')
+    .min(1, 'Debes seleccionar un vendedor'),
   saleDate: yup
     .string()
     .required('La fecha de venta es requerida')
@@ -151,6 +157,7 @@ export const NewSaleForm = () => {
   const user = useStore((state) => state.user);
   const userRole = user?.role || '';
   const paymentMethods = useActivePaymentMethods();
+  const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
   const { data: businessType } = useBusinessType();
 
@@ -182,6 +189,7 @@ export const NewSaleForm = () => {
     criteriaMode: 'firstError' as const,
     defaultValues: {
       store: storeSelected?.id ?? '',
+      seller: '',
       saleDate: formatDateTimeLocal(new Date()),
       status: 'PAID' as const,
       dueDate: null as string | null,
@@ -382,6 +390,7 @@ export const NewSaleForm = () => {
       await createSaleMutation.mutateAsync({
         saleData: {
           storeId: data.store,
+          sellerId: data.seller,
           customerId: selectedCustomerId,
           status: data.status as 'PAID' | 'PENDING',
           saleDate: parseLocalDateTime(data.saleDate),
@@ -510,6 +519,50 @@ export const NewSaleForm = () => {
                       </SelectContent>
                     </Select>
                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control as unknown as Control<SaleFormData>}
+                name="seller"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="flex items-center gap-1">
+                      <IconUser className="h-4 w-4" />
+                      Vendedor
+                      <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value ?? undefined}
+                      disabled={sellers.isLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger aria-label="Seleccionar vendedor">
+                          <SelectValue
+                            placeholder={
+                              sellers.isLoading
+                                ? 'Cargando vendedores...'
+                                : 'Selecciona un vendedor'
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {sellers.data?.map((seller) => (
+                          <SelectItem key={seller.id} value={seller.id}>
+                            {seller.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    {!sellers.isLoading && sellers.data?.length === 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        No hay vendedores activos. Pide al propietario que cree uno.
+                      </p>
+                    )}
                   </FormItem>
                 )}
               />
