@@ -69,7 +69,7 @@ export const getSales = async (
       isDeleted: includeDeleted === true && actor.role === MembershipRole.OWNER ? undefined : false,
     };
 
-    // RBAC: el administrador solo ve las ventas de su tienda asignada (403 sin tienda)
+    // RBAC: an ADMIN only sees its assigned store's sales (403 without one)
     const storeId = scopedStoreId(actor, filters?.storeId);
     if (storeId) whereClause.storeId = storeId;
 

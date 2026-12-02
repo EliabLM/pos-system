@@ -1,9 +1,9 @@
--- CC-POS-36 (#74), paso 2 de 2: el rol SELLER de hoy pasa a llamarse ADMIN
--- (administrador, GLOSSARY.md). El paso 1 ya liberó el nombre ADMIN al
--- renombrarlo a OWNER. Toda membresía o invitación SELLER queda como ADMIN,
--- con los mismos permisos; SELLER deja de existir como rol.
+-- CC-POS-36 (#74), step 2 of 2: today's SELLER role is renamed to ADMIN
+-- (administrador, GLOSSARY.md). Step 1 freed the ADMIN name by renaming it to
+-- OWNER. Every SELLER membership or invitation becomes ADMIN with the same
+-- permissions; SELLER no longer exists as a role.
 ALTER TYPE "membership_role" RENAME VALUE 'SELLER' TO 'ADMIN';
 
--- Renombrar el valor ya actualiza los defaults; se dejan explícitos.
+-- Renaming the value already updates the defaults; kept explicit.
 ALTER TABLE "memberships" ALTER COLUMN "role" SET DEFAULT 'ADMIN';
 ALTER TABLE "invitations" ALTER COLUMN "role" SET DEFAULT 'ADMIN';

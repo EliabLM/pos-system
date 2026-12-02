@@ -1,5 +1,5 @@
--- CC-POS-36 (#74), paso 1 de 2: el rol ADMIN de hoy pasa a llamarse OWNER
--- (propietario, GLOSSARY.md). Renombrar el valor conserva las membresías e
--- invitaciones que ya existen: todo ADMIN queda como OWNER, con los mismos
--- permisos. El paso 2 (migración siguiente) renombra SELLER a ADMIN.
+-- CC-POS-36 (#74), step 1 of 2: today's ADMIN role is renamed to OWNER
+-- (propietario, GLOSSARY.md). Renaming the value keeps existing memberships
+-- and invitations: every ADMIN becomes OWNER with the same permissions.
+-- Step 2 (next migration) renames SELLER to ADMIN.
 ALTER TYPE "membership_role" RENAME VALUE 'ADMIN' TO 'OWNER';
