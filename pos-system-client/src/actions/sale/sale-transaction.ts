@@ -23,6 +23,9 @@ const saleNotFound = () =>
 
 const formatSaleNumber = (prefix: string, n: number) => `${prefix}-${String(n).padStart(6, '0')}`;
 
+/** The attributed seller is not an active seller of the organization (aborts the transaction). */
+class SellerNotAvailableError extends Error {}
+
 export const createSaleForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -109,6 +112,20 @@ export const createSaleForActor = async (
 
     const newSale = await db.$transaction(
       async (tx) => {
+        // El vendedor atribuido debe ser de la organización y estar activo. Se
+        // comprueba dentro de la transacción, antes del consecutivo: si no es
+        // válido, la venta no queda guardada ni consume número ni stock.
+        const seller = await tx.seller.findFirst({
+          where: {
+            id: saleData.sellerId,
+            organizationId: orgId,
+            isActive: true,
+            isDeleted: false,
+          },
+          select: { id: true },
+        });
+        if (!seller) throw new SellerNotAvailableError();
+
         // Consecutivo con incremento atómico (UPDATE ... RETURNING). Bloquea la
         // fila de la tienda hasta el commit: las ventas de una tienda se
         // numeran en orden y un rollback no consume número.
@@ -125,6 +142,7 @@ export const createSaleForActor = async (
             organizationId: orgId,
             storeId: saleData.storeId,
             userId: actor.userId,
+            sellerId: saleData.sellerId,
             customerId: saleData.customerId ?? null,
             status: saleData.status,
             saleDate: saleData.saleDate ?? new Date(),
@@ -184,6 +202,9 @@ export const createSaleForActor = async (
 
     return { status: 201, message: 'Venta creada exitosamente', data: newSale };
   } catch (error) {
+    if (error instanceof SellerNotAvailableError) {
+      return invalidInput('El vendedor no existe o está inactivo');
+    }
     if (error instanceof StockMovementError) return invalidInput(error.message);
     console.error('Error creating sale:', error);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

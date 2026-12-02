@@ -61,7 +61,7 @@ function buildSalesWhereClause(filters: ScopedReportFilters<SalesReportInput>): 
   }
 
   if (filters.sellerId) {
-    whereClause.userId = filters.sellerId;
+    whereClause.sellerId = filters.sellerId;
   }
 
   return whereClause;
@@ -572,7 +572,7 @@ export async function getSalesByPayment(
 }
 
 /**
- * Get sales aggregated by seller/user
+ * Get sales aggregated by attributed seller (#75)
  *
  * @param filters - Sales report filters
  * @returns ActionResponse with seller performance data
@@ -582,7 +582,6 @@ export async function getSalesBySeller(
 ): Promise<ActionResponse<Array<{
   sellerId: string;
   sellerName: string;
-  sellerEmail: string;
   salesCount: number;
   totalRevenue: number;
   averageTicket: number;
@@ -598,11 +597,10 @@ export async function getSalesBySeller(
     const sales = await prisma.sale.findMany({
       where: whereClause,
       include: {
-        user: {
+        seller: {
           select: {
             id: true,
             name: true,
-            email: true,
           },
         },
         saleItems: {
@@ -612,23 +610,21 @@ export async function getSalesBySeller(
       },
     });
 
-    // Aggregate by seller
+    // Aggregate by attributed seller (not by the user who registered the sale)
     const sellerMap = new Map<string, {
       sellerName: string;
-      sellerEmail: string;
       salesCount: number;
       totalRevenue: number;
       totalItems: number;
     }>();
 
     for (const sale of sales) {
-      const sellerId = sale.userId;
+      const sellerId = sale.sellerId;
       const revenue = Number(sale.total);
       const items = sale.saleItems.reduce((sum, item) => sum + item.quantity, 0);
 
       const existing = sellerMap.get(sellerId) || {
-        sellerName: sale.user.name,
-        sellerEmail: sale.user.email,
+        sellerName: sale.seller.name,
         salesCount: 0,
         totalRevenue: 0,
         totalItems: 0,
@@ -636,7 +632,6 @@ export async function getSalesBySeller(
 
       sellerMap.set(sellerId, {
         sellerName: existing.sellerName,
-        sellerEmail: existing.sellerEmail,
         salesCount: existing.salesCount + 1,
         totalRevenue: existing.totalRevenue + revenue,
         totalItems: existing.totalItems + items,
@@ -652,7 +647,6 @@ export async function getSalesBySeller(
       return {
         sellerId,
         sellerName: values.sellerName,
-        sellerEmail: values.sellerEmail,
         salesCount: values.salesCount,
         totalRevenue: Number(values.totalRevenue.toFixed(2)),
         averageTicket: Number(averageTicket.toFixed(2)),

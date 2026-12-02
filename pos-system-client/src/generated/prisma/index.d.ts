@@ -69,6 +69,11 @@ export type Customer = $Result.DefaultSelection<Prisma.$CustomerPayload>
  */
 export type Supplier = $Result.DefaultSelection<Prisma.$SupplierPayload>
 /**
+ * Model Seller
+ * 
+ */
+export type Seller = $Result.DefaultSelection<Prisma.$SellerPayload>
+/**
  * Model PaymentMethod
  * 
  */
@@ -494,6 +499,16 @@ export class PrismaClient<
     * ```
     */
   get supplier(): Prisma.SupplierDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.seller`: Exposes CRUD operations for the **Seller** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Sellers
+    * const sellers = await prisma.seller.findMany()
+    * ```
+    */
+  get seller(): Prisma.SellerDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.paymentMethod`: Exposes CRUD operations for the **PaymentMethod** model.
@@ -1075,6 +1090,7 @@ export namespace Prisma {
     Product: 'Product',
     Customer: 'Customer',
     Supplier: 'Supplier',
+    Seller: 'Seller',
     PaymentMethod: 'PaymentMethod',
     Sale: 'Sale',
     SaleItem: 'SaleItem',
@@ -1106,7 +1122,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "organization" | "store" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap"
+      modelProps: "organization" | "store" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1921,6 +1937,80 @@ export namespace Prisma {
           count: {
             args: Prisma.SupplierCountArgs<ExtArgs>
             result: $Utils.Optional<SupplierCountAggregateOutputType> | number
+          }
+        }
+      }
+      Seller: {
+        payload: Prisma.$SellerPayload<ExtArgs>
+        fields: Prisma.SellerFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SellerFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SellerFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          findFirst: {
+            args: Prisma.SellerFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SellerFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          findMany: {
+            args: Prisma.SellerFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>[]
+          }
+          create: {
+            args: Prisma.SellerCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          createMany: {
+            args: Prisma.SellerCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SellerCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>[]
+          }
+          delete: {
+            args: Prisma.SellerDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          update: {
+            args: Prisma.SellerUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          deleteMany: {
+            args: Prisma.SellerDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SellerUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SellerUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>[]
+          }
+          upsert: {
+            args: Prisma.SellerUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SellerPayload>
+          }
+          aggregate: {
+            args: Prisma.SellerAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSeller>
+          }
+          groupBy: {
+            args: Prisma.SellerGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SellerGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SellerCountArgs<ExtArgs>
+            result: $Utils.Optional<SellerCountAggregateOutputType> | number
           }
         }
       }
@@ -2989,6 +3079,7 @@ export namespace Prisma {
     product?: ProductOmit
     customer?: CustomerOmit
     supplier?: SupplierOmit
+    seller?: SellerOmit
     paymentMethod?: PaymentMethodOmit
     sale?: SaleOmit
     saleItem?: SaleItemOmit
@@ -3090,6 +3181,7 @@ export namespace Prisma {
     activeSessions: number
     paymentMethods: number
     products: number
+    sellers: number
     stockMovements: number
     stores: number
     suppliers: number
@@ -3106,6 +3198,7 @@ export namespace Prisma {
     activeSessions?: boolean | OrganizationCountOutputTypeCountActiveSessionsArgs
     paymentMethods?: boolean | OrganizationCountOutputTypeCountPaymentMethodsArgs
     products?: boolean | OrganizationCountOutputTypeCountProductsArgs
+    sellers?: boolean | OrganizationCountOutputTypeCountSellersArgs
     stockMovements?: boolean | OrganizationCountOutputTypeCountStockMovementsArgs
     stores?: boolean | OrganizationCountOutputTypeCountStoresArgs
     suppliers?: boolean | OrganizationCountOutputTypeCountSuppliersArgs
@@ -3178,6 +3271,13 @@ export namespace Prisma {
    */
   export type OrganizationCountOutputTypeCountProductsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ProductWhereInput
+  }
+
+  /**
+   * OrganizationCountOutputType without action
+   */
+  export type OrganizationCountOutputTypeCountSellersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SellerWhereInput
   }
 
   /**
@@ -3555,6 +3655,37 @@ export namespace Prisma {
 
 
   /**
+   * Count Type SellerCountOutputType
+   */
+
+  export type SellerCountOutputType = {
+    sales: number
+  }
+
+  export type SellerCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    sales?: boolean | SellerCountOutputTypeCountSalesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * SellerCountOutputType without action
+   */
+  export type SellerCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SellerCountOutputType
+     */
+    select?: SellerCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * SellerCountOutputType without action
+   */
+  export type SellerCountOutputTypeCountSalesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SaleWhereInput
+  }
+
+
+  /**
    * Count Type PaymentMethodCountOutputType
    */
 
@@ -3928,6 +4059,7 @@ export namespace Prisma {
     activeSessions?: boolean | Organization$activeSessionsArgs<ExtArgs>
     paymentMethods?: boolean | Organization$paymentMethodsArgs<ExtArgs>
     products?: boolean | Organization$productsArgs<ExtArgs>
+    sellers?: boolean | Organization$sellersArgs<ExtArgs>
     stockMovements?: boolean | Organization$stockMovementsArgs<ExtArgs>
     stores?: boolean | Organization$storesArgs<ExtArgs>
     suppliers?: boolean | Organization$suppliersArgs<ExtArgs>
@@ -4006,6 +4138,7 @@ export namespace Prisma {
     activeSessions?: boolean | Organization$activeSessionsArgs<ExtArgs>
     paymentMethods?: boolean | Organization$paymentMethodsArgs<ExtArgs>
     products?: boolean | Organization$productsArgs<ExtArgs>
+    sellers?: boolean | Organization$sellersArgs<ExtArgs>
     stockMovements?: boolean | Organization$stockMovementsArgs<ExtArgs>
     stores?: boolean | Organization$storesArgs<ExtArgs>
     suppliers?: boolean | Organization$suppliersArgs<ExtArgs>
@@ -4027,6 +4160,7 @@ export namespace Prisma {
       activeSessions: Prisma.$SessionPayload<ExtArgs>[]
       paymentMethods: Prisma.$PaymentMethodPayload<ExtArgs>[]
       products: Prisma.$ProductPayload<ExtArgs>[]
+      sellers: Prisma.$SellerPayload<ExtArgs>[]
       stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
       stores: Prisma.$StorePayload<ExtArgs>[]
       suppliers: Prisma.$SupplierPayload<ExtArgs>[]
@@ -4453,6 +4587,7 @@ export namespace Prisma {
     activeSessions<T extends Organization$activeSessionsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$activeSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     paymentMethods<T extends Organization$paymentMethodsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$paymentMethodsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentMethodPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     products<T extends Organization$productsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$productsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    sellers<T extends Organization$sellersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$sellersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     stockMovements<T extends Organization$stockMovementsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     stores<T extends Organization$storesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$storesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     suppliers<T extends Organization$suppliersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$suppliersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -5081,6 +5216,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ProductScalarFieldEnum | ProductScalarFieldEnum[]
+  }
+
+  /**
+   * Organization.sellers
+   */
+  export type Organization$sellersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    where?: SellerWhereInput
+    orderBy?: SellerOrderByWithRelationInput | SellerOrderByWithRelationInput[]
+    cursor?: SellerWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SellerScalarFieldEnum | SellerScalarFieldEnum[]
   }
 
   /**
@@ -17764,6 +17923,1133 @@ export namespace Prisma {
 
 
   /**
+   * Model Seller
+   */
+
+  export type AggregateSeller = {
+    _count: SellerCountAggregateOutputType | null
+    _min: SellerMinAggregateOutputType | null
+    _max: SellerMaxAggregateOutputType | null
+  }
+
+  export type SellerMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    isActive: boolean | null
+    isDeleted: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    deletedAt: Date | null
+  }
+
+  export type SellerMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    isActive: boolean | null
+    isDeleted: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    deletedAt: Date | null
+  }
+
+  export type SellerCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    name: number
+    isActive: number
+    isDeleted: number
+    createdAt: number
+    updatedAt: number
+    deletedAt: number
+    _all: number
+  }
+
+
+  export type SellerMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+  }
+
+  export type SellerMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+  }
+
+  export type SellerCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    isActive?: true
+    isDeleted?: true
+    createdAt?: true
+    updatedAt?: true
+    deletedAt?: true
+    _all?: true
+  }
+
+  export type SellerAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Seller to aggregate.
+     */
+    where?: SellerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Sellers to fetch.
+     */
+    orderBy?: SellerOrderByWithRelationInput | SellerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SellerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Sellers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Sellers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Sellers
+    **/
+    _count?: true | SellerCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SellerMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SellerMaxAggregateInputType
+  }
+
+  export type GetSellerAggregateType<T extends SellerAggregateArgs> = {
+        [P in keyof T & keyof AggregateSeller]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSeller[P]>
+      : GetScalarType<T[P], AggregateSeller[P]>
+  }
+
+
+
+
+  export type SellerGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SellerWhereInput
+    orderBy?: SellerOrderByWithAggregationInput | SellerOrderByWithAggregationInput[]
+    by: SellerScalarFieldEnum[] | SellerScalarFieldEnum
+    having?: SellerScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SellerCountAggregateInputType | true
+    _min?: SellerMinAggregateInputType
+    _max?: SellerMaxAggregateInputType
+  }
+
+  export type SellerGroupByOutputType = {
+    id: string
+    organizationId: string
+    name: string
+    isActive: boolean
+    isDeleted: boolean
+    createdAt: Date
+    updatedAt: Date
+    deletedAt: Date | null
+    _count: SellerCountAggregateOutputType | null
+    _min: SellerMinAggregateOutputType | null
+    _max: SellerMaxAggregateOutputType | null
+  }
+
+  type GetSellerGroupByPayload<T extends SellerGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SellerGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SellerGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SellerGroupByOutputType[P]>
+            : GetScalarType<T[P], SellerGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SellerSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    sales?: boolean | Seller$salesArgs<ExtArgs>
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    _count?: boolean | SellerCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["seller"]>
+
+  export type SellerSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["seller"]>
+
+  export type SellerSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["seller"]>
+
+  export type SellerSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    deletedAt?: boolean
+  }
+
+  export type SellerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "name" | "isActive" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["seller"]>
+  export type SellerInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    sales?: boolean | Seller$salesArgs<ExtArgs>
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    _count?: boolean | SellerCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type SellerIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }
+  export type SellerIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }
+
+  export type $SellerPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Seller"
+    objects: {
+      sales: Prisma.$SalePayload<ExtArgs>[]
+      organization: Prisma.$OrganizationPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string
+      name: string
+      isActive: boolean
+      isDeleted: boolean
+      createdAt: Date
+      updatedAt: Date
+      deletedAt: Date | null
+    }, ExtArgs["result"]["seller"]>
+    composites: {}
+  }
+
+  type SellerGetPayload<S extends boolean | null | undefined | SellerDefaultArgs> = $Result.GetResult<Prisma.$SellerPayload, S>
+
+  type SellerCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SellerFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SellerCountAggregateInputType | true
+    }
+
+  export interface SellerDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Seller'], meta: { name: 'Seller' } }
+    /**
+     * Find zero or one Seller that matches the filter.
+     * @param {SellerFindUniqueArgs} args - Arguments to find a Seller
+     * @example
+     * // Get one Seller
+     * const seller = await prisma.seller.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SellerFindUniqueArgs>(args: SelectSubset<T, SellerFindUniqueArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Seller that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SellerFindUniqueOrThrowArgs} args - Arguments to find a Seller
+     * @example
+     * // Get one Seller
+     * const seller = await prisma.seller.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SellerFindUniqueOrThrowArgs>(args: SelectSubset<T, SellerFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Seller that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerFindFirstArgs} args - Arguments to find a Seller
+     * @example
+     * // Get one Seller
+     * const seller = await prisma.seller.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SellerFindFirstArgs>(args?: SelectSubset<T, SellerFindFirstArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Seller that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerFindFirstOrThrowArgs} args - Arguments to find a Seller
+     * @example
+     * // Get one Seller
+     * const seller = await prisma.seller.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SellerFindFirstOrThrowArgs>(args?: SelectSubset<T, SellerFindFirstOrThrowArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Sellers that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Sellers
+     * const sellers = await prisma.seller.findMany()
+     * 
+     * // Get first 10 Sellers
+     * const sellers = await prisma.seller.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const sellerWithIdOnly = await prisma.seller.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SellerFindManyArgs>(args?: SelectSubset<T, SellerFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Seller.
+     * @param {SellerCreateArgs} args - Arguments to create a Seller.
+     * @example
+     * // Create one Seller
+     * const Seller = await prisma.seller.create({
+     *   data: {
+     *     // ... data to create a Seller
+     *   }
+     * })
+     * 
+     */
+    create<T extends SellerCreateArgs>(args: SelectSubset<T, SellerCreateArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Sellers.
+     * @param {SellerCreateManyArgs} args - Arguments to create many Sellers.
+     * @example
+     * // Create many Sellers
+     * const seller = await prisma.seller.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SellerCreateManyArgs>(args?: SelectSubset<T, SellerCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Sellers and returns the data saved in the database.
+     * @param {SellerCreateManyAndReturnArgs} args - Arguments to create many Sellers.
+     * @example
+     * // Create many Sellers
+     * const seller = await prisma.seller.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Sellers and only return the `id`
+     * const sellerWithIdOnly = await prisma.seller.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SellerCreateManyAndReturnArgs>(args?: SelectSubset<T, SellerCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Seller.
+     * @param {SellerDeleteArgs} args - Arguments to delete one Seller.
+     * @example
+     * // Delete one Seller
+     * const Seller = await prisma.seller.delete({
+     *   where: {
+     *     // ... filter to delete one Seller
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SellerDeleteArgs>(args: SelectSubset<T, SellerDeleteArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Seller.
+     * @param {SellerUpdateArgs} args - Arguments to update one Seller.
+     * @example
+     * // Update one Seller
+     * const seller = await prisma.seller.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SellerUpdateArgs>(args: SelectSubset<T, SellerUpdateArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Sellers.
+     * @param {SellerDeleteManyArgs} args - Arguments to filter Sellers to delete.
+     * @example
+     * // Delete a few Sellers
+     * const { count } = await prisma.seller.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SellerDeleteManyArgs>(args?: SelectSubset<T, SellerDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Sellers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Sellers
+     * const seller = await prisma.seller.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SellerUpdateManyArgs>(args: SelectSubset<T, SellerUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Sellers and returns the data updated in the database.
+     * @param {SellerUpdateManyAndReturnArgs} args - Arguments to update many Sellers.
+     * @example
+     * // Update many Sellers
+     * const seller = await prisma.seller.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Sellers and only return the `id`
+     * const sellerWithIdOnly = await prisma.seller.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SellerUpdateManyAndReturnArgs>(args: SelectSubset<T, SellerUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Seller.
+     * @param {SellerUpsertArgs} args - Arguments to update or create a Seller.
+     * @example
+     * // Update or create a Seller
+     * const seller = await prisma.seller.upsert({
+     *   create: {
+     *     // ... data to create a Seller
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Seller we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SellerUpsertArgs>(args: SelectSubset<T, SellerUpsertArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Sellers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerCountArgs} args - Arguments to filter Sellers to count.
+     * @example
+     * // Count the number of Sellers
+     * const count = await prisma.seller.count({
+     *   where: {
+     *     // ... the filter for the Sellers we want to count
+     *   }
+     * })
+    **/
+    count<T extends SellerCountArgs>(
+      args?: Subset<T, SellerCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SellerCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Seller.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SellerAggregateArgs>(args: Subset<T, SellerAggregateArgs>): Prisma.PrismaPromise<GetSellerAggregateType<T>>
+
+    /**
+     * Group by Seller.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SellerGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SellerGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SellerGroupByArgs['orderBy'] }
+        : { orderBy?: SellerGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SellerGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSellerGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Seller model
+   */
+  readonly fields: SellerFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Seller.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SellerClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    sales<T extends Seller$salesArgs<ExtArgs> = {}>(args?: Subset<T, Seller$salesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Seller model
+   */
+  interface SellerFieldRefs {
+    readonly id: FieldRef<"Seller", 'String'>
+    readonly organizationId: FieldRef<"Seller", 'String'>
+    readonly name: FieldRef<"Seller", 'String'>
+    readonly isActive: FieldRef<"Seller", 'Boolean'>
+    readonly isDeleted: FieldRef<"Seller", 'Boolean'>
+    readonly createdAt: FieldRef<"Seller", 'DateTime'>
+    readonly updatedAt: FieldRef<"Seller", 'DateTime'>
+    readonly deletedAt: FieldRef<"Seller", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Seller findUnique
+   */
+  export type SellerFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter, which Seller to fetch.
+     */
+    where: SellerWhereUniqueInput
+  }
+
+  /**
+   * Seller findUniqueOrThrow
+   */
+  export type SellerFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter, which Seller to fetch.
+     */
+    where: SellerWhereUniqueInput
+  }
+
+  /**
+   * Seller findFirst
+   */
+  export type SellerFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter, which Seller to fetch.
+     */
+    where?: SellerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Sellers to fetch.
+     */
+    orderBy?: SellerOrderByWithRelationInput | SellerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Sellers.
+     */
+    cursor?: SellerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Sellers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Sellers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Sellers.
+     */
+    distinct?: SellerScalarFieldEnum | SellerScalarFieldEnum[]
+  }
+
+  /**
+   * Seller findFirstOrThrow
+   */
+  export type SellerFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter, which Seller to fetch.
+     */
+    where?: SellerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Sellers to fetch.
+     */
+    orderBy?: SellerOrderByWithRelationInput | SellerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Sellers.
+     */
+    cursor?: SellerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Sellers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Sellers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Sellers.
+     */
+    distinct?: SellerScalarFieldEnum | SellerScalarFieldEnum[]
+  }
+
+  /**
+   * Seller findMany
+   */
+  export type SellerFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter, which Sellers to fetch.
+     */
+    where?: SellerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Sellers to fetch.
+     */
+    orderBy?: SellerOrderByWithRelationInput | SellerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Sellers.
+     */
+    cursor?: SellerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Sellers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Sellers.
+     */
+    skip?: number
+    distinct?: SellerScalarFieldEnum | SellerScalarFieldEnum[]
+  }
+
+  /**
+   * Seller create
+   */
+  export type SellerCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Seller.
+     */
+    data: XOR<SellerCreateInput, SellerUncheckedCreateInput>
+  }
+
+  /**
+   * Seller createMany
+   */
+  export type SellerCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Sellers.
+     */
+    data: SellerCreateManyInput | SellerCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Seller createManyAndReturn
+   */
+  export type SellerCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * The data used to create many Sellers.
+     */
+    data: SellerCreateManyInput | SellerCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Seller update
+   */
+  export type SellerUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Seller.
+     */
+    data: XOR<SellerUpdateInput, SellerUncheckedUpdateInput>
+    /**
+     * Choose, which Seller to update.
+     */
+    where: SellerWhereUniqueInput
+  }
+
+  /**
+   * Seller updateMany
+   */
+  export type SellerUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Sellers.
+     */
+    data: XOR<SellerUpdateManyMutationInput, SellerUncheckedUpdateManyInput>
+    /**
+     * Filter which Sellers to update
+     */
+    where?: SellerWhereInput
+    /**
+     * Limit how many Sellers to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Seller updateManyAndReturn
+   */
+  export type SellerUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * The data used to update Sellers.
+     */
+    data: XOR<SellerUpdateManyMutationInput, SellerUncheckedUpdateManyInput>
+    /**
+     * Filter which Sellers to update
+     */
+    where?: SellerWhereInput
+    /**
+     * Limit how many Sellers to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Seller upsert
+   */
+  export type SellerUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Seller to update in case it exists.
+     */
+    where: SellerWhereUniqueInput
+    /**
+     * In case the Seller found by the `where` argument doesn't exist, create a new Seller with this data.
+     */
+    create: XOR<SellerCreateInput, SellerUncheckedCreateInput>
+    /**
+     * In case the Seller was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SellerUpdateInput, SellerUncheckedUpdateInput>
+  }
+
+  /**
+   * Seller delete
+   */
+  export type SellerDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+    /**
+     * Filter which Seller to delete.
+     */
+    where: SellerWhereUniqueInput
+  }
+
+  /**
+   * Seller deleteMany
+   */
+  export type SellerDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Sellers to delete
+     */
+    where?: SellerWhereInput
+    /**
+     * Limit how many Sellers to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Seller.sales
+   */
+  export type Seller$salesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Sale
+     */
+    select?: SaleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Sale
+     */
+    omit?: SaleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SaleInclude<ExtArgs> | null
+    where?: SaleWhereInput
+    orderBy?: SaleOrderByWithRelationInput | SaleOrderByWithRelationInput[]
+    cursor?: SaleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SaleScalarFieldEnum | SaleScalarFieldEnum[]
+  }
+
+  /**
+   * Seller without action
+   */
+  export type SellerDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Seller
+     */
+    select?: SellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Seller
+     */
+    omit?: SellerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SellerInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model PaymentMethod
    */
 
@@ -18932,6 +20218,7 @@ export namespace Prisma {
     saleNumber: string | null
     customerId: string | null
     userId: string | null
+    sellerId: string | null
     subtotal: Decimal | null
     total: Decimal | null
     status: $Enums.SaleStatus | null
@@ -18952,6 +20239,7 @@ export namespace Prisma {
     saleNumber: string | null
     customerId: string | null
     userId: string | null
+    sellerId: string | null
     subtotal: Decimal | null
     total: Decimal | null
     status: $Enums.SaleStatus | null
@@ -18972,6 +20260,7 @@ export namespace Prisma {
     saleNumber: number
     customerId: number
     userId: number
+    sellerId: number
     subtotal: number
     total: number
     status: number
@@ -19004,6 +20293,7 @@ export namespace Prisma {
     saleNumber?: true
     customerId?: true
     userId?: true
+    sellerId?: true
     subtotal?: true
     total?: true
     status?: true
@@ -19024,6 +20314,7 @@ export namespace Prisma {
     saleNumber?: true
     customerId?: true
     userId?: true
+    sellerId?: true
     subtotal?: true
     total?: true
     status?: true
@@ -19044,6 +20335,7 @@ export namespace Prisma {
     saleNumber?: true
     customerId?: true
     userId?: true
+    sellerId?: true
     subtotal?: true
     total?: true
     status?: true
@@ -19151,6 +20443,7 @@ export namespace Prisma {
     saleNumber: string
     customerId: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal
     total: Decimal
     status: $Enums.SaleStatus
@@ -19190,6 +20483,7 @@ export namespace Prisma {
     saleNumber?: boolean
     customerId?: boolean
     userId?: boolean
+    sellerId?: boolean
     subtotal?: boolean
     total?: boolean
     status?: boolean
@@ -19206,6 +20500,7 @@ export namespace Prisma {
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
     _count?: boolean | SaleCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["sale"]>
 
@@ -19216,6 +20511,7 @@ export namespace Prisma {
     saleNumber?: boolean
     customerId?: boolean
     userId?: boolean
+    sellerId?: boolean
     subtotal?: boolean
     total?: boolean
     status?: boolean
@@ -19230,6 +20526,7 @@ export namespace Prisma {
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["sale"]>
 
   export type SaleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -19239,6 +20536,7 @@ export namespace Prisma {
     saleNumber?: boolean
     customerId?: boolean
     userId?: boolean
+    sellerId?: boolean
     subtotal?: boolean
     total?: boolean
     status?: boolean
@@ -19253,6 +20551,7 @@ export namespace Prisma {
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["sale"]>
 
   export type SaleSelectScalar = {
@@ -19262,6 +20561,7 @@ export namespace Prisma {
     saleNumber?: boolean
     customerId?: boolean
     userId?: boolean
+    sellerId?: boolean
     subtotal?: boolean
     total?: boolean
     status?: boolean
@@ -19275,24 +20575,27 @@ export namespace Prisma {
     deletedAt?: boolean
   }
 
-  export type SaleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "storeId" | "saleNumber" | "customerId" | "userId" | "subtotal" | "total" | "status" | "saleDate" | "dueDate" | "paidDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["sale"]>
+  export type SaleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "storeId" | "saleNumber" | "customerId" | "userId" | "sellerId" | "subtotal" | "total" | "status" | "saleDate" | "dueDate" | "paidDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["sale"]>
   export type SaleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     saleItems?: boolean | Sale$saleItemsArgs<ExtArgs>
     salePayments?: boolean | Sale$salePaymentsArgs<ExtArgs>
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
     _count?: boolean | SaleCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SaleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
   }
   export type SaleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
+    seller?: boolean | SellerDefaultArgs<ExtArgs>
   }
 
   export type $SalePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -19303,6 +20606,7 @@ export namespace Prisma {
       customer: Prisma.$CustomerPayload<ExtArgs> | null
       store: Prisma.$StorePayload<ExtArgs>
       user: Prisma.$UserPayload<ExtArgs>
+      seller: Prisma.$SellerPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -19311,6 +20615,7 @@ export namespace Prisma {
       saleNumber: string
       customerId: string | null
       userId: string
+      sellerId: string
       subtotal: Prisma.Decimal
       total: Prisma.Decimal
       status: $Enums.SaleStatus
@@ -19721,6 +21026,7 @@ export namespace Prisma {
     customer<T extends Sale$customerArgs<ExtArgs> = {}>(args?: Subset<T, Sale$customerArgs<ExtArgs>>): Prisma__CustomerClient<$Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     store<T extends StoreDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StoreDefaultArgs<ExtArgs>>): Prisma__StoreClient<$Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    seller<T extends SellerDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SellerDefaultArgs<ExtArgs>>): Prisma__SellerClient<$Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -19756,6 +21062,7 @@ export namespace Prisma {
     readonly saleNumber: FieldRef<"Sale", 'String'>
     readonly customerId: FieldRef<"Sale", 'String'>
     readonly userId: FieldRef<"Sale", 'String'>
+    readonly sellerId: FieldRef<"Sale", 'String'>
     readonly subtotal: FieldRef<"Sale", 'Decimal'>
     readonly total: FieldRef<"Sale", 'Decimal'>
     readonly status: FieldRef<"Sale", 'SaleStatus'>
@@ -33156,6 +34463,20 @@ export namespace Prisma {
   export type SupplierScalarFieldEnum = (typeof SupplierScalarFieldEnum)[keyof typeof SupplierScalarFieldEnum]
 
 
+  export const SellerScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    name: 'name',
+    isActive: 'isActive',
+    isDeleted: 'isDeleted',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    deletedAt: 'deletedAt'
+  };
+
+  export type SellerScalarFieldEnum = (typeof SellerScalarFieldEnum)[keyof typeof SellerScalarFieldEnum]
+
+
   export const PaymentMethodScalarFieldEnum: {
     id: 'id',
     organizationId: 'organizationId',
@@ -33178,6 +34499,7 @@ export namespace Prisma {
     saleNumber: 'saleNumber',
     customerId: 'customerId',
     userId: 'userId',
+    sellerId: 'sellerId',
     subtotal: 'subtotal',
     total: 'total',
     status: 'status',
@@ -33658,6 +34980,7 @@ export namespace Prisma {
     activeSessions?: SessionListRelationFilter
     paymentMethods?: PaymentMethodListRelationFilter
     products?: ProductListRelationFilter
+    sellers?: SellerListRelationFilter
     stockMovements?: StockMovementListRelationFilter
     stores?: StoreListRelationFilter
     suppliers?: SupplierListRelationFilter
@@ -33691,6 +35014,7 @@ export namespace Prisma {
     activeSessions?: SessionOrderByRelationAggregateInput
     paymentMethods?: PaymentMethodOrderByRelationAggregateInput
     products?: ProductOrderByRelationAggregateInput
+    sellers?: SellerOrderByRelationAggregateInput
     stockMovements?: StockMovementOrderByRelationAggregateInput
     stores?: StoreOrderByRelationAggregateInput
     suppliers?: SupplierOrderByRelationAggregateInput
@@ -33727,6 +35051,7 @@ export namespace Prisma {
     activeSessions?: SessionListRelationFilter
     paymentMethods?: PaymentMethodListRelationFilter
     products?: ProductListRelationFilter
+    sellers?: SellerListRelationFilter
     stockMovements?: StockMovementListRelationFilter
     stores?: StoreListRelationFilter
     suppliers?: SupplierListRelationFilter
@@ -34869,6 +36194,79 @@ export namespace Prisma {
     deletedAt?: DateTimeNullableWithAggregatesFilter<"Supplier"> | Date | string | null
   }
 
+  export type SellerWhereInput = {
+    AND?: SellerWhereInput | SellerWhereInput[]
+    OR?: SellerWhereInput[]
+    NOT?: SellerWhereInput | SellerWhereInput[]
+    id?: UuidFilter<"Seller"> | string
+    organizationId?: UuidFilter<"Seller"> | string
+    name?: StringFilter<"Seller"> | string
+    isActive?: BoolFilter<"Seller"> | boolean
+    isDeleted?: BoolFilter<"Seller"> | boolean
+    createdAt?: DateTimeFilter<"Seller"> | Date | string
+    updatedAt?: DateTimeFilter<"Seller"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Seller"> | Date | string | null
+    sales?: SaleListRelationFilter
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+  }
+
+  export type SellerOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    sales?: SaleOrderByRelationAggregateInput
+    organization?: OrganizationOrderByWithRelationInput
+  }
+
+  export type SellerWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: SellerWhereInput | SellerWhereInput[]
+    OR?: SellerWhereInput[]
+    NOT?: SellerWhereInput | SellerWhereInput[]
+    organizationId?: UuidFilter<"Seller"> | string
+    name?: StringFilter<"Seller"> | string
+    isActive?: BoolFilter<"Seller"> | boolean
+    isDeleted?: BoolFilter<"Seller"> | boolean
+    createdAt?: DateTimeFilter<"Seller"> | Date | string
+    updatedAt?: DateTimeFilter<"Seller"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Seller"> | Date | string | null
+    sales?: SaleListRelationFilter
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+  }, "id">
+
+  export type SellerOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    _count?: SellerCountOrderByAggregateInput
+    _max?: SellerMaxOrderByAggregateInput
+    _min?: SellerMinOrderByAggregateInput
+  }
+
+  export type SellerScalarWhereWithAggregatesInput = {
+    AND?: SellerScalarWhereWithAggregatesInput | SellerScalarWhereWithAggregatesInput[]
+    OR?: SellerScalarWhereWithAggregatesInput[]
+    NOT?: SellerScalarWhereWithAggregatesInput | SellerScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"Seller"> | string
+    organizationId?: UuidWithAggregatesFilter<"Seller"> | string
+    name?: StringWithAggregatesFilter<"Seller"> | string
+    isActive?: BoolWithAggregatesFilter<"Seller"> | boolean
+    isDeleted?: BoolWithAggregatesFilter<"Seller"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"Seller"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Seller"> | Date | string
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"Seller"> | Date | string | null
+  }
+
   export type PaymentMethodWhereInput = {
     AND?: PaymentMethodWhereInput | PaymentMethodWhereInput[]
     OR?: PaymentMethodWhereInput[]
@@ -34957,6 +36355,7 @@ export namespace Prisma {
     saleNumber?: StringFilter<"Sale"> | string
     customerId?: UuidNullableFilter<"Sale"> | string | null
     userId?: UuidFilter<"Sale"> | string
+    sellerId?: UuidFilter<"Sale"> | string
     subtotal?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFilter<"Sale"> | $Enums.SaleStatus
@@ -34973,6 +36372,7 @@ export namespace Prisma {
     customer?: XOR<CustomerNullableScalarRelationFilter, CustomerWhereInput> | null
     store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    seller?: XOR<SellerScalarRelationFilter, SellerWhereInput>
   }
 
   export type SaleOrderByWithRelationInput = {
@@ -34982,6 +36382,7 @@ export namespace Prisma {
     saleNumber?: SortOrder
     customerId?: SortOrderInput | SortOrder
     userId?: SortOrder
+    sellerId?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
     status?: SortOrder
@@ -34998,6 +36399,7 @@ export namespace Prisma {
     customer?: CustomerOrderByWithRelationInput
     store?: StoreOrderByWithRelationInput
     user?: UserOrderByWithRelationInput
+    seller?: SellerOrderByWithRelationInput
   }
 
   export type SaleWhereUniqueInput = Prisma.AtLeast<{
@@ -35010,6 +36412,7 @@ export namespace Prisma {
     saleNumber?: StringFilter<"Sale"> | string
     customerId?: UuidNullableFilter<"Sale"> | string | null
     userId?: UuidFilter<"Sale"> | string
+    sellerId?: UuidFilter<"Sale"> | string
     subtotal?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFilter<"Sale"> | $Enums.SaleStatus
@@ -35026,6 +36429,7 @@ export namespace Prisma {
     customer?: XOR<CustomerNullableScalarRelationFilter, CustomerWhereInput> | null
     store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    seller?: XOR<SellerScalarRelationFilter, SellerWhereInput>
   }, "id">
 
   export type SaleOrderByWithAggregationInput = {
@@ -35035,6 +36439,7 @@ export namespace Prisma {
     saleNumber?: SortOrder
     customerId?: SortOrderInput | SortOrder
     userId?: SortOrder
+    sellerId?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
     status?: SortOrder
@@ -35063,6 +36468,7 @@ export namespace Prisma {
     saleNumber?: StringWithAggregatesFilter<"Sale"> | string
     customerId?: UuidNullableWithAggregatesFilter<"Sale"> | string | null
     userId?: UuidWithAggregatesFilter<"Sale"> | string
+    sellerId?: UuidWithAggregatesFilter<"Sale"> | string
     subtotal?: DecimalWithAggregatesFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     total?: DecimalWithAggregatesFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusWithAggregatesFilter<"Sale"> | $Enums.SaleStatus
@@ -36053,6 +37459,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -36086,6 +37493,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -36119,6 +37527,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -36152,6 +37561,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -37496,6 +38906,86 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
+  export type SellerCreateInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleCreateNestedManyWithoutSellerInput
+    organization: OrganizationCreateNestedOneWithoutSellersInput
+  }
+
+  export type SellerUncheckedCreateInput = {
+    id?: string
+    organizationId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleUncheckedCreateNestedManyWithoutSellerInput
+  }
+
+  export type SellerUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUpdateManyWithoutSellerNestedInput
+    organization?: OrganizationUpdateOneRequiredWithoutSellersNestedInput
+  }
+
+  export type SellerUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUncheckedUpdateManyWithoutSellerNestedInput
+  }
+
+  export type SellerCreateManyInput = {
+    id?: string
+    organizationId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type SellerUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type SellerUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type PaymentMethodCreateInput = {
     id?: string
     name: string
@@ -37603,6 +39093,7 @@ export namespace Prisma {
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateInput = {
@@ -37612,6 +39103,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -37647,6 +39139,7 @@ export namespace Prisma {
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateInput = {
@@ -37656,6 +39149,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -37678,6 +39172,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -37715,6 +39210,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -38881,6 +40377,12 @@ export namespace Prisma {
     none?: ProductWhereInput
   }
 
+  export type SellerListRelationFilter = {
+    every?: SellerWhereInput
+    some?: SellerWhereInput
+    none?: SellerWhereInput
+  }
+
   export type StockMovementListRelationFilter = {
     every?: StockMovementWhereInput
     some?: StockMovementWhereInput
@@ -38945,6 +40447,10 @@ export namespace Prisma {
   }
 
   export type ProductOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SellerOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -39934,6 +41440,39 @@ export namespace Prisma {
     deletedAt?: SortOrder
   }
 
+  export type SellerCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type SellerMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type SellerMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    isDeleted?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
   export type EnumPaymentTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.PaymentType | EnumPaymentTypeFieldRefInput<$PrismaModel>
     in?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
@@ -40014,6 +41553,11 @@ export namespace Prisma {
     isNot?: StoreWhereInput
   }
 
+  export type SellerScalarRelationFilter = {
+    is?: SellerWhereInput
+    isNot?: SellerWhereInput
+  }
+
   export type SaleCountOrderByAggregateInput = {
     id?: SortOrder
     organizationId?: SortOrder
@@ -40021,6 +41565,7 @@ export namespace Prisma {
     saleNumber?: SortOrder
     customerId?: SortOrder
     userId?: SortOrder
+    sellerId?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
     status?: SortOrder
@@ -40046,6 +41591,7 @@ export namespace Prisma {
     saleNumber?: SortOrder
     customerId?: SortOrder
     userId?: SortOrder
+    sellerId?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
     status?: SortOrder
@@ -40066,6 +41612,7 @@ export namespace Prisma {
     saleNumber?: SortOrder
     customerId?: SortOrder
     userId?: SortOrder
+    sellerId?: SortOrder
     subtotal?: SortOrder
     total?: SortOrder
     status?: SortOrder
@@ -40775,6 +42322,13 @@ export namespace Prisma {
     connect?: ProductWhereUniqueInput | ProductWhereUniqueInput[]
   }
 
+  export type SellerCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput> | SellerCreateWithoutOrganizationInput[] | SellerUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: SellerCreateOrConnectWithoutOrganizationInput | SellerCreateOrConnectWithoutOrganizationInput[]
+    createMany?: SellerCreateManyOrganizationInputEnvelope
+    connect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+  }
+
   export type StockMovementCreateNestedManyWithoutOrganizationInput = {
     create?: XOR<StockMovementCreateWithoutOrganizationInput, StockMovementUncheckedCreateWithoutOrganizationInput> | StockMovementCreateWithoutOrganizationInput[] | StockMovementUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: StockMovementCreateOrConnectWithoutOrganizationInput | StockMovementCreateOrConnectWithoutOrganizationInput[]
@@ -40864,6 +42418,13 @@ export namespace Prisma {
     connectOrCreate?: ProductCreateOrConnectWithoutOrganizationInput | ProductCreateOrConnectWithoutOrganizationInput[]
     createMany?: ProductCreateManyOrganizationInputEnvelope
     connect?: ProductWhereUniqueInput | ProductWhereUniqueInput[]
+  }
+
+  export type SellerUncheckedCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput> | SellerCreateWithoutOrganizationInput[] | SellerUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: SellerCreateOrConnectWithoutOrganizationInput | SellerCreateOrConnectWithoutOrganizationInput[]
+    createMany?: SellerCreateManyOrganizationInputEnvelope
+    connect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
   }
 
   export type StockMovementUncheckedCreateNestedManyWithoutOrganizationInput = {
@@ -41031,6 +42592,20 @@ export namespace Prisma {
     update?: ProductUpdateWithWhereUniqueWithoutOrganizationInput | ProductUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: ProductUpdateManyWithWhereWithoutOrganizationInput | ProductUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: ProductScalarWhereInput | ProductScalarWhereInput[]
+  }
+
+  export type SellerUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput> | SellerCreateWithoutOrganizationInput[] | SellerUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: SellerCreateOrConnectWithoutOrganizationInput | SellerCreateOrConnectWithoutOrganizationInput[]
+    upsert?: SellerUpsertWithWhereUniqueWithoutOrganizationInput | SellerUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: SellerCreateManyOrganizationInputEnvelope
+    set?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    disconnect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    delete?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    connect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    update?: SellerUpdateWithWhereUniqueWithoutOrganizationInput | SellerUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: SellerUpdateManyWithWhereWithoutOrganizationInput | SellerUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: SellerScalarWhereInput | SellerScalarWhereInput[]
   }
 
   export type StockMovementUpdateManyWithoutOrganizationNestedInput = {
@@ -41213,6 +42788,20 @@ export namespace Prisma {
     update?: ProductUpdateWithWhereUniqueWithoutOrganizationInput | ProductUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: ProductUpdateManyWithWhereWithoutOrganizationInput | ProductUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: ProductScalarWhereInput | ProductScalarWhereInput[]
+  }
+
+  export type SellerUncheckedUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput> | SellerCreateWithoutOrganizationInput[] | SellerUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: SellerCreateOrConnectWithoutOrganizationInput | SellerCreateOrConnectWithoutOrganizationInput[]
+    upsert?: SellerUpsertWithWhereUniqueWithoutOrganizationInput | SellerUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: SellerCreateManyOrganizationInputEnvelope
+    set?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    disconnect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    delete?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    connect?: SellerWhereUniqueInput | SellerWhereUniqueInput[]
+    update?: SellerUpdateWithWhereUniqueWithoutOrganizationInput | SellerUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: SellerUpdateManyWithWhereWithoutOrganizationInput | SellerUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: SellerScalarWhereInput | SellerScalarWhereInput[]
   }
 
   export type StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput = {
@@ -42261,6 +43850,62 @@ export namespace Prisma {
     deleteMany?: PurchaseScalarWhereInput | PurchaseScalarWhereInput[]
   }
 
+  export type SaleCreateNestedManyWithoutSellerInput = {
+    create?: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput> | SaleCreateWithoutSellerInput[] | SaleUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: SaleCreateOrConnectWithoutSellerInput | SaleCreateOrConnectWithoutSellerInput[]
+    createMany?: SaleCreateManySellerInputEnvelope
+    connect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+  }
+
+  export type OrganizationCreateNestedOneWithoutSellersInput = {
+    create?: XOR<OrganizationCreateWithoutSellersInput, OrganizationUncheckedCreateWithoutSellersInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutSellersInput
+    connect?: OrganizationWhereUniqueInput
+  }
+
+  export type SaleUncheckedCreateNestedManyWithoutSellerInput = {
+    create?: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput> | SaleCreateWithoutSellerInput[] | SaleUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: SaleCreateOrConnectWithoutSellerInput | SaleCreateOrConnectWithoutSellerInput[]
+    createMany?: SaleCreateManySellerInputEnvelope
+    connect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+  }
+
+  export type SaleUpdateManyWithoutSellerNestedInput = {
+    create?: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput> | SaleCreateWithoutSellerInput[] | SaleUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: SaleCreateOrConnectWithoutSellerInput | SaleCreateOrConnectWithoutSellerInput[]
+    upsert?: SaleUpsertWithWhereUniqueWithoutSellerInput | SaleUpsertWithWhereUniqueWithoutSellerInput[]
+    createMany?: SaleCreateManySellerInputEnvelope
+    set?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    disconnect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    delete?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    connect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    update?: SaleUpdateWithWhereUniqueWithoutSellerInput | SaleUpdateWithWhereUniqueWithoutSellerInput[]
+    updateMany?: SaleUpdateManyWithWhereWithoutSellerInput | SaleUpdateManyWithWhereWithoutSellerInput[]
+    deleteMany?: SaleScalarWhereInput | SaleScalarWhereInput[]
+  }
+
+  export type OrganizationUpdateOneRequiredWithoutSellersNestedInput = {
+    create?: XOR<OrganizationCreateWithoutSellersInput, OrganizationUncheckedCreateWithoutSellersInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutSellersInput
+    upsert?: OrganizationUpsertWithoutSellersInput
+    connect?: OrganizationWhereUniqueInput
+    update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutSellersInput, OrganizationUpdateWithoutSellersInput>, OrganizationUncheckedUpdateWithoutSellersInput>
+  }
+
+  export type SaleUncheckedUpdateManyWithoutSellerNestedInput = {
+    create?: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput> | SaleCreateWithoutSellerInput[] | SaleUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: SaleCreateOrConnectWithoutSellerInput | SaleCreateOrConnectWithoutSellerInput[]
+    upsert?: SaleUpsertWithWhereUniqueWithoutSellerInput | SaleUpsertWithWhereUniqueWithoutSellerInput[]
+    createMany?: SaleCreateManySellerInputEnvelope
+    set?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    disconnect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    delete?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    connect?: SaleWhereUniqueInput | SaleWhereUniqueInput[]
+    update?: SaleUpdateWithWhereUniqueWithoutSellerInput | SaleUpdateWithWhereUniqueWithoutSellerInput[]
+    updateMany?: SaleUpdateManyWithWhereWithoutSellerInput | SaleUpdateManyWithWhereWithoutSellerInput[]
+    deleteMany?: SaleScalarWhereInput | SaleScalarWhereInput[]
+  }
+
   export type OrganizationCreateNestedOneWithoutPaymentMethodsInput = {
     create?: XOR<OrganizationCreateWithoutPaymentMethodsInput, OrganizationUncheckedCreateWithoutPaymentMethodsInput>
     connectOrCreate?: OrganizationCreateOrConnectWithoutPaymentMethodsInput
@@ -42353,6 +43998,12 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
+  export type SellerCreateNestedOneWithoutSalesInput = {
+    create?: XOR<SellerCreateWithoutSalesInput, SellerUncheckedCreateWithoutSalesInput>
+    connectOrCreate?: SellerCreateOrConnectWithoutSalesInput
+    connect?: SellerWhereUniqueInput
+  }
+
   export type SaleItemUncheckedCreateNestedManyWithoutSaleInput = {
     create?: XOR<SaleItemCreateWithoutSaleInput, SaleItemUncheckedCreateWithoutSaleInput> | SaleItemCreateWithoutSaleInput[] | SaleItemUncheckedCreateWithoutSaleInput[]
     connectOrCreate?: SaleItemCreateOrConnectWithoutSaleInput | SaleItemCreateOrConnectWithoutSaleInput[]
@@ -42423,6 +44074,14 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutSalesInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutSalesInput, UserUpdateWithoutSalesInput>, UserUncheckedUpdateWithoutSalesInput>
+  }
+
+  export type SellerUpdateOneRequiredWithoutSalesNestedInput = {
+    create?: XOR<SellerCreateWithoutSalesInput, SellerUncheckedCreateWithoutSalesInput>
+    connectOrCreate?: SellerCreateOrConnectWithoutSalesInput
+    upsert?: SellerUpsertWithoutSalesInput
+    connect?: SellerWhereUniqueInput
+    update?: XOR<XOR<SellerUpdateToOneWithWhereWithoutSalesInput, SellerUpdateWithoutSalesInput>, SellerUncheckedUpdateWithoutSalesInput>
   }
 
   export type SaleItemUncheckedUpdateManyWithoutSaleNestedInput = {
@@ -43546,6 +45205,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type SellerCreateWithoutOrganizationInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleCreateNestedManyWithoutSellerInput
+  }
+
+  export type SellerUncheckedCreateWithoutOrganizationInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    sales?: SaleUncheckedCreateNestedManyWithoutSellerInput
+  }
+
+  export type SellerCreateOrConnectWithoutOrganizationInput = {
+    where: SellerWhereUniqueInput
+    create: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type SellerCreateManyOrganizationInputEnvelope = {
+    data: SellerCreateManyOrganizationInput | SellerCreateManyOrganizationInput[]
+    skipDuplicates?: boolean
+  }
+
   export type StockMovementCreateWithoutOrganizationInput = {
     id?: string
     storeId?: string | null
@@ -44029,6 +45720,36 @@ export namespace Prisma {
     deletedAt?: DateTimeNullableFilter<"Product"> | Date | string | null
   }
 
+  export type SellerUpsertWithWhereUniqueWithoutOrganizationInput = {
+    where: SellerWhereUniqueInput
+    update: XOR<SellerUpdateWithoutOrganizationInput, SellerUncheckedUpdateWithoutOrganizationInput>
+    create: XOR<SellerCreateWithoutOrganizationInput, SellerUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type SellerUpdateWithWhereUniqueWithoutOrganizationInput = {
+    where: SellerWhereUniqueInput
+    data: XOR<SellerUpdateWithoutOrganizationInput, SellerUncheckedUpdateWithoutOrganizationInput>
+  }
+
+  export type SellerUpdateManyWithWhereWithoutOrganizationInput = {
+    where: SellerScalarWhereInput
+    data: XOR<SellerUpdateManyMutationInput, SellerUncheckedUpdateManyWithoutOrganizationInput>
+  }
+
+  export type SellerScalarWhereInput = {
+    AND?: SellerScalarWhereInput | SellerScalarWhereInput[]
+    OR?: SellerScalarWhereInput[]
+    NOT?: SellerScalarWhereInput | SellerScalarWhereInput[]
+    id?: UuidFilter<"Seller"> | string
+    organizationId?: UuidFilter<"Seller"> | string
+    name?: StringFilter<"Seller"> | string
+    isActive?: BoolFilter<"Seller"> | boolean
+    isDeleted?: BoolFilter<"Seller"> | boolean
+    createdAt?: DateTimeFilter<"Seller"> | Date | string
+    updatedAt?: DateTimeFilter<"Seller"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Seller"> | Date | string | null
+  }
+
   export type StockMovementUpsertWithWhereUniqueWithoutOrganizationInput = {
     where: StockMovementWhereUniqueInput
     update: XOR<StockMovementUpdateWithoutOrganizationInput, StockMovementUncheckedUpdateWithoutOrganizationInput>
@@ -44219,6 +45940,7 @@ export namespace Prisma {
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateWithoutStoreInput = {
@@ -44227,6 +45949,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -44278,6 +46001,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
@@ -44310,6 +46034,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
@@ -44383,6 +46108,7 @@ export namespace Prisma {
     saleNumber?: StringFilter<"Sale"> | string
     customerId?: UuidNullableFilter<"Sale"> | string | null
     userId?: UuidFilter<"Sale"> | string
+    sellerId?: UuidFilter<"Sale"> | string
     subtotal?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     total?: DecimalFilter<"Sale"> | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFilter<"Sale"> | $Enums.SaleStatus
@@ -44433,6 +46159,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
@@ -44465,6 +46192,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -44506,6 +46234,7 @@ export namespace Prisma {
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateWithoutUserInput = {
@@ -44514,6 +46243,7 @@ export namespace Prisma {
     storeId: string
     saleNumber: string
     customerId?: string | null
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -45010,6 +46740,7 @@ export namespace Prisma {
     invitations?: InvitationCreateNestedManyWithoutOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -45042,6 +46773,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedCreateNestedManyWithoutOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -45149,6 +46881,7 @@ export namespace Prisma {
     invitations?: InvitationUpdateManyWithoutOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -45181,6 +46914,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -45325,6 +47059,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -45357,6 +47092,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -45473,6 +47209,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -45505,6 +47242,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -45553,6 +47291,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -45585,6 +47324,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -45701,6 +47441,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -45733,6 +47474,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -45886,6 +47628,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -45918,6 +47661,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -46015,6 +47759,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -46047,6 +47792,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -46138,6 +47884,7 @@ export namespace Prisma {
     invitations?: InvitationCreateNestedManyWithoutOrganizationInput
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -46170,6 +47917,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedCreateNestedManyWithoutOrganizationInput
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -46429,6 +48177,7 @@ export namespace Prisma {
     invitations?: InvitationUpdateManyWithoutOrganizationNestedInput
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -46461,6 +48210,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -46594,6 +48344,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -46626,6 +48377,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -46657,6 +48409,7 @@ export namespace Prisma {
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateWithoutCustomerInput = {
@@ -46665,6 +48418,7 @@ export namespace Prisma {
     storeId: string
     saleNumber: string
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -46726,6 +48480,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -46758,6 +48513,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -46849,6 +48605,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
@@ -46881,6 +48638,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
@@ -46964,6 +48722,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
@@ -46996,8 +48755,227 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+    systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+    unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type SaleCreateWithoutSellerInput = {
+    id?: string
+    organizationId: string
+    saleNumber: string
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SaleStatus
+    saleDate?: Date | string
+    dueDate?: Date | string | null
+    paidDate?: Date | string | null
+    notes?: string | null
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    saleItems?: SaleItemCreateNestedManyWithoutSaleInput
+    salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    customer?: CustomerCreateNestedOneWithoutSalesInput
+    store: StoreCreateNestedOneWithoutSalesInput
+    user: UserCreateNestedOneWithoutSalesInput
+  }
+
+  export type SaleUncheckedCreateWithoutSellerInput = {
+    id?: string
+    organizationId: string
+    storeId: string
+    saleNumber: string
+    customerId?: string | null
+    userId: string
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SaleStatus
+    saleDate?: Date | string
+    dueDate?: Date | string | null
+    paidDate?: Date | string | null
+    notes?: string | null
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
+    salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+  }
+
+  export type SaleCreateOrConnectWithoutSellerInput = {
+    where: SaleWhereUniqueInput
+    create: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput>
+  }
+
+  export type SaleCreateManySellerInputEnvelope = {
+    data: SaleCreateManySellerInput | SaleCreateManySellerInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type OrganizationCreateWithoutSellersInput = {
+    id?: string
+    slug?: string
+    name: string
+    email: string
+    nit?: string | null
+    phone?: string | null
+    address?: string | null
+    city?: string | null
+    department?: string | null
+    taxId?: string | null
+    logo?: string | null
+    metadata?: string | null
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    brands?: BrandCreateNestedManyWithoutOrganizationInput
+    categories?: CategoryCreateNestedManyWithoutOrganizationInput
+    customers?: CustomerCreateNestedManyWithoutOrganizationInput
+    memberships?: MembershipCreateNestedManyWithoutOrganizationInput
+    invitations?: InvitationCreateNestedManyWithoutOrganizationInput
+    activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
+    paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
+    products?: ProductCreateNestedManyWithoutOrganizationInput
+    stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
+    stores?: StoreCreateNestedManyWithoutOrganizationInput
+    suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
+    systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
+    unitMeasures?: UnitMeasureCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationUncheckedCreateWithoutSellersInput = {
+    id?: string
+    slug?: string
+    name: string
+    email: string
+    nit?: string | null
+    phone?: string | null
+    address?: string | null
+    city?: string | null
+    department?: string | null
+    taxId?: string | null
+    logo?: string | null
+    metadata?: string | null
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    brands?: BrandUncheckedCreateNestedManyWithoutOrganizationInput
+    categories?: CategoryUncheckedCreateNestedManyWithoutOrganizationInput
+    customers?: CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+    memberships?: MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+    invitations?: InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+    activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
+    paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+    products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
+    stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
+    suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
+    systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+    unitMeasures?: UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationCreateOrConnectWithoutSellersInput = {
+    where: OrganizationWhereUniqueInput
+    create: XOR<OrganizationCreateWithoutSellersInput, OrganizationUncheckedCreateWithoutSellersInput>
+  }
+
+  export type SaleUpsertWithWhereUniqueWithoutSellerInput = {
+    where: SaleWhereUniqueInput
+    update: XOR<SaleUpdateWithoutSellerInput, SaleUncheckedUpdateWithoutSellerInput>
+    create: XOR<SaleCreateWithoutSellerInput, SaleUncheckedCreateWithoutSellerInput>
+  }
+
+  export type SaleUpdateWithWhereUniqueWithoutSellerInput = {
+    where: SaleWhereUniqueInput
+    data: XOR<SaleUpdateWithoutSellerInput, SaleUncheckedUpdateWithoutSellerInput>
+  }
+
+  export type SaleUpdateManyWithWhereWithoutSellerInput = {
+    where: SaleScalarWhereInput
+    data: XOR<SaleUpdateManyMutationInput, SaleUncheckedUpdateManyWithoutSellerInput>
+  }
+
+  export type OrganizationUpsertWithoutSellersInput = {
+    update: XOR<OrganizationUpdateWithoutSellersInput, OrganizationUncheckedUpdateWithoutSellersInput>
+    create: XOR<OrganizationCreateWithoutSellersInput, OrganizationUncheckedCreateWithoutSellersInput>
+    where?: OrganizationWhereInput
+  }
+
+  export type OrganizationUpdateToOneWithWhereWithoutSellersInput = {
+    where?: OrganizationWhereInput
+    data: XOR<OrganizationUpdateWithoutSellersInput, OrganizationUncheckedUpdateWithoutSellersInput>
+  }
+
+  export type OrganizationUpdateWithoutSellersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    nit?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    logo?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableStringFieldUpdateOperationsInput | string | null
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    brands?: BrandUpdateManyWithoutOrganizationNestedInput
+    categories?: CategoryUpdateManyWithoutOrganizationNestedInput
+    customers?: CustomerUpdateManyWithoutOrganizationNestedInput
+    memberships?: MembershipUpdateManyWithoutOrganizationNestedInput
+    invitations?: InvitationUpdateManyWithoutOrganizationNestedInput
+    activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
+    paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
+    products?: ProductUpdateManyWithoutOrganizationNestedInput
+    stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
+    stores?: StoreUpdateManyWithoutOrganizationNestedInput
+    suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
+    systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
+    unitMeasures?: UnitMeasureUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type OrganizationUncheckedUpdateWithoutSellersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    nit?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    logo?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableStringFieldUpdateOperationsInput | string | null
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    brands?: BrandUncheckedUpdateManyWithoutOrganizationNestedInput
+    categories?: CategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+    customers?: CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+    memberships?: MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+    invitations?: InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+    activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+    paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
+    products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+    stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+    suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
     unitMeasures?: UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
   }
@@ -47027,6 +49005,7 @@ export namespace Prisma {
     invitations?: InvitationCreateNestedManyWithoutOrganizationInput
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -47059,6 +49038,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedCreateNestedManyWithoutOrganizationInput
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -47143,6 +49123,7 @@ export namespace Prisma {
     invitations?: InvitationUpdateManyWithoutOrganizationNestedInput
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -47175,6 +49156,7 @@ export namespace Prisma {
     invitations?: InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -47426,6 +49408,33 @@ export namespace Prisma {
     create: XOR<UserCreateWithoutSalesInput, UserUncheckedCreateWithoutSalesInput>
   }
 
+  export type SellerCreateWithoutSalesInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    organization: OrganizationCreateNestedOneWithoutSellersInput
+  }
+
+  export type SellerUncheckedCreateWithoutSalesInput = {
+    id?: string
+    organizationId: string
+    name: string
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type SellerCreateOrConnectWithoutSalesInput = {
+    where: SellerWhereUniqueInput
+    create: XOR<SellerCreateWithoutSalesInput, SellerUncheckedCreateWithoutSalesInput>
+  }
+
   export type SaleItemUpsertWithWhereUniqueWithoutSaleInput = {
     where: SaleItemWhereUniqueInput
     update: XOR<SaleItemUpdateWithoutSaleInput, SaleItemUncheckedUpdateWithoutSaleInput>
@@ -47615,6 +49624,39 @@ export namespace Prisma {
     invitations?: InvitationUncheckedUpdateManyWithoutInviterNestedInput
   }
 
+  export type SellerUpsertWithoutSalesInput = {
+    update: XOR<SellerUpdateWithoutSalesInput, SellerUncheckedUpdateWithoutSalesInput>
+    create: XOR<SellerCreateWithoutSalesInput, SellerUncheckedCreateWithoutSalesInput>
+    where?: SellerWhereInput
+  }
+
+  export type SellerUpdateToOneWithWhereWithoutSalesInput = {
+    where?: SellerWhereInput
+    data: XOR<SellerUpdateWithoutSalesInput, SellerUncheckedUpdateWithoutSalesInput>
+  }
+
+  export type SellerUpdateWithoutSalesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    organization?: OrganizationUpdateOneRequiredWithoutSellersNestedInput
+  }
+
+  export type SellerUncheckedUpdateWithoutSalesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type ProductCreateWithoutSaleItemsInput = {
     id?: string
     name: string
@@ -47697,6 +49739,7 @@ export namespace Prisma {
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateWithoutSaleItemsInput = {
@@ -47706,6 +49749,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -47855,6 +49899,7 @@ export namespace Prisma {
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateWithoutSaleItemsInput = {
@@ -47864,6 +49909,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -47963,6 +50009,7 @@ export namespace Prisma {
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
   }
 
   export type SaleUncheckedCreateWithoutSalePaymentsInput = {
@@ -47972,6 +50019,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -48056,6 +50104,7 @@ export namespace Prisma {
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateWithoutSalePaymentsInput = {
@@ -48065,6 +50114,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -48455,6 +50505,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigCreateNestedManyWithoutOrganizationInput
@@ -48487,6 +50538,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
     systemConfigs?: SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
@@ -48651,6 +50703,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUpdateManyWithoutOrganizationNestedInput
@@ -48683,6 +50736,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
     systemConfigs?: SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -48843,6 +50897,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -48875,6 +50930,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -48923,6 +50979,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -48955,6 +51012,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -49039,6 +51097,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -49071,6 +51130,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -49221,6 +51281,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -49253,6 +51314,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -49334,6 +51396,7 @@ export namespace Prisma {
     activeSessions?: SessionCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodCreateNestedManyWithoutOrganizationInput
     products?: ProductCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementCreateNestedManyWithoutOrganizationInput
     stores?: StoreCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierCreateNestedManyWithoutOrganizationInput
@@ -49366,6 +51429,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
     paymentMethods?: PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
     products?: ProductUncheckedCreateNestedManyWithoutOrganizationInput
+    sellers?: SellerUncheckedCreateNestedManyWithoutOrganizationInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
     stores?: StoreUncheckedCreateNestedManyWithoutOrganizationInput
     suppliers?: SupplierUncheckedCreateNestedManyWithoutOrganizationInput
@@ -49467,6 +51531,7 @@ export namespace Prisma {
     activeSessions?: SessionUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUpdateManyWithoutOrganizationNestedInput
     products?: ProductUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUpdateManyWithoutOrganizationNestedInput
@@ -49499,6 +51564,7 @@ export namespace Prisma {
     activeSessions?: SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
     paymentMethods?: PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
     products?: ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+    sellers?: SellerUncheckedUpdateManyWithoutOrganizationNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
     stores?: StoreUncheckedUpdateManyWithoutOrganizationNestedInput
     suppliers?: SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -49791,6 +51857,16 @@ export namespace Prisma {
     size?: string | null
     color?: string | null
     model?: string | null
+    isActive?: boolean
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type SellerCreateManyOrganizationInput = {
+    id?: string
+    name: string
     isActive?: boolean
     isDeleted?: boolean
     createdAt?: Date | string
@@ -50246,6 +52322,38 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
+  export type SellerUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUpdateManyWithoutSellerNestedInput
+  }
+
+  export type SellerUncheckedUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sales?: SaleUncheckedUpdateManyWithoutSellerNestedInput
+  }
+
+  export type SellerUncheckedUpdateManyWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type StockMovementUpdateWithoutOrganizationInput = {
     id?: StringFieldUpdateOperationsInput | string
     storeId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50475,6 +52583,7 @@ export namespace Prisma {
     saleNumber: string
     customerId?: string | null
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -50520,6 +52629,7 @@ export namespace Prisma {
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateWithoutStoreInput = {
@@ -50528,6 +52638,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -50549,6 +52660,7 @@ export namespace Prisma {
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -50607,6 +52719,7 @@ export namespace Prisma {
     storeId: string
     saleNumber: string
     customerId?: string | null
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -50729,6 +52842,7 @@ export namespace Prisma {
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateWithoutUserInput = {
@@ -50737,6 +52851,7 @@ export namespace Prisma {
     storeId?: StringFieldUpdateOperationsInput | string
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -50758,6 +52873,7 @@ export namespace Prisma {
     storeId?: StringFieldUpdateOperationsInput | string
     saleNumber?: StringFieldUpdateOperationsInput | string
     customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -51585,6 +53701,7 @@ export namespace Prisma {
     storeId: string
     saleNumber: string
     userId: string
+    sellerId: string
     subtotal: Decimal | DecimalJsLike | number | string
     total: Decimal | DecimalJsLike | number | string
     status?: $Enums.SaleStatus
@@ -51617,6 +53734,7 @@ export namespace Prisma {
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
   }
 
   export type SaleUncheckedUpdateWithoutCustomerInput = {
@@ -51625,6 +53743,7 @@ export namespace Prisma {
     storeId?: StringFieldUpdateOperationsInput | string
     saleNumber?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -51646,6 +53765,7 @@ export namespace Prisma {
     storeId?: StringFieldUpdateOperationsInput | string
     saleNumber?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
     subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
@@ -51714,6 +53834,90 @@ export namespace Prisma {
     status?: EnumPurchaseStatusFieldUpdateOperationsInput | $Enums.PurchaseStatus
     purchaseDate?: DateTimeFieldUpdateOperationsInput | Date | string
     receivedDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type SaleCreateManySellerInput = {
+    id?: string
+    organizationId: string
+    storeId: string
+    saleNumber: string
+    customerId?: string | null
+    userId: string
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SaleStatus
+    saleDate?: Date | string
+    dueDate?: Date | string | null
+    paidDate?: Date | string | null
+    notes?: string | null
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+  }
+
+  export type SaleUpdateWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    saleNumber?: StringFieldUpdateOperationsInput | string
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+    saleDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    dueDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paidDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
+    salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    customer?: CustomerUpdateOneWithoutSalesNestedInput
+    store?: StoreUpdateOneRequiredWithoutSalesNestedInput
+    user?: UserUpdateOneRequiredWithoutSalesNestedInput
+  }
+
+  export type SaleUncheckedUpdateWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    saleNumber?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: StringFieldUpdateOperationsInput | string
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+    saleDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    dueDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paidDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
+    salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+  }
+
+  export type SaleUncheckedUpdateManyWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    saleNumber?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: StringFieldUpdateOperationsInput | string
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+    saleDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    dueDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paidDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     isDeleted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

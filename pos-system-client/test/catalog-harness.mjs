@@ -20,6 +20,7 @@ export const ID = {
   purchase: '00000000-0000-4000-8000-0000000000ba',
   purchaseItem: '00000000-0000-4000-8000-0000000000bb',
   systemConfig: '00000000-0000-4000-8000-0000000000bc',
+  seller: '00000000-0000-4000-8000-0000000000bd',
   categoryA: '00000000-0000-4000-8000-0000000000a1',
   storeA: '00000000-0000-4000-8000-0000000000a2',
 };
@@ -60,6 +61,7 @@ const records = {
     isActive: true, isDeleted: false, _count: { purchases: 0 },
   }),
   paymentMethod: () => ({ id: ID.paymentMethod, organizationId: 'org-b', name: 'Efectivo', type: 'CASH', isActive: true, isDeleted: false }),
+  seller: () => ({ id: ID.seller, organizationId: 'org-b', name: 'Vendedor B', isActive: true, isDeleted: false }),
   purchase: () => ({
     id: ID.purchase, organizationId: 'org-b', supplierId: ID.supplier, purchaseNumber: 'COMP-20261118-0001',
     status: 'PENDING', notes: null, total: dec(8), isDeleted: false,
@@ -72,7 +74,9 @@ const records = {
   }),
   sale: () => ({
     id: 'sale-b', organizationId: 'org-b', customerId: ID.customer, total: dec(10), saleDate: new Date('2026-11-10T15:00:00Z'),
-    userId: 'seller-b', user: { id: 'seller-b', name: 'Vendedor B', email: 'vendedor@b.example' }, saleItems: [], salePayments: [],
+    userId: 'seller-b', user: { id: 'seller-b', name: 'Registró B', email: 'registro@b.example' },
+    sellerId: ID.seller, seller: { id: ID.seller, name: 'Vendedor B' },
+    saleItems: [], salePayments: [],
   }),
   // Sin organizationId propio: pertenecen a la organización de su venta.
   saleItem: () => ({ id: 'sale-item-b', saleId: 'sale-b', productId: ID.product, quantity: 1, subtotal: dec(10), isDeleted: false }),

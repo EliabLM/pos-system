@@ -33,6 +33,7 @@ export const salePaymentInputSchema = z.object({
 export const createSaleInputSchema = z.object({
   saleData: z.object({
     storeId: id,
+    sellerId: id,
     customerId: id.nullish(),
     status: z.enum(['PAID', 'PENDING']).default('PAID'),
     saleDate: z.coerce.date().optional(),

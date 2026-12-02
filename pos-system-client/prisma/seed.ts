@@ -50,6 +50,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.salePayment.deleteMany({});
   await prisma.saleItem.deleteMany({});
   await prisma.sale.deleteMany({});
+  await prisma.seller.deleteMany({});
   await prisma.purchaseItem.deleteMany({});
   await prisma.purchase.deleteMany({});
   await prisma.product.deleteMany({});
@@ -247,7 +248,17 @@ async function seed(prisma: Prisma.TransactionClient) {
   );
 
   // ============================================================
-  // 5. SUPPLIERS + CUSTOMERS
+  // 5. VENDEDORES (#75) — uno activo y uno inactivo para los escenarios
+  // ============================================================
+  const sellerDemo = await prisma.seller.create({
+    data: { organizationId: org.id, name: 'Vendedor Demo', isActive: true, isDeleted: false },
+  });
+  await prisma.seller.create({
+    data: { organizationId: org.id, name: 'Vendedor Inactivo', isActive: false, isDeleted: false },
+  });
+
+  // ============================================================
+  // 6. SUPPLIERS + CUSTOMERS
   // ============================================================
   const suppliers = await Promise.all(
     [
@@ -273,7 +284,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   );
 
   // ============================================================
-  // 6. PRODUCTS (stocks variados para los escenarios de venta)
+  // 7. PRODUCTS (stocks variados para los escenarios de venta)
   // ============================================================
   const [catBebidas, , catLicores] = categories;
   const [brandA, brandB] = brands;
@@ -314,7 +325,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   );
 
   // ============================================================
-  // 7. SYSTEM CONFIG (opcional, para onboarding consistente)
+  // 8. SYSTEM CONFIG (opcional, para onboarding consistente)
   // ============================================================
   await prisma.systemConfig.create({
     data: {
@@ -328,7 +339,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   });
 
   // ============================================================
-  // 8. VENTA HISTÓRICA PAID (SC-000001) + STOCK MOVEMENT OUT
+  // 9. VENTA HISTÓRICA PAID (SC-000001) + STOCK MOVEMENT OUT
   // ============================================================
   const [productA, productB] = products;
   const [cashPM] = paymentMethods;
@@ -348,6 +359,7 @@ async function seed(prisma: Prisma.TransactionClient) {
       saleNumber: 'SC-000001',
       customerId: customerJuan.id,
       userId: admin.id,
+      sellerId: sellerDemo.id,
       subtotal,
       total,
       status: SaleStatus.PAID,
@@ -404,7 +416,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   });
 
   // ============================================================
-  // 9. PURCHASE PENDING (para E107/E108 — recibir/cancelar)
+  // 10. PURCHASE PENDING (para E107/E108 — recibir/cancelar)
   // ============================================================
   const [supplierDistrib] = suppliers;
   const purchase = await prisma.purchase.create({
@@ -472,6 +484,9 @@ async function seed(prisma: Prisma.TransactionClient) {
     data: { organizationId: isolationOrg.id, name: 'Producto A', barcode: 'BC001',
       sku: 'SKU001', categoryId: isolationCategory.id, costPrice: '1200.25',
       salePrice: '2000.50', currentStock: 12, minStock: 2 },
+  });
+  await prisma.seller.create({
+    data: { organizationId: isolationOrg.id, name: 'Vendedor Aislado', isActive: true },
   });
   const isolationSupplier = await prisma.supplier.create({
     data: { organizationId: isolationOrg.id, name: 'Distrib SA', taxId: '1111' },

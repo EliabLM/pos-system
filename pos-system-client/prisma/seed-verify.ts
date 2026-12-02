@@ -12,6 +12,7 @@ async function main() {
   assert.equal(await client.membership.count(), 7);
   assert.equal(await client.product.count(), 8);
   assert.equal(await client.purchase.count(), 2);
+  assert.equal(await client.seller.count(), 3);
   assert.equal(await client.sale.count(), 1);
 
   const organizations = await client.organization.findMany();
@@ -67,7 +68,12 @@ async function main() {
   assert.ok(primaryProduct);
   assert.equal(primaryProduct.currentStock, 98);
   assert.equal(isolationProduct.currentStock, 12);
-  const sale = await client.sale.findFirstOrThrow({ include: { saleItems: true, salePayments: true } });
+  const sale = await client.sale.findFirstOrThrow({
+    include: { saleItems: true, salePayments: true, seller: true },
+  });
+  assert.equal(sale.seller.organizationId, sale.organizationId);
+  assert.equal(sale.seller.name, 'Vendedor Demo');
+  assert.equal(sale.seller.isActive, true);
   const paid = sale.salePayments.reduce((total, payment) => total.add(payment.amount), new Prisma.Decimal(0));
   const subtotal = sale.saleItems.reduce((total, item) => total.add(item.subtotal), new Prisma.Decimal(0));
   assert.equal(sale.total.equals(paid), true);

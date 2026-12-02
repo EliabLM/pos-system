@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
+import type { CreateSaleInput } from './sale.schemas';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 
 /**
@@ -19,7 +20,12 @@ const TAG = `CI-17-${Date.now()}`;
 let actor: Actor;
 let storeId: string;
 let cashId: string;
+let sellerId: string;
+let inactiveSellerId: string;
+let foreignSellerId: string;
+let foreignOrgId: string;
 const productIds: string[] = [];
+const sellerIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
@@ -31,7 +37,21 @@ before(async () => {
   storeId = store.id;
   const cash = await db.paymentMethod.findFirstOrThrow({ where: { organizationId: org.id, name: 'Efectivo' } });
   cashId = cash.id;
+
+  // Vendedores (#75): uno activo, uno inactivo y uno de otra organización.
+  const seller = await db.seller.create({ data: { organizationId: org.id, name: `${TAG}-vendedor` } });
+  sellerId = seller.id;
+  const inactive = await db.seller.create({
+    data: { organizationId: org.id, name: `${TAG}-inactivo`, isActive: false },
+  });
+  inactiveSellerId = inactive.id;
+  const foreignOrg = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org', isDeleted: false } });
+  foreignOrgId = foreignOrg.id;
+  const foreign = await db.seller.create({ data: { organizationId: foreignOrgId, name: `${TAG}-ajeno` } });
+  foreignSellerId = foreign.id;
+  sellerIds.push(seller.id, inactive.id, foreign.id);
 });
+
 
 after(async () => {
   await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS cc17_fail ON sale_payments');
@@ -41,6 +61,7 @@ after(async () => {
   await db.salePayment.deleteMany({ where: { sale: { storeId } } });
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
+  await db.seller.deleteMany({ where: { id: { in: sellerIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
   await db.store.deleteMany({ where: { id: storeId } });
   await db.$disconnect();
@@ -77,7 +98,7 @@ const stopFailing = (table: 'sale_payments' | 'stock_movements') =>
 
 const sellOne = (productId: string) =>
   createSaleForActor(db, actor, {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
   });
 
@@ -105,7 +126,7 @@ test('si falla un paso de la venta no queda venta, movimiento de stock ni consec
   await failOn('sale_payments', `NEW.notes = '${TAG}-falla'`);
   try {
     const result = await createSaleForActor(db, actor, {
-      saleData: { storeId, status: 'PAID' },
+      saleData: { storeId, sellerId, status: 'PAID' },
       saleItems: [{ productId, quantity: 2, unitPrice: 1000 }],
       salePayments: [{ paymentMethodId: cashId, amount: 2000, notes: `${TAG}-falla` }],
     });
@@ -121,10 +142,76 @@ test('si falla un paso de la venta no queda venta, movimiento de stock ni consec
   assert.equal((await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber, counterBefore);
 });
 
+/** Estado que una venta fallida no debe alterar: filas, stock y consecutivo. */
+const intactAfter = async (productId: string, salesBefore: number, counterBefore: number) => {
+  assert.equal(await db.sale.count({ where: { storeId } }), salesBefore);
+  assert.equal(await db.stockMovement.count({ where: { productId } }), 0);
+  assert.equal(await stockOf(productId), 5);
+  assert.equal((await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber, counterBefore);
+};
+
+test('vender sin vendedor falla sin dejar nada guardado', async () => {
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  } as unknown as CreateSaleInput);
+
+  assert.equal(result.status, 400, result.message);
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('vender con un vendedor inactivo falla sin dejar nada guardado', async () => {
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId: inactiveSellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  assert.match(result.message, /vendedor/i);
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('vender con un vendedor de otra organización falla sin dejar nada guardado', async () => {
+  assert.notEqual(foreignOrgId, actor.organizationId);
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId: foreignSellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('la venta guarda el vendedor atribuido y aparte el usuario que la registra', async () => {
+  const productId = await newProduct(5);
+
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  });
+
+  assert.equal(result.status, 201, result.message);
+  const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id } });
+  assert.equal(saved.sellerId, sellerId);
+  assert.equal(saved.userId, actor.userId);
+});
+
 test('anular una venta devuelve el stock en la misma transacción', async () => {
   const productId = await newProduct(4);
   const sale = await createSaleForActor(db, actor, {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 3, unitPrice: 1000 }],
   });
   assert.equal(sale.status, 201, sale.message);
@@ -162,7 +249,7 @@ test('un administrador que envía un precio distinto al del producto recibe erro
   const salesBefore = await db.sale.count({ where: { storeId } });
 
   const result = await createSaleForActor(db, await sellerActor(), {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1 }],
   });
 
@@ -176,7 +263,7 @@ test('la venta de un administrador guarda el precio del producto aunque no lo en
   const productId = await newProduct(5);
 
   const result = await createSaleForActor(db, await sellerActor(), {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 2 }],
   });
 
@@ -191,7 +278,7 @@ test('3 × 33,33 da un total de 99,99 igual a la suma de la base y exige pagar e
   const productId = await newProduct(10, 33.33);
   const sell = (amount: number) =>
     createSaleForActor(db, actor, {
-      saleData: { storeId, status: 'PAID' },
+      saleData: { storeId, sellerId, status: 'PAID' },
       saleItems: [{ productId, quantity: 3 }],
       salePayments: [{ paymentMethodId: cashId, amount }],
     });
@@ -212,7 +299,7 @@ test('7 × 1,15 pagado con el monto que calcula el navegador (8.049999999999999)
   const productId = await newProduct(10, 1.15);
 
   const result = await createSaleForActor(db, actor, {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 7 }],
     salePayments: [{ paymentMethodId: cashId, amount: 7 * 1.15 }],
   });
@@ -228,7 +315,7 @@ test('un precio del propietario con más de 2 decimales se guarda redondeado y e
   const productId = await newProduct(10);
 
   const result = await createSaleForActor(db, actor, {
-    saleData: { storeId, status: 'PAID' },
+    saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 3, unitPrice: 33.333 }],
     salePayments: [{ paymentMethodId: cashId, amount: 99.99 }],
   });
