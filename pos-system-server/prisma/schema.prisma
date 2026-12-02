@@ -85,9 +85,10 @@ model Store {
   @@map("stores")
 }
 
-// Caja (GLOSSARY.md): punto de cobro físico dentro de una tienda. Toda tienda
-// nace con su "Caja principal" y el propietario agrega, renombra o desactiva
-// las demás. Se desactiva, nunca se borra: los turnos dependen de ella.
+// Cash register (caja, GLOSSARY.md): a physical checkout point inside a store.
+// Every store is created with its "Caja principal"; the owner adds, renames or
+// deactivates the rest. It is deactivated, never deleted: turns (next ticket)
+// depend on it.
 model CashRegister {
   id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid

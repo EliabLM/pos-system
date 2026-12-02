@@ -122,10 +122,10 @@ async function seed(prisma: Prisma.TransactionClient) {
   });
 
   // ============================================================
-  // 2b. CAJAS (CC-POS-38)
+  // 2b. CASH REGISTERS (CC-POS-38)
   // ============================================================
-  // Cada tienda nace con su Caja principal (como en la app). Central lleva una
-  // segunda caja para que las pruebas de lista tengan más de una.
+  // Every store starts with its "Caja principal", like the app does. Central
+  // gets a second one so list tests have more than one.
   await prisma.cashRegister.create({
     data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja principal' },
   });

@@ -4,8 +4,9 @@ import { PrismaClient } from '@/generated/prisma';
 import { createStoreWithDefaultCashRegister, DEFAULT_CASH_REGISTER_NAME } from './store-create';
 
 /**
- * CC-POS-38: crear una tienda deja su Caja principal contra PostgreSQL real
- * (`pnpm test:db`). Crea su propia organización y la borra al final.
+ * CC-POS-38: creating a store leaves its Caja principal, against real
+ * PostgreSQL (`pnpm test:db`). Creates its own organization and deletes it at
+ * the end.
  */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
