@@ -3,9 +3,9 @@
 Server actions for calculating and retrieving dashboard metrics and analytics.
 
 **Session and tenancy (#15):** every action calls `requireActor()` and takes the
-organization from the session, never from its parameters. Any member (ADMIN or
-SELLER) can read the dashboard; a SELLER bound to a store (`membership.defaultStoreId`)
-only sees that store, whatever `storeId` it sends. Inputs are validated with Zod
+organization from the session, never from its parameters. Any member (OWNER or
+ADMIN) can read the dashboard; an ADMIN only sees its assigned store
+(`membership.defaultStoreId`), whatever `storeId` it sends, and gets 403 without one. Inputs are validated with Zod
 (`dashboard.schemas.ts`): an invalid store ID, period, date or limit returns 400.
 
 ## Available Actions

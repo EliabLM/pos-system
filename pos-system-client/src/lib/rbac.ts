@@ -7,7 +7,7 @@
 /**
  * Define allowed routes per role
  *
- * ADMIN: Full access to all routes including:
+ * OWNER: Full access to all routes including:
  * - Reports module (analytics and insights)
  * - Suppliers management
  * - Parametrization (categories, brands, payment methods, stores)
@@ -16,11 +16,11 @@
  * - Products management
  * - Inventory movements
  *
- * SELLER: Limited access only to:
+ * ADMIN: Limited access only to:
  * - Dashboard (view only)
  * - Sales operations (create, view sales)
  *
- * SELLER RESTRICTIONS:
+ * ADMIN RESTRICTIONS:
  * - NO access to Reports module
  * - NO access to Suppliers management
  * - NO access to Parametrization
@@ -30,7 +30,7 @@
  * - NO access to Inventory movements
  */
 export const ROLE_ROUTES = {
-  ADMIN: [
+  OWNER: [
     '/dashboard',
     '/dashboard/brands',
     '/dashboard/categories',
@@ -38,16 +38,16 @@ export const ROLE_ROUTES = {
     '/dashboard/movements',
     '/dashboard/payment-methods',
     '/dashboard/products',
-    '/dashboard/reports', // Reports module - ADMIN ONLY
+    '/dashboard/reports', // Reports module - OWNER ONLY
     '/dashboard/sales',
     '/dashboard/stores',
-    '/dashboard/suppliers', // Suppliers - ADMIN ONLY
+    '/dashboard/suppliers', // Suppliers - OWNER ONLY
     '/dashboard/users',
   ],
-  SELLER: [
+  ADMIN: [
     '/dashboard',
     '/dashboard/sales',
-    // SELLER ONLY has access to Dashboard and Sales
+    // ADMIN ONLY has access to Dashboard and Sales
     // NO access to: /dashboard/reports
     // NO access to: /dashboard/suppliers
     // NO access to: /dashboard/customers
@@ -61,23 +61,23 @@ export const ROLE_ROUTES = {
 /**
  * Check if a user role has access to a specific route
  *
- * @param role - User role (ADMIN or SELLER)
+ * @param role - User role (OWNER or ADMIN)
  * @param pathname - Route pathname to check
  * @returns true if user has access, false otherwise
  */
 export function hasRouteAccess(role: string, pathname: string): boolean {
-  // ADMIN has access to all routes
-  if (role === 'ADMIN') {
+  // OWNER has access to all routes
+  if (role === 'OWNER') {
     return true;
   }
 
-  // SELLER only has access to specific routes
-  if (role === 'SELLER') {
-    const sellerRoutes = ROLE_ROUTES.SELLER;
+  // ADMIN only has access to specific routes
+  if (role === 'ADMIN') {
+    const adminRoutes = ROLE_ROUTES.ADMIN;
 
     // Sort routes by length (longest first) to match most specific routes first
     // This prevents /dashboard from matching /dashboard/products
-    const sortedRoutes = [...sellerRoutes].sort((a, b) => b.length - a.length);
+    const sortedRoutes = [...adminRoutes].sort((a, b) => b.length - a.length);
 
     for (const route of sortedRoutes) {
       // Exact match
@@ -104,42 +104,42 @@ export function hasRouteAccess(role: string, pathname: string): boolean {
  * Check if a user has permission to perform mutations (create, update, delete)
  */
 export function canMutate(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can edit sale status
  */
 export function canEditSaleStatus(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can cancel sales
  */
 export function canCancelSale(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can delete sales
  */
 export function canDeleteSale(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
- * Check if a user has admin role
+ * Check if a user has the owner role
+ */
+export function isOwner(role: string): boolean {
+  return role === 'OWNER';
+}
+
+/**
+ * Check if a user has the admin role
  */
 export function isAdmin(role: string): boolean {
   return role === 'ADMIN';
-}
-
-/**
- * Check if a user has seller role
- */
-export function isSeller(role: string): boolean {
-  return role === 'SELLER';
 }
 
 /**

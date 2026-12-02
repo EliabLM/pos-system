@@ -3,7 +3,7 @@ import { createOrganization } from '@/actions/organization';
 import type { CreateOrganizationInput } from '@/actions/organization/organization.action';
 
 // Onboarding: el usuario con sesión y sin organización crea la suya (queda
-// como ADMIN). La identidad sale de la sesión en el servidor, no del cliente.
+// como OWNER). La identidad sale de la sesión en el servidor, no del cliente.
 export const useCreateOrganization = () => {
   const queryClient = useQueryClient();
 

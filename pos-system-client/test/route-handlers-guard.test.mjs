@@ -111,7 +111,7 @@ export function findUnguardedHandlers(text, fileName = 'route.ts') {
 test('guardián de rutas: el detector marca un handler sin sesión', () => {
   const bad = `export async function GET() { return new Response('x'); }\nexport const runtime = 'nodejs';`;
   assert.deepEqual(findUnguardedHandlers(bad), ['GET']);
-  const viaHelper = `async function admin() { return requireActor({ roles: ['ADMIN'] }); }\nexport async function POST() { return handle({ getActor: admin }); }`;
+  const viaHelper = `async function admin() { return requireActor({ roles: ['OWNER'] }); }\nexport async function POST() { return handle({ getActor: admin }); }`;
   assert.deepEqual(findUnguardedHandlers(viaHelper), []);
   const direct = `export const DELETE = async () => { await getActor(); return new Response(null); };`;
   assert.deepEqual(findUnguardedHandlers(direct), []);

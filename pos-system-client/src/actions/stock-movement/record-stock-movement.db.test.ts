@@ -20,7 +20,7 @@ const productIds: string[] = [];
 
 before(async () => {
   organizationId = (await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } })).id;
-  userId = (await db.user.findFirstOrThrow({ where: { email: 'admin@pos.test', isDeleted: false } })).id;
+  userId = (await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } })).id;
 });
 
 after(async () => {

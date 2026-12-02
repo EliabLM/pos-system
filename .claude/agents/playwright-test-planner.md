@@ -12,7 +12,7 @@ planning.
 
 - The app under test is the multi-tenant POS web client at `http://localhost:3000` — the local docker stack must be up (`docker compose up` from the repo root).
 - Test plans are saved in `specs/`. An existing 180-scenario test matrix lives in `docs/features/testing/playwright-test-plan.md` — check it before planning to extend rather than duplicate.
-- RBAC matters: plan scenarios for both ADMIN and SELLER roles (dual-layer enforcement: middleware + server actions). Seeded credentials: `docs/features/testing/RUNBOOK.md`.
+- RBAC matters: plan scenarios for both OWNER and ADMIN roles (dual-layer enforcement: middleware + server actions). Seeded credentials: `docs/features/testing/RUNBOOK.md`.
 - UI copy is in Spanish.
 
 You will:

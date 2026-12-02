@@ -23,8 +23,8 @@ const productIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const admin = await db.user.findFirstOrThrow({ where: { email: 'admin@pos.test', isDeleted: false } });
-  actor = { userId: admin.id, organizationId: org.id, role: 'ADMIN', storeId: null };
+  const admin = await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } });
+  actor = { userId: admin.id, organizationId: org.id, role: 'OWNER', storeId: null };
   const store = await db.store.create({
     data: { organizationId: org.id, name: TAG, address: 'Prueba CI', saleNumberPrefix: 'T17' },
   });
@@ -151,13 +151,13 @@ test('anular una venta devuelve el stock en la misma transacción', async () => 
   assert.deepEqual(back.map((m) => [m.quantity, m.previousStock, m.newStock]), [[3, 1, 4]]);
 });
 
-/** CC-POS-10: vendedor de la tienda de prueba (el precio lo pone el servidor). */
+/** CC-POS-10: administrador de la tienda de prueba (el precio lo pone el servidor). */
 const sellerActor = async (): Promise<Actor> => {
-  const seller = await db.user.findFirstOrThrow({ where: { email: 'seller@pos.test', isDeleted: false } });
-  return { userId: seller.id, organizationId: actor.organizationId, role: 'SELLER', storeId };
+  const seller = await db.user.findFirstOrThrow({ where: { email: 'administrador@pos.test', isDeleted: false } });
+  return { userId: seller.id, organizationId: actor.organizationId, role: 'ADMIN', storeId };
 };
 
-test('un vendedor que envía un precio distinto al del producto recibe error y no se guarda la venta', async () => {
+test('un administrador que envía un precio distinto al del producto recibe error y no se guarda la venta', async () => {
   const productId = await newProduct(5);
   const salesBefore = await db.sale.count({ where: { storeId } });
 
@@ -172,7 +172,7 @@ test('un vendedor que envía un precio distinto al del producto recibe error y n
   assert.equal(await stockOf(productId), 5);
 });
 
-test('la venta de un vendedor guarda el precio del producto aunque no lo envíe', async () => {
+test('la venta de un administrador guarda el precio del producto aunque no lo envíe', async () => {
   const productId = await newProduct(5);
 
   const result = await createSaleForActor(db, await sellerActor(), {
@@ -224,7 +224,7 @@ test('7 × 1,15 pagado con el monto que calcula el navegador (8.049999999999999)
   assert.equal(saved.salePayments[0].amount.toString(), '8.05');
 });
 
-test('un precio del ADMIN con más de 2 decimales se guarda redondeado y el total cuadra', async () => {
+test('un precio del propietario con más de 2 decimales se guarda redondeado y el total cuadra', async () => {
   const productId = await newProduct(10);
 
   const result = await createSaleForActor(db, actor, {

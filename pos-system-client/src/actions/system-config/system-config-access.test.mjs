@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, SELLER_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ADMIN_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de configuración (#14): el vendedor solo lee el tipo de negocio; el resto es del ADMIN.
+// Contrato de configuración (#14): el administrador solo lee el tipo de negocio; el resto es del propietario.
 const config = await load('src/actions/system-config/system-config.action.ts');
 
 const actions = {
@@ -13,15 +13,15 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `systemConfig.${name}`, spec);
 
-test('systemConfig.getBusinessType: el vendedor lee el tipo de negocio de su organización', async () => {
-  reset({ ...SELLER_A, organizationId: 'org-b' });
+test('systemConfig.getBusinessType: el administrador lee el tipo de negocio de su organización', async () => {
+  reset({ ...ADMIN_A, organizationId: 'org-b' });
   const result = await config.getBusinessType();
   assert.equal(result.status, 200);
   assert.equal(result.data, 'shoe_store');
 });
 
-test('systemConfig.createSystemConfig: sin sesión 401, sin membresía 403, SELLER 403, sin tocar la BD', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [SELLER_A, 403]]) {
+test('systemConfig.createSystemConfig: sin sesión 401, sin membresía 403, ADMIN 403, sin tocar la BD', async () => {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [ADMIN_A, 403]]) {
     reset(actor);
     const result = await config.createSystemConfig({ key: 'currency', value: 'COP' });
     assert.equal(result.status, status);
@@ -31,7 +31,7 @@ test('systemConfig.createSystemConfig: sin sesión 401, sin membresía 403, SELL
 });
 
 test('systemConfig.createSystemConfig: crea en la organización del actor e ignora tenancy', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await config.createSystemConfig({ key: 'currency', value: 'COP', ...foreign });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'systemConfig' && w.method === 'create').data;
@@ -39,7 +39,7 @@ test('systemConfig.createSystemConfig: crea en la organización del actor e igno
 });
 
 test('systemConfig: el tipo de negocio no se crea ni se cambia después del onboarding', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   assert.equal((await config.createSystemConfig({ key: 'business_type', value: 'liquor_store' })).status, 403);
   assert.equal((await config.updateSystemConfig('business_type', 'liquor_store')).status, 403);
   assert.deepEqual(state.writes, []);
@@ -47,7 +47,7 @@ test('systemConfig: el tipo de negocio no se crea ni se cambia después del onbo
 });
 
 test('systemConfig.updateSystemConfig: control positivo, el admin de B cambia su configuración con filtro de organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await config.updateSystemConfig('currency', 'USD');
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'systemConfig' && w.method === 'update');

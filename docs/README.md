@@ -42,7 +42,7 @@ docs/
 |-----------|-------------|
 | [AUTH_TARGET_SCHEMA.md](./auth/AUTH_TARGET_SCHEMA.md) | **Postura de target de auth** — decisiones D3, schema Prisma target, JWT claims, refresh rotation, gaps a cerrar. Fuente de verdad para Fase 1/2. |
 | [AUTH_DEVELOPER_GUIDE.md](./auth/AUTH_DEVELOPER_GUIDE.md) | Sistema de autenticación JWT para desarrolladores (legacy — se reescribe en Fase 2) |
-| [AUTHORIZATION_GUIDE.md](./auth/AUTHORIZATION_GUIDE.md) | Autorización y RBAC (Admin/Seller) |
+| [AUTHORIZATION_GUIDE.md](./auth/AUTHORIZATION_GUIDE.md) | Autorización y RBAC (histórico: roles Admin/Seller, hoy propietario/administrador) |
 | [MIDDLEWARE_AUTH.md](./auth/MIDDLEWARE_AUTH.md) | Middleware de autenticación Next.js |
 | [LOGOUT_STATE_CLEANUP.md](./auth/LOGOUT_STATE_CLEANUP.md) | Limpieza de estado al cerrar sesión |
 

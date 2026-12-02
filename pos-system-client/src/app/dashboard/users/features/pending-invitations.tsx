@@ -6,7 +6,7 @@ import { IconCopy, IconX } from '@tabler/icons-react';
 
 import { Button } from '@/components/ui/button';
 import { useCancelInvitation, usePendingInvitations } from '@/hooks/useInvitations';
-import { copyInvitationLink } from './invite-seller-dialog';
+import { copyInvitationLink } from './invite-admin-dialog';
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'America/Bogota' });
 

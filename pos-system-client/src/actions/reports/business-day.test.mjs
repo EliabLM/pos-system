@@ -45,12 +45,12 @@ const prisma = {
 };
 globalThis.__businessDayTest = { prisma };
 
-// El actor es el ADMIN de org-a: la organización sale de la sesión, no de los parámetros.
+// El actor es el propietario de org-a: la organización sale de la sesión, no de los parámetros.
 const MOCKS = {
   '../utils': 'export const prisma = globalThis.__businessDayTest.prisma;',
   '@/generated/prisma': 'export const Prisma = {};',
   '@/lib/auth/actor': `
-    export const requireActor = async () => ({ userId: 'admin-a', organizationId: 'org-a', role: 'ADMIN', storeId: null });
+    export const requireActor = async () => ({ userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null });
     export const actorErrorResponse = () => null;`,
 };
 

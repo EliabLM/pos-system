@@ -42,10 +42,10 @@ test('usuario sin membresía: sin rol, organización ni tienda', async () => {
 test('con membresía: rol, organización y tienda de esa membresía', async () => {
   Object.assign(state, {
     sessionUserId: 'user-a',
-    user: baseUser([{ role: 'SELLER', organizationId: 'org-a', defaultStoreId: 'store-a', organization: org(), defaultStore: { id: 'store-a', isActive: true } }]),
+    user: baseUser([{ role: 'ADMIN', organizationId: 'org-a', defaultStoreId: 'store-a', organization: org(), defaultStore: { id: 'store-a', isActive: true } }]),
   });
   const { data } = await getCurrentUser();
-  assert.equal(data.user.role, 'SELLER');
+  assert.equal(data.user.role, 'ADMIN');
   assert.equal(data.user.organizationId, 'org-a');
   assert.equal(data.user.storeId, 'store-a');
 });
@@ -53,7 +53,7 @@ test('con membresía: rol, organización y tienda de esa membresía', async () =
 test('organización desactivada: 403', async () => {
   Object.assign(state, {
     sessionUserId: 'user-a',
-    user: baseUser([{ role: 'ADMIN', organizationId: 'org-a', defaultStoreId: null, organization: org(false), defaultStore: null }]),
+    user: baseUser([{ role: 'OWNER', organizationId: 'org-a', defaultStoreId: null, organization: org(false), defaultStore: null }]),
   });
   assert.equal((await getCurrentUser()).status, 403);
 });

@@ -29,4 +29,4 @@ Riesgos:
 
 ## Invitaciones (#20)
 
-No hay servicio de correo: el ADMIN copia el enlace `<BETTER_AUTH_URL>/invitacion/<id>` desde Usuarios y lo envía por el canal que quiera. El enlace vence en 7 días y se puede revocar. Quien lo abre debe entrar o registrarse con el correo invitado; no se verifica el correo, así que el enlace es el secreto (UUIDv4 aleatorio): compártelo solo con la persona invitada. La ruta `/invitacion/` es pública en el middleware.
+No hay servicio de correo: el propietario copia el enlace `<BETTER_AUTH_URL>/invitacion/<id>` desde Usuarios y lo envía por el canal que quiera. El enlace vence en 7 días y se puede revocar. Quien lo abre debe entrar o registrarse con el correo invitado; no se verifica el correo, así que el enlace es el secreto (UUIDv4 aleatorio): compártelo solo con la persona invitada. La ruta `/invitacion/` es pública en el middleware.

@@ -2,7 +2,7 @@
 
 /**
  * Organizaciones. Registro libre (#11): quien se registra crea SU negocio en el
- * onboarding y queda como ADMIN. No hay acciones multi-organización: ver o
+ * onboarding y queda como OWNER. No hay acciones multi-organización: ver o
  * administrar otras organizaciones no es posible desde la app.
  */
 
@@ -226,7 +226,7 @@ const createInitialConfigurations = async (
   }
 };
 
-// CREATE (onboarding) — organización propia + membresía ADMIN del creador
+// CREATE (onboarding) — organización propia + membresía OWNER del creador
 const optionalText = (max: number) =>
   z.string().trim().max(max).nullish().transform((value) => (value ? value : null));
 
@@ -289,7 +289,7 @@ export const createOrganization = async (
         data: {
           userId,
           organizationId: organization.id,
-          role: MembershipRole.ADMIN,
+          role: MembershipRole.OWNER,
           status: MembershipStatus.ACTIVE,
           acceptedAt: new Date(),
         },
@@ -319,7 +319,7 @@ export const createOrganization = async (
 
 
     // Configuraciones iniciales (categorías, marcas, métodos de pago...). Ya
-    // existe la membresía ADMIN, así que pasan las comprobaciones de sesión.
+    // existe la membresía OWNER, así que pasan las comprobaciones de sesión.
     try {
       await createInitialConfigurations(newOrganization.id, type);
     } catch (error) {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { businessDateInput, idSchema, topLimitSchema } from '../common.schemas';
 
 /**
- * Dashboard inputs. The organization and, for a SELLER bound to a store, the
+ * Dashboard inputs. The organization and, for an ADMIN bound to a store, the
  * store come from the actor, never from these parameters.
  */
 export const dashboardStoreSchema = idSchema.nullish();

@@ -11,7 +11,7 @@ import { topProductsInputSchema } from './dashboard.schemas';
  * Retrieves the best-selling products with detailed metrics for a given period.
  *
  * Any member can read it; the organization comes from the session and a
- * SELLER bound to a store only sees that store.
+ * ADMIN bound to a store only sees that store.
  *
  * @param period - Time period for analysis ('today', 'week', 'month', 'year')
  * @param storeId - Optional store ID to filter sales by specific store

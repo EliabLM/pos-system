@@ -166,7 +166,7 @@ const RegisterOrganizationPage = () => {
       // TODO - check subdomain availability
 
       // Create organization with business type
-      // Crea la organización y la membresía ADMIN del usuario de la sesión
+      // Crea la organización y la membresía OWNER del usuario de la sesión
       const resOrgDb = await createOrgMutation.mutateAsync({
         organizationData: {
           email: currentUser.email,

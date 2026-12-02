@@ -20,14 +20,14 @@ import type { UserWithTenancy } from '@/actions/user/user.actions';
 import { useStore } from '@/store';
 
 import UserFormSheet from './user-form-sheet';
-import { InviteSellerDialog } from './invite-seller-dialog';
+import { InviteAdminDialog } from './invite-admin-dialog';
 import { PendingInvitations } from './pending-invitations';
 import { UsersFilters } from './users-filters';
 import { UserDetailDialog } from './user-detail-dialog';
 
 const UsersList = () => {
   const currentUser = useStore((state) => state.user);
-  const isAdmin = currentUser?.role === 'ADMIN';
+  const isOwner = currentUser?.role === 'OWNER';
 
   // Sheet and Dialog states
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -145,8 +145,8 @@ const UsersList = () => {
                   <IconFilter className="size-4" />
                   <span className="hidden sm:inline">Filtros</span>
                 </Button>
-                {/* Sellers join only by invitation (#20). */}
-                {isAdmin && <InviteSellerDialog />}
+                {/* Admins join only by invitation (#20). */}
+                {isOwner && <InviteAdminDialog />}
                 <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                   <UserFormSheet
                     setSheetOpen={setSheetOpen}
@@ -175,7 +175,7 @@ const UsersList = () => {
               </div>
             )}
 
-            {isAdmin && <PendingInvitations />}
+            {isOwner && <PendingInvitations />}
 
             <CardContent>
               <DataTable

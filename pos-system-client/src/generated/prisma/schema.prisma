@@ -551,7 +551,7 @@ model Membership {
   id             String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
   userId         String           @map("user_id") @db.Uuid
   organizationId String           @map("organization_id") @db.Uuid
-  role           MembershipRole   @default(SELLER)
+  role           MembershipRole   @default(ADMIN)
   defaultStoreId String?          @map("default_store_id") @db.Uuid
   status         MembershipStatus @default(ACTIVE)
   invitedBy      String?          @map("invited_by") @db.Uuid
@@ -571,13 +571,13 @@ model Membership {
   @@map("memberships")
 }
 
-// Invitación de un ADMIN para que un correo entre a su organización (#20,
+// Invitación del propietario (OWNER) para que un correo entre a su organización (#20,
 // plugin organization de Better Auth). El id es el secreto del enlace (UUIDv4).
 model Invitation {
   id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String         @map("organization_id") @db.Uuid
   email          String
-  role           MembershipRole @default(SELLER)
+  role           MembershipRole @default(ADMIN)
   // pending | accepted | rejected | canceled (CHECK en SQL)
   status         String         @default("pending")
   inviterId      String         @map("inviter_id") @db.Uuid
@@ -656,8 +656,8 @@ model LegacyIdMap {
 }
 
 enum MembershipRole {
+  OWNER
   ADMIN
-  SELLER
 
   @@map("membership_role")
 }

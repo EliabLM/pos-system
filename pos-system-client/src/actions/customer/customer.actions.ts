@@ -15,9 +15,9 @@ import {
   type UpdateCustomerInput,
 } from './customer.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-// The admin sees the latest sales of each customer; the seller only needs
+// The owner sees the latest sales of each customer; the admin only needs
 // the customer's own data to pick it in a sale.
 const customerInclude = {
   sales: {
@@ -35,7 +35,7 @@ const customerInclude = {
   _count: { select: { sales: true } },
 } satisfies Prisma.CustomerInclude;
 
-const includeFor = (actor: Actor) => (actor.role === MembershipRole.ADMIN ? customerInclude : undefined);
+const includeFor = (actor: Actor) => (actor.role === MembershipRole.OWNER ? customerInclude : undefined);
 
 const customerNotFound = () => ({ status: 404, message: 'Cliente no encontrado', data: null }) as const;
 const invalidCustomerId = () => invalidInput('ID de cliente es requerido');
@@ -76,7 +76,7 @@ const checkUniqueFields = async (
 // CUSTOMER ACTIONS
 // ===========================
 
-// CREATE (any member: the seller registers the customer while selling)
+// CREATE (any member: the admin registers the customer while selling)
 export const createCustomer = async (input: CreateCustomerInput): Promise<ActionResponse<Customer | null>> => {
   try {
     const actor = await requireActor();
@@ -98,7 +98,7 @@ export const createCustomer = async (input: CreateCustomerInput): Promise<Action
   }
 };
 
-// GET MANY (any member; the seller only sees active customers)
+// GET MANY (any member; the admin only sees active customers)
 export const getCustomers = async (
   filters?: CustomerFiltersInput,
   includeDeleted: boolean = false,
@@ -110,13 +110,13 @@ export const getCustomers = async (
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
     const f = parsedFilters.data;
-    const isAdmin = actor.role === MembershipRole.ADMIN;
+    const isOwner = actor.role === MembershipRole.OWNER;
 
     const whereClause: Prisma.CustomerWhereInput = {
       organizationId: actor.organizationId,
-      isDeleted: isAdmin && includeDeleted === true ? undefined : false,
+      isDeleted: isOwner && includeDeleted === true ? undefined : false,
     };
-    if (!isAdmin) whereClause.isActive = true;
+    if (!isOwner) whereClause.isActive = true;
     else if (f?.isActive !== undefined) whereClause.isActive = f.isActive;
     if (f?.city) whereClause.city = f.city;
     if (f?.department) whereClause.department = f.department;
@@ -150,14 +150,14 @@ export const getCustomers = async (
   }
 };
 
-/** One live customer of the organization; the seller only finds active ones. */
+/** One live customer of the organization; the admin only finds active ones. */
 const findCustomer = async (actor: Actor, where: Prisma.CustomerWhereInput) => {
   const customer = await prisma.customer.findFirst({
     where: {
       ...where,
       organizationId: actor.organizationId,
       isDeleted: false,
-      ...(actor.role === MembershipRole.ADMIN ? {} : { isActive: true }),
+      ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
     },
     include: includeFor(actor),
   });
@@ -207,7 +207,7 @@ export const updateCustomer = async (
   input: UpdateCustomerInput
 ): Promise<ActionResponse<Customer | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
     const parsed = updateCustomerInputSchema.safeParse(input);
@@ -243,7 +243,7 @@ export const updateCustomer = async (
 // SOFT DELETE
 export const softDeleteCustomer = async (customerId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
 
@@ -276,7 +276,7 @@ export const softDeleteCustomer = async (customerId: string): Promise<ActionResp
 // TOGGLE ACTIVE STATUS
 export const toggleCustomerActiveStatus = async (customerId: string): Promise<ActionResponse<Customer | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
 
@@ -314,7 +314,7 @@ export const getCustomerPurchaseHistory = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ sales: unknown[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
     const parsedPagination = paginationSchema.safeParse(pagination);
@@ -371,7 +371,7 @@ export const getCustomerStatistics = async (
   } | null>
 > => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
     const organizationId = actor.organizationId;
@@ -445,7 +445,7 @@ export const getTopCustomersByPurchases = async (
   >
 > => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const take = topLimitSchema.safeParse(limit);
     if (!take.success) return invalidInput();
     const organizationId = actor.organizationId;

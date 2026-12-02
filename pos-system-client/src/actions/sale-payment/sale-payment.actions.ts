@@ -12,7 +12,7 @@ import {
   type UpdateSalePaymentInput,
 } from '../sale/sale.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 const invalidInput = (message: string) => ({ status: 400, message, data: null }) as const;
 
 const salePaymentInclude: Prisma.SalePaymentInclude = {
@@ -38,7 +38,7 @@ export const addSalePayment = async (
   paymentInput: SalePaymentInput
 ): Promise<ActionResponse<Serialized<SalePayment> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(saleIdInput);
     if (!id.success) return invalidInput('ID de venta es requerido');
     const parsed = salePaymentInputSchema.safeParse(paymentInput);
@@ -171,7 +171,7 @@ export const updateSalePayment = async (
   updateInput: UpdateSalePaymentInput
 ): Promise<ActionResponse<Serialized<SalePayment> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(paymentIdInput);
     if (!id.success) return invalidInput('ID del pago es requerido');
     const parsed = updateSalePaymentInputSchema.safeParse(updateInput);
@@ -271,7 +271,7 @@ export const updateSalePayment = async (
 // DELETE SALE PAYMENT
 export const deleteSalePayment = async (paymentIdInput: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(paymentIdInput);
     if (!id.success) return invalidInput('ID del pago es requerido');
     const paymentId = id.data;

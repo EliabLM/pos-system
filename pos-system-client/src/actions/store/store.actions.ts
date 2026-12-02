@@ -12,7 +12,7 @@ import {
 } from './store.schemas';
 import { prisma } from '../utils';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 /** User fields safe to send to the browser (never the password hash). */
 const safeUserSelect = { id: true, name: true, email: true } satisfies Prisma.UserSelect;
@@ -37,10 +37,10 @@ const handleError = (error: unknown, context: string) => {
 };
 
 
-// CREATE (ADMIN)
+// CREATE (OWNER)
 export const createStore = async (input: CreateStoreInput): Promise<ActionResponse<Store | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createStoreInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
@@ -60,20 +60,20 @@ export const createStore = async (input: CreateStoreInput): Promise<ActionRespon
   }
 };
 
-// GET MANY (any member: the seller picks a store while selling, only active ones)
+// GET MANY (any member: the admin picks a store while selling, only active ones)
 export const getStores = async (
   isActive?: boolean,
   includeDeleted: boolean = false
 ): Promise<ActionResponse<Store[] | null>> => {
   try {
     const actor = await requireActor();
-    const isAdmin = actor.role === MembershipRole.ADMIN;
+    const isOwner = actor.role === MembershipRole.OWNER;
 
     const whereClause: Prisma.StoreWhereInput = {
       organizationId: actor.organizationId,
-      isDeleted: isAdmin && includeDeleted === true ? undefined : false,
+      isDeleted: isOwner && includeDeleted === true ? undefined : false,
     };
-    if (!isAdmin) whereClause.isActive = true;
+    if (!isOwner) whereClause.isActive = true;
     else if (typeof isActive === 'boolean') whereClause.isActive = isActive;
 
     const stores = await prisma.store.findMany({
@@ -87,7 +87,7 @@ export const getStores = async (
   }
 };
 
-// GET ONE (any member; the seller only sees active stores)
+// GET ONE (any member; the admin only sees active stores)
 export const getStoreById = async (storeId: string): Promise<ActionResponse<Store | null>> => {
   try {
     const actor = await requireActor();
@@ -99,7 +99,7 @@ export const getStoreById = async (storeId: string): Promise<ActionResponse<Stor
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
-        ...(actor.role === MembershipRole.ADMIN ? {} : { isActive: true }),
+        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
       },
     });
     if (!store) return storeNotFound();
@@ -110,10 +110,10 @@ export const getStoreById = async (storeId: string): Promise<ActionResponse<Stor
   }
 };
 
-// GET STORE WITH DETAILED SALES INFO (ADMIN)
+// GET STORE WITH DETAILED SALES INFO (OWNER)
 export const getStoreWithSalesInfo = async (storeId: string): Promise<ActionResponse<Store | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 
@@ -144,13 +144,13 @@ export const getStoreWithSalesInfo = async (storeId: string): Promise<ActionResp
   }
 };
 
-// UPDATE (ADMIN)
+// UPDATE (OWNER)
 export const updateStore = async (
   storeId: string,
   input: UpdateStoreInput
 ): Promise<ActionResponse<Store | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
     const parsed = updateStoreInputSchema.safeParse(input);
@@ -199,8 +199,8 @@ export const getNextSaleNumber = async (
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
-        // Same rule as getStores/getStoreById: a SELLER only sells in active stores.
-        ...(actor.role === MembershipRole.ADMIN ? {} : { isActive: true }),
+        // Same rule as getStores/getStoreById: an ADMIN only sells in active stores.
+        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
       },
       select: { lastSaleNumber: true, saleNumberPrefix: true },
     });
@@ -219,10 +219,10 @@ export const getNextSaleNumber = async (
   }
 };
 
-// SOFT DELETE (ADMIN)
+// SOFT DELETE (OWNER)
 export const softDeleteStore = async (storeId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 
@@ -252,10 +252,10 @@ export const softDeleteStore = async (storeId: string): Promise<ActionResponse> 
   }
 };
 
-// RESTORE (ADMIN)
+// RESTORE (OWNER)
 export const restoreStore = async (storeId: string): Promise<ActionResponse<Store | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 
@@ -274,10 +274,10 @@ export const restoreStore = async (storeId: string): Promise<ActionResponse<Stor
   }
 };
 
-// HARD DELETE (ADMIN)
+// HARD DELETE (OWNER)
 export const deleteStore = async (storeId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 

@@ -12,7 +12,7 @@ import {
   type UpdateBrandInput,
 } from './brand.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const brandInclude = {
   organization: true,
@@ -32,7 +32,7 @@ const handleError = (error: unknown, context: string) => {
 // CREATE
 export const createBrand = async (input: CreateBrandInput): Promise<ActionResponse<Brand | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createBrandInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
@@ -100,7 +100,7 @@ export const updateBrand = async (
   input: UpdateBrandInput
 ): Promise<ActionResponse<Brand | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(brandId);
     if (!id.success) return invalidBrandId();
     const parsed = updateBrandInputSchema.safeParse(input);
@@ -125,7 +125,7 @@ export const updateBrand = async (
 // SOFT DELETE
 export const softDeleteBrand = async (brandId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(brandId);
     if (!id.success) return invalidBrandId();
 
@@ -147,7 +147,7 @@ export const softDeleteBrand = async (brandId: string): Promise<ActionResponse> 
 // HARD DELETE
 export const deleteBrand = async (brandId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(brandId);
     if (!id.success) return invalidBrandId();
 

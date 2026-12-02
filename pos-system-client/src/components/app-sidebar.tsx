@@ -183,11 +183,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const user = useStore((state) => state.user);
 
   // Filter navigation items based on user role
-  const isSeller = user?.role === 'SELLER';
+  const isAdmin = user?.role === 'ADMIN';
 
-  // For SELLER role: show only Dashboard and Sales
-  // SELLER CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
-  const filteredNavMain = isSeller
+  // For ADMIN role: show only Dashboard and Sales
+  // ADMIN CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
+  const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
         ['/dashboard', '/dashboard/sales'].includes(item.url)
       )
@@ -214,8 +214,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={filteredNavMain} />
-        {/* Hide Parametrization section for SELLER role */}
-        {!isSeller && <NavParametrization items={data.parametrization} />}
+        {/* Hide Parametrization section for ADMIN role */}
+        {!isAdmin && <NavParametrization items={data.parametrization} />}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

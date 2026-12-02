@@ -176,7 +176,7 @@ export function useSalesByPayment(
 }
 
 // ===========================
-// SALES BY SELLER HOOK
+// SALES BY ADMIN HOOK
 // ===========================
 
 /**

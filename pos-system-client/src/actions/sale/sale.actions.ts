@@ -17,8 +17,9 @@ import {
   type SaleFiltersInput,
   type UpdateSaleInput,
 } from './sale.schemas';
+import { scopedStoreId } from '../common.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const invalidInput = (message = 'Datos inválidos') =>
   ({ status: 400, message, data: null }) as const;
@@ -64,16 +65,13 @@ export const getSales = async (
 
     const whereClause: Prisma.SaleWhereInput = {
       organizationId: actor.organizationId,
-      // Solo ADMIN puede ver ventas eliminadas
-      isDeleted: includeDeleted === true && actor.role === MembershipRole.ADMIN ? undefined : false,
+      // Solo OWNER puede ver ventas eliminadas
+      isDeleted: includeDeleted === true && actor.role === MembershipRole.OWNER ? undefined : false,
     };
 
-    // RBAC: SELLER con tienda asignada solo ve las ventas de su tienda
-    if (actor.role === MembershipRole.SELLER && actor.storeId) {
-      whereClause.storeId = actor.storeId;
-    } else if (filters?.storeId) {
-      whereClause.storeId = filters.storeId;
-    }
+    // RBAC: an ADMIN only sees its assigned store's sales (403 without one)
+    const storeId = scopedStoreId(actor, filters?.storeId);
+    if (storeId) whereClause.storeId = storeId;
 
     if (filters?.customerId) {
       whereClause.customerId = filters.customerId;
@@ -251,13 +249,13 @@ export const getSaleBySaleNumber = async (
   }
 };
 
-// UPDATE SALE (solo ADMIN)
+// UPDATE SALE (solo OWNER)
 export const updateSale = async (
   saleId: string,
   updateInput: UpdateSaleInput
 ): Promise<ActionResponse<Serialized<Sale> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(saleId);
     if (!id.success) return invalidInput('ID de venta es requerido');
     const parsed = updateSaleInputSchema.safeParse(updateInput);
@@ -329,13 +327,13 @@ export const updateSale = async (
   }
 };
 
-// CANCEL SALE (solo ADMIN)
+// CANCEL SALE (solo OWNER)
 export const cancelSale = async (
   saleId: string,
   reason?: string
 ): Promise<ActionResponse<Serialized<Sale> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const result = await cancelSaleForActor(prisma, actor, saleId, reason);
     return { ...result, data: result.data && serializeDecimals(result.data) };
   } catch (error) {
@@ -343,10 +341,10 @@ export const cancelSale = async (
   }
 };
 
-// SOFT DELETE SALE (solo ADMIN)
+// SOFT DELETE SALE (solo OWNER)
 export const softDeleteSale = async (saleId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(saleId);
     if (!id.success) return invalidInput('ID de venta es requerido');
 

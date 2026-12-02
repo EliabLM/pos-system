@@ -54,7 +54,7 @@ import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useCreateSale } from '@/hooks/useSales';
 import type { Product, UnitMeasure } from '@/generated/prisma';
 import type { Serialized } from '@/interfaces';
-import { isSeller } from '@/lib/rbac';
+import { isAdmin } from '@/lib/rbac';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 
 import { CustomerCombobox } from './features/customer-combobox';
@@ -411,7 +411,7 @@ export const NewSaleForm = () => {
       return;
     }
 
-    if (isSeller(userRole)) {
+    if (isAdmin(userRole)) {
       form.setValue('store', storeSelected.id);
     }
   }, [storeSelected, form, userRole]);
@@ -494,7 +494,7 @@ export const NewSaleForm = () => {
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value ?? undefined}
-                      disabled={isSeller(userRole)}
+                      disabled={isAdmin(userRole)}
                     >
                       <FormControl>
                         <SelectTrigger aria-label="Seleccionar tienda">
@@ -898,8 +898,8 @@ export const NewSaleForm = () => {
                             thousandSeparator="."
                             decimalSeparator=","
                             className="w-28 h-9"
-                            disabled={isSeller(userRole)}
-                            title={isSeller(userRole) ? 'Solo un administrador puede cambiar el precio' : undefined}
+                            disabled={isAdmin(userRole)}
+                            title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
                             aria-label={`Precio unitario de ${item.product.name}`}
                           />
                         </div>

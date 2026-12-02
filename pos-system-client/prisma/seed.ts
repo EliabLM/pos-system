@@ -19,8 +19,8 @@
  * Dentro del contenedor client apunta a `db:5432` (ya inyectado por compose).
  *
  * Contraseñas sembradas (todas cumplen la regex del registro):
- *   admin@pos.test     → Admin123!
- *   seller@pos.test    → Seller123!
+ *   propietario@pos.test     → Propietario123!
+ *   administrador@pos.test    → Administrador123!
  *   conflict@pos.test  → Conflict123!
  *   lock@pos.test      → Lock123!
  *   trash@pos.test     → Trash123!   (isDeleted=true)
@@ -123,8 +123,8 @@ async function seed(prisma: Prisma.TransactionClient) {
   // ============================================================
   // 3. USERS (active = admin, seller; auxiliares para tests)
   // ============================================================
-  const adminPass = await hash('Admin123!');
-  const sellerPass = await hash('Seller123!');
+  const ownerPass = await hash('Propietario123!');
+  const adminPass = await hash('Administrador123!');
   const conflictPass = await hash('Conflict123!');
   const lockPass = await hash('Lock123!');
   const trashPass = await hash('Trash123!');
@@ -167,17 +167,17 @@ async function seed(prisma: Prisma.TransactionClient) {
   };
 
   const admin = await createUserWithMembership({
-    email: 'admin@pos.test',
-    name: 'Ada Administradora',
-    passwordHash: adminPass,
-    role: MembershipRole.ADMIN,
+    email: 'propietario@pos.test',
+    name: 'Olga Propietaria',
+    passwordHash: ownerPass,
+    role: MembershipRole.OWNER,
   });
 
   const seller = await createUserWithMembership({
-    email: 'seller@pos.test',
-    name: 'Sam Vendedor',
-    passwordHash: sellerPass,
-    role: MembershipRole.SELLER,
+    email: 'administrador@pos.test',
+    name: 'Ada Administradora',
+    passwordHash: adminPass,
+    role: MembershipRole.ADMIN,
   });
 
   // Auxiliares de prueba — no tasks de login activo por defecto.
@@ -185,21 +185,21 @@ async function seed(prisma: Prisma.TransactionClient) {
     email: 'conflict@pos.test',
     name: 'Connor Conflicto',
     passwordHash: conflictPass,
-    role: MembershipRole.SELLER,
+    role: MembershipRole.ADMIN,
   });
 
   await createUserWithMembership({
     email: 'lock@pos.test',
     name: 'Logan Locke',
     passwordHash: lockPass,
-    role: MembershipRole.SELLER,
+    role: MembershipRole.ADMIN,
   });
 
   await createUserWithMembership({
     email: 'trash@pos.test',
     name: 'Trisha Borrada',
     passwordHash: trashPass,
-    role: MembershipRole.SELLER,
+    role: MembershipRole.ADMIN,
     deleted: true, // escenario E034 / E146
   });
 
@@ -454,8 +454,8 @@ async function seed(prisma: Prisma.TransactionClient) {
       address: 'Dirección sintética', saleNumberPrefix: 'SI' },
   });
   for (const input of [
-    { email: 'admin.isolation@pos.test', name: 'Admin Aislamiento', role: MembershipRole.ADMIN, passwordHash: adminPass },
-    { email: 'seller.isolation@pos.test', name: 'Seller Aislamiento', role: MembershipRole.SELLER, passwordHash: sellerPass },
+    { email: 'propietario.isolation@pos.test', name: 'Propietario Aislamiento', role: MembershipRole.OWNER, passwordHash: ownerPass },
+    { email: 'administrador.isolation@pos.test', name: 'Administrador Aislamiento', role: MembershipRole.ADMIN, passwordHash: adminPass },
   ]) {
     await prisma.user.create({ data: {
       email: input.email, name: input.name, passwordHash: input.passwordHash,
@@ -486,8 +486,8 @@ async function seed(prisma: Prisma.TransactionClient) {
   console.info('Seed: fixtures creados; confirmación de transacción pendiente.');
   console.info(`   Org: ${org.name} (${org.id})`);
   console.info(`   Stores: ${storeCentral.name} (SC, lastSale=1), ${storeNorte.name} (SN, lastSale=0)`);
-  console.info(`   Users: admin@pos.test / Admin123!  (ADMIN)`);
-  console.info(`           seller@pos.test / Seller123! (SELLER)`);
+  console.info(`   Users: propietario@pos.test / Propietario123!  (OWNER)`);
+  console.info(`           administrador@pos.test / Administrador123! (ADMIN)`);
   console.info(`           conflict@pos.test (aux), lock@pos.test (aux), trash@pos.test (deleted)`);
   console.info(`   Products: ${products.length} (5 activos + 1 inactivo + 1 borrado)`);
   console.info(`   Sale histórica: SC-000001 — PAID, ${saleItems.length} items, total=${total}`);

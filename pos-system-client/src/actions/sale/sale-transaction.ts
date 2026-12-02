@@ -4,6 +4,7 @@ import type { Actor } from '@/lib/auth/actor';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
 import { calculateSaleTotals, lineSubtotal, sumAmounts, toMoney } from './sale-totals';
 import { saleInclude } from './sale.include';
+import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from './sale.schemas';
 
 /**
@@ -35,8 +36,11 @@ export const createSaleForActor = async (
     const { saleData, saleItems, salePayments } = parsed.data;
     const orgId = actor.organizationId;
 
-    // Un vendedor con tienda asignada solo vende en su tienda
-    if (actor.role === 'SELLER' && actor.storeId && saleData.storeId !== actor.storeId) {
+    // An ADMIN only sells in its assigned store; without one it cannot sell
+    if (actor.role === 'ADMIN' && !actor.storeId) {
+      return { status: 403, message: NO_ASSIGNED_STORE_MESSAGE, data: null };
+    }
+    if (actor.role === 'ADMIN' && saleData.storeId !== actor.storeId) {
       return {
         status: 403,
         message: 'Solo puedes registrar ventas en tu tienda asignada',
@@ -68,10 +72,10 @@ export const createSaleForActor = async (
       return invalidInput('Uno o más productos no existen o están inactivos');
     }
 
-    // El vendedor no cambia precios: solo vende al precio de lista del producto
+    // An ADMIN does not change prices: it sells at the product's list price
     const productById = new Map(products.map((p) => [p.id, p]));
-    if (actor.role === 'SELLER') {
-      // A different price from a seller means the list price changed while the sale was open
+    if (actor.role === 'ADMIN') {
+      // A different price from an ADMIN means the list price changed while the sale was open
       const stale = saleItems.find(
         (item) => item.unitPrice !== undefined && !productById.get(item.productId)!.salePrice.equals(toMoney(item.unitPrice))
       );

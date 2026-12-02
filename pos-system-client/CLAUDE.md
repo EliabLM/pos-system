@@ -299,8 +299,8 @@ The custom JWT was replaced by Better Auth (email and password).
 ### User Roles
 
 Defined in Prisma schema (`UserRole` enum):
-- `ADMIN` - Full access to organization settings and parametrization
-- `SELLER` - Limited to sales operations
+- `OWNER` (propietario) - Full access to organization settings and parametrization
+- `ADMIN` (administrador) - Limited to sales operations in its assigned store (`membership.defaultStoreId`, required to sell)
 
 ### User Security Features
 
@@ -319,7 +319,7 @@ Every exported server action gets identity, organization and role from the sessi
 import { MembershipRole } from '@/generated/prisma'
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor'
 
-const actor = await requireActor({ roles: [MembershipRole.ADMIN] }) // throws 401/403
+const actor = await requireActor({ roles: [MembershipRole.OWNER] }) // throws 401/403
 // filter every query and every update/delete by actor.organizationId
 // in catch: const denied = actorErrorResponse(error); if (denied) return denied
 ```
@@ -369,7 +369,7 @@ Do NOT create new `PrismaClient` instances in actions.
 
 ### Helper Utilities
 
-- `src/actions/common.schemas.ts` - shared Zod pieces (`idSchema`, `name`, `optionalText`, `businessDateInput`...), `scopedStoreId()` (a SELLER bound to a store only reads that store) and `invalidInput()`/`internalError()` responses
+- `src/actions/common.schemas.ts` - shared Zod pieces (`idSchema`, `name`, `optionalText`, `businessDateInput`...), `scopedStoreId()` (an ADMIN only reads its assigned store; without one it reads nothing) and `invalidInput()`/`internalError()` responses
 - `src/actions/utils.ts` - `prisma`, `serializeDecimals()`, `getActiveMembership()`
 
 ## State Management
@@ -464,7 +464,7 @@ categories/
 ## Image Uploads
 
 Product images live behind the `StorageProvider` interface (`src/lib/storage/`); today `LocalDiskStorage` writes to `UPLOADS_DIR` (a persistent volume). Business code never touches disk paths.
-- Upload: `POST /api/images` (multipart `file`, ADMIN only) → `src/lib/images/upload-product-image.ts` (magic-byte check, size limit, `sharp` → WebP ≤1600 px). Keys are `<orgId>/products/<uuid>.webp`.
+- Upload: `POST /api/images` (multipart `file`, OWNER only) → `src/lib/images/upload-product-image.ts` (magic-byte check, size limit, `sharp` → WebP ≤1600 px). Keys are `<orgId>/products/<uuid>.webp`.
 - Serve: `GET /api/images/<key>` with immutable cache headers.
 - Product actions validate that `image` belongs to the org and delete the old file via `src/lib/images/product-image-refs.ts`.
 - Client helper: `src/lib/images/upload-client.ts`. See `../docs/deployment/imagenes-producto.md`.
@@ -561,11 +561,11 @@ The system tracks all inventory changes through the `StockMovement` model:
 - `/dashboard/sales/new` - New sale form
 - `/dashboard/products` - Product catalog management
 - `/dashboard/movements` - Stock movements tracking
-- `/dashboard/users` - User administration (Admin only)
-- `/dashboard/categories` - Category parametrization (Admin only)
-- `/dashboard/brands` - Brand management (Admin only)
-- `/dashboard/payment-methods` - Payment methods configuration (Admin only)
-- `/dashboard/stores` - Store management (Admin only)
+- `/dashboard/users` - User administration (OWNER only)
+- `/dashboard/categories` - Category parametrization (OWNER only)
+- `/dashboard/brands` - Brand management (OWNER only)
+- `/dashboard/payment-methods` - Payment methods configuration (OWNER only)
+- `/dashboard/stores` - Store management (OWNER only)
 
 ## Dashboard Features
 
@@ -617,7 +617,7 @@ Dashboard actions available in `src/actions/dashboard/`:
 - **AuditLog** - Comprehensive audit trail
 
 ### Enums
-- `UserRole`: ADMIN, SELLER
+- `MembershipRole`: OWNER, ADMIN
 - `StockMovementType`: IN, OUT, ADJUSTMENT
 - `PaymentType`: CASH, CARD, TRANSFER, CREDIT, CHECK, OTHER
 - `SaleStatus`: PAID, PENDING, OVERDUE, CANCELLED
@@ -801,7 +801,7 @@ import { prisma } from "@/actions/utils"
 
 export async function createEntity(input: EntityInput): Promise<ActionResponse<Entity>> {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] })
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] })
     const parsed = entityInputSchema.safeParse(input) // Zod whitelist
     if (!parsed.success) return invalidInput()
     const data = { ...parsed.data, organizationId: actor.organizationId }

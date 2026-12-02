@@ -18,7 +18,7 @@ export const saleItemInputSchema = z.object({
   productId: id,
   unitMeasureId: id.nullish(),
   quantity,
-  /** Solo el ADMIN puede fijar otro precio; si falta, se usa el precio del producto. */
+  /** Solo el propietario puede fijar otro precio; si falta, se usa el precio del producto. */
   unitPrice: money.optional(),
 });
 

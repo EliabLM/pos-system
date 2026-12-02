@@ -19,9 +19,9 @@ import {
   type UpdatePurchaseInput,
 } from './purchase.schemas';
 
-// Purchases are administration only (lib/rbac.ts): the seller has no
+// Purchases are administration only (lib/rbac.ts): the admin has no
 // purchases screen and does not need them to sell.
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 // PURCHASE INCLUDES
 const purchaseInclude = {
@@ -126,7 +126,7 @@ export const createPurchase = async (
   purchaseItems: CreatePurchaseInput['purchaseItems']
 ): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createPurchaseInputSchema.safeParse({ purchaseData, purchaseItems });
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const { purchaseData: data, purchaseItems: items } = parsed.data;
@@ -201,7 +201,7 @@ export const getPurchases = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ purchases: Serialized<Purchase>[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsedFilters = purchaseFiltersSchema.safeParse(filters);
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
@@ -254,7 +254,7 @@ export const getPurchaseById = async (
   purchaseId: string
 ): Promise<ActionResponse<Serialized<PurchaseWithRelations> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidPurchaseId();
 
@@ -279,7 +279,7 @@ export const getPurchaseByNumber = async (
   purchaseNumber: string
 ): Promise<ActionResponse<Serialized<PurchaseWithRelations> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const number = purchaseNumberSchema.safeParse(purchaseNumber);
     if (!number.success) return invalidInput(firstIssue(number.error));
 
@@ -305,7 +305,7 @@ export const updatePurchase = async (
   input: UpdatePurchaseInput
 ): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidPurchaseId();
     const parsed = updatePurchaseInputSchema.safeParse(input);
@@ -330,7 +330,7 @@ export const updatePurchase = async (
 // RECEIVE - updates stock and records the movements
 export const receivePurchase = async (purchaseId: string): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidPurchaseId();
     const organizationId = actor.organizationId;
@@ -389,7 +389,7 @@ export const cancelPurchase = async (
   reason?: string
 ): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidPurchaseId();
     const cancelReason = cancelReasonSchema.safeParse(reason);
@@ -420,7 +420,7 @@ export const cancelPurchase = async (
 // SOFT DELETE (only PENDING purchases)
 export const softDeletePurchase = async (purchaseId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidPurchaseId();
 
@@ -464,7 +464,7 @@ export const getPurchasesAnalytics = async (
   } | null>
 > => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const range = dateRangeSchema.safeParse({ dateFrom, dateTo });
     if (!range.success) return invalidInput();
 
@@ -513,7 +513,7 @@ export const getPurchasesAnalytics = async (
 // PENDING
 export const getPendingPurchases = async (): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const pendingPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'PENDING' },
       include: purchaseInclude,
@@ -533,7 +533,7 @@ export const getPendingPurchases = async (): Promise<ActionResponse<Serialized<P
 // RECEIVED
 export const getReceivedPurchases = async (): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const receivedPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'RECEIVED' },
       include: purchaseInclude,

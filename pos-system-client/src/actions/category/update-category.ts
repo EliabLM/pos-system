@@ -13,7 +13,7 @@ export const updateCategory = async (
   input: UpdateCategoryInput
 ): Promise<ActionResponse<Category | null>> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const id = idSchema.safeParse(categoryId);
     if (!id.success) return invalidInput('ID de la categoría es requerido');
     const parsed = updateCategoryInputSchema.safeParse(input);

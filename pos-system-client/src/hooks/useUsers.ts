@@ -395,14 +395,14 @@ export const useSearchUsers = (searchTerm: string) => {
 
 // Hooks específicos por rol
 
+// Hook para obtener propietarios
+export const useOwners = () => {
+  return useUsersByRole('OWNER');
+};
+
 // Hook para obtener administradores
 export const useAdmins = () => {
   return useUsersByRole('ADMIN');
-};
-
-// Hook para obtener vendedores
-export const useSellers = () => {
-  return useUsersByRole('SELLER');
 };
 
 // Hooks de utilidad para operaciones específicas
@@ -460,8 +460,8 @@ export const useUserStats = () => {
         active: users.filter((u) => u.isActive).length,
         inactive: users.filter((u) => !u.isActive).length,
         byRole: {
+          OWNER: users.filter((u) => u.role === 'OWNER').length,
           ADMIN: users.filter((u) => u.role === 'ADMIN').length,
-          SELLER: users.filter((u) => u.role === 'SELLER').length,
         },
         recentActivity: users.filter((u) => {
           const weekAgo = new Date();
@@ -482,7 +482,7 @@ export const useUserStats = () => {
 export const useCanManageUsers = () => {
   const user = useStore((state) => state.user);
 
-  return user?.role === 'ADMIN';
+  return user?.role === 'OWNER';
 };
 
 // Hook para obtener el perfil del usuario actual

@@ -8,7 +8,7 @@ import { ActorError, getActor } from '@/lib/auth/actor';
 // TODO - Revisar filtro de este mes en reportes de clientes y generales
 // TODO - Revisar card total clientes en filtro por tiendas en segmentación de clientes
 
-// TODO - Corregir en vista actualización de usuario el rol y permisos, esta quemado solo para vendedores
+// TODO - Corregir en vista actualización de usuario el rol y permisos, esta quemado solo para administradores
 // TODO - Corregir placeholder de creación de productos dependiendo del tipo de negocio
 // TODO  - Corregir número de compra, se están mezclando los números entre diferentes organizaciones
 // TODO - Corregir combobox de cliente en ventas, no se visualiza el boton crear cliente

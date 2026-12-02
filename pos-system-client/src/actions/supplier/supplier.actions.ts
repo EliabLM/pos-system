@@ -16,7 +16,7 @@ import {
 } from './supplier.schemas';
 
 // Suppliers and purchases are administration only (lib/rbac.ts).
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const supplierInclude = {
   purchases: {
@@ -76,7 +76,7 @@ const checkUniqueFields = async (
 // CREATE
 export const createSupplier = async (input: CreateSupplierInput): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createSupplierInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const data = parsed.data;
@@ -102,7 +102,7 @@ export const getSuppliers = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ suppliers: Supplier[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsedFilters = supplierFiltersSchema.safeParse(filters);
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
@@ -162,7 +162,7 @@ const findSupplier = async (organizationId: string, where: Prisma.SupplierWhereI
 // GET BY ID
 export const getSupplierById = async (supplierId: string): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
     return await findSupplier(actor.organizationId, { id: id.data });
@@ -174,7 +174,7 @@ export const getSupplierById = async (supplierId: string): Promise<ActionRespons
 // GET BY TAX ID
 export const getSupplierByTaxId = async (taxId: string): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const value = supplierLookupSchema.safeParse(taxId);
     if (!value.success) return invalidInput('NIT/RUC es requerido');
     return await findSupplier(actor.organizationId, { taxId: value.data });
@@ -186,7 +186,7 @@ export const getSupplierByTaxId = async (taxId: string): Promise<ActionResponse<
 // GET BY EMAIL
 export const getSupplierByEmail = async (email: string): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const value = supplierLookupSchema.safeParse(email);
     if (!value.success) return invalidInput('Email es requerido');
     return await findSupplier(actor.organizationId, { email: value.data });
@@ -201,7 +201,7 @@ export const updateSupplier = async (
   input: UpdateSupplierInput
 ): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
     const parsed = updateSupplierInputSchema.safeParse(input);
@@ -237,7 +237,7 @@ export const updateSupplier = async (
 // SOFT DELETE
 export const softDeleteSupplier = async (supplierId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
@@ -270,7 +270,7 @@ export const softDeleteSupplier = async (supplierId: string): Promise<ActionResp
 // TOGGLE ACTIVE STATUS
 export const toggleSupplierActiveStatus = async (supplierId: string): Promise<ActionResponse<Supplier | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
@@ -308,7 +308,7 @@ export const getSupplierPurchaseHistory = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ purchases: unknown[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
     const parsedPagination = paginationSchema.safeParse(pagination);
@@ -358,7 +358,7 @@ export const getSupplierStatistics = async (
   } | null>
 > => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
@@ -411,7 +411,7 @@ export const getTopSuppliersByPurchases = async (
   >
 > => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const take = topLimitSchema.safeParse(limit);
     if (!take.success) return invalidInput();
     const organizationId = actor.organizationId;

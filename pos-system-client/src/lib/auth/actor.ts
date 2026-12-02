@@ -29,21 +29,10 @@ export interface Actor {
   storeId: string | null;
 }
 
-export type ActorErrorCode = 'UNAUTHENTICATED' | 'FORBIDDEN';
+export { ActorError, type ActorErrorCode } from './actor-error';
+import { ActorError } from './actor-error';
 
-export class ActorError extends Error {
-  readonly code: ActorErrorCode;
-  readonly status: 401 | 403;
-
-  constructor(code: ActorErrorCode) {
-    super(code === 'UNAUTHENTICATED' ? 'No autenticado' : 'Acción no autorizada');
-    this.name = 'ActorError';
-    this.code = code;
-    this.status = code === 'UNAUTHENTICATED' ? 401 : 403;
-  }
-}
-
-const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.ADMIN, MembershipRole.SELLER];
+const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.OWNER, MembershipRole.ADMIN];
 
 /**
  * Session mechanism (Better Auth, #19): the session cookie is looked up in the
@@ -129,7 +118,7 @@ export type BlockedMembershipReason = 'organizacion-desactivada' | 'membresia-su
 
 /**
  * Why a signed-in user with a membership has no actor: its organization is
- * deactivated, or the ADMIN suspended its membership (status not ACTIVE) in an
+ * deactivated, or the OWNER suspended its membership (status not ACTIVE) in an
  * active organization. Throws UNAUTHENTICATED without a session.
  */
 export async function blockedMembershipReason(): Promise<BlockedMembershipReason> {
@@ -166,7 +155,7 @@ export async function getActor(): Promise<Actor> {
   };
 }
 
-/** `getActor()` plus a role check. Without `roles`, any member (ADMIN or SELLER) passes. */
+/** `getActor()` plus a role check. Without `roles`, any member (OWNER or ADMIN) passes. */
 export async function requireActor(options: { roles?: readonly ActorRole[] } = {}): Promise<Actor> {
   const actor = await getActor();
   if (options.roles && !options.roles.includes(actor.role)) {

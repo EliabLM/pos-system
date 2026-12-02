@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
 // Onboarding (#11): solo el usuario con sesión y SIN membresía crea SU
-// organización y queda como ADMIN. Identidad y rol salen de la sesión.
+// organización y queda como OWNER. Identidad y rol salen de la sesión.
 const state = { session: null, memberInTx: false, writes: [], catalog: [] };
 globalThis.__orgTest = state;
 
@@ -30,7 +30,7 @@ globalThis.__orgPrisma = prisma;
 const { createOrganization } = await loadWithMocks('src/actions/organization/organization.action.ts', {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error {} };
-    export const MembershipRole = { ADMIN: 'ADMIN', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -55,7 +55,7 @@ const orgInput = () => ({
   id: 'org-b', organizationId: 'org-b', userId: 'admin-b', isActive: false, isDeleted: true, slug: 'x',
 });
 
-test('onboarding: el usuario sin membresía crea su organización y queda como ADMIN', async () => {
+test('onboarding: el usuario sin membresía crea su organización y queda como OWNER', async () => {
   reset({ userId: 'user-new' });
   const result = await createOrganization(orgInput(), 'shoe_store');
   assert.equal(result.status, 201);
@@ -65,7 +65,7 @@ test('onboarding: el usuario sin membresía crea su organización y queda como A
   const membership = state.writes.find((w) => w.model === 'membership');
   assert.deepEqual(
     { userId: membership.data.userId, organizationId: membership.data.organizationId, role: membership.data.role, status: membership.data.status },
-    { userId: 'user-new', organizationId: 'org-new', role: 'ADMIN', status: 'ACTIVE' },
+    { userId: 'user-new', organizationId: 'org-new', role: 'OWNER', status: 'ACTIVE' },
   );
   // La organización nueva queda activa en las sesiones del usuario (#20).
   const session = state.writes.find((w) => w.model === 'session');

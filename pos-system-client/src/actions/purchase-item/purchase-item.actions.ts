@@ -13,7 +13,7 @@ import {
 } from '../purchase/purchase.schemas';
 
 // Purchases are administration only (lib/rbac.ts).
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const purchaseItemInclude = {
   purchase: {
@@ -71,7 +71,7 @@ export const createPurchaseItem = async (
   input: PurchaseItemInput
 ): Promise<ActionResponse<Serialized<PurchaseItem> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidInput('ID de compra es requerido');
     const parsed = purchaseItemInputSchema.safeParse(input);
@@ -118,7 +118,7 @@ export const getPurchaseItemsByPurchaseId = async (
   purchaseId: string
 ): Promise<ActionResponse<Serialized<PurchaseItem>[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
     if (!id.success) return invalidInput('ID de compra es requerido');
 
@@ -147,7 +147,7 @@ export const updatePurchaseItem = async (
   input: UpdatePurchaseItemInput
 ): Promise<ActionResponse<Serialized<PurchaseItem> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(itemId);
     if (!id.success) return invalidInput('ID de item es requerido');
     const parsed = updatePurchaseItemInputSchema.safeParse(input);
@@ -180,7 +180,7 @@ export const updatePurchaseItem = async (
 // SOFT DELETE
 export const softDeletePurchaseItem = async (itemId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(itemId);
     if (!id.success) return invalidInput('ID de item es requerido');
     const organizationId = actor.organizationId;

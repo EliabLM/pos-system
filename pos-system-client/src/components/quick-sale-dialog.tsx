@@ -42,7 +42,7 @@ import { Separator } from '@/components/ui/separator';
 import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 
 import { useStore } from '@/store';
-import { isSeller } from '@/lib/rbac';
+import { isAdmin } from '@/lib/rbac';
 import { useCreateSale } from '@/hooks/useSales';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
@@ -98,8 +98,8 @@ export function QuickSaleDialog({
 }: QuickSaleDialogProps) {
   // Get user data from Zustand store
   const user = useStore((state) => state.user);
-  // Sellers sell at the list price; the server enforces it
-  const priceLocked = isSeller(user?.role ?? '');
+  // Admins sell at the list price; the server enforces it
+  const priceLocked = isAdmin(user?.role ?? '');
 
   // Fetch data with hooks
   const { data: products } = useActiveProducts();
@@ -131,9 +131,9 @@ export function QuickSaleDialog({
     return store?.name || 'Tienda Principal';
   }, [user?.storeId, stores]);
 
-  // Determine if user can select store (ADMIN without storeId)
+  // Determine if user can select store (OWNER without storeId)
   const showStoreSelector = useMemo(() => {
-    return user?.role === 'ADMIN' && !user.storeId;
+    return user?.role === 'OWNER' && !user.storeId;
   }, [user]);
 
   // Initialize form with React Hook Form
@@ -347,7 +347,7 @@ export function QuickSaleDialog({
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {/* Read-Only Information Section */}
           <div className="space-y-3">
-            {/* Store Field - Selector for ADMIN without storeId, Badge for others */}
+            {/* Store Field - Selector for OWNER without storeId, Badge for others */}
             {showStoreSelector ? (
               <div className="space-y-2">
                 <Label
@@ -611,7 +611,7 @@ export function QuickSaleDialog({
                   allowNegative={false}
                   className="w-full"
                   disabled={priceLocked}
-                  title={priceLocked ? 'Solo un administrador puede cambiar el precio' : undefined}
+                  title={priceLocked ? 'Solo el propietario puede cambiar el precio' : undefined}
                   aria-label="Precio unitario del producto"
                   aria-required="true"
                   aria-describedby={

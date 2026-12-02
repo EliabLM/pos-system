@@ -6,8 +6,8 @@
  * y sin flakiness, recomendado para specs que no prueban el login.
  *
  * Las credenciales están sembradas en `prisma/seed.ts`:
- *   admin@pos.test / Admin123!    (ADMIN)
- *   seller@pos.test / Seller123!  (SELLER)
+ *   propietario@pos.test / Propietario123!    (OWNER)
+ *   administrador@pos.test / Administrador123!  (ADMIN)
  */
 import { Page, expect } from '@playwright/test';
 
@@ -16,8 +16,8 @@ export interface Credentials {
   password: string;
 }
 
-export const ADMIN: Credentials = { email: 'admin@pos.test', password: 'Admin123!' };
-export const SELLER: Credentials = { email: 'seller@pos.test', password: 'Seller123!' };
+export const OWNER: Credentials = { email: 'propietario@pos.test', password: 'Propietario123!' };
+export const ADMIN: Credentials = { email: 'administrador@pos.test', password: 'Administrador123!' };
 
 /** Better Auth session cookie (with `__Secure-` prefix under HTTPS). */
 export const isSessionCookie = (name: string): boolean => /(^|\.)session_token$/.test(name);

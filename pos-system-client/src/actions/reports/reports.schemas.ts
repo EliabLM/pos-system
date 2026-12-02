@@ -4,7 +4,7 @@ import type { Actor, ActorRole } from '@/lib/auth/actor';
 import { businessDateInput, idSchema, shortText } from '../common.schemas';
 
 /**
- * Report inputs. Reports are ADMIN only and always run on a date range; the
+ * Report inputs. Reports are OWNER only and always run on a date range; the
  * organization comes from the actor, so any `organizationId` the client sends
  * is dropped (Zod objects strip unknown keys).
  */
@@ -78,8 +78,8 @@ export type InventoryReportInput = z.output<typeof inventoryReportFiltersSchema>
 export type CustomerReportInput = z.output<typeof customerReportFiltersSchema>;
 export type FinancialReportInput = z.output<typeof financialReportFiltersSchema>;
 
-/** Reports module: ADMIN only (`lib/rbac.ts`). */
-export const REPORT_ROLES: readonly ActorRole[] = ['ADMIN'];
+/** Reports module: OWNER only (`lib/rbac.ts`). */
+export const REPORT_ROLES: readonly ActorRole[] = ['OWNER'];
 
 /** Validated filters plus the actor's organization, the only one a report reads. */
 export type ScopedReportFilters<T> = T & { organizationId: string };

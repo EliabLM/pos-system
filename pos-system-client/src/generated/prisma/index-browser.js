@@ -576,8 +576,8 @@ exports.StockMovementType = exports.$Enums.StockMovementType = {
 };
 
 exports.MembershipRole = exports.$Enums.MembershipRole = {
-  ADMIN: 'ADMIN',
-  SELLER: 'SELLER'
+  OWNER: 'OWNER',
+  ADMIN: 'ADMIN'
 };
 
 exports.MembershipStatus = exports.$Enums.MembershipStatus = {

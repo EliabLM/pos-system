@@ -48,7 +48,7 @@ function getKeyForPeriod(date: Date, period: 'day' | 'week' | 'month' | 'year'):
  * - 'year': Last 12 months grouped by month
  *
  * Any member can read it; the organization comes from the session and a
- * SELLER bound to a store only sees that store.
+ * ADMIN bound to a store only sees that store.
  *
  * @param period - Time period for grouping ('day' | 'week' | 'month' | 'year')
  * @param storeId - Optional store ID to filter sales by specific store

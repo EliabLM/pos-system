@@ -37,13 +37,13 @@ const deleteImageIfUnused = async (imageUrl: string | null | undefined, organiza
 
 /**
  * Discard an image uploaded by the form when the product save fails.
- * Only an ADMIN of the owning organization can do it, and only if no product
+ * Only an OWNER of the owning organization can do it, and only if no product
  * references the image.
  */
 export const discardUploadedProductImage = async (imageUrl: string): Promise<ActionResponse> => {
   let organizationId: string;
   try {
-    ({ organizationId } = await requireActor({ roles: [MembershipRole.ADMIN] }));
+    ({ organizationId } = await requireActor({ roles: [MembershipRole.OWNER] }));
   } catch (error) {
     const denied = actorErrorResponse(error);
     if (denied) return denied;
@@ -80,7 +80,7 @@ const productInclude: Prisma.ProductInclude = {
   },
 };
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const productNotFound = () => ({ status: 404, message: 'Producto no encontrado', data: null }) as const;
 const invalidProductId = () => invalidInput('ID del producto es requerido');
@@ -165,7 +165,7 @@ export const createProduct = async (
   // Uploaded image to discard if the save fails.
   let pendingImage: { url: string; organizationId: string } | null = null;
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createProductInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const data = parsed.data;
@@ -199,7 +199,7 @@ export const createProduct = async (
   }
 };
 
-// GET MANY. Any member; a SELLER only sees active, non-deleted products (what it can sell).
+// GET MANY. Any member; an ADMIN only sees active, non-deleted products (what it can sell).
 export const getProducts = async (
   filters?: ProductFiltersInput,
   includeDeleted: boolean = false
@@ -209,14 +209,14 @@ export const getProducts = async (
     const parsed = productFiltersSchema.safeParse(filters);
     if (!parsed.success) return invalidInput('Filtros inválidos');
     const f = parsed.data;
-    const isAdmin = actor.role === MembershipRole.ADMIN;
+    const isOwner = actor.role === MembershipRole.OWNER;
 
     const whereClause: Prisma.ProductWhereInput = {
       organizationId: actor.organizationId,
-      isDeleted: isAdmin && includeDeleted === true ? undefined : false,
+      isDeleted: isOwner && includeDeleted === true ? undefined : false,
     };
 
-    if (!isAdmin) whereClause.isActive = true;
+    if (!isOwner) whereClause.isActive = true;
     else if (typeof f?.isActive === 'boolean') whereClause.isActive = f.isActive;
 
     if (f?.categoryId) whereClause.categoryId = f.categoryId;
@@ -247,12 +247,12 @@ export const getProducts = async (
   }
 };
 
-// GET ONE (product detail, ADMIN)
+// GET ONE (product detail, OWNER)
 export const getProductById = async (
   productId: string
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
@@ -322,7 +322,7 @@ export const updateProduct = async (
   // Newly uploaded image to discard if the update fails.
   let pendingImage: { url: string; organizationId: string } | null = null;
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
     const parsed = updateProductInputSchema.safeParse(input);
@@ -389,7 +389,7 @@ export const updateStock = async (
   type: StockUpdateType
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
     const parsed = updateStockInputSchema.safeParse({ stockChange, type });
@@ -427,10 +427,10 @@ export const updateStock = async (
   }
 };
 
-// GET LOW STOCK PRODUCTS (inventory, ADMIN)
+// GET LOW STOCK PRODUCTS (inventory, OWNER)
 export const getLowStockProducts = async (): Promise<ActionResponse<Serialized<Product>[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const products = await prisma.product.findMany({
       where: {
@@ -456,7 +456,7 @@ export const getLowStockProducts = async (): Promise<ActionResponse<Serialized<P
 // SOFT DELETE
 export const softDeleteProduct = async (productId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
@@ -493,7 +493,7 @@ export const restoreProduct = async (
   productId: string
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
@@ -520,7 +520,7 @@ export const restoreProduct = async (
 // HARD DELETE
 export const deleteProduct = async (productId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
     const organizationId = actor.organizationId;
@@ -565,7 +565,7 @@ export const deleteProduct = async (productId: string): Promise<ActionResponse> 
 // DELETE IMAGE
 export const deleteProductImage = async (productId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
     const organizationId = actor.organizationId;

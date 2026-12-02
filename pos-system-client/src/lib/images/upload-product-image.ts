@@ -45,7 +45,7 @@ async function readBodyWithLimit(request: Request, limit: number): Promise<Uint8
 const fail = (status: number, message: string): UploadResult => ({ status, body: { message } });
 
 /**
- * Handles a multipart upload with a single `file` field. Only ADMIN members
+ * Handles a multipart upload with a single `file` field. Only OWNER members
  * can upload; the stored key is generated here and prefixed by the actor's
  * organization, so the client never chooses a path.
  */
@@ -54,7 +54,7 @@ export async function handleProductImageUpload(request: Request, deps: UploadDep
   if (access.status) {
     return fail(access.status, access.status === 401 ? 'No autenticado' : access.status === 403 ? 'Acción no autorizada' : 'Error interno del servidor');
   }
-  if (access.actor.role !== 'ADMIN') return fail(403, 'Acción no autorizada');
+  if (access.actor.role !== 'OWNER') return fail(403, 'Acción no autorizada');
 
   const maxBytes = deps.maxBytes ?? maxUploadBytes();
   const tooLarge = () => fail(413, `La imagen supera el máximo de ${Math.round(maxBytes / 1024 / 1024)} MB`);

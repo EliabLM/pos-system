@@ -17,7 +17,7 @@ import { cashStatusInputSchema } from './dashboard.schemas';
  * - Average transaction amount per method
  *
  * Any member can read it; the organization comes from the session and a
- * SELLER bound to a store only sees that store.
+ * ADMIN bound to a store only sees that store.
  *
  * @param storeId - Optional store ID to filter sales by specific store
  * @param date - ISO date string (YYYY-MM-DD), defaults to today

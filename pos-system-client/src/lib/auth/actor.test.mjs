@@ -7,7 +7,7 @@ globalThis.__actorTest = state;
 
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
   'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
-  '@/generated/prisma': 'export const MembershipRole = { ADMIN: "ADMIN", SELLER: "SELLER" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
+  '@/generated/prisma': 'export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
   // Better Auth: getSession reads the session row by the cookie token (null if
   // missing, expired, signed out or revoked in the database).
   './better-auth': `export const auth = { api: { getSession: async ({ headers }) => {
@@ -36,7 +36,7 @@ function reset() {
     sessionError: null,
     session: { userId: 'user-a' },
     user: { id: 'user-a' },
-    membership: { organizationId: 'org-a', role: 'SELLER', defaultStoreId: 'store-a' },
+    membership: { organizationId: 'org-a', role: 'ADMIN', defaultStoreId: 'store-a' },
     anyMembership: undefined,
     queries: [],
   });
@@ -77,21 +77,21 @@ test('sin membresía activa (o revocada, u org inactiva): FORBIDDEN', async () =
   assert.deepEqual(state.queries[1][1].where, {
     userId: 'user-a', deletedAt: null, status: 'ACTIVE', organization: { isDeleted: false, isActive: true },
   });
-  reset(); state.membership.role = 'OWNER';
+  reset(); state.membership.role = 'SUPERADMIN';
   assert.equal(await codeOf(getActor()), 'FORBIDDEN');
 });
 
 test('actor sale de la sesión y la membresía, nunca de la cookie ni del cliente', async () => {
   reset();
-  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'SELLER', storeId: 'store-a' });
+  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
 });
 
 test('requireActor aplica roles', async () => {
   reset();
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'FORBIDDEN');
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'FORBIDDEN');
   assert.equal(await codeOf(requireActor()), 'OK');
-  state.membership.role = 'ADMIN';
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'OK');
+  state.membership.role = 'OWNER';
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'OK');
 });
 
 test('actorErrorResponse: 401/403 tipados; otros errores no se enmascaran', () => {
@@ -100,10 +100,10 @@ test('actorErrorResponse: 401/403 tipados; otros errores no se enmascaran', () =
   assert.equal(actorErrorResponse(new Error('x')), null);
 });
 
-test('usuario sin membresía: no tiene ningún rol (ni ADMIN ni SELLER)', async () => {
+test('usuario sin membresía: no tiene ningún rol (ni OWNER ni ADMIN)', async () => {
   reset(); state.membership = null;
   assert.equal(await codeOf(requireActor()), 'FORBIDDEN');
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'FORBIDDEN');
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'FORBIDDEN');
 });
 
 test('requireOnboardingUser: solo el usuario con sesión y SIN membresía activa', async () => {
@@ -134,7 +134,7 @@ test('organización desactivada con la sesión abierta: no puede crear otra en e
 
 test('organización activa de la sesión: el actor sale de la membresía en ESA organización', async () => {
   reset(); state.session.activeOrganizationId = 'org-a';
-  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'SELLER', storeId: 'store-a' });
+  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
   const membershipQuery = state.queries.filter(([model]) => model === 'membership').at(-1)[1];
   assert.deepEqual(membershipQuery.where, {
     userId: 'user-a', organizationId: 'org-a', deletedAt: null, status: 'ACTIVE', organization: { isDeleted: false, isActive: true },

@@ -24,9 +24,9 @@ export const ID = {
   storeA: '00000000-0000-4000-8000-0000000000a2',
 };
 
-export const ADMIN_A = { userId: 'admin-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
-export const SELLER_A = { userId: 'seller-a', organizationId: 'org-a', role: 'SELLER', storeId: null };
-export const ADMIN_B = { userId: 'admin-b', organizationId: 'org-b', role: 'ADMIN', storeId: null };
+export const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
+export const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
+export const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
 /** Payload hostil: tenancy e identidad ajenas mezcladas en la entrada. */
 export const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b', id: 'x', isDeleted: false };
@@ -152,7 +152,7 @@ globalThis.__catalogPrisma = prisma;
 export const mocks = {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: class Decimal {} };
-    export const MembershipRole = { ADMIN: 'ADMIN', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const StockMovementType = { IN: 'IN', OUT: 'OUT', ADJUSTMENT: 'ADJUSTMENT' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -167,7 +167,7 @@ export const mocks = {
       if (options.roles && !options.roles.includes(actor.role)) throw new ActorError('FORBIDDEN');
       return actor;
     };
-    export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
+    export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__catalogPrisma; export const serializeDecimals = (value) => value;',
   '@/lib/images/product-image-refs': `
     export const isOrgProductImageUrl = (url, org) => url == null || url.startsWith('/api/images/' + org + '/');
@@ -185,13 +185,13 @@ export function reset(actor) {
 /**
  * Contrato común por action:
  * - sin sesión → 401 sin tocar la BD; sin membresía → 403;
- * - SELLER → 403 sin tocar la BD si es de administración (`adminOnly`);
+ * - ADMIN → 403 sin tocar la BD si es de administración (`adminOnly`);
  * - actor de A sobre datos de B → `expectA` (404, o 200 con lista vacía), sin
  *   escrituras y con todas las consultas filtradas por org-a.
  */
 export function assertContract(test, name, { run, expectA, adminOnly = false, empty }) {
   const label = `otra organización ${expectA}`;
-  test(`${name}: sin sesión 401, sin membresía 403${adminOnly ? ', SELLER 403' : ''}, ${label}, sin escrituras`, async () => {
+  test(`${name}: sin sesión 401, sin membresía 403${adminOnly ? ', ADMIN 403' : ''}, ${label}, sin escrituras`, async () => {
     reset(null);
     let result = await run();
     assert.equal(result.status, 401);
@@ -204,14 +204,14 @@ export function assertContract(test, name, { run, expectA, adminOnly = false, em
     assert.equal(state.calls.length, 0);
 
     if (adminOnly) {
-      reset(SELLER_A);
+      reset(ADMIN_A);
       result = await run();
-      assert.equal(result.status, 403, 'SELLER rechazado en administración');
+      assert.equal(result.status, 403, 'ADMIN rechazado en administración');
       assert.equal(state.calls.length, 0);
       assert.deepEqual(state.writes, []);
     }
 
-    reset(ADMIN_A);
+    reset(OWNER_A);
     result = await run();
     assert.equal(result.status, expectA);
     if (expectA === 404) assert.equal(result.data, null);

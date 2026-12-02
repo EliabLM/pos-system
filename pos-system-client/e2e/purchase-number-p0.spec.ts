@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
 import { businessDayCompact } from '../src/lib/time';
-import { ADMIN, loginUI } from './fixtures/auth';
+import { OWNER, loginUI } from './fixtures/auth';
 
 // PostgreSQL real + Next server action real; no number is inserted by this test.
 const db = new PrismaClient();
@@ -33,7 +33,7 @@ test('P0 consecutivo: dos tenants y dos creaciones concurrentes reales, soft-del
   try {
     const a1 = await contextA.newPage();
     const b1 = await contextB.newPage();
-    await Promise.all([loginUI(a1, ADMIN), loginUI(b1, { email: 'admin.isolation@pos.test', password: ADMIN.password })]);
+    await Promise.all([loginUI(a1, OWNER), loginUI(b1, { email: 'propietario.isolation@pos.test', password: OWNER.password })]);
     await Promise.all([prepare(a1), prepare(b1)]);
     await Promise.all([save(a1), save(b1)]);
     // Same business day (America/Bogota) the server uses for the number;
@@ -50,9 +50,9 @@ test('P0 consecutivo: dos tenants y dos creaciones concurrentes reales, soft-del
     const a3 = await contextA.newPage();
     // JWTs issued for the same user in one second are identical in the legacy
     // auth flow; parallel logins violate sessions.token_hash uniqueness.
-    await loginUI(a2, ADMIN);
+    await loginUI(a2, OWNER);
     await new Promise(resolve => setTimeout(resolve, 1200));
-    await loginUI(a3, ADMIN);
+    await loginUI(a3, OWNER);
     await Promise.all([prepare(a2), prepare(a3)]);
     await Promise.all([save(a2), save(a3)]);
     const numbers = await db.purchase.findMany({ where: { organizationId: orgA.id, purchaseNumber: { startsWith: prefix } }, orderBy: { purchaseNumber: 'asc' }, include: { purchaseItems: true } });

@@ -70,9 +70,9 @@ You are an elite full-stack developer specializing in the Next.js POS system arc
    - Config in `src/lib/auth/auth-options.ts` and `better-auth.ts`; browser client in `auth-client.ts`
    - Env: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (required in production), `HTTPS_ENABLED`
    - Identity, organization, role and store come from `getActor()`/`requireActor()` (session + active membership), never from the cookie or the client
-   - Use `requireActor({ roles: [MembershipRole.ADMIN] })` for admin-only operations
+   - Use `requireActor({ roles: [MembershipRole.OWNER] })` for owner-only operations
    - Map auth errors with `actorErrorResponse(error)` for consistent 401/403 responses
-   - User Roles: ADMIN (full access), SELLER (sales operations only)
+   - User Roles: OWNER (full access), ADMIN (sales operations in its assigned store)
    - Auth utilities in `src/lib/auth/`: actor.ts (`requireActor`, the identity source for server actions), crypto.ts, jwt.ts, session.ts, types.ts, validation.ts
 
 6. **State Management**:

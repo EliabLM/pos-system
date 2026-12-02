@@ -41,7 +41,7 @@ const prisma = {
 };
 globalThis.__purchaseNumberTest = { state, prisma };
 const mocks = {
-  '@/generated/prisma': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { ADMIN: "ADMIN", SELLER: "SELLER" };',
+  '@/generated/prisma': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" };',
   '../utils': 'export const prisma = globalThis.__purchaseNumberTest.prisma; export const serializeDecimals = x => x;',
   '@/lib/auth/actor': `
     class ActorError extends Error { constructor(status) { super('denied'); this.status = status; } }
@@ -68,7 +68,7 @@ const PRODUCT = '00000000-0000-4000-8000-000000000002';
 const create = async (org) => createPurchase({ supplierId: SUPPLIER, organizationId: org, status: 'PENDING', purchaseDate: new Date(), total: 0 }, [{ productId: PRODUCT, quantity: 2, unitPrice: 5, subtotal: 10, unitMeasureId: 'unit' }]);
 
 test('P0 contrato: tenants independientes, huecos históricos y soft-delete sin reuso', async () => {
-  state.actor = { organizationId: 'org-a', role: 'ADMIN' };
+  state.actor = { organizationId: 'org-a', role: 'OWNER' };
   let result = await create('org-a');
   assert.equal(result.status, 201);
   assert.equal(result.data.purchaseNumber, 'COMP-20261115-0001');
@@ -77,14 +77,14 @@ test('P0 contrato: tenants independientes, huecos históricos y soft-delete sin 
   state.purchases.push({ organizationId: 'org-a', purchaseNumber: 'COMP-20261115-invalid', isDeleted: false });
   result = await create('org-a');
   assert.equal(result.data.purchaseNumber, 'COMP-20261115-0008');
-  state.actor = { organizationId: 'org-b', role: 'ADMIN' };
+  state.actor = { organizationId: 'org-b', role: 'OWNER' };
   result = await create('org-b');
   assert.equal(result.data.purchaseNumber, 'COMP-20261115-0001');
   assert.equal(state.locks.length, 3);
 });
 
 test('P0 contrato: día de negocio America/Bogota, cambio de día y createdAt coincidente', async () => {
-  state.actor = { organizationId: 'org-a', role: 'ADMIN' };
+  state.actor = { organizationId: 'org-a', role: 'OWNER' };
   // 18:59 Bogotá: mismo día en UTC y en Bogotá.
   state.date = '2026-11-15T23:59:59.999Z';
   const before = await create('org-a');
@@ -107,7 +107,7 @@ test('P0 contrato: día de negocio America/Bogota, cambio de día y createdAt co
 });
 
 test('P0 contrato: sin sesión y seller no adquieren lock ni escriben', async () => {
-  for (const actor of [null, { organizationId: 'org-a', role: 'SELLER' }]) {
+  for (const actor of [null, { organizationId: 'org-a', role: 'ADMIN' }]) {
     state.actor = actor;
     const locks = state.locks.length;
     const count = state.purchases.length;
