@@ -25,7 +25,17 @@ src/
 ├── config/env.ts                # Zod-validated env (fail-fast at boot)
 ├── shared/
 │   ├── domain/errors.ts         # DomainError hierarchy → mapped by errorHandler
+│   ├── infra/db/pg.ts           # lazy pg pool for readiness (`SELECT 1`)
 │   └── infra/http/errorHandler.ts
-├── health/health.route.ts       # /api/v1/health, /api/v1/ready
+├── health/health.route.ts       # /api/v1/health (liveness), /api/v1/ready (SELECT 1)
 └── app.test.ts                  # supertest wiring tests
 ```
+
+## Migrations and containers
+
+The server owns `prisma/schema.prisma` + `prisma/migrations/`, but **does not apply
+migrations at startup**. The container image has a `migrate` target that runs
+`prisma migrate deploy` as a one-shot service (see `../docker-compose.yml` and
+`../docs/deployment/docker-produccion.md`). The runtime image ships no devDependencies
+and runs as the non-root `node` user; `/api/v1/ready` probes Postgres with `pg`
+until Fase 2 brings the server's Prisma client.

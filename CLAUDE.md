@@ -19,7 +19,9 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Commands
 
-Package manager is **pnpm** everywhere (client pins 10.7.1). Do not use npm/yarn.
+Package manager is **pnpm** everywhere (client pins 10.7.1). Node 22, fijado en
+`.nvmrc` (CI lo lee de ahí; las imágenes usan `node:22-bookworm-slim`). Do not use
+npm/yarn.
 
 ### pos-system-client (Next.js)
 ```bash
@@ -62,7 +64,7 @@ pnpm lint           # expo lint
 ```
 
 ### Local full stack
-`docker compose up --build` from the root starts Postgres 17 + server + client. The **server** applies Prisma migrations on start (schema owner since Fase 1); the client waits for the server's healthcheck. The client image builds with the repo root as docker context (it needs `pos-system-server/prisma/`). The Expo web app is behind the `app` profile: `docker compose up db server client` omits it.
+`docker compose up --build` from the root starts Postgres 17 + a one-shot `migrate` service + server + client. **No app applies migrations**: the `migrate` service runs `prisma migrate deploy` with the migrator role and `server`/`client` wait for it to finish. Both images build with the repo root as docker context (the client needs `pos-system-server/prisma/`, the server the root lockfile), run as the non-root `node` user and ship health checks (`/api/health` + `/api/ready` on the client, `/api/v1/health` + `/api/v1/ready` on the server). See `docs/deployment/docker-produccion.md`. The Expo web app is behind the `app` profile: `docker compose up db migrate server client` omits it.
 
 ## Hard rules (enforced in review, apply to all projects)
 

@@ -1,10 +1,12 @@
 # docker-compose para pruebas LOCALES del monorepo.
-# Un solo `docker compose up` levanta: Postgres + server (Express) + client (Next.js) + app (Expo web).
+# Un solo `docker compose up` levanta: Postgres + migraciones + server (Express)
+# + client (Next.js) + app (Expo web).
 #
 # Servicios y puertos (host:container):
 #   db       5432:5432   Postgres 17
-#   server   3001:3001   pos-system-server (Express)   — aplica migraciones Prisma al arrancar (dueño del schema desde Fase 1)
-#   client   3000:3000   pos-system-client (Next.js)   — espera al server healthy (migraciones ya aplicadas)
+#   migrate  (one-shot)  prisma migrate deploy con el rol migrador — corre antes que server y client
+#   server   3001:3001   pos-system-server (Express)   — no aplica migraciones; /api/v1/ready comprueba la BD
+#   client   3000:3000   pos-system-client (Next.js standalone) — espera al server healthy
 #   app      8082:8082   pos-system-app (Expo web)     — opcional, ver nota
 #
 # Cómo correrlo:
@@ -36,30 +38,48 @@ services:
       timeout: 5s
       retries: 10
 
+  # Migraciones Prisma: servicio separado, con el rol migrador. El server y el
+  # client ya no aplican migraciones al arrancar, así que la app nunca arranca
+  # con un rol con DDL. El override de producción apunta este servicio a
+  # pos_migrator (ver docs/deployment/docker-produccion.md).
+  migrate:
+    build:
+      context: .
+      dockerfile: pos-system-server/Dockerfile
+      target: migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
+      DIRECT_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
+
   server:
     build:
-      context: ./pos-system-server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: pos-system-server/Dockerfile
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3001
       LOG_LEVEL: info
       # Sin dominio todavia (Fase 2). JWT_SECRET queda opcional en el schema.
       JWT_SECRET: ${SERVER_JWT_SECRET:-}
-      # Fase 1: el server es dueño del schema Prisma y aplica `migrate deploy`
-      # en su entrypoint antes de levantar el proceso.
+      # Runtime: /api/v1/ready hace SELECT 1. Sin este URL responde 503.
       DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
       DIRECT_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
     ports:
       - "3001:3001"
     healthcheck:
-      # El healthcheck marca healthy recien cuando las migraciones ya corrieron
-      # (el proceso solo escucha despues de `migrate deploy`).
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/v1/health >/dev/null 2>&1 || exit 1"]
+      # Liveness: el contenedor está vivo. La BD se comprueba en /api/v1/ready.
+      # `node -e fetch` porque la imagen slim no trae curl ni wget.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 5s
       retries: 24
@@ -75,7 +95,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      # El server aplica las migraciones; el client arranca cuando ya corrieron.
+      # Las migraciones corren una vez, antes de arrancar server y client.
+      migrate:
+        condition: service_completed_successfully
       server:
         condition: service_healthy
     environment:
