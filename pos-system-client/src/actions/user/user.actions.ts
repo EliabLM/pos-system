@@ -9,6 +9,7 @@ import {
   User,
 } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
+import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '../seller/own-seller';
@@ -151,12 +152,6 @@ const sharedIdentityResponse = () => ({
   message: 'El usuario pertenece también a otra organización y no se puede modificar desde aquí',
   data: null,
 });
-
-const storeInOrg = (storeId: string, organizationId: string) =>
-  prisma.store.findFirst({
-    where: { id: storeId, organizationId, isDeleted: false },
-    select: { id: true },
-  });
 
 // GET MANY — usuarios de la organización del actor (vía memberships)
 export const getUsers = async (
@@ -303,8 +298,8 @@ export const updateUser = async (
     // Verificar tienda si se está actualizando. Varios administradores pueden
     // compartir la misma tienda (#89): no hay regla de uno por tienda.
     if (data.storeId && data.storeId !== membership?.defaultStoreId) {
-      if (!(await storeInOrg(data.storeId, actor.organizationId))) {
-        return badRequest('La tienda especificada no existe');
+      if (!(await findAssignableStore(prisma, data.storeId, actor.organizationId))) {
+        return badRequest(STORE_NOT_AVAILABLE_MESSAGE);
       }
     }
 

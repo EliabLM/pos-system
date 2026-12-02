@@ -26,7 +26,7 @@ test('solo pendiente, vigente y de organización activa, con su tienda (#89)', a
     email: 'v@pos.test',
     expiresAt: new Date(Date.now() + 60_000),
     organization: { name: 'Tienda A' },
-    store: { name: 'Central' },
+    store: { name: 'Central', isActive: true, isDeleted: false },
   };
   assert.deepEqual(await getInvitationLinkView(ID), {
     id: ID,
@@ -39,10 +39,26 @@ test('solo pendiente, vigente y de organización activa, con su tienda (#89)', a
   assert.equal(where.status, 'pending');
   assert.ok(where.expiresAt.gt instanceof Date);
   assert.deepEqual(where.organization, { isActive: true, isDeleted: false });
-  assert.deepEqual(select.store, { select: { name: true } });
+  assert.deepEqual(select.store, { select: { name: true, isActive: true, isDeleted: true } });
   // Legacy invitations created before #89 have no store: still shown.
   state.row = { ...state.row, store: null };
   assert.equal((await getInvitationLinkView(ID)).storeName, null);
   state.row = null;
   assert.equal(await getInvitationLinkView(ID), null);
+});
+
+test('una tienda inactiva o borrada no se anuncia: "Sin tienda" (#93)', async () => {
+  for (const store of [
+    { name: 'Inactiva', isActive: false, isDeleted: false },
+    { name: 'Borrada', isActive: true, isDeleted: true },
+  ]) {
+    state.row = {
+      id: ID,
+      email: 'v@pos.test',
+      organization: { name: 'Tienda A' },
+      store,
+    };
+    const view = await getInvitationLinkView(ID);
+    assert.equal(view.storeName, null, store.name);
+  }
 });

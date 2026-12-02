@@ -8,7 +8,7 @@ How the engineering skills should consume this repo's domain documentation when 
 - **`GLOSSARY.md`** at the repo root.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
-`GLOSSARY.md` and `docs/adr/` don't exist yet. If they're missing, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill creates them lazily when terms or decisions actually get resolved.
+`GLOSSARY.md` and `docs/adr/` exist and are in use: `GLOSSARY.md` at the repo root and numbered ADRs in `docs/adr/`. If the term or decision you need isn't documented yet, **proceed silently**. Don't flag the gap or suggest creating files upfront; the `/domain-modeling` skill extends them when terms or decisions actually get resolved.
 
 ## File structure
 
@@ -18,9 +18,9 @@ Single-context repo:
 /
 ├── GLOSSARY.md
 ├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
-└── src/
+│   └── 0001-turno-cerrado-inmutable.md
+└── pos-system-client/
+    └── src/
 ```
 
 ## Use the glossary's vocabulary
@@ -33,4 +33,4 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts ADR-0001 (turno cerrado inmutable), but worth reopening because…_

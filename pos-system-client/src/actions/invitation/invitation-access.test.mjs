@@ -12,6 +12,8 @@ const INV = {
 const STORE = {
   central: '00000000-0000-4000-8000-0000000000c1',
   north: '00000000-0000-4000-8000-0000000000c2',
+  inactive: '00000000-0000-4000-8000-0000000000c3',
+  deleted: '00000000-0000-4000-8000-0000000000c4',
 };
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
@@ -45,10 +47,12 @@ const { createInvitation, getPendingInvitations, cancelInvitation } = await load
     membership: { findFirst: async (q) => { globalThis.__invTest.reads.push(q); return globalThis.__invTest.liveMember; } },
     store: { findFirst: async (q) => {
       globalThis.__invTest.reads.push(q);
-      const s = globalThis.__invTest;
-      return q.where.id === '${STORE.central}' && q.where.organizationId === 'org-a' && q.where.isActive === true && q.where.isDeleted === false
-        ? { id: '${STORE.central}', name: 'Central' }
-        : null;
+      return [
+        { id: '${STORE.central}', organizationId: 'org-a', isActive: true, isDeleted: false, name: 'Central' },
+        { id: '${STORE.north}', organizationId: 'org-b', isActive: true, isDeleted: false, name: 'Norte' },
+        { id: '${STORE.inactive}', organizationId: 'org-a', isActive: false, isDeleted: false, name: 'Inactiva' },
+        { id: '${STORE.deleted}', organizationId: 'org-a', isActive: true, isDeleted: true, name: 'Borrada' },
+      ].find((store) => Object.entries(q.where).every(([key, value]) => store[key] === value)) ?? null;
     } },
     invitation: {
       findMany: async (q) => { globalThis.__invTest.reads.push(q); return []; },
@@ -92,6 +96,16 @@ test('la tienda debe ser de la organización, estar activa y no borrada: 400 sin
   assert.equal(where.organizationId, 'org-a');
   assert.equal(where.isActive, true);
   assert.equal(where.isDeleted, false);
+});
+
+test('invitar con una tienda de la organización pero inactiva o borrada: 400 sin llegar a Better Auth (#93)', async () => {
+  for (const storeId of [STORE.inactive, STORE.deleted]) {
+    reset(OWNER_A);
+    const res = await createInvitation({ email: 'nuevo@pos.test', storeId });
+    assert.equal(res.status, 400, storeId);
+    assert.match(res.message, /inactiva/);
+    assert.equal(state.authCalls.length, 0, storeId);
+  }
 });
 
 test('el propietario invita a SU organización con rol ADMIN y tienda, aunque el cliente pida otra cosa', async () => {
