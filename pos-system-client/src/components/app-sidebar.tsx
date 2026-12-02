@@ -84,6 +84,11 @@ const data = {
       url: '/dashboard/users',
       icon: IconUsers,
     },
+    {
+      title: 'Cajas',
+      url: '/dashboard/cash-registers',
+      icon: IconCash,
+    },
   ],
   navClouds: [
     {
@@ -185,11 +190,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // Filter navigation items based on user role
   const isAdmin = user?.role === 'ADMIN';
 
-  // For ADMIN role: show only Dashboard and Sales
+  // For ADMIN role: show only Dashboard, Sales and the read-only cajas
   // ADMIN CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
   const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
-        ['/dashboard', '/dashboard/sales'].includes(item.url)
+        ['/dashboard', '/dashboard/sales', '/dashboard/cash-registers'].includes(item.url)
       )
     : data.navMain;
 
