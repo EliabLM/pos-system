@@ -8,13 +8,13 @@ import { firstIssue, idSchema, invalidInput } from '../common.schemas';
 import { unitMeasureNotFound } from './unit-measure.include';
 import { updateUnitMeasureInputSchema, type UpdateUnitMeasureInput } from './unit-measure.schemas';
 
-/** Updates a unit measure of the actor's organization. ADMIN only. */
+/** Updates a unit measure of the actor's organization. OWNER only. */
 export const updateUnitMeasure = async (
   unitMeasureId: string,
   input: UpdateUnitMeasureInput
 ): Promise<ActionResponse<UnitMeasure | null>> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const id = idSchema.safeParse(unitMeasureId);
     if (!id.success) return invalidInput('ID de la unidad de medida es requerido');
     const parsed = updateUnitMeasureInputSchema.safeParse(input);

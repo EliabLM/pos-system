@@ -16,7 +16,7 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
   const organizationId = user?.organizationId ?? '';
 
   // RBAC: SELLER users must use their assigned storeId (ignoring selectedStoreId prop)
-  // ADMIN users use selectedStoreId from selector (can be undefined = toda la org)
+  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'SELLER' ? user?.storeId : selectedStoreId;
 
   // Fetch KPIs data

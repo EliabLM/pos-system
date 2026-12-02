@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, SELLER_A, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de compras (#13): solo administración; tenant e identidad salen del actor.
 const purchase = await load('src/actions/purchase/purchase.actions.ts');
@@ -27,13 +27,13 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `purchase.${name}`, spec);
 
 test('purchase.createPurchase: el proveedor de otra organización se rechaza con su mensaje', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await purchase.createPurchase({ supplierId: ID.supplier }, [item()]);
   assert.equal(result.message, 'El proveedor especificado no existe');
 });
 
 test('purchase.createPurchase: estado, total, número y organización salen del servidor', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   prisma.$queryRaw = async () => [{ ordinal: { toString: () => '0' } }];
   try {
     const result = await purchase.createPurchase(
@@ -56,7 +56,7 @@ test('purchase.createPurchase: estado, total, número y organización salen del 
 
 test('purchase.createPurchase: sin ítems o con cantidad inválida 400 sin consultar', async () => {
   for (const items of [[], [{ ...item(), quantity: 0 }], [{ ...item(), unitPrice: -1 }]]) {
-    reset(ADMIN_B);
+    reset(OWNER_B);
     const result = await purchase.createPurchase({ supplierId: ID.supplier }, items);
     assert.equal(result.status, 400);
     assert.equal(state.calls.length, 0);
@@ -64,7 +64,7 @@ test('purchase.createPurchase: sin ítems o con cantidad inválida 400 sin consu
 });
 
 test('purchase.receivePurchase: el admin de B recibe con su identidad y su organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await purchase.receivePurchase(ID.purchase);
   assert.equal(result.status, 200);
   const movement = state.writes.find((w) => w.model === 'stockMovement' && w.method === 'create').data;
@@ -77,7 +77,7 @@ test('purchase.receivePurchase: el admin de B recibe con su identidad y su organ
 });
 
 test('purchase.updatePurchase: solo cambia las notas', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await purchase.updatePurchase(ID.purchase, { notes: 'ok', status: 'CANCELLED', organizationId: 'org-a' });
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'purchase' && w.method === 'update');

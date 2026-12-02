@@ -12,7 +12,7 @@ import {
   type UpdatePaymentMethodInput,
 } from './payment-method.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const paymentMethodNotFound = () => ({ status: 404, message: 'Método de pago no encontrado', data: null }) as const;
 const invalidPaymentMethodId = () => invalidInput('ID del método de pago es requerido');
@@ -38,7 +38,7 @@ export const createPaymentMethod = async (
   input: CreatePaymentMethodInput
 ): Promise<ActionResponse<PaymentMethod | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createPaymentMethodInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
@@ -61,7 +61,7 @@ export const getPaymentMethods = async (isActive?: boolean): Promise<ActionRespo
       organizationId: actor.organizationId,
       isDeleted: false,
     };
-    if (actor.role !== MembershipRole.ADMIN) whereClause.isActive = true;
+    if (actor.role !== MembershipRole.OWNER) whereClause.isActive = true;
     else if (typeof isActive === 'boolean') whereClause.isActive = isActive;
 
     const paymentMethods = await prisma.paymentMethod.findMany({
@@ -87,7 +87,7 @@ export const getPaymentMethodById = async (paymentMethodId: string): Promise<Act
         id: id.data,
         organizationId: actor.organizationId,
         isDeleted: false,
-        ...(actor.role === MembershipRole.ADMIN ? {} : { isActive: true }),
+        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
       },
     });
     if (!paymentMethod) return paymentMethodNotFound();
@@ -104,7 +104,7 @@ export const updatePaymentMethod = async (
   input: UpdatePaymentMethodInput
 ): Promise<ActionResponse<PaymentMethod | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(paymentMethodId);
     if (!id.success) return invalidPaymentMethodId();
     const parsed = updatePaymentMethodInputSchema.safeParse(input);
@@ -128,7 +128,7 @@ export const updatePaymentMethod = async (
 // SOFT DELETE
 export const softDeletePaymentMethod = async (paymentMethodId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(paymentMethodId);
     if (!id.success) return invalidPaymentMethodId();
 
@@ -150,7 +150,7 @@ export const softDeletePaymentMethod = async (paymentMethodId: string): Promise<
 // HARD DELETE
 export const deletePaymentMethod = async (paymentMethodId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(paymentMethodId);
     if (!id.success) return invalidPaymentMethodId();
 

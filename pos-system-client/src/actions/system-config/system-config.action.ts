@@ -15,7 +15,7 @@ import {
   type CreateSystemConfigInput,
 } from './system-config.schemas';
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const configNotFound = () => ({ status: 404, message: 'Configuración no encontrada', data: null }) as const;
 const businessTypeLocked = () =>
@@ -28,12 +28,12 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE (ADMIN; the business type is set only in onboarding)
+// CREATE (OWNER; the business type is set only in onboarding)
 export async function createSystemConfig(
   input: CreateSystemConfigInput
 ): Promise<ActionResponse<SystemConfig | null>> {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createSystemConfigInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     if (parsed.data.key === BUSINESS_TYPE_KEY) return businessTypeLocked();
@@ -48,10 +48,10 @@ export async function createSystemConfig(
   }
 }
 
-// GET ONE by key (ADMIN)
+// GET ONE by key (OWNER)
 export async function getSystemConfig(key: string): Promise<ActionResponse<SystemConfig | null>> {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsedKey = configKeySchema.safeParse(key);
     if (!parsedKey.success) return invalidInput(firstIssue(parsedKey.error));
 
@@ -66,10 +66,10 @@ export async function getSystemConfig(key: string): Promise<ActionResponse<Syste
   }
 }
 
-// GET ALL (ADMIN)
+// GET ALL (OWNER)
 export async function getAllSystemConfigs(): Promise<ActionResponse<SystemConfig[] | null>> {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const configs = await prisma.systemConfig.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false },
@@ -82,13 +82,13 @@ export async function getAllSystemConfigs(): Promise<ActionResponse<SystemConfig
   }
 }
 
-// UPDATE (ADMIN; never the business type)
+// UPDATE (OWNER; never the business type)
 export async function updateSystemConfig(
   key: string,
   value: string
 ): Promise<ActionResponse<SystemConfig | null>> {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsedKey = configKeySchema.safeParse(key);
     const parsedValue = configValueSchema.safeParse(value);
     if (!parsedKey.success) return invalidInput(firstIssue(parsedKey.error));

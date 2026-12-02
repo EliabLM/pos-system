@@ -12,7 +12,7 @@ export const createCategory = async (
   input: CreateCategoryInput
 ): Promise<ActionResponse<Category | null>> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const parsed = createCategoryInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 

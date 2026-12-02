@@ -9,7 +9,7 @@ import { categoryNotFound } from './category.include';
 
 export const softDeleteCategory = async (categoryId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const id = idSchema.safeParse(categoryId);
     if (!id.success) return invalidInput('ID de la categoría es requerido');
 

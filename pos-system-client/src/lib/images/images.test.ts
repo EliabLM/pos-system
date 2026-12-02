@@ -33,7 +33,7 @@ class MemoryStorage implements StorageProvider {
   }
 }
 
-const admin = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'ADMIN' } });
+const admin = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'OWNER' } });
 
 // Serialized multipart body + headers, like a browser sends it.
 async function multipart(data: Uint8Array, name = 'foto.jpg', type = 'image/jpeg') {

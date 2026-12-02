@@ -1,18 +1,18 @@
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { ADMIN, loginUI } from './fixtures/auth';
+import { OWNER, loginUI } from './fixtures/auth';
 
-// #20: los vendedores entran solo por invitación. El ADMIN crea la invitación
+// #20: los vendedores entran solo por invitación. El OWNER crea la invitación
 // y copia el enlace; el vendedor se registra con ese correo, acepta y entra como
 // SELLER de esa organización (y de ninguna otra).
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
 
-test('P0 invitación: el ADMIN invita, el vendedor se registra, acepta y entra como SELLER de esa organización', async ({ page, browser }) => {
+test('P0 invitación: el OWNER invita, el vendedor se registra, acepta y entra como SELLER de esa organización', async ({ page, browser }) => {
   const email = `p0-inv-${crypto.randomUUID()}@pos.test`;
 
-  await loginUI(page, ADMIN);
+  await loginUI(page, OWNER);
   await page.goto('/dashboard/users');
   await page.getByRole('button', { name: /invitar vendedor/i }).click();
   await page.getByLabel('Correo del vendedor').fill(email);

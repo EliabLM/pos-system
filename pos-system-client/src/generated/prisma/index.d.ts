@@ -139,7 +139,7 @@ export type LegacyIdMap = $Result.DefaultSelection<Prisma.$LegacyIdMapPayload>
  */
 export namespace $Enums {
   export const MembershipRole: {
-  ADMIN: 'ADMIN',
+  OWNER: 'OWNER',
   SELLER: 'SELLER'
 };
 

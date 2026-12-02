@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, SELLER_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de medios de pago (#13): el vendedor los lista para cobrar; administrarlos es del ADMIN.
+// Contrato de medios de pago (#13): el vendedor los lista para cobrar; administrarlos es del OWNER.
 const paymentMethod = await load('src/actions/payment-methods/payment-methods.action.ts');
 
 const actions = {
@@ -25,13 +25,13 @@ test('paymentMethod.createPaymentMethod: sin sesión 401, sin membresía 403, SE
 });
 
 test('paymentMethod.createPaymentMethod: ignora tenancy y campos no permitidos; tipo inválido 400', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await paymentMethod.createPaymentMethod({ name: 'Nequi', type: 'TRANSFER', ...foreign, deletedAt: new Date() });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'paymentMethod' && w.method === 'create').data;
   assert.deepEqual(created, { name: 'Nequi', type: 'TRANSFER', isActive: true, organizationId: 'org-a' });
 
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const invalid = await paymentMethod.createPaymentMethod({ name: 'Bitcoin', type: 'CRYPTO' });
   assert.equal(invalid.status, 400);
   assert.deepEqual(state.writes, []);
@@ -46,7 +46,7 @@ test('paymentMethod.getPaymentMethods: el vendedor solo ve los activos', async (
 });
 
 test('paymentMethod: control positivo, el admin de B borra su medio de pago con filtro de organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await paymentMethod.softDeletePaymentMethod(ID.paymentMethod);
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'paymentMethod' && w.method === 'update');

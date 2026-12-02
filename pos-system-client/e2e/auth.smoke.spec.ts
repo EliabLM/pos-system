@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ADMIN, SELLER, isSessionCookie, loginUI, logout } from './fixtures/auth';
+import { OWNER, SELLER, isSessionCookie, loginUI, logout } from './fixtures/auth';
 
 /**
  * Smoke de autenticación (P0 — E001, E002 del plan).
@@ -7,7 +7,7 @@ import { ADMIN, SELLER, isSessionCookie, loginUI, logout } from './fixtures/auth
  */
 test.describe('Auth — login smoke (P0)', () => {
   test('E001 — Admin puede iniciar sesión y llega al dashboard', async ({ page }) => {
-    await loginUI(page, ADMIN);
+    await loginUI(page, OWNER);
 
     // Cookie de sesión presente y URL en /dashboard (no en /onboarding).
     await expect(page).toHaveURL(/\/dashboard(\?|$)/);
@@ -39,7 +39,7 @@ test.describe('Auth — login smoke (P0)', () => {
   });
 
   test('Logout limpia la sesión', async ({ page }) => {
-    await loginUI(page, ADMIN);
+    await loginUI(page, OWNER);
     await logout(page);
 
     // Al navegar a /dashboard sin cookie → redirect a /auth/login.
@@ -48,7 +48,7 @@ test.describe('Auth — login smoke (P0)', () => {
   });
 
   test('P0 — Cerrar sesión revoca la sesión: la cookie anterior ya no entra', async ({ page }) => {
-    await loginUI(page, ADMIN);
+    await loginUI(page, OWNER);
     const before = (await page.context().cookies()).filter((c) => isSessionCookie(c.name));
     expect(before).toHaveLength(1);
 

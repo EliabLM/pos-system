@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de marcas (#12): tenant e identidad salen del actor de sesión.
 const brand = await load('src/actions/brand/brand.actions.ts');
@@ -16,7 +16,7 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `brand.${name}`, spec);
 
 test('brand.createBrand: sin sesión 401, SELLER 403, sin escrituras', async () => {
-  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [{ ...ADMIN_A, role: 'SELLER' }, 403]]) {
+  for (const [actor, status] of [[null, 401], ['NO_MEMBERSHIP', 403], [{ ...OWNER_A, role: 'SELLER' }, 403]]) {
     reset(actor);
     const result = await brand.createBrand({ name: 'Nueva' });
     assert.equal(result.status, status);
@@ -26,7 +26,7 @@ test('brand.createBrand: sin sesión 401, SELLER 403, sin escrituras', async () 
 });
 
 test('brand.createBrand: ignora organizationId/userId y campos no permitidos', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await brand.createBrand({ name: 'Nueva', description: 'd', ...foreign, logo: 'http://x' });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'brand' && w.method === 'create').data;
@@ -34,7 +34,7 @@ test('brand.createBrand: ignora organizationId/userId y campos no permitidos', a
 });
 
 test('brand: control positivo, el admin de B borra su marca con filtro de organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await brand.deleteBrand(ID.brand);
   assert.equal(result.status, 200);
   const del = state.writes.find((w) => w.method === 'delete');

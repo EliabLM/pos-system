@@ -19,9 +19,9 @@ const ID = {
   methodA: '00000000-0000-4000-8000-0000000000a3',
 };
 const dec = (n) => new Decimal(n);
-const ADMIN_A = { userId: 'admin-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
+const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
 const SELLER_A = { userId: 'seller-a', organizationId: 'org-a', role: 'SELLER', storeId: ID.storeA };
-const ADMIN_B = { userId: 'admin-b', organizationId: 'org-b', role: 'ADMIN', storeId: null };
+const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
 const state = { actor: null, calls: [], writes: [], stock: [] };
 globalThis.__saleTest = state;
@@ -98,7 +98,7 @@ globalThis.__salePrisma = prisma;
 const mocks = {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
-    export const MembershipRole = { ADMIN: 'ADMIN', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -173,7 +173,7 @@ for (const [name, { run, expectA, adminOnly, emptyList }] of Object.entries(reso
       assert.equal(state.calls.length, 0);
     }
 
-    reset(ADMIN_A);
+    reset(OWNER_A);
     result = await run();
     assert.equal(result.status, expectA);
     if (emptyList) assert.deepEqual(result.data, []);
@@ -187,7 +187,7 @@ for (const [name, { run, expectA, adminOnly, emptyList }] of Object.entries(reso
 }
 
 test('control positivo: el admin de B sí lee su venta (el doble de BD no es trivial)', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await sale.getSaleById(ID.saleB);
   assert.equal(result.status, 200);
   assert.equal(result.data.id, ID.saleB);
@@ -242,7 +242,7 @@ test('createSale: seller con tienda asignada no vende en otra tienda de su organ
 });
 
 test('respuestas de ventas: el vendedor incluido solo expone id, nombre y email', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   await sale.getSaleById(ID.saleB);
   await sale.getSales();
   await sale.getPendingSales();
@@ -254,7 +254,7 @@ test('respuestas de ventas: el vendedor incluido solo expone id, nombre y email'
 });
 
 test('createSale: tienda de otra organización se rechaza sin escrituras', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await sale.createSale({
     saleData: { storeId: ID.storeB },
     saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
@@ -265,7 +265,7 @@ test('createSale: tienda de otra organización se rechaza sin escrituras', async
 });
 
 test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrituras', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   for (const input of [
     { saleData: { storeId: ID.storeA }, saleItems: [] },
     { saleData: { storeId: ID.storeA }, saleItems: [{ productId: ID.productA, quantity: 0, unitPrice: 5 }] },
@@ -296,7 +296,7 @@ test('analíticas, pendientes y vencidas: solo la organización del actor', asyn
   for (const run of [() => sale.getSalesAnalytics(), () => sale.getPendingSales(), () => sale.getOverdueSales()]) {
     reset(null);
     assert.equal((await run()).status, 401);
-    reset(ADMIN_A);
+    reset(OWNER_A);
     assert.equal((await run()).status, 200);
     for (const call of state.calls.filter((c) => c.model === 'sale')) {
       assert.equal(call.where.organizationId, 'org-a');
@@ -304,8 +304,8 @@ test('analíticas, pendientes y vencidas: solo la organización del actor', asyn
   }
 });
 
-test('updateSaleItem: el ADMIN cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
-  reset(ADMIN_B);
+test('updateSaleItem: el OWNER cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
+  reset(OWNER_B);
   const result = await saleItem.updateSaleItem(ID.itemB, { unitPrice: 33.333 });
   assert.equal(result.status, 200, result.message);
   const item = state.writes.find((w) => w.model === 'saleItem' && w.method === 'update').data;

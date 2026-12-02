@@ -66,7 +66,7 @@ export function SiteHeader() {
         />
         <h1 className="text-base font-medium">
           {dbUser?.name} -{' '}
-          {dbUser?.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
+          {dbUser?.role === 'OWNER' ? 'Propietario' : 'Vendedor'}
         </h1>
         <div className="ml-auto flex items-center gap-2">
           {/* Theme Toggle */}

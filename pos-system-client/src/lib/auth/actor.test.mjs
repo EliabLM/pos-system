@@ -7,7 +7,7 @@ globalThis.__actorTest = state;
 
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
   'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
-  '@/generated/prisma': 'export const MembershipRole = { ADMIN: "ADMIN", SELLER: "SELLER" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
+  '@/generated/prisma': 'export const MembershipRole = { OWNER: "OWNER", SELLER: "SELLER" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
   // Better Auth: getSession reads the session row by the cookie token (null if
   // missing, expired, signed out or revoked in the database).
   './better-auth': `export const auth = { api: { getSession: async ({ headers }) => {
@@ -77,7 +77,7 @@ test('sin membresía activa (o revocada, u org inactiva): FORBIDDEN', async () =
   assert.deepEqual(state.queries[1][1].where, {
     userId: 'user-a', deletedAt: null, status: 'ACTIVE', organization: { isDeleted: false, isActive: true },
   });
-  reset(); state.membership.role = 'OWNER';
+  reset(); state.membership.role = 'SUPERADMIN';
   assert.equal(await codeOf(getActor()), 'FORBIDDEN');
 });
 
@@ -88,10 +88,10 @@ test('actor sale de la sesión y la membresía, nunca de la cookie ni del client
 
 test('requireActor aplica roles', async () => {
   reset();
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'FORBIDDEN');
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'FORBIDDEN');
   assert.equal(await codeOf(requireActor()), 'OK');
-  state.membership.role = 'ADMIN';
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'OK');
+  state.membership.role = 'OWNER';
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'OK');
 });
 
 test('actorErrorResponse: 401/403 tipados; otros errores no se enmascaran', () => {
@@ -100,10 +100,10 @@ test('actorErrorResponse: 401/403 tipados; otros errores no se enmascaran', () =
   assert.equal(actorErrorResponse(new Error('x')), null);
 });
 
-test('usuario sin membresía: no tiene ningún rol (ni ADMIN ni SELLER)', async () => {
+test('usuario sin membresía: no tiene ningún rol (ni OWNER ni SELLER)', async () => {
   reset(); state.membership = null;
   assert.equal(await codeOf(requireActor()), 'FORBIDDEN');
-  assert.equal(await codeOf(requireActor({ roles: ['ADMIN'] })), 'FORBIDDEN');
+  assert.equal(await codeOf(requireActor({ roles: ['OWNER'] })), 'FORBIDDEN');
 });
 
 test('requireOnboardingUser: solo el usuario con sesión y SIN membresía activa', async () => {

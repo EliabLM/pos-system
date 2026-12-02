@@ -7,12 +7,12 @@ import { prisma } from '../utils';
 import { idSchema, invalidInput } from '../common.schemas';
 import { unitMeasureNotFound } from './unit-measure.include';
 
-/** Soft deletes an unused unit measure of the actor's organization. ADMIN only. */
+/** Soft deletes an unused unit measure of the actor's organization. OWNER only. */
 export const softDeleteUnitMeasure = async (
   unitMeasureId: string
 ): Promise<ActionResponse<UnitMeasure | null>> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const id = idSchema.safeParse(unitMeasureId);
     if (!id.success) return invalidInput('ID de la unidad de medida es requerido');
     const organizationId = actor.organizationId;

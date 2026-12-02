@@ -55,11 +55,11 @@ export function DashboardHeader({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [relativeTime, setRelativeTime] = useState<string>('');
 
-  // Fetch active stores for the organization (only for ADMIN users)
+  // Fetch active stores for the organization (only for OWNER users)
   const { data: stores } = useActiveStores();
 
   // RBAC: Determine if user is a SELLER (can only see their assigned store)
-  const isAdmin = user?.role === 'ADMIN';
+  const isOwner = user?.role === 'OWNER';
   const isSeller = user?.role === 'SELLER';
   const userStoreName = user?.store?.name;
 
@@ -155,10 +155,10 @@ export function DashboardHeader({
           )}
         </div>
 
-        {/* Right side: Store Selector for ADMIN or Badge for SELLER */}
+        {/* Right side: Store Selector for OWNER or Badge for SELLER */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Store Selector for ADMIN */}
-          {isAdmin && onStoreChange && (
+          {/* Store Selector for OWNER */}
+          {isOwner && onStoreChange && (
             <div className="flex items-center gap-2">
               <Label
                 htmlFor="store-filter"

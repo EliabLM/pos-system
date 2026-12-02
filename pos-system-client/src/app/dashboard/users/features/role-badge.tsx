@@ -11,9 +11,9 @@ interface RoleBadgeProps {
 
 export function RoleBadge({ role, className }: RoleBadgeProps) {
   const roleConfig = {
-    ADMIN: {
+    OWNER: {
       icon: <IconShield className="size-3 sm:size-3.5" aria-hidden="true" />,
-      label: 'Administrador',
+      label: 'Propietario',
       className:
         'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800',
     },

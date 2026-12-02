@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { useCreateInvitation } from '@/hooks/useInvitations';
 
-/** Link the ADMIN shares with the seller (there is no e-mail service, #20). */
+/** Link the OWNER shares with the seller (there is no e-mail service, #20). */
 export const invitationLink = (id: string) => `${window.location.origin}/invitacion/${id}`;
 
 export async function copyInvitationLink(id: string) {

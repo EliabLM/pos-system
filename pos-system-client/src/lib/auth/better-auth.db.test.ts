@@ -52,8 +52,8 @@ async function signUp(label: string) {
 const sessionOf = async (cookie: string) => (await call('/get-session', { method: 'GET', cookie })).json;
 
 test('usuario del seed (hash bcrypt copiado por el trigger) inicia sesión y su sesión queda en BD', async () => {
-  const admin = await db.user.findFirstOrThrow({ where: { email: 'admin@pos.test', isDeleted: false } });
-  const res = await call('/sign-in/email', { body: { email: 'admin@pos.test', password: 'Admin123!' } });
+  const admin = await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } });
+  const res = await call('/sign-in/email', { body: { email: 'propietario@pos.test', password: 'Propietario123!' } });
   assert.equal(res.status, 200, JSON.stringify(res.json));
   const session = await db.session.findFirstOrThrow({ where: { userId: admin.id, token: { not: null } }, orderBy: { createdAt: 'desc' } });
   assert.ok(session.expiresAt > new Date());
@@ -100,9 +100,9 @@ test('usuario desactivado o eliminado: no inicia sesión ni crea sesión', async
   assert.equal(await db.session.count({ where: { userId: user.id } }), 0);
 });
 
-test('la contraseña que pone el ADMIN (users.password_hash) es la que acepta el login', async () => {
+test('la contraseña que pone el OWNER (users.password_hash) es la que acepta el login', async () => {
   const { user, email } = await signUp('cambio');
-  // Same write the user module does when an ADMIN sets a password.
+  // Same write the user module does when an OWNER sets a password.
   const bcrypt = await import('bcrypt');
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash('Nueva#Clave2026', 12) } });
   assert.equal((await call('/sign-in/email', { body: { email, password: PASSWORD } })).status, 401);
@@ -123,15 +123,15 @@ const inviteAs = (cookie: string, email: string) =>
   auth.api.createInvitation({ headers: new Headers({ cookie }), body: { email, role: 'SELLER' } });
 
 test('al iniciar sesión, la sesión queda con la organización de su membresía activa', async () => {
-  const cookie = await signInAs('admin@pos.test', 'Admin123!');
+  const cookie = await signInAs('propietario@pos.test', 'Propietario123!');
   const session = (await sessionOf(cookie)) as { session: { activeOrganizationId: string | null } };
   assert.equal(session.session.activeOrganizationId, (await demoOrg()).id);
   await call('/sign-out', { cookie, body: {} });
 });
 
-test('invitación real: el ADMIN invita, el vendedor se registra con ese correo, acepta y queda SELLER activo', async () => {
+test('invitación real: el OWNER invita, el vendedor se registra con ese correo, acepta y queda SELLER activo', async () => {
   const org = await demoOrg();
-  const adminCookie = await signInAs('admin@pos.test', 'Admin123!');
+  const adminCookie = await signInAs('propietario@pos.test', 'Propietario123!');
   const email = `${TAG}-invitado@pos.test`;
   createdEmails.push(email);
   const invitation = await inviteAs(adminCookie, email);
@@ -159,7 +159,7 @@ test('invitación real: el ADMIN invita, el vendedor se registra con ese correo,
 
 test('quien ya pertenece a una organización no acepta la invitación de otra', async () => {
   const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
-  const isolationAdmin = await signInAs('admin.isolation@pos.test', 'Admin123!');
+  const isolationAdmin = await signInAs('propietario.isolation@pos.test', 'Propietario123!');
   const invitation = await inviteAs(isolationAdmin, 'seller@pos.test');
   const sellerCookie = await signInAs('seller@pos.test', 'Seller123!');
   const res = await call('/organization/accept-invitation', { cookie: sellerCookie, body: { invitationId: invitation.id } });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de proveedores (#13): solo administración; tenant e identidad salen del actor.
 const supplier = await load('src/actions/supplier/supplier.actions.ts');
@@ -30,7 +30,7 @@ test('supplier.createSupplier: sin sesión 401, sin membresía 403, SELLER 403, 
 });
 
 test('supplier.createSupplier: crea en la organización del actor e ignora tenancy y campos no permitidos', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await supplier.createSupplier({ name: 'Nuevo', taxId: '', email: 'p@example.com', ...foreign, deletedAt: new Date() });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'supplier' && w.method === 'create').data;
@@ -41,7 +41,7 @@ test('supplier.createSupplier: crea en la organización del actor e ignora tenan
 });
 
 test('supplier: control positivo, el admin de B desactiva su proveedor con filtro de organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await supplier.toggleSupplierActiveStatus(ID.supplier);
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'supplier' && w.method === 'update');
@@ -50,7 +50,7 @@ test('supplier: control positivo, el admin de B desactiva su proveedor con filtr
 });
 
 test('supplier.getSupplierPurchaseHistory: las compras se filtran por la organización del actor', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await supplier.getSupplierPurchaseHistory(ID.supplier);
   assert.equal(result.status, 200);
   for (const call of state.calls.filter((c) => c.model === 'purchase')) assert.equal(call.where.organizationId, 'org-b');

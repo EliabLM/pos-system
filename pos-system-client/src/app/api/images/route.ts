@@ -6,10 +6,10 @@ import { getStorage } from '@/lib/storage';
 
 export const runtime = 'nodejs';
 
-/** Session actor (ADMIN only) in the shape the upload handler expects. */
+/** Session actor (OWNER only) in the shape the upload handler expects. */
 async function getAdminActor(): Promise<UploadAccess> {
   try {
-    const { organizationId, role } = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const { organizationId, role } = await requireActor({ roles: [MembershipRole.OWNER] });
     return { actor: { organizationId, role } };
   } catch (error) {
     const denied = actorErrorResponse(error);
@@ -19,7 +19,7 @@ async function getAdminActor(): Promise<UploadAccess> {
   }
 }
 
-// Upload a product image (multipart, field `file`). ADMIN only.
+// Upload a product image (multipart, field `file`). OWNER only.
 export async function POST(request: Request) {
   const result = await handleProductImageUpload(request, {
     getActor: getAdminActor,

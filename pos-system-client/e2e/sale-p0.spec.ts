@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { ADMIN, SELLER, loginUI } from './fixtures/auth';
+import { OWNER, SELLER, loginUI } from './fixtures/auth';
 
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 const db = new PrismaClient();
@@ -20,14 +20,14 @@ async function fillSaleOfProductA(page: Page, amount: string, pickStore = true):
   await page.getByRole('textbox', { name: 'Monto para Efectivo' }).fill(amount);
 }
 
-test('P0 venta: ADMIN crea venta de punta a punta; organización y vendedor salen de la sesión', async ({ page }) => {
+test('P0 venta: OWNER crea venta de punta a punta; organización y vendedor salen de la sesión', async ({ page }) => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const admin = await db.user.findFirstOrThrow({ where: { email: ADMIN.email, isDeleted: false } });
+  const admin = await db.user.findFirstOrThrow({ where: { email: OWNER.email, isDeleted: false } });
   const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
   const before = product.currentStock;
   const startedAt = new Date();
 
-  await loginUI(page, ADMIN);
+  await loginUI(page, OWNER);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()));
   await page.getByRole('button', { name: 'Crear Factura' }).click();
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
@@ -57,7 +57,7 @@ test('P0 venta: sesión A con tienda de B se rechaza y no escribe ventas ni stoc
   const beforeB = await db.sale.count({ where: { organizationId: orgB.id } });
   const beforeMovements = await db.stockMovement.count();
 
-  await loginUI(page, ADMIN);
+  await loginUI(page, OWNER);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()));
   // Tamper del argumento real de la acción de Next (no mock): tienda de A → tienda de B.
   let tampered = 0;

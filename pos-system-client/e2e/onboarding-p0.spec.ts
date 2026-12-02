@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
 
-// #11: registro libre → onboarding → crear negocio → el usuario es ADMIN de él.
+// #11: registro libre → onboarding → crear negocio → el usuario es OWNER de él.
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
 
-test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde queda como ADMIN', async ({ page }) => {
+test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde queda como OWNER', async ({ page }) => {
   const email = `p0-onb-${crypto.randomUUID()}@pos.test`;
   const nit = String(Date.now()).slice(-10);
 
@@ -39,7 +39,7 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
 
   const memberships = await db.membership.findMany({ where: { userId: user.id, deletedAt: null } });
   expect(memberships).toHaveLength(1);
-  expect(memberships[0].role).toBe('ADMIN');
+  expect(memberships[0].role).toBe('OWNER');
   expect(memberships[0].status).toBe('ACTIVE');
   const org = await db.organization.findUniqueOrThrow({ where: { id: memberships[0].organizationId } });
   expect(org.name).toBe('Negocio Onboarding');

@@ -899,7 +899,7 @@ export const NewSaleForm = () => {
                             decimalSeparator=","
                             className="w-28 h-9"
                             disabled={isSeller(userRole)}
-                            title={isSeller(userRole) ? 'Solo un administrador puede cambiar el precio' : undefined}
+                            title={isSeller(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
                             aria-label={`Precio unitario de ${item.product.name}`}
                           />
                         </div>

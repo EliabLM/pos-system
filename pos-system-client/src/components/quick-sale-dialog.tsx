@@ -131,9 +131,9 @@ export function QuickSaleDialog({
     return store?.name || 'Tienda Principal';
   }, [user?.storeId, stores]);
 
-  // Determine if user can select store (ADMIN without storeId)
+  // Determine if user can select store (OWNER without storeId)
   const showStoreSelector = useMemo(() => {
-    return user?.role === 'ADMIN' && !user.storeId;
+    return user?.role === 'OWNER' && !user.storeId;
   }, [user]);
 
   // Initialize form with React Hook Form
@@ -347,7 +347,7 @@ export function QuickSaleDialog({
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {/* Read-Only Information Section */}
           <div className="space-y-3">
-            {/* Store Field - Selector for ADMIN without storeId, Badge for others */}
+            {/* Store Field - Selector for OWNER without storeId, Badge for others */}
             {showStoreSelector ? (
               <div className="space-y-2">
                 <Label
@@ -611,7 +611,7 @@ export function QuickSaleDialog({
                   allowNegative={false}
                   className="w-full"
                   disabled={priceLocked}
-                  title={priceLocked ? 'Solo un administrador puede cambiar el precio' : undefined}
+                  title={priceLocked ? 'Solo el propietario puede cambiar el precio' : undefined}
                   aria-label="Precio unitario del producto"
                   aria-required="true"
                   aria-describedby={

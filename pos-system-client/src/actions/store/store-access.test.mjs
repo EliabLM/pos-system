@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de tiendas (#14): el vendedor lee las tiendas activas para vender; administrarlas es del ADMIN.
+// Contrato de tiendas (#14): el vendedor lee las tiendas activas para vender; administrarlas es del OWNER.
 const store = await load('src/actions/store/store.actions.ts');
 
 const actions = {
@@ -40,14 +40,14 @@ test('store.getNextSaleNumber: el vendedor solo obtiene el consecutivo de tienda
 });
 
 test('store.getNextSaleNumber: control positivo, el admin de B obtiene el consecutivo de su tienda', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await store.getNextSaleNumber(ID.storeB);
   assert.equal(result.status, 200);
   assert.deepEqual(result.data, { nextSaleNumber: 8, saleNumberPrefix: 'tienda-b', fullSaleNumber: 'tienda-b0008' });
 });
 
 test('store.getStoreWithSalesInfo: los usuarios de la tienda no incluyen el hash de la contraseña', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await store.getStoreWithSalesInfo(ID.storeB);
   assert.equal(result.status, 200);
   const { include } = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
@@ -58,7 +58,7 @@ test('store.getStoreWithSalesInfo: los usuarios de la tienda no incluyen el hash
 });
 
 test('store: un ID mal formado responde 400 sin tocar la BD', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await store.getStoreById('no-es-un-id');
   assert.equal(result.status, 400);
   assert.equal(state.calls.length, 0);
@@ -75,7 +75,7 @@ test('store.createStore: sin sesión 401, sin membresía 403, SELLER 403, sin to
 });
 
 test('store.createStore: crea en la organización del actor e ignora tenancy, consecutivo y campos no permitidos', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await store.createStore({
     name: 'Centro', address: 'Calle 1', description: '', phone: null, saleNumberPrefix: 'centro',
     city: 'Cartagena', department: 'Bolívar', isActive: true, ...foreign, lastSaleNumber: 999, deletedAt: new Date(),
@@ -88,14 +88,14 @@ test('store.createStore: crea en la organización del actor e ignora tenancy, co
   });
   assertScopedTo('org-a');
 
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const invalid = await store.createStore({ name: 'Sin dirección', address: '' });
   assert.equal(invalid.status, 400);
   assert.deepEqual(state.writes, []);
 });
 
 test('store: control positivo, el admin de B edita su tienda con filtro de organización y sin tocar el prefijo', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await store.updateStore(ID.storeB, { description: 'Sede norte', saleNumberPrefix: 'otro', lastSaleNumber: 0, ...foreign });
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'store' && w.method === 'update');

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cancelInvitation, createInvitation, getPendingInvitations } from '@/actions/invitation';
 import { useStore } from '@/store';
 
-// Invitaciones pendientes de la organización (#20). Solo el ADMIN.
+// Invitaciones pendientes de la organización (#20). Solo el OWNER.
 export const usePendingInvitations = () => {
   const user = useStore((state) => state.user);
 
@@ -13,7 +13,7 @@ export const usePendingInvitations = () => {
       if (response.status !== 200) throw new Error(response.message);
       return response.data ?? [];
     },
-    enabled: !!user?.organizationId && user.role === 'ADMIN',
+    enabled: !!user?.organizationId && user.role === 'OWNER',
   });
 };
 

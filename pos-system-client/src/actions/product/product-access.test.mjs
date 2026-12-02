@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de productos (#12): tenant e identidad salen del actor de sesión.
 const product = await load('src/actions/product/products.actions.ts');
@@ -27,14 +27,14 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `product.${name}`, spec);
 
 test('control positivo: el admin de B sí ve su producto (el doble de BD no es trivial)', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await product.getProductById(ID.product);
   assert.equal(result.status, 200);
   assert.equal(result.data.id, ID.product);
 });
 
 test('createProduct: ignora organizationId/userId del cliente y guarda solo campos permitidos', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await product.createProduct({ ...productInput(), ...foreign, deletedAt: new Date(), slug: 'x' });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'product' && w.method === 'create').data;
@@ -44,14 +44,14 @@ test('createProduct: ignora organizationId/userId del cliente y guarda solo camp
 });
 
 test('createProduct: imagen de otra organización 400 sin escrituras', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await product.createProduct({ ...productInput(), image: '/api/images/org-b/x.webp' });
   assert.equal(result.status, 400);
   assert.deepEqual(state.writes, []);
 });
 
 test('updateProduct: no cambia el stock por esta vía', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await product.updateProduct(ID.product, { name: 'Otro', currentStock: 999 });
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'product' && w.method === 'update');
@@ -70,14 +70,14 @@ test('getProducts: el SELLER solo ve productos activos y no borrados, aunque pid
 });
 
 test('getProducts: filtros con forma inválida 400 sin consultar', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await product.getProducts({ categoryId: 'no-es-uuid' });
   assert.equal(result.status, 400);
   assert.equal(state.calls.length, 0);
 });
 
 test('createProduct: código de barras y SKU vacíos o con solo espacios se guardan como null', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await product.createProduct({ ...productInput(), barcode: '', sku: '   ' });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'product' && w.method === 'create').data;
@@ -87,7 +87,7 @@ test('createProduct: código de barras y SKU vacíos o con solo espacios se guar
 });
 
 test('updateProduct: código de barras vacío se guarda como null', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await product.updateProduct(ID.product, { barcode: ' ', sku: '' });
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'product' && w.method === 'update');

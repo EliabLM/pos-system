@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de ítems de compra (#13): solo administración; el filtro de
 // organización pasa por la compra a la que pertenece el ítem.
@@ -19,7 +19,7 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `purchaseItem.${name}`, spec);
 
 test('purchaseItem: control positivo, el admin de B edita su ítem y recalcula el total en su organización', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await purchaseItem.updatePurchaseItem(ID.purchaseItem, { quantity: 3, purchaseId: 'otra' });
   assert.equal(result.status, 200);
   const update = state.writes.find((w) => w.model === 'purchaseItem' && w.method === 'update');
@@ -30,7 +30,7 @@ test('purchaseItem: control positivo, el admin de B edita su ítem y recalcula e
 });
 
 test('purchaseItem.createPurchaseItem: ignora purchaseId y subtotal del cliente', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await purchaseItem.createPurchaseItem(ID.purchase, { productId: ID.product, quantity: 2, unitPrice: 4, subtotal: 1, purchaseId: 'otra' });
   assert.equal(result.status, 201);
   const created = state.writes.find((w) => w.model === 'purchaseItem' && w.method === 'create').data;

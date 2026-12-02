@@ -22,13 +22,13 @@ async function main() {
     const members = await client.membership.findMany({
       where: { organizationId: org.id, deletedAt: null }, include: { user: true, defaultStore: true },
     });
-    assert.ok(members.some((member) => member.role === MembershipRole.ADMIN));
+    assert.ok(members.some((member) => member.role === MembershipRole.OWNER));
     assert.ok(members.some((member) => member.role === MembershipRole.SELLER));
     for (const member of members) {
       assert.equal(member.defaultStore?.organizationId, org.id);
       assert.equal(member.user.isDeleted, false);
       assert.ok(member.user.passwordHash);
-      const password = member.role === MembershipRole.ADMIN ? 'Admin123!' :
+      const password = member.role === MembershipRole.OWNER ? 'Propietario123!' :
         member.user.email === 'conflict@pos.test' ? 'Conflict123!' :
         member.user.email === 'lock@pos.test' ? 'Lock123!' : 'Seller123!';
       assert.equal(await bcrypt.compare(password, member.user.passwordHash), true);

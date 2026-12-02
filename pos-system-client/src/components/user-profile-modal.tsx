@@ -115,11 +115,11 @@ export function UserProfileModal({
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Rol</span>
                 <Badge
-                  variant={user.role === 'ADMIN' ? 'info' : 'secondary'}
+                  variant={user.role === 'OWNER' ? 'info' : 'secondary'}
                   className="gap-1"
                 >
                   <IconShieldCheckFilled className="h-3 w-3" />
-                  {user.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
+                  {user.role === 'OWNER' ? 'Propietario' : 'Vendedor'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, ID, SELLER_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato del dashboard (#15): todo miembro lo lee, siempre acotado a su organización;
 // el vendedor con tienda asignada solo ve su tienda.
@@ -17,12 +17,12 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `dashboard.${name}`, spec);
 
 test('dashboard: no acepta el ID de organización del cliente (lo que llegue se ignora)', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await dashboard.getDashboardKPIs({ ...foreign });
   assert.equal(result.status, 400, 'una tienda que no es un ID es entrada inválida');
   assert.equal(state.calls.length, 0);
 
-  reset(ADMIN_A);
+  reset(OWNER_A);
   await dashboard.getStockAlerts(null);
   assertScopedTo('org-a');
 });
@@ -46,7 +46,7 @@ test('dashboard: el vendedor con tienda asignada solo ve su tienda, aunque pida 
 });
 
 test('dashboard: el admin filtra por la tienda que pide, dentro de su organización', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   await dashboard.getDashboardKPIs(ID.storeA);
   const call = state.calls.find((c) => c.model === 'sale' && c.method === 'aggregate');
   assert.equal(call.where.storeId, ID.storeA);
@@ -62,7 +62,7 @@ test('dashboard: entradas inválidas responden 400 sin tocar la BD', async () =>
     () => dashboard.getCashStatus(null, 'no-es-fecha'),
     () => dashboard.getStockAlerts('no-es-un-id'),
   ]) {
-    reset(ADMIN_A);
+    reset(OWNER_A);
     const result = await run();
     assert.equal(result.status, 400);
     assert.equal(state.calls.length, 0);

@@ -27,9 +27,9 @@ function signInMaxAttempts(): number {
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_SIGN_IN_MAX_ATTEMPTS;
 }
 
-/** A member whose access the ADMIN suspended (membership not ACTIVE). */
+/** A member whose access the OWNER suspended (membership not ACTIVE). */
 export const SUSPENDED_MEMBERSHIP_MESSAGE =
-  'Su acceso a la organización fue suspendido. Por favor contacte a su administrador';
+  'Su acceso a la organización fue suspendido. Por favor contacte al propietario';
 
 /**
  * Same rules the custom login applied after checking the password: deleted
@@ -69,7 +69,7 @@ async function canSignIn(userId: string): Promise<SignInDenial | null> {
     return { status: 'FORBIDDEN', message: SUSPENDED_MEMBERSHIP_MESSAGE };
   }
   if (membership?.defaultStore && !membership.defaultStore.isActive) {
-    return { status: 'FORBIDDEN', message: 'Su tienda ha sido desactivada. Por favor contacte a su administrador' };
+    return { status: 'FORBIDDEN', message: 'Su tienda ha sido desactivada. Por favor contacte al propietario' };
   }
   return null;
 }

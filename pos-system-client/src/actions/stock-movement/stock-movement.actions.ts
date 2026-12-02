@@ -29,8 +29,8 @@ import {
 
 export type { StockMovementWithRelations } from './stock-movement.include';
 
-/** Inventory (movements, summaries, analytics) is ADMIN only, reads included. */
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+/** Inventory (movements, summaries, analytics) is OWNER only, reads included. */
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const movementNotFound = () =>
   ({ status: 404, message: 'Movimiento de stock no encontrado', data: null }) as const;
@@ -62,7 +62,7 @@ export const createStockMovement = async (
   input: CreateStockMovementInput
 ): Promise<ActionResponse<StockMovement | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsed = createStockMovementInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const movement = parsed.data;
@@ -90,7 +90,7 @@ export const getStockMovements = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ movements: StockMovement[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const parsedFilters = stockMovementFiltersSchema.safeParse(filters);
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput('Filtros inválidos');
@@ -145,7 +145,7 @@ export const getStockMovementById = async (
   movementId: string
 ): Promise<ActionResponse<StockMovementWithRelations | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(movementId);
     if (!id.success) return invalidMovementId();
 
@@ -167,7 +167,7 @@ export const getStockMovementsByProductId = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ movements: StockMovement[]; total: number } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!id.success) return invalidProductId();
@@ -207,7 +207,7 @@ export const updateStockMovement = async (
   input: UpdateStockMovementInput
 ): Promise<ActionResponse<StockMovement | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(movementId);
     if (!id.success) return invalidMovementId();
     const parsed = updateStockMovementInputSchema.safeParse(input);
@@ -253,7 +253,7 @@ export const getStockSummaryByProduct = async (
   recentMovements: StockMovement[];
 } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
@@ -290,7 +290,7 @@ export const getStockSummaryByProduct = async (
 // DELETE (only the last movement of the product; reverts its stock)
 export const deleteStockMovement = async (movementId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(movementId);
     if (!id.success) return invalidMovementId();
     const organizationId = actor.organizationId;
@@ -338,7 +338,7 @@ export const getStockMovementsByDateRange = async (
   filters?: DateRangeFiltersInput
 ): Promise<ActionResponse<StockMovement[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const from = requiredDate.safeParse(dateFrom);
     const to = requiredDate.safeParse(dateTo);
     const parsedFilters = dateRangeFiltersSchema.safeParse(filters);
@@ -377,7 +377,7 @@ export const getStockAnalytics = async (
   topMovedProducts: { productId: string; productName: string; totalMovements: number }[];
 } | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
     const from = optionalDate.safeParse(dateFrom);
     const to = optionalDate.safeParse(dateTo);
     if (!from.success || !to.success) return invalidInput('Fechas inválidas');

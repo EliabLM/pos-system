@@ -23,7 +23,7 @@ import {
 // D3.3: users es identidad global; la tenancy (org, store, role) vive en
 // memberships. Estas actions exponen la vista compuesta que consume la UI.
 //
-// Autorización (#11): todo sale de requireActor(). Solo el ADMIN gestiona
+// Autorización (#11): todo sale de requireActor(). Solo el OWNER gestiona
 // usuarios y solo los de SU organización; no hay acciones multi-organización.
 // Los vendedores entran solo por invitación (#20, src/actions/invitation).
 // ============================================================
@@ -53,7 +53,7 @@ export interface UserFilters {
   search?: string;
 }
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 /** Membresía de la organización del actor (la que se muestra en la vista). */
 const orgMembershipInclude = (organizationId: string, includeDeleted = false) => ({
@@ -134,7 +134,7 @@ const findOrgUser = (
   });
 
 /**
- * La identidad (email, contraseña, estado, borrado) es global: el ADMIN de una
+ * La identidad (email, contraseña, estado, borrado) es global: el OWNER de una
  * organización no puede cambiarla si el usuario también pertenece a otra.
  */
 const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
@@ -180,7 +180,7 @@ export const getUsers = async (
   includeDeleted: boolean = false
 ): Promise<ActionResponse<UserWithTenancy[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const parsed = userFiltersSchema.safeParse(filters);
     if (!parsed.success) return badRequest(firstIssue(parsed.error));
@@ -228,7 +228,7 @@ export const getUsers = async (
   }
 };
 
-// GET ONE — el ADMIN ve usuarios de su organización; el SELLER solo a sí mismo
+// GET ONE — el OWNER ve usuarios de su organización; el SELLER solo a sí mismo
 export const getUserById = async (
   userId: string
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
@@ -239,7 +239,7 @@ export const getUserById = async (
       return badRequest('ID del usuario es requerido');
     }
 
-    if (actor.role !== MembershipRole.ADMIN && userId !== actor.userId) {
+    if (actor.role !== MembershipRole.OWNER && userId !== actor.userId) {
       return notFound();
     }
 
@@ -265,7 +265,7 @@ export const updateUser = async (
   updateData: UpdateUserInput
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');
@@ -279,8 +279,8 @@ export const updateUser = async (
     if (!existingUser) return notFound();
 
     const isSelf = userId === actor.userId;
-    if (isSelf && data.role !== undefined && data.role !== MembershipRole.ADMIN) {
-      return badRequest('No puedes quitarte el rol de administrador');
+    if (isSelf && data.role !== undefined && data.role !== MembershipRole.OWNER) {
+      return badRequest('No puedes quitarte el rol de propietario');
     }
     if (isSelf && data.isActive === false) {
       return badRequest('No puedes desactivar tu propio usuario');
@@ -405,7 +405,7 @@ export const updateUserRole = async (
   newRole: MembershipRole
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');
@@ -459,7 +459,7 @@ export const toggleUserStatus = async (
   isActive: boolean
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');
@@ -510,7 +510,7 @@ export const getUsersByRole = async (
   role: MembershipRole
 ): Promise<ActionResponse<UserWithTenancy[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const parsedRole = roleSchema.safeParse(role);
     if (!parsedRole.success) return badRequest('Rol inválido');
@@ -548,7 +548,7 @@ export const getUsersByRole = async (
 // SOFT DELETE — usuario + su membership en la organización del actor
 export const softDeleteUser = async (userId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');
@@ -618,7 +618,7 @@ export const restoreUser = async (
   userId: string
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');
@@ -681,7 +681,7 @@ export const restoreUser = async (
 // HARD DELETE — solo usuarios que pertenecen únicamente a la organización del actor
 export const deleteUser = async (userId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     if (!idSchema.safeParse(userId).success) {
       return badRequest('ID del usuario es requerido');

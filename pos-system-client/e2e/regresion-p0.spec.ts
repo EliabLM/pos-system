@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { ADMIN, isSessionCookie, loginUI } from './fixtures/auth';
+import { OWNER, isSessionCookie, loginUI } from './fixtures/auth';
 
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 // El servicio CI usa un owner; esto prueba autorización de la aplicación, NO FORCE RLS.
@@ -39,11 +39,11 @@ test('P0 registro con name crea identidad y sesión real', async ({ page }) => {
   expect((await page.context().cookies()).some(c => isSessionCookie(c.name) && c.value.length > 0)).toBe(true);
 });
 
-test('P0 compra y recepción por ADMIN aumentan stock y generan movimiento', async ({ page }) => {
+test('P0 compra y recepción por OWNER aumentan stock y generan movimiento', async ({ page }) => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
   const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
   const before = product.currentStock;
-  await loginUI(page, ADMIN);
+  await loginUI(page, OWNER);
   await selectPurchaseItems(page);
   await page.getByRole('button', { name: 'Guardar y Recibir' }).click();
   await expect(page).toHaveURL(/\/dashboard\/purchases(?:\?|$)/);
@@ -65,7 +65,7 @@ test('P0 sesión A rechaza proveedor de B y no escribe compras ni stock', async 
   const beforeA = await db.purchase.count({ where: { organizationId: orgA.id } });
   const beforeB = await db.purchase.count({ where: { organizationId: orgB.id } });
   const beforeMovements = await db.stockMovement.count();
-  await loginUI(page, ADMIN);
+  await loginUI(page, OWNER);
   await selectPurchaseItems(page);
   // Tamper de un argumento de la acción real de Next con el ID de B (no mock).
   // Solo modificar el POST de createPurchase; todas las lecturas y la respuesta vienen del servidor real.

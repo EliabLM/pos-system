@@ -23,8 +23,8 @@ const productIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const admin = await db.user.findFirstOrThrow({ where: { email: 'admin@pos.test', isDeleted: false } });
-  actor = { userId: admin.id, organizationId: org.id, role: 'ADMIN', storeId: null };
+  const admin = await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } });
+  actor = { userId: admin.id, organizationId: org.id, role: 'OWNER', storeId: null };
   const store = await db.store.create({
     data: { organizationId: org.id, name: TAG, address: 'Prueba CI', saleNumberPrefix: 'T17' },
   });
@@ -224,7 +224,7 @@ test('7 × 1,15 pagado con el monto que calcula el navegador (8.049999999999999)
   assert.equal(saved.salePayments[0].amount.toString(), '8.05');
 });
 
-test('un precio del ADMIN con más de 2 decimales se guarda redondeado y el total cuadra', async () => {
+test('un precio del OWNER con más de 2 decimales se guarda redondeado y el total cuadra', async () => {
   const productId = await newProduct(10);
 
   const result = await createSaleForActor(db, actor, {

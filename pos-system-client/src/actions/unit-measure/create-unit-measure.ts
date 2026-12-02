@@ -12,7 +12,7 @@ export const createUnitMeasure = async (
   input: CreateUnitMeasureInput
 ): Promise<ActionResponse<UnitMeasure | null>> => {
   try {
-    const actor = await requireActor({ roles: [MembershipRole.ADMIN] });
+    const actor = await requireActor({ roles: [MembershipRole.OWNER] });
     const parsed = createUnitMeasureInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const { name, abbreviation, isActive } = parsed.data;

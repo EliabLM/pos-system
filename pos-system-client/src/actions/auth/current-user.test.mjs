@@ -53,7 +53,7 @@ test('con membresía: rol, organización y tienda de esa membresía', async () =
 test('organización desactivada: 403', async () => {
   Object.assign(state, {
     sessionUserId: 'user-a',
-    user: baseUser([{ role: 'ADMIN', organizationId: 'org-a', defaultStoreId: null, organization: org(false), defaultStore: null }]),
+    user: baseUser([{ role: 'OWNER', organizationId: 'org-a', defaultStoreId: null, organization: org(false), defaultStore: null }]),
   });
   assert.equal((await getCurrentUser()).status, 403);
 });

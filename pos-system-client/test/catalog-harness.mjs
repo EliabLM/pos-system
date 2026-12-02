@@ -24,9 +24,9 @@ export const ID = {
   storeA: '00000000-0000-4000-8000-0000000000a2',
 };
 
-export const ADMIN_A = { userId: 'admin-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
+export const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
 export const SELLER_A = { userId: 'seller-a', organizationId: 'org-a', role: 'SELLER', storeId: null };
-export const ADMIN_B = { userId: 'admin-b', organizationId: 'org-b', role: 'ADMIN', storeId: null };
+export const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
 /** Payload hostil: tenancy e identidad ajenas mezcladas en la entrada. */
 export const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b', id: 'x', isDeleted: false };
@@ -152,7 +152,7 @@ globalThis.__catalogPrisma = prisma;
 export const mocks = {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: class Decimal {} };
-    export const MembershipRole = { ADMIN: 'ADMIN', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
     export const StockMovementType = { IN: 'IN', OUT: 'OUT', ADJUSTMENT: 'ADJUSTMENT' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -211,7 +211,7 @@ export function assertContract(test, name, { run, expectA, adminOnly = false, em
       assert.deepEqual(state.writes, []);
     }
 
-    reset(ADMIN_A);
+    reset(OWNER_A);
     result = await run();
     assert.equal(result.status, expectA);
     if (expectA === 404) assert.equal(result.data, null);

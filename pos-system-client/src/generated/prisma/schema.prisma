@@ -571,7 +571,7 @@ model Membership {
   @@map("memberships")
 }
 
-// Invitación de un ADMIN para que un correo entre a su organización (#20,
+// Invitación de un OWNER para que un correo entre a su organización (#20,
 // plugin organization de Better Auth). El id es el secreto del enlace (UUIDv4).
 model Invitation {
   id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -656,7 +656,7 @@ model LegacyIdMap {
 }
 
 enum MembershipRole {
-  ADMIN
+  OWNER
   SELLER
 
   @@map("membership_role")

@@ -18,7 +18,7 @@ export default function PurchasesPage() {
       return
     }
 
-    if (user.role !== "ADMIN") {
+    if (user.role !== "OWNER") {
       toast.error("No tienes permisos para acceder a esta página")
       router.push("/dashboard")
       return
@@ -35,7 +35,7 @@ export default function PurchasesPage() {
     )
   }
 
-  if (!user || user.role !== "ADMIN") {
+  if (!user || user.role !== "OWNER") {
     return null
   }
 

@@ -7,7 +7,7 @@
 /**
  * Define allowed routes per role
  *
- * ADMIN: Full access to all routes including:
+ * OWNER: Full access to all routes including:
  * - Reports module (analytics and insights)
  * - Suppliers management
  * - Parametrization (categories, brands, payment methods, stores)
@@ -30,7 +30,7 @@
  * - NO access to Inventory movements
  */
 export const ROLE_ROUTES = {
-  ADMIN: [
+  OWNER: [
     '/dashboard',
     '/dashboard/brands',
     '/dashboard/categories',
@@ -38,10 +38,10 @@ export const ROLE_ROUTES = {
     '/dashboard/movements',
     '/dashboard/payment-methods',
     '/dashboard/products',
-    '/dashboard/reports', // Reports module - ADMIN ONLY
+    '/dashboard/reports', // Reports module - OWNER ONLY
     '/dashboard/sales',
     '/dashboard/stores',
-    '/dashboard/suppliers', // Suppliers - ADMIN ONLY
+    '/dashboard/suppliers', // Suppliers - OWNER ONLY
     '/dashboard/users',
   ],
   SELLER: [
@@ -61,13 +61,13 @@ export const ROLE_ROUTES = {
 /**
  * Check if a user role has access to a specific route
  *
- * @param role - User role (ADMIN or SELLER)
+ * @param role - User role (OWNER or SELLER)
  * @param pathname - Route pathname to check
  * @returns true if user has access, false otherwise
  */
 export function hasRouteAccess(role: string, pathname: string): boolean {
-  // ADMIN has access to all routes
-  if (role === 'ADMIN') {
+  // OWNER has access to all routes
+  if (role === 'OWNER') {
     return true;
   }
 
@@ -104,35 +104,35 @@ export function hasRouteAccess(role: string, pathname: string): boolean {
  * Check if a user has permission to perform mutations (create, update, delete)
  */
 export function canMutate(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can edit sale status
  */
 export function canEditSaleStatus(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can cancel sales
  */
 export function canCancelSale(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user can delete sales
  */
 export function canDeleteSale(role: string): boolean {
-  return role === 'ADMIN';
+  return role === 'OWNER';
 }
 
 /**
  * Check if a user has admin role
  */
-export function isAdmin(role: string): boolean {
-  return role === 'ADMIN';
+export function isOwner(role: string): boolean {
+  return role === 'OWNER';
 }
 
 /**

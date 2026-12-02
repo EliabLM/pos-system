@@ -24,7 +24,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Esta invitación ya no es válida</CardTitle>
             <CardDescription>
-              Venció, fue revocada o ya se usó. Pide al administrador de la tienda un enlace nuevo.
+              Venció, fue revocada o ya se usó. Pide al propietario un enlace nuevo.
             </CardDescription>
           </CardHeader>
         ) : (

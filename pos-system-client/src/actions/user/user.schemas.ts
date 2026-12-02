@@ -7,7 +7,7 @@ import { validatePassword } from '@/lib/auth/validation';
  * reaches Prisma: the organization always comes from the actor.
  */
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
-const role = z.enum(['ADMIN', 'SELLER']);
+const role = z.enum(['OWNER', 'SELLER']);
 /** Misma política que el registro (validatePassword con sus requisitos por defecto). */
 const password = z
   .string()

@@ -43,7 +43,7 @@ export class ActorError extends Error {
   }
 }
 
-const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.ADMIN, MembershipRole.SELLER];
+const ALLOWED_ROLES: readonly ActorRole[] = [MembershipRole.OWNER, MembershipRole.SELLER];
 
 /**
  * Session mechanism (Better Auth, #19): the session cookie is looked up in the
@@ -129,7 +129,7 @@ export type BlockedMembershipReason = 'organizacion-desactivada' | 'membresia-su
 
 /**
  * Why a signed-in user with a membership has no actor: its organization is
- * deactivated, or the ADMIN suspended its membership (status not ACTIVE) in an
+ * deactivated, or the OWNER suspended its membership (status not ACTIVE) in an
  * active organization. Throws UNAUTHENTICATED without a session.
  */
 export async function blockedMembershipReason(): Promise<BlockedMembershipReason> {
@@ -166,7 +166,7 @@ export async function getActor(): Promise<Actor> {
   };
 }
 
-/** `getActor()` plus a role check. Without `roles`, any member (ADMIN or SELLER) passes. */
+/** `getActor()` plus a role check. Without `roles`, any member (OWNER or SELLER) passes. */
 export async function requireActor(options: { roles?: readonly ActorRole[] } = {}): Promise<Actor> {
   const actor = await getActor();
   if (options.roles && !options.roles.includes(actor.role)) {

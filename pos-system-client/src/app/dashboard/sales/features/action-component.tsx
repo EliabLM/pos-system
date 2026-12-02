@@ -132,7 +132,7 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
             <span>Ver Detalle</span>
           </DropdownMenuItem>
 
-          {/* Edit - Only for ADMIN role */}
+          {/* Edit - Only for OWNER role */}
           {hasEditPermission && (
             <DropdownMenuItem
               onClick={handleEdit}
@@ -147,7 +147,7 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
           {/* Separator - Only show if there are mutation actions */}
           {(hasEditPermission || hasCancelPermission) && <DropdownMenuSeparator />}
 
-          {/* Cancel Sale - Only for ADMIN role */}
+          {/* Cancel Sale - Only for OWNER role */}
           {hasCancelPermission && (
             <DropdownMenuItem
               variant="destructive"
@@ -169,7 +169,7 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
         saleId={item.id}
       />
 
-      {/* Dialog de edición de estado de venta - Only render for ADMIN */}
+      {/* Dialog de edición de estado de venta - Only render for OWNER */}
       {hasEditPermission && (
         <EditSaleStatusDialog
           open={editDialogOpen}

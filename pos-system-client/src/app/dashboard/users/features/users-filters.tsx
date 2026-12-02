@@ -86,7 +86,7 @@ export function UsersFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los roles</SelectItem>
-            <SelectItem value="ADMIN">Administrador</SelectItem>
+            <SelectItem value="OWNER">Propietario</SelectItem>
             <SelectItem value="SELLER">Vendedor</SelectItem>
           </SelectContent>
         </Select>

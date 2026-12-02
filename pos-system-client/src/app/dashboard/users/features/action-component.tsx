@@ -45,7 +45,7 @@ export const UserActionComponent = ({
   const currentUser = useStore((state) => state.user);
 
   const isCurrentUser = currentUser?.id === item.id;
-  const canManage = currentUser?.role === 'ADMIN';
+  const canManage = currentUser?.role === 'OWNER';
 
   const handleView = () => {
     setSelectedUserId(item.id);

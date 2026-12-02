@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Gestión de usuarios (#11): solo el ADMIN y solo dentro de SU organización.
+// Gestión de usuarios (#11): solo el OWNER y solo dentro de SU organización.
 // Un usuario sin membresía no tiene ningún rol.
 const ID = {
   adminA: '00000000-0000-4000-8000-0000000000a0',
@@ -11,7 +11,7 @@ const ID = {
   storeA: '00000000-0000-4000-8000-0000000000a1',
   storeB: '00000000-0000-4000-8000-0000000000b1',
 };
-const ADMIN_A = { userId: ID.adminA, organizationId: 'org-a', role: 'ADMIN', storeId: null };
+const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
 const SELLER_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'SELLER', storeId: ID.storeA };
 
 const state = { actor: null, reads: [], writes: [], updateError: null };
@@ -62,7 +62,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(code) { super(code); this.code = code; } } };
     globalThis.__userPrismaNs = Prisma;
-    export const MembershipRole = { ADMIN: 'ADMIN', SELLER: 'SELLER' };
+    export const MembershipRole = { OWNER: 'OWNER', SELLER: 'SELLER' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -89,7 +89,7 @@ const adminActions = {
   getUsers: () => users.getUsers(),
   getUsersByRole: () => users.getUsersByRole('SELLER'),
   updateUser: () => users.updateUser(ID.userB, { name: 'x', ...foreign }),
-  updateUserRole: () => users.updateUserRole(ID.userB, 'ADMIN'),
+  updateUserRole: () => users.updateUserRole(ID.userB, 'OWNER'),
   toggleUserStatus: () => users.toggleUserStatus(ID.userB, false),
   softDeleteUser: () => users.softDeleteUser(ID.userB),
   restoreUser: () => users.restoreUser(ID.userB),
@@ -118,18 +118,18 @@ test('SELLER: 403 en las acciones de administración', async () => {
   }
 });
 
-test('ADMIN de A: un usuario de B es inexistente (404) y no se escribe nada', async () => {
+test('OWNER de A: un usuario de B es inexistente (404) y no se escribe nada', async () => {
   for (const name of ['updateUser', 'updateUserRole', 'toggleUserStatus', 'softDeleteUser', 'restoreUser', 'deleteUser']) {
-    reset(ADMIN_A);
+    reset(OWNER_A);
     assert.equal((await adminActions[name]()).status, 404, name);
     assert.deepEqual(state.writes, [], name);
   }
-  reset(ADMIN_A);
+  reset(OWNER_A);
   assert.equal((await users.getUserById(ID.userB)).status, 404);
 });
 
-test('ADMIN de A: listados filtrados por su organización', async () => {
-  reset(ADMIN_A);
+test('OWNER de A: listados filtrados por su organización', async () => {
+  reset(OWNER_A);
   await users.getUsers({ search: 'x' });
   await users.getUsersByRole('SELLER');
   const lists = state.reads.filter((r) => r.where.memberships);
@@ -137,17 +137,17 @@ test('ADMIN de A: listados filtrados por su organización', async () => {
   for (const r of lists) assert.equal(r.where.memberships.some.organizationId, 'org-a');
 });
 
-test('el ADMIN ya no crea vendedores con contraseña: entran solo por invitación (#20)', () => {
+test('el OWNER ya no crea vendedores con contraseña: entran solo por invitación (#20)', () => {
   assert.equal('createUser' in users, false);
 });
 
-test('ADMIN de A: gestiona usuarios de su organización y no puede quitarse el rol a sí mismo', async () => {
-  reset(ADMIN_A);
-  assert.equal((await users.updateUserRole(ID.sellerA, 'ADMIN')).status, 200);
+test('OWNER de A: gestiona usuarios de su organización y no puede quitarse el rol a sí mismo', async () => {
+  reset(OWNER_A);
+  assert.equal((await users.updateUserRole(ID.sellerA, 'OWNER')).status, 200);
   const update = state.writes.find((w) => w.model === 'membership' && w.method === 'updateMany');
   assert.equal(update.where.organizationId, 'org-a');
 
-  reset(ADMIN_A);
+  reset(OWNER_A);
   assert.equal((await users.updateUserRole(ID.adminA, 'SELLER')).status, 400);
   assert.equal((await users.toggleUserStatus(ID.adminA, false)).status, 400);
   assert.equal((await users.softDeleteUser(ID.adminA)).status, 400);
@@ -160,18 +160,18 @@ test('SELLER: solo se ve a sí mismo', async () => {
   assert.equal((await users.getUserById(ID.adminA)).status, 404);
 });
 
-test('ADMIN: editar la contraseña de un usuario exige la misma política que el registro', async () => {
+test('OWNER: editar la contraseña de un usuario exige la misma política que el registro', async () => {
   for (const weak of ['password1', 'Corta#1', 'sinmayuscula#2026', 'SinEspecial2026']) {
-    reset(ADMIN_A);
+    reset(OWNER_A);
     assert.equal((await users.updateUser(ID.sellerA, { password: weak })).status, 400, `update: ${weak}`);
     assert.deepEqual(state.writes, [], weak);
   }
-  reset(ADMIN_A);
+  reset(OWNER_A);
   assert.equal((await users.updateUser(ID.sellerA, { password: 'Otra#Clave2026' })).status, 200);
 });
 
-test('ADMIN: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)', async () => {
-  reset(ADMIN_A);
+test('OWNER: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)', async () => {
+  reset(OWNER_A);
   state.updateError = new globalThis.__userPrismaNs.PrismaClientKnownRequestError('P2002');
   assert.equal((await users.restoreUser(ID.sellerA)).status, 409);
 });

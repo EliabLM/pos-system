@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_A, ADMIN_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de inventario (#12): movimientos, resúmenes y analíticas son de
 // administración (también las lecturas); tenant y usuario salen del actor.
@@ -34,14 +34,14 @@ const actions = {
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `stockMovement.${name}`, spec);
 
 test('createStockMovement: tienda de otra organización 400 sin escrituras', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await stock.createStockMovement({ productId: ID.product, type: 'IN', quantity: 1, storeId: ID.storeA });
   assert.equal(result.status, 400);
   assert.deepEqual(state.writes, []);
 });
 
 test('createStockMovement: organización y usuario salen del actor, no del cliente', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await stock.createStockMovement({
     productId: ID.product, type: 'IN', quantity: 2, reason: 'Compra', storeId: ID.storeB,
     organizationId: 'org-a', userId: 'admin-a', previousStock: 0, newStock: 999,
@@ -60,14 +60,14 @@ test('createStockMovement: organización y usuario salen del actor, no del clien
 });
 
 test('control positivo: el admin de B sí ve su movimiento', async () => {
-  reset(ADMIN_B);
+  reset(OWNER_B);
   const result = await stock.getStockMovementById(ID.stockMovement);
   assert.equal(result.status, 200);
   assert.equal(result.data.id, ID.stockMovement);
 });
 
 test('getStockMovements: filtros con forma inválida 400 sin consultar', async () => {
-  reset(ADMIN_A);
+  reset(OWNER_A);
   const result = await stock.getStockMovements({ userId: "' OR 1=1" });
   assert.equal(result.status, 400);
   assert.equal(state.calls.length, 0);

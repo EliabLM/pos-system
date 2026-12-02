@@ -9,8 +9,8 @@ import { prisma } from '../utils';
 import { createInvitationInputSchema, invitationIdSchema } from './invitation.schemas';
 
 // ============================================================
-// Invitaciones (#20). Los vendedores entran solo por invitación del ADMIN:
-// el ADMIN crea una invitación para un correo y copia el enlace
+// Invitaciones (#20). Los vendedores entran solo por invitación del OWNER:
+// el OWNER crea una invitación para un correo y copia el enlace
 // /invitacion/<id> (no hay servicio de correo). El plugin organization de
 // Better Auth guarda la invitación y, al aceptarla, crea la membresía SELLER.
 // La organización sale del actor y el rol es siempre SELLER.
@@ -22,7 +22,7 @@ export interface InvitationView {
   expiresAt: Date;
 }
 
-const ADMIN_ONLY = { roles: [MembershipRole.ADMIN] } as const;
+const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const PLUGIN_ERRORS: Record<string, { status: number; message: string }> = {
   USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: { status: 409, message: 'Ese correo ya pertenece a la organización' },
@@ -44,7 +44,7 @@ const DELETED_MEMBER_MESSAGE =
 
 /**
  * The plugin does not know the soft delete: a deleted membership still counts
- * as "already a member". Tell the ADMIN to restore it instead.
+ * as "already a member". Tell the OWNER to restore it instead.
  */
 const isDeletedMember = async (email: string, organizationId: string) =>
   !(await prisma.membership.findFirst({
@@ -52,12 +52,12 @@ const isDeletedMember = async (email: string, organizationId: string) =>
     select: { id: true },
   }));
 
-// CREATE — el ADMIN invita un correo a SU organización como vendedor
+// CREATE — el OWNER invita un correo a SU organización como vendedor
 export const createInvitation = async (input: {
   email: string;
 }): Promise<ActionResponse<InvitationView | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const parsed = createInvitationInputSchema.safeParse(input);
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? 'Datos inválidos');
@@ -98,7 +98,7 @@ export const createInvitation = async (input: {
 // GET MANY — invitaciones pendientes y vigentes de la organización del actor
 export const getPendingInvitations = async (): Promise<ActionResponse<InvitationView[] | null>> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const invitations = await prisma.invitation.findMany({
       where: { organizationId: actor.organizationId, status: 'pending', expiresAt: { gt: new Date() } },
@@ -115,10 +115,10 @@ export const getPendingInvitations = async (): Promise<ActionResponse<Invitation
   }
 };
 
-// CANCEL — el ADMIN revoca una invitación pendiente de su organización
+// CANCEL — el OWNER revoca una invitación pendiente de su organización
 export const cancelInvitation = async (invitationId: string): Promise<ActionResponse> => {
   try {
-    const actor = await requireActor(ADMIN_ONLY);
+    const actor = await requireActor(OWNER_ONLY);
 
     const parsedId = invitationIdSchema.safeParse(invitationId);
     if (!parsedId.success) return badRequest('ID de invitación inválido');

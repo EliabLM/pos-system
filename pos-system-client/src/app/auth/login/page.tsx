@@ -8,7 +8,7 @@ const REASONS: Record<string, string> = {
   'organizacion-desactivada':
     'Tu organización está desactivada y no puedes usar el sistema. Contacta a soporte.',
   [SUSPENDED_MEMBERSHIP_REASON]:
-    'Tu acceso a la organización fue suspendido. Contacta a tu administrador.',
+    'Tu acceso a la organización fue suspendido. Contacta al propietario.',
 };
 
 export default async function LoginPage({

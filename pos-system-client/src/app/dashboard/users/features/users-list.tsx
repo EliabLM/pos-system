@@ -27,7 +27,7 @@ import { UserDetailDialog } from './user-detail-dialog';
 
 const UsersList = () => {
   const currentUser = useStore((state) => state.user);
-  const isAdmin = currentUser?.role === 'ADMIN';
+  const isOwner = currentUser?.role === 'OWNER';
 
   // Sheet and Dialog states
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -146,7 +146,7 @@ const UsersList = () => {
                   <span className="hidden sm:inline">Filtros</span>
                 </Button>
                 {/* Sellers join only by invitation (#20). */}
-                {isAdmin && <InviteSellerDialog />}
+                {isOwner && <InviteSellerDialog />}
                 <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                   <UserFormSheet
                     setSheetOpen={setSheetOpen}
@@ -175,7 +175,7 @@ const UsersList = () => {
               </div>
             )}
 
-            {isAdmin && <PendingInvitations />}
+            {isOwner && <PendingInvitations />}
 
             <CardContent>
               <DataTable
