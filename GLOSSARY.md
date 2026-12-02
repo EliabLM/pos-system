@@ -15,7 +15,7 @@ Persona que opera la caja de una tienda: abre y cierra turnos y registra las ven
 _Evitar_: encargado, administrador de tienda, cajero
 
 **Vendedor**:
-Persona a quien se atribuye una venta. Puede no tener cuenta (lo crea el propietario) o tenerla: cada propietario y administrador tiene su vendedor propio, que la venta rápida usa por defecto y permite cambiar. La nueva venta exige elegir un vendedor activo de la organización.
+Persona a quien se atribuye una venta. Puede no tener cuenta (lo crea el propietario) o tenerla: cada propietario y administrador tiene su vendedor propio, que la venta rápida usa por defecto y permite cambiar. La nueva venta exige elegir un vendedor activo de la organización. El vendedor ligado a una cuenta se desactiva al dar de baja su membresía y se reactiva al restaurarla; nunca se borra, para conservar el histórico.
 _Evitar_: asesor, usuario vendedor
 
 ### Caja y turnos
