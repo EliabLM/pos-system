@@ -5,7 +5,7 @@ export interface InvitationLinkView {
   id: string;
   email: string;
   organizationName: string;
-  /** Store the member will operate (#89); null only for invitations created before it was required. */
+  /** Store the member will operate (#89); null for older invitations or when the store is no longer assignable (#93). */
   storeName: string | null;
 }
 
@@ -24,13 +24,21 @@ export async function getInvitationLinkView(id: string): Promise<InvitationLinkV
       expiresAt: { gt: new Date() },
       organization: { isActive: true, isDeleted: false },
     },
-    select: { id: true, email: true, organization: { select: { name: true } }, store: { select: { name: true } } },
+    select: {
+      id: true,
+      email: true,
+      organization: { select: { name: true } },
+      store: { select: { name: true, isActive: true, isDeleted: true } },
+    },
   });
   if (!invitation) return null;
+  const store = invitation.store;
   return {
     id: invitation.id,
     email: invitation.email,
     organizationName: invitation.organization.name,
-    storeName: invitation.store?.name ?? null,
+    // Accepting does not assign a store deactivated or deleted in the meantime
+    // (#93); the link must not announce it either.
+    storeName: store && store.isActive && !store.isDeleted ? store.name : null,
   };
 }

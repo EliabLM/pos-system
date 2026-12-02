@@ -10,6 +10,8 @@ const ID = {
   userB: '00000000-0000-4000-8000-0000000000b0',
   storeA: '00000000-0000-4000-8000-0000000000a1',
   storeB: '00000000-0000-4000-8000-0000000000b1',
+  storeInactive: '00000000-0000-4000-8000-0000000000a2',
+  storeDeleted: '00000000-0000-4000-8000-0000000000a3',
 };
 const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
@@ -55,7 +57,14 @@ const prisma = {
     create: write('membership', 'create'),
     updateMany: write('membership', 'updateMany'),
   },
-  store: { findFirst: async ({ where }) => (where.id === ID.storeA && where.organizationId === 'org-a' ? { id: ID.storeA } : null) },
+  store: {
+    findFirst: async ({ where }) =>
+      [
+        { id: ID.storeA, organizationId: 'org-a', isActive: true, isDeleted: false, name: 'Central' },
+        { id: ID.storeInactive, organizationId: 'org-a', isActive: false, isDeleted: false, name: 'Inactiva' },
+        { id: ID.storeDeleted, organizationId: 'org-a', isActive: true, isDeleted: true, name: 'Borrada' },
+      ].find((store) => Object.entries(where).every(([key, value]) => store[key] === value)) ?? null,
+  },
   // #75/#87: the account-linked seller follows the user's name.
   seller: {
     updateMany: write('seller', 'updateMany'),
@@ -210,6 +219,20 @@ test('OWNER: dos administradores pueden compartir tienda; ya no hay 409 de "un a
     false,
     'ya no se consulta si la tienda tiene otro administrador',
   );
+});
+
+test('OWNER: no puede asignar una tienda inactiva o borrada: 400 con el mensaje de la invitación (#93)', async () => {
+  for (const storeId of [ID.storeInactive, ID.storeDeleted]) {
+    reset(OWNER_A);
+    const result = await users.updateUser(ID.sellerA, { storeId });
+    assert.equal(result.status, 400, storeId);
+    assert.match(result.message, /inactiva|no es de tu organización/);
+    assert.equal(
+      state.writes.some((w) => w.model === 'membership'),
+      false,
+      `${storeId}: no se asigna la tienda`,
+    );
+  }
 });
 
 test('OWNER: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)', async () => {
