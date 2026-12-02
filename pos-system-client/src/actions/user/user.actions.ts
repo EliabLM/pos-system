@@ -149,26 +149,6 @@ const sharedIdentityResponse = () => ({
   data: null,
 });
 
-/**
- * Regla de negocio: una tienda solo puede tener UN administrador activo asignado.
- */
-const storeHasActiveAdmin = async (
-  storeId: string,
-  excludeUserId?: string
-): Promise<boolean> => {
-  const existing = await prisma.membership.findFirst({
-    where: {
-      defaultStoreId: storeId,
-      role: MembershipRole.ADMIN,
-      status: MembershipStatus.ACTIVE,
-      deletedAt: null,
-      ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
-      user: { isDeleted: false, isActive: true },
-    },
-  });
-  return !!existing;
-};
-
 const storeInOrg = (storeId: string, organizationId: string) =>
   prisma.store.findFirst({
     where: { id: storeId, organizationId, isDeleted: false },
@@ -317,22 +297,11 @@ export const updateUser = async (
       }
     }
 
-    // Verificar tienda si se está actualizando
+    // Verificar tienda si se está actualizando. Varios administradores pueden
+    // compartir la misma tienda (#89): no hay regla de uno por tienda.
     if (data.storeId && data.storeId !== membership?.defaultStoreId) {
       if (!(await storeInOrg(data.storeId, actor.organizationId))) {
         return badRequest('La tienda especificada no existe');
-      }
-
-      const effectiveRole = data.role ?? membership?.role;
-      if (
-        effectiveRole === MembershipRole.ADMIN &&
-        (await storeHasActiveAdmin(data.storeId, userId))
-      ) {
-        return {
-          status: 409,
-          message: 'La tienda ya tiene un administrador asignado',
-          data: null,
-        };
       }
     }
 
