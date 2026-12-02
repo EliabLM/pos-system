@@ -78,6 +78,16 @@ async function main() {
   const subtotal = sale.saleItems.reduce((total, item) => total.add(item.subtotal), new Prisma.Decimal(0));
   assert.equal(sale.total.equals(paid), true);
   assert.equal(sale.subtotal.equals(subtotal), true);
+  // CC-POS-38: every store comes with its Caja principal (Central adds a second one).
+  const stores = await client.store.findMany({ where: { isDeleted: false } });
+  assert.equal(await client.cashRegister.count(), 4);
+  for (const store of stores) {
+    const registers = await client.cashRegister.findMany({
+      where: { storeId: store.id, isDeleted: false }, orderBy: { name: 'asc' },
+    });
+    assert.ok(registers.some((register) => register.name === 'Caja principal'), `tienda ${store.name} sin Caja principal`);
+    for (const register of registers) assert.equal(register.organizationId, store.organizationId);
+  }
   console.info('Seed verified: two tenants, memberships, credentials, UUIDv7, Decimal totals and stock.');
   console.info('Fixture separation is not proof of application authorization or effective RLS.');
 }

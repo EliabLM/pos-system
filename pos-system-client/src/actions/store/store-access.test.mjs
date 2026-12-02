@@ -86,6 +86,9 @@ test('store.createStore: crea en la organización del actor e ignora tenancy, co
     name: 'Centro', address: 'Calle 1', description: null, phone: null, saleNumberPrefix: 'centro',
     city: 'Cartagena', department: 'Bolívar', isActive: true, organizationId: 'org-a', lastSaleNumber: 0,
   });
+  const register = state.writes.find((w) => w.model === 'cashRegister' && w.method === 'create');
+  assert.deepEqual(register.data, { organizationId: 'org-a', storeId: 'new-store', name: 'Caja principal' },
+    'la tienda nueva nace con su Caja principal en la misma transacción');
   assertScopedTo('org-a');
 
   reset(OWNER_A);

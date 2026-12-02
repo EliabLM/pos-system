@@ -55,6 +55,7 @@ model Organization {
   suppliers      Supplier[]
   systemConfigs  SystemConfig[]
   unitMeasures   UnitMeasure[]
+  cashRegisters  CashRegister[]
 
   @@map("organizations")
 }
@@ -78,10 +79,34 @@ model Store {
   sales            Sale[]
   organization     Organization @relation(fields: [organizationId], references: [id])
   memberships      Membership[]
+  cashRegisters    CashRegister[]
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
   @@map("stores")
+}
+
+// Cash register (caja, GLOSSARY.md): a physical checkout point inside a store.
+// Every store is created with its "Caja principal"; the owner adds, renames or
+// deactivates the rest. It is deactivated, never deleted: turns (next ticket)
+// depend on it.
+model CashRegister {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  storeId        String       @map("store_id") @db.Uuid
+  name           String
+  isActive       Boolean      @default(true) @map("is_active")
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  store          Store        @relation(fields: [storeId], references: [id])
+
+  // unique (store_id, name) WHERE deleted_at IS NULL — partial index in SQL
+  @@index([organizationId, isDeleted])
+  @@index([storeId, isDeleted])
+  @@map("cash_registers")
 }
 
 // Identidad GLOBAL (D3.3–D3.6): la tenancy (org, store, role) vive en

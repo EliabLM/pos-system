@@ -23,6 +23,7 @@ export const ID = {
   seller: '00000000-0000-4000-8000-0000000000bd',
   categoryA: '00000000-0000-4000-8000-0000000000a1',
   storeA: '00000000-0000-4000-8000-0000000000a2',
+  cashRegister: '00000000-0000-4000-8000-0000000000be',
 };
 
 export const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -50,6 +51,10 @@ const records = {
   store: () => ({
     id: ID.storeB, organizationId: 'org-b', name: 'Tienda B', address: 'Calle B', saleNumberPrefix: 'tienda-b',
     lastSaleNumber: 7, isActive: true, isDeleted: false,
+  }),
+  cashRegister: () => ({
+    id: ID.cashRegister, organizationId: 'org-b', storeId: ID.storeB, name: 'Caja principal',
+    isActive: true, isDeleted: false,
   }),
   systemConfig: () => ({ id: ID.systemConfig, organizationId: 'org-b', key: 'business_type', value: 'shoe_store', isDeleted: false }),
   customer: () => ({
@@ -99,8 +104,13 @@ const visibleToB = (model, where = {}) => {
   const org = scopeOf(model, where);
   return org === undefined || org === 'org-b';
 };
-const matches = (model, rec, where = {}) =>
-  visibleToB(model, where) && (where.id === undefined || where.id === rec.id || typeof where.id === 'object');
+const matches = (model, rec, where = {}) => {
+  // Scalar filters the fake knows how to compare: id and, when the record has
+  // them, name/storeId. Records without the field keep the old permissive match.
+  const scalar = (key) =>
+    where[key] === undefined || typeof where[key] === 'object' || rec[key] === undefined || where[key] === rec[key];
+  return visibleToB(model, where) && scalar('id') && scalar('name') && scalar('storeId');
+};
 
 const read = (model, method, handler) => async (args = {}) => {
   state.calls.push({ model, method, where: args.where, include: args.include });

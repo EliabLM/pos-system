@@ -67,6 +67,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.membership.deleteMany({});
   await prisma.account.deleteMany({});
   await prisma.user.deleteMany({});
+  await prisma.cashRegister.deleteMany({});
   await prisma.store.deleteMany({});
   await prisma.organization.deleteMany({});
   await prisma.legacyIdMap.deleteMany({});
@@ -119,6 +120,21 @@ async function seed(prisma: Prisma.TransactionClient) {
       isActive: true,
       isDeleted: false,
     },
+  });
+
+  // ============================================================
+  // 2b. CASH REGISTERS (CC-POS-38)
+  // ============================================================
+  // Every store starts with its "Caja principal", like the app does. Central
+  // gets a second one so list tests have more than one.
+  await prisma.cashRegister.create({
+    data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja principal' },
+  });
+  await prisma.cashRegister.create({
+    data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 2' },
+  });
+  await prisma.cashRegister.create({
+    data: { organizationId: org.id, storeId: storeNorte.id, name: 'Caja principal' },
   });
 
   // ============================================================
@@ -464,6 +480,9 @@ async function seed(prisma: Prisma.TransactionClient) {
   const isolationStore = await prisma.store.create({
     data: { organizationId: isolationOrg.id, name: SEED_STORE_CENTRAL,
       address: 'Dirección sintética', saleNumberPrefix: 'SI' },
+  });
+  await prisma.cashRegister.create({
+    data: { organizationId: isolationOrg.id, storeId: isolationStore.id, name: 'Caja principal' },
   });
   for (const input of [
     { email: 'propietario.isolation@pos.test', name: 'Propietario Aislamiento', role: MembershipRole.OWNER, passwordHash: ownerPass },

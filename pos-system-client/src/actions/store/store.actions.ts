@@ -10,6 +10,7 @@ import {
   type CreateStoreInput,
   type UpdateStoreInput,
 } from './store.schemas';
+import { createStoreWithDefaultCashRegister } from './store-create';
 import { prisma } from '../utils';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -50,8 +51,11 @@ export const createStore = async (input: CreateStoreInput): Promise<ActionRespon
     });
     if (existingStore) return duplicateName();
 
-    const newStore = await prisma.store.create({
-      data: { ...parsed.data, organizationId: actor.organizationId, lastSaleNumber: 0 },
+    // Store and its "Caja principal" are created together or not at all.
+    const newStore = await createStoreWithDefaultCashRegister(prisma, {
+      ...parsed.data,
+      organizationId: actor.organizationId,
+      lastSaleNumber: 0,
     });
 
     return { status: 201, message: 'Tienda creada exitosamente', data: newStore };
@@ -307,7 +311,12 @@ export const deleteStore = async (storeId: string): Promise<ActionResponse> => {
       };
     }
 
-    await prisma.store.delete({ where });
+    // A store always has cajas: the hard delete removes them with it (nothing
+    // else points at them yet; turns will, and then the FK blocks the delete).
+    await prisma.$transaction(async (tx) => {
+      await tx.cashRegister.deleteMany({ where: { storeId: id.data, organizationId: actor.organizationId } });
+      await tx.store.delete({ where });
+    });
 
     return { status: 200, message: 'Tienda eliminada permanentemente', data: null };
   } catch (error) {

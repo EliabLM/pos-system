@@ -158,6 +158,18 @@ exports.Prisma.StoreScalarFieldEnum = {
   deletedAt: 'deletedAt'
 };
 
+exports.Prisma.CashRegisterScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  storeId: 'storeId',
+  name: 'name',
+  isActive: 'isActive',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+};
+
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -608,6 +620,7 @@ exports.VerificationType = exports.$Enums.VerificationType = {
 exports.Prisma.ModelName = {
   Organization: 'Organization',
   Store: 'Store',
+  CashRegister: 'CashRegister',
   User: 'User',
   Session: 'Session',
   AuditLog: 'AuditLog',

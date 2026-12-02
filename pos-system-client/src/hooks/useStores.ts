@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import {
   createStore,
   updateStore,
@@ -12,6 +13,10 @@ import {
 } from '@/actions/store';
 import type { CreateStoreInput, UpdateStoreInput } from '@/actions/store/store.schemas';
 import { useStore } from '@/store';
+
+/** A store change also changes what the Cajas screen shows: its registers and their store. */
+const invalidateCashRegisters = (queryClient: QueryClient, organizationId?: string | null) =>
+  queryClient.invalidateQueries({ queryKey: ['cash-registers', organizationId] });
 
 // Hook principal para obtener tiendas por organización
 export const useStores = (
@@ -135,6 +140,7 @@ export const useCreateStore = () => {
       queryClient.invalidateQueries({
         queryKey: ['stores', user?.organizationId],
       });
+      invalidateCashRegisters(queryClient, user?.organizationId);
     },
     onError: (error) => {
       console.error('Error creando la tienda:', error);
@@ -175,6 +181,7 @@ export const useUpdateStore = () => {
       queryClient.invalidateQueries({
         queryKey: ['store', variables.storeId],
       });
+      invalidateCashRegisters(queryClient, user?.organizationId);
     },
     onError: (error) => {
       console.error('Error actualizando la tienda:', error);
@@ -208,6 +215,7 @@ export const useSoftDeleteStore = () => {
       queryClient.invalidateQueries({
         queryKey: ['store', variables.storeId],
       });
+      invalidateCashRegisters(queryClient, user?.organizationId);
     },
     onError: (error) => {
       console.error('Error eliminando la tienda:', error);
@@ -241,6 +249,7 @@ export const useRestoreStore = () => {
       queryClient.invalidateQueries({
         queryKey: ['store', variables.storeId],
       });
+      invalidateCashRegisters(queryClient, user?.organizationId);
     },
     onError: (error) => {
       console.error('Error restaurando la tienda:', error);
@@ -275,6 +284,7 @@ export const useDeleteStore = () => {
       queryClient.removeQueries({
         queryKey: ['store', variables.storeId],
       });
+      invalidateCashRegisters(queryClient, user?.organizationId);
     },
     onError: (error) => {
       console.error('Error eliminando permanentemente la tienda:', error);
