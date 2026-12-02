@@ -95,6 +95,13 @@ y `server`/`client` esperan a que termine (`service_completed_successfully`).
 - Las migraciones se mantienen aditivas/compatibles hacia atrás para que volver
   a una imagen anterior de la app no rompa la base.
 
+## Tamaño medido
+
+Run 46959100605 (PR #24, `linux/arm64`, qemu, sin publicar): `pos-system-client`
+**156 MiB**, `pos-system-server` **85 MiB**, target `migrate` **268 MiB**; uid
+1000 en las tres. La imagen anterior del client partía de 1,3 GB de
+`node_modules` + 1,2 GB de `.next`.
+
 ## CI
 
 `.github/workflows/pr-ci.yml` → job `docker-arm64`:
