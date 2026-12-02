@@ -27,6 +27,7 @@ after(async () => {
     select: { id: true },
   });
   await db.seller.deleteMany({ where: { userId: { in: createdUsers.map((user) => user.id) } } });
+  await db.invitation.deleteMany({ where: { email: { in: createdEmails } } });
   await db.user.deleteMany({ where: { email: { in: createdEmails } } });
   await db.$disconnect();
 });
@@ -167,6 +168,85 @@ test('invitación real: el propietario invita, el administrador se registra con 
   assert.equal(session.session.activeOrganizationId, org.id);
   assert.equal((await db.invitation.findUniqueOrThrow({ where: { id: invitation.id } })).status, 'accepted');
   await call('/sign-out', { cookie: adminCookie, body: {} });
+});
+
+test('#89: la invitación lleva la tienda elegida y al aceptar queda como defaultStoreId (varios administradores por tienda)', async () => {
+  const org = await demoOrg();
+  const store = await db.store.findFirstOrThrow({
+    where: { organizationId: org.id, name: 'Store Central', isDeleted: false },
+  });
+  const ownerCookie = await signInAs('propietario@pos.test', 'Propietario123!');
+  const email = `${TAG}-tienda@pos.test`;
+  createdEmails.push(email);
+  const invitation = await auth.api.createInvitation({
+    headers: new Headers({ cookie: ownerCookie }),
+    body: { email, role: 'ADMIN', organizationId: org.id, storeId: store.id },
+  });
+  const row = await db.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+  assert.equal(row.storeId, store.id, 'la tienda viaja con la invitación');
+
+  const invitee = await call('/sign-up/email', { body: { name: 'Con Tienda', email, password: PASSWORD } });
+  const accepted = await call('/organization/accept-invitation', {
+    cookie: invitee.cookie,
+    body: { invitationId: invitation.id },
+  });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
+
+  const user = await db.user.findFirstOrThrow({ where: { email } });
+  const membership = await db.membership.findFirstOrThrow({ where: { userId: user.id } });
+  assert.equal(membership.defaultStoreId, store.id);
+  // The seeded administrator already works in Store Central: sharing is valid.
+  assert.ok(
+    (await db.membership.count({
+      where: { organizationId: org.id, defaultStoreId: store.id, role: 'ADMIN', deletedAt: null },
+    })) >= 2,
+  );
+  await call('/sign-out', { cookie: ownerCookie, body: {} });
+});
+
+test('#89: una invitación antigua sin tienda se acepta y la membresía queda sin tienda (se muestra en Usuarios)', async () => {
+  const ownerCookie = await signInAs('propietario@pos.test', 'Propietario123!');
+  const email = `${TAG}-sin-tienda@pos.test`;
+  createdEmails.push(email);
+  const invitation = await inviteAs(ownerCookie, email);
+  const invitee = await call('/sign-up/email', { body: { name: 'Sin Tienda', email, password: PASSWORD } });
+  const accepted = await call('/organization/accept-invitation', {
+    cookie: invitee.cookie,
+    body: { invitationId: invitation.id },
+  });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
+
+  const user = await db.user.findFirstOrThrow({ where: { email } });
+  const membership = await db.membership.findFirstOrThrow({ where: { userId: user.id } });
+  assert.equal(membership.defaultStoreId, null);
+  await call('/sign-out', { cookie: ownerCookie, body: {} });
+});
+
+test('#89: una tienda de otra organización no se copia a la membresía al aceptar', async () => {
+  const org = await demoOrg();
+  const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
+  const foreignStore = await db.store.findFirstOrThrow({
+    where: { organizationId: isolation.id, isDeleted: false },
+  });
+  const ownerCookie = await signInAs('propietario@pos.test', 'Propietario123!');
+  const email = `${TAG}-tienda-ajena@pos.test`;
+  createdEmails.push(email);
+  const invitation = await auth.api.createInvitation({
+    headers: new Headers({ cookie: ownerCookie }),
+    body: { email, role: 'ADMIN', organizationId: org.id, storeId: foreignStore.id },
+  });
+  const invitee = await call('/sign-up/email', { body: { name: 'Tienda Ajena', email, password: PASSWORD } });
+  const accepted = await call('/organization/accept-invitation', {
+    cookie: invitee.cookie,
+    body: { invitationId: invitation.id },
+  });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
+
+  const user = await db.user.findFirstOrThrow({ where: { email } });
+  const membership = await db.membership.findFirstOrThrow({ where: { userId: user.id } });
+  assert.equal(membership.organizationId, org.id);
+  assert.equal(membership.defaultStoreId, null, 'una tienda de otra organización no se asigna');
+  await call('/sign-out', { cookie: ownerCookie, body: {} });
 });
 
 test('reparación: un miembro ACTIVE sin vendedor propio lo recupera al iniciar sesión', async () => {

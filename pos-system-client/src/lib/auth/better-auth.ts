@@ -110,14 +110,47 @@ async function canAcceptInvitation({
 }
 
 /**
- * The plugin creates the membership; the app records who invited and when and
- * creates the member's own seller (#75), so the quick sale can default to it.
+ * The plugin creates the membership; the app records who invited and when,
+ * copies the store the OWNER chose (#89) and creates the member's own seller
+ * (#75), so the quick sale can default to it.
  */
-async function recordAcceptedInvitation({ memberId, inviterId }: { memberId: string; inviterId: string }) {
+async function recordAcceptedInvitation({
+  memberId,
+  inviterId,
+  storeId,
+}: {
+  memberId: string;
+  inviterId: string;
+  storeId: string | null;
+}) {
   await prisma.$transaction(async (tx) => {
+    const current = await tx.membership.findUniqueOrThrow({
+      where: { id: memberId },
+      select: { userId: true, organizationId: true, defaultStoreId: true },
+    });
+    // Never overwrite an assignment the membership already has (e.g. a restored
+    // member): the invitation only fills an empty one. A store deactivated or
+    // deleted between the invitation and the acceptance is not assigned.
+    const store =
+      storeId && current.defaultStoreId === null
+        ? await tx.store.findFirst({
+            where: {
+              id: storeId,
+              organizationId: current.organizationId,
+              isActive: true,
+              isDeleted: false,
+            },
+            select: { id: true },
+          })
+        : null;
     const membership = await tx.membership.update({
       where: { id: memberId },
-      data: { invitedBy: inviterId, acceptedAt: new Date(), status: MembershipStatus.ACTIVE },
+      data: {
+        invitedBy: inviterId,
+        acceptedAt: new Date(),
+        status: MembershipStatus.ACTIVE,
+        ...(store ? { defaultStoreId: store.id } : {}),
+      },
       select: { userId: true, organizationId: true },
     });
     const user = await tx.user.findUniqueOrThrow({

@@ -108,8 +108,8 @@ export const getColumns = ({
               className="size-4 text-muted-foreground shrink-0"
               aria-hidden="true"
             />
-            <span className="text-sm truncate">
-              {user.storeId ? 'Asignada' : 'Sin tienda'}
+            <span className={`text-sm truncate ${user.store ? '' : 'text-muted-foreground'}`}>
+              {user.store?.name ?? 'Sin tienda'}
             </span>
           </div>
         );

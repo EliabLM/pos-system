@@ -37,7 +37,12 @@ export interface AuthOptionsInput {
   /** Why this user cannot accept an invitation to that organization (null = can). */
   canAcceptInvitation: (input: { userId: string; organizationId: string }) => Promise<SignInDenial | null>;
   /** After the plugin creates the membership of an accepted invitation. */
-  onInvitationAccepted?: (input: { memberId: string; inviterId: string }) => Promise<void>;
+  onInvitationAccepted?: (input: {
+    memberId: string;
+    inviterId: string;
+    /** Store chosen by the OWNER when inviting (#89); null for older invitations. */
+    storeId: string | null;
+  }) => Promise<void>;
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
@@ -195,7 +200,12 @@ export function buildAuthOptions(input: AuthOptionsInput) {
             additionalFields: { email: { type: 'string', required: false, input: false } },
           },
           member: { modelName: 'membership' },
-          invitation: { modelName: 'invitation' },
+          invitation: {
+            modelName: 'invitation',
+            // #89: the OWNER invites with the store the administrator will
+            // operate; accepting copies it to memberships.default_store_id.
+            additionalFields: { storeId: { type: 'string', required: false } },
+          },
         },
         organizationHooks: {
           // Invitations are for admins only (the OWNER is whoever created the business).
@@ -209,7 +219,12 @@ export function buildAuthOptions(input: AuthOptionsInput) {
             if (denial) throw new APIError(denial.status, { message: denial.message });
           },
           afterAcceptInvitation: async ({ invitation, member }) => {
-            await input.onInvitationAccepted?.({ memberId: member.id, inviterId: invitation.inviterId });
+            const storeId = (invitation as { storeId?: unknown }).storeId;
+            await input.onInvitationAccepted?.({
+              memberId: member.id,
+              inviterId: invitation.inviterId,
+              storeId: typeof storeId === 'string' && storeId.length > 0 ? storeId : null,
+            });
           },
         },
       }),

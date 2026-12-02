@@ -288,7 +288,7 @@ export function UserDetailDialog({
                     Tienda Asignada
                   </p>
                   <p className="font-medium">
-                    {user.storeId ? 'Asignada' : 'Sin tienda asignada'}
+                    {user.store?.name ?? 'Sin tienda asignada'}
                   </p>
                 </div>
               </div>

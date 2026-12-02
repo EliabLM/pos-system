@@ -9,6 +9,10 @@ const INV = {
   own: '00000000-0000-4000-8000-0000000000e1',
   other: '00000000-0000-4000-8000-0000000000e2',
 };
+const STORE = {
+  central: '00000000-0000-4000-8000-0000000000c1',
+  north: '00000000-0000-4000-8000-0000000000c2',
+};
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: null };
 
@@ -32,13 +36,20 @@ const { createInvitation, getPendingInvitations, cancelInvitation } = await load
       createInvitation: async (args) => {
         const s = globalThis.__invTest; s.authCalls.push(['create', args]);
         if (s.authError) throw s.authError;
-        return { id: '${INV.own}', email: args.body.email, role: 'ADMIN', status: 'pending', expiresAt: new Date('2026-12-04T00:00:00Z'), organizationId: args.body.organizationId };
+        return { id: '${INV.own}', email: args.body.email, role: 'ADMIN', status: 'pending', expiresAt: new Date('2026-12-04T00:00:00Z'), organizationId: args.body.organizationId, storeId: args.body.storeId };
       },
       cancelInvitation: async (args) => { globalThis.__invTest.authCalls.push(['cancel', args]); return { id: args.body.invitationId, status: 'canceled' }; },
     } };`,
     '@/generated/prisma': `export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };`,
     '../utils': `export const prisma = {
     membership: { findFirst: async (q) => { globalThis.__invTest.reads.push(q); return globalThis.__invTest.liveMember; } },
+    store: { findFirst: async (q) => {
+      globalThis.__invTest.reads.push(q);
+      const s = globalThis.__invTest;
+      return q.where.id === '${STORE.central}' && q.where.organizationId === 'org-a' && q.where.isActive === true && q.where.isDeleted === false
+        ? { id: '${STORE.central}', name: 'Central' }
+        : null;
+    } },
     invitation: {
       findMany: async (q) => { globalThis.__invTest.reads.push(q); return []; },
       findFirst: async (q) => { globalThis.__invTest.reads.push(q); return q.where.id === '${INV.own}' && q.where.organizationId === 'org-a' ? { id: q.where.id } : null; },
@@ -52,27 +63,55 @@ function reset(actor) {
 
 test('un administrador no puede invitar, listar ni revocar invitaciones (403) y no llega a Better Auth', async () => {
   reset(ADMIN_A);
-  assert.equal((await createInvitation({ email: 'nuevo@pos.test' })).status, 403);
+  assert.equal((await createInvitation({ email: 'nuevo@pos.test', storeId: STORE.central })).status, 403);
   assert.equal((await getPendingInvitations()).status, 403);
   assert.equal((await cancelInvitation(INV.own)).status, 403);
   assert.equal(state.authCalls.length, 0);
   reset(null);
-  assert.equal((await createInvitation({ email: 'nuevo@pos.test' })).status, 401);
+  assert.equal((await createInvitation({ email: 'nuevo@pos.test', storeId: STORE.central })).status, 401);
 });
 
-test('el propietario invita a SU organización con rol ADMIN aunque el cliente pida otra cosa', async () => {
+test('invitar sin tienda: 400 sin llegar a Better Auth (#89)', async () => {
   reset(OWNER_A);
-  const res = await createInvitation({ email: ' Nuevo@POS.test ', role: 'OWNER', organizationId: 'org-b' });
+  const res = await createInvitation({ email: 'nuevo@pos.test' });
+  assert.equal(res.status, 400);
+  assert.match(res.message, /tienda/i);
+  assert.equal(state.authCalls.length, 0);
+});
+
+test('la tienda debe ser de la organización, estar activa y no borrada: 400 sin llegar a Better Auth (#89)', async () => {
+  for (const storeId of [STORE.north, 'no-es-uuid']) {
+    reset(OWNER_A);
+    const res = await createInvitation({ email: 'nuevo@pos.test', storeId });
+    assert.equal(res.status, 400, storeId);
+    assert.equal(state.authCalls.length, 0, storeId);
+  }
+  reset(OWNER_A);
+  await createInvitation({ email: 'nuevo@pos.test', storeId: STORE.central });
+  const { where } = state.reads.find((read) => read.where?.id === STORE.central);
+  assert.equal(where.organizationId, 'org-a');
+  assert.equal(where.isActive, true);
+  assert.equal(where.isDeleted, false);
+});
+
+test('el propietario invita a SU organización con rol ADMIN y tienda, aunque el cliente pida otra cosa', async () => {
+  reset(OWNER_A);
+  const res = await createInvitation({ email: ' Nuevo@POS.test ', role: 'OWNER', organizationId: 'org-b', storeId: STORE.central });
   assert.equal(res.status, 201, res.message);
-  assert.deepEqual(res.data, { id: INV.own, email: 'nuevo@pos.test', expiresAt: new Date('2026-12-04T00:00:00Z') });
+  assert.deepEqual(res.data, {
+    id: INV.own,
+    email: 'nuevo@pos.test',
+    expiresAt: new Date('2026-12-04T00:00:00Z'),
+    store: { id: STORE.central, name: 'Central' },
+  });
   const [, args] = state.authCalls[0];
-  assert.deepEqual(args.body, { email: 'nuevo@pos.test', role: 'ADMIN', organizationId: 'org-a' });
+  assert.deepEqual(args.body, { email: 'nuevo@pos.test', role: 'ADMIN', organizationId: 'org-a', storeId: STORE.central });
   assert.ok(args.headers.get('cookie'), 'Better Auth recibe la sesión del propietario');
 });
 
 test('correo inválido: 400 sin llamar a Better Auth', async () => {
   reset(OWNER_A);
-  assert.equal((await createInvitation({ email: 'no-es-correo' })).status, 400);
+  assert.equal((await createInvitation({ email: 'no-es-correo', storeId: STORE.central })).status, 400);
   assert.equal(state.authCalls.length, 0);
 });
 
@@ -81,18 +120,19 @@ test('el correo ya es miembro de la organización: 409 con mensaje en español',
   state.authError = Object.assign(new Error('User is already a member of this organization'), {
     body: { code: 'USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION' },
   });
-  const res = await createInvitation({ email: 'administrador@pos.test' });
+  const res = await createInvitation({ email: 'administrador@pos.test', storeId: STORE.central });
   assert.equal(res.status, 409);
   assert.match(res.message, /ya pertenece/);
 });
 
-test('invitaciones pendientes: solo las vigentes de la organización del actor', async () => {
+test('invitaciones pendientes: solo las vigentes de la organización del actor, con su tienda', async () => {
   reset(OWNER_A);
   assert.equal((await getPendingInvitations()).status, 200);
-  const { where } = state.reads[0];
+  const { where, select } = state.reads[0];
   assert.equal(where.organizationId, 'org-a');
   assert.equal(where.status, 'pending');
   assert.ok(where.expiresAt.gt instanceof Date);
+  assert.deepEqual(select.store, { select: { id: true, name: true } });
 });
 
 test('revocar: solo una invitación pendiente de su organización; otra = 404 sin tocar Better Auth', async () => {
@@ -111,7 +151,7 @@ test('re-invitar el correo de un administrador eliminado: 409 que dice que exist
   state.authError = Object.assign(new Error('User is already a member of this organization'), {
     body: { code: 'USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION' },
   });
-  const res = await createInvitation({ email: 'Borrado@pos.test' });
+  const res = await createInvitation({ email: 'Borrado@pos.test', storeId: STORE.central });
   assert.equal(res.status, 409);
   assert.match(res.message, /eliminado/);
   assert.match(res.message, /Restáuralo/);
