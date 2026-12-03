@@ -1,0 +1,207 @@
+# Publica las imágenes de producción en GHCR al fusionar en main.
+#
+# - Solo GitHub Actions compila: el VPS (Oracle, ARM64) descarga la imagen.
+# - Cada imagen lleva tag por SHA (trazabilidad) y `latest` (lo que Coolify
+#   tira si el recurso apunta a `latest`).
+# - El despliegue en Coolify NO es automático: se pide con workflow_dispatch
+#   (input `deploy`), pasa por el environment `production` (aprobación manual)
+#   y llama al webhook guardado en los secretos del repo.
+# - Sin COOLIFY_WEBHOOK el job de despliegue avisa y no hace nada, así que un
+#   fork o un repo sin secretos sigue construyendo con normalidad.
+#
+# Secretos que configura Eliab en GitHub (Settings → Secrets and variables →
+# Actions; nunca en el repo). Ver docs/deployment/estrategia-despliegue.md:
+#   COOLIFY_WEBHOOK  URL del webhook del recurso de Coolify que se despliega.
+#   COOLIFY_TOKEN    Token de API de Coolify (opcional si la API no está
+#                    protegida). Se envía como `Authorization: Bearer`.
+#
+# El push a GHCR usa el GITHUB_TOKEN del workflow: no hace falta ningún PAT.
+
+name: Build y publicación de imágenes
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Desplegar en Coolify tras publicar (requiere aprobar el environment production)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-push-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  images:
+    name: Imágenes linux/arm64 (GHCR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      namespace: ${{ steps.names.outputs.namespace }}
+      node_version: ${{ steps.names.outputs.node_version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # GHCR exige el nombre del paquete en minúsculas. La versión de Node
+      # sale de .nvmrc (única fuente; los Dockerfiles reciben build arg).
+      - name: Namespace del registro, SHA corto y versión de Node
+        id: names
+        run: |
+          namespace="${REGISTRY}/$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/pos-system"
+          echo "namespace=${namespace}" >> "$GITHUB_OUTPUT"
+          echo "node_version=$(tr -d '[:space:]' < .nvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar client
+        id: client
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: pos-system-client/Dockerfile
+          platforms: linux/arm64
+          # Un dispatch desde otra rama no publica: solo main actualiza GHCR.
+          push: ${{ github.ref == 'refs/heads/main' }}
+          build-args: |
+            NODE_VERSION=${{ steps.names.outputs.node_version }}
+          tags: |
+            ${{ steps.names.outputs.namespace }}-client:${{ github.sha }}
+            ${{ steps.names.outputs.namespace }}-client:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,mode=max,scope=client
+
+      - name: Construir y publicar server
+        id: server
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: pos-system-server/Dockerfile
+          target: runner
+          platforms: linux/arm64
+          # Un dispatch desde otra rama no publica: solo main actualiza GHCR.
+          push: ${{ github.ref == 'refs/heads/main' }}
+          build-args: |
+            NODE_VERSION=${{ steps.names.outputs.node_version }}
+          tags: |
+            ${{ steps.names.outputs.namespace }}-server:${{ github.sha }}
+            ${{ steps.names.outputs.namespace }}-server:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+
+      - name: Construir y publicar migrador
+        id: migrate
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: pos-system-server/Dockerfile
+          target: migrate
+          platforms: linux/arm64
+          # Un dispatch desde otra rama no publica: solo main actualiza GHCR.
+          push: ${{ github.ref == 'refs/heads/main' }}
+          build-args: |
+            NODE_VERSION=${{ steps.names.outputs.node_version }}
+          tags: |
+            ${{ steps.names.outputs.namespace }}-migrate:${{ github.sha }}
+            ${{ steps.names.outputs.namespace }}-migrate:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=migrate
+          cache-to: type=gha,mode=max,scope=migrate
+
+      - name: Resumen del run
+        run: |
+          {
+            echo "### Imágenes publicadas"
+            echo ""
+            echo "| Imagen | Tag | Digest |"
+            echo "| --- | --- | --- |"
+            echo "| client | \`${{ github.sha }}\` / \`latest\` | \`${{ steps.client.outputs.digest }}\` |"
+            echo "| server | \`${{ github.sha }}\` / \`latest\` | \`${{ steps.server.outputs.digest }}\` |"
+            echo "| migrate (one-shot) | \`${{ github.sha }}\` / \`latest\` | \`${{ steps.migrate.outputs.digest }}\` |"
+            echo ""
+            echo "Desplegar: \`gh workflow run build-push.yml -f deploy=true\` (aprobación del environment \`production\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Desplegar en Coolify (aprobación manual)
+    needs: images
+    # Solo a mano y solo desde main: un push normal publica pero no despliega.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.deploy &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Comprobar que el webhook está configurado
+        id: webhook
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ]; then
+            echo "::warning::Falta el secreto COOLIFY_WEBHOOK; se omite el despliegue."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Avisar a Coolify
+        if: steps.webhook.outputs.configured == 'true'
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          # El webhook despliega el recurso configurado en Coolify. Si el
+          # recurso es una Docker Image, su tag debe ser `latest` o el SHA
+          # (ver docs/deployment/estrategia-despliegue.md).
+          args=(
+            --request POST
+            --fail-with-body
+            --silent
+            --show-error
+            --retry 3
+            --retry-delay 5
+          )
+          if [ -n "${COOLIFY_TOKEN:-}" ]; then
+            args+=(--header "Authorization: Bearer ${COOLIFY_TOKEN}")
+          fi
+          echo "Desplegando la imagen ${IMAGE_SHA} en Coolify…"
+          curl "${args[@]}" "$COOLIFY_WEBHOOK"
+          echo "Webhook aceptado por Coolify."
+
+      - name: Resumen del despliegue
+        env:
+          CONFIGURED: ${{ steps.webhook.outputs.configured }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          if [ "$CONFIGURED" = "true" ]; then
+            echo "Coolify recibió el webhook para la imagen \`$IMAGE_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sin secreto \`COOLIFY_WEBHOOK\`: no se desplegó nada." >> "$GITHUB_STEP_SUMMARY"
+          fi

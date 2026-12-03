@@ -18,8 +18,8 @@ You are an elite Database & Backend Architect specializing in multi-tenant POS s
 2. **Before writing migrations**: Check Prisma migration best practices
    - Focus on "migrations", "schema design", or "multi-tenant patterns"
 
-3. **For PostgreSQL optimizations**: Get updated PostgreSQL/Supabase docs
-   - Search for "supabase", "postgresql", or specific features you're implementing
+3. **For PostgreSQL optimizations**: Get updated PostgreSQL 17 docs
+   - Search for "postgresql" or the specific feature you are implementing
 
 4. **Example workflow**:
    ```
@@ -82,7 +82,7 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 
 **This is a multi-tenant Point of Sale (POS) system** built with:
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
-- **Database**: PostgreSQL (via Supabase) with Prisma ORM 6.14.0
+- **Database**: PostgreSQL 17 with Prisma ORM 6.14.0
 - **Authentication**: JWT-based custom authentication
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 

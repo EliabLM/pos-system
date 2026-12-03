@@ -81,7 +81,7 @@ Implementar capacidad offline completa (Progressive Web App) que permita:
                 ▼                         ▼
     ┌──────────────────┐      ┌──────────────────┐
     │ Server API       │      │ Local Storage    │
-    │ (Supabase)       │      │ (IndexedDB)      │
+    │ (Postgres API)   │      │ (IndexedDB)      │
     └──────────────────┘      └──────────────────┘
                 │                         │
                 └───────────┬─────────────┘
@@ -2795,8 +2795,8 @@ export default function SyncStatusPage() {
 
 1. **Backup de base de datos de producción**
 ```bash
-# En Supabase Dashboard o CLI
-supabase db dump > backup_pre_offline_$(date +%Y%m%d).sql
+# En el VPS de producción (recurso de Coolify)
+docker exec <contenedor-postgres> pg_dump -U <usuario> <db> > backup_pre_offline_$(date +%Y%m%d).sql
 ```
 
 2. **Deploy de migración Prisma**
@@ -2808,7 +2808,7 @@ npx prisma migrate deploy
 3. **Build y deploy de frontend**
 ```bash
 pnpm build
-# Deploy según plataforma (Vercel, Railway, etc.)
+# Deploy con la imagen publicada en GHCR (ver docs/deployment/estrategia-despliegue.md)
 ```
 
 4. **Validación post-deployment**

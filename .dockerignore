@@ -8,7 +8,6 @@ docs
 .claude
 .opencode
 .codegraph
-.vercel
 
 # Los demás miembros del monorepo solo aportan su package.json (importadores del
 # lockfile raíz), pero el context del client no los copia: se dejan completos

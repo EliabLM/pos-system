@@ -39,7 +39,12 @@ En el recurso del client: **Persistent Storage → Add → Volume Mount**
 - Nombre: `pos-uploads` (cualquiera).
 - Destination path (en el contenedor): `/app/uploads`.
 
-El contenedor corre como `root`, así que no hace falta ajustar permisos. Si el runner pasa a `USER node`, el Dockerfile debe crear `/app/uploads` y hacer `chown node:node` antes del `USER`. Con `docker compose` local el volumen `uploads` ya está declarado en `docker-compose.yml`.
+El contenedor corre como `node` (uid 1000) y el Dockerfile crea `/app/uploads`
+con ese dueño antes del `USER`; el volumen hereda ese dueño en su primera
+inicialización. Si el volumen ya existía con otra imagen, revisa el dueño
+(`docker run --rm -v <volumen>:/app/uploads … chown -R 1000:1000 /app/uploads`).
+Con `docker compose` local el volumen `uploads` ya está declarado en
+`docker-compose.yml`.
 
 Espacio: cada imagen ocupa ≤ 400 KB; 1.000 productos con imagen son ≤ 400 MB. Vigilar el disco del VPS. Sin backups del volumen por ahora (decisión: sin backups mientras sea demo/MVP).
 

@@ -10,7 +10,7 @@
 generator client {
   provider      = "prisma-client-js"
   output        = "../../pos-system-client/src/generated/prisma"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  binaryTargets = ["native"]
 }
 
 datasource db {

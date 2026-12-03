@@ -1,9 +1,12 @@
-# docker-compose para pruebas LOCALES del monorepo.
+# docker-compose para pruebas LOCALES del monorepo. NO es el despliegue:
+# producción son imágenes publicadas en GHCR y recursos de Coolify
+# (ver docs/deployment/estrategia-despliegue.md).
+#
 # Un solo `docker compose up` levanta: Postgres + migraciones + server (Express)
 # + client (Next.js) + app (Expo web).
 #
 # Servicios y puertos (host:container):
-#   db       5432:5432   Postgres 17
+#   db       127.0.0.1:5432  Postgres 17 (solo loopback; ningún otro host lo alcanza)
 #   migrate  (one-shot)  prisma migrate deploy con el rol migrador — corre antes que server y client
 #   server   3001:3001   pos-system-server (Express)   — no aplica migraciones; /api/v1/ready comprueba la BD
 #   client   3000:3000   pos-system-client (Next.js standalone) — espera al server healthy
@@ -29,7 +32,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pos}
       POSTGRES_DB: ${POSTGRES_DB:-pos}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

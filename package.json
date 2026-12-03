@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@10.7.1",
+  "scripts": {
+    "test:deployment": "node --test scripts/ci/deployment-config.test.mjs"
+  },
   "description": "Sistema POS (Point of Sale) multi-tenant en migración de monolito a 3 proyectos.",
   "repository": {
     "type": "git",

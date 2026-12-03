@@ -32,7 +32,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
 - **Authentication**: Better Auth 1.7 (email and password, sessions in the DB; replaced the custom JWT in #19)
-- **Database**: PostgreSQL (via Supabase) with Prisma ORM 6.14.0
+- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 6.14.0
 - **UI Components**: shadcn/ui (New York style) + Radix UI primitives
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 - **Data Fetching**: TanStack Query (React Query) 5.85.6
@@ -755,7 +755,7 @@ This is a **ZERO TOLERANCE** policy. Type safety is critical for the reliability
 ## Environment Variables
 
 Required in `.env`:
-- `DATABASE_URL` - Postgres connection pooling URL (Supabase)
+- `DATABASE_URL` - Postgres runtime URL (role `pos_app`; no external pooler)
 - `DIRECT_URL` - Direct Postgres connection for migrations
 - `BETTER_AUTH_SECRET` - Better Auth secret (≥ 32 chars); `BETTER_AUTH_URL` - public origin of the app
 - `UPLOADS_DIR` - Directory for product images (persistent volume; required in production)
@@ -944,7 +944,7 @@ const entities = await prisma.entity.findMany({
 
 4. **Building for Production**:
    - Run `pnpm build` (automatically runs `prisma generate`)
-   - (The `vercel-build` script was removed — the legacy Vercel deploy is frozen on the pre-monorepo repo; migrations are applied by `pos-system-server`)
+   - Migrations are applied by the `migrate` image (`prisma migrate deploy`), never by the app entrypoint.
 
 5. **Troubleshooting Charts (Recharts)**:
    - See `.claude/RECHARTS_CHARTS_TROUBLESHOOTING.md` for common chart issues

@@ -34,6 +34,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Configuración de despliegue (GHCR/Coolify)
+        run: node --test scripts/ci/deployment-config.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'

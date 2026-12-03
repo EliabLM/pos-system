@@ -66,6 +66,9 @@ pnpm lint           # expo lint
 ### Local full stack
 `docker compose up --build` from the root starts Postgres 17 + a one-shot `migrate` service + server + client. **No app applies migrations**: the `migrate` service runs `prisma migrate deploy` with the migrator role and `server`/`client` wait for it to finish. Both images build with the repo root as docker context (the client needs `pos-system-server/prisma/`, the server the root lockfile), run as the non-root `node` user and ship health checks (`/api/health` + `/api/ready` on the client, `/api/v1/health` + `/api/v1/ready` on the server). See `docs/deployment/docker-produccion.md`. The Expo web app is behind the `app` profile: `docker compose up db migrate server client` omits it.
 
+### Publicar y desplegar
+Only GitHub Actions builds images: merging into `main` makes `build-push.yml` publish `linux/arm64` images (client, server, migrate) to GHCR with the commit SHA and `latest`. Deploying is manual and approved: `gh workflow run build-push.yml -f deploy=true`, then approve the `production` environment (the job calls the Coolify webhook with repo secrets). Never build images or run `docker compose` in production. See `docs/deployment/estrategia-despliegue.md`.
+
 ## Hard rules (enforced in review, apply to all projects)
 
 1. **Strict TypeScript, zero tolerance**: never `any`, `@ts-ignore`, `@ts-expect-error`, or eslint-disable of type rules. Use `unknown` + narrowing or double assertion (`as unknown as T`).
