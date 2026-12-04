@@ -8,12 +8,12 @@ const client = new PrismaClient();
 async function main() {
   assert.equal(await client.organization.count(), 2);
   assert.equal(await client.store.count(), 3);
-  assert.equal(await client.user.count(), 7);
-  assert.equal(await client.membership.count(), 7);
+  assert.equal(await client.user.count(), 8);
+  assert.equal(await client.membership.count(), 8);
   assert.equal(await client.product.count(), 8);
   assert.equal(await client.purchase.count(), 2);
-  assert.equal(await client.seller.count(), 9);
-  assert.equal(await client.seller.count({ where: { userId: { not: null } } }), 6);
+  assert.equal(await client.seller.count(), 10);
+  assert.equal(await client.seller.count({ where: { userId: { not: null } } }), 7);
   assert.equal(await client.sale.count(), 1);
 
   const organizations = await client.organization.findMany();
@@ -32,7 +32,8 @@ async function main() {
       assert.ok(member.user.passwordHash);
       const password = member.role === MembershipRole.OWNER ? 'Propietario123!' :
         member.user.email === 'conflict@pos.test' ? 'Conflict123!' :
-        member.user.email === 'lock@pos.test' ? 'Lock123!' : 'Administrador123!';
+        member.user.email === 'lock@pos.test' ? 'Lock123!' :
+        member.user.email === 'turno@pos.test' ? 'Turno123!' : 'Administrador123!';
       assert.equal(await bcrypt.compare(password, member.user.passwordHash), true);
       // #19: Better Auth reads the password from the credential account
       // (copied from users.password_hash by the users_sync_credential_account trigger).
@@ -86,7 +87,7 @@ async function main() {
   assert.equal(sale.subtotal.equals(subtotal), true);
   // CC-POS-38: every store comes with its Caja principal (Central adds a second one).
   const stores = await client.store.findMany({ where: { isDeleted: false } });
-  assert.equal(await client.cashRegister.count(), 4);
+  assert.equal(await client.cashRegister.count(), 6);
   for (const store of stores) {
     const registers = await client.cashRegister.findMany({
       where: { storeId: store.id, isDeleted: false }, orderBy: { name: 'asc' },
