@@ -24,7 +24,8 @@ export type ShiftReport = Serialized<ShiftReportRaw>;
 export type ShiftWithRelations = Serialized<ShiftWithRelationsRaw>;
 
 const invalidateShifts = (queryClient: ReturnType<typeof useQueryClient>, organizationId?: string | null) => {
-  queryClient.invalidateQueries({ queryKey: ['shifts', organizationId] });
+  // `['shifts']` also reaches the options, open-shift and report queries.
+  queryClient.invalidateQueries({ queryKey: ['shifts'] });
   queryClient.invalidateQueries({ queryKey: ['sales', organizationId] });
 };
 
