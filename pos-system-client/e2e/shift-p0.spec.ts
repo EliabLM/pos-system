@@ -9,7 +9,8 @@ test.describe.configure({ mode: 'serial' });
 
 async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.goto('/dashboard/shifts');
-  const openCard = page.getByText('Turno abierto', { exact: true });
+  const main = page.getByRole('main');
+  const openCard = main.getByText('Turno abierto', { exact: true });
   if (!(await openCard.isVisible().catch(() => false))) return;
 
   await page.getByRole('button', { name: 'Cerrar turno' }).click();
@@ -26,7 +27,7 @@ async function openShift(page: Page, base: string): Promise<void> {
   await page.getByRole('option', { name: /Caja turnos/ }).click();
   await page.getByLabel('Base inicial').fill(base);
   await page.getByRole('button', { name: 'Abrir turno' }).click();
-  await expect(page.getByText('Turno abierto', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('Turno abierto', { exact: true })).toBeVisible();
 }
 
 async function quickCashSaleOfProductA(page: Page): Promise<void> {
