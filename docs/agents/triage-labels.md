@@ -1,6 +1,6 @@
 # Etiquetas de triage
 
-Las skills de Matt Pocock hablan de cinco roles de triage. Esta tabla los asigna a las etiquetas de este repo. Se suman a las del equipo (`equipo:claude`, `prioridad:*`, `backlog`), que siguen siendo obligatorias.
+Las skills de Matt Pocock hablan de cinco roles de triage. Esta tabla los asigna a las etiquetas de este repo. Se suman a las del equipo (`prioridad:*`, `backlog`), que siguen siendo obligatorias.
 
 | Rol en mattpocock/skills | Etiqueta en el repo | Significado |
 | --- | --- | --- |

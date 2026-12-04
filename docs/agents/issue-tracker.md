@@ -47,8 +47,8 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## Convenciones del equipo
 
-- Todo issue lleva `equipo:claude` y una etiqueta de prioridad: `prioridad:alta`, `prioridad:media` o `prioridad:baja`. Lo que es para más adelante lleva además `backlog`.
+- Todo issue lleva una etiqueta de prioridad: `prioridad:alta`, `prioridad:media` o `prioridad:baja`. Lo que es para más adelante lleva además `backlog`.
 - El título empieza con el ID `[CC] CC-POS-NN —` y va en español. Para el número, mira el último que se usó (`gh issue list --state all --search "CC-POS in:title sort:created-desc" --limit 5`).
 - Títulos y cuerpos en español, con las secciones **Contexto**, **Alcance**, **Criterios de aceptación** y **Fuera de alcance**.
 - Ramas `<tipo>/<n>-<tema>` (`feature/`, `fix/`, `hotfix/`, `chore/`, `docs/`) y commits en Conventional Commits.
-- Los PR llevan `Closes #n` y la etiqueta `equipo:claude`. Los agentes nunca fusionan PR ni hacen push a `main`.
+- Los PR llevan `Closes #n`. Los agentes nunca fusionan PR ni hacen push a `main`.
