@@ -1,0 +1,97 @@
+import { test, expect, type Page } from '@playwright/test';
+import { PrismaClient } from '../src/generated/prisma';
+import { TURNO, loginUI } from './fixtures/auth';
+
+// Read-only verification queries: Next is the only writer during the tests.
+const db = new PrismaClient();
+test.afterAll(async () => db.$disconnect());
+test.describe.configure({ mode: 'serial' });
+
+async function closeAnyOpenShift(page: Page): Promise<void> {
+  await page.goto('/dashboard/shifts');
+  const openCard = page.getByText('Turno abierto', { exact: true });
+  if (!(await openCard.isVisible().catch(() => false))) return;
+
+  await page.getByRole('button', { name: 'Cerrar turno' }).click();
+  await page.getByLabel('Efectivo contado').fill('0');
+  await page.getByRole('button', { name: 'Registrar conteo' }).click();
+  const note = page.getByLabel('Nota del descuadre');
+  if (await note.isVisible().catch(() => false)) await note.fill('Limpieza de reintento');
+  await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
+  await expect(page.getByText('Reporte de cierre')).toBeVisible();
+}
+
+async function openShift(page: Page, base: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'Seleccionar caja' }).click();
+  await page.getByRole('option', { name: /Caja turnos/ }).click();
+  await page.getByLabel('Base inicial').fill(base);
+  await page.getByRole('button', { name: 'Abrir turno' }).click();
+  await expect(page.getByText('Turno abierto', { exact: true })).toBeVisible();
+}
+
+async function quickCashSaleOfProductA(page: Page): Promise<void> {
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Venta Rápida' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill('Producto A');
+  await page.getByRole('option', { name: /Producto A/ }).first().click();
+  await expect(page.getByText('Resumen de Totales')).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar Venta' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', async ({ page }) => {
+  const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const shiftUser = await db.user.findFirstOrThrow({ where: { email: TURNO.email, isDeleted: false } });
+  const product = await db.product.findFirstOrThrow({
+    where: { organizationId: org.id, sku: 'SKU001', isDeleted: false },
+  });
+  const startedAt = new Date();
+
+  await loginUI(page, TURNO);
+  // A failed previous run may have left this dedicated user's shift open.
+  await closeAnyOpenShift(page);
+
+  await page.goto('/dashboard/shifts');
+  await openShift(page, '100000');
+  await quickCashSaleOfProductA(page);
+
+  // Blind count: expected cash (base + cash sale) is revealed only after counting.
+  const expected = 100_000 + product.salePrice.toNumber();
+  const counted = expected - 500;
+  await page.goto('/dashboard/shifts');
+  await page.getByRole('button', { name: 'Cerrar turno' }).click();
+  await page.getByLabel('Efectivo contado').fill(String(counted));
+  await page.getByRole('button', { name: 'Registrar conteo' }).click();
+  await expect(page.getByText('Efectivo esperado', { exact: true })).toBeVisible();
+  await expect(page.getByText(/107\.500,00/)).toBeVisible();
+  await page.getByLabel('Nota del descuadre').fill('Faltante de 500 en el conteo');
+  await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
+
+  await expect(page.getByText('Reporte de cierre')).toBeVisible();
+  await expect(page.getByText(/107\.500,00/)).toBeVisible();
+  await expect(page.getByText(/Faltante: \$ 500,00/)).toBeVisible();
+  await expect(page.getByText('Faltante de 500 en el conteo')).toBeVisible();
+
+  const shift = await db.cashShift.findFirstOrThrow({
+    where: {
+      organizationId: org.id,
+      openedById: shiftUser.id,
+      status: 'CLOSED',
+      closedAt: { gte: startedAt },
+    },
+    orderBy: { closedAt: 'desc' },
+  });
+  expect(shift.countedCash?.toNumber()).toBe(counted);
+  expect(shift.expectedCash?.toNumber()).toBe(expected);
+  expect(shift.difference?.toNumber()).toBe(-500);
+  expect(shift.closingNote).toBe('Faltante de 500 en el conteo');
+
+  const sale = await db.sale.findFirstOrThrow({
+    where: { organizationId: org.id, shiftId: shift.id, createdAt: { gte: startedAt } },
+    include: { salePayments: true },
+  });
+  expect(sale.userId).toBe(shiftUser.id);
+  expect(sale.salePayments).toHaveLength(1);
+  expect(sale.salePayments[0].shiftId).toBe(shift.id);
+});

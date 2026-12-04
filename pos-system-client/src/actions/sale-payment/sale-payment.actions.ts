@@ -107,6 +107,7 @@ export const addSalePayment = async (
       const payment = await tx.salePayment.create({
         data: {
           saleId,
+          shiftId: sale.shiftId,
           paymentMethodId: paymentData.paymentMethodId,
           amount: paymentData.amount,
           reference: paymentData.reference ?? null,

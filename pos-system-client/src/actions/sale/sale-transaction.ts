@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, Sale } from '@/generated/prisma';
+import { CashShiftStatus, Prisma, PrismaClient, Sale } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
@@ -25,6 +25,9 @@ const formatSaleNumber = (prefix: string, n: number) => `${prefix}-${String(n).p
 
 /** The attributed seller is not an active seller of the organization (aborts the transaction). */
 class SellerNotAvailableError extends Error {}
+
+/** No OPEN shift for this actor in the sale's store (ADR 0001 aborts the transaction). */
+class ShiftNotOpenError extends Error {}
 
 export const createSaleForActor = async (
   db: PrismaClient,
@@ -126,6 +129,20 @@ export const createSaleForActor = async (
         });
         if (!seller) throw new SellerNotAvailableError();
 
+        // ADR 0001: every sale belongs to an OPEN shift of the actor in the
+        // sale's store. Checked in the same transaction: without one, no sale,
+        // no number and no stock change.
+        const shift = await tx.cashShift.findFirst({
+          where: {
+            organizationId: orgId,
+            openedById: actor.userId,
+            status: CashShiftStatus.OPEN,
+            cashRegister: { storeId: saleData.storeId, isDeleted: false },
+          },
+          select: { id: true },
+        });
+        if (!shift) throw new ShiftNotOpenError();
+
         // Consecutivo con incremento atómico (UPDATE ... RETURNING). Bloquea la
         // fila de la tienda hasta el commit: las ventas de una tienda se
         // numeran en orden y un rollback no consume número.
@@ -143,6 +160,7 @@ export const createSaleForActor = async (
             storeId: saleData.storeId,
             userId: actor.userId,
             sellerId: saleData.sellerId,
+            shiftId: shift.id,
             customerId: saleData.customerId ?? null,
             status: saleData.status,
             saleDate: saleData.saleDate ?? new Date(),
@@ -185,6 +203,7 @@ export const createSaleForActor = async (
             await tx.salePayment.create({
               data: {
                 saleId: sale.id,
+                shiftId: shift.id,
                 paymentMethodId: paymentData.paymentMethodId,
                 amount: toMoney(paymentData.amount),
                 reference: paymentData.reference ?? null,
@@ -204,6 +223,13 @@ export const createSaleForActor = async (
   } catch (error) {
     if (error instanceof SellerNotAvailableError) {
       return invalidInput('El vendedor no existe o está inactivo');
+    }
+    if (error instanceof ShiftNotOpenError) {
+      return {
+        status: 409,
+        message: 'No tienes un turno abierto en esta tienda. Abre un turno para vender',
+        data: null,
+      };
     }
     if (error instanceof StockMovementError) return invalidInput(error.message);
     console.error('Error creating sale:', error);

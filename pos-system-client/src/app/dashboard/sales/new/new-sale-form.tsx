@@ -58,6 +58,7 @@ import type { Product, UnitMeasure } from '@/generated/prisma';
 import type { Serialized } from '@/interfaces';
 import { isAdmin } from '@/lib/rbac';
 import { useBusinessType } from '@/hooks/useSystemConfig';
+import { useMyOpenShift } from '@/hooks/useShifts';
 
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
@@ -159,6 +160,7 @@ export const NewSaleForm = () => {
   const paymentMethods = useActivePaymentMethods();
   const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
+  const openShift = useMyOpenShift();
   const { data: businessType } = useBusinessType();
 
   // Estado para productos seleccionados y pagos
@@ -198,6 +200,14 @@ export const NewSaleForm = () => {
     mode: 'all' as const,
     reValidateMode: 'onChange' as const,
   });
+
+  // #77: preselect the last seller used in the open shift.
+  useEffect(() => {
+    const preferredSeller = openShift.data?.lastSellerId;
+    if (preferredSeller && !form.getValues('seller')) {
+      form.setValue('seller', preferredSeller, { shouldValidate: true });
+    }
+  }, [openShift.data?.lastSellerId, form]);
 
   // Cálculo de totales
   const totals = useMemo(() => {
@@ -480,6 +490,18 @@ export const NewSaleForm = () => {
             <h1 className="text-2xl font-semibold">Crear Nueva Factura</h1>
           </div>
         </div>
+
+        {!openShift.isLoading && !openShift.data?.shift && (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            Abre un turno antes de vender: toda venta pertenece a un turno.
+          </div>
+        )}
+        {openShift.data?.shift && (
+          <p className="text-muted-foreground text-sm">
+            Turno abierto: {openShift.data.shift.cashRegister.name} ·{' '}
+            {openShift.data.shift.cashRegister.store.name}
+          </p>
+        )}
 
         {/* Invoice Details Section */}
         <Card>

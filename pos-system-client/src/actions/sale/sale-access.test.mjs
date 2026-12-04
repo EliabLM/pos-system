@@ -20,6 +20,7 @@ const ID = {
   sellerA: '00000000-0000-4000-8000-0000000000a4',
   sellerInactive: '00000000-0000-4000-8000-0000000000a5',
   sellerB: '00000000-0000-4000-8000-0000000000b5',
+  shiftA: '00000000-0000-4000-8000-0000000000a6',
 };
 const dec = (n) => new Decimal(n);
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -90,6 +91,12 @@ const prisma = {
         : null
     ),
   },
+  // #77: an OPEN shift of the actor in the sale's store.
+  cashShift: {
+    findFirst: read('cashShift', 'findFirst', ({ where }) =>
+      where.organizationId === 'org-a' && where.openedById === 'seller-a' ? { id: ID.shiftA } : null
+    ),
+  },
   customer: { findFirst: read('customer', 'findFirst', () => null) },
   product: {
     findMany: read('product', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.productA, name: 'Producto A', currentStock: 10, salePrice: new Decimal(5) }] : [])),
@@ -110,7 +117,8 @@ const mocks = {
   '@/generated/prisma': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
-    export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };`,
+    export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };
+    export const CashShiftStatus = { OPEN: 'OPEN', CLOSED: 'CLOSED' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
     export const getActor = async () => {
@@ -225,6 +233,7 @@ test('createSale: ignora organizationId/userId/totales y el vendedor enviados po
   assert.equal(created.organizationId, 'org-a');
   assert.equal(created.userId, 'seller-a');
   assert.equal(created.sellerId, ID.sellerA);
+  assert.equal(created.shiftId, ID.shiftA);
   assert.equal(String(created.total), '10');
   assert.equal(String(created.subtotal), '10');
   assert.equal(created.saleNumber, 'A-000001', 'consecutivo del contador de la tienda, no del cliente');

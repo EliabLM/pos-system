@@ -20,6 +20,9 @@ const TAG = `CI-17-${Date.now()}`;
 let actor: Actor;
 let storeId: string;
 let cashId: string;
+let cashRegisterId: string;
+let cashRegisterId2: string;
+let adminUserId: string;
 let sellerId: string;
 let ownSellerId: string;
 let inactiveSellerId: string;
@@ -31,12 +34,37 @@ const extraUserIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  const admin = await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } });
+  // Fresh accounts: the seeded owner/admin keep their own open shifts, and the
+  // unique index allows just one OPEN shift per person.
+  const admin = await db.user.create({
+    data: { email: `${TAG.toLowerCase()}-owner@test.co`, name: `${TAG} Owner`, emailVerified: true },
+  });
+  const adminUser = await db.user.create({
+    data: { email: `${TAG.toLowerCase()}-admin@test.co`, name: `${TAG} Admin`, emailVerified: true },
+  });
+  extraUserIds.push(admin.id, adminUser.id);
+  adminUserId = adminUser.id;
   actor = { userId: admin.id, organizationId: org.id, role: 'OWNER', storeId: null };
   const store = await db.store.create({
     data: { organizationId: org.id, name: TAG, address: 'Prueba CI', saleNumberPrefix: 'T17' },
   });
   storeId = store.id;
+  const register = await db.cashRegister.create({
+    data: { organizationId: org.id, storeId, name: `${TAG}-caja` },
+  });
+  cashRegisterId = register.id;
+  const register2 = await db.cashRegister.create({
+    data: { organizationId: org.id, storeId, name: `${TAG}-caja-2` },
+  });
+  cashRegisterId2 = register2.id;
+  // ADR 0001: selling requires an OPEN shift in a caja of the sale's store.
+  // One OPEN shift per caja, so each actor gets its own caja.
+  await db.cashShift.create({
+    data: { organizationId: org.id, cashRegisterId, openedById: admin.id, base: 0 },
+  });
+  await db.cashShift.create({
+    data: { organizationId: org.id, cashRegisterId: cashRegisterId2, openedById: adminUserId, base: 0 },
+  });
   const cash = await db.paymentMethod.findFirstOrThrow({ where: { organizationId: org.id, name: 'Efectivo' } });
   cashId = cash.id;
 
@@ -53,11 +81,12 @@ before(async () => {
   foreignSellerId = foreign.id;
   sellerIds.push(seller.id, inactive.id, foreign.id);
 
-  // #75: the seed gives every live member its own account-linked seller.
-  const own = await db.seller.findFirstOrThrow({
-    where: { organizationId: org.id, userId: actor.userId, isDeleted: false },
+  // #75: every live member has its own account-linked seller.
+  const own = await db.seller.create({
+    data: { organizationId: org.id, userId: actor.userId, name: `${TAG}-propio` },
   });
   ownSellerId = own.id;
+  sellerIds.push(own.id);
 });
 
 
@@ -70,6 +99,8 @@ after(async () => {
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
   await db.seller.deleteMany({ where: { id: { in: sellerIds } } });
+  await db.cashShift.deleteMany({ where: { cashRegisterId: { in: [cashRegisterId, cashRegisterId2] } } });
+  await db.cashRegister.deleteMany({ where: { id: { in: [cashRegisterId, cashRegisterId2] } } });
   await db.user.deleteMany({ where: { id: { in: extraUserIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
   await db.store.deleteMany({ where: { id: storeId } });
@@ -292,10 +323,12 @@ test('anular una venta devuelve el stock en la misma transacción', async () => 
 });
 
 /** CC-POS-10: administrador de la tienda de prueba (el precio lo pone el servidor). */
-const sellerActor = async (): Promise<Actor> => {
-  const seller = await db.user.findFirstOrThrow({ where: { email: 'administrador@pos.test', isDeleted: false } });
-  return { userId: seller.id, organizationId: actor.organizationId, role: 'ADMIN', storeId };
-};
+const sellerActor = async (): Promise<Actor> => ({
+  userId: adminUserId,
+  organizationId: actor.organizationId,
+  role: 'ADMIN',
+  storeId,
+});
 
 test('un administrador que envía un precio distinto al del producto recibe error y no se guarda la venta', async () => {
   const productId = await newProduct(5);
