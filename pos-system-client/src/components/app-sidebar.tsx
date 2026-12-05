@@ -7,6 +7,7 @@ import {
   IconFileAi,
   IconFileDescription,
   IconCash,
+  IconClock,
   IconInnerShadowTop,
   IconAB2,
   IconUsers,
@@ -84,6 +85,11 @@ const data = {
       title: 'Usuarios',
       url: '/dashboard/users',
       icon: IconUsers,
+    },
+    {
+      title: 'Turnos',
+      url: '/dashboard/shifts',
+      icon: IconClock,
     },
     {
       title: 'Cajas',
@@ -200,7 +206,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // ADMIN CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
   const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
-        ['/dashboard', '/dashboard/sales', '/dashboard/cash-registers'].includes(item.url)
+        ['/dashboard', '/dashboard/sales', '/dashboard/shifts', '/dashboard/cash-registers'].includes(item.url)
       )
     : data.navMain;
 

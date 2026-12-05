@@ -56,6 +56,7 @@ model Organization {
   systemConfigs  SystemConfig[]
   unitMeasures   UnitMeasure[]
   cashRegisters  CashRegister[]
+  cashShifts     CashShift[]
 
   @@map("organizations")
 }
@@ -103,11 +104,50 @@ model CashRegister {
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
   organization   Organization @relation(fields: [organizationId], references: [id])
   store          Store        @relation(fields: [storeId], references: [id])
+  shifts         CashShift[]
 
   // unique (store_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
   @@index([storeId, isDeleted])
   @@map("cash_registers")
+}
+
+// Turno (GLOSSARY.md): period in which one administrator answers for a caja,
+// from opening to closing. At most one OPEN shift per caja and per person
+// (partial unique indexes in SQL); a CLOSED shift never changes again (ADR 0001).
+model CashShift {
+  id               String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId   String          @map("organization_id") @db.Uuid
+  cashRegisterId   String          @map("cash_register_id") @db.Uuid
+  openedById       String          @map("opened_by_id") @db.Uuid
+  openedAt         DateTime        @default(now()) @map("opened_at") @db.Timestamptz
+  base             Decimal         @db.Decimal(12, 2)
+  // Counted cash of the caja's last closed shift (proposal for this opening)
+  // and the signed difference when the actual base does not match it.
+  proposedBase     Decimal?        @map("proposed_base") @db.Decimal(12, 2)
+  baseDifference   Decimal?        @map("base_difference") @db.Decimal(12, 2)
+  status           CashShiftStatus @default(OPEN)
+  closedById       String?         @map("closed_by_id") @db.Uuid
+  closedAt         DateTime?       @map("closed_at") @db.Timestamptz
+  countedCash      Decimal?        @map("counted_cash") @db.Decimal(12, 2)
+  expectedCash     Decimal?        @map("expected_cash") @db.Decimal(12, 2)
+  difference       Decimal?        @db.Decimal(12, 2)
+  closingNote      String?         @map("closing_note")
+  forced           Boolean         @default(false)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  organization     Organization    @relation(fields: [organizationId], references: [id])
+  cashRegister     CashRegister    @relation(fields: [cashRegisterId], references: [id])
+  openedBy         User            @relation("CashShiftOpenedBy", fields: [openedById], references: [id])
+  closedBy         User?           @relation("CashShiftClosedBy", fields: [closedById], references: [id])
+  sales            Sale[]
+  salePayments     SalePayment[]
+
+  // One OPEN shift per caja and per person — partial unique indexes in SQL.
+  @@index([organizationId, status, openedAt])
+  @@index([cashRegisterId])
+  @@index([openedById])
+  @@map("cash_shifts")
 }
 
 // Identidad GLOBAL (D3.3–D3.6): la tenancy (org, store, role) vive en
@@ -150,6 +190,8 @@ model User {
   memberships    Membership[]
   accounts       Account[]
   invitations    Invitation[]
+  openedShifts   CashShift[] @relation("CashShiftOpenedBy")
+  closedShifts   CashShift[] @relation("CashShiftClosedBy")
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -449,6 +491,7 @@ model Sale {
   customerId     String?       @map("customer_id") @db.Uuid
   userId         String        @map("user_id") @db.Uuid
   sellerId       String        @map("seller_id") @db.Uuid
+  shiftId        String        @map("shift_id") @db.Uuid
   subtotal       Decimal       @db.Decimal(12, 2)
   total          Decimal       @db.Decimal(12, 2)
   status         SaleStatus    @default(PAID)
@@ -466,6 +509,7 @@ model Sale {
   store          Store         @relation(fields: [storeId], references: [id])
   user           User          @relation(fields: [userId], references: [id])
   seller         Seller        @relation(fields: [sellerId], references: [id])
+  shift          CashShift     @relation(fields: [shiftId], references: [id])
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
@@ -473,6 +517,7 @@ model Sale {
   @@index([customerId])
   @@index([userId])
   @@index([sellerId])
+  @@index([shiftId])
   @@map("sales")
 }
 
@@ -502,6 +547,8 @@ model SalePayment {
   id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   saleId          String        @map("sale_id") @db.Uuid
   paymentMethodId String        @map("payment_method_id") @db.Uuid
+  // Shift where the money entered (may differ from the sale's in future abonos).
+  shiftId         String        @map("shift_id") @db.Uuid
   amount          Decimal       @db.Decimal(12, 2)
   reference       String?
   notes           String?
@@ -512,9 +559,11 @@ model SalePayment {
   deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz
   paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
   sale            Sale          @relation(fields: [saleId], references: [id])
+  shift           CashShift     @relation(fields: [shiftId], references: [id])
 
   @@index([saleId])
   @@index([paymentMethodId])
+  @@index([shiftId])
   @@map("sale_payments")
 }
 
@@ -769,6 +818,13 @@ enum SaleStatus {
   CANCELLED
 
   @@map("sale_status")
+}
+
+enum CashShiftStatus {
+  OPEN
+  CLOSED
+
+  @@map("cash_shift_status")
 }
 
 enum PurchaseStatus {

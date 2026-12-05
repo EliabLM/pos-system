@@ -8,6 +8,8 @@
  * Las credenciales están sembradas en `prisma/seed.ts`:
  *   propietario@pos.test / Propietario123!    (OWNER)
  *   administrador@pos.test / Administrador123!  (ADMIN)
+ *   conflict@pos.test / Conflict123!       (ADMIN, auxiliar)
+ *   turno@pos.test / Turno123!             (ADMIN, E2E de turnos)
  */
 import { Page, expect } from '@playwright/test';
 
@@ -18,6 +20,8 @@ export interface Credentials {
 
 export const OWNER: Credentials = { email: 'propietario@pos.test', password: 'Propietario123!' };
 export const ADMIN: Credentials = { email: 'administrador@pos.test', password: 'Administrador123!' };
+export const CONFLICT: Credentials = { email: 'conflict@pos.test', password: 'Conflict123!' };
+export const TURNO: Credentials = { email: 'turno@pos.test', password: 'Turno123!' };
 
 /** Better Auth session cookie (with `__Secure-` prefix under HTTPS). */
 export const isSessionCookie = (name: string): boolean => /(^|\.)session_token$/.test(name);

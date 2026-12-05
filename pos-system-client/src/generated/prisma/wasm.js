@@ -170,6 +170,27 @@ exports.Prisma.CashRegisterScalarFieldEnum = {
   deletedAt: 'deletedAt'
 };
 
+exports.Prisma.CashShiftScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  cashRegisterId: 'cashRegisterId',
+  openedById: 'openedById',
+  openedAt: 'openedAt',
+  base: 'base',
+  proposedBase: 'proposedBase',
+  baseDifference: 'baseDifference',
+  status: 'status',
+  closedById: 'closedById',
+  closedAt: 'closedAt',
+  countedCash: 'countedCash',
+  expectedCash: 'expectedCash',
+  difference: 'difference',
+  closingNote: 'closingNote',
+  forced: 'forced',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -358,6 +379,7 @@ exports.Prisma.SaleScalarFieldEnum = {
   customerId: 'customerId',
   userId: 'userId',
   sellerId: 'sellerId',
+  shiftId: 'shiftId',
   subtotal: 'subtotal',
   total: 'total',
   status: 'status',
@@ -389,6 +411,7 @@ exports.Prisma.SalePaymentScalarFieldEnum = {
   id: 'id',
   saleId: 'saleId',
   paymentMethodId: 'paymentMethodId',
+  shiftId: 'shiftId',
   amount: 'amount',
   reference: 'reference',
   notes: 'notes',
@@ -547,6 +570,11 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
+exports.CashShiftStatus = exports.$Enums.CashShiftStatus = {
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED'
+};
+
 exports.AuditAction = exports.$Enums.AuditAction = {
   LOGIN: 'LOGIN',
   LOGOUT: 'LOGOUT',
@@ -623,6 +651,7 @@ exports.Prisma.ModelName = {
   Organization: 'Organization',
   Store: 'Store',
   CashRegister: 'CashRegister',
+  CashShift: 'CashShift',
   User: 'User',
   Session: 'Session',
   AuditLog: 'AuditLog',

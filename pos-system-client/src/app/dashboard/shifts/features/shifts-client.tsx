@@ -1,0 +1,485 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  IconAlertCircle,
+  IconCash,
+  IconClock,
+  IconLock,
+  IconReceipt,
+  IconWallet,
+} from '@tabler/icons-react';
+
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  useCloseShift,
+  useCountShiftClose,
+  useMyOpenShift,
+  useOpenShift,
+  useShiftOptions,
+  useShiftReport,
+  useShifts,
+  type ShiftReport,
+} from '@/hooks/useShifts';
+import { useStore } from '@/store';
+import { ShiftReportView } from './shift-report';
+import { dateTime, money } from './shift-format';
+
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;
+
+export const ShiftsClient = () => {
+  const user = useStore((state) => state.user);
+  const openShiftQuery = useMyOpenShift();
+  const optionsQuery = useShiftOptions();
+  const historyQuery = useShifts();
+  const openShiftMutation = useOpenShift();
+  const countMutation = useCountShiftClose();
+  const closeMutation = useCloseShift();
+
+  const [cashRegisterId, setCashRegisterId] = useState('');
+  const [base, setBase] = useState('');
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [counted, setCounted] = useState('');
+  const [note, setNote] = useState('');
+  const [preview, setPreview] = useState<{ expectedCash: number; countedCash: number; difference: number } | null>(null);
+  const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const reportQuery = useShiftReport(reportTargetId);
+
+  const currentShift = openShiftQuery.data?.shift ?? null;
+  const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
+  const selectedOption = useMemo(
+    () => options.find((option) => option.id === cashRegisterId) ?? null,
+    [options, cashRegisterId]
+  );
+  const freeOptions = useMemo(() => options.filter((option) => !option.openShift), [options]);
+  const proposedBase = selectedOption?.proposedBase ?? null;
+  const baseNumber = Number(base);
+  const baseDifference =
+    proposedBase !== null && base.trim() !== '' && Number.isFinite(baseNumber)
+      ? baseNumber - proposedBase
+      : null;
+
+  useEffect(() => {
+    if (!selectedOption) return;
+    setBase(String(selectedOption.proposedBase ?? 0));
+  }, [selectedOption]);
+
+  const handleOpenShift = async () => {
+    if (!cashRegisterId) {
+      toast.error('Selecciona una caja');
+      return;
+    }
+    if (base.trim() === '' || !Number.isFinite(baseNumber) || baseNumber < 0) {
+      toast.error('Escribe la base con la que arranca la caja');
+      return;
+    }
+    try {
+      await openShiftMutation.mutateAsync({ cashRegisterId, base: baseNumber });
+      toast.success('Turno abierto');
+      setCashRegisterId('');
+      setBase('');
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo abrir el turno'));
+    }
+  };
+
+  const handleCount = async () => {
+    if (!currentShift) return;
+    if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
+      toast.error('Escribe el efectivo contado');
+      return;
+    }
+    try {
+      const result = await countMutation.mutateAsync({
+        shiftId: currentShift.id,
+        input: { countedCash: Number(counted) },
+      });
+      setPreview(result);
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo registrar el conteo'));
+    }
+  };
+
+  const handleClose = async () => {
+    if (!currentShift || !preview) return;
+    if (preview.difference !== 0 && !note.trim()) {
+      toast.error('Escribe una nota que explique el descuadre');
+      return;
+    }
+    try {
+      const report = await closeMutation.mutateAsync({
+        shiftId: currentShift.id,
+        input: { countedCash: Number(counted), note: note.trim() || null },
+      });
+      setCloseOpen(false);
+      setClosedReport(report);
+      setReportTargetId(null);
+      setReportOpen(true);
+      setPreview(null);
+      setCounted('');
+      setNote('');
+      toast.success('Turno cerrado');
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo cerrar el turno'));
+    }
+  };
+
+  const openHistoryReport = (shiftId: string) => {
+    setClosedReport(null);
+    setReportTargetId(shiftId);
+    setReportOpen(true);
+  };
+
+  const loading = openShiftQuery.isLoading || optionsQuery.isLoading;
+  const readError = openShiftQuery.isError || optionsQuery.isError;
+
+  return (
+    <div className="@container/main flex flex-1 flex-col gap-2">
+      <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+        <div className="px-4 lg:px-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Turnos</CardTitle>
+              <CardDescription>
+                Abre una caja contando la base, vende y cierra con el arqueo. Un turno cerrado no se reabre.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+
+        {readError ? (
+          <div className="px-4 lg:px-6">
+            <Alert variant="destructive">
+              <IconAlertCircle />
+              <AlertTitle>No se pudieron cargar los turnos</AlertTitle>
+              <AlertDescription>
+                {openShiftQuery.error instanceof Error
+                  ? openShiftQuery.error.message
+                  : optionsQuery.error instanceof Error
+                    ? optionsQuery.error.message
+                    : 'Intenta de nuevo en unos segundos.'}
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : loading ? (
+          <div className="px-4 lg:px-6">
+            <Skeleton className="h-40 w-full" />
+          </div>
+        ) : currentShift ? (
+          <div className="px-4 lg:px-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <IconClock className="size-4" />
+                  Turno abierto
+                </CardTitle>
+                <CardDescription>
+                  {currentShift.cashRegister.name} · {currentShift.cashRegister.store.name}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-muted-foreground">Responsable</dt>
+                    <dd className="font-medium">{currentShift.openedBy.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Base</dt>
+                    <dd className="font-medium">{money(currentShift.base)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Apertura</dt>
+                    <dd className="font-medium">{dateTime(currentShift.openedAt)}</dd>
+                  </div>
+                </dl>
+                <div>
+                  <Button type="button" onClick={() => setCloseOpen(true)}>
+                    <IconLock />
+                    Cerrar turno
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="px-4 lg:px-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <IconWallet className="size-4" />
+                  Abrir turno
+                </CardTitle>
+                <CardDescription>
+                  Elige una caja libre y cuenta la base. POS propone lo contado en el último cierre de esa caja.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {freeOptions.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    No hay cajas libres para abrir un turno. Cierra el turno abierto de otra caja o pide al
+                    propietario que agregue una.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2">
+                        <Label htmlFor="shift-register">Caja</Label>
+                        <Select
+                          value={cashRegisterId}
+                          onValueChange={(value) => setCashRegisterId(value)}
+                        >
+                          <SelectTrigger id="shift-register" aria-label="Seleccionar caja">
+                            <SelectValue placeholder="Selecciona una caja" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {freeOptions.map((option) => (
+                              <SelectItem key={option.id} value={option.id}>
+                                {option.name} · {option.store.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <Label htmlFor="shift-base">Base inicial</Label>
+                        <Input
+                          id="shift-base"
+                          aria-label="Base inicial"
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={base}
+                          onChange={(event) => setBase(event.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {selectedOption && proposedBase !== null && (
+                      <p className="text-muted-foreground text-sm">
+                        Base propuesta (último cierre): {money(proposedBase)}
+                        {baseDifference !== null && baseDifference !== 0 && (
+                          <span className="ml-2 font-medium text-amber-600">
+                            Diferencia: {money(baseDifference)}
+                          </span>
+                        )}
+                      </p>
+                    )}
+
+                    <div>
+                      <Button
+                        type="button"
+                        onClick={() => void handleOpenShift()}
+                        disabled={openShiftMutation.isPending}
+                      >
+                        <IconCash />
+                        {openShiftMutation.isPending ? 'Abriendo…' : 'Abrir turno'}
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {options.some((option) => option.openShift) && (
+                  <div className="text-muted-foreground flex flex-col gap-1 text-xs">
+                    {options
+                      .filter((option) => option.openShift)
+                      .map((option) => (
+                        <span key={option.id}>
+                          {option.name} · {option.store.name}: turno de {option.openShift?.openedByName}
+                        </span>
+                      ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        <div className="px-4 lg:px-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <IconReceipt className="size-4" />
+                Turnos recientes
+              </CardTitle>
+              <CardDescription>
+                {user?.role === 'ADMIN' ? 'Tus turnos.' : 'Todos los turnos de la organización.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {historyQuery.isLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : (historyQuery.data ?? []).length === 0 ? (
+                <p className="text-muted-foreground text-sm">Todavía no hay turnos.</p>
+              ) : (
+                <ul className="flex flex-col divide-y">
+                  {(historyQuery.data ?? []).map((shift) => (
+                    <li key={shift.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div>
+                        <p className="text-sm font-medium">
+                          {shift.cashRegister.name} · {shift.cashRegister.store.name}
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          {shift.openedBy.name} · {dateTime(shift.openedAt)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={shift.status === 'OPEN' ? 'default' : 'secondary'}>
+                          {shift.status === 'OPEN' ? 'Abierto' : 'Cerrado'}
+                        </Badge>
+                        {shift.status === 'CLOSED' && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openHistoryReport(shift.id)}
+                          >
+                            Ver reporte
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Dialog
+        open={closeOpen}
+        onOpenChange={(open) => {
+          setCloseOpen(open);
+          if (!open) {
+            setPreview(null);
+            setCounted('');
+            setNote('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cerrar turno</DialogTitle>
+            <DialogDescription>
+              Cuenta el efectivo de la caja. Hasta registrar el conteo no verás el efectivo esperado.
+            </DialogDescription>
+          </DialogHeader>
+
+          {!preview ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="shift-counted">Efectivo contado</Label>
+                <Input
+                  id="shift-counted"
+                  aria-label="Efectivo contado"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={counted}
+                  onChange={(event) => setCounted(event.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="button" onClick={() => void handleCount()} disabled={countMutation.isPending}>
+                  {countMutation.isPending ? 'Registrando…' : 'Registrar conteo'}
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Efectivo esperado</dt>
+                  <dd className="font-medium">{money(preview.expectedCash)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Contado</dt>
+                  <dd className="font-medium">{money(preview.countedCash)}</dd>
+                </div>
+              </dl>
+              <div>
+                <p className="text-sm font-medium">
+                  Descuadre: {money(preview.difference)}{' '}
+                  <Badge variant={preview.difference === 0 ? 'secondary' : 'destructive'}>
+                    {preview.difference === 0 ? 'Cuadra' : preview.difference > 0 ? 'Sobrante' : 'Faltante'}
+                  </Badge>
+                </p>
+              </div>
+              <Separator />
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="shift-note">
+                  Nota {preview.difference !== 0 && <span className="text-destructive">*</span>}
+                </Label>
+                <Textarea
+                  id="shift-note"
+                  aria-label="Nota del descuadre"
+                  placeholder={
+                    preview.difference === 0
+                      ? 'Opcional'
+                      : 'Explica la diferencia entre lo esperado y lo contado'
+                  }
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  maxLength={2000}
+                />
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setPreview(null)}>
+                  Volver a contar
+                </Button>
+                <Button type="button" onClick={() => void handleClose()} disabled={closeMutation.isPending}>
+                  {closeMutation.isPending ? 'Cerrando…' : 'Cerrar turno'}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Reporte de cierre</DialogTitle>
+            <DialogDescription>Resumen del arqueo del turno.</DialogDescription>
+          </DialogHeader>
+          {closedReport ? (
+            <ShiftReportView report={closedReport} />
+          ) : reportQuery.isLoading ? (
+            <Skeleton className="h-40 w-full" />
+          ) : reportQuery.data ? (
+            <ShiftReportView report={reportQuery.data} />
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {reportQuery.error instanceof Error ? reportQuery.error.message : 'No se pudo cargar el reporte.'}
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

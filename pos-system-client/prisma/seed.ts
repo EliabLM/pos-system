@@ -26,7 +26,7 @@
  *   trash@pos.test     → Trash123!   (isDeleted=true)
  */
 
-import { Prisma, PrismaClient, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus } from '../src/generated/prisma';
+import { Prisma, PrismaClient, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '../src/generated/prisma';
 import bcrypt from 'bcrypt';
 import { assertSeedTarget, SeedTargetError } from './seed-guard';
 
@@ -50,6 +50,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.salePayment.deleteMany({});
   await prisma.saleItem.deleteMany({});
   await prisma.sale.deleteMany({});
+  await prisma.cashShift.deleteMany({});
   await prisma.seller.deleteMany({});
   await prisma.purchaseItem.deleteMany({});
   await prisma.purchase.deleteMany({});
@@ -134,6 +135,13 @@ async function seed(prisma: Prisma.TransactionClient) {
     data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 2' },
   });
   await prisma.cashRegister.create({
+    data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 3' },
+  });
+  // Free caja for the dedicated shift E2E user (#77).
+  await prisma.cashRegister.create({
+    data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja turnos' },
+  });
+  await prisma.cashRegister.create({
     data: { organizationId: org.id, storeId: storeNorte.id, name: 'Caja principal' },
   });
 
@@ -145,6 +153,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   const conflictPass = await hash('Conflict123!');
   const lockPass = await hash('Lock123!');
   const trashPass = await hash('Trash123!');
+  const turnoPass = await hash('Turno123!');
 
   // D3.3: users son identidades globales; la tenancy (org, store, role) vive
   // en memberships. Cada user activo recibe su membership ACTIVE.
@@ -201,6 +210,14 @@ async function seed(prisma: Prisma.TransactionClient) {
     email: 'administrador@pos.test',
     name: 'Ada Administradora',
     passwordHash: adminPass,
+    role: MembershipRole.ADMIN,
+  });
+
+  // Dedicated ADMIN for the full shift E2E (#77): starts without an open turno.
+  await createUserWithMembership({
+    email: 'turno@pos.test',
+    name: 'Tina Turnos',
+    passwordHash: turnoPass,
     role: MembershipRole.ADMIN,
   });
 
@@ -375,6 +392,22 @@ async function seed(prisma: Prisma.TransactionClient) {
   const subtotal = saleItems.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
   const total = subtotal;
 
+  // Historical shift (CC-POS-39): the seeded sale was made in a shift that is
+  // already closed. Sales can only be inserted while their shift is OPEN, so
+  // the shift is created open, the sale written, and then closed with its arqueo.
+  const centralPrincipal = await prisma.cashRegister.findFirstOrThrow({
+    where: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja principal' },
+  });
+  const historicalShift = await prisma.cashShift.create({
+    data: {
+      organizationId: org.id,
+      cashRegisterId: centralPrincipal.id,
+      openedById: admin.id,
+      openedAt: new Date(),
+      base: 100_000,
+    },
+  });
+
   const sale = await prisma.sale.create({
     data: {
       organizationId: org.id,
@@ -383,6 +416,7 @@ async function seed(prisma: Prisma.TransactionClient) {
       customerId: customerJuan.id,
       userId: admin.id,
       sellerId: sellerDemo.id,
+      shiftId: historicalShift.id,
       subtotal,
       total,
       status: SaleStatus.PAID,
@@ -430,11 +464,61 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.salePayment.create({
     data: {
       saleId: sale.id,
+      shiftId: historicalShift.id,
       paymentMethodId: cashPM.id,
       amount: total,
       reference: 'EFECTIVO-SEED',
       paymentDate: new Date(),
       isDeleted: false,
+    },
+  });
+
+  await prisma.cashShift.update({
+    where: { id: historicalShift.id },
+    data: {
+      status: CashShiftStatus.CLOSED,
+      closedById: admin.id,
+      closedAt: new Date(),
+      countedCash: 130_000,
+      expectedCash: 133_000,
+      difference: -3_000,
+      closingNote: 'Cierre histórico sembrado',
+    },
+  });
+
+  // Open shifts for the accounts that sell in the existing E2E specs, so those
+  // specs keep working under ADR 0001. Each account has at most one open turno.
+  const centralCaja2 = await prisma.cashRegister.findFirstOrThrow({
+    where: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 2' },
+  });
+  const centralCaja3 = await prisma.cashRegister.findFirstOrThrow({
+    where: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 3' },
+  });
+  await prisma.cashShift.create({
+    data: {
+      organizationId: org.id,
+      cashRegisterId: centralPrincipal.id,
+      openedById: seller.id,
+      base: 130_000,
+      proposedBase: 130_000,
+      baseDifference: 0,
+    },
+  });
+  await prisma.cashShift.create({
+    data: {
+      organizationId: org.id,
+      cashRegisterId: centralCaja2.id,
+      openedById: admin.id,
+      base: 50_000,
+    },
+  });
+  const conflictUser = await prisma.user.findFirstOrThrow({ where: { email: 'conflict@pos.test' } });
+  await prisma.cashShift.create({
+    data: {
+      organizationId: org.id,
+      cashRegisterId: centralCaja3.id,
+      openedById: conflictUser.id,
+      base: 0,
     },
   });
 
@@ -532,6 +616,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   console.info(`   Stores: ${storeCentral.name} (SC, lastSale=1), ${storeNorte.name} (SN, lastSale=0)`);
   console.info(`   Users: propietario@pos.test / Propietario123!  (OWNER)`);
   console.info(`           administrador@pos.test / Administrador123! (ADMIN)`);
+  console.info(`           turno@pos.test / Turno123! (ADMIN, sin turno abierto para el E2E de #77)`);
   console.info(`           conflict@pos.test (aux), lock@pos.test (aux), trash@pos.test (deleted)`);
   console.info(`   Products: ${products.length} (5 activos + 1 inactivo + 1 borrado)`);
   console.info(`   Sale histórica: SC-000001 — PAID, ${saleItems.length} items, total=${total}`);

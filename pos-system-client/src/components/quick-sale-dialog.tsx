@@ -57,6 +57,7 @@ import { useActiveStores } from '@/hooks/useStores';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useActiveSellers, useMySeller } from '@/hooks/useSellers';
 import { useBusinessType } from '@/hooks/useSystemConfig';
+import { useMyOpenShift } from '@/hooks/useShifts';
 
 // Props interface
 interface QuickSaleDialogProps {
@@ -118,6 +119,7 @@ export function QuickSaleDialog({
   const { data: businessType } = useBusinessType();
   const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers();
   const mySeller = useMySeller();
+  const openShift = useMyOpenShift();
   const createSaleMutation = useCreateSale();
 
   // Local state for selected product details
@@ -167,10 +169,12 @@ export function QuickSaleDialog({
   const unitPrice = form.watch('unitPrice');
   const productId = form.watch('productId');
 
-  // Default to the seller of the account that registers the sale.
+  // Default to the last seller used in the open shift (#77); before the first
+  // sale of the shift, the seller of the account that registers the sale.
   useEffect(() => {
-    if (mySeller.data && !sellerId) setSellerId(mySeller.data.id);
-  }, [mySeller.data, sellerId]);
+    const preferredSellerId = openShift.data?.lastSellerId ?? mySeller.data?.id;
+    if (preferredSellerId && !sellerId) setSellerId(preferredSellerId);
+  }, [openShift.data?.lastSellerId, mySeller.data, sellerId]);
 
   const selectedSeller = useMemo(
     () => sellers?.find((seller) => seller.id === sellerId) ?? mySeller.data ?? null,
@@ -349,10 +353,10 @@ export function QuickSaleDialog({
         quantity: 1,
         unitPrice: 0,
       });
-      setSellerId(mySeller.data?.id ?? '');
+      setSellerId(openShift.data?.lastSellerId ?? mySeller.data?.id ?? '');
       setSelectedProduct(null);
     }
-  }, [open, form, user?.storeId, mySeller.data?.id]);
+  }, [open, form, user?.storeId, mySeller.data?.id, openShift.data?.lastSellerId]);
 
   // Current date/time formatted for display
   const currentDateTime = format(new Date(), 'dd/MM/yyyy HH:mm', {
@@ -371,6 +375,14 @@ export function QuickSaleDialog({
           <DialogDescription>
             Registra una venta al contado de forma rápida
           </DialogDescription>
+          {openShift.data?.shift ? (
+            <p className="text-muted-foreground text-xs">
+              Turno abierto: {openShift.data.shift.cashRegister.name} ·{' '}
+              {openShift.data.shift.cashRegister.store.name}
+            </p>
+          ) : (
+            <p className="text-destructive text-xs">Abre un turno antes de vender.</p>
+          )}
         </DialogHeader>
 
         {/* Form */}

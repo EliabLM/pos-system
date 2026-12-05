@@ -48,7 +48,9 @@ export const ROLE_ROUTES = {
   ADMIN: [
     '/dashboard',
     '/dashboard/sales',
-    // ADMIN ONLY has access to Dashboard and Sales
+    '/dashboard/shifts',
+    '/dashboard/cash-registers',
+    // ADMIN ONLY has access to Dashboard, Sales, Turnos and Cajas (read-only)
     // NO access to: /dashboard/reports
     // NO access to: /dashboard/suppliers
     // NO access to: /dashboard/customers
