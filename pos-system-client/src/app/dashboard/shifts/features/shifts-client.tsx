@@ -34,10 +34,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
   useCloseShift,
-  useCountShiftClose,
   useMyOpenShift,
   useOpenShift,
   useRecordShiftMovement,
+  useShiftClosePreview,
   useShiftOptions,
   useShiftReport,
   useShifts,
@@ -56,7 +56,6 @@ export const ShiftsClient = () => {
   const optionsQuery = useShiftOptions();
   const historyQuery = useShifts();
   const openShiftMutation = useOpenShift();
-  const countMutation = useCountShiftClose();
   const closeMutation = useCloseShift();
   const movementMutation = useRecordShiftMovement();
 
@@ -69,14 +68,16 @@ export const ShiftsClient = () => {
   const [movementType, setMovementType] = useState<'WITHDRAWAL' | 'DEPOSIT'>('WITHDRAWAL');
   const [movementAmount, setMovementAmount] = useState('');
   const [movementReason, setMovementReason] = useState('');
-  const [preview, setPreview] = useState<{ expectedCash: number; countedCash: number; difference: number } | null>(null);
+  const [previewCounted, setPreviewCounted] = useState<number | null>(null);
   const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
+  const reportOpen = reportTargetId !== null || closedReport !== null;
   const reportQuery = useShiftReport(reportTargetId);
 
   const currentShift = openShiftQuery.data?.shift ?? null;
   const currentMovements = openShiftQuery.data?.movements ?? [];
+  const previewQuery = useShiftClosePreview(currentShift?.id ?? null, previewCounted);
+  const preview = previewQuery.data ?? null;
   const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
   const selectedOption = useMemo(
     () => options.find((option) => option.id === cashRegisterId) ?? null,
@@ -114,21 +115,15 @@ export const ShiftsClient = () => {
     }
   };
 
-  const handleCount = async () => {
+  const handleCount = () => {
     if (!currentShift) return;
     if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
       toast.error('Escribe el efectivo contado');
       return;
     }
-    try {
-      const result = await countMutation.mutateAsync({
-        shiftId: currentShift.id,
-        input: { countedCash: Number(counted) },
-      });
-      setPreview(result);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo registrar el conteo'));
-    }
+    // The preview is a query keyed by this amount: it recalculates while the
+    // dialog is open, so a movement that lands after counting is reflected.
+    setPreviewCounted(Number(counted));
   };
 
   const handleMovement = async () => {
@@ -169,13 +164,12 @@ export const ShiftsClient = () => {
     try {
       const report = await closeMutation.mutateAsync({
         shiftId: currentShift.id,
-        input: { countedCash: Number(counted), note: note.trim() || null },
+        input: { countedCash: preview.countedCash, note: note.trim() || null },
       });
       setCloseOpen(false);
       setClosedReport(report);
       setReportTargetId(null);
-      setReportOpen(true);
-      setPreview(null);
+      setPreviewCounted(null);
       setCounted('');
       setNote('');
       toast.success('Turno cerrado');
@@ -187,7 +181,6 @@ export const ShiftsClient = () => {
   const openHistoryReport = (shiftId: string) => {
     setClosedReport(null);
     setReportTargetId(shiftId);
-    setReportOpen(true);
   };
 
   const loading = openShiftQuery.isLoading || optionsQuery.isLoading;
@@ -547,7 +540,7 @@ export const ShiftsClient = () => {
         onOpenChange={(open) => {
           setCloseOpen(open);
           if (!open) {
-            setPreview(null);
+            setPreviewCounted(null);
             setCounted('');
             setNote('');
           }
@@ -561,7 +554,7 @@ export const ShiftsClient = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {!preview ? (
+          {previewCounted === null ? (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="shift-counted">Efectivo contado</Label>
@@ -579,12 +572,27 @@ export const ShiftsClient = () => {
                 <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>
                   Cancelar
                 </Button>
-                <Button type="button" onClick={() => void handleCount()} disabled={countMutation.isPending}>
-                  {countMutation.isPending ? 'Registrando…' : 'Registrar conteo'}
+                <Button type="button" onClick={handleCount}>
+                  Registrar conteo
                 </Button>
               </DialogFooter>
             </div>
-          ) : (
+          ) : previewQuery.isLoading && !preview ? (
+            <Skeleton className="h-40 w-full" />
+          ) : previewQuery.isError && !preview ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-destructive text-sm">
+                {previewQuery.error instanceof Error
+                  ? previewQuery.error.message
+                  : 'No se pudo calcular el cierre.'}
+              </p>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
+                  Volver a contar
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : preview ? (
             <div className="flex flex-col gap-4">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div>
@@ -602,6 +610,9 @@ export const ShiftsClient = () => {
                   <Badge variant={preview.difference === 0 ? 'secondary' : 'destructive'}>
                     {preview.difference === 0 ? 'Cuadra' : preview.difference > 0 ? 'Sobrante' : 'Faltante'}
                   </Badge>
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  El esperado se recalcula mientras el turno siga abierto.
                 </p>
               </div>
               <Separator />
@@ -623,7 +634,7 @@ export const ShiftsClient = () => {
                 />
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setPreview(null)}>
+                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
                   Volver a contar
                 </Button>
                 <Button type="button" onClick={() => void handleClose()} disabled={closeMutation.isPending}>
@@ -631,11 +642,19 @@ export const ShiftsClient = () => {
                 </Button>
               </DialogFooter>
             </div>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+      <Dialog
+        open={reportOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReportTargetId(null);
+            setClosedReport(null);
+          }
+        }}
+      >
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Reporte de cierre</DialogTitle>
