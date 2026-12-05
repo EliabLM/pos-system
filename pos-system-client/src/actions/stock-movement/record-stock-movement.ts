@@ -23,6 +23,42 @@ const productNotFound = () =>
   new StockMovementError('El producto especificado no existe o no pertenece a la organización');
 
 /**
+ * Bloquea la fila del producto y devuelve su stock actual. El llamador ya está
+ * dentro de una transacción; el bloqueo se mantiene hasta que termine.
+ */
+export const lockProductStock = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  productId: string
+): Promise<number> => {
+  const locked = await tx.$queryRaw<{ current_stock: number }[]>`
+    SELECT current_stock FROM products
+    WHERE id = ${productId}::uuid AND organization_id = ${organizationId}::uuid AND is_deleted = false
+    FOR UPDATE`;
+  if (locked.length === 0) throw productNotFound();
+  return locked[0].current_stock;
+};
+
+/**
+ * Escribe el stock absoluto del producto. Solo lo usan `recordStockMovement`
+ * (ADJUSTMENT) y la reversión de un movimiento borrado, siempre con la fila
+ * bloqueada por el llamador: ninguna acción escribe `currentStock` por su
+ * cuenta.
+ */
+export const setProductStock = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  productId: string,
+  stock: number
+): Promise<void> => {
+  const updated = await tx.product.updateMany({
+    where: { id: productId, organizationId, isDeleted: false },
+    data: { currentStock: stock },
+  });
+  if (updated.count === 0) throw productNotFound();
+};
+
+/**
  * Registra un movimiento de stock y actualiza el producto dentro de la
  * transacción `tx` del llamador. Helper interno, NO server action: el
  * llamador ya autorizó al actor y pasa su organización y usuario.
@@ -48,14 +84,9 @@ export const recordStockMovement = async (
 
   if (movement.type === 'ADJUSTMENT') {
     // Valor absoluto: se bloquea la fila para leer el stock anterior sin carreras.
-    const locked = await tx.$queryRaw<{ current_stock: number }[]>`
-      SELECT current_stock FROM products
-      WHERE id = ${movement.productId}::uuid AND organization_id = ${organizationId}::uuid AND is_deleted = false
-      FOR UPDATE`;
-    if (locked.length === 0) throw productNotFound();
-    previousStock = locked[0].current_stock;
+    previousStock = await lockProductStock(tx, organizationId, movement.productId);
     newStock = movement.quantity;
-    await tx.product.update({ where, data: { currentStock: newStock } });
+    await setProductStock(tx, organizationId, movement.productId, newStock);
   } else if (movement.type === 'IN' || movement.type === 'OUT') {
     const delta = movement.type === 'IN' ? movement.quantity : -movement.quantity;
     const updated = await tx.product.updateMany({
