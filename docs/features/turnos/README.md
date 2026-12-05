@@ -21,16 +21,22 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
 - Cierre ciego en dos pasos: primero se registra el efectivo contado y solo
   después POS muestra el esperado y el descuadre. La nota es obligatoria si el
   descuadre no es cero; el descuadre no bloquea el cierre.
+- Retiros e ingresos: el responsable del turno registra una salida o entrada de
+  efectivo que no es una venta, con monto y motivo obligatorios. El retiro baja
+  el efectivo esperado y el ingreso lo sube; un retiro que dejaría el esperado
+  en negativo se rechaza. Ambos aparecen en el reporte de cierre con su motivo.
 - Reporte básico: base, cobros por medio de pago (efectivo y los demás como
-  informativos), esperado, contado, descuadre, nota y número de ventas. El
-  administrador ve sus turnos; el propietario, todos los de la organización.
-- Efectivo esperado = base + pagos en efectivo del turno. Retiros, ingresos,
-  abonos, anulaciones y cierre forzado quedan para los tickets siguientes.
+  informativos), retiros e ingresos con su motivo, esperado, contado, descuadre,
+  nota y número de ventas. El administrador ve sus turnos; el propietario, todos
+  los de la organización.
+- Efectivo esperado = base + pagos en efectivo + ingresos − retiros del turno.
+  Abonos, anulaciones y cierre forzado quedan para los tickets siguientes.
 
 ## Dónde está
 
 - Schema y migración: `pos-system-server/prisma/schema.prisma` y
-  `pos-system-server/prisma/migrations/20261204000000_cash_shifts/`.
+  `pos-system-server/prisma/migrations/20261204000000_cash_shifts/`
+  (turnos) y `20261204010000_cash_movements/` (retiros e ingresos).
 - Servicio y acciones: `pos-system-client/src/actions/shift/`.
 - Pantalla: `/dashboard/shifts`.
 - Integración con la venta: `src/actions/sale/sale-transaction.ts`.
@@ -65,6 +71,8 @@ POS_SEED_ALLOW_RESET=1 pnpm exec playwright test e2e/shift-p0.spec.ts
 
 - `cash_shifts`: `UNIQUE (cash_register_id) WHERE status = 'OPEN'` y
   `UNIQUE (opened_by_id) WHERE status = 'OPEN'`.
+- `cash_movements`: `amount > 0` y `reason` no vacío; el turno debe existir, ser
+  de la misma organización y estar abierto (trigger `BEFORE INSERT/UPDATE`).
 - Un trigger rechaza cualquier `UPDATE` de un turno ya cerrado.
 - Triggers en `sales`, `sale_payments` y `sale_items` rechazan inserciones y
   actualizaciones cuando el turno asociado está cerrado.
