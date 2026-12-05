@@ -10,12 +10,13 @@ import {
 } from '@/interfaces';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
+import { productInclude } from './product.include';
+import { updateStockForActor } from './update-stock';
 import {
   createProductInputSchema,
   lookupCodeSchema,
   productFiltersSchema,
   updateProductInputSchema,
-  updateStockInputSchema,
   type CreateProductInput,
   type ProductFiltersInput,
   type StockUpdateType,
@@ -52,32 +53,6 @@ export const discardUploadedProductImage = async (imageUrl: string): Promise<Act
   if (!imageUrl || !isOrgProductImageUrl(imageUrl, organizationId)) return invalidImageResponse();
   await deleteImageIfUnused(imageUrl, organizationId);
   return { status: 200, message: 'Imagen descartada', data: null };
-};
-
-const productInclude: Prisma.ProductInclude = {
-  organization: true,
-  brand: true,
-  category: true,
-  unitMeasure: true,
-  saleItems: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  purchaseItems: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  stockMovements: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  _count: {
-    select: {
-      saleItems: true,
-      purchaseItems: true,
-      stockMovements: true,
-    },
-  },
 };
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -390,38 +365,7 @@ export const updateStock = async (
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    if (!id.success) return invalidProductId();
-    const parsed = updateStockInputSchema.safeParse({ stockChange, type });
-    if (!parsed.success) return invalidInput('Operación de stock inválida');
-
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existingProduct = await prisma.product.findFirst({ where, select: { currentStock: true } });
-    if (!existingProduct) return productNotFound();
-
-    const { stockChange: change } = parsed.data;
-    const newStock =
-      parsed.data.type === 'SET'
-        ? change
-        : parsed.data.type === 'INCREMENT'
-          ? existingProduct.currentStock + change
-          : existingProduct.currentStock - change;
-
-    if (newStock < 0) {
-      return { status: 400, message: 'El stock no puede ser negativo', data: null };
-    }
-
-    const updatedProduct = await prisma.product.update({
-      where,
-      data: { currentStock: newStock, updatedAt: new Date() },
-      include: productInclude,
-    });
-
-    return {
-      status: 200,
-      message: 'Stock actualizado exitosamente',
-      data: serializeDecimals(updatedProduct),
-    };
+    return await updateStockForActor(prisma, actor, productId, stockChange, type);
   } catch (error) {
     return productWriteError(error) ?? handleError(error, 'updating stock');
   }

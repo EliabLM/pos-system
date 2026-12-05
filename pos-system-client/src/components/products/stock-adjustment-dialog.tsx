@@ -53,8 +53,14 @@ const schema = yup.object().shape({
     .number()
     .typeError('Debe ingresar un valor válido')
     .required('La cantidad es requerida')
-    .positive('Solo se permite ingresar números positivos')
-    .integer('Solo se permite ingresar números enteros'),
+    .integer('Solo se permite ingresar números enteros')
+    .min(0, 'La cantidad no puede ser negativa')
+    // Establecer el stock en 0 es válido; sumar o restar 0 no (#51).
+    .when('adjustmentType', {
+      is: (adjustmentType: string) => adjustmentType !== 'set',
+      then: (schema) =>
+        schema.positive('Solo se permite ingresar números positivos'),
+    }),
   reason: yup.string().required('La razón del ajuste es requerida'),
   reference: yup.string().nullable().notRequired().defined(),
 });
@@ -249,7 +255,7 @@ export function StockAdjustmentDialog({
             />
 
             {/* Stock Preview */}
-            {quantity > 0 && (
+            {(quantity > 0 || adjustmentType === 'set') && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex flex-col gap-1">

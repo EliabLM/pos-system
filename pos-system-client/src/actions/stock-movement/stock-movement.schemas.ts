@@ -5,14 +5,25 @@ const movementType = z.enum(['IN', 'OUT', 'ADJUSTMENT']);
 const optionalText = shortText.nullish().transform((value) => value || null);
 
 /** Whitelisted movement fields; organization, user and stock values come from the server. */
-export const createStockMovementInputSchema = z.object({
-  productId: idSchema,
-  type: movementType,
-  quantity: z.number().int().positive('La cantidad debe ser mayor a 0').max(1_000_000_000),
-  reason: optionalText,
-  reference: optionalText,
-  storeId: idSchema.nullish().transform((value) => value ?? null),
-});
+export const createStockMovementInputSchema = z
+  .object({
+    productId: idSchema,
+    type: movementType,
+    quantity: z.number().int().nonnegative('La cantidad no puede ser negativa').max(1_000_000_000),
+    reason: optionalText,
+    reference: optionalText,
+    storeId: idSchema.nullish().transform((value) => value ?? null),
+  })
+  // Un ajuste puede dejar el stock en 0 (#51); entradas y salidas siguen exigiendo > 0.
+  .superRefine((movement, context) => {
+    if (movement.type !== 'ADJUSTMENT' && movement.quantity === 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['quantity'],
+        message: 'La cantidad debe ser mayor a 0',
+      });
+    }
+  });
 
 export const updateStockMovementInputSchema = z.object({
   reason: shortText.optional(),

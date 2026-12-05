@@ -13,6 +13,7 @@ import {
   type PaginationInput,
 } from '../common.schemas';
 import { recordStockMovement, StockMovementError } from './record-stock-movement';
+import { deleteStockMovementForActor } from './stock-movement-transaction';
 import { stockMovementInclude, type StockMovementWithRelations } from './stock-movement.include';
 import {
   createStockMovementInputSchema,
@@ -291,42 +292,8 @@ export const getStockSummaryByProduct = async (
 export const deleteStockMovement = async (movementId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(movementId);
-    if (!id.success) return invalidMovementId();
-    const organizationId = actor.organizationId;
-
-    const movement = await prisma.stockMovement.findFirst({
-      where: { id: id.data, organizationId },
-    });
-    if (!movement) return movementNotFound();
-
-    const lastMovement = await prisma.stockMovement.findFirst({
-      where: { organizationId, productId: movement.productId },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true },
-    });
-
-    if (lastMovement?.id !== movement.id) {
-      return {
-        status: 409,
-        message: 'Solo se puede eliminar el último movimiento de stock registrado',
-        data: null,
-      };
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.product.update({
-        where: { id: movement.productId, organizationId },
-        data: { currentStock: movement.previousStock, updatedAt: new Date() },
-      });
-      await tx.stockMovement.delete({ where: { id: movement.id, organizationId } });
-    });
-
-    return { status: 200, message: 'Movimiento de stock eliminado exitosamente', data: null };
+    return await deleteStockMovementForActor(prisma, actor, movementId);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      return movementNotFound();
-    }
     return handleError(error, 'deleting stock movement');
   }
 };

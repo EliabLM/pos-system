@@ -56,8 +56,13 @@ const schema = yup.object().shape({
     .required('El tipo de movimiento es requerido'),
   quantity: yup
     .number()
-    .min(1, 'La cantidad debe ser mayor a 0')
-    .required('La cantidad es requerida'),
+    .min(0, 'La cantidad no puede ser negativa')
+    .required('La cantidad es requerida')
+    // Un ajuste puede dejar el stock en 0; entradas y salidas exigen > 0 (#51).
+    .when('type', {
+      is: (type: string) => type !== 'ADJUSTMENT',
+      then: (schema) => schema.min(1, 'La cantidad debe ser mayor a 0'),
+    }),
   reason: yup
     .string()
     .min(10, 'La razón debe tener al menos 10 caracteres')
