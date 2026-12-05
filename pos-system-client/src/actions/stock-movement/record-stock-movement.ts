@@ -74,7 +74,11 @@ export const recordStockMovement = async (
   userId: string,
   movement: StockMovementRecord
 ): Promise<StockMovement> => {
-  if (!Number.isInteger(movement.quantity) || movement.quantity <= 0) {
+  if (!Number.isInteger(movement.quantity) || movement.quantity < 0) {
+    throw new StockMovementError('La cantidad no puede ser negativa');
+  }
+  // Un ajuste puede dejar el stock en 0 (#51); entradas y salidas exigen > 0.
+  if (movement.type !== 'ADJUSTMENT' && movement.quantity === 0) {
     throw new StockMovementError('La cantidad debe ser mayor a 0');
   }
 

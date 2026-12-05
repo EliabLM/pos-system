@@ -123,3 +123,30 @@ test('N decrementos simultáneos sobre stock S < N dejan 0, S confirmados y el r
   const sorted = [...movements].sort((a, b) => a.newStock - b.newStock);
   assert.deepEqual(sorted.map((m) => [m.previousStock, m.newStock]), [[1, 0], [2, 1], [3, 2]]);
 });
+
+test('SET 0 deja el stock en 0 con un ADJUSTMENT (regresión de #66, cierra #51)', async () => {
+  const productId = await newProduct(3);
+
+  const result = await updateStockForActor(db, actor, productId, 0, 'SET');
+
+  assert.equal(result.status, 200, result.message);
+  assert.equal(await stockOf(productId), 0);
+  const [movement] = await movementsOf(productId);
+  assert.deepEqual(
+    [movement.type, movement.quantity, movement.previousStock, movement.newStock],
+    ['ADJUSTMENT', 0, 3, 0]
+  );
+});
+
+test('INCREMENT o DECREMENT con 0 siguen rechazados y no dejan movimiento', async () => {
+  const productId = await newProduct(2);
+
+  for (const type of ['INCREMENT', 'DECREMENT'] as const) {
+    const result = await updateStockForActor(db, actor, productId, 0, type);
+    assert.equal(result.status, 400, type);
+    assert.match(result.message, /mayor a 0/);
+  }
+
+  assert.equal(await stockOf(productId), 2);
+  assert.equal((await movementsOf(productId)).length, 0);
+});

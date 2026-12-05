@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@/generated/prisma';
 import { recordStockMovement, StockMovementError } from './record-stock-movement';
+import { createStockMovementInputSchema } from './stock-movement.schemas';
 
 /**
  * CC-POS-09: movimientos de stock contra PostgreSQL real (`pnpm test:db`).
@@ -63,4 +65,46 @@ test('una salida mayor que el stock se rechaza sin tocar el producto ni dejar mo
 
   assert.equal((await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock, 2);
   assert.equal(await db.stockMovement.count({ where: { productId } }), 0);
+});
+
+const adjust = (productId: string, quantity: number) =>
+  db.$transaction((tx) =>
+    recordStockMovement(tx, organizationId, userId, {
+      productId, storeId: null, type: 'ADJUSTMENT', quantity, reason: TAG, reference: null,
+    })
+  );
+
+test('un ajuste a 0 deja el stock en 0 y registra previousStock/newStock (#51)', async () => {
+  const productId = await newProduct(4);
+
+  const movement = await adjust(productId, 0);
+
+  assert.equal((await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock, 0);
+  assert.deepEqual(
+    [movement.type, movement.quantity, movement.previousStock, movement.newStock],
+    ['ADJUSTMENT', 0, 4, 0]
+  );
+});
+
+test('entrada y salida con cantidad 0 siguen rechazadas (#51)', async () => {
+  const productId = await newProduct(2);
+
+  for (const type of ['IN', 'OUT'] as const) {
+    await assert.rejects(move(productId, type, 0), (error) =>
+      error instanceof StockMovementError && /mayor a 0/.test(error.message)
+    );
+  }
+
+  assert.equal((await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock, 2);
+  assert.equal(await db.stockMovement.count({ where: { productId } }), 0);
+});
+
+test('el esquema admite cantidad 0 solo en ADJUSTMENT (#51)', () => {
+  const base = { productId: randomUUID(), reason: null, reference: null, storeId: null };
+
+  assert.equal(createStockMovementInputSchema.safeParse({ ...base, type: 'ADJUSTMENT', quantity: 0 }).success, true);
+  for (const type of ['IN', 'OUT'] as const) {
+    assert.equal(createStockMovementInputSchema.safeParse({ ...base, type, quantity: 0 }).success, false, type);
+  }
+  assert.equal(createStockMovementInputSchema.safeParse({ ...base, type: 'ADJUSTMENT', quantity: -1 }).success, false);
 });
