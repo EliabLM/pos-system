@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CashMovementType } from '@/generated/prisma';
 import { idSchema, longText, money } from '../common.schemas';
 
 /** Open a turno in a free caja of the actor's store (OWNER: any store). */
@@ -21,7 +20,7 @@ export const closeShiftInputSchema = z.object({
 
 /** A retiro (WITHDRAWAL) or ingreso (DEPOSIT) needs an amount and a reason. */
 export const recordShiftMovementInputSchema = z.object({
-  type: z.enum(CashMovementType),
+  type: z.enum(['WITHDRAWAL', 'DEPOSIT']),
   amount: z
     .number()
     .finite()
