@@ -545,6 +545,17 @@ exports.Prisma.LegacyIdMapScalarFieldEnum = {
   newUuid: 'newUuid'
 };
 
+exports.Prisma.CashMovementScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  shiftId: 'shiftId',
+  type: 'type',
+  amount: 'amount',
+  reason: 'reason',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -647,6 +658,11 @@ exports.VerificationType = exports.$Enums.VerificationType = {
   CHANGE_EMAIL: 'CHANGE_EMAIL'
 };
 
+exports.CashMovementType = exports.$Enums.CashMovementType = {
+  WITHDRAWAL: 'WITHDRAWAL',
+  DEPOSIT: 'DEPOSIT'
+};
+
 exports.Prisma.ModelName = {
   Organization: 'Organization',
   Store: 'Store',
@@ -674,7 +690,8 @@ exports.Prisma.ModelName = {
   Invitation: 'Invitation',
   Verification: 'Verification',
   Account: 'Account',
-  LegacyIdMap: 'LegacyIdMap'
+  LegacyIdMap: 'LegacyIdMap',
+  CashMovement: 'CashMovement'
 };
 
 /**

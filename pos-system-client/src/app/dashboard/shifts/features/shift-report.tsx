@@ -82,6 +82,31 @@ export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
       </div>
 
       <div>
+        <p className="mb-2 text-sm font-medium">Retiros e ingresos</p>
+        {report.movements.length === 0 ? (
+          <p className="text-muted-foreground text-sm">Sin retiros ni ingresos en este turno.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {report.movements.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Badge variant={entry.type === 'WITHDRAWAL' ? 'destructive' : 'secondary'}>
+                    {entry.type === 'WITHDRAWAL' ? 'Retiro' : 'Ingreso'}
+                  </Badge>
+                  <span>{entry.reason}</span>
+                  <span className="text-muted-foreground text-xs">{entry.createdBy.name}</span>
+                </span>
+                <span className="font-medium">
+                  {entry.type === 'WITHDRAWAL' ? '−' : '+'}
+                  {money(entry.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div>
         <p className="text-muted-foreground text-xs uppercase">Nota del cierre</p>
         <p className="text-sm">{shift.closingNote || 'Sin nota'}</p>
       </div>

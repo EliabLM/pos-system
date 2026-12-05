@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CashMovementType } from '@/generated/prisma';
 import { idSchema, longText, money } from '../common.schemas';
 
 /** Open a turno in a free caja of the actor's store (OWNER: any store). */
@@ -18,6 +19,22 @@ export const closeShiftInputSchema = z.object({
   note: longText.nullish(),
 });
 
+/** A retiro (WITHDRAWAL) or ingreso (DEPOSIT) needs an amount and a reason. */
+export const recordShiftMovementInputSchema = z.object({
+  type: z.enum(CashMovementType),
+  amount: z
+    .number()
+    .finite()
+    .positive('El monto debe ser mayor que cero')
+    .max(9_999_999_999.99),
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'El motivo es obligatorio')
+    .max(500, 'El motivo no puede superar 500 caracteres'),
+});
+
 export type OpenShiftInput = z.input<typeof openShiftInputSchema>;
 export type CountShiftInput = z.input<typeof countShiftInputSchema>;
 export type CloseShiftInput = z.input<typeof closeShiftInputSchema>;
+export type RecordShiftMovementInput = z.input<typeof recordShiftMovementInputSchema>;
