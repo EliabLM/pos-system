@@ -2,6 +2,7 @@ import { Prisma, PrismaClient } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { idSchema, invalidInput } from '../common.schemas';
+import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { lockProductStock, setProductStock, StockMovementError } from './record-stock-movement';
 
 /**
@@ -59,7 +60,7 @@ export const deleteStockMovementForActor = async (
   if (!id.success) return invalidInput('ID del movimiento de stock es requerido');
 
   try {
-    await db.$transaction((tx) => deleteMovement(tx, actor.organizationId, id.data));
+    await db.$transaction((tx) => deleteMovement(tx, actor.organizationId, id.data), TRANSACTION_OPTIONS);
     return { status: 200, message: 'Movimiento de stock eliminado exitosamente', data: null };
   } catch (error) {
     if (error instanceof MovementNotFoundError) {
@@ -73,6 +74,7 @@ export const deleteStockMovementForActor = async (
       };
     }
     if (error instanceof StockMovementError) return invalidInput(error.message);
+    if (isTransactionConflict(error)) return transactionConflictResponse();
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return { status: 404, message: 'Movimiento de stock no encontrado', data: null };
     }

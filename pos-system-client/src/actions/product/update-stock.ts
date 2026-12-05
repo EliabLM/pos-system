@@ -3,6 +3,7 @@ import { ActionResponse, Serialized } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { serializeDecimals } from '../utils';
 import { idSchema, invalidInput } from '../common.schemas';
+import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
 import { productInclude } from './product.include';
 import { updateStockInputSchema, type StockUpdateType } from './product.schemas';
@@ -64,7 +65,7 @@ export const updateStockForActor = async (
         where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
         include: productInclude,
       });
-    });
+    }, TRANSACTION_OPTIONS);
 
     return {
       status: 200,
@@ -75,6 +76,7 @@ export const updateStockForActor = async (
     if (error instanceof StockMovementError) {
       return { status: 400, message: error.message, data: null };
     }
+    if (isTransactionConflict(error)) return transactionConflictResponse();
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
       return invalidInput('Una de las referencias especificadas no existe');
     }

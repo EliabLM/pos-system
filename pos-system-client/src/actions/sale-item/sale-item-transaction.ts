@@ -11,6 +11,7 @@ import {
   type UpdateSaleItemInput,
 } from '../sale/sale.schemas';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
+import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { saleItemInclude } from './sale-item.include';
 
 /**
@@ -66,6 +67,7 @@ const recalculateTotals = async (tx: Prisma.TransactionClient, saleId: string) =
 
 const itemErrorResponse = (error: unknown, context: string) => {
   if (error instanceof StockMovementError) return invalidInput(error.message);
+  if (isTransactionConflict(error)) return transactionConflictResponse();
   if (error instanceof SaleItemRuleError) return invalidInput(error.message);
   if (error instanceof ProductNotAvailableError) return invalidInput('Producto no encontrado o inactivo');
   if (error instanceof NotLastItemError) {
@@ -132,7 +134,7 @@ export const addSaleItemForActor = async (
 
       await recalculateTotals(tx, sale.id);
       return created;
-    });
+    }, TRANSACTION_OPTIONS);
 
     return {
       status: 201,
@@ -215,7 +217,7 @@ export const updateSaleItemForActor = async (
 
       await recalculateTotals(tx, sale.id);
       return item;
-    });
+    }, TRANSACTION_OPTIONS);
 
     return { status: 200, message: 'Item actualizado exitosamente', data: serializeDecimals(updated) };
   } catch (error) {
@@ -273,7 +275,7 @@ export const deleteSaleItemForActor = async (
       });
 
       await recalculateTotals(tx, sale.id);
-    });
+    }, TRANSACTION_OPTIONS);
 
     return { status: 200, message: 'Item eliminado exitosamente', data: null };
   } catch (error) {
