@@ -102,7 +102,19 @@ const prisma = {
     findMany: read('product', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.productA, name: 'Producto A', currentStock: 10, salePrice: new Decimal(5) }] : [])),
     findFirst: read('product', 'findFirst', () => null),
     findUnique: read('product', 'findUnique', () => null),
+    findFirstOrThrow: read('product', 'findFirstOrThrow', ({ where }) => ({ id: where.id, currentStock: 10 })),
     update: write('product', 'update'),
+    updateMany: async ({ where, data }) => {
+      state.stock.push({ where, data });
+      return { count: 1 };
+    },
+  },
+  // #66: los ítems de venta bloquean la fila de la venta antes de tocar el stock.
+  $queryRaw: async (strings, ...values) => {
+    const [saleId, organizationId] = values;
+    return strings.join('?').includes('FROM sales') && saleId === ID.saleB && organizationId === 'org-b'
+      ? [{ id: saleId }]
+      : [];
   },
   paymentMethod: {
     findMany: read('paymentMethod', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.methodA }] : [])),
