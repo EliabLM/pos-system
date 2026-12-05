@@ -4,9 +4,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   IconAlertCircle,
+  IconArrowDown,
+  IconArrowUp,
   IconCash,
   IconClock,
   IconLock,
+  IconPlus,
   IconReceipt,
   IconWallet,
 } from '@tabler/icons-react';
@@ -31,9 +34,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
   useCloseShift,
-  useCountShiftClose,
   useMyOpenShift,
   useOpenShift,
+  useRecordShiftMovement,
+  useShiftClosePreview,
   useShiftOptions,
   useShiftReport,
   useShifts,
@@ -52,21 +56,28 @@ export const ShiftsClient = () => {
   const optionsQuery = useShiftOptions();
   const historyQuery = useShifts();
   const openShiftMutation = useOpenShift();
-  const countMutation = useCountShiftClose();
   const closeMutation = useCloseShift();
+  const movementMutation = useRecordShiftMovement();
 
   const [cashRegisterId, setCashRegisterId] = useState('');
   const [base, setBase] = useState('');
   const [closeOpen, setCloseOpen] = useState(false);
   const [counted, setCounted] = useState('');
   const [note, setNote] = useState('');
-  const [preview, setPreview] = useState<{ expectedCash: number; countedCash: number; difference: number } | null>(null);
+  const [movementOpen, setMovementOpen] = useState(false);
+  const [movementType, setMovementType] = useState<'WITHDRAWAL' | 'DEPOSIT'>('WITHDRAWAL');
+  const [movementAmount, setMovementAmount] = useState('');
+  const [movementReason, setMovementReason] = useState('');
+  const [previewCounted, setPreviewCounted] = useState<number | null>(null);
   const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
+  const reportOpen = reportTargetId !== null || closedReport !== null;
   const reportQuery = useShiftReport(reportTargetId);
 
   const currentShift = openShiftQuery.data?.shift ?? null;
+  const currentMovements = openShiftQuery.data?.movements ?? [];
+  const previewQuery = useShiftClosePreview(currentShift?.id ?? null, previewCounted);
+  const preview = previewQuery.data ?? null;
   const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
   const selectedOption = useMemo(
     () => options.find((option) => option.id === cashRegisterId) ?? null,
@@ -104,20 +115,43 @@ export const ShiftsClient = () => {
     }
   };
 
-  const handleCount = async () => {
+  const handleCount = () => {
     if (!currentShift) return;
     if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
       toast.error('Escribe el efectivo contado');
       return;
     }
+    // The preview is a query keyed by this amount: it recalculates while the
+    // dialog is open, so a movement that lands after counting is reflected.
+    setPreviewCounted(Number(counted));
+  };
+
+  const handleMovement = async () => {
+    if (!currentShift) return;
+    const amount = Number(movementAmount);
+    if (movementAmount.trim() === '' || !Number.isFinite(amount) || amount <= 0) {
+      toast.error('Escribe un monto mayor que cero');
+      return;
+    }
+    if (!movementReason.trim()) {
+      toast.error('Escribe el motivo del movimiento');
+      return;
+    }
     try {
-      const result = await countMutation.mutateAsync({
+      await movementMutation.mutateAsync({
         shiftId: currentShift.id,
-        input: { countedCash: Number(counted) },
+        input: {
+          type: movementType,
+          amount,
+          reason: movementReason.trim(),
+        },
       });
-      setPreview(result);
+      toast.success(movementType === 'WITHDRAWAL' ? 'Retiro registrado' : 'Ingreso registrado');
+      setMovementOpen(false);
+      setMovementAmount('');
+      setMovementReason('');
     } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo registrar el conteo'));
+      toast.error(errorMessage(error, 'No se pudo registrar el movimiento'));
     }
   };
 
@@ -130,13 +164,12 @@ export const ShiftsClient = () => {
     try {
       const report = await closeMutation.mutateAsync({
         shiftId: currentShift.id,
-        input: { countedCash: Number(counted), note: note.trim() || null },
+        input: { countedCash: preview.countedCash, note: note.trim() || null },
       });
       setCloseOpen(false);
       setClosedReport(report);
       setReportTargetId(null);
-      setReportOpen(true);
-      setPreview(null);
+      setPreviewCounted(null);
       setCounted('');
       setNote('');
       toast.success('Turno cerrado');
@@ -148,7 +181,6 @@ export const ShiftsClient = () => {
   const openHistoryReport = (shiftId: string) => {
     setClosedReport(null);
     setReportTargetId(shiftId);
-    setReportOpen(true);
   };
 
   const loading = openShiftQuery.isLoading || optionsQuery.isLoading;
@@ -213,6 +245,72 @@ export const ShiftsClient = () => {
                     <dd className="font-medium">{dateTime(currentShift.openedAt)}</dd>
                   </div>
                 </dl>
+
+                <Separator />
+
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-medium">Retiros e ingresos</p>
+                      <p className="text-muted-foreground text-xs">
+                        El retiro baja el efectivo esperado; el ingreso lo sube.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMovementOpen(true)}
+                    >
+                      <IconPlus />
+                      Registrar
+                    </Button>
+                  </div>
+                  {currentMovements.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                      Sin retiros ni ingresos en este turno.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col divide-y text-sm" data-testid="shift-movements">
+                      {currentMovements.map((entry) => (
+                        <li
+                          key={entry.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2"
+                        >
+                          <span className="flex items-center gap-2">
+                            {entry.type === 'WITHDRAWAL' ? (
+                              <IconArrowDown className="size-4 text-red-600" />
+                            ) : (
+                              <IconArrowUp className="size-4 text-emerald-600" />
+                            )}
+                            <Badge variant={entry.type === 'WITHDRAWAL' ? 'destructive' : 'secondary'}>
+                              {entry.type === 'WITHDRAWAL' ? 'Retiro' : 'Ingreso'}
+                            </Badge>
+                            <span>{entry.reason}</span>
+                          </span>
+                          <span className="flex items-center gap-3">
+                            <span className="text-muted-foreground text-xs">
+                              {entry.createdBy.name}
+                            </span>
+                            <span
+                              className={
+                                entry.type === 'WITHDRAWAL'
+                                  ? 'font-medium text-red-600'
+                                  : 'font-medium text-emerald-600'
+                              }
+                            >
+                              {entry.type === 'WITHDRAWAL' ? '−' : '+'}
+                              {money(entry.amount)}
+                            </span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <Separator />
+
                 <div>
                   <Button type="button" onClick={() => setCloseOpen(true)}>
                     <IconLock />
@@ -369,11 +467,80 @@ export const ShiftsClient = () => {
       </div>
 
       <Dialog
+        open={movementOpen}
+        onOpenChange={(open) => {
+          setMovementOpen(open);
+          if (!open) {
+            setMovementAmount('');
+            setMovementReason('');
+            setMovementType('WITHDRAWAL');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Registrar retiro o ingreso</DialogTitle>
+            <DialogDescription>
+              Solo el responsable del turno puede mover efectivo de la caja. El motivo es obligatorio.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="shift-movement-type">Tipo</Label>
+              <Select
+                value={movementType}
+                onValueChange={(value) => setMovementType(value as 'WITHDRAWAL' | 'DEPOSIT')}
+              >
+                <SelectTrigger id="shift-movement-type" aria-label="Tipo de movimiento">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="WITHDRAWAL">Retiro (sale efectivo)</SelectItem>
+                  <SelectItem value="DEPOSIT">Ingreso (entra efectivo)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="shift-movement-amount">Monto</Label>
+              <Input
+                id="shift-movement-amount"
+                aria-label="Monto del movimiento"
+                type="number"
+                min={0.01}
+                step="0.01"
+                value={movementAmount}
+                onChange={(event) => setMovementAmount(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="shift-movement-reason">Motivo</Label>
+              <Textarea
+                id="shift-movement-reason"
+                aria-label="Motivo del movimiento"
+                placeholder="Por qué entra o sale este efectivo"
+                value={movementReason}
+                onChange={(event) => setMovementReason(event.target.value)}
+                maxLength={500}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setMovementOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={() => void handleMovement()} disabled={movementMutation.isPending}>
+              {movementMutation.isPending ? 'Registrando…' : 'Registrar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={closeOpen}
         onOpenChange={(open) => {
           setCloseOpen(open);
           if (!open) {
-            setPreview(null);
+            setPreviewCounted(null);
             setCounted('');
             setNote('');
           }
@@ -387,7 +554,7 @@ export const ShiftsClient = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {!preview ? (
+          {previewCounted === null ? (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="shift-counted">Efectivo contado</Label>
@@ -405,12 +572,27 @@ export const ShiftsClient = () => {
                 <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>
                   Cancelar
                 </Button>
-                <Button type="button" onClick={() => void handleCount()} disabled={countMutation.isPending}>
-                  {countMutation.isPending ? 'Registrando…' : 'Registrar conteo'}
+                <Button type="button" onClick={handleCount}>
+                  Registrar conteo
                 </Button>
               </DialogFooter>
             </div>
-          ) : (
+          ) : previewQuery.isLoading && !preview ? (
+            <Skeleton className="h-40 w-full" />
+          ) : previewQuery.isError && !preview ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-destructive text-sm">
+                {previewQuery.error instanceof Error
+                  ? previewQuery.error.message
+                  : 'No se pudo calcular el cierre.'}
+              </p>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
+                  Volver a contar
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : preview ? (
             <div className="flex flex-col gap-4">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div>
@@ -428,6 +610,9 @@ export const ShiftsClient = () => {
                   <Badge variant={preview.difference === 0 ? 'secondary' : 'destructive'}>
                     {preview.difference === 0 ? 'Cuadra' : preview.difference > 0 ? 'Sobrante' : 'Faltante'}
                   </Badge>
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  El esperado se recalcula mientras el turno siga abierto.
                 </p>
               </div>
               <Separator />
@@ -449,7 +634,7 @@ export const ShiftsClient = () => {
                 />
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setPreview(null)}>
+                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
                   Volver a contar
                 </Button>
                 <Button type="button" onClick={() => void handleClose()} disabled={closeMutation.isPending}>
@@ -457,11 +642,19 @@ export const ShiftsClient = () => {
                 </Button>
               </DialogFooter>
             </div>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+      <Dialog
+        open={reportOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReportTargetId(null);
+            setClosedReport(null);
+          }
+        }}
+      >
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Reporte de cierre</DialogTitle>

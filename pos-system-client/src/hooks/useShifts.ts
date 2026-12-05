@@ -7,17 +7,26 @@ import {
   getShiftOptions,
   getShifts,
   openShift,
+  recordShiftMovement,
 } from '@/actions/shift';
 import type {
+  CashMovementWithCreator as CashMovementRaw,
   OpenShiftContext as OpenShiftContextRaw,
+  ShiftClosePreview as ShiftClosePreviewRaw,
   ShiftOption as ShiftOptionRaw,
   ShiftReport as ShiftReportRaw,
   ShiftWithRelations as ShiftWithRelationsRaw,
 } from '@/actions/shift/shift-transaction';
-import type { CloseShiftInput, CountShiftInput, OpenShiftInput } from '@/actions/shift/shift.schemas';
+import type {
+  CloseShiftInput,
+  OpenShiftInput,
+  RecordShiftMovementInput,
+} from '@/actions/shift/shift.schemas';
 import type { Serialized } from '@/interfaces';
 import { useStore } from '@/store';
 
+export type CashMovement = Serialized<CashMovementRaw>;
+export type ShiftClosePreview = Serialized<ShiftClosePreviewRaw>;
 export type ShiftOption = Serialized<ShiftOptionRaw>;
 export type OpenShiftContext = Serialized<OpenShiftContextRaw>;
 export type ShiftReport = Serialized<ShiftReportRaw>;
@@ -102,13 +111,25 @@ export const useOpenShift = () => {
   });
 };
 
-export const useCountShiftClose = () =>
-  useMutation({
-    mutationFn: async ({ shiftId, input }: { shiftId: string; input: CountShiftInput }) => {
-      const response = await countShiftClose(shiftId, input);
+/**
+ * Close preview for a counted amount. It is a query, not a one-shot mutation:
+ * while the close dialog shows the expected cash it refetches (and movement
+ * mutations invalidate it), so a retiro or ingreso that lands between the
+ * count and the close cannot leave a stale expected amount on screen.
+ */
+export const useShiftClosePreview = (shiftId: string | null, countedCash: number | null) =>
+  useQuery({
+    queryKey: ['shifts', 'close-preview', shiftId, countedCash],
+    queryFn: async () => {
+      if (!shiftId || countedCash === null) throw new Error('Turno y conteo requeridos');
+      const response = await countShiftClose(shiftId, { countedCash });
       if (response.status !== 200) throw new Error(response.message);
-      return response.data as { expectedCash: number; countedCash: number; difference: number };
+      return response.data as ShiftClosePreview;
     },
+    enabled: !!shiftId && countedCash !== null,
+    staleTime: 0,
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
   });
 
 export const useCloseShift = () => {
@@ -119,6 +140,20 @@ export const useCloseShift = () => {
       const response = await closeShift(shiftId, input);
       if (response.status !== 200) throw new Error(response.message);
       return response.data as ShiftReport;
+    },
+    onSuccess: () => invalidateShifts(queryClient, user?.organizationId),
+  });
+};
+
+/** Retiro or ingreso in the open shift of the responsible administrator. */
+export const useRecordShiftMovement = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+  return useMutation({
+    mutationFn: async ({ shiftId, input }: { shiftId: string; input: RecordShiftMovementInput }) => {
+      const response = await recordShiftMovement(shiftId, input);
+      if (response.status !== 201) throw new Error(response.message);
+      return response.data as CashMovement;
     },
     onSuccess: () => invalidateShifts(queryClient, user?.organizationId),
   });

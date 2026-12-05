@@ -1,4 +1,4 @@
-import { CashShiftStatus, PaymentType, Prisma, PrismaClient } from '@/generated/prisma';
+import { CashMovementType, CashShiftStatus, PaymentType, Prisma, PrismaClient } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
@@ -7,9 +7,11 @@ import {
   closeShiftInputSchema,
   countShiftInputSchema,
   openShiftInputSchema,
+  recordShiftMovementInputSchema,
   type CloseShiftInput,
   type CountShiftInput,
   type OpenShiftInput,
+  type RecordShiftMovementInput,
 } from './shift.schemas';
 
 /**
@@ -35,6 +37,14 @@ const shiftInclude = {
 
 export type ShiftWithRelations = Prisma.CashShiftGetPayload<{ include: typeof shiftInclude }>;
 
+const movementInclude = {
+  createdBy: { select: { id: true, name: true } },
+} satisfies Prisma.CashMovementInclude;
+
+export type CashMovementWithCreator = Prisma.CashMovementGetPayload<{
+  include: typeof movementInclude;
+}>;
+
 export interface ShiftReport {
   shift: ShiftWithRelations;
   paymentTotals: {
@@ -44,6 +54,7 @@ export interface ShiftReport {
     total: Prisma.Decimal;
   }[];
   salesCount: number;
+  movements: CashMovementWithCreator[];
 }
 
 export interface ShiftOption {
@@ -64,6 +75,8 @@ export interface OpenShiftContext {
   shift: ShiftWithRelations;
   /** Last seller used in the shift; the sale screens preselect it (#77). */
   lastSellerId: string | null;
+  /** Retiros e ingresos registered in the open shift. */
+  movements: CashMovementWithCreator[];
 }
 
 class ShiftNoteRequiredError extends Error {}
@@ -71,21 +84,40 @@ class ShiftAlreadyClosedError extends Error {}
 
 const isOpen = (status: CashShiftStatus) => status === CashShiftStatus.OPEN;
 
-/** Cash expected in the caja: base + CASH payments collected in the shift. */
+/**
+ * Cash expected in the caja: base + CASH payments collected in the shift,
+ * minus retiros and plus ingresos (GLOSSARY.md, "Efectivo esperado").
+ */
 const expectedCash = async (
   db: PrismaClient | Prisma.TransactionClient,
   shift: { id: string; base: Prisma.Decimal }
 ) => {
-  const cashPayments = await db.salePayment.findMany({
-    where: {
-      shiftId: shift.id,
-      isDeleted: false,
-      paymentMethod: { type: PaymentType.CASH },
-      sale: { isDeleted: false, status: { not: 'CANCELLED' } },
-    },
-    select: { amount: true },
-  });
-  return cashPayments.reduce((sum, payment) => sum.plus(payment.amount), toMoney(shift.base));
+  const [cashPayments, movementTotals] = await Promise.all([
+    db.salePayment.findMany({
+      where: {
+        shiftId: shift.id,
+        isDeleted: false,
+        paymentMethod: { type: PaymentType.CASH },
+        sale: { isDeleted: false, status: { not: 'CANCELLED' } },
+      },
+      select: { amount: true },
+    }),
+    db.cashMovement.groupBy({
+      by: ['type'],
+      where: { shiftId: shift.id },
+      _sum: { amount: true },
+    }),
+  ]);
+  const netMovements = movementTotals.reduce(
+    (sum, movement) =>
+      movement.type === CashMovementType.WITHDRAWAL
+        ? sum.minus(movement._sum.amount ?? 0)
+        : sum.plus(movement._sum.amount ?? 0),
+    toMoney(0)
+  );
+  return cashPayments
+    .reduce((sum, payment) => sum.plus(payment.amount), toMoney(shift.base))
+    .plus(netMovements);
 };
 
 const loadShift = (db: PrismaClient, organizationId: string, shiftId: string) =>
@@ -93,6 +125,24 @@ const loadShift = (db: PrismaClient, organizationId: string, shiftId: string) =>
     where: { id: shiftId, organizationId },
     include: shiftInclude,
   });
+
+/**
+ * Lock the shift row for the rest of the transaction. Serializes a retiro or
+ * ingreso with the close (and with other movements), so the expected cash is
+ * never computed from a stale state. Returns false when the shift is not of
+ * the actor's organization.
+ */
+const lockShift = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  shiftId: string
+) => {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "cash_shifts"
+    WHERE "id" = ${shiftId}::uuid AND "organization_id" = ${organizationId}::uuid
+    FOR UPDATE`;
+  return locked.length > 0;
+};
 
 const assertResponsible = (actor: Actor, shift: { openedById: string }) => {
   if (shift.openedById !== actor.userId) {
@@ -105,7 +155,7 @@ const reportFor = async (
   db: PrismaClient | Prisma.TransactionClient,
   shift: ShiftWithRelations
 ): Promise<ShiftReport> => {
-  const [groupedPayments, salesCount] = await Promise.all([
+  const [groupedPayments, salesCount, movements] = await Promise.all([
     db.salePayment.groupBy({
       by: ['paymentMethodId'],
       where: {
@@ -117,6 +167,11 @@ const reportFor = async (
     }),
     db.sale.count({
       where: { shiftId: shift.id, isDeleted: false, status: { not: 'CANCELLED' } },
+    }),
+    db.cashMovement.findMany({
+      where: { shiftId: shift.id },
+      include: movementInclude,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }),
   ]);
 
@@ -138,7 +193,7 @@ const reportFor = async (
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  return { shift, paymentTotals, salesCount };
+  return { shift, paymentTotals, salesCount, movements };
 };
 
 export const openShiftForActor = async (
@@ -277,6 +332,10 @@ export const closeShiftForActor = async (
   try {
     const report = await db.$transaction(
       async (tx) => {
+        // Lock the shift row: a retiro or ingreso cannot land between the
+        // expected-cash calculation and the close (ADR 0001).
+        if (!(await lockShift(tx, actor.organizationId, shiftId))) throw new ShiftNotFoundError();
+
         const shift = await tx.cashShift.findFirst({
           where: { id: shiftId, organizationId: actor.organizationId },
           include: shiftInclude,
@@ -332,6 +391,84 @@ export const closeShiftForActor = async (
 
 class ShiftNotFoundError extends Error {}
 class ShiftForbiddenError extends Error {}
+class ShiftMovementNotFoundError extends Error {}
+class ShiftMovementForbiddenError extends Error {}
+class ShiftMovementClosedError extends Error {}
+class ShiftMovementLimitError extends Error {
+  constructor(readonly expected: Prisma.Decimal) {
+    super();
+  }
+}
+
+/**
+ * Retiro or ingreso in an OPEN shift of the responsible administrator. Locks
+ * the shift row so two movements (or a movement and the close) cannot compute
+ * the expected cash from the same stale state.
+ */
+export const recordShiftMovementForActor = async (
+  db: PrismaClient,
+  actor: Actor,
+  shiftId: string,
+  input: RecordShiftMovementInput
+): Promise<ActionResponse<CashMovementWithCreator | null>> => {
+  const parsed = recordShiftMovementInputSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
+  const amount = toMoney(parsed.data.amount);
+  const isWithdrawal = parsed.data.type === CashMovementType.WITHDRAWAL;
+
+  try {
+    const saved = await db.$transaction(
+      async (tx) => {
+        const locked = await lockShift(tx, actor.organizationId, shiftId);
+        if (!locked) throw new ShiftMovementNotFoundError();
+
+        const shift = await tx.cashShift.findFirstOrThrow({
+          where: { id: shiftId, organizationId: actor.organizationId },
+          include: shiftInclude,
+        });
+        if (shift.openedById !== actor.userId) throw new ShiftMovementForbiddenError();
+        if (!isOpen(shift.status)) throw new ShiftMovementClosedError();
+
+        if (isWithdrawal) {
+          const expected = await expectedCash(tx, shift);
+          if (amount.gt(expected)) throw new ShiftMovementLimitError(expected);
+        }
+
+        return tx.cashMovement.create({
+          data: {
+            organizationId: actor.organizationId,
+            shiftId: shift.id,
+            type: parsed.data.type,
+            amount,
+            reason: parsed.data.reason,
+            createdById: actor.userId,
+          },
+          include: movementInclude,
+        });
+      },
+      { maxWait: 10000, timeout: 30000 }
+    );
+
+    return {
+      status: 201,
+      message: isWithdrawal ? 'Retiro registrado exitosamente' : 'Ingreso registrado exitosamente',
+      data: saved,
+    };
+  } catch (error) {
+    if (error instanceof ShiftMovementNotFoundError) return notFound();
+    if (error instanceof ShiftMovementForbiddenError) {
+      return forbidden('Solo el responsable del turno puede registrar retiros e ingresos');
+    }
+    if (error instanceof ShiftMovementClosedError) return conflict('El turno ya está cerrado');
+    if (error instanceof ShiftMovementLimitError) {
+      return invalidInput(
+        `El retiro supera el efectivo esperado del turno (${error.expected.toFixed(2)})`
+      );
+    }
+    console.error('Error recording shift movement:', error);
+    return internalError();
+  }
+};
 
 /** Current OPEN shift of the actor, with the last seller used in it. */
 export const getMyOpenShiftForActor = async (
@@ -350,16 +487,23 @@ export const getMyOpenShiftForActor = async (
     });
     if (!shift) return { status: 200, message: 'Sin turno abierto', data: null };
 
-    const lastSale = await db.sale.findFirst({
-      where: { shiftId: shift.id, isDeleted: false },
-      orderBy: { createdAt: 'desc' },
-      select: { sellerId: true },
-    });
+    const [lastSale, movements] = await Promise.all([
+      db.sale.findFirst({
+        where: { shiftId: shift.id, isDeleted: false },
+        orderBy: { createdAt: 'desc' },
+        select: { sellerId: true },
+      }),
+      db.cashMovement.findMany({
+        where: { shiftId: shift.id },
+        include: movementInclude,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
 
     return {
       status: 200,
       message: 'Turno abierto obtenido exitosamente',
-      data: { shift, lastSellerId: lastSale?.sellerId ?? null },
+      data: { shift, lastSellerId: lastSale?.sellerId ?? null, movements },
     };
   } catch (error) {
     console.error('Error fetching open shift:', error);

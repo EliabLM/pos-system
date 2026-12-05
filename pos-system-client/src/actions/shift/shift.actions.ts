@@ -12,13 +12,20 @@ import {
   getShiftReportForActor,
   getShiftsForActor,
   openShiftForActor,
+  recordShiftMovementForActor,
+  type CashMovementWithCreator,
   type OpenShiftContext,
   type ShiftClosePreview,
   type ShiftOption,
   type ShiftReport,
   type ShiftWithRelations,
 } from './shift-transaction';
-import type { CloseShiftInput, CountShiftInput, OpenShiftInput } from './shift.schemas';
+import type {
+  CloseShiftInput,
+  CountShiftInput,
+  OpenShiftInput,
+  RecordShiftMovementInput,
+} from './shift.schemas';
 
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
@@ -67,6 +74,25 @@ export const openShift = async (
     return {
       ...result,
       data: result.data && (serializeDecimals(result.data) as Serialized<ShiftWithRelations>),
+    };
+  } catch (error) {
+    return actorErrorResponse(error) ?? internalError();
+  }
+};
+
+/** Register a retiro or ingreso in the responsible administrator's open shift. */
+export const recordShiftMovement = async (
+  shiftId: string,
+  input: RecordShiftMovementInput
+): Promise<ActionResponse<Serialized<CashMovementWithCreator> | null>> => {
+  try {
+    const actor = await requireActor();
+    const id = idSchema.safeParse(shiftId);
+    if (!id.success) return invalidInput('ID de turno inválido');
+    const result = await recordShiftMovementForActor(prisma, actor, id.data, input);
+    return {
+      ...result,
+      data: result.data && (serializeDecimals(result.data) as Serialized<CashMovementWithCreator>),
     };
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();
