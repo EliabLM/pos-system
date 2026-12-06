@@ -25,7 +25,9 @@ import type {
   CountShiftInput,
   OpenShiftInput,
   RecordShiftMovementInput,
+  ShiftsFilterInput,
 } from './shift.schemas';
+import { shiftsFilterSchema } from './shift.schemas';
 
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
@@ -138,12 +140,14 @@ export const closeShift = async (
   }
 };
 
-export const getShifts = async (): Promise<
-  ActionResponse<Serialized<ShiftWithRelations>[] | null>
-> => {
+export const getShifts = async (
+  filter?: ShiftsFilterInput
+): Promise<ActionResponse<Serialized<ShiftWithRelations>[] | null>> => {
   try {
     const actor = await requireActor();
-    const result = await getShiftsForActor(prisma, actor);
+    const parsed = shiftsFilterSchema.safeParse(filter ?? {});
+    if (!parsed.success) return invalidInput('Fecha o caja inválidas');
+    const result = await getShiftsForActor(prisma, actor, parsed.data);
     return {
       ...result,
       data: result.data && (serializeDecimals(result.data) as Serialized<ShiftWithRelations>[]),

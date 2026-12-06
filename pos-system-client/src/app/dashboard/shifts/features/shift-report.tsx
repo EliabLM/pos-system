@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import type { ShiftReport } from '@/hooks/useShifts';
 import { dateTime, money } from './shift-format';
 
-/** Basic close report (#77): base, payment totals, arqueo, note and sale count. */
+/** Full close report (#77, #82): base, movements, payments, arqueo, note, sales and forced mark. */
 export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
   const shift = report.shift;
   const difference = shift.difference ?? 0;
@@ -40,6 +40,14 @@ export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
           <dt className="text-muted-foreground">Base</dt>
           <dd className="font-medium">{money(shift.base)}</dd>
         </div>
+        {shift.baseDifference !== null && Number(shift.baseDifference) !== 0 && (
+          <div className="col-span-2" data-testid="shift-report-base-difference">
+            <dt className="text-muted-foreground">Diferencia con el cierre anterior</dt>
+            <dd className="font-medium">
+              {money(Number(shift.baseDifference))} (el cierre anterior dejó {money(shift.proposedBase)})
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-muted-foreground">Efectivo esperado</dt>
           <dd className="font-medium">{money(shift.expectedCash)}</dd>

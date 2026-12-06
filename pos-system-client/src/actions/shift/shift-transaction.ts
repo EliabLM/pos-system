@@ -7,6 +7,7 @@ import {
   PrismaClient,
 } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
+import { businessDayRange } from '@/lib/time';
 import type { Actor } from '@/lib/auth/actor';
 import { ACTIVE_MEMBERSHIP_WHERE } from '@/lib/auth/membership-rules';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
@@ -637,20 +638,33 @@ export const getShiftOptionsForActor = async (
   }
 };
 
-/** Shift history: an ADMIN sees its own shifts, the OWNER every shift of the org. */
+export interface ShiftsFilter {
+  /** Business day (YYYY-MM-DD, America/Bogota) in which the shifts were opened. */
+  date?: Date | string;
+  cashRegisterId?: string;
+}
+
+/**
+ * Shift history: an ADMIN sees its own shifts, the OWNER every shift of the
+ * org. With `date` and `cashRegisterId` it lists the shifts of that day (open
+ * or closed, including the short ones), newest first.
+ */
 export const getShiftsForActor = async (
   db: PrismaClient,
-  actor: Actor
+  actor: Actor,
+  filter: ShiftsFilter = {}
 ): Promise<ActionResponse<ShiftWithRelations[] | null>> => {
   try {
     const shifts = await db.cashShift.findMany({
       where: {
         organizationId: actor.organizationId,
         ...(actor.role === 'ADMIN' ? { openedById: actor.userId } : {}),
+        ...(filter.cashRegisterId ? { cashRegisterId: filter.cashRegisterId } : {}),
+        ...(filter.date ? { openedAt: businessDayRange(filter.date) } : {}),
       },
       include: shiftInclude,
       orderBy: { openedAt: 'desc' },
-      take: 50,
+      take: filter.date ? 200 : 50,
     });
     return { status: 200, message: 'Turnos obtenidos exitosamente', data: shifts };
   } catch (error) {
