@@ -24,6 +24,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { SaleDetailDialog } from './sale-detail-dialog';
+import {
+  cancelSaleErrorMessage,
+  runCancelSalePreConfirm,
+} from './cancel-sale-prompt';
 import { EditSaleStatusDialog } from './edit-sale-status-dialog';
 
 // Tipo extendido para la venta con relaciones (debe coincidir con el tipo de la tabla)
@@ -94,9 +98,15 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
         showLoaderOnConfirm: true,
         confirmButtonColor: '#dc2626',
         preConfirm: async (reason: string) => {
-          await cancelSaleMutation.mutateAsync({
-            saleId: item.id,
-            reason: reason || undefined,
+          return runCancelSalePreConfirm({
+            reason,
+            showValidationMessage: (message) =>
+              Swal.showValidationMessage(message),
+            cancel: (cancelReason) =>
+              cancelSaleMutation.mutateAsync({
+                saleId: item.id,
+                reason: cancelReason,
+              }),
           });
         },
         allowOutsideClick: () => !Swal.isLoading(),
@@ -107,7 +117,7 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
       }
     } catch (error) {
       console.error('Error cancelando la venta:', error);
-      toast.error('Ha ocurrido un error al cancelar la venta');
+      toast.error(cancelSaleErrorMessage(error));
     }
   };
 
