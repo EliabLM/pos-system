@@ -4,13 +4,13 @@ import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
 // Onboarding (#11): solo el usuario con sesión y SIN membresía crea SU
 // organización y queda como OWNER. Identidad y rol salen de la sesión.
-const state = { session: null, memberInTx: false, writes: [], catalog: [] };
+const state = { session: null, memberInTx: false, writes: [], catalog: [], nitLookups: [], existingByNit: null, createError: null };
 globalThis.__orgTest = state;
 
 const prisma = {
   organization: {
-    findFirst: async () => null,
-    create: async ({ data }) => { state.writes.push({ model: 'organization', data }); return { id: 'org-new', ...data }; },
+    findFirst: async (q) => { state.nitLookups.push(q); return state.existingByNit; },
+    create: async ({ data }) => { if (state.createError) throw state.createError; state.writes.push({ model: 'organization', data }); return { id: 'org-new', ...data }; },
   },
   membership: {
     findFirst: async () => (state.memberInTx ? { id: 'm-1' } : null),
@@ -31,7 +31,8 @@ globalThis.__orgPrisma = prisma;
 
 const { createOrganization } = await loadWithMocks('src/actions/organization/organization.action.ts', {
   '@/generated/prisma': `
-    export const Prisma = { PrismaClientKnownRequestError: class extends Error {} };
+    export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(m, o) { super(m); this.code = o.code; this.meta = o.meta; } } };
+    globalThis.__PrismaKnownError = Prisma.PrismaClientKnownRequestError;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
@@ -47,7 +48,7 @@ const { createOrganization } = await loadWithMocks('src/actions/organization/org
 });
 
 function reset(session) {
-  Object.assign(state, { session, memberInTx: false, writes: [], catalog: [] });
+  Object.assign(state, { session, memberInTx: false, writes: [], catalog: [], nitLookups: [], existingByNit: null, createError: null });
 }
 
 // Payload hostil: campos de tenancy/identidad que el servidor debe ignorar.
@@ -131,4 +132,45 @@ test('onboarding: un tipo de negocio desconocido responde 400 sin crear nada; si
   const none = await createOrganization(orgInput(), null);
   assert.equal(none.status, 201);
   assert.equal(state.writes.some((w) => w.model === 'systemConfig'), false);
+});
+
+// CC-POS-24 — NIT único por negocio.
+const NIT_MESSAGE = 'Ya existe un negocio registrado con ese NIT';
+
+test('NIT: el servidor lo guarda normalizado y busca duplicados con esa forma', async () => {
+  reset({ userId: 'user-new' });
+  const result = await createOrganization({ ...orgInput(), nit: ' 900.123.456-7 ' }, null);
+  assert.equal(result.status, 201);
+  assert.equal(state.writes.find((w) => w.model === 'organization').data.nit, '900123456-7');
+  assert.equal(state.nitLookups[0].where.nit, '900123456-7');
+  assert.equal(state.nitLookups[0].where.isDeleted, false);
+  assert.equal(state.nitLookups[0].where.deletedAt, null);
+});
+
+test('NIT: dos negocios con 900.123.456-7 y 900123456-7 → el segundo recibe 409', async () => {
+  reset({ userId: 'user-new' });
+  state.existingByNit = { id: 'org-first' };
+  const result = await createOrganization({ ...orgInput(), nit: '900123456-7' }, null);
+  assert.equal(result.status, 409);
+  assert.equal(result.message, NIT_MESSAGE);
+  assert.deepEqual(state.writes, []);
+});
+
+test('NIT: si el índice único gana la carrera (P2002) también responde 409 con el mensaje', async () => {
+  const KnownError = globalThis.__PrismaKnownError;
+  for (const meta of [{ target: ['nit'] }, { modelName: 'Organization', constraint: { index: 'organizations_nit_key' } }]) {
+    reset({ userId: 'user-new' });
+    state.createError = new KnownError('Unique constraint failed', { code: 'P2002', meta });
+    const result = await createOrganization({ ...orgInput(), nit: '900.123.456-7' }, null);
+    assert.equal(result.status, 409);
+    assert.equal(result.message, NIT_MESSAGE);
+  }
+});
+
+test('NIT vacío: no busca duplicados y se guarda como null', async () => {
+  reset({ userId: 'user-new' });
+  const result = await createOrganization({ ...orgInput(), nit: '  ' }, null);
+  assert.equal(result.status, 201);
+  assert.equal(state.writes.find((w) => w.model === 'organization').data.nit, null);
+  assert.deepEqual(state.nitLookups, []);
 });

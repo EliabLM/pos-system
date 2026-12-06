@@ -52,6 +52,7 @@ import { getCurrentUser, logoutUser } from '@/actions/auth';
 import { User } from '@/generated/prisma';
 import { useStore } from '@/store';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
+import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
 
 // Schema de validación con Yup
 const onboardingSchema = yup.object({
@@ -175,7 +176,8 @@ const RegisterOrganizationPage = () => {
           phone: data.phone,
           city: 'Cartagena',
           department: 'Bolívar',
-          nit: data.nit,
+          // Misma normalización que el servidor (CC-POS-24).
+          nit: normalizeNit(data.nit),
           taxId: null,
         },
         businessType: data.businessType as 'liquor_store' | 'shoe_store',
@@ -197,6 +199,11 @@ const RegisterOrganizationPage = () => {
 
       window.location.href = '/dashboard';
     } catch (error) {
+      // NIT repetido: el mensaje va junto al campo y el formulario conserva lo escrito.
+      if (error instanceof Error && error.message === NIT_DUPLICATE_MESSAGE) {
+        form.setError('nit', { type: 'server', message: NIT_DUPLICATE_MESSAGE }, { shouldFocus: true });
+        return;
+      }
       console.error('🚀 ~ onSubmit ~ error:', error);
       toast.error(createOrgMutation.error?.message || GENERIC_ERROR_MESSAGE);
     } finally {
