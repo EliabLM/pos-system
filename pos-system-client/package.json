@@ -18,10 +18,9 @@
     "db:seed:verify": "tsx prisma/seed-verify.ts",
     "test:seed:guard": "tsx --test prisma/seed-guard.test.ts",
     "test:purchase:access": "node --test src/actions/purchase/*.test.mjs",
-    "test": "node --test test/*.test.mjs src/lib/auth/*.test.mjs src/actions/*/*.test.mjs && tsx --test src/lib/auth/auth-flow.test.ts",
+    "test": "node --test test/*.test.mjs src/lib/auth/*.test.mjs src/actions/*/*.test.mjs && tsx --test src/lib/auth/auth-flow.test.ts src/app/dashboard/sales/features/*.test.ts",
     "test:actions:guard": "node --test test/actions-guard.test.mjs",
     "test:sale:access": "node --test src/lib/auth/actor.test.mjs src/actions/sale/*.test.mjs",
-    "test:sales:ui": "tsx --test src/app/dashboard/sales/features/*.test.ts",
     "test:images": "tsx --test src/lib/images/images.test.ts",
     "test:db": "tsx --test --test-concurrency=1 src/actions/*/*.db.test.ts src/lib/auth/*.db.test.ts"
   },

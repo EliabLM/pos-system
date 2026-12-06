@@ -63,7 +63,6 @@ jobs:
         run: |
           pnpm --ignore-workspace test
           pnpm --ignore-workspace test:images
-          pnpm --ignore-workspace test:sales:ui
       - name: Lint y build client (Next producción, solo runner GitHub)
         working-directory: pos-system-client
         run: |
