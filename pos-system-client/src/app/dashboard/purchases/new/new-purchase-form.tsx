@@ -43,7 +43,7 @@ import { useStore } from '@/store';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useCreatePurchase, useReceivePurchase } from '@/hooks/usePurchases';
 import type { Product } from '@/generated/prisma';
-import type { Serialized } from '@/interfaces';
+import { hasProductDetail, type Serialized } from '@/interfaces';
 
 import SupplierCombobox from './features/supplier-combobox';
 import CreateSupplierDialog from './features/create-supplier-dialog';
@@ -454,7 +454,7 @@ export default function NewPurchaseForm() {
                       role="list"
                       aria-label="Resultados de búsqueda"
                     >
-                      {products.data.map((product) => (
+                      {products.data.filter(hasProductDetail).map((product) => (
                         <button
                           key={product.id}
                           type="button"

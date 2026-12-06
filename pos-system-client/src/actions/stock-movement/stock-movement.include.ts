@@ -1,7 +1,6 @@
 import { Prisma } from '@/generated/prisma';
 
 export const stockMovementInclude = {
-  organization: true,
   product: {
     include: {
       brand: true,

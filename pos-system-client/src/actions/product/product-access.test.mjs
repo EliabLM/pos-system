@@ -94,3 +94,38 @@ test('updateProduct: código de barras vacío se guarda como null', async () => 
   assert.equal(update.data.barcode, null);
   assert.equal(update.data.sku, null);
 });
+
+// Respuesta reducida (#49): el administrador (no OWNER) no recibe costo, compras, movimientos ni organización.
+const ADMIN_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
+const adminLookups = {
+  getProducts: () => product.getProducts(),
+  getProductByBarcode: () => product.getProductByBarcode('B-1'),
+  getProductBySku: () => product.getProductBySku('SKU-B'),
+};
+const rows = (data) => (Array.isArray(data) ? data : [data]);
+
+for (const [name, run] of Object.entries(adminLookups)) {
+  test(`product.${name}: el administrador no recibe costo ni detalle interno`, async () => {
+    reset({ ...ADMIN_A, userId: 'admin-b', organizationId: 'org-b' });
+    const result = await run();
+    assert.equal(result.status, 200);
+    assert.ok(rows(result.data).length > 0, 'el doble devuelve el producto de B');
+    for (const row of rows(result.data)) {
+      assert.equal(row.salePrice !== undefined, true, 'conserva lo necesario para vender');
+      for (const key of ADMIN_HIDDEN) assert.ok(!(key in row), `${key} no llega al administrador`);
+    }
+    const call = state.calls.find((c) => c.model === 'product');
+    assert.equal(call.include, undefined, 'usa select explícito, no include');
+    for (const key of ADMIN_HIDDEN) assert.ok(!(key in call.select), `${key} fuera del select`);
+  });
+
+  test(`product.${name}: el OWNER conserva costo y detalle`, async () => {
+    reset(OWNER_B);
+    const result = await run();
+    assert.equal(result.status, 200);
+    const call = state.calls.find((c) => c.model === 'product');
+    assert.equal(call.select, undefined);
+    for (const key of ['organization', 'purchaseItems', 'stockMovements']) assert.ok(key in call.include, `${key} sigue en el detalle`);
+    for (const row of rows(result.data)) assert.ok('costPrice' in row);
+  });
+}

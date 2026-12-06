@@ -40,3 +40,20 @@ test('brand: control positivo, el admin de B borra su marca con filtro de organi
   const del = state.writes.find((w) => w.method === 'delete');
   assert.deepEqual(del.where, { id: ID.brand, organizationId: 'org-b' });
 });
+
+// Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
+for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
+  test(`getBrands: ${role} recibe la lista sin organization ni products`, async () => {
+    reset(actor);
+    const result = await brand.getBrands();
+    assert.equal(result.status, 200);
+    assert.ok(result.data.length > 0);
+    const call = state.calls.find((c) => c.model === 'brand' && c.method === 'findMany');
+    assert.ok(!('organization' in call.include), 'organization fuera del include');
+    assert.ok(!('products' in call.include), 'products fuera del include');
+    for (const row of result.data) {
+      assert.ok(!('organization' in row));
+      assert.ok(!('products' in row));
+    }
+  });
+}

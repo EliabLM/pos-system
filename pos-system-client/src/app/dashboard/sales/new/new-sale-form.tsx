@@ -64,7 +64,7 @@ import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
 
 // Tipo extendido de Product con relaciones
-type ProductWithRelations = Serialized<Product> & {
+type ProductWithRelations = Omit<Serialized<Product>, 'costPrice' | 'deletedAt'> & {
   unitMeasure?: UnitMeasure | null;
   brand?: { id: string; name: string } | null;
   category?: { id: string; name: string } | null;

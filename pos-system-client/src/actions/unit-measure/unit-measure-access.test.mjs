@@ -39,3 +39,20 @@ test('unitMeasure: control positivo, el admin de B ve el duplicado en su organiz
   assert.equal(result.status, 400);
   assert.deepEqual(state.writes, []);
 });
+
+// Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
+for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
+  test(`getUnitMeasures: ${role} recibe la lista sin organization ni products`, async () => {
+    reset(actor);
+    const result = await unit.getUnitMeasures();
+    assert.equal(result.status, 200);
+    assert.ok(result.data.length > 0);
+    const call = state.calls.find((c) => c.model === 'unitMeasure' && c.method === 'findMany');
+    assert.ok(!('organization' in call.include), 'organization fuera del include');
+    assert.ok(!('products' in call.include), 'products fuera del include');
+    for (const row of result.data) {
+      assert.ok(!('organization' in row));
+      assert.ok(!('products' in row));
+    }
+  });
+}

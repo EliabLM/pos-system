@@ -15,8 +15,7 @@ import {
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const brandInclude = {
-  organization: true,
-  products: true,
+  _count: { select: { products: true } },
 } satisfies Prisma.BrandInclude;
 
 const brandNotFound = () => ({ status: 404, message: 'Marca no encontrada', data: null }) as const;

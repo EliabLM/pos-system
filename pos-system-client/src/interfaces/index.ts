@@ -1,4 +1,5 @@
 import { Prisma, Product } from "@/generated/prisma";
+import type { AdminProduct } from "@/actions/product/product.include";
 
 /**
  * Mapea recursivamente `Prisma.Decimal` → `number` en un tipo Prisma.
@@ -127,6 +128,16 @@ export type ProductWithIncludes = Prisma.ProductGetPayload<{
 // Prisma.Decimal (precios propios y de saleItems/purchaseItems anidados)
 // ya convertidos a number por `serializeDecimals`.
 export type ProductWithIncludesNumberPrice = Serialized<ProductWithIncludes>;
+
+// Product as an ADMIN (non-OWNER member) receives it: no cost, purchases, stock movements or organization.
+export type AdminProductNumberPrice = Serialized<AdminProduct>;
+
+/** What the catalogue returns: full detail (OWNER) or reduced (ADMIN). */
+export type CatalogProduct = ProductWithIncludesNumberPrice | AdminProductNumberPrice;
+
+/** `true` when the product carries the full detail (cost, purchases, stock movements). */
+export const hasProductDetail = (product: CatalogProduct): product is ProductWithIncludesNumberPrice =>
+  'costPrice' in product;
 
 export type Metadata = {
   onboardingComplete: boolean

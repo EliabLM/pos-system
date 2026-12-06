@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
 import { useProducts } from '@/hooks/useProducts';
+import { hasProductDetail } from '@/interfaces';
 import { ProductWithIncludesNumberPrice } from '@/interfaces';
 
 import NewProduct from './new-product';
@@ -79,11 +80,11 @@ const ProductsList = () => {
 
   // Filter by stock level (client-side since API doesn't support this filter)
   const filteredProducts = useMemo(() => {
-    if (!products.data || stockFilter === 'all') {
-      return products.data ?? [];
-    }
+    // This screen is OWNER-only: an ADMIN would receive the reduced product.
+    const detailed = (products.data ?? []).filter(hasProductDetail);
+    if (stockFilter === 'all') return detailed;
 
-    return products.data.filter((product) => {
+    return detailed.filter((product) => {
       const { currentStock, minStock } = product;
 
       switch (stockFilter) {
