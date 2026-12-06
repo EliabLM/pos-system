@@ -124,19 +124,32 @@ export const createSaleForActor = async (
     // Calcular totales (siempre en el servidor)
     const { subtotal, total } = calculateSaleTotals(lines);
 
-    // Validar pagos si se proporcionan
-    if (salePayments && salePayments.length > 0) {
-      if (!sumAmounts(salePayments.map((p) => p.amount)).equals(total)) {
-        return invalidInput('El total de pagos no coincide con el total de la venta');
-      }
-
-      const paymentMethodIds = [...new Set(salePayments.map((p) => p.paymentMethodId))];
+    // Validar pagos. Un pago con método Crédito no es dinero cobrado: se descarta
+    // y esa parte queda como saldo por cobrar con abonos.
+    let collected = salePayments ?? [];
+    if (collected.length > 0) {
+      const paymentMethodIds = [...new Set(collected.map((p) => p.paymentMethodId))];
       const paymentMethods = await db.paymentMethod.findMany({
         where: { id: { in: paymentMethodIds }, organizationId: orgId, isDeleted: false, isActive: true },
+        select: { id: true, type: true },
       });
       if (paymentMethods.length !== paymentMethodIds.length) {
         return invalidInput('Uno o más métodos de pago no son válidos');
       }
+      const creditIds = new Set(
+        paymentMethods.filter((m) => m.type === PaymentType.CREDIT).map((m) => m.id)
+      );
+      collected = collected.filter((p) => !creditIds.has(p.paymentMethodId));
+    }
+
+    // Pagada: los pagos suman el total. Pendiente: suman hasta el total, incluso ninguno.
+    const paid = sumAmounts(collected.map((p) => p.amount));
+    if (paid.greaterThan(total)) {
+      return invalidInput('El total de pagos excede el total de la venta');
+    }
+    // Sin pagos informados, la venta pagada se acepta como antes (venta rápida): solo se valida lo recibido.
+    if (saleData.status === 'PAID' && (salePayments?.length ?? 0) > 0 && !paid.equals(total)) {
+      return invalidInput('El total de pagos no coincide con el total de la venta');
     }
 
     const newSale = await db.$transaction(
@@ -228,9 +241,9 @@ export const createSaleForActor = async (
           }))
         );
 
-        if (salePayments && salePayments.length > 0) {
+        if (collected.length > 0) {
           await tx.salePayment.createMany({
-            data: salePayments.map((paymentData) => ({
+            data: collected.map((paymentData) => ({
               saleId: sale.id,
               shiftId: shift.id,
               paymentMethodId: paymentData.paymentMethodId,

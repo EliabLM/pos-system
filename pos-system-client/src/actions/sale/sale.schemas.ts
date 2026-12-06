@@ -6,10 +6,18 @@ import { z } from 'zod';
  * the client never reach Prisma: tenancy and identity come from the actor.
  */
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
-const money = z.number().finite().nonnegative().max(9_999_999_999.99);
-const quantity = z.number().int().positive().max(1_000_000);
-const shortText = z.string().trim().max(255);
-const longText = z.string().trim().max(2000);
+const money = z
+  .number('El monto debe ser un número')
+  .finite('El monto debe ser un número')
+  .nonnegative('El monto no puede ser negativo')
+  .max(9_999_999_999.99, 'El monto es demasiado grande');
+const quantity = z
+  .number('La cantidad debe ser un número')
+  .int('La cantidad debe ser un número entero')
+  .positive('La cantidad debe ser mayor a 0')
+  .max(1_000_000, 'La cantidad es demasiado grande');
+const shortText = z.string().trim().max(255, 'El texto no puede superar 255 caracteres');
+const longText = z.string().trim().max(2000, 'El texto no puede superar 2000 caracteres');
 const saleStatus = z.enum(['PAID', 'PENDING', 'OVERDUE', 'CANCELLED']);
 
 export const idSchema = id;
@@ -24,7 +32,7 @@ export const saleItemInputSchema = z.object({
 
 export const salePaymentInputSchema = z.object({
   paymentMethodId: id,
-  amount: money.positive(),
+  amount: money.positive('El monto del pago debe ser mayor a 0'),
   reference: shortText.nullish(),
   notes: longText.nullish(),
   paymentDate: z.coerce.date().optional(),
