@@ -119,7 +119,7 @@ export const ShiftsClient = () => {
   };
 
   const handleCount = () => {
-    if (!currentShift) return;
+    if (!closeShiftId) return;
     if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
       toast.error('Escribe el efectivo contado');
       return;

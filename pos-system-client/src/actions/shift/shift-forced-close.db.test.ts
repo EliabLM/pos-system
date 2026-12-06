@@ -76,6 +76,14 @@ after(async () => {
   await db.$disconnect();
 });
 
+/** Opens a fresh shift for the actor so each test does not rely on the previous one. */
+async function openFresh(actor: Actor, cashRegisterId: string, base: number) {
+  await db.cashShift.deleteMany({ where: { organizationId, status: 'OPEN', openedById: actor.userId } });
+  const opened = await openShiftForActor(db, actor, { cashRegisterId, base });
+  assert.equal(opened.status, 201, opened.message);
+  return opened.data!;
+}
+
 test('el propietario cierra el turno abierto de un administrador y queda forzado', async () => {
   const opened = await openShiftForActor(db, adminA, { cashRegisterId: registerIds[0], base: 100_000 });
   assert.equal(opened.status, 201, opened.message);
@@ -128,18 +136,14 @@ test('un administrador no puede contar ni cerrar el turno de otro', async () => 
 });
 
 test('un rol de sesión desactualizado no fuerza el cierre: se recomprueba en la transacción', async () => {
-  const shift = await db.cashShift.findFirstOrThrow({
-    where: { organizationId, status: 'OPEN', openedById: adminA.userId },
-  });
+  const shift = await openFresh(adminA, registerIds[2], 10_000);
   const result = await closeShiftForActor(db, demotedOwner, shift.id, { countedCash: 10_000 });
   assert.equal(result.status, 403, result.message);
   assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shift.id } })).status, 'OPEN');
 });
 
 test('tras el cierre forzado la caja y el responsable abren un turno nuevo', async () => {
-  const shift = await db.cashShift.findFirstOrThrow({
-    where: { organizationId, status: 'OPEN', openedById: adminA.userId },
-  });
+  const shift = await openFresh(adminA, registerIds[2], 10_000);
   const forced = await closeShiftForActor(db, owner, shift.id, { countedCash: 10_000 });
   assert.equal(forced.status, 200, forced.message);
 
@@ -150,9 +154,9 @@ test('tras el cierre forzado la caja y el responsable abren un turno nuevo', asy
 });
 
 test('un turno ya cerrado no se vuelve a cerrar a la fuerza', async () => {
-  const shift = await db.cashShift.findFirstOrThrow({
-    where: { organizationId, status: 'CLOSED', forced: true },
-  });
+  const shift = await openFresh(adminA, registerIds[2], 10_000);
+  const first = await closeShiftForActor(db, owner, shift.id, { countedCash: 10_000 });
+  assert.equal(first.status, 200, first.message);
   const result = await closeShiftForActor(db, owner, shift.id, { countedCash: 1, note: 'x' });
   assert.equal(result.status, 409, result.message);
 });
