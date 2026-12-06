@@ -532,6 +532,18 @@ export const ShiftsClient = () => {
                   ))}
                 </ul>
               )}
+              {historyQuery.hasNextPage && (
+                <div className="flex justify-center pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => historyQuery.fetchNextPage()}
+                    disabled={historyQuery.isFetchingNextPage}
+                  >
+                    {historyQuery.isFetchingNextPage ? 'Cargando...' : 'Cargar más turnos'}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

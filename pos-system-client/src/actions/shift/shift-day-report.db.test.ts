@@ -105,23 +105,23 @@ after(async () => {
 test('el propietario ve todos los turnos de una caja en un día, incluidos los cortos', async () => {
   const result = await getShiftsForActor(db, owner, { date: '2026-03-10', cashRegisterId: registerIds[0] });
   assert.equal(result.status, 200, result.message);
-  const ids = result.data!.map((shift) => shift.id).sort();
+  const ids = result.data!.items.map((shift) => shift.id).sort();
   assert.deepEqual(ids, [shiftIds.long, shiftIds.short].sort());
 });
 
 test('sin caja, el propietario ve los turnos de todas las cajas del día, abiertos y cerrados', async () => {
   const result = await getShiftsForActor(db, owner, { date: '2026-03-10' });
   assert.equal(result.status, 200, result.message);
-  const ids = result.data!.map((shift) => shift.id).sort();
+  const ids = result.data!.items.map((shift) => shift.id).sort();
   assert.deepEqual(ids, [shiftIds.long, shiftIds.short, shiftIds.otherCaja].sort());
 });
 
 test('un administrador solo ve sus propios turnos del día', async () => {
   const result = await getShiftsForActor(db, adminA, { date: '2026-03-10' });
   assert.equal(result.status, 200, result.message);
-  assert.deepEqual(result.data!.map((shift) => shift.id).sort(), [shiftIds.long, shiftIds.short].sort());
+  assert.deepEqual(result.data!.items.map((shift) => shift.id).sort(), [shiftIds.long, shiftIds.short].sort());
   const other = await getShiftsForActor(db, adminA, { date: '2026-03-10', cashRegisterId: registerIds[1] });
-  assert.deepEqual(other.data, []);
+  assert.deepEqual(other.data!.items, []);
 });
 
 test('el reporte trae la base propuesta y la diferencia con el cierre anterior', async () => {

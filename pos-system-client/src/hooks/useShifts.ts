@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   closeShift,
   countShiftClose,
@@ -15,6 +15,7 @@ import type {
   ShiftClosePreview as ShiftClosePreviewRaw,
   ShiftOption as ShiftOptionRaw,
   ShiftReport as ShiftReportRaw,
+  ShiftsPage as ShiftsPageRaw,
   ShiftWithRelations as ShiftWithRelationsRaw,
 } from '@/actions/shift/shift-transaction';
 import type {
@@ -32,6 +33,7 @@ export type ShiftOption = Serialized<ShiftOptionRaw>;
 export type OpenShiftContext = Serialized<OpenShiftContextRaw>;
 export type ShiftReport = Serialized<ShiftReportRaw>;
 export type ShiftWithRelations = Serialized<ShiftWithRelationsRaw>;
+type ShiftsPage = Serialized<ShiftsPageRaw>;
 
 const invalidateShifts = (queryClient: ReturnType<typeof useQueryClient>, organizationId?: string | null) => {
   // `['shifts']` also reaches the options, open-shift and report queries.
@@ -71,16 +73,19 @@ export const useMyOpenShift = () => {
 };
 
 /** Shift history: ADMIN sees its own, OWNER every shift of the organization. */
-export const useShifts = (filter?: ShiftsFilterInput) => {
+export const useShifts = (filter?: Omit<ShiftsFilterInput, 'cursor'>) => {
   const user = useStore((state) => state.user);
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['shifts', 'history', user?.organizationId, user?.role, user?.id, filter?.date, filter?.cashRegisterId],
-    queryFn: async () => {
+    queryFn: async ({ pageParam }) => {
       if (!user?.organizationId) throw new Error('Usuario no tiene organización asignada');
-      const response = await getShifts(filter);
+      const response = await getShifts({ ...filter, cursor: pageParam });
       if (response.status !== 200) throw new Error(response.message);
-      return response.data as ShiftWithRelations[];
+      return response.data as ShiftsPage;
     },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    select: (data) => data.pages.flatMap((page) => page.items),
     enabled: !!user?.organizationId,
     staleTime: 30 * 1000,
   });

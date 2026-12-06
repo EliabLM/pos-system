@@ -18,6 +18,7 @@ import {
   type ShiftClosePreview,
   type ShiftOption,
   type ShiftReport,
+  type ShiftsPage,
   type ShiftWithRelations,
 } from './shift-transaction';
 import type {
@@ -142,15 +143,15 @@ export const closeShift = async (
 
 export const getShifts = async (
   filter?: ShiftsFilterInput
-): Promise<ActionResponse<Serialized<ShiftWithRelations>[] | null>> => {
+): Promise<ActionResponse<Serialized<ShiftsPage> | null>> => {
   try {
     const actor = await requireActor();
     const parsed = shiftsFilterSchema.safeParse(filter ?? {});
-    if (!parsed.success) return invalidInput('Fecha o caja inválidas');
+    if (!parsed.success) return invalidInput('Fecha, caja o página inválidas');
     const result = await getShiftsForActor(prisma, actor, parsed.data);
     return {
       ...result,
-      data: result.data && (serializeDecimals(result.data) as Serialized<ShiftWithRelations>[]),
+      data: result.data && (serializeDecimals(result.data) as Serialized<ShiftsPage>),
     };
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();
