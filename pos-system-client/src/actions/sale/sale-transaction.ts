@@ -295,6 +295,18 @@ export const cancelSaleForActor = async (
 
     const cancelledSale = await db.$transaction(
       async (tx) => {
+        // First lock of the transaction: the sale row, as a payment on it takes it
+        // before touching shifts (sale-payment-transaction.ts). Same order venta →
+        // turnos, so a concurrent payment or cancellation cannot deadlock with us
+        // and the payments read below are the final ones. It also makes a second
+        // simultaneous cancellation fail, and the notes are read already locked so
+        // an edit made after the validation is not overwritten.
+        const [locked] = await tx.$queryRaw<{ notes: string | null }[]>`
+          SELECT "notes" FROM "sales"
+          WHERE "id" = ${existingSale.id}::uuid AND "status" <> 'CANCELLED'
+          FOR UPDATE`;
+        if (!locked) throw new SaleAlreadyCancelledError();
+
         // Lock, FOR SHARE and in one fixed order, every shift this cancellation
         // reads: the sale's, the ones its payments were collected in and the
         // actor's OPEN one (where the refund goes). Closing a shift takes FOR
@@ -358,15 +370,8 @@ export const cancelSaleForActor = async (
         );
         if ((saleShiftClosed || refund.gt(0)) && !refundShift) throw new RefundShiftNotOpenError();
 
-        // The row lock makes a second simultaneous cancellation fail. The
-        // notes are read already locked, so an edit made after the validation is
-        // not overwritten. One single UPDATE: a closed shift's sale accepts only
-        // the move to CANCELLED (trigger).
-        const [locked] = await tx.$queryRaw<{ notes: string | null }[]>`
-          SELECT "notes" FROM "sales"
-          WHERE "id" = ${existingSale.id}::uuid AND "status" <> 'CANCELLED'
-          FOR UPDATE`;
-        if (!locked) throw new SaleAlreadyCancelledError();
+        // One single UPDATE: a closed shift's sale accepts only the move to
+        // CANCELLED (trigger).
         const now = new Date();
         await tx.sale.update({
           where: { id: existingSale.id },

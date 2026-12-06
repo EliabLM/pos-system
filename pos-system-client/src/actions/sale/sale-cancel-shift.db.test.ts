@@ -312,3 +312,40 @@ test('el propietario espera a que otro cierre termine antes de calcular la devol
   assert.equal(await db.cashMovement.count({ where: { saleId } }), 1);
   await close(owner, ownerShift, 1_000);
 });
+
+test('anular espera a un abono en curso: mismo orden venta → turno, sin bloqueo mutuo', async () => {
+  const ownerShift = await open(owner, 3, 5_000);
+  const saleId = await sell(owner, 1_000);
+  const stockBefore = await stock();
+
+  // Un abono toma primero la venta y luego el turno (FOR UPDATE), como sale-payment-transaction.
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let held!: () => void;
+  const heldSignal = new Promise<void>((resolve) => (held = resolve));
+  const payment = db.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "sales" WHERE "id" = ${saleId}::uuid FOR UPDATE`;
+      held();
+      await released;
+      await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${ownerShift}::uuid FOR UPDATE`;
+    },
+    { timeout: 30000 }
+  );
+  await heldSignal;
+
+  let settled = false;
+  const cancelling = cancelSaleForActor(db, owner, saleId, 'carrera con el abono').then((result) => {
+    settled = true;
+    return result;
+  });
+  await sleep(500);
+  assert.equal(settled, false, 'la anulación debe esperar el bloqueo de la venta');
+  release();
+  await payment; // con otro orden, PostgreSQL abortaría una de las dos por bloqueo mutuo
+
+  const result = await cancelling;
+  assert.equal(result.status, 200, result.message);
+  assert.equal(await stock(), stockBefore + 1);
+  await close(owner, ownerShift, 5_000);
+});
