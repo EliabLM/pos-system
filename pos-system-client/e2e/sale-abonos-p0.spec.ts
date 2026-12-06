@@ -18,9 +18,11 @@ async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.getByLabel('Efectivo contado').fill('0');
   await page.getByRole('button', { name: 'Registrar conteo' }).click();
   const note = page.getByLabel('Nota del descuadre');
-  if (await note.isVisible().catch(() => false)) await note.fill('Limpieza de abonos');
+  // The note only appears once the count shows a mismatch.
+  await note.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  if (await note.isVisible()) await note.fill('Limpieza de abonos');
   await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
-  await expect(page.getByText('Reporte de cierre')).toBeVisible();
+  await expect(page.getByText('Reporte de cierre')).toBeVisible({ timeout: 15000 });
 }
 
 async function openShift(page: Page): Promise<void> {
