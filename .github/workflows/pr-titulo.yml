@@ -1,0 +1,65 @@
+name: PR título y commits
+# Revisa que el título del PR y la primera línea de cada commit sigan
+# Conventional Commits 1.0.0 (skill `commits`). Sin acciones de terceros,
+# sin build ni Docker: solo bash y la API de GitHub.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+concurrency:
+  group: pr-titulo-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  titulo:
+    name: Título del PR y commits (Conventional Commits)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Validar título y primeras líneas de commit
+        run: |
+          set -u
+          MAX=72
+          TIPOS='feat|fix|perf|refactor|test|docs|style|build|ci|chore|revert'
+          RE="^(${TIPOS})(\([^()[:space:]]+\))?!?: [^[:space:]].*$"
+          fallos=0
+
+          revisar() { # $1 = etiqueta, $2 = primera línea
+            local et="$1" linea="$2"
+            if ! [[ "$linea" =~ $RE ]]; then
+              echo "::error::${et}: no sigue «tipo(ámbito): descripción» con tipo en {${TIPOS//|/, }}: ${linea}"
+              fallos=1
+            fi
+            if [ "${#linea}" -gt "$MAX" ]; then
+              echo "::error::${et}: tiene ${#linea} caracteres; el máximo es ${MAX}: ${linea}"
+              fallos=1
+            fi
+            if [[ "$linea" == *. ]]; then
+              echo "::error::${et}: no debe terminar en punto: ${linea}"
+              fallos=1
+            fi
+          }
+
+          revisar "Título del PR" "$PR_TITLE"
+
+          # Primera línea de cada commit; se omiten los merges (más de un padre).
+          # Se guarda la salida antes del bucle para que un fallo de la API falle el job.
+          commits=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | select((.parents | length) < 2) | [.sha, (.commit.message | split("\n")[0])] | @tsv') \
+            || { echo "::error::No se pudieron leer los commits del PR"; exit 1; }
+          while IFS=$'\t' read -r sha linea; do
+            [ -z "$sha" ] && continue
+            revisar "Commit ${sha:0:7}" "$linea"
+          done <<< "$commits"
+
+          if [ "$fallos" -ne 0 ]; then
+            echo "Formato: tipo(ámbito): descripción en minúscula, imperativo, sin punto final, hasta ${MAX} caracteres. Guía: skill commits."
+            exit 1
+          fi
+          echo "Título y commits válidos."
