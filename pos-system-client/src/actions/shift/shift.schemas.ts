@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idSchema, longText, money } from '../common.schemas';
+import { businessDateInput, idSchema, longText, money } from '../common.schemas';
 
 /** Open a turno in a free caja of the actor's store (OWNER: any store). */
 export const openShiftInputSchema = z.object({
@@ -33,7 +33,14 @@ export const recordShiftMovementInputSchema = z.object({
     .max(500, 'El motivo no puede superar 500 caracteres'),
 });
 
+/** Shifts of a business day, optionally of one caja (CC-POS-44). */
+export const shiftsFilterSchema = z.object({
+  date: businessDateInput.optional(),
+  cashRegisterId: idSchema.optional(),
+});
+
 export type OpenShiftInput = z.input<typeof openShiftInputSchema>;
 export type CountShiftInput = z.input<typeof countShiftInputSchema>;
 export type CloseShiftInput = z.input<typeof closeShiftInputSchema>;
 export type RecordShiftMovementInput = z.input<typeof recordShiftMovementInputSchema>;
+export type ShiftsFilterInput = z.input<typeof shiftsFilterSchema>;

@@ -54,7 +54,13 @@ export const ShiftsClient = () => {
   const user = useStore((state) => state.user);
   const openShiftQuery = useMyOpenShift();
   const optionsQuery = useShiftOptions();
-  const historyQuery = useShifts();
+  // Day view (#82): the OWNER sees every shift of a caja on a day, an ADMIN its own.
+  const [historyDate, setHistoryDate] = useState('');
+  const [historyRegisterId, setHistoryRegisterId] = useState('all');
+  const historyQuery = useShifts({
+    date: historyDate || undefined,
+    cashRegisterId: historyRegisterId === 'all' ? undefined : historyRegisterId,
+  });
   const openShiftMutation = useOpenShift();
   const closeMutation = useCloseShift();
   const movementMutation = useRecordShiftMovement();
@@ -423,17 +429,58 @@ export const ShiftsClient = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <IconReceipt className="size-4" />
-                Turnos recientes
+                {historyDate ? 'Turnos del día' : 'Turnos recientes'}
               </CardTitle>
               <CardDescription>
                 {user?.role === 'ADMIN' ? 'Tus turnos.' : 'Todos los turnos de la organización.'}
               </CardDescription>
+              <div className="flex flex-wrap items-end gap-3 pt-2">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="shift-history-date">Día</Label>
+                  <Input
+                    id="shift-history-date"
+                    type="date"
+                    value={historyDate}
+                    onChange={(event) => setHistoryDate(event.target.value)}
+                    className="w-44"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="shift-history-register">Caja</Label>
+                  <Select value={historyRegisterId} onValueChange={setHistoryRegisterId}>
+                    <SelectTrigger id="shift-history-register" aria-label="Filtrar por caja" className="w-56">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todas las cajas</SelectItem>
+                      {(optionsQuery.data ?? []).map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.name} · {option.store.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {(historyDate || historyRegisterId !== 'all') && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setHistoryDate('');
+                      setHistoryRegisterId('all');
+                    }}
+                  >
+                    Quitar filtros
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               {historyQuery.isLoading ? (
                 <Skeleton className="h-20 w-full" />
               ) : (historyQuery.data ?? []).length === 0 ? (
-                <p className="text-muted-foreground text-sm">Todavía no hay turnos.</p>
+                <p className="text-muted-foreground text-sm">{historyDate || historyRegisterId !== 'all' ? 'No hay turnos con ese filtro.' : 'Todavía no hay turnos.'}</p>
               ) : (
                 <ul className="flex flex-col divide-y">
                   {(historyQuery.data ?? []).map((shift) => (
@@ -444,6 +491,7 @@ export const ShiftsClient = () => {
                         </p>
                         <p className="text-muted-foreground text-xs">
                           {shift.openedBy.name} · {dateTime(shift.openedAt)}
+                          {shift.closedAt ? ` → ${dateTime(shift.closedAt)}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

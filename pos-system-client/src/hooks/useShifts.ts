@@ -21,6 +21,7 @@ import type {
   CloseShiftInput,
   OpenShiftInput,
   RecordShiftMovementInput,
+  ShiftsFilterInput,
 } from '@/actions/shift/shift.schemas';
 import type { Serialized } from '@/interfaces';
 import { useStore } from '@/store';
@@ -70,13 +71,13 @@ export const useMyOpenShift = () => {
 };
 
 /** Shift history: ADMIN sees its own, OWNER every shift of the organization. */
-export const useShifts = () => {
+export const useShifts = (filter?: ShiftsFilterInput) => {
   const user = useStore((state) => state.user);
   return useQuery({
-    queryKey: ['shifts', 'history', user?.organizationId, user?.role, user?.id],
+    queryKey: ['shifts', 'history', user?.organizationId, user?.role, user?.id, filter?.date, filter?.cashRegisterId],
     queryFn: async () => {
       if (!user?.organizationId) throw new Error('Usuario no tiene organización asignada');
-      const response = await getShifts();
+      const response = await getShifts(filter);
       if (response.status !== 200) throw new Error(response.message);
       return response.data as ShiftWithRelations[];
     },

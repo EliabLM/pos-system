@@ -6,8 +6,6 @@ import {
   IconCreditCard,
   IconDeviceMobile,
   IconWallet,
-  IconLock,
-  IconPrinter,
   IconCalendar,
   IconTrendingUp,
   IconUsers,
@@ -20,11 +18,9 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -228,7 +224,7 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
           <div>
             <CardTitle className="flex items-center gap-2">
               <IconCash className="h-5 w-5" />
-              Estado de Caja
+              Cobros del día
             </CardTitle>
             <CardDescription className="mt-1.5">
               {isToday(selectedDate)
@@ -261,7 +257,7 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
             <AlertDescription>
               {error instanceof Error
                 ? error.message
-                : 'Ocurrió un error al cargar el estado de caja. Por favor, intenta de nuevo.'}
+                : 'Ocurrió un error al cargar los cobros del día. Por favor, intenta de nuevo.'}
             </AlertDescription>
           </Alert>
         )}
@@ -437,31 +433,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
           )}
       </CardContent>
 
-      {/* Action Buttons */}
-      {!isLoading && !error && cashStatusData && cashStatusData.length > 0 && (
-        <CardFooter className="flex flex-col sm:flex-row gap-3 border-t pt-6">
-          <Button
-            variant="default"
-            className="w-full sm:w-auto gap-2"
-            disabled={true}
-            title="Próximamente"
-            aria-label="Cerrar caja"
-          >
-            <IconLock className="h-4 w-4" aria-hidden="true" />
-            Cerrar Caja
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto gap-2"
-            disabled={true}
-            title="Próximamente"
-            aria-label="Imprimir reporte"
-          >
-            <IconPrinter className="h-4 w-4" aria-hidden="true" />
-            Imprimir Reporte
-          </Button>
-        </CardFooter>
-      )}
     </Card>
   );
 }

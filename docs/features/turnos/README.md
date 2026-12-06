@@ -29,6 +29,12 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   informativos), retiros e ingresos con su motivo, esperado, contado, descuadre,
   nota y número de ventas. El administrador ve sus turnos; el propietario, todos
   los de la organización.
+- Reporte completo (CC-POS-44, issue #82): suma al básico la diferencia entre
+  la base de la apertura y lo contado en el cierre anterior, las devoluciones,
+  las ventas anuladas y la marca de cierre forzado. En `/dashboard/shifts`, el
+  filtro de día y caja lista los turnos abiertos y cerrados de esa jornada
+  (también los cortos): el propietario ve todos; el administrador, los suyos.
+  En el tablero, «Cobros del día» reemplaza a «Estado de Caja».
 - Efectivo esperado = base + pagos en efectivo + ingresos − retiros −
   devoluciones del turno. El cierre forzado queda para un ticket siguiente.
 - Anulaciones (CC-POS-42, issue #80): el administrador anula ventas de su

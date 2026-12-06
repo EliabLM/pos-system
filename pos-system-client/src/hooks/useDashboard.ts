@@ -126,12 +126,12 @@ export function useStockAlerts(organizationId?: string, storeId?: string | null)
 }
 
 /**
- * Hook para obtener el estado de caja (ingresos por método de pago)
+ * Hook para obtener los cobros del día (ingresos por método de pago)
  *
  * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
  * @param storeId - ID de la tienda (opcional)
  * @param date - Fecha en formato ISO (opcional, default: hoy)
- * @returns Query con array de estado de caja por método de pago
+ * @returns Query con array de cobros por método de pago
  */
 export function useCashStatus(
   organizationId?: string,
@@ -263,11 +263,11 @@ export function useMonthlyTopProducts(
 }
 
 /**
- * Hook para obtener estado de caja del día actual
+ * Hook para obtener cobros del día actual
  *
  * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
  * @param storeId - ID de la tienda (opcional)
- * @returns Query con estado de caja de hoy
+ * @returns Query con cobros de hoy
  */
 export function useTodayCashStatus(organizationId?: string, storeId?: string | null) {
   return useCashStatus(organizationId, storeId);
