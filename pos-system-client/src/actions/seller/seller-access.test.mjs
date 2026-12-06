@@ -75,6 +75,39 @@ test('updateSeller: an account-linked seller is read-only from Sellers', async (
   }
 });
 
+test('deleteSeller: no session 401 and the admin 403 before touching the DB', async () => {
+  reset(null);
+  assert.equal((await sellers.deleteSeller(ID.seller)).status, 401);
+  assert.equal(state.calls.length, 0);
+
+  reset(ADMIN_A);
+  assert.equal((await sellers.deleteSeller(ID.seller)).status, 403);
+  assert.equal(state.calls.length, 0);
+  assert.deepEqual(state.writes, []);
+});
+
+test('deleteSeller: the owner soft-deletes a manual seller of its organization', async () => {
+  reset(OWNER_B);
+  const result = await sellers.deleteSeller(ID.seller);
+  assert.equal(result.status, 200, result.message);
+  assert.equal(state.writes.some((w) => w.method === 'delete' || w.method === 'deleteMany'), false, 'rows are never removed');
+  const write = state.writes.find((w) => w.model === 'seller' && w.method === 'update');
+  assert.equal(write.data.isDeleted, true);
+  assert.ok(write.data.deletedAt instanceof Date);
+  assert.equal(state.calls.find((c) => c.model === 'seller' && c.method === 'findFirst').where.organizationId, 'org-b');
+});
+
+test('deleteSeller: unknown seller 404 and account-linked seller 403, both without writes', async () => {
+  reset(OWNER_A);
+  assert.equal((await sellers.deleteSeller(ID.seller)).status, 404);
+  assert.deepEqual(state.writes, []);
+
+  reset(OWNER_B);
+  state.overrides.seller = { userId: 'admin-b' };
+  assert.equal((await sellers.deleteSeller(ID.seller)).status, 403);
+  assert.deepEqual(state.writes, []);
+});
+
 test('getSellers: el vendedor de una cuenta dada de baja no aparece en la lista (#90)', async () => {
   reset(OWNER_B);
   const result = await sellers.getSellers();

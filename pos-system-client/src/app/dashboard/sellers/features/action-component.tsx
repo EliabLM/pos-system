@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import type { Seller } from '@/generated/prisma';
-import { useUpdateSeller } from '@/hooks/useSellers';
+import Swal from 'sweetalert2';
+import { useDeleteSeller, useUpdateSeller } from '@/hooks/useSellers';
 
 export const ActionComponent = ({
   item,
@@ -23,6 +24,7 @@ export const ActionComponent = ({
   setItemSelected: React.Dispatch<React.SetStateAction<Seller | null>>;
 }) => {
   const updateMutation = useUpdateSeller();
+  const deleteMutation = useDeleteSeller();
 
   const handleEdit = () => {
     setItemSelected(item);
@@ -41,6 +43,30 @@ export const ActionComponent = ({
     }
   };
 
+  const handleDelete = () => {
+    Swal.fire({
+      icon: 'warning',
+      title: '¿Eliminar vendedor?',
+      text: `¿Estás seguro de eliminar a ${item.name}? Dejará de aparecer en la lista y al vender; sus ventas anteriores lo conservan.`,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      showCancelButton: true,
+      showLoaderOnConfirm: true,
+      confirmButtonColor: '#dc2626',
+      preConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(item.id);
+        } catch (error) {
+          Swal.showValidationMessage(
+            error instanceof Error ? error.message : 'Error al eliminar el vendedor'
+          );
+          return false;
+        }
+      },
+      allowOutsideClick: () => !Swal.isLoading(),
+    });
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -57,6 +83,9 @@ export const ActionComponent = ({
         <DropdownMenuItem onClick={handleEdit}>Editar</DropdownMenuItem>
         <DropdownMenuItem onClick={handleToggleActive}>
           {item.isActive ? 'Desactivar' : 'Activar'}
+        </DropdownMenuItem>
+        <DropdownMenuItem variant='destructive' onClick={handleDelete}>
+          Eliminar
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

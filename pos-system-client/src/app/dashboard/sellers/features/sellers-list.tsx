@@ -126,7 +126,7 @@ const SellersList = () => {
                 </Table>
               )}
               <p className='mt-4 text-xs text-muted-foreground'>
-                Un vendedor inactivo deja de aparecer al registrar ventas, pero
+                Un vendedor inactivo o eliminado deja de aparecer al registrar ventas, pero
                 sus ventas anteriores lo conservan. Los vendedores con cuenta se
                 editan desde Usuarios.
               </p>
