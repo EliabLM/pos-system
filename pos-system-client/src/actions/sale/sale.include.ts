@@ -1,10 +1,18 @@
 import { Prisma } from '@/generated/prisma';
+import { adminProductSelect } from '../product/product.include';
 
 /** Campos del vendedor que salen al navegador: nunca credenciales ni datos de seguridad de la cuenta. */
 export const saleUserSelect = { id: true, name: true, email: true } as const satisfies Prisma.UserSelect;
 
 /** El vendedor atribuido no tiene cuenta: solo id y nombre. */
 export const saleSellerSelect = { id: true, name: true } as const satisfies Prisma.SellerSelect;
+
+/**
+ * Product inside a sale or sale item: never its cost (#113). Sales reach every
+ * member, so the product uses the same explicit `select` as the ADMIN catalogue;
+ * reports that need the cost (profit) query it on their own.
+ */
+export const saleProductSelect = adminProductSelect;
 
 export const saleInclude: Prisma.SaleInclude = {
   store: true,
@@ -16,13 +24,7 @@ export const saleInclude: Prisma.SaleInclude = {
       isDeleted: false,
     },
     include: {
-      product: {
-        include: {
-          brand: true,
-          category: true,
-          unitMeasure: true,
-        },
-      },
+      product: { select: saleProductSelect },
       unitMeasure: true,
     },
   },

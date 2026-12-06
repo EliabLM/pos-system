@@ -1,4 +1,5 @@
 import { Prisma } from '@/generated/prisma';
+import { saleProductSelect } from '../sale/sale.include';
 
 /** Relations returned after a sale-item write. */
 export const saleItemInclude: Prisma.SaleItemInclude = {
@@ -11,12 +12,6 @@ export const saleItemInclude: Prisma.SaleItemInclude = {
       saleDate: true,
     },
   },
-  product: {
-    include: {
-      brand: true,
-      category: true,
-      unitMeasure: true,
-    },
-  },
+  product: { select: saleProductSelect },
   unitMeasure: true,
 };

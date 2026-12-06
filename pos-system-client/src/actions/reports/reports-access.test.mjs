@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, RAW, assertContract, assertScopedTo, foreign, load, rawOrganizations, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, RAW, assertContract, assertScopedTo, foreign, load, prisma, rawOrganizations, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de reportes (#15): son del propietario (lib/rbac.ts), siempre de su organización
 // y siempre con un rango de fechas.
@@ -94,4 +94,28 @@ test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async 
   const history = await reports.getCustomerPurchaseHistory('no-es-un-id', filters);
   assert.equal(history.status, 400);
   assert.equal(state.calls.length, 0);
+});
+
+// #113: las ventas ya no traen el costo del producto, pero los reportes de utilidad
+// del propietario lo siguen leyendo. El costo por día sale del SQL de `dailySales`
+// (report-sql.db.test.ts); el costo por producto, del producto que carga `salesPerProduct`.
+test('reports: los reportes de utilidad por producto del propietario siguen leyendo el costo', async () => {
+  const groupBy = prisma.saleItem.groupBy;
+  prisma.saleItem.groupBy = async () => [{ productId: ID.product, _sum: { quantity: 3, subtotal: 6 }, _count: { _all: 1 } }];
+  try {
+    for (const name of ['getSalesByProduct', 'getSalesByCategory', 'getProfitabilityReport']) {
+      reset(OWNER_B);
+      const result = await run[name]();
+      assert.equal(result.status, 200, name);
+      const load = state.calls.find((c) => c.model === 'product' && c.method === 'findMany');
+      assert.ok(load, `${name}: carga los productos vendidos`);
+      assert.ok(load.select ? load.select.costPrice === true : true, `${name}: pide costPrice`);
+    }
+    reset(OWNER_B);
+    const [row] = (await run.getSalesByProduct()).data;
+    assert.equal(row.cost, 3, 'costo = unidades × costPrice (3 × 1)');
+    assert.equal(row.profit, 3);
+  } finally {
+    prisma.saleItem.groupBy = groupBy;
+  }
 });
