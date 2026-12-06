@@ -209,20 +209,32 @@ export const NewSaleForm = () => {
     }
   }, [openShift.data?.lastSellerId, form]);
 
+  // Solo cuenta el dinero cobrado: un pago en 0 o con método Crédito queda como saldo por cobrar
+  const collectedPayments = useMemo(
+    () =>
+      payments.filter((payment) => {
+        const method = paymentMethods.data?.find(
+          (m) => m.id === payment.paymentMethodId
+        );
+        return payment.amount > 0 && method?.type !== 'CREDIT';
+      }),
+    [payments, paymentMethods.data]
+  );
+
   // Cálculo de totales
   const totals = useMemo(() => {
     const subtotal = selectedProducts.reduce(
       (sum, item) => sum + item.subtotal,
       0
     );
-    const totalPayments = payments.reduce(
+    const totalPayments = collectedPayments.reduce(
       (sum, payment) => sum + payment.amount,
       0
     );
     const remaining = subtotal - totalPayments;
 
     return { subtotal, totalPayments, remaining };
-  }, [selectedProducts, payments]);
+  }, [selectedProducts, collectedPayments]);
 
   // Agregar producto seleccionado
   const handleAddProduct = (product: ProductWithRelations) => {
@@ -366,7 +378,11 @@ export const NewSaleForm = () => {
       return;
     }
 
-    // Solo validar pagos completos si el estado es PAID
+    // Pagada: los pagos suman el total. Pendiente: pueden sumar menos, nunca más.
+    if (data.status === 'PENDING' && totals.remaining < 0) {
+      toast.error('El total de pagos excede el total de la venta');
+      return;
+    }
     if (data.status === 'PAID') {
       if (totals.remaining !== 0) {
         toast.error(
@@ -389,7 +405,7 @@ export const NewSaleForm = () => {
         unitPrice: item.unitPrice,
       }));
 
-      const salePayments = payments.map((payment) => ({
+      const salePayments = collectedPayments.map((payment) => ({
         paymentMethodId: payment.paymentMethodId,
         amount: payment.amount,
         reference: null,

@@ -24,7 +24,7 @@ export const saleItemInputSchema = z.object({
 
 export const salePaymentInputSchema = z.object({
   paymentMethodId: id,
-  amount: money.positive(),
+  amount: money.positive('El monto del pago debe ser mayor a 0'),
   reference: shortText.nullish(),
   notes: longText.nullish(),
   paymentDate: z.coerce.date().optional(),

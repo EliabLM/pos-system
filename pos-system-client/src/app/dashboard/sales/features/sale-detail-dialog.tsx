@@ -184,10 +184,10 @@ export function SaleDetailDialog({
     (sum, item) => sum + item.quantity,
     0
   );
-  const totalPayments = sale.salePayments.reduce(
-    (sum, payment) => sum + payment.amount,
-    0
-  );
+  // Un pago con método Crédito (ventas anteriores) no es dinero cobrado
+  const totalPayments = sale.salePayments
+    .filter((payment) => payment.paymentMethod.type !== 'CREDIT')
+    .reduce((sum, payment) => sum + payment.amount, 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

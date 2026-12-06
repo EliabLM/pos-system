@@ -463,6 +463,90 @@ test('3 × 33,33 da un total de 99,99 igual a la suma de la base y exige pagar e
   assert.deepEqual(row, { total: '99.99', items: '99.99' });
 });
 
+test('#120: una venta pendiente acepta un pago parcial y el saldo es el total menos los pagos', async () => {
+  const productId = await newProduct(10, 1000);
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleItems: [{ productId, quantity: 3 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+  });
+
+  assert.equal(result.status, 201, result.message);
+  const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id }, include: { salePayments: true } });
+  assert.equal(saved.status, 'PENDING');
+  assert.equal(saved.total.toString(), '3000');
+  assert.equal(saved.salePayments.length, 1);
+  assert.equal(saved.salePayments[0].amount.toString(), '1000');
+});
+
+test('#120: una venta pendiente sin ningún pago se guarda con el total por cobrar', async () => {
+  const productId = await newProduct(10, 1000);
+  for (const salePayments of [undefined, []]) {
+    const result = await createSaleForActor(db, actor, {
+      saleData: { storeId, sellerId, status: 'PENDING' },
+      saleItems: [{ productId, quantity: 2 }],
+      salePayments,
+    });
+    assert.equal(result.status, 201, result.message);
+    const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id }, include: { salePayments: true } });
+    assert.equal(saved.salePayments.length, 0);
+    assert.equal(saved.total.toString(), '2000');
+  }
+});
+
+test('#120: una venta pendiente no admite pagos que superen el total', async () => {
+  const productId = await newProduct(10, 1000);
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleItems: [{ productId, quantity: 1 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000.01 }],
+  });
+  assert.equal(result.status, 400);
+  assert.equal(result.message, 'El total de pagos excede el total de la venta');
+  assert.equal(await stockOf(productId), 10);
+});
+
+test('#120: una venta pagada sigue exigiendo que los pagos sumen el total, aunque pague de menos', async () => {
+  const productId = await newProduct(10, 1000);
+  for (const salePayments of [[{ paymentMethodId: cashId, amount: 500 }]]) {
+    const result = await createSaleForActor(db, actor, {
+      saleData: { storeId, sellerId, status: 'PAID' },
+      saleItems: [{ productId, quantity: 1 }],
+      salePayments,
+    });
+    assert.equal(result.status, 400);
+    assert.equal(result.message, 'El total de pagos no coincide con el total de la venta');
+  }
+  assert.equal(await stockOf(productId), 10);
+});
+
+test('#120: el pago con método Crédito no es dinero cobrado: la venta queda sin pagos', async () => {
+  const productId = await newProduct(10, 1000);
+  const credit = await db.paymentMethod.create({
+    data: { organizationId: actor.organizationId, name: `${TAG}-credito`, type: 'CREDIT' },
+  });
+  try {
+    const result = await createSaleForActor(db, actor, {
+      saleData: { storeId, sellerId, status: 'PENDING' },
+      saleItems: [{ productId, quantity: 3 }],
+      salePayments: [{ paymentMethodId: credit.id, amount: 3000 }],
+    });
+    assert.equal(result.status, 201, result.message);
+    const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id }, include: { salePayments: true } });
+    assert.equal(saved.salePayments.length, 0);
+    assert.equal(saved.status, 'PENDING');
+
+    const paidWithCredit = await createSaleForActor(db, actor, {
+      saleData: { storeId, sellerId, status: 'PAID' },
+      saleItems: [{ productId, quantity: 1 }],
+      salePayments: [{ paymentMethodId: credit.id, amount: 1000 }],
+    });
+    assert.equal(paidWithCredit.status, 400, 'pagada solo a crédito no cuadra');
+  } finally {
+    await db.paymentMethod.deleteMany({ where: { id: credit.id } });
+  }
+});
+
 test('7 × 1,15 pagado con el monto que calcula el navegador (8.049999999999999) se guarda', async () => {
   const productId = await newProduct(10, 1.15);
 
