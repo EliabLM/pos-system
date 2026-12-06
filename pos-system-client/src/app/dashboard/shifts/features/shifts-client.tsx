@@ -62,6 +62,8 @@ export const ShiftsClient = () => {
   const [cashRegisterId, setCashRegisterId] = useState('');
   const [base, setBase] = useState('');
   const [closeOpen, setCloseOpen] = useState(false);
+  // Cierre forzado: the OWNER closes the open shift of another person.
+  const [forceTarget, setForceTarget] = useState<{ id: string; label: string } | null>(null);
   const [counted, setCounted] = useState('');
   const [note, setNote] = useState('');
   const [movementOpen, setMovementOpen] = useState(false);
@@ -76,7 +78,8 @@ export const ShiftsClient = () => {
 
   const currentShift = openShiftQuery.data?.shift ?? null;
   const currentMovements = openShiftQuery.data?.movements ?? [];
-  const previewQuery = useShiftClosePreview(currentShift?.id ?? null, previewCounted);
+  const closeShiftId = forceTarget?.id ?? currentShift?.id ?? null;
+  const previewQuery = useShiftClosePreview(closeShiftId, previewCounted);
   const preview = previewQuery.data ?? null;
   const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
   const selectedOption = useMemo(
@@ -116,7 +119,7 @@ export const ShiftsClient = () => {
   };
 
   const handleCount = () => {
-    if (!currentShift) return;
+    if (!closeShiftId) return;
     if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
       toast.error('Escribe el efectivo contado');
       return;
@@ -156,17 +159,18 @@ export const ShiftsClient = () => {
   };
 
   const handleClose = async () => {
-    if (!currentShift || !preview) return;
+    if (!closeShiftId || !preview) return;
     if (preview.difference !== 0 && !note.trim()) {
       toast.error('Escribe una nota que explique el descuadre');
       return;
     }
     try {
       const report = await closeMutation.mutateAsync({
-        shiftId: currentShift.id,
+        shiftId: closeShiftId,
         input: { countedCash: preview.countedCash, note: note.trim() || null },
       });
       setCloseOpen(false);
+      setForceTarget(null);
       setClosedReport(report);
       setReportTargetId(null);
       setPreviewCounted(null);
@@ -446,6 +450,25 @@ export const ShiftsClient = () => {
                         <Badge variant={shift.status === 'OPEN' ? 'default' : 'secondary'}>
                           {shift.status === 'OPEN' ? 'Abierto' : 'Cerrado'}
                         </Badge>
+                        {shift.forced && <Badge variant="destructive">Cierre forzado</Badge>}
+                        {shift.status === 'OPEN' &&
+                          user?.role === 'OWNER' &&
+                          shift.openedById !== user.id && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setForceTarget({
+                                  id: shift.id,
+                                  label: `${shift.openedBy.name} (${shift.cashRegister.name})`,
+                                });
+                                setCloseOpen(true);
+                              }}
+                            >
+                              Cerrar a la fuerza
+                            </Button>
+                          )}
                         {shift.status === 'CLOSED' && (
                           <Button
                             type="button"
@@ -540,6 +563,7 @@ export const ShiftsClient = () => {
         onOpenChange={(open) => {
           setCloseOpen(open);
           if (!open) {
+            setForceTarget(null);
             setPreviewCounted(null);
             setCounted('');
             setNote('');
@@ -548,8 +572,11 @@ export const ShiftsClient = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cerrar turno</DialogTitle>
+            <DialogTitle>{forceTarget ? 'Cierre forzado' : 'Cerrar turno'}</DialogTitle>
             <DialogDescription>
+              {forceTarget
+                ? `Vas a cerrar con tu conteo el turno de ${forceTarget.label}. Quedará marcado como cierre forzado. `
+                : ''}
               Cuenta el efectivo de la caja. Hasta registrar el conteo no verás el efectivo esperado.
             </DialogDescription>
           </DialogHeader>

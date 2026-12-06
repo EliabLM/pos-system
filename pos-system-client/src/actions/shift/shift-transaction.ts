@@ -1,6 +1,14 @@
-import { CashMovementType, CashShiftStatus, PaymentType, Prisma, PrismaClient } from '@/generated/prisma';
+import {
+  CashMovementType,
+  CashShiftStatus,
+  MembershipRole,
+  PaymentType,
+  Prisma,
+  PrismaClient,
+} from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
+import { ACTIVE_MEMBERSHIP_WHERE } from '@/lib/auth/membership-rules';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { toMoney } from '../sale/sale-totals';
 import {
@@ -157,11 +165,29 @@ const lockShift = async (
   return locked.length > 0;
 };
 
-const assertResponsible = (actor: Actor, shift: { openedById: string }) => {
-  if (shift.openedById !== actor.userId) {
+/**
+ * Who may close a shift: its responsible, or the OWNER (cierre forzado, spec
+ * #73). An ADMIN never closes the shift of another.
+ */
+const assertCanClose = (actor: Actor, shift: { openedById: string }) => {
+  if (shift.openedById !== actor.userId && actor.role !== MembershipRole.OWNER) {
     return forbidden('Solo el responsable del turno puede cerrarlo');
   }
   return null;
+};
+
+/** The OWNER is still an active OWNER of the organization when the close runs. */
+const isActiveOwner = async (tx: Prisma.TransactionClient, actor: Actor) => {
+  const membership = await tx.membership.findFirst({
+    where: {
+      userId: actor.userId,
+      organizationId: actor.organizationId,
+      role: MembershipRole.OWNER,
+      ...ACTIVE_MEMBERSHIP_WHERE,
+    },
+    select: { id: true },
+  });
+  return membership !== null;
 };
 
 /**
@@ -331,7 +357,7 @@ export const countShiftCloseForActor = async (
 
     const shift = await loadShift(db, actor.organizationId, shiftId);
     if (!shift) return notFound();
-    const denied = assertResponsible(actor, shift);
+    const denied = assertCanClose(actor, shift);
     if (denied) return denied;
     if (!isOpen(shift.status)) return conflict('El turno ya está cerrado');
 
@@ -372,7 +398,10 @@ export const closeShiftForActor = async (
           include: shiftInclude,
         });
         if (!shift) throw new ShiftNotFoundError();
-        if (shift.openedById !== actor.userId) throw new ShiftForbiddenError();
+        const forced = shift.openedById !== actor.userId;
+        if (forced && !(actor.role === MembershipRole.OWNER && (await isActiveOwner(tx, actor)))) {
+          throw new ShiftForbiddenError();
+        }
         if (!isOpen(shift.status)) throw new ShiftAlreadyClosedError();
 
         const expected = await expectedCash(tx, shift);
@@ -383,11 +412,12 @@ export const closeShiftForActor = async (
           where: {
             id: shift.id,
             organizationId: actor.organizationId,
-            openedById: actor.userId,
+            openedById: shift.openedById,
             status: CashShiftStatus.OPEN,
           },
           data: {
             status: CashShiftStatus.CLOSED,
+            forced,
             closedById: actor.userId,
             closedAt: new Date(),
             countedCash: counted,

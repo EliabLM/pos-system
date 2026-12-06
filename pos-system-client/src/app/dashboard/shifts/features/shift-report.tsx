@@ -25,6 +25,9 @@ export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
             Responsable: {shift.openedBy.name} · Abierto {dateTime(shift.openedAt)}
           </p>
         </div>
+        {shift.forced && (
+          <Badge variant="destructive">Cierre forzado por {shift.closedBy?.name ?? 'el propietario'}</Badge>
+        )}
         <Badge variant={difference === 0 ? 'secondary' : 'destructive'}>
           {differenceLabel}: {money(Math.abs(difference))}
         </Badge>
