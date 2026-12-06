@@ -29,6 +29,7 @@ const internalError = () =>
 
 const CLOSED_SHIFT_MESSAGE =
   'El pago pertenece a un turno cerrado y no se puede modificar. Registra la corrección en tu turno abierto';
+const OTHER_SHIFT_MESSAGE = 'Solo puedes modificar los pagos de tu propio turno abierto';
 const NO_OPEN_SHIFT_MESSAGE = 'No tienes un turno abierto. Abre un turno para registrar abonos';
 
 export const salePaymentInclude = {
@@ -230,7 +231,7 @@ const loadPayment = (db: PrismaClient | Prisma.TransactionClient, actor: Actor, 
       sale: { organizationId: actor.organizationId, isDeleted: false },
     },
     include: {
-      shift: { select: { status: true } },
+      shift: { select: { status: true, openedById: true } },
       sale: { select: { id: true, storeId: true, status: true, total: true } },
     },
   });
@@ -247,6 +248,11 @@ const lockedPayment = async (tx: Prisma.TransactionClient, actor: Actor, payment
   if (!payment) return abort({ status: 404, message: 'Pago no encontrado' });
   if (payment.shift.status !== CashShiftStatus.OPEN) {
     return abort({ status: 409, message: CLOSED_SHIFT_MESSAGE });
+  }
+  // An ADMIN only changes the payments of its own open shift: editing another
+  // person's would change that person's arqueo. An OWNER may with any open one.
+  if (actor.role === 'ADMIN' && payment.shift.openedById !== actor.userId) {
+    return abort({ status: 403, message: OTHER_SHIFT_MESSAGE });
   }
   if (payment.sale.status === 'CANCELLED') {
     return abort({ status: 400, message: 'No se pueden modificar pagos de una venta cancelada' });
@@ -347,6 +353,39 @@ export const deleteSalePaymentForActor = async (
       return { status: error.response.status, message: error.response.message, data: null };
     }
     console.error('Error deleting sale payment:', error);
+    return internalError();
+  }
+};
+
+export const listSalePaymentsForActor = async (
+  db: PrismaClient,
+  actor: Actor,
+  saleIdInput: string
+): Promise<ActionResponse<SalePaymentWithRelations[] | null>> => {
+  try {
+    const id = idSchema.safeParse(saleIdInput);
+    if (!id.success) return invalidInput('ID de venta es requerido');
+
+    const sale = await db.sale.findFirst({
+      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
+      select: { storeId: true },
+    });
+    if (!sale) return { status: 200, message: 'Pagos de venta obtenidos exitosamente', data: [] };
+    const denied = storeDenial(actor, sale.storeId);
+    if (denied) return denied;
+
+    const payments = await db.salePayment.findMany({
+      where: {
+        saleId: id.data,
+        isDeleted: false,
+        sale: { organizationId: actor.organizationId, isDeleted: false },
+      },
+      include: salePaymentInclude,
+      orderBy: { paymentDate: 'desc' },
+    });
+    return { status: 200, message: 'Pagos de venta obtenidos exitosamente', data: payments };
+  } catch (error) {
+    console.error('Error fetching sale payments:', error);
     return internalError();
   }
 };

@@ -11,6 +11,7 @@ import {
 import {
   addSalePaymentForActor,
   deleteSalePaymentForActor,
+  listSalePaymentsForActor,
   updateSalePaymentForActor,
 } from './sale-payment-transaction';
 
@@ -304,4 +305,90 @@ test('el administrador solo abona ventas de su tienda; el propietario, de cualqu
   assert.equal(foreign.status, 404, foreign.message);
 
   await close('admin1', adminShiftId, 0);
+});
+
+test('el administrador solo edita o borra pagos de su propio turno abierto; el propietario, de cualquier turno abierto', async () => {
+  const shift1 = await open('admin1', registerIds[0], 0);
+  const shift2 = await open('admin2', registerIds[1], 0);
+  const saleId = await creditSale('admin1');
+
+  const payment = await abono('admin2', saleId, 5_000);
+  assert.equal(payment.status, 201, payment.message);
+  assert.equal(payment.data!.shiftId, shift2);
+  const paymentId = payment.data!.id;
+
+  const edit = await updateSalePaymentForActor(db, actor('admin1'), paymentId, { amount: 1_000 });
+  assert.equal(edit.status, 403, edit.message);
+  const remove = await deleteSalePaymentForActor(db, actor('admin1'), paymentId);
+  assert.equal(remove.status, 403, remove.message);
+  assert.equal(await expected('admin2', shift2), 5_000, 'el arqueo del otro turno no cambia');
+
+  const own = await updateSalePaymentForActor(db, actor('admin2'), paymentId, { amount: 4_000 });
+  assert.equal(own.status, 200, own.message);
+  const byOwner = await updateSalePaymentForActor(db, actor('owner'), paymentId, { amount: 3_000 });
+  assert.equal(byOwner.status, 200, byOwner.message);
+  assert.equal(await expected('admin2', shift2), 3_000);
+  const ownerDelete = await deleteSalePaymentForActor(db, actor('owner'), paymentId);
+  assert.equal(ownerDelete.status, 200, ownerDelete.message);
+
+  await close('admin1', shift1, 0);
+  await close('admin2', shift2, 0);
+});
+
+test('el administrador solo lee los abonos de las ventas de su tienda', async () => {
+  const shiftId = await open('admin1', registerIds[0], 0);
+  const saleId = await creditSale('admin1');
+  const payment = await abono('admin1', saleId, 1_000);
+  assert.equal(payment.status, 201, payment.message);
+
+  const own = await listSalePaymentsForActor(db, actor('admin1'), saleId);
+  assert.equal(own.status, 200, own.message);
+  assert.equal(own.data!.length, 1);
+  const owner = await listSalePaymentsForActor(db, actor('owner'), saleId);
+  assert.equal(owner.data!.length, 1);
+
+  const otherStoreAdmin = await listSalePaymentsForActor(db, actor('adminB'), saleId);
+  assert.equal(otherStoreAdmin.status, 403, otherStoreAdmin.message);
+  assert.equal(otherStoreAdmin.data, null);
+  const foreign = await listSalePaymentsForActor(db, actor('foreign'), saleId);
+  assert.deepEqual(foreign.data, []);
+
+  await close('admin1', shiftId, 1_000);
+});
+
+test('la excepción del trigger de ventas solo deja cambiar el estado de cobro de una venta de un turno cerrado', async () => {
+  const closedShiftId = await open('admin1', registerIds[0], 0);
+  const saleId = await creditSale('admin1');
+  await close('admin1', closedShiftId, 0);
+  const openShiftId = await open('admin2', registerIds[1], 0);
+  const otherSeller = await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor-2` } });
+
+  const before = await db.sale.findUniqueOrThrow({ where: { id: saleId } });
+  const forbiddenChanges: [string, Record<string, unknown>][] = [
+    ['anularla', { status: 'CANCELLED' }],
+    ['cambiar el total', { total: 1 }],
+    ['cambiar el vendedor', { sellerId: otherSeller.id }],
+    ['marcarla como borrada', { isDeleted: true, deletedAt: new Date() }],
+    ['moverla a otro turno abierto', { shiftId: openShiftId }],
+    ['cambiar el estado y el total a la vez', { status: 'PAID', total: 1 }],
+  ];
+  for (const [name, data] of forbiddenChanges) {
+    await assert.rejects(() => db.sale.update({ where: { id: saleId }, data }), /turno/, name);
+  }
+
+  const after = await db.sale.findUniqueOrThrow({ where: { id: saleId } });
+  assert.equal(after.status, before.status);
+  assert.equal(after.total.toString(), before.total.toString());
+  assert.equal(after.sellerId, before.sellerId);
+  assert.equal(after.isDeleted, false);
+  assert.equal(after.shiftId, closedShiftId);
+
+  // Lo único permitido: el estado de cobro (PAID/PENDING/OVERDUE) y su fecha.
+  const settled = await db.sale.update({
+    where: { id: saleId },
+    data: { status: 'PAID', paidDate: new Date() },
+  });
+  assert.equal(settled.status, 'PAID');
+
+  await close('admin2', openShiftId, 0);
 });

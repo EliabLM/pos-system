@@ -8,8 +8,17 @@ CREATE OR REPLACE FUNCTION sales_shift_must_be_open() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   shift_status "cash_shift_status";
+  old_shift_status "cash_shift_status";
 BEGIN
   SELECT "status" INTO shift_status FROM "cash_shifts" WHERE "id" = NEW."shift_id";
+  -- A sale of a closed shift never moves to another shift, even to an open one.
+  IF TG_OP = 'UPDATE' AND NEW."shift_id" IS DISTINCT FROM OLD."shift_id" THEN
+    SELECT "status" INTO old_shift_status FROM "cash_shifts" WHERE "id" = OLD."shift_id";
+    IF old_shift_status IS DISTINCT FROM 'OPEN' THEN
+      RAISE EXCEPTION 'La venta pertenece al turno cerrado % y no puede cambiar de turno', OLD."shift_id";
+    END IF;
+  END IF;
+
   IF shift_status IS NOT DISTINCT FROM 'OPEN' THEN
     RETURN NEW;
   END IF;
