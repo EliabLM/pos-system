@@ -73,73 +73,45 @@ END $$;
 CREATE TRIGGER cash_shifts_reject_closed_update
   BEFORE UPDATE ON "cash_shifts" FOR EACH ROW EXECUTE FUNCTION cash_shifts_reject_closed_update();
 
--- Attach existing sales and payments to historical CLOSED shifts (CC-POS-52,
--- #101). There is no production data yet; this keeps local and CI databases
+-- Attach existing sales and payments to a closed shift where the money was
+-- taken. There is no production data yet; this keeps local and CI databases
 -- consistent when the migration runs over an already seeded database.
---
--- Criterion: one closed shift per caja, responsible user and jornada (the
--- calendar day in America/Bogota, the only time zone the app runs in; see
--- pos-system-client/src/lib/time.ts), not one per sale, so the per-caja report
--- of a migrated database is not chopped into one-sale shifts. The caja is the
--- store's first register (a "Caja principal" is created for a store that has
--- none). Each shift opens at its first sale and closes at its last one, with
--- base 0 and counted/expected/difference 0: the money of those days was never
--- counted, so no arqueo is invented.
 ALTER TABLE "sales" ADD COLUMN "shift_id" UUID;
 ALTER TABLE "sale_payments" ADD COLUMN "shift_id" UUID;
 
-INSERT INTO "cash_registers" ("organization_id", "store_id", "name", "updated_at")
-SELECT DISTINCT s."organization_id", s."store_id", 'Caja principal', now()
-FROM "sales" s
-WHERE NOT EXISTS (SELECT 1 FROM "cash_registers" r WHERE r."store_id" = s."store_id");
+DO $$
+DECLARE
+  sale RECORD;
+  register_id UUID;
+  shift_uuid UUID;
+BEGIN
+  FOR sale IN SELECT * FROM "sales" WHERE "shift_id" IS NULL LOOP
+    SELECT "id" INTO register_id
+    FROM "cash_registers"
+    WHERE "store_id" = sale."store_id"
+    ORDER BY "created_at"
+    LIMIT 1;
 
-CREATE TEMPORARY TABLE "historical_shifts" ON COMMIT DROP AS
-SELECT
-  uuidv7() AS "shift_id",
-  g."organization_id",
-  g."store_id",
-  g."user_id",
-  g."day",
-  g."opened_at",
-  g."closed_at",
-  (
-    SELECT r."id" FROM "cash_registers" r
-    WHERE r."store_id" = g."store_id"
-    ORDER BY r."is_deleted", r."created_at", r."id"
-    LIMIT 1
-  ) AS "cash_register_id"
-FROM (
-  SELECT
-    "organization_id", "store_id", "user_id",
-    ("sale_date" AT TIME ZONE 'America/Bogota')::date AS "day",
-    min("sale_date") AS "opened_at",
-    max("sale_date") AS "closed_at"
-  FROM "sales"
-  GROUP BY "organization_id", "store_id", "user_id",
-           ("sale_date" AT TIME ZONE 'America/Bogota')::date
-) g;
+    IF register_id IS NULL THEN
+      INSERT INTO "cash_registers" ("organization_id", "store_id", "name")
+      VALUES (sale."organization_id", sale."store_id", 'Caja principal')
+      RETURNING "id" INTO register_id;
+    END IF;
 
-INSERT INTO "cash_shifts" (
-  "id", "organization_id", "cash_register_id", "opened_by_id", "opened_at",
-  "base", "status", "closed_by_id", "closed_at", "counted_cash",
-  "expected_cash", "difference", "closing_note"
-)
-SELECT
-  "shift_id", "organization_id", "cash_register_id", "user_id", "opened_at",
-  0, 'CLOSED', "user_id", "closed_at", 0, 0, 0,
-  'Turno histórico (migración)'
-FROM "historical_shifts";
+    INSERT INTO "cash_shifts" (
+      "organization_id", "cash_register_id", "opened_by_id", "opened_at",
+      "base", "status", "closed_by_id", "closed_at", "counted_cash",
+      "expected_cash", "difference", "closing_note"
+    ) VALUES (
+      sale."organization_id", register_id, sale."user_id", sale."sale_date",
+      0, 'CLOSED', sale."user_id", sale."sale_date", 0, 0, 0,
+      'Turno histórico (migración)'
+    ) RETURNING "id" INTO shift_uuid;
 
-UPDATE "sales" s SET "shift_id" = h."shift_id"
-FROM "historical_shifts" h
-WHERE s."organization_id" = h."organization_id"
-  AND s."store_id" = h."store_id"
-  AND s."user_id" = h."user_id"
-  AND (s."sale_date" AT TIME ZONE 'America/Bogota')::date = h."day";
-
-UPDATE "sale_payments" p SET "shift_id" = s."shift_id"
-FROM "sales" s
-WHERE p."sale_id" = s."id";
+    UPDATE "sales" SET "shift_id" = shift_uuid WHERE "id" = sale."id";
+    UPDATE "sale_payments" SET "shift_id" = shift_uuid WHERE "sale_id" = sale."id";
+  END LOOP;
+END $$;
 
 ALTER TABLE "sales" ALTER COLUMN "shift_id" SET NOT NULL;
 ALTER TABLE "sales"
