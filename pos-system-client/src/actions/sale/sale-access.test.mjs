@@ -59,7 +59,7 @@ const read = (model, method, handler) => async (args = {}) => {
   return handler(args);
 };
 const write = (model, method, result = () => ({})) => async (args = {}) => {
-  state.writes.push({ model, method, data: args.data, where: args.where });
+  state.writes.push({ model, method, data: args.data, where: args.where, include: args.include });
   return result(args);
 };
 
@@ -472,4 +472,55 @@ test('updateSaleItem: el propietario cambia el precio y el subtotal y el total s
   assert.equal(String(item.subtotal), '33.33');
   const totals = state.writes.find((w) => w.model === 'sale' && w.method === 'update').data;
   assert.equal(String(totals.total), '10', 'el total sale de los ítems guardados');
+});
+
+// #113: el producto dentro de una venta o un ítem nunca trae el costo.
+const SALE_PRODUCT_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
+const assertProductWithoutCost = (product, label) => {
+  assert.ok(product, `${label}: incluye el producto`);
+  assert.equal(product.include, undefined, `${label}: select explícito, no include`);
+  assert.ok(product.select, `${label}: select explícito`);
+  for (const key of SALE_PRODUCT_HIDDEN) assert.ok(!(key in product.select), `${label}: ${key} fuera del select`);
+  for (const key of ['name', 'salePrice', 'brand', 'category', 'unitMeasure']) assert.ok(product.select[key], `${label}: ${key} en el select`);
+};
+
+test('lecturas de ventas: el producto de los ítems sale sin costo para el administrador', async () => {
+  for (const [label, run] of [
+    ['getSales', () => sale.getSales()],
+    ['getSaleById', () => sale.getSaleById(ID.saleA2)],
+    ['getSaleBySaleNumber', () => sale.getSaleBySaleNumber(ID.storeA, 'A-000001')],
+    ['getPendingSales', () => sale.getPendingSales()],
+    ['getOverdueSales', () => sale.getOverdueSales()],
+  ]) {
+    reset(ADMIN_A);
+    assert.equal((await run()).status === 403, false, label);
+    const includes = state.calls.filter((c) => c.model === 'sale' && c.include).map((c) => c.include);
+    assert.ok(includes.length > 0, `${label}: consulta ventas con relaciones`);
+    for (const include of includes) assertProductWithoutCost(include.saleItems.include.product, label);
+  }
+});
+
+test('createSale: la venta creada devuelve el producto sin costo', async () => {
+  reset(ADMIN_A);
+  const result = await sale.createSale({
+    saleData: { storeId: ID.storeA, sellerId: ID.sellerA },
+    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
+  });
+  assert.equal(result.status, 201, result.message);
+  const reread = state.calls.find((c) => c.model === 'sale' && c.method === 'findUnique');
+  assertProductWithoutCost(reread.include.saleItems.include.product, 'createSale');
+});
+
+test('ítems de venta: agregar, editar y listar devuelven el producto sin costo', async () => {
+  reset(OWNER_B);
+  assert.equal((await saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1 })).status === 500, false);
+  assert.equal((await saleItem.updateSaleItem(ID.itemB, { quantity: 1 })).status, 200);
+  const itemWrites = state.writes.filter((w) => w.model === 'saleItem' && w.include);
+  assert.ok(itemWrites.length > 0, 'las escrituras de ítems devuelven relaciones');
+  for (const w of itemWrites) assertProductWithoutCost(w.include.product, `saleItem.${w.method}`);
+
+  reset(OWNER_B);
+  await saleItem.getSaleItemsBySaleId(ID.saleB);
+  const list = state.calls.find((c) => c.model === 'saleItem' && c.method === 'findMany');
+  assertProductWithoutCost(list.include.product, 'getSaleItemsBySaleId');
 });
