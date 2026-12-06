@@ -37,13 +37,14 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
 - Schema y migración: `pos-system-server/prisma/schema.prisma` y
   `pos-system-server/prisma/migrations/20261204000000_cash_shifts/`
   (turnos) y `20261204010000_cash_movements/` (retiros e ingresos).
-- Relleno histórico: la migración `20261204000000_cash_shifts` liga las ventas y
-  pagos anteriores a **un turno cerrado por caja, responsable y jornada** (día en
-  America/Bogota), con base 0 y sin arqueo inventado (contado, esperado y
-  descuadre en 0); abre en la primera venta del día y cierra en la última. La
-  caja es la primera de la tienda (se crea una «Caja principal» si no hay). Lo
-  prueba `pos-system-server/scripts/db/shift-backfill-ci.mjs` (`migrate deploy`
-  desde cero con ventas previas; corre en CI dentro de `pnpm test`).
+- Relleno histórico: `20261204000000_cash_shifts` (ya aplicada en producción, no
+  se edita) liga cada venta anterior a un turno cerrado propio. La migración
+  `20261205010000_consolidar_turnos_historicos` los une en **un turno cerrado por
+  caja, responsable y jornada** (día en America/Bogota), con base 0 y sin arqueo
+  inventado (contado, esperado y descuadre en 0); abre en la primera venta del día
+  y cierra en la última. Corre igual en una base nueva y en producción. Lo prueba
+  `pos-system-server/scripts/db/shift-backfill-ci.mjs` (`migrate deploy` desde cero
+  con ventas previas; corre en CI dentro de `pnpm test`).
 - Servicio y acciones: `pos-system-client/src/actions/shift/`.
 - Pantalla: `/dashboard/shifts`.
 - Integración con la venta: `src/actions/sale/sale-transaction.ts`.

@@ -3,6 +3,9 @@
 //
 // 1. Crea la base temporal `pos_shift_backfill`.
 // 2. Aplica las migraciones anteriores a los turnos (`20261204000000_cash_shifts`).
+//    Esa migración rellena un turno por venta y ya está aplicada en producción;
+//    `20261205010000_consolidar_turnos_historicos` los une por caja, responsable
+//    y jornada (corre igual en una base nueva y en producción).
 // 3. Inserta ventas históricas de varias cajas, usuarios y días.
 // 4. Aplica el resto de migraciones con `prisma migrate deploy` y comprueba que
 //    el relleno dejó un turno cerrado por caja, responsable y jornada
@@ -73,11 +76,15 @@ try {
      VALUES ($1, 'Efectivo', $2, now()) RETURNING id`, [org, methodType])).id;
   const storeA = (await one(`INSERT INTO stores (organization_id, name, address, updated_at) VALUES ($1, 'A', 'x', now()) RETURNING id`, [org])).id;
   const storeB = (await one(`INSERT INTO stores (organization_id, name, address, updated_at) VALUES ($1, 'B', 'x', now()) RETURNING id`, [org])).id;
-  // La tienda A ya tiene su caja; la B no: el relleno debe crearle "Caja principal".
+  // Cada tienda tiene su caja. (Una tienda con ventas y sin caja haría fallar
+  // 20261204000000_cash_shifts, que inserta la caja sin `updated_at`; esa
+  // migración ya está aplicada en producción y no se edita.)
   await db.query(`DELETE FROM cash_registers WHERE store_id = ANY($1)`, [[storeA, storeB]]);
-  const registerA = (await one(
+  const insertRegister = async (store) => (await one(
     `INSERT INTO cash_registers (organization_id, store_id, name, updated_at) VALUES ($1, $2, 'Caja principal', now()) RETURNING id`,
-    [org, storeA])).id;
+    [org, store])).id;
+  const registerA = await insertRegister(storeA);
+  const registerB = await insertRegister(storeB);
 
   // Jornada = día en America/Bogota (UTC-5): 04:30Z del 10 es las 23:30 del 9,
   // y 05:30Z del 10 es las 00:30 del 10, aunque ambas caen el 10 en UTC.
@@ -141,13 +148,16 @@ try {
   assert.notEqual(a1.shift_id, b1.shift_id, 'otra tienda, otro turno');
   const registerOf = async (shiftId) => (await one(`SELECT cash_register_id FROM cash_shifts WHERE id = $1`, [shiftId])).cash_register_id;
   assert.equal(await registerOf(a1.shift_id), registerA);
-  const registerB = await registerOf(b1.shift_id);
-  assert.equal((await one(`SELECT store_id, name FROM cash_registers WHERE id = $1`, [registerB])).store_id, storeB);
-  assert.equal((await one(`SELECT name FROM cash_registers WHERE id = $1`, [registerB])).name, 'Caja principal');
+  assert.equal(await registerOf(b1.shift_id), registerB);
 
   const orphanPayments = await one(
     `SELECT count(*)::int AS n FROM sale_payments p JOIN sales s ON s.id = p.sale_id WHERE p.shift_id IS DISTINCT FROM s.shift_id`);
   assert.equal(orphanPayments.n, 0, 'cada pago queda en el turno de su venta');
+  const disabled = await one(
+    `SELECT count(*)::int AS n FROM pg_trigger
+     WHERE tgname IN ('cash_shifts_reject_closed_update', 'sales_shift_must_be_open', 'sale_payments_shift_must_be_open')
+       AND tgenabled <> 'O'`);
+  assert.equal(disabled.n, 0, 'la migración deja activos los triggers de turno cerrado');
   console.log(`OK: ${sales.length} ventas históricas -> ${rows.length} turnos cerrados (caja, responsable y jornada)`);
 } finally {
   await db.end().catch(() => {});
