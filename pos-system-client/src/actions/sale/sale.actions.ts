@@ -184,6 +184,12 @@ export type SaleWithRelations = Prisma.SaleGetPayload<{
   include: typeof saleIncludeForType;
 }>;
 
+/** Un administrador solo lee ventas de su tienda asignada (403 sin ella); el propietario, toda la organización. */
+const adminStoreFilter = (actor: Actor): { storeId?: string } => {
+  const storeId = scopedStoreId(actor);
+  return storeId ? { storeId } : {};
+};
+
 // GET SALE BY ID
 export const getSaleById = async (
   saleId: string
@@ -194,7 +200,12 @@ export const getSaleById = async (
     if (!id.success) return invalidInput('ID de venta es requerido');
 
     const sale = await prisma.sale.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
+      where: {
+        id: id.data,
+        organizationId: actor.organizationId,
+        isDeleted: false,
+        ...adminStoreFilter(actor),
+      },
       include: saleInclude,
     });
 
@@ -228,7 +239,9 @@ export const getSaleBySaleNumber = async (
     const sale = await prisma.sale.findFirst({
       where: {
         organizationId: actor.organizationId,
+        // El administrador solo encuentra ventas de su tienda: pedir otra da 404.
         storeId: store.data,
+        ...adminStoreFilter(actor),
         saleNumber: saleNumber.trim(),
         isDeleted: false,
       },
@@ -435,9 +448,8 @@ export const getSalesAnalytics = async (
       if (input.dateTo) whereClause.saleDate.lte = input.dateTo;
     }
 
-    if (input.storeId) {
-      whereClause.storeId = input.storeId;
-    }
+    const scopedStore = scopedStoreId(actor, input.storeId);
+    if (scopedStore) whereClause.storeId = scopedStore;
 
     // Agregaciones básicas
     const [totalStats, salesByStatus, salesByStore, topProducts] =
@@ -538,13 +550,14 @@ const listPendingSales = async (
   try {
     const store = idSchema.optional().safeParse(storeId);
     if (!store.success) return invalidInput('ID de tienda inválido');
+    const scopedStore = scopedStoreId(actor, store.data);
 
     const whereClause: Prisma.SaleWhereInput = {
       organizationId: actor.organizationId,
       isDeleted: false,
       status: 'PENDING',
       ...(overdueOnly ? { dueDate: { lt: new Date() } } : {}),
-      ...(store.data ? { storeId: store.data } : {}),
+      ...(scopedStore ? { storeId: scopedStore } : {}),
     };
 
     const sales = await prisma.sale.findMany({
@@ -561,6 +574,8 @@ const listPendingSales = async (
       data: serializeDecimals(sales),
     };
   } catch (error) {
+    const denied = actorErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching pending sales:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
   }

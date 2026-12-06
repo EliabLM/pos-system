@@ -21,6 +21,8 @@ const ID = {
   sellerInactive: '00000000-0000-4000-8000-0000000000a5',
   sellerB: '00000000-0000-4000-8000-0000000000b5',
   shiftA: '00000000-0000-4000-8000-0000000000a6',
+  storeA2: '00000000-0000-4000-8000-0000000000a9',
+  saleA2: '00000000-0000-4000-8000-0000000000c1',
 };
 const dec = (n) => new Decimal(n);
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -39,6 +41,15 @@ const saleB = () => ({
 const itemB = () => ({ id: ID.itemB, saleId: ID.saleB, productId: 'product-b', quantity: 1, unitPrice: dec(10), sale: saleB() });
 const paymentB = () => ({ id: ID.paymentB, saleId: ID.saleB, amount: dec(5), sale: saleB() });
 
+// Venta de la organización A en OTRA tienda (#37): el administrador de la tienda A no la ve.
+const saleA2 = () => ({
+  id: ID.saleA2, organizationId: 'org-a', storeId: ID.storeA2, saleNumber: 'A2-000001', status: 'PENDING',
+  notes: null, paidDate: null, total: dec(10), subtotal: dec(10), saleItems: [], salePayments: [],
+});
+/** Aplica el filtro de tienda de la consulta a las ventas del doble. */
+const matchSales = (where, all) =>
+  all.filter((s) => scopedOrg(where) === s.organizationId && (where.storeId === undefined || where.storeId === s.storeId));
+
 /** org visible a una consulta: la de `where.organizationId` o `where.sale.organizationId`. */
 const scopedOrg = (where = {}) => where.organizationId ?? where.sale?.organizationId;
 const visibleToB = (where) => scopedOrg(where) === undefined || scopedOrg(where) === 'org-b';
@@ -54,8 +65,12 @@ const write = (model, method, result = () => ({})) => async (args = {}) => {
 
 const prisma = {
   sale: {
-    findFirst: read('sale', 'findFirst', ({ where }) => (where.id === ID.saleB && visibleToB(where) ? saleB() : null)),
-    findMany: read('sale', 'findMany', ({ where }) => (visibleToB(where) ? [saleB()] : [])),
+    findFirst: read('sale', 'findFirst', ({ where }) => {
+      if (where.id === ID.saleB && visibleToB(where)) return saleB();
+      const rows = matchSales(where, [saleA2()]).filter((s) => (where.id ?? s.id) === s.id && (where.saleNumber ?? s.saleNumber) === s.saleNumber);
+      return rows[0] ?? null;
+    }),
+    findMany: read('sale', 'findMany', ({ where }) => (visibleToB(where) ? [saleB()] : matchSales(where, [saleA2()]))),
     findUnique: read('sale', 'findUnique', ({ where }) => ({ ...saleB(), id: where.id })),
     count: read('sale', 'count', () => 0),
     aggregate: read('sale', 'aggregate', () => ({ _count: { id: 0 }, _sum: { total: null }, _avg: { total: null } })),
@@ -65,7 +80,11 @@ const prisma = {
   },
   saleItem: {
     findFirst: read('saleItem', 'findFirst', ({ where }) => (where.id === ID.itemB && visibleToB(where) ? itemB() : null)),
-    findMany: read('saleItem', 'findMany', ({ where }) => (visibleToB(where) ? [itemB()] : [])),
+    findMany: read('saleItem', 'findMany', ({ where }) => {
+      if (visibleToB(where)) return [itemB()];
+      const other = { id: 'item-a2', saleId: ID.saleA2 };
+      return where.saleId === ID.saleA2 && where.sale?.organizationId === 'org-a' && (where.sale.storeId === undefined || where.sale.storeId === ID.storeA2) ? [other] : [];
+    }),
     count: read('saleItem', 'count', () => 2),
     groupBy: read('saleItem', 'groupBy', () => []),
     create: write('saleItem', 'create'),
@@ -375,6 +394,61 @@ test('analíticas, pendientes y vencidas: solo la organización del actor', asyn
       assert.equal(call.where.organizationId, 'org-a');
     }
   }
+});
+
+// #37: el administrador solo lee las ventas de su tienda asignada.
+test('lecturas por id: el administrador no obtiene la venta de otra tienda de su organización (404)', async () => {
+  reset(ADMIN_A);
+  assert.equal((await sale.getSaleById(ID.saleA2)).status, 404);
+  assert.equal((await sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001')).status, 404);
+  reset(OWNER_A);
+  assert.equal((await sale.getSaleById(ID.saleA2)).status, 200, 'el propietario sí la ve');
+  assert.equal((await sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001')).status, 200);
+});
+
+test('lecturas de ventas: el administrador sin tienda asignada recibe 403 sin consultar ventas', async () => {
+  const noStore = { ...ADMIN_A, storeId: null };
+  for (const run of [
+    () => sale.getSaleById(ID.saleA2),
+    () => sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001'),
+    () => sale.getSalesAnalytics(),
+    () => sale.getPendingSales(),
+    () => sale.getOverdueSales(),
+    () => saleItem.getSaleItemsBySaleId(ID.saleA2),
+  ]) {
+    reset(noStore);
+    assert.equal((await run()).status, 403);
+    assert.equal(state.calls.length, 0);
+  }
+});
+
+test('pendientes, vencidas y analíticas: el administrador queda en su tienda aunque pida otra', async () => {
+  for (const run of [
+    () => sale.getPendingSales(ID.storeA2),
+    () => sale.getOverdueSales(ID.storeA2),
+    () => sale.getSalesAnalytics(undefined, undefined, ID.storeA2),
+  ]) {
+    reset(ADMIN_A);
+    assert.equal((await run()).status, 200);
+    const calls = state.calls.filter((c) => c.model === 'sale');
+    assert.ok(calls.length > 0);
+    for (const call of calls) assert.equal(call.where.storeId, ID.storeA);
+  }
+});
+
+test('getSaleItemsBySaleId: el administrador no lee ítems de la venta de otra tienda', async () => {
+  reset(ADMIN_A);
+  const result = await saleItem.getSaleItemsBySaleId(ID.saleA2);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data, []);
+  reset(OWNER_A);
+  assert.equal((await saleItem.getSaleItemsBySaleId(ID.saleA2)).data.length, 1);
+});
+
+test('getSalePaymentsBySaleId: el administrador recibe 403 con una venta de otra tienda', async () => {
+  reset(ADMIN_A);
+  const result = await salePayment.getSalePaymentsBySaleId(ID.saleA2);
+  assert.equal(result.status, 403);
 });
 
 test('updateSaleItem: el propietario cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
