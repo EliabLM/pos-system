@@ -24,6 +24,10 @@ import {
   customerReportFiltersSchema,
 } from './reports.schemas';
 import { Prisma } from '@/generated/prisma';
+import { customerPurchaseMonths } from './report-sql';
+
+/** Most recent purchases a customer's history lists (the summary counts all of them). */
+const PURCHASE_HISTORY_LIMIT = 200;
 
 /**
  * Customer Reports Server Actions
@@ -92,7 +96,7 @@ export async function getCustomerSummary(
     });
 
     // Get active customers (customers with at least one sale)
-    const customersWithSales = await prisma.customer.findMany({
+    const activeCustomers = await prisma.customer.count({
       where: {
         ...whereClause,
         sales: {
@@ -104,10 +108,7 @@ export async function getCustomerSummary(
           },
         },
       },
-      select: { id: true },
     });
-
-    const activeCustomers = customersWithSales.length;
 
     // Get new customers in the period
     const newCustomers = await prisma.customer.count({
@@ -119,8 +120,8 @@ export async function getCustomerSummary(
       },
     });
 
-    // Get all sales in the period
-    const sales = await prisma.sale.findMany({
+    // Count and total of the period's sales
+    const totals = await prisma.sale.aggregate({
       where: {
         organizationId: filters.organizationId,
         isDeleted: false,
@@ -130,10 +131,12 @@ export async function getCustomerSummary(
         ...(filters.storeId && { storeId: filters.storeId }),
         ...(filters.customerId && { customerId: filters.customerId }),
       },
+      _count: { id: true },
+      _sum: { total: true },
     });
 
-    const totalPurchases = sales.length;
-    const totalRevenue = sales.reduce((sum, sale) => sum + Number(sale.total), 0);
+    const totalPurchases = totals._count.id;
+    const totalRevenue = Number(totals._sum.total ?? 0);
     const averagePurchaseValue = totalPurchases > 0 ? totalRevenue / totalPurchases : 0;
     const customerLifetimeValue = activeCustomers > 0 ? totalRevenue / activeCustomers : 0;
 
@@ -177,8 +180,9 @@ export async function getTopCustomers(
     const filters = scopeReportFilters(actor, customerReportFiltersSchema, rawFilters);
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
-    // Get all sales in the period with customer info
-    const sales = await prisma.sale.findMany({
+    // Purchases per customer, grouped in the database
+    const groups = await prisma.sale.groupBy({
+      by: ['customerId'],
       where: {
         organizationId: filters.organizationId,
         isDeleted: false,
@@ -186,58 +190,41 @@ export async function getTopCustomers(
           ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
         },
         ...(filters.storeId && { storeId: filters.storeId }),
-        ...(filters.customerId && { customerId: filters.customerId }),
-        customerId: { not: null },
+        customerId: filters.customerId ?? { not: null },
       },
-      include: {
-        customer: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { saleDate: 'desc' },
+      _count: { _all: true },
+      _sum: { total: true },
+      _max: { saleDate: true },
     });
+    const customerIds = groups.flatMap((g) => (g.customerId ? [g.customerId] : []));
+    const customers = customerIds.length
+      ? await prisma.customer.findMany({
+          where: { id: { in: customerIds }, organizationId: filters.organizationId },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        })
+      : [];
+    const customerById = new Map(customers.map((c) => [c.id, c]));
 
-    // Aggregate by customer
     const customerMap = new Map<string, {
       customerName: string;
       email: string | null;
       totalPurchases: number;
       totalSpent: number;
       lastPurchaseDate: Date;
-      purchaseDates: Date[];
     }>();
 
-    for (const sale of sales) {
-      if (!sale.customer) continue;
-
-      const customerId = sale.customer.id;
-      const totalSpent = Number(sale.total);
-
-      const existing = customerMap.get(customerId) || {
-        customerName: `${sale.customer.firstName} ${sale.customer.lastName}`,
-        email: sale.customer.email,
-        totalPurchases: 0,
-        totalSpent: 0,
-        lastPurchaseDate: sale.saleDate,
-        purchaseDates: [],
-      };
-
-      customerMap.set(customerId, {
-        customerName: existing.customerName,
-        email: existing.email,
-        totalPurchases: existing.totalPurchases + 1,
-        totalSpent: existing.totalSpent + totalSpent,
-        lastPurchaseDate: sale.saleDate > existing.lastPurchaseDate ? sale.saleDate : existing.lastPurchaseDate,
-        purchaseDates: [...existing.purchaseDates, sale.saleDate],
+    for (const group of groups) {
+      const customer = group.customerId ? customerById.get(group.customerId) : undefined;
+      if (!customer || !group._max.saleDate) continue;
+      customerMap.set(customer.id, {
+        customerName: `${customer.firstName} ${customer.lastName}`,
+        email: customer.email,
+        totalPurchases: group._count._all,
+        totalSpent: Number(group._sum.total ?? 0),
+        lastPurchaseDate: group._max.saleDate,
       });
     }
 
-    // Convert to array and calculate metrics
     const data: TopCustomerData[] = Array.from(customerMap.entries()).map(([customerId, values]) => {
       const averageTicket = values.totalPurchases > 0 ? values.totalSpent / values.totalPurchases : 0;
 
@@ -344,32 +331,45 @@ export async function getCustomerPurchaseHistory(
     }
 
     // Get customer sales
-    const sales = await prisma.sale.findMany({
-      where: {
-        customerId: customer.id,
-        organizationId: filters.organizationId,
-        isDeleted: false,
-        saleDate: {
-          ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
-        },
-        ...(filters.storeId && { storeId: filters.storeId }),
+    const saleWhere: Prisma.SaleWhereInput = {
+      customerId: customer.id,
+      organizationId: filters.organizationId,
+      isDeleted: false,
+      saleDate: {
+        ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
       },
-      include: {
-        saleItems: {
-          where: { isDeleted: false },
-          select: { quantity: true },
-        },
-        salePayments: {
-          where: { isDeleted: false },
-          include: {
-            paymentMethod: {
-              select: { name: true },
+      ...(filters.storeId && { storeId: filters.storeId }),
+    };
+
+    // The list shows the most recent purchases; the summary covers all of them.
+    const [totals, sales] = await Promise.all([
+      prisma.sale.aggregate({
+        where: saleWhere,
+        _count: { id: true },
+        _sum: { total: true },
+        _min: { saleDate: true },
+        _max: { saleDate: true },
+      }),
+      prisma.sale.findMany({
+        where: saleWhere,
+        include: {
+          saleItems: {
+            where: { isDeleted: false },
+            select: { quantity: true },
+          },
+          salePayments: {
+            where: { isDeleted: false },
+            include: {
+              paymentMethod: {
+                select: { name: true },
+              },
             },
           },
         },
-      },
-      orderBy: { saleDate: 'desc' },
-    });
+        orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
+        take: PURCHASE_HISTORY_LIMIT,
+      }),
+    ]);
 
     // Build purchases array
     const purchases = sales.map(sale => ({
@@ -384,18 +384,12 @@ export async function getCustomerPurchaseHistory(
       status: sale.status,
     }));
 
-    // Calculate summary
-    const totalSpent = purchases.reduce((sum, p) => sum + p.total, 0);
-    const totalPurchases = purchases.length;
+    // Calculate summary over every purchase in the range
+    const totalSpent = Number(totals._sum.total ?? 0);
+    const totalPurchases = totals._count.id;
     const averageTicket = totalPurchases > 0 ? totalSpent / totalPurchases : 0;
-
-    const purchaseDates = purchases.map(p => p.saleDate);
-    const firstPurchase = purchaseDates.length > 0
-      ? new Date(Math.min(...purchaseDates.map(d => d.getTime())))
-      : null;
-    const lastPurchase = purchaseDates.length > 0
-      ? new Date(Math.max(...purchaseDates.map(d => d.getTime())))
-      : null;
+    const firstPurchase = totals._min.saleDate;
+    const lastPurchase = totals._max.saleDate;
 
     return {
       status: 200,
@@ -563,24 +557,29 @@ export async function getCustomerRetention(
     const whereClause = buildCustomerWhereClause(filters);
 
     // Get all customers
-    const allCustomers = await prisma.customer.findMany({
-      where: whereClause,
-      include: {
-        sales: {
-          where: {
-            isDeleted: false,
-            saleDate: {
-              ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
-            },
+    // First and last purchase per customer in the range, grouped in the database.
+    // Gaps between consecutive purchases add up to last − first.
+    const [customerCount, groups] = await Promise.all([
+      prisma.customer.count({ where: whereClause }),
+      prisma.sale.groupBy({
+        by: ['customerId'],
+        where: {
+          isDeleted: false,
+          saleDate: {
+            ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
           },
-          orderBy: { saleDate: 'asc' },
+          organizationId: filters.organizationId,
+          customer: whereClause,
         },
-      },
-    });
+        _count: { _all: true },
+        _min: { saleDate: true },
+        _max: { saleDate: true },
+      }),
+    ]);
 
-    // Calculate retention metrics
     let activeCustomers = 0;
-    let inactiveCustomers = 0;
+    // Customers without purchases in the range count as inactive
+    let inactiveCustomers = Math.max(0, customerCount - groups.length);
     let newCustomers = 0;
     let returningCustomers = 0;
     let totalDaysBetweenPurchases = 0;
@@ -588,43 +587,29 @@ export async function getCustomerRetention(
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const rangeStart = startOfBusinessDay(filters.dateRange.startDate);
 
-    for (const customer of allCustomers) {
-      const sales = customer.sales;
+    for (const group of groups) {
+      const count = group._count._all;
+      const firstSale = group._min.saleDate;
+      const lastSale = group._max.saleDate;
+      if (!firstSale || !lastSale) continue;
 
-      if (sales.length === 0) {
-        inactiveCustomers++;
-        continue;
-      }
-
-      // Check if customer is new (first purchase in period)
-      const firstSale = sales[0];
-      if (
-        firstSale.saleDate >= startOfBusinessDay(filters.dateRange.startDate) &&
-        sales.length === 1
-      ) {
+      if (firstSale >= rangeStart && count === 1) {
         newCustomers++;
-      } else if (sales.length > 1) {
+      } else if (count > 1) {
         returningCustomers++;
       }
 
-      // Check if active (purchased in last 30 days)
-      const lastSale = sales[sales.length - 1];
-      if (lastSale.saleDate >= thirtyDaysAgo) {
+      if (lastSale >= thirtyDaysAgo) {
         activeCustomers++;
       } else {
         inactiveCustomers++;
       }
 
-      // Calculate average days between purchases
-      if (sales.length > 1) {
-        for (let i = 1; i < sales.length; i++) {
-          const daysBetween =
-            (sales[i].saleDate.getTime() - sales[i - 1].saleDate.getTime()) /
-            (1000 * 60 * 60 * 24);
-          totalDaysBetweenPurchases += daysBetween;
-          purchaseGapsCount++;
-        }
+      if (count > 1) {
+        totalDaysBetweenPurchases += (lastSale.getTime() - firstSale.getTime()) / (1000 * 60 * 60 * 24);
+        purchaseGapsCount += count - 1;
       }
     }
 
@@ -679,45 +664,27 @@ export async function getCohortAnalysis(
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
     // Get all customers with their first purchase date
-    const customers = await prisma.customer.findMany({
-      where: {
-        organizationId: filters.organizationId,
-        isDeleted: false,
-      },
-      include: {
-        sales: {
-          where: {
-            isDeleted: false,
-          },
-          orderBy: { saleDate: 'asc' },
-          select: { saleDate: true },
-        },
-      },
-    });
+    // Months with purchases per customer, grouped in the database
+    const months = await customerPurchaseMonths(filters.organizationId);
+    const monthsByCustomer = new Map<string, Set<string>>();
+    for (const row of months) {
+      const set = monthsByCustomer.get(row.customerId) ?? new Set<string>();
+      set.add(row.month);
+      monthsByCustomer.set(row.customerId, set);
+    }
 
-    // Group customers by cohort (month of first purchase)
+    // Cohort = business month of the first purchase
     const cohortMap = new Map<string, {
-      customers: Array<{ customerId: string; firstPurchase: Date; allPurchases: Date[] }>;
+      customers: Array<{ customerId: string; months: Set<string> }>;
     }>();
 
-    for (const customer of customers) {
-      if (customer.sales.length === 0) continue;
-
-      const firstPurchase = customer.sales[0].saleDate;
-      const cohortKey = businessPeriodKey(firstPurchase, 'month').slice(0, 7);
-
-      const allPurchases = customer.sales.map(s => s.saleDate);
-
+    for (const [customerId, customerMonths] of monthsByCustomer) {
+      const cohortKey = [...customerMonths].sort()[0];
       const existing = cohortMap.get(cohortKey) || { customers: [] };
-      existing.customers.push({
-        customerId: customer.id,
-        firstPurchase,
-        allPurchases,
-      });
+      existing.customers.push({ customerId, months: customerMonths });
       cohortMap.set(cohortKey, existing);
     }
 
-    // Calculate retention for each cohort
     const cohortData: CohortData[] = [];
 
     for (const [cohortMonth, cohortInfo] of cohortMap.entries()) {
@@ -730,17 +697,12 @@ export async function getCohortAnalysis(
       for (let monthOffset = 0; monthOffset <= 12; monthOffset++) {
         // Business months in America/Bogota: [monthStart, monthEnd]
         const monthStart = businessDateTime(cohortYear, cohortMonthNumber + monthOffset, 1);
-        const monthEnd = new Date(
-          businessDateTime(cohortYear, cohortMonthNumber + monthOffset + 1, 1).getTime() - 1
-        );
+        const monthKey = businessPeriodKey(monthStart, 'month').slice(0, 7);
 
         // Count customers who made a purchase in this month
         let retainedCount = 0;
         for (const customer of cohortInfo.customers) {
-          const hadPurchaseInMonth = customer.allPurchases.some(
-            purchaseDate =>
-              purchaseDate >= monthStart && purchaseDate <= monthEnd
-          );
+          const hadPurchaseInMonth = customer.months.has(monthKey);
           if (hadPurchaseInMonth) {
             retainedCount++;
           }
@@ -801,27 +763,28 @@ export async function getCustomerActivitySegments(
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
     // Get all customers with their sales
-    const customers = await prisma.customer.findMany({
-      where: {
-        organizationId: filters.organizationId,
-        isDeleted: false,
-      },
-      include: {
-        sales: {
-          where: {
-            isDeleted: false,
-            saleDate: {
-              ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
-            },
+    const customerWhere = { organizationId: filters.organizationId, isDeleted: false };
+    // Last purchase and spend per customer in the range, grouped in the database
+    const [totalCustomers, groups] = await Promise.all([
+      prisma.customer.count({ where: customerWhere }),
+      prisma.sale.groupBy({
+        by: ['customerId'],
+        where: {
+          organizationId: filters.organizationId,
+          isDeleted: false,
+          saleDate: {
+            ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
           },
-          orderBy: { saleDate: 'desc' },
+          customer: customerWhere,
         },
-      },
-    });
+        _sum: { total: true },
+        _max: { saleDate: true },
+      }),
+    ]);
 
     const now = new Date();
 
-    // Segment customers by recency
+    // Segment customers based on purchase recency
     const segments = {
       active: [] as Array<{ totalSpent: number }>,      // Last 30 days
       occasional: [] as Array<{ totalSpent: number }>,  // 30-90 days
@@ -830,17 +793,12 @@ export async function getCustomerActivitySegments(
       new: [] as Array<{ totalSpent: number }>,         // No purchases
     };
 
-    for (const customer of customers) {
-      if (customer.sales.length === 0) {
-        segments.new.push({ totalSpent: 0 });
-        continue;
-      }
-
-      const lastPurchase = customer.sales[0].saleDate;
+    for (const group of groups) {
+      const lastPurchase = group._max.saleDate;
+      if (!lastPurchase) continue;
       const daysSinceLastPurchase =
         (now.getTime() - lastPurchase.getTime()) / (1000 * 60 * 60 * 24);
-
-      const totalSpent = customer.sales.reduce((sum, sale) => sum + Number(sale.total), 0);
+      const totalSpent = Number(group._sum.total ?? 0);
 
       if (daysSinceLastPurchase <= 30) {
         segments.active.push({ totalSpent });
@@ -853,7 +811,10 @@ export async function getCustomerActivitySegments(
       }
     }
 
-    const totalCustomers = customers.length;
+    // Customers without purchases in the range
+    const withoutPurchases = Math.max(0, totalCustomers - groups.length);
+    for (let i = 0; i < withoutPurchases; i++) segments.new.push({ totalSpent: 0 });
+
 
     const segmentData: CustomerActivitySegment[] = [
       {

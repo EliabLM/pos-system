@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, ID, ADMIN_A, RAW, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato del dashboard (#15): todo miembro lo lee, siempre acotado a su organización;
 // el administrador con tienda asignada solo ve su tienda.
@@ -39,6 +39,12 @@ test('dashboard: el administrador con tienda asignada solo ve su tienda, aunque 
     const result = await run();
     assert.equal(result.status, 200);
     for (const call of state.calls) {
+      if (call.model === RAW) {
+        // SQL aggregation (#28): bound to the admin's store, never the one it asked for
+        assert.match(call.sql, /s\.store_id = \?::uuid/);
+        assert.ok(call.values.includes(ID.storeA) && !call.values.includes(ID.storeB), `${call.sql} filtra por la tienda del administrador`);
+        continue;
+      }
       const storeId = call.where.storeId ?? call.where.sale?.storeId;
       assert.equal(storeId, ID.storeA, `${call.model}.${call.method} filtra por la tienda del administrador`);
     }

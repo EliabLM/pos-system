@@ -8,7 +8,11 @@ import {
 } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
-import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
+import {
+  recordStockMovement,
+  recordStockMovements,
+  StockMovementError,
+} from '../stock-movement/record-stock-movement';
 import { calculateSaleTotals, lineSubtotal, sumAmounts, toMoney } from './sale-totals';
 import { saleInclude } from './sale.include';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
@@ -195,45 +199,47 @@ export const createSaleForActor = async (
           },
         });
 
-        // Orden fijo por producto: dos ventas con los mismos productos bloquean
-        // las filas en el mismo orden y no se interbloquean.
+        // Ítems, stock y pagos en un número fijo de consultas, sin importar
+        // cuántas líneas tenga la venta (#28). El stock bloquea los productos
+        // en orden de id: dos ventas con los mismos productos no se interbloquean.
         const orderedItems = [...lines].sort((a, b) => a.productId.localeCompare(b.productId));
-        for (const itemData of orderedItems) {
-          await tx.saleItem.create({
-            data: {
-              saleId: sale.id,
-              productId: itemData.productId,
-              unitMeasureId: itemData.unitMeasureId ?? null,
-              quantity: itemData.quantity,
-              unitPrice: itemData.unitPrice,
-              subtotal: lineSubtotal(itemData),
-            },
-          });
+        await tx.saleItem.createMany({
+          data: orderedItems.map((itemData) => ({
+            saleId: sale.id,
+            productId: itemData.productId,
+            unitMeasureId: itemData.unitMeasureId ?? null,
+            quantity: itemData.quantity,
+            unitPrice: itemData.unitPrice,
+            subtotal: lineSubtotal(itemData),
+          })),
+        });
 
-          await recordStockMovement(tx, orgId, actor.userId, {
+        await recordStockMovements(
+          tx,
+          orgId,
+          actor.userId,
+          orderedItems.map((itemData) => ({
             productId: itemData.productId,
             storeId: saleData.storeId,
             type: 'OUT',
             quantity: itemData.quantity,
             reason: `Venta ${sale.saleNumber}`,
             reference: sale.id,
-          });
-        }
+          }))
+        );
 
         if (salePayments && salePayments.length > 0) {
-          for (const paymentData of salePayments) {
-            await tx.salePayment.create({
-              data: {
-                saleId: sale.id,
-                shiftId: shift.id,
-                paymentMethodId: paymentData.paymentMethodId,
-                amount: toMoney(paymentData.amount),
-                reference: paymentData.reference ?? null,
-                notes: paymentData.notes ?? null,
-                paymentDate: paymentData.paymentDate ?? new Date(),
-              },
-            });
-          }
+          await tx.salePayment.createMany({
+            data: salePayments.map((paymentData) => ({
+              saleId: sale.id,
+              shiftId: shift.id,
+              paymentMethodId: paymentData.paymentMethodId,
+              amount: toMoney(paymentData.amount),
+              reference: paymentData.reference ?? null,
+              notes: paymentData.notes ?? null,
+              paymentDate: paymentData.paymentDate ?? new Date(),
+            })),
+          });
         }
 
         return tx.sale.findUnique({ where: { id: sale.id }, include: saleInclude });

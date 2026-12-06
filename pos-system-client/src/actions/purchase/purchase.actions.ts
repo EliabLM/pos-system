@@ -6,7 +6,15 @@ import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { businessDayCompact } from '@/lib/time';
 import { prisma, serializeDecimals } from '../utils';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
-import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, type PaginationInput } from '../common.schemas';
+import {
+  firstIssue,
+  idSchema,
+  internalError,
+  invalidInput,
+  pageArgs,
+  paginationSchema,
+  type PaginationInput,
+} from '../common.schemas';
 import {
   cancelReasonSchema,
   createPurchaseInputSchema,
@@ -233,7 +241,7 @@ export const getPurchases = async (
       prisma.purchase.findMany({
         where: whereClause,
         include: purchaseInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -511,13 +519,18 @@ export const getPurchasesAnalytics = async (
 };
 
 // PENDING
-export const getPendingPurchases = async (): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
+export const getPendingPurchases = async (
+  pagination?: PaginationInput
+): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
+    const page = pageArgs(pagination);
+    if (!page) return invalidInput('Paginación inválida');
     const pendingPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'PENDING' },
       include: purchaseInclude,
-      orderBy: { purchaseDate: 'asc' },
+      orderBy: [{ purchaseDate: 'asc' }, { id: 'asc' }],
+      ...page,
     });
 
     return {
@@ -531,13 +544,18 @@ export const getPendingPurchases = async (): Promise<ActionResponse<Serialized<P
 };
 
 // RECEIVED
-export const getReceivedPurchases = async (): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
+export const getReceivedPurchases = async (
+  pagination?: PaginationInput
+): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
+    const page = pageArgs(pagination);
+    if (!page) return invalidInput('Paginación inválida');
     const receivedPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'RECEIVED' },
       include: purchaseInclude,
-      orderBy: { receivedDate: 'desc' },
+      orderBy: [{ receivedDate: 'desc' }, { id: 'desc' }],
+      ...page,
     });
 
     return {

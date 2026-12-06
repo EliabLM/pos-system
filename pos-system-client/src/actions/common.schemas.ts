@@ -70,6 +70,25 @@ export const paginationSchema = z
 
 export type PaginationInput = z.input<typeof paginationSchema>;
 
+/** Rows a list returns when the client does not ask for a page size. */
+export const DEFAULT_PAGE_SIZE = 50;
+
+/**
+ * `skip`/`take` for a list: every list that grows (sales, purchases, stock
+ * movements, customers) reads one page, never the whole table. Returns null
+ * when the pagination input is invalid.
+ */
+export const pageArgs = (
+  input?: PaginationInput,
+  defaultLimit: number = DEFAULT_PAGE_SIZE
+): { skip: number; take: number } | null => {
+  const parsed = paginationSchema.safeParse(input);
+  if (!parsed.success) return null;
+  const page = parsed.data?.page ?? 1;
+  const take = parsed.data?.limit ?? defaultLimit;
+  return { skip: (page - 1) * take, take };
+};
+
 export const invalidInput = (message = 'Datos inválidos') =>
   ({ status: 400, message, data: null }) as const;
 

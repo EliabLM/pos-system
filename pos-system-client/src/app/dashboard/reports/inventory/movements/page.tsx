@@ -326,6 +326,8 @@ export default function StockMovementsReportPage(): React.ReactElement {
               <CardTitle>Movimientos Recientes</CardTitle>
               <CardDescription>
                 Últimos movimientos de inventario registrados
+                {reportData.data.length < reportData.summary.totalMovements &&
+                  `. El gráfico y la exportación usan los ${reportData.data.length.toLocaleString('es-CO')} más recientes; el resumen cuenta todos`}
               </CardDescription>
             </CardHeader>
             <CardContent>

@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { PrismaClient } from '@/generated/prisma';
+import {
+  customerPurchaseMonths,
+  dailyPaymentsByMethod,
+  dailySales,
+  salesBySeller,
+  salesTotalsByBucket,
+  topProductsByRevenue,
+} from './report-sql';
+
+/**
+ * #28: the SQL aggregations of reports and dashboard against real PostgreSQL.
+ * Business days and months are America/Bogota (UTC-5): a sale at 23:30 of the
+ * 14th is 04:30 UTC of the 15th and must land on the 14th. Creates its own
+ * store, products and sales in the demo organization and deletes them.
+ */
+const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
+if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
+  throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
+}
+
+const db = new PrismaClient();
+const TAG = `CI-28-${Date.now()}`;
+let organizationId: string;
+let foreignOrgId: string;
+let storeId: string;
+let registerId: string;
+let userId: string;
+let sellerId: string;
+let customerId: string;
+let cashId: string;
+let cardId: string;
+const productIds: string[] = [];
+
+// 23:30 Bogotá del 14, 00:05 y 20:00 Bogotá del 15, 00:30 Bogotá del 1 de diciembre
+const AT = {
+  late14: new Date('2026-11-15T04:30:00.000Z'),
+  early15: new Date('2026-11-15T05:05:00.000Z'),
+  evening15: new Date('2026-11-16T01:00:00.000Z'),
+  dec1: new Date('2026-12-01T05:30:00.000Z'),
+};
+
+before(async () => {
+  const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  organizationId = org.id;
+  foreignOrgId = (await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org', isDeleted: false } })).id;
+  const user = await db.user.create({
+    data: { email: `${TAG.toLowerCase()}@test.co`, name: TAG, emailVerified: true },
+  });
+  userId = user.id;
+  storeId = (await db.store.create({
+    data: { organizationId, name: TAG, address: 'Prueba CI', saleNumberPrefix: 'T28' },
+  })).id;
+  registerId = (await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja` } })).id;
+  const shift = await db.cashShift.create({
+    data: { organizationId, cashRegisterId: registerId, openedById: userId, base: 0 },
+  });
+  sellerId = (await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor` } })).id;
+  customerId = (await db.customer.create({ data: { organizationId, firstName: TAG, lastName: 'Cliente' } })).id;
+  cashId = (await db.paymentMethod.findFirstOrThrow({ where: { organizationId, name: 'Efectivo' } })).id;
+  cardId = (await db.paymentMethod.findFirstOrThrow({ where: { organizationId, name: 'Tarjeta' } })).id;
+  for (const [cost, price] of [[400, 1000], [100, 500]]) {
+    const product = await db.product.create({
+      data: { organizationId, name: `${TAG}-${productIds.length}`, costPrice: cost, salePrice: price, currentStock: 100 },
+    });
+    productIds.push(product.id);
+  }
+
+  const sell = async (saleDate: Date, lines: Array<[number, number]>, methodId: string, n: number) => {
+    const total = lines.reduce((sum, [p, q]) => sum + (p === 0 ? 1000 : 500) * q, 0);
+    await db.sale.create({
+      data: {
+        organizationId, storeId, userId, sellerId, shiftId: shift.id, customerId,
+        saleNumber: `T28-${n}`, subtotal: total, total, status: 'PAID', saleDate,
+        saleItems: {
+          create: lines.map(([p, q]) => ({
+            productId: productIds[p], quantity: q, unitPrice: p === 0 ? 1000 : 500, subtotal: (p === 0 ? 1000 : 500) * q,
+          })),
+        },
+        salePayments: { create: [{ paymentMethodId: methodId, shiftId: shift.id, amount: total, paymentDate: saleDate }] },
+      },
+    });
+  };
+  await sell(AT.late14, [[0, 1]], cashId, 1); // 1000, costo 400
+  await sell(AT.early15, [[0, 2], [1, 1]], cashId, 2); // 2500, costo 900
+  await sell(AT.evening15, [[1, 4]], cardId, 3); // 2000, costo 400
+  await sell(AT.dec1, [[1, 1]], cashId, 4); // 500, costo 100
+});
+
+after(async () => {
+  await db.salePayment.deleteMany({ where: { sale: { storeId } } });
+  await db.saleItem.deleteMany({ where: { sale: { storeId } } });
+  await db.sale.deleteMany({ where: { storeId } });
+  await db.cashShift.deleteMany({ where: { cashRegisterId: registerId } });
+  await db.cashRegister.deleteMany({ where: { id: registerId } });
+  await db.seller.deleteMany({ where: { id: sellerId } });
+  await db.customer.deleteMany({ where: { id: customerId } });
+  await db.product.deleteMany({ where: { id: { in: productIds } } });
+  await db.store.deleteMany({ where: { id: storeId } });
+  await db.user.deleteMany({ where: { id: userId } });
+  await db.$disconnect();
+});
+
+const scope = (startDate: string, endDate: string) => ({ organizationId, storeId, startDate, endDate });
+
+test('ventas por día de negocio: las 23:30 Bogotá quedan en su día, con ingresos, unidades y costo', async () => {
+  const days = await dailySales(scope('2026-11-14', '2026-11-15'));
+  assert.deepEqual(
+    days.sort((a, b) => a.day.localeCompare(b.day)).map((d) => [d.day, d.sales, d.revenue, d.items, d.cost]),
+    [
+      ['2026-11-14', 1, 1000, 1, 400],
+      ['2026-11-15', 2, 4500, 7, 1300],
+    ]
+  );
+  assert.deepEqual(await dailySales(scope('2026-11-16', '2026-11-16')), [], 'la venta de las 20:00 del 15 no es del 16');
+});
+
+test('el SQL solo lee la organización pedida y la tienda pedida', async () => {
+  assert.deepEqual(await dailySales({ ...scope('2026-11-01', '2026-12-31'), organizationId: foreignOrgId }), []);
+  const otherStore = await db.store.findFirstOrThrow({ where: { organizationId, id: { not: storeId } } });
+  const days = await dailySales({ ...scope('2026-11-14', '2026-11-15'), storeId: otherStore.id });
+  assert.ok(days.every((d) => d.day !== '2026-11-14' || d.revenue !== 1000));
+});
+
+test('vendedor, medios de pago y top productos se agregan en la BD', async () => {
+  const sellers = await salesBySeller(scope('2026-11-01', '2026-12-31'));
+  assert.deepEqual(sellers.map((s) => [s.sellerId, s.sellerName, s.sales, s.revenue, s.items]), [
+    [sellerId, `${TAG}-vendedor`, 4, 6000, 9],
+  ]);
+
+  const payments = await dailyPaymentsByMethod(scope('2026-11-14', '2026-11-15'));
+  assert.deepEqual(
+    payments.map((p) => [p.day, p.method, p.amount]).sort(),
+    [['2026-11-14', 'Efectivo', 1000], ['2026-11-15', 'Efectivo', 2500], ['2026-11-15', 'Tarjeta', 2000]]
+  );
+
+  const { rows, totalRevenue } = await topProductsByRevenue({ ...scope('2026-11-01', '2026-12-31'), status: 'PAID' }, 1);
+  assert.equal(totalRevenue, 6000, 'el total cuenta todos los productos aunque el ranking traiga uno');
+  assert.deepEqual(rows, [{ productId: productIds[0], quantity: 3, revenue: 3000, sales: 2 }]);
+});
+
+test('cubetas por hora, día y mes usan las claves de businessPeriodKey en Bogotá', async () => {
+  const range = { gte: new Date('2026-11-14T00:00:00.000Z'), lte: new Date('2026-12-02T00:00:00.000Z') };
+  const base = { organizationId, storeId, status: 'PAID' as const };
+  const hours = await salesTotalsByBucket(base, range, 'hour');
+  assert.deepEqual(hours.map((h) => h.key).sort(), ['2026-11-14 23:00', '2026-11-15 00:00', '2026-11-15 20:00', '2026-12-01 00:00']);
+  const months = await salesTotalsByBucket(base, range, 'month');
+  assert.deepEqual(months.map((m) => [m.key, m.sales, m.total]).sort(), [['2026-11-01', 3, 5500], ['2026-12-01', 1, 500]]);
+});
+
+test('meses con compra por cliente en hora de Bogotá', async () => {
+  const months = (await customerPurchaseMonths(organizationId)).filter((m) => m.customerId === customerId);
+  assert.deepEqual(months.map((m) => m.month).sort(), ['2026-11', '2026-12']);
+  assert.deepEqual((await customerPurchaseMonths(foreignOrgId)).filter((m) => m.customerId === customerId), []);
+});

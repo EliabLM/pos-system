@@ -88,12 +88,14 @@ const prisma = {
     count: read('saleItem', 'count', () => 2),
     groupBy: read('saleItem', 'groupBy', () => []),
     create: write('saleItem', 'create'),
+    createMany: write('saleItem', 'createMany'),
     update: write('saleItem', 'update'),
   },
   salePayment: {
     findFirst: read('salePayment', 'findFirst', ({ where }) => (where.id === ID.paymentB && visibleToB(where) ? paymentB() : null)),
     findMany: read('salePayment', 'findMany', ({ where }) => (visibleToB(where) ? [paymentB()] : [])),
     create: write('salePayment', 'create'),
+    createMany: write('salePayment', 'createMany'),
     update: write('salePayment', 'update'),
   },
   store: {
@@ -169,7 +171,8 @@ const mocks = {
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
     export class StockMovementError extends Error {}
-    export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };`,
+    export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };
+    export const recordStockMovements = async (tx, orgId, userId, movements) => { for (const data of movements) globalThis.__saleTest.stock.push({ orgId, userId, data }); };`,
 };
 
 const sale = await loadWithMocks('src/actions/sale/sale.actions.ts', mocks);
@@ -270,11 +273,12 @@ test('createSale: ignora organizationId/userId/totales y el vendedor enviados po
   assert.equal(String(created.total), '10');
   assert.equal(String(created.subtotal), '10');
   assert.equal(created.saleNumber, 'A-000001', 'consecutivo del contador de la tienda, no del cliente');
-  const item = state.writes.find((w) => w.model === 'saleItem').data;
+  // #28: lines and payments are inserted in one query each
+  const [item] = state.writes.find((w) => w.model === 'saleItem' && w.method === 'createMany').data;
   assert.equal(item.saleId, 'new-sale');
   assert.equal(String(item.subtotal), '10');
   assert.equal(item.organizationId, undefined);
-  const payment = state.writes.find((w) => w.model === 'salePayment').data;
+  const [payment] = state.writes.find((w) => w.model === 'salePayment' && w.method === 'createMany').data;
   assert.equal(payment.saleId, 'new-sale');
   assert.equal(payment.userId, undefined);
   assert.deepEqual(state.stock.map((s) => [s.orgId, s.userId]), [['org-a', 'seller-a']]);

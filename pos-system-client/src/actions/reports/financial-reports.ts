@@ -1,6 +1,7 @@
 'use server';
 
-import { businessDayRange, businessPeriodKey } from '@/lib/time';
+import { businessDayRange } from '@/lib/time';
+import { SaleScope, dailyPaymentsByMethod, dailySales, periodOfDay, salesPerProduct } from './report-sql';
 import { ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -160,12 +161,14 @@ export interface CashFlowData {
 // HELPER FUNCTIONS
 // ===========================
 
-/**
- * Generate period key based on date and period type
- */
-function getPeriodKey(date: Date, period: 'day' | 'week' | 'month' | 'year'): string {
-  // Business periods in America/Bogota (weeks start on Monday)
-  return businessPeriodKey(date, period);
+/** Sales scope of a financial report for the SQL aggregations. */
+function saleScope(filters: ScopedReportFilters<FinancialReportInput>): SaleScope {
+  return {
+    organizationId: filters.organizationId,
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+    storeId: filters.storeId,
+  };
 }
 
 /**
@@ -220,27 +223,9 @@ export async function getProfitLossReport(
     const { startDate, endDate } = filters;
     const period = determinePeriod(startDate, endDate);
 
-    const whereClause = buildSalesWhereClause(filters);
+    // One row per business day, aggregated in the database
+    const days = await dailySales(saleScope(filters));
 
-    // Fetch sales with items
-    const sales = await prisma.sale.findMany({
-      where: whereClause,
-      include: {
-        saleItems: {
-          where: { isDeleted: false },
-          include: {
-            product: {
-              select: {
-                costPrice: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { saleDate: 'asc' },
-    });
-
-    // Calculate summary metrics
     let totalRevenue = 0;
     let totalCOGS = 0;
 
@@ -249,28 +234,15 @@ export async function getProfitLossReport(
       cogs: number;
     }>();
 
-    for (const sale of sales) {
-      const revenue = Number(sale.total);
-      let saleCOGS = 0;
+    for (const day of days) {
+      totalRevenue += day.revenue;
+      totalCOGS += day.cost;
 
-      for (const item of sale.saleItems) {
-        const itemCost = Number(item.product.costPrice) * item.quantity;
-        saleCOGS += itemCost;
-      }
-
-      totalRevenue += revenue;
-      totalCOGS += saleCOGS;
-
-      // Group by period
-      const periodKey = getPeriodKey(sale.saleDate, period);
-      const existing = periodMap.get(periodKey) || {
-        revenue: 0,
-        cogs: 0,
-      };
-
+      const periodKey = periodOfDay(day.day, period);
+      const existing = periodMap.get(periodKey) || { revenue: 0, cogs: 0 };
       periodMap.set(periodKey, {
-        revenue: existing.revenue + revenue,
-        cogs: existing.cogs + saleCOGS,
+        revenue: existing.revenue + day.revenue,
+        cogs: existing.cogs + day.cost,
       });
     }
 
@@ -344,25 +316,18 @@ export async function getProfitabilityReport(
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
     const whereClause = buildSalesWhereClause(filters);
+    const organizationId = filters.organizationId;
 
-    // Fetch sale items with product info
-    const saleItems = await prisma.saleItem.findMany({
-      where: {
-        isDeleted: false,
-        sale: whereClause,
-      },
-      include: {
-        product: {
-          include: {
-            category: {
-              select: { id: true, name: true },
-            },
-          },
-        },
-      },
-    });
+    // Units and revenue per product, grouped in the database
+    const rows = await salesPerProduct(
+      { isDeleted: false, sale: whereClause },
+      (ids) =>
+        prisma.product.findMany({
+          where: { id: { in: ids }, organizationId },
+          select: { id: true, name: true, costPrice: true, categoryId: true, category: { select: { name: true } } },
+        })
+    );
 
-    // Aggregate by product
     const productMap = new Map<string, {
       productName: string;
       revenue: number;
@@ -370,44 +335,21 @@ export async function getProfitabilityReport(
       units: number;
     }>();
 
-    // Aggregate by category
     const categoryMap = new Map<string, {
       categoryName: string;
       revenue: number;
       cost: number;
     }>();
 
-    for (const item of saleItems) {
-      const productId = item.productId;
-      const revenue = Number(item.subtotal);
-      const cost = Number(item.product.costPrice) * item.quantity;
-      const units = item.quantity;
+    for (const { product, revenue, cost, quantity } of rows) {
+      productMap.set(product.id, { productName: product.name, revenue, cost, units: quantity });
 
-      // Product aggregation
-      const existingProduct = productMap.get(productId) || {
-        productName: item.product.name,
-        revenue: 0,
-        cost: 0,
-        units: 0,
-      };
-
-      productMap.set(productId, {
-        productName: existingProduct.productName,
-        revenue: existingProduct.revenue + revenue,
-        cost: existingProduct.cost + cost,
-        units: existingProduct.units + units,
-      });
-
-      // Category aggregation
-      const categoryId = item.product.categoryId || 'sin-categoria';
-      const categoryName = item.product.category?.name || 'Sin Categoría';
-
+      const categoryId = product.categoryId || 'sin-categoria';
       const existingCategory = categoryMap.get(categoryId) || {
-        categoryName,
+        categoryName: product.category?.name || 'Sin Categoría',
         revenue: 0,
         cost: 0,
       };
-
       categoryMap.set(categoryId, {
         categoryName: existingCategory.categoryName,
         revenue: existingCategory.revenue + revenue,
@@ -415,7 +357,6 @@ export async function getProfitabilityReport(
       });
     }
 
-    // Convert to arrays with metrics
     const byProduct: ProductProfitability[] = Array.from(productMap.entries()).map(([productId, values]) => {
       const profit = values.revenue - values.cost;
       const margin = values.revenue > 0 ? (profit / values.revenue) * 100 : 0;
@@ -502,30 +443,9 @@ export async function getCashFlowReport(
     const { startDate, endDate } = filters;
     const period = determinePeriod(startDate, endDate);
 
-    const whereClause = buildSalesWhereClause(filters);
+    // Payments per business day of the sale and method, aggregated in the database
+    const rows = await dailyPaymentsByMethod(saleScope(filters));
 
-    // Fetch sale payments (cash inflows)
-    const salePayments = await prisma.salePayment.findMany({
-      where: {
-        isDeleted: false,
-        sale: whereClause,
-      },
-      include: {
-        paymentMethod: {
-          select: {
-            name: true,
-            type: true,
-          },
-        },
-        sale: {
-          select: {
-            saleDate: true,
-          },
-        },
-      },
-    });
-
-    // Aggregate cash inflows
     let totalInflows = 0;
     const methodMap = new Map<string, number>();
     const periodMap = new Map<string, {
@@ -533,30 +453,18 @@ export async function getCashFlowReport(
       outflows: number;
     }>();
 
-    for (const payment of salePayments) {
-      const amount = Number(payment.amount);
-      totalInflows += amount;
+    for (const row of rows) {
+      totalInflows += row.amount;
+      methodMap.set(row.method, (methodMap.get(row.method) || 0) + row.amount);
 
-      // Group by payment method
-      const methodName = payment.paymentMethod.name;
-      const existingMethod = methodMap.get(methodName) || 0;
-      methodMap.set(methodName, existingMethod + amount);
-
-      // Group by period
-      const periodKey = getPeriodKey(payment.sale.saleDate, period);
-      const existing = periodMap.get(periodKey) || {
-        inflows: 0,
-        outflows: 0,
-      };
-
+      const periodKey = periodOfDay(row.day, period);
+      const existing = periodMap.get(periodKey) || { inflows: 0, outflows: 0 };
       periodMap.set(periodKey, {
-        inflows: existing.inflows + amount,
+        inflows: existing.inflows + row.amount,
         outflows: existing.outflows,
       });
     }
 
-    // Note: Cash outflows (purchases) not implemented in current schema
-    // In the future, this would include Purchase payments
     const totalOutflows = 0;
 
     // Calculate net cash flow
