@@ -91,9 +91,12 @@ const lockOpenShift = async (tx: Prisma.TransactionClient, actor: Actor) => {
   return locked[0]?.status === CashShiftStatus.OPEN ? shift.id : null;
 };
 
+/** A payment with the Crédito method (older sales) is not money collected: it never counts as paid. */
+const collected = { paymentMethod: { type: { not: PaymentType.CREDIT } } } satisfies Prisma.SalePaymentWhereInput;
+
 const paidAmount = async (tx: Prisma.TransactionClient, saleId: string) => {
   const payments = await tx.salePayment.findMany({
-    where: { saleId, isDeleted: false },
+    where: { saleId, isDeleted: false, ...collected },
     select: { amount: true },
   });
   return sumAmounts(payments.map((payment) => payment.amount));
@@ -284,7 +287,7 @@ export const updateSalePaymentForActor = async (
 
         if (update.amount !== undefined) {
           const others = await tx.salePayment.findMany({
-            where: { saleId: payment.sale.id, isDeleted: false, id: { not: payment.id } },
+            where: { saleId: payment.sale.id, isDeleted: false, id: { not: payment.id }, ...collected },
             select: { amount: true },
           });
           const newTotal = sumAmounts(others.map((other) => other.amount)).plus(

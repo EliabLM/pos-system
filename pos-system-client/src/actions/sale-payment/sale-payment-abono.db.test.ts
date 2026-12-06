@@ -238,6 +238,24 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   await close('admin1', shiftId, 8_000);
 });
 
+test('un pago antiguo con método Crédito no cuenta como cobrado: ni en el saldo ni para saldar la venta', async () => {
+  const shiftId = await open('admin1', registerIds[2], 0);
+  const saleId = await creditSale('admin1');
+  // Legacy row: createSaleForActor no longer stores Crédito payments.
+  await db.salePayment.create({
+    data: { saleId, shiftId, paymentMethodId: creditId, amount: 10_000, paymentDate: new Date() },
+  });
+
+  const over = await abono('admin1', saleId, 10_000);
+  assert.equal(over.status, 201, over.message);
+  assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PAID');
+
+  const remove = await deleteSalePaymentForActor(db, actor('admin1'), over.data!.id);
+  assert.equal(remove.status, 200, remove.message);
+  assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PENDING');
+  await close('admin1', shiftId, 0);
+});
+
 test('modificar o borrar un pago de un turno cerrado falla con un mensaje claro', async () => {
   const shiftId = await open('admin1', registerIds[4], 0);
   const saleId = await creditSale('admin1');
