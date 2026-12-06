@@ -159,6 +159,57 @@ test('con stock 3 y 8 ventas simultáneas de 1 unidad se confirman 3, el stock q
   assert.equal((await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber, 3);
 });
 
+test('#28: una venta de muchas líneas descuenta todo en lote; un producto repetido encadena el stock anterior y nuevo', async () => {
+  const repeated = await newProduct(10);
+  const others = await Promise.all(Array.from({ length: 8 }, () => newProduct(5)));
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId, status: 'PAID' },
+    saleItems: [
+      { productId: repeated, quantity: 3, unitPrice: 1000 },
+      ...others.map((productId) => ({ productId, quantity: 2, unitPrice: 1000 })),
+      { productId: repeated, quantity: 4, unitPrice: 1000 },
+    ],
+    salePayments: [{ paymentMethodId: cashId, amount: 23000 }],
+  });
+  assert.equal(result.status, 201, result.message);
+  const saleId = result.data!.id;
+
+  assert.equal(await stockOf(repeated), 3);
+  for (const productId of others) assert.equal(await stockOf(productId), 3);
+  assert.equal(await db.saleItem.count({ where: { saleId } }), 10);
+  assert.equal(await db.salePayment.count({ where: { saleId } }), 1);
+  const chained = await db.stockMovement.findMany({
+    where: { productId: repeated, reference: saleId },
+    orderBy: { newStock: 'desc' },
+  });
+  assert.deepEqual(
+    chained.map((m) => [m.type, m.previousStock, m.newStock]).sort(),
+    [['OUT', 10, 7], ['OUT', 7, 3]].sort(),
+    'cada línea deja su movimiento y el stock se encadena'
+  );
+  assert.equal(await db.stockMovement.count({ where: { reference: saleId } }), 10);
+});
+
+test('#28: si una línea del lote no tiene stock, la venta se rechaza con 400 y nada cambia', async () => {
+  const enough = await newProduct(5);
+  const short = await newProduct(2);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId, status: 'PAID' },
+    saleItems: [
+      { productId: enough, quantity: 1, unitPrice: 1000 },
+      { productId: short, quantity: 2, unitPrice: 1000 },
+      { productId: short, quantity: 1, unitPrice: 1000 },
+    ],
+  });
+  assert.equal(result.status, 400);
+  assert.match(result.message, /Stock insuficiente para .*Disponible: 0, Requerido: 1/);
+  assert.equal(await stockOf(enough), 5);
+  assert.equal(await stockOf(short), 2);
+  assert.equal(await db.sale.count({ where: { storeId } }), salesBefore);
+  assert.equal(await db.stockMovement.count({ where: { productId: { in: [enough, short] } } }), 0);
+});
+
 test('si falla un paso de la venta no queda venta, movimiento de stock ni consecutivo consumido', async () => {
   const productId = await newProduct(5);
   const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;

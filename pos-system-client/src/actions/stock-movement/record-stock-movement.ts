@@ -128,3 +128,89 @@ export const recordStockMovement = async (
     include: stockMovementInclude,
   });
 };
+
+/** Entry or exit of a sale/purchase line; a batch never carries an ADJUSTMENT. */
+export interface RelativeStockMovementRecord extends StockMovementRecord {
+  type: 'IN' | 'OUT';
+}
+
+/**
+ * Same as calling `recordStockMovement` for each line, in a fixed number of
+ * queries whatever the number of lines (#28): locks the products in id order
+ * (two batches over the same products cannot deadlock), checks that every
+ * exit fits, applies the net change per product in one UPDATE and writes the
+ * movements in one insert. Movements keep the order of `movements`, with
+ * previous/new stock chained when a product repeats.
+ *
+ * Throws `StockMovementError` like `recordStockMovement`, so the caller's
+ * transaction rolls back whole.
+ */
+export const recordStockMovements = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  userId: string,
+  movements: RelativeStockMovementRecord[]
+): Promise<void> => {
+  if (movements.length === 0) return;
+  for (const movement of movements) {
+    if (movement.type !== 'IN' && movement.type !== 'OUT') {
+      throw new StockMovementError('Tipo de movimiento de stock inválido');
+    }
+    if (!Number.isInteger(movement.quantity) || movement.quantity < 0) {
+      throw new StockMovementError('La cantidad no puede ser negativa');
+    }
+    if (movement.quantity === 0) throw new StockMovementError('La cantidad debe ser mayor a 0');
+  }
+
+  const signed = (movement: RelativeStockMovementRecord) =>
+    movement.type === 'IN' ? movement.quantity : -movement.quantity;
+  const netChange = new Map<string, number>();
+  for (const movement of movements) {
+    netChange.set(movement.productId, (netChange.get(movement.productId) ?? 0) + signed(movement));
+  }
+  const productIds = [...netChange.keys()].sort();
+
+  const locked = await tx.$queryRaw<{ id: string; name: string; current_stock: number }[]>`
+    SELECT id::text AS id, name, current_stock FROM products
+    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${organizationId}::uuid AND is_deleted = false
+    ORDER BY id
+    FOR UPDATE`;
+  if (locked.length !== productIds.length) throw productNotFound();
+  const stockById = new Map(locked.map((row) => [row.id, row]));
+
+  // Replays the lines in order, as one call per line would: an exit needs the
+  // stock on hand at that point. The rows are locked, so nothing changes under us.
+  const running = new Map(locked.map((row) => [row.id, row.current_stock]));
+  const rows = movements.map((movement) => {
+    const previousStock = running.get(movement.productId)!;
+    const newStock = previousStock + signed(movement);
+    if (newStock < 0) {
+      throw new StockMovementError(
+        `Stock insuficiente para ${stockById.get(movement.productId)!.name}. Disponible: ${previousStock}, Requerido: ${movement.quantity}`
+      );
+    }
+    running.set(movement.productId, newStock);
+    return { movement, previousStock, newStock };
+  });
+
+  const deltas = productIds.map((id) => netChange.get(id)!);
+  await tx.$executeRaw`
+    UPDATE products AS p SET current_stock = p.current_stock + d.delta
+    FROM unnest(${productIds}::uuid[], ${deltas}::int[]) AS d(id, delta)
+    WHERE p.id = d.id AND p.organization_id = ${organizationId}::uuid`;
+
+  await tx.stockMovement.createMany({
+    data: rows.map(({ movement, previousStock, newStock }) => ({
+      productId: movement.productId,
+      storeId: movement.storeId,
+      type: movement.type,
+      quantity: movement.quantity,
+      reason: movement.reason,
+      reference: movement.reference,
+      userId,
+      organizationId,
+      previousStock,
+      newStock,
+    })),
+  });
+};
