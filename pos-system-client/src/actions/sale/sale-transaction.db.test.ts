@@ -506,6 +506,20 @@ test('#120: una venta pendiente no admite pagos que superen el total', async () 
   assert.equal(await stockOf(productId), 10);
 });
 
+test('#120: los errores de validación de monto, cantidad y texto salen en español', async () => {
+  const productId = await newProduct(10, 1000);
+  const sell = (quantity: number, unitPrice: number, notes = '') =>
+    createSaleForActor(db, actor, {
+      saleData: { storeId, sellerId, status: 'PENDING', notes },
+      saleItems: [{ productId, quantity, unitPrice }],
+    });
+
+  assert.equal((await sell(1, -5)).message, 'El monto no puede ser negativo');
+  assert.equal((await sell(1.5, 10)).message, 'La cantidad debe ser un número entero');
+  assert.equal((await sell(0, 10)).message, 'La cantidad debe ser mayor a 0');
+  assert.equal((await sell(1, 10, 'x'.repeat(2001))).message, 'El texto no puede superar 2000 caracteres');
+});
+
 test('#120: una venta pagada sigue exigiendo que los pagos sumen el total, aunque pague de menos', async () => {
   const productId = await newProduct(10, 1000);
   for (const salePayments of [[{ paymentMethodId: cashId, amount: 500 }]]) {
