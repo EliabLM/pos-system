@@ -226,7 +226,8 @@ export type CashShiftStatus = (typeof CashShiftStatus)[keyof typeof CashShiftSta
 
 export const CashMovementType: {
   WITHDRAWAL: 'WITHDRAWAL',
-  DEPOSIT: 'DEPOSIT'
+  DEPOSIT: 'DEPOSIT',
+  REFUND: 'REFUND'
 };
 
 export type CashMovementType = (typeof CashMovementType)[keyof typeof CashMovementType]
@@ -4181,11 +4182,13 @@ export namespace Prisma {
   export type SaleCountOutputType = {
     saleItems: number
     salePayments: number
+    cashMovements: number
   }
 
   export type SaleCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     saleItems?: boolean | SaleCountOutputTypeCountSaleItemsArgs
     salePayments?: boolean | SaleCountOutputTypeCountSalePaymentsArgs
+    cashMovements?: boolean | SaleCountOutputTypeCountCashMovementsArgs
   }
 
   // Custom InputTypes
@@ -4211,6 +4214,13 @@ export namespace Prisma {
    */
   export type SaleCountOutputTypeCountSalePaymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SalePaymentWhereInput
+  }
+
+  /**
+   * SaleCountOutputType without action
+   */
+  export type SaleCountOutputTypeCountCashMovementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CashMovementWhereInput
   }
 
 
@@ -23539,6 +23549,7 @@ export namespace Prisma {
     createdAt: Date | null
     updatedAt: Date | null
     deletedAt: Date | null
+    cancelledAt: Date | null
   }
 
   export type SaleMaxAggregateOutputType = {
@@ -23561,6 +23572,7 @@ export namespace Prisma {
     createdAt: Date | null
     updatedAt: Date | null
     deletedAt: Date | null
+    cancelledAt: Date | null
   }
 
   export type SaleCountAggregateOutputType = {
@@ -23583,6 +23595,7 @@ export namespace Prisma {
     createdAt: number
     updatedAt: number
     deletedAt: number
+    cancelledAt: number
     _all: number
   }
 
@@ -23617,6 +23630,7 @@ export namespace Prisma {
     createdAt?: true
     updatedAt?: true
     deletedAt?: true
+    cancelledAt?: true
   }
 
   export type SaleMaxAggregateInputType = {
@@ -23639,6 +23653,7 @@ export namespace Prisma {
     createdAt?: true
     updatedAt?: true
     deletedAt?: true
+    cancelledAt?: true
   }
 
   export type SaleCountAggregateInputType = {
@@ -23661,6 +23676,7 @@ export namespace Prisma {
     createdAt?: true
     updatedAt?: true
     deletedAt?: true
+    cancelledAt?: true
     _all?: true
   }
 
@@ -23770,6 +23786,7 @@ export namespace Prisma {
     createdAt: Date
     updatedAt: Date
     deletedAt: Date | null
+    cancelledAt: Date | null
     _count: SaleCountAggregateOutputType | null
     _avg: SaleAvgAggregateOutputType | null
     _sum: SaleSumAggregateOutputType | null
@@ -23811,8 +23828,10 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     deletedAt?: boolean
+    cancelledAt?: boolean
     saleItems?: boolean | Sale$saleItemsArgs<ExtArgs>
     salePayments?: boolean | Sale$salePaymentsArgs<ExtArgs>
+    cashMovements?: boolean | Sale$cashMovementsArgs<ExtArgs>
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23841,6 +23860,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     deletedAt?: boolean
+    cancelledAt?: boolean
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23868,6 +23888,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     deletedAt?: boolean
+    cancelledAt?: boolean
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23895,12 +23916,14 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     deletedAt?: boolean
+    cancelledAt?: boolean
   }
 
-  export type SaleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "storeId" | "saleNumber" | "customerId" | "userId" | "sellerId" | "shiftId" | "subtotal" | "total" | "status" | "saleDate" | "dueDate" | "paidDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["sale"]>
+  export type SaleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "storeId" | "saleNumber" | "customerId" | "userId" | "sellerId" | "shiftId" | "subtotal" | "total" | "status" | "saleDate" | "dueDate" | "paidDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt" | "cancelledAt", ExtArgs["result"]["sale"]>
   export type SaleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     saleItems?: boolean | Sale$saleItemsArgs<ExtArgs>
     salePayments?: boolean | Sale$salePaymentsArgs<ExtArgs>
+    cashMovements?: boolean | Sale$cashMovementsArgs<ExtArgs>
     customer?: boolean | Sale$customerArgs<ExtArgs>
     store?: boolean | StoreDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23928,6 +23951,7 @@ export namespace Prisma {
     objects: {
       saleItems: Prisma.$SaleItemPayload<ExtArgs>[]
       salePayments: Prisma.$SalePaymentPayload<ExtArgs>[]
+      cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
       customer: Prisma.$CustomerPayload<ExtArgs> | null
       store: Prisma.$StorePayload<ExtArgs>
       user: Prisma.$UserPayload<ExtArgs>
@@ -23954,6 +23978,7 @@ export namespace Prisma {
       createdAt: Date
       updatedAt: Date
       deletedAt: Date | null
+      cancelledAt: Date | null
     }, ExtArgs["result"]["sale"]>
     composites: {}
   }
@@ -24350,6 +24375,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     saleItems<T extends Sale$saleItemsArgs<ExtArgs> = {}>(args?: Subset<T, Sale$saleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     salePayments<T extends Sale$salePaymentsArgs<ExtArgs> = {}>(args?: Subset<T, Sale$salePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    cashMovements<T extends Sale$cashMovementsArgs<ExtArgs> = {}>(args?: Subset<T, Sale$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     customer<T extends Sale$customerArgs<ExtArgs> = {}>(args?: Subset<T, Sale$customerArgs<ExtArgs>>): Prisma__CustomerClient<$Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     store<T extends StoreDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StoreDefaultArgs<ExtArgs>>): Prisma__StoreClient<$Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
@@ -24403,6 +24429,7 @@ export namespace Prisma {
     readonly createdAt: FieldRef<"Sale", 'DateTime'>
     readonly updatedAt: FieldRef<"Sale", 'DateTime'>
     readonly deletedAt: FieldRef<"Sale", 'DateTime'>
+    readonly cancelledAt: FieldRef<"Sale", 'DateTime'>
   }
     
 
@@ -24844,6 +24871,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SalePaymentScalarFieldEnum | SalePaymentScalarFieldEnum[]
+  }
+
+  /**
+   * Sale.cashMovements
+   */
+  export type Sale$cashMovementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CashMovement
+     */
+    select?: CashMovementSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CashMovement
+     */
+    omit?: CashMovementOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CashMovementInclude<ExtArgs> | null
+    where?: CashMovementWhereInput
+    orderBy?: CashMovementOrderByWithRelationInput | CashMovementOrderByWithRelationInput[]
+    cursor?: CashMovementWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CashMovementScalarFieldEnum | CashMovementScalarFieldEnum[]
   }
 
   /**
@@ -37640,6 +37691,7 @@ export namespace Prisma {
     amount: Decimal | null
     reason: string | null
     createdById: string | null
+    saleId: string | null
     createdAt: Date | null
   }
 
@@ -37651,6 +37703,7 @@ export namespace Prisma {
     amount: Decimal | null
     reason: string | null
     createdById: string | null
+    saleId: string | null
     createdAt: Date | null
   }
 
@@ -37662,6 +37715,7 @@ export namespace Prisma {
     amount: number
     reason: number
     createdById: number
+    saleId: number
     createdAt: number
     _all: number
   }
@@ -37683,6 +37737,7 @@ export namespace Prisma {
     amount?: true
     reason?: true
     createdById?: true
+    saleId?: true
     createdAt?: true
   }
 
@@ -37694,6 +37749,7 @@ export namespace Prisma {
     amount?: true
     reason?: true
     createdById?: true
+    saleId?: true
     createdAt?: true
   }
 
@@ -37705,6 +37761,7 @@ export namespace Prisma {
     amount?: true
     reason?: true
     createdById?: true
+    saleId?: true
     createdAt?: true
     _all?: true
   }
@@ -37803,6 +37860,7 @@ export namespace Prisma {
     amount: Decimal
     reason: string
     createdById: string
+    saleId: string | null
     createdAt: Date
     _count: CashMovementCountAggregateOutputType | null
     _avg: CashMovementAvgAggregateOutputType | null
@@ -37833,9 +37891,11 @@ export namespace Prisma {
     amount?: boolean
     reason?: boolean
     createdById?: boolean
+    saleId?: boolean
     createdAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["cashMovement"]>
 
@@ -37847,9 +37907,11 @@ export namespace Prisma {
     amount?: boolean
     reason?: boolean
     createdById?: boolean
+    saleId?: boolean
     createdAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["cashMovement"]>
 
@@ -37861,9 +37923,11 @@ export namespace Prisma {
     amount?: boolean
     reason?: boolean
     createdById?: boolean
+    saleId?: boolean
     createdAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["cashMovement"]>
 
@@ -37875,23 +37939,27 @@ export namespace Prisma {
     amount?: boolean
     reason?: boolean
     createdById?: boolean
+    saleId?: boolean
     createdAt?: boolean
   }
 
-  export type CashMovementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "shiftId" | "type" | "amount" | "reason" | "createdById" | "createdAt", ExtArgs["result"]["cashMovement"]>
+  export type CashMovementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "shiftId" | "type" | "amount" | "reason" | "createdById" | "saleId" | "createdAt", ExtArgs["result"]["cashMovement"]>
   export type CashMovementInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }
   export type CashMovementIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }
   export type CashMovementIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     shift?: boolean | CashShiftDefaultArgs<ExtArgs>
+    sale?: boolean | CashMovement$saleArgs<ExtArgs>
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
   }
 
@@ -37900,6 +37968,7 @@ export namespace Prisma {
     objects: {
       organization: Prisma.$OrganizationPayload<ExtArgs>
       shift: Prisma.$CashShiftPayload<ExtArgs>
+      sale: Prisma.$SalePayload<ExtArgs> | null
       createdBy: Prisma.$UserPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -37910,6 +37979,7 @@ export namespace Prisma {
       amount: Prisma.Decimal
       reason: string
       createdById: string
+      saleId: string | null
       createdAt: Date
     }, ExtArgs["result"]["cashMovement"]>
     composites: {}
@@ -38307,6 +38377,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     shift<T extends CashShiftDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CashShiftDefaultArgs<ExtArgs>>): Prisma__CashShiftClient<$Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    sale<T extends CashMovement$saleArgs<ExtArgs> = {}>(args?: Subset<T, CashMovement$saleArgs<ExtArgs>>): Prisma__SaleClient<$Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     createdBy<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -38344,6 +38415,7 @@ export namespace Prisma {
     readonly amount: FieldRef<"CashMovement", 'Decimal'>
     readonly reason: FieldRef<"CashMovement", 'String'>
     readonly createdById: FieldRef<"CashMovement", 'String'>
+    readonly saleId: FieldRef<"CashMovement", 'String'>
     readonly createdAt: FieldRef<"CashMovement", 'DateTime'>
   }
     
@@ -38741,6 +38813,25 @@ export namespace Prisma {
   }
 
   /**
+   * CashMovement.sale
+   */
+  export type CashMovement$saleArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Sale
+     */
+    select?: SaleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Sale
+     */
+    omit?: SaleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SaleInclude<ExtArgs> | null
+    where?: SaleWhereInput
+  }
+
+  /**
    * CashMovement without action
    */
   export type CashMovementDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -39088,7 +39179,8 @@ export namespace Prisma {
     isDeleted: 'isDeleted',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
-    deletedAt: 'deletedAt'
+    deletedAt: 'deletedAt',
+    cancelledAt: 'cancelledAt'
   };
 
   export type SaleScalarFieldEnum = (typeof SaleScalarFieldEnum)[keyof typeof SaleScalarFieldEnum]
@@ -39287,6 +39379,7 @@ export namespace Prisma {
     amount: 'amount',
     reason: 'reason',
     createdById: 'createdById',
+    saleId: 'saleId',
     createdAt: 'createdAt'
   };
 
@@ -41246,8 +41339,10 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Sale"> | Date | string
     updatedAt?: DateTimeFilter<"Sale"> | Date | string
     deletedAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
+    cancelledAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
     saleItems?: SaleItemListRelationFilter
     salePayments?: SalePaymentListRelationFilter
+    cashMovements?: CashMovementListRelationFilter
     customer?: XOR<CustomerNullableScalarRelationFilter, CustomerWhereInput> | null
     store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -41275,8 +41370,10 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
+    cancelledAt?: SortOrderInput | SortOrder
     saleItems?: SaleItemOrderByRelationAggregateInput
     salePayments?: SalePaymentOrderByRelationAggregateInput
+    cashMovements?: CashMovementOrderByRelationAggregateInput
     customer?: CustomerOrderByWithRelationInput
     store?: StoreOrderByWithRelationInput
     user?: UserOrderByWithRelationInput
@@ -41307,8 +41404,10 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Sale"> | Date | string
     updatedAt?: DateTimeFilter<"Sale"> | Date | string
     deletedAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
+    cancelledAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
     saleItems?: SaleItemListRelationFilter
     salePayments?: SalePaymentListRelationFilter
+    cashMovements?: CashMovementListRelationFilter
     customer?: XOR<CustomerNullableScalarRelationFilter, CustomerWhereInput> | null
     store?: XOR<StoreScalarRelationFilter, StoreWhereInput>
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -41336,6 +41435,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
+    cancelledAt?: SortOrderInput | SortOrder
     _count?: SaleCountOrderByAggregateInput
     _avg?: SaleAvgOrderByAggregateInput
     _max?: SaleMaxOrderByAggregateInput
@@ -41366,6 +41466,7 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"Sale"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Sale"> | Date | string
     deletedAt?: DateTimeNullableWithAggregatesFilter<"Sale"> | Date | string | null
+    cancelledAt?: DateTimeNullableWithAggregatesFilter<"Sale"> | Date | string | null
   }
 
   export type SaleItemWhereInput = {
@@ -42346,9 +42447,11 @@ export namespace Prisma {
     amount?: DecimalFilter<"CashMovement"> | Decimal | DecimalJsLike | number | string
     reason?: StringFilter<"CashMovement"> | string
     createdById?: UuidFilter<"CashMovement"> | string
+    saleId?: UuidNullableFilter<"CashMovement"> | string | null
     createdAt?: DateTimeFilter<"CashMovement"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     shift?: XOR<CashShiftScalarRelationFilter, CashShiftWhereInput>
+    sale?: XOR<SaleNullableScalarRelationFilter, SaleWhereInput> | null
     createdBy?: XOR<UserScalarRelationFilter, UserWhereInput>
   }
 
@@ -42360,9 +42463,11 @@ export namespace Prisma {
     amount?: SortOrder
     reason?: SortOrder
     createdById?: SortOrder
+    saleId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
     shift?: CashShiftOrderByWithRelationInput
+    sale?: SaleOrderByWithRelationInput
     createdBy?: UserOrderByWithRelationInput
   }
 
@@ -42377,9 +42482,11 @@ export namespace Prisma {
     amount?: DecimalFilter<"CashMovement"> | Decimal | DecimalJsLike | number | string
     reason?: StringFilter<"CashMovement"> | string
     createdById?: UuidFilter<"CashMovement"> | string
+    saleId?: UuidNullableFilter<"CashMovement"> | string | null
     createdAt?: DateTimeFilter<"CashMovement"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
     shift?: XOR<CashShiftScalarRelationFilter, CashShiftWhereInput>
+    sale?: XOR<SaleNullableScalarRelationFilter, SaleWhereInput> | null
     createdBy?: XOR<UserScalarRelationFilter, UserWhereInput>
   }, "id">
 
@@ -42391,6 +42498,7 @@ export namespace Prisma {
     amount?: SortOrder
     reason?: SortOrder
     createdById?: SortOrder
+    saleId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: CashMovementCountOrderByAggregateInput
     _avg?: CashMovementAvgOrderByAggregateInput
@@ -42410,6 +42518,7 @@ export namespace Prisma {
     amount?: DecimalWithAggregatesFilter<"CashMovement"> | Decimal | DecimalJsLike | number | string
     reason?: StringWithAggregatesFilter<"CashMovement"> | string
     createdById?: UuidWithAggregatesFilter<"CashMovement"> | string
+    saleId?: UuidNullableWithAggregatesFilter<"CashMovement"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"CashMovement"> | Date | string
   }
 
@@ -44351,8 +44460,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
@@ -44380,8 +44491,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleUpdateInput = {
@@ -44399,8 +44512,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
@@ -44428,8 +44543,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleCreateManyInput = {
@@ -44452,6 +44569,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type SaleUpdateManyMutationInput = {
@@ -44469,6 +44587,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SaleUncheckedUpdateManyInput = {
@@ -44491,6 +44610,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SaleItemCreateInput = {
@@ -45549,6 +45669,7 @@ export namespace Prisma {
     createdAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutCashMovementsInput
     shift: CashShiftCreateNestedOneWithoutMovementsInput
+    sale?: SaleCreateNestedOneWithoutCashMovementsInput
     createdBy: UserCreateNestedOneWithoutCashMovementsInput
   }
 
@@ -45560,6 +45681,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -45571,6 +45693,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutCashMovementsNestedInput
     shift?: CashShiftUpdateOneRequiredWithoutMovementsNestedInput
+    sale?: SaleUpdateOneWithoutCashMovementsNestedInput
     createdBy?: UserUpdateOneRequiredWithoutCashMovementsNestedInput
   }
 
@@ -45582,6 +45705,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -45593,6 +45717,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -45612,6 +45737,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -47137,6 +47263,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     deletedAt?: SortOrder
+    cancelledAt?: SortOrder
   }
 
   export type SaleAvgOrderByAggregateInput = {
@@ -47164,6 +47291,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     deletedAt?: SortOrder
+    cancelledAt?: SortOrder
   }
 
   export type SaleMinOrderByAggregateInput = {
@@ -47186,6 +47314,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     deletedAt?: SortOrder
+    cancelledAt?: SortOrder
   }
 
   export type SaleSumOrderByAggregateInput = {
@@ -47841,6 +47970,11 @@ export namespace Prisma {
     not?: NestedEnumCashMovementTypeFilter<$PrismaModel> | $Enums.CashMovementType
   }
 
+  export type SaleNullableScalarRelationFilter = {
+    is?: SaleWhereInput | null
+    isNot?: SaleWhereInput | null
+  }
+
   export type CashMovementCountOrderByAggregateInput = {
     id?: SortOrder
     organizationId?: SortOrder
@@ -47849,6 +47983,7 @@ export namespace Prisma {
     amount?: SortOrder
     reason?: SortOrder
     createdById?: SortOrder
+    saleId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -47864,6 +47999,7 @@ export namespace Prisma {
     amount?: SortOrder
     reason?: SortOrder
     createdById?: SortOrder
+    saleId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -47875,6 +48011,7 @@ export namespace Prisma {
     amount?: SortOrder
     reason?: SortOrder
     createdById?: SortOrder
+    saleId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -50266,6 +50403,13 @@ export namespace Prisma {
     connect?: SalePaymentWhereUniqueInput | SalePaymentWhereUniqueInput[]
   }
 
+  export type CashMovementCreateNestedManyWithoutSaleInput = {
+    create?: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput> | CashMovementCreateWithoutSaleInput[] | CashMovementUncheckedCreateWithoutSaleInput[]
+    connectOrCreate?: CashMovementCreateOrConnectWithoutSaleInput | CashMovementCreateOrConnectWithoutSaleInput[]
+    createMany?: CashMovementCreateManySaleInputEnvelope
+    connect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+  }
+
   export type CustomerCreateNestedOneWithoutSalesInput = {
     create?: XOR<CustomerCreateWithoutSalesInput, CustomerUncheckedCreateWithoutSalesInput>
     connectOrCreate?: CustomerCreateOrConnectWithoutSalesInput
@@ -50310,6 +50454,13 @@ export namespace Prisma {
     connect?: SalePaymentWhereUniqueInput | SalePaymentWhereUniqueInput[]
   }
 
+  export type CashMovementUncheckedCreateNestedManyWithoutSaleInput = {
+    create?: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput> | CashMovementCreateWithoutSaleInput[] | CashMovementUncheckedCreateWithoutSaleInput[]
+    connectOrCreate?: CashMovementCreateOrConnectWithoutSaleInput | CashMovementCreateOrConnectWithoutSaleInput[]
+    createMany?: CashMovementCreateManySaleInputEnvelope
+    connect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+  }
+
   export type EnumSaleStatusFieldUpdateOperationsInput = {
     set?: $Enums.SaleStatus
   }
@@ -50340,6 +50491,20 @@ export namespace Prisma {
     update?: SalePaymentUpdateWithWhereUniqueWithoutSaleInput | SalePaymentUpdateWithWhereUniqueWithoutSaleInput[]
     updateMany?: SalePaymentUpdateManyWithWhereWithoutSaleInput | SalePaymentUpdateManyWithWhereWithoutSaleInput[]
     deleteMany?: SalePaymentScalarWhereInput | SalePaymentScalarWhereInput[]
+  }
+
+  export type CashMovementUpdateManyWithoutSaleNestedInput = {
+    create?: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput> | CashMovementCreateWithoutSaleInput[] | CashMovementUncheckedCreateWithoutSaleInput[]
+    connectOrCreate?: CashMovementCreateOrConnectWithoutSaleInput | CashMovementCreateOrConnectWithoutSaleInput[]
+    upsert?: CashMovementUpsertWithWhereUniqueWithoutSaleInput | CashMovementUpsertWithWhereUniqueWithoutSaleInput[]
+    createMany?: CashMovementCreateManySaleInputEnvelope
+    set?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    disconnect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    delete?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    connect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    update?: CashMovementUpdateWithWhereUniqueWithoutSaleInput | CashMovementUpdateWithWhereUniqueWithoutSaleInput[]
+    updateMany?: CashMovementUpdateManyWithWhereWithoutSaleInput | CashMovementUpdateManyWithWhereWithoutSaleInput[]
+    deleteMany?: CashMovementScalarWhereInput | CashMovementScalarWhereInput[]
   }
 
   export type CustomerUpdateOneWithoutSalesNestedInput = {
@@ -50410,6 +50575,20 @@ export namespace Prisma {
     update?: SalePaymentUpdateWithWhereUniqueWithoutSaleInput | SalePaymentUpdateWithWhereUniqueWithoutSaleInput[]
     updateMany?: SalePaymentUpdateManyWithWhereWithoutSaleInput | SalePaymentUpdateManyWithWhereWithoutSaleInput[]
     deleteMany?: SalePaymentScalarWhereInput | SalePaymentScalarWhereInput[]
+  }
+
+  export type CashMovementUncheckedUpdateManyWithoutSaleNestedInput = {
+    create?: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput> | CashMovementCreateWithoutSaleInput[] | CashMovementUncheckedCreateWithoutSaleInput[]
+    connectOrCreate?: CashMovementCreateOrConnectWithoutSaleInput | CashMovementCreateOrConnectWithoutSaleInput[]
+    upsert?: CashMovementUpsertWithWhereUniqueWithoutSaleInput | CashMovementUpsertWithWhereUniqueWithoutSaleInput[]
+    createMany?: CashMovementCreateManySaleInputEnvelope
+    set?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    disconnect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    delete?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    connect?: CashMovementWhereUniqueInput | CashMovementWhereUniqueInput[]
+    update?: CashMovementUpdateWithWhereUniqueWithoutSaleInput | CashMovementUpdateWithWhereUniqueWithoutSaleInput[]
+    updateMany?: CashMovementUpdateManyWithWhereWithoutSaleInput | CashMovementUpdateManyWithWhereWithoutSaleInput[]
+    deleteMany?: CashMovementScalarWhereInput | CashMovementScalarWhereInput[]
   }
 
   export type ProductCreateNestedOneWithoutSaleItemsInput = {
@@ -50774,6 +50953,12 @@ export namespace Prisma {
     connect?: CashShiftWhereUniqueInput
   }
 
+  export type SaleCreateNestedOneWithoutCashMovementsInput = {
+    create?: XOR<SaleCreateWithoutCashMovementsInput, SaleUncheckedCreateWithoutCashMovementsInput>
+    connectOrCreate?: SaleCreateOrConnectWithoutCashMovementsInput
+    connect?: SaleWhereUniqueInput
+  }
+
   export type UserCreateNestedOneWithoutCashMovementsInput = {
     create?: XOR<UserCreateWithoutCashMovementsInput, UserUncheckedCreateWithoutCashMovementsInput>
     connectOrCreate?: UserCreateOrConnectWithoutCashMovementsInput
@@ -50798,6 +50983,16 @@ export namespace Prisma {
     upsert?: CashShiftUpsertWithoutMovementsInput
     connect?: CashShiftWhereUniqueInput
     update?: XOR<XOR<CashShiftUpdateToOneWithWhereWithoutMovementsInput, CashShiftUpdateWithoutMovementsInput>, CashShiftUncheckedUpdateWithoutMovementsInput>
+  }
+
+  export type SaleUpdateOneWithoutCashMovementsNestedInput = {
+    create?: XOR<SaleCreateWithoutCashMovementsInput, SaleUncheckedCreateWithoutCashMovementsInput>
+    connectOrCreate?: SaleCreateOrConnectWithoutCashMovementsInput
+    upsert?: SaleUpsertWithoutCashMovementsInput
+    disconnect?: SaleWhereInput | boolean
+    delete?: SaleWhereInput | boolean
+    connect?: SaleWhereUniqueInput
+    update?: XOR<XOR<SaleUpdateToOneWithWhereWithoutCashMovementsInput, SaleUpdateWithoutCashMovementsInput>, SaleUncheckedUpdateWithoutCashMovementsInput>
   }
 
   export type UserUpdateOneRequiredWithoutCashMovementsNestedInput = {
@@ -51981,6 +52176,7 @@ export namespace Prisma {
     reason: string
     createdAt?: Date | string
     shift: CashShiftCreateNestedOneWithoutMovementsInput
+    sale?: SaleCreateNestedOneWithoutCashMovementsInput
     createdBy: UserCreateNestedOneWithoutCashMovementsInput
   }
 
@@ -51991,6 +52187,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -52586,6 +52783,7 @@ export namespace Prisma {
     amount?: DecimalFilter<"CashMovement"> | Decimal | DecimalJsLike | number | string
     reason?: StringFilter<"CashMovement"> | string
     createdById?: UuidFilter<"CashMovement"> | string
+    saleId?: UuidNullableFilter<"CashMovement"> | string | null
     createdAt?: DateTimeFilter<"CashMovement"> | Date | string
   }
 
@@ -52604,8 +52802,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
     seller: SellerCreateNestedOneWithoutSalesInput
@@ -52631,8 +52831,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutStoreInput = {
@@ -52865,6 +53067,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Sale"> | Date | string
     updatedAt?: DateTimeFilter<"Sale"> | Date | string
     deletedAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
+    cancelledAt?: DateTimeNullableFilter<"Sale"> | Date | string | null
   }
 
   export type OrganizationUpsertWithoutStoresInput = {
@@ -53573,8 +53776,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
@@ -53600,8 +53805,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutShiftInput = {
@@ -53659,6 +53866,7 @@ export namespace Prisma {
     reason: string
     createdAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutCashMovementsInput
+    sale?: SaleCreateNestedOneWithoutCashMovementsInput
     createdBy: UserCreateNestedOneWithoutCashMovementsInput
   }
 
@@ -53669,6 +53877,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -54015,8 +54224,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     seller: SellerCreateNestedOneWithoutSalesInput
@@ -54042,8 +54253,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutUserInput = {
@@ -54452,6 +54665,7 @@ export namespace Prisma {
     createdAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutCashMovementsInput
     shift: CashShiftCreateNestedOneWithoutMovementsInput
+    sale?: SaleCreateNestedOneWithoutCashMovementsInput
   }
 
   export type CashMovementUncheckedCreateWithoutCreatedByInput = {
@@ -54461,6 +54675,7 @@ export namespace Prisma {
     type: $Enums.CashMovementType
     amount: Decimal | DecimalJsLike | number | string
     reason: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -56532,8 +56747,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
     seller: SellerCreateNestedOneWithoutSalesInput
@@ -56559,8 +56776,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutCustomerInput = {
@@ -56924,8 +57143,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
@@ -56951,8 +57172,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutSellerInput = {
@@ -57557,6 +57780,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type CashMovementCreateWithoutSaleInput = {
+    id?: string
+    type: $Enums.CashMovementType
+    amount: Decimal | DecimalJsLike | number | string
+    reason: string
+    createdAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutCashMovementsInput
+    shift: CashShiftCreateNestedOneWithoutMovementsInput
+    createdBy: UserCreateNestedOneWithoutCashMovementsInput
+  }
+
+  export type CashMovementUncheckedCreateWithoutSaleInput = {
+    id?: string
+    organizationId: string
+    shiftId: string
+    type: $Enums.CashMovementType
+    amount: Decimal | DecimalJsLike | number | string
+    reason: string
+    createdById: string
+    createdAt?: Date | string
+  }
+
+  export type CashMovementCreateOrConnectWithoutSaleInput = {
+    where: CashMovementWhereUniqueInput
+    create: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput>
+  }
+
+  export type CashMovementCreateManySaleInputEnvelope = {
+    data: CashMovementCreateManySaleInput | CashMovementCreateManySaleInput[]
+    skipDuplicates?: boolean
+  }
+
   export type CustomerCreateWithoutSalesInput = {
     id?: string
     firstName: string
@@ -57818,6 +58073,22 @@ export namespace Prisma {
   export type SalePaymentUpdateManyWithWhereWithoutSaleInput = {
     where: SalePaymentScalarWhereInput
     data: XOR<SalePaymentUpdateManyMutationInput, SalePaymentUncheckedUpdateManyWithoutSaleInput>
+  }
+
+  export type CashMovementUpsertWithWhereUniqueWithoutSaleInput = {
+    where: CashMovementWhereUniqueInput
+    update: XOR<CashMovementUpdateWithoutSaleInput, CashMovementUncheckedUpdateWithoutSaleInput>
+    create: XOR<CashMovementCreateWithoutSaleInput, CashMovementUncheckedCreateWithoutSaleInput>
+  }
+
+  export type CashMovementUpdateWithWhereUniqueWithoutSaleInput = {
+    where: CashMovementWhereUniqueInput
+    data: XOR<CashMovementUpdateWithoutSaleInput, CashMovementUncheckedUpdateWithoutSaleInput>
+  }
+
+  export type CashMovementUpdateManyWithWhereWithoutSaleInput = {
+    where: CashMovementScalarWhereInput
+    data: XOR<CashMovementUpdateManyMutationInput, CashMovementUncheckedUpdateManyWithoutSaleInput>
   }
 
   export type CustomerUpsertWithoutSalesInput = {
@@ -58159,7 +58430,9 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
@@ -58187,7 +58460,9 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutSaleItemsInput = {
@@ -58321,7 +58596,9 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
@@ -58349,7 +58626,9 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type UnitMeasureUpsertWithoutSaleItemsInput = {
@@ -58433,7 +58712,9 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementCreateNestedManyWithoutSaleInput
     customer?: CustomerCreateNestedOneWithoutSalesInput
     store: StoreCreateNestedOneWithoutSalesInput
     user: UserCreateNestedOneWithoutSalesInput
@@ -58461,7 +58742,9 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
     saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
+    cashMovements?: CashMovementUncheckedCreateNestedManyWithoutSaleInput
   }
 
   export type SaleCreateOrConnectWithoutSalePaymentsInput = {
@@ -58581,7 +58864,9 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
@@ -58609,7 +58894,9 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type CashShiftUpsertWithoutSalePaymentsInput = {
@@ -60631,6 +60918,61 @@ export namespace Prisma {
     create: XOR<CashShiftCreateWithoutMovementsInput, CashShiftUncheckedCreateWithoutMovementsInput>
   }
 
+  export type SaleCreateWithoutCashMovementsInput = {
+    id?: string
+    organizationId: string
+    saleNumber: string
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SaleStatus
+    saleDate?: Date | string
+    dueDate?: Date | string | null
+    paidDate?: Date | string | null
+    notes?: string | null
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    saleItems?: SaleItemCreateNestedManyWithoutSaleInput
+    salePayments?: SalePaymentCreateNestedManyWithoutSaleInput
+    customer?: CustomerCreateNestedOneWithoutSalesInput
+    store: StoreCreateNestedOneWithoutSalesInput
+    user: UserCreateNestedOneWithoutSalesInput
+    seller: SellerCreateNestedOneWithoutSalesInput
+    shift: CashShiftCreateNestedOneWithoutSalesInput
+  }
+
+  export type SaleUncheckedCreateWithoutCashMovementsInput = {
+    id?: string
+    organizationId: string
+    storeId: string
+    saleNumber: string
+    customerId?: string | null
+    userId: string
+    sellerId: string
+    shiftId: string
+    subtotal: Decimal | DecimalJsLike | number | string
+    total: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SaleStatus
+    saleDate?: Date | string
+    dueDate?: Date | string | null
+    paidDate?: Date | string | null
+    notes?: string | null
+    isDeleted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    saleItems?: SaleItemUncheckedCreateNestedManyWithoutSaleInput
+    salePayments?: SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+  }
+
+  export type SaleCreateOrConnectWithoutCashMovementsInput = {
+    where: SaleWhereUniqueInput
+    create: XOR<SaleCreateWithoutCashMovementsInput, SaleUncheckedCreateWithoutCashMovementsInput>
+  }
+
   export type UserCreateWithoutCashMovementsInput = {
     id?: string
     email: string
@@ -60830,6 +61172,67 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sales?: SaleUncheckedUpdateManyWithoutShiftNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
+  }
+
+  export type SaleUpsertWithoutCashMovementsInput = {
+    update: XOR<SaleUpdateWithoutCashMovementsInput, SaleUncheckedUpdateWithoutCashMovementsInput>
+    create: XOR<SaleCreateWithoutCashMovementsInput, SaleUncheckedCreateWithoutCashMovementsInput>
+    where?: SaleWhereInput
+  }
+
+  export type SaleUpdateToOneWithWhereWithoutCashMovementsInput = {
+    where?: SaleWhereInput
+    data: XOR<SaleUpdateWithoutCashMovementsInput, SaleUncheckedUpdateWithoutCashMovementsInput>
+  }
+
+  export type SaleUpdateWithoutCashMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    saleNumber?: StringFieldUpdateOperationsInput | string
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+    saleDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    dueDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paidDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
+    salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    customer?: CustomerUpdateOneWithoutSalesNestedInput
+    store?: StoreUpdateOneRequiredWithoutSalesNestedInput
+    user?: UserUpdateOneRequiredWithoutSalesNestedInput
+    seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
+    shift?: CashShiftUpdateOneRequiredWithoutSalesNestedInput
+  }
+
+  export type SaleUncheckedUpdateWithoutCashMovementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    storeId?: StringFieldUpdateOperationsInput | string
+    saleNumber?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: StringFieldUpdateOperationsInput | string
+    sellerId?: StringFieldUpdateOperationsInput | string
+    shiftId?: StringFieldUpdateOperationsInput | string
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+    saleDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    dueDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paidDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    isDeleted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
+    salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type UserUpsertWithoutCashMovementsInput = {
@@ -61141,6 +61544,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -61894,6 +62298,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     shift?: CashShiftUpdateOneRequiredWithoutMovementsNestedInput
+    sale?: SaleUpdateOneWithoutCashMovementsNestedInput
     createdBy?: UserUpdateOneRequiredWithoutCashMovementsNestedInput
   }
 
@@ -61904,6 +62309,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -61914,6 +62320,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -61936,6 +62343,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type MembershipCreateManyDefaultStoreInput = {
@@ -61989,8 +62397,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
     seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
@@ -62016,8 +62426,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleUncheckedUpdateManyWithoutStoreInput = {
@@ -62039,6 +62451,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type MembershipUpdateWithoutDefaultStoreInput = {
@@ -62256,6 +62669,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type SalePaymentCreateManyShiftInput = {
@@ -62279,6 +62693,7 @@ export namespace Prisma {
     amount: Decimal | DecimalJsLike | number | string
     reason: string
     createdById: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -62297,8 +62712,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
@@ -62324,8 +62741,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleUncheckedUpdateManyWithoutShiftInput = {
@@ -62347,6 +62766,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SalePaymentUpdateWithoutShiftInput = {
@@ -62398,6 +62818,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutCashMovementsNestedInput
+    sale?: SaleUpdateOneWithoutCashMovementsNestedInput
     createdBy?: UserUpdateOneRequiredWithoutCashMovementsNestedInput
   }
 
@@ -62408,6 +62829,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -62418,6 +62840,7 @@ export namespace Prisma {
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
     createdById?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -62440,6 +62863,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type SellerCreateManyUserInput = {
@@ -62591,6 +63015,7 @@ export namespace Prisma {
     type: $Enums.CashMovementType
     amount: Decimal | DecimalJsLike | number | string
     reason: string
+    saleId?: string | null
     createdAt?: Date | string
   }
 
@@ -62609,8 +63034,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
@@ -62636,8 +63063,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleUncheckedUpdateManyWithoutUserInput = {
@@ -62659,6 +63088,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SellerUpdateWithoutUserInput = {
@@ -63109,6 +63539,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutCashMovementsNestedInput
     shift?: CashShiftUpdateOneRequiredWithoutMovementsNestedInput
+    sale?: SaleUpdateOneWithoutCashMovementsNestedInput
   }
 
   export type CashMovementUncheckedUpdateWithoutCreatedByInput = {
@@ -63118,6 +63549,7 @@ export namespace Prisma {
     type?: EnumCashMovementTypeFieldUpdateOperationsInput | $Enums.CashMovementType
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -63128,6 +63560,7 @@ export namespace Prisma {
     type?: EnumCashMovementTypeFieldUpdateOperationsInput | $Enums.CashMovementType
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     reason?: StringFieldUpdateOperationsInput | string
+    saleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -63688,6 +64121,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type SaleUpdateWithoutCustomerInput = {
@@ -63705,8 +64139,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
     seller?: SellerUpdateOneRequiredWithoutSalesNestedInput
@@ -63732,8 +64168,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleUncheckedUpdateManyWithoutCustomerInput = {
@@ -63755,6 +64193,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type PurchaseCreateManySupplierInput = {
@@ -63838,6 +64277,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     deletedAt?: Date | string | null
+    cancelledAt?: Date | string | null
   }
 
   export type SaleUpdateWithoutSellerInput = {
@@ -63855,8 +64295,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUpdateManyWithoutSaleNestedInput
     customer?: CustomerUpdateOneWithoutSalesNestedInput
     store?: StoreUpdateOneRequiredWithoutSalesNestedInput
     user?: UserUpdateOneRequiredWithoutSalesNestedInput
@@ -63882,8 +64324,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     saleItems?: SaleItemUncheckedUpdateManyWithoutSaleNestedInput
     salePayments?: SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+    cashMovements?: CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   }
 
   export type SaleUncheckedUpdateManyWithoutSellerInput = {
@@ -63905,6 +64349,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SalePaymentCreateManyPaymentMethodInput = {
@@ -63990,6 +64435,17 @@ export namespace Prisma {
     deletedAt?: Date | string | null
   }
 
+  export type CashMovementCreateManySaleInput = {
+    id?: string
+    organizationId: string
+    shiftId: string
+    type: $Enums.CashMovementType
+    amount: Decimal | DecimalJsLike | number | string
+    reason: string
+    createdById: string
+    createdAt?: Date | string
+  }
+
   export type SaleItemUpdateWithoutSaleInput = {
     id?: StringFieldUpdateOperationsInput | string
     quantity?: IntFieldUpdateOperationsInput | number
@@ -64069,6 +64525,39 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type CashMovementUpdateWithoutSaleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumCashMovementTypeFieldUpdateOperationsInput | $Enums.CashMovementType
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    reason?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutCashMovementsNestedInput
+    shift?: CashShiftUpdateOneRequiredWithoutMovementsNestedInput
+    createdBy?: UserUpdateOneRequiredWithoutCashMovementsNestedInput
+  }
+
+  export type CashMovementUncheckedUpdateWithoutSaleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    shiftId?: StringFieldUpdateOperationsInput | string
+    type?: EnumCashMovementTypeFieldUpdateOperationsInput | $Enums.CashMovementType
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    reason?: StringFieldUpdateOperationsInput | string
+    createdById?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CashMovementUncheckedUpdateManyWithoutSaleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    shiftId?: StringFieldUpdateOperationsInput | string
+    type?: EnumCashMovementTypeFieldUpdateOperationsInput | $Enums.CashMovementType
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    reason?: StringFieldUpdateOperationsInput | string
+    createdById?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PurchaseItemCreateManyPurchaseInput = {

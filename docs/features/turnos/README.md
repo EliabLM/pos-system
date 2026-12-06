@@ -29,8 +29,18 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   informativos), retiros e ingresos con su motivo, esperado, contado, descuadre,
   nota y número de ventas. El administrador ve sus turnos; el propietario, todos
   los de la organización.
-- Efectivo esperado = base + pagos en efectivo + ingresos − retiros del turno.
-  Abonos, anulaciones y cierre forzado quedan para los tickets siguientes.
+- Efectivo esperado = base + pagos en efectivo + ingresos − retiros −
+  devoluciones del turno. El cierre forzado queda para un ticket siguiente.
+- Anulaciones (CC-POS-42, issue #80): el administrador anula ventas de su
+  turno abierto (el efectivo sale del esperado y el stock vuelve); en un turno
+  cerrado o ajeno recibe 403. El propietario anula también ventas de turnos
+  cerrados: el stock vuelve y se crea una **devolución** (movimiento `REFUND`
+  ligado a la venta, una sola por venta) por lo cobrado en efectivo en turnos
+  cerrados, en el turno abierto del propietario. Sin turno abierto la anulación
+  falla con 409 y no guarda nada. El turno cerrado no cambia: su reporte sigue
+  contando la venta anulada después del cierre y la lista en "Ventas anuladas"
+  con la marca "Anulada después del cierre". El reporte del turno donde se
+  entrega el dinero lista la devolución con su motivo.
 
 ## Dónde está
 
@@ -75,5 +85,9 @@ POS_SEED_ALLOW_RESET=1 pnpm exec playwright test e2e/shift-p0.spec.ts
   de la misma organización y estar abierto (trigger `BEFORE INSERT/UPDATE`).
 - Un trigger rechaza cualquier `UPDATE` de un turno ya cerrado.
 - Triggers en `sales`, `sale_payments` y `sale_items` rechazan inserciones y
-  actualizaciones cuando el turno asociado está cerrado.
+  actualizaciones cuando el turno asociado está cerrado. La única excepción en
+  `sales` es saldar o reabrir una venta a crédito (abonos) y pasarla a
+  `CANCELLED` con `cancelled_at` y sus notas.
+- `cash_movements`: `REFUND` exige `sale_id` y los demás tipos no lo llevan; una
+  venta tiene como máximo una devolución (índice único parcial).
 - RLS por organización, igual que el resto de tablas de tenant.

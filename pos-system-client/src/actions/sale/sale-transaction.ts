@@ -1,4 +1,11 @@
-import { CashShiftStatus, Prisma, PrismaClient, Sale } from '@/generated/prisma';
+import {
+  CashMovementType,
+  CashShiftStatus,
+  PaymentType,
+  Prisma,
+  PrismaClient,
+  Sale,
+} from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
@@ -28,6 +35,21 @@ class SellerNotAvailableError extends Error {}
 
 /** No OPEN shift for this actor in the sale's store (ADR 0001 aborts the transaction). */
 class ShiftNotOpenError extends Error {}
+
+/** A simultaneous cancellation got there first. */
+class SaleAlreadyCancelledError extends Error {}
+
+/** The sale or its shift disappeared between the first read and the locks. */
+class SaleNotFoundError extends Error {}
+
+/** An ADMIN cannot cancel: the sale's shift is closed (rechecked under lock). */
+class AdminShiftClosedError extends Error {}
+
+/** An ADMIN cannot cancel: the sale's shift is not the actor's. */
+class AdminNotOwnShiftError extends Error {}
+
+/** The refund needs an OPEN shift of the actor to land in. */
+class RefundShiftNotOpenError extends Error {}
 
 export const createSaleForActor = async (
   db: PrismaClient,
@@ -260,25 +282,118 @@ export const cancelSaleForActor = async (
 
     const existingSale = await db.sale.findFirst({
       where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      select: { id: true, status: true, storeId: true, saleNumber: true },
+      select: {
+        id: true,
+        status: true,
+        storeId: true,
+        saleNumber: true,
+        shiftId: true,
+      },
     });
     if (!existingSale) return saleNotFound();
     if (existingSale.status === 'CANCELLED') return invalidInput('La venta ya está cancelada');
 
     const cancelledSale = await db.$transaction(
       async (tx) => {
-        // La condición de estado hace fallar (P2025) una segunda anulación simultánea.
-        // El UPDATE bloquea la venta: notas e ítems se leen ya bloqueados, así no
-        // se pisa una edición hecha entre la validación y la transacción.
-        const locked = await tx.sale.update({
-          where: { id: existingSale.id, status: { not: 'CANCELLED' } },
-          data: { status: 'CANCELLED', updatedAt: new Date() },
-          select: { notes: true },
+        // First lock of the transaction: the sale row, as a payment on it takes it
+        // before touching shifts (sale-payment-transaction.ts). Same order venta →
+        // turnos, so a concurrent payment or cancellation cannot deadlock with us
+        // and the payments read below are the final ones. It also makes a second
+        // simultaneous cancellation fail, and the notes are read already locked so
+        // an edit made after the validation is not overwritten.
+        const [locked] = await tx.$queryRaw<{ notes: string | null }[]>`
+          SELECT "notes" FROM "sales"
+          WHERE "id" = ${existingSale.id}::uuid AND "status" <> 'CANCELLED'
+          FOR UPDATE`;
+        if (!locked) throw new SaleAlreadyCancelledError();
+
+        // Lock, FOR SHARE and in one fixed order, every shift this cancellation
+        // reads: the sale's, the ones its payments were collected in and the
+        // actor's OPEN one (where the refund goes). Closing a shift takes FOR
+        // UPDATE, so it waits for us and we wait for it: the rule and the refund
+        // below are computed from shifts that cannot change under us.
+        const actorOpenShift = await tx.cashShift.findFirst({
+          where: {
+            organizationId: actor.organizationId,
+            openedById: actor.userId,
+            status: CashShiftStatus.OPEN,
+          },
+          select: { id: true },
         });
-        if (reason) {
-          await tx.sale.update({
-            where: { id: existingSale.id },
-            data: { notes: `${locked.notes || ''}\nCANCELADO: ${reason}` },
+        const paymentShifts = await tx.salePayment.findMany({
+          where: { saleId: existingSale.id, isDeleted: false },
+          select: { shiftId: true },
+          distinct: ['shiftId'],
+        });
+        const shiftIds = [
+          ...new Set([
+            existingSale.shiftId,
+            ...paymentShifts.map((payment) => payment.shiftId),
+            ...(actorOpenShift ? [actorOpenShift.id] : []),
+          ]),
+        ].sort();
+        const lockedShifts = await tx.$queryRaw<
+          { id: string; status: string; openedById: string }[]
+        >`
+          SELECT "id", "status"::text AS "status", "opened_by_id"::text AS "openedById"
+          FROM "cash_shifts"
+          WHERE "id" = ANY(${shiftIds}::uuid[])
+          ORDER BY "id"
+          FOR SHARE`;
+        const shiftById = new Map(lockedShifts.map((shift) => [shift.id, shift]));
+        const saleShift = shiftById.get(existingSale.shiftId);
+        if (!saleShift) throw new SaleNotFoundError();
+
+        // An ADMIN corrects only its own open shift; a closed one is the owner's (ADR 0001).
+        // Checked here, with the shift locked, because it may have closed since the first read.
+        if (actor.role === 'ADMIN') {
+          if (saleShift.status !== CashShiftStatus.OPEN) throw new AdminShiftClosedError();
+          if (saleShift.openedById !== actor.userId) throw new AdminNotOwnShiftError();
+        }
+        const saleShiftClosed = saleShift.status !== CashShiftStatus.OPEN;
+
+        const refundShift =
+          actorOpenShift && shiftById.get(actorOpenShift.id)?.status === CashShiftStatus.OPEN
+            ? actorOpenShift
+            : null;
+
+        // Cash already collected in closed shifts has to be handed back from an
+        // open one; cash collected in open shifts just leaves their expected.
+        const payments = await tx.salePayment.findMany({
+          where: { saleId: existingSale.id, isDeleted: false, paymentMethod: { type: PaymentType.CASH } },
+          select: { amount: true, shiftId: true },
+        });
+        const refund = sumAmounts(
+          payments
+            .filter((payment) => shiftById.get(payment.shiftId)?.status !== CashShiftStatus.OPEN)
+            .map((payment) => payment.amount)
+        );
+        if ((saleShiftClosed || refund.gt(0)) && !refundShift) throw new RefundShiftNotOpenError();
+
+        // One single UPDATE: a closed shift's sale accepts only the move to
+        // CANCELLED (trigger).
+        const now = new Date();
+        await tx.sale.update({
+          where: { id: existingSale.id },
+          data: {
+            status: 'CANCELLED',
+            cancelledAt: now,
+            updatedAt: now,
+            ...(reason ? { notes: `${locked.notes || ''}\nCANCELADO: ${reason}` } : {}),
+          },
+        });
+
+        if (refund.gt(0) && refundShift) {
+          await tx.cashMovement.create({
+            data: {
+              organizationId: actor.organizationId,
+              shiftId: refundShift.id,
+              type: CashMovementType.REFUND,
+              amount: refund,
+              reason: `Devolución de la venta ${existingSale.saleNumber}`,
+              createdById: actor.userId,
+              saleId: existingSale.id,
+            },
           });
         }
 
@@ -302,10 +417,26 @@ export const cancelSaleForActor = async (
 
     return { status: 200, message: 'Venta cancelada exitosamente', data: cancelledSale };
   } catch (error) {
-    if (error instanceof StockMovementError) return invalidInput(error.message);
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      return invalidInput('La venta ya está cancelada');
+    if (error instanceof SaleNotFoundError) return saleNotFound();
+    if (error instanceof AdminShiftClosedError) {
+      return {
+        status: 403,
+        message: 'No puedes anular una venta de un turno cerrado. Pídeselo al propietario',
+        data: null,
+      };
     }
+    if (error instanceof AdminNotOwnShiftError) {
+      return { status: 403, message: 'Solo puedes anular ventas de tu turno abierto', data: null };
+    }
+    if (error instanceof RefundShiftNotOpenError) {
+      return {
+        status: 409,
+        message: 'Necesitas un turno abierto para registrar la devolución del efectivo',
+        data: null,
+      };
+    }
+    if (error instanceof StockMovementError) return invalidInput(error.message);
+    if (error instanceof SaleAlreadyCancelledError) return invalidInput('La venta ya está cancelada');
     console.error('Error cancelling sale:', error);
     return internalError();
   }

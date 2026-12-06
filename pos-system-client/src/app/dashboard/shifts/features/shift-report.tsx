@@ -82,24 +82,43 @@ export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-medium">Retiros e ingresos</p>
+        <p className="mb-2 text-sm font-medium">Retiros, ingresos y devoluciones</p>
         {report.movements.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Sin retiros ni ingresos en este turno.</p>
+          <p className="text-muted-foreground text-sm">Sin retiros, ingresos ni devoluciones en este turno.</p>
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
             {report.movements.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <Badge variant={entry.type === 'WITHDRAWAL' ? 'destructive' : 'secondary'}>
-                    {entry.type === 'WITHDRAWAL' ? 'Retiro' : 'Ingreso'}
+                  <Badge variant={entry.type !== 'DEPOSIT' ? 'destructive' : 'secondary'}>
+                    {entry.type === 'DEPOSIT' ? 'Ingreso' : entry.type === 'REFUND' ? 'Devolución' : 'Retiro'}
                   </Badge>
                   <span>{entry.reason}</span>
                   <span className="text-muted-foreground text-xs">{entry.createdBy.name}</span>
                 </span>
                 <span className="font-medium">
-                  {entry.type === 'WITHDRAWAL' ? '−' : '+'}
+                  {entry.type !== 'DEPOSIT' ? '−' : '+'}
                   {money(entry.amount)}
                 </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-medium">Ventas anuladas</p>
+        {report.cancelledSales.length === 0 ? (
+          <p className="text-muted-foreground text-sm">Sin ventas anuladas en este turno.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {report.cancelledSales.map((sale) => (
+              <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <span>{sale.saleNumber}</span>
+                  {sale.afterClose && <Badge variant="outline">Anulada después del cierre</Badge>}
+                </span>
+                <span className="font-medium">{money(sale.total)}</span>
               </li>
             ))}
           </ul>

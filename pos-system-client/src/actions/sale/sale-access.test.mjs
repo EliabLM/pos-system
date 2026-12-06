@@ -131,7 +131,8 @@ const mocks = {
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };
     export const PaymentType = { CASH: 'CASH', CREDIT: 'CREDIT' };
-    export const CashShiftStatus = { OPEN: 'OPEN', CLOSED: 'CLOSED' };`,
+    export const CashShiftStatus = { OPEN: 'OPEN', CLOSED: 'CLOSED' };
+    export const CashMovementType = { WITHDRAWAL: 'WITHDRAWAL', DEPOSIT: 'DEPOSIT', REFUND: 'REFUND' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
     export const getActor = async () => {
@@ -171,7 +172,7 @@ const resourceActions = {
   'sale.getSaleById': { run: () => sale.getSaleById(ID.saleB), expectA: 404 },
   'sale.getSaleBySaleNumber': { run: () => sale.getSaleBySaleNumber(ID.storeB, 'B-000001'), expectA: 404 },
   'sale.updateSale': { run: () => sale.updateSale(ID.saleB, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
-  'sale.cancelSale': { run: () => sale.cancelSale(ID.saleB, 'x'), expectA: 404, adminOnly: true },
+  'sale.cancelSale': { run: () => sale.cancelSale(ID.saleB, 'x'), expectA: 404 },
   'sale.softDeleteSale': { run: () => sale.softDeleteSale(ID.saleB), expectA: 404, adminOnly: true },
   'saleItem.addSaleItem': { run: () => saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1, ...foreign }), expectA: 404, adminOnly: true },
   'saleItem.updateSaleItem': { run: () => saleItem.updateSaleItem(ID.itemB, { quantity: 2 }), expectA: 404, adminOnly: true },

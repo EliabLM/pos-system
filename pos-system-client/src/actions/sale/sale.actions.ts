@@ -328,13 +328,13 @@ export const updateSale = async (
   }
 };
 
-// CANCEL SALE (solo OWNER)
+// CANCEL SALE (OWNER; ADMIN solo en su turno abierto, lo valida la transacción)
 export const cancelSale = async (
   saleId: string,
   reason?: string
 ): Promise<ActionResponse<Serialized<Sale> | null>> => {
   try {
-    const actor = await requireActor(OWNER_ONLY);
+    const actor = await requireActor();
     const result = await cancelSaleForActor(prisma, actor, saleId, reason);
     return { ...result, data: result.data && serializeDecimals(result.data) };
   } catch (error) {
