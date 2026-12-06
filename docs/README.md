@@ -62,6 +62,7 @@ docs/
 | Documento | Descripción |
 |-----------|-------------|
 | [DEPENDENCIES_UPDATE.md](./maintenance/DEPENDENCIES_UPDATE.md) | Guía de actualización de dependencias |
+| [rendimiento-listados-reportes.md](./maintenance/rendimiento-listados-reportes.md) | Reglas de paginación y agregación en BD, seed grande y medición de listados y reportes (#28) |
 
 ### Agentes
 
