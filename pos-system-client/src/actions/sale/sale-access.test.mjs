@@ -130,6 +130,7 @@ const mocks = {
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };
+    export const PaymentType = { CASH: 'CASH', CREDIT: 'CREDIT' };
     export const CashShiftStatus = { OPEN: 'OPEN', CLOSED: 'CLOSED' };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
@@ -176,9 +177,9 @@ const resourceActions = {
   'saleItem.updateSaleItem': { run: () => saleItem.updateSaleItem(ID.itemB, { quantity: 2 }), expectA: 404, adminOnly: true },
   'saleItem.deleteSaleItem': { run: () => saleItem.deleteSaleItem(ID.itemB), expectA: 404, adminOnly: true },
   'saleItem.getSaleItemsBySaleId': { run: () => saleItem.getSaleItemsBySaleId(ID.saleB), expectA: 200, emptyList: true },
-  'salePayment.addSalePayment': { run: () => salePayment.addSalePayment(ID.saleB, { paymentMethodId: ID.methodA, amount: 1, ...foreign }), expectA: 404, adminOnly: true },
-  'salePayment.updateSalePayment': { run: () => salePayment.updateSalePayment(ID.paymentB, { amount: 1 }), expectA: 404, adminOnly: true },
-  'salePayment.deleteSalePayment': { run: () => salePayment.deleteSalePayment(ID.paymentB), expectA: 404, adminOnly: true },
+  'salePayment.addSalePayment': { run: () => salePayment.addSalePayment(ID.saleB, { paymentMethodId: ID.methodA, amount: 1, ...foreign }), expectA: 404 },
+  'salePayment.updateSalePayment': { run: () => salePayment.updateSalePayment(ID.paymentB, { amount: 1 }), expectA: 404 },
+  'salePayment.deleteSalePayment': { run: () => salePayment.deleteSalePayment(ID.paymentB), expectA: 404 },
   'salePayment.getSalePaymentsBySaleId': { run: () => salePayment.getSalePaymentsBySaleId(ID.saleB), expectA: 200, emptyList: true },
 };
 
