@@ -9,6 +9,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { SaleStatus } from '@/generated/prisma';
+import { toast } from 'sonner';
 import { NumericFormat } from 'react-number-format';
 
 import {
@@ -236,6 +237,11 @@ export function EditSaleStatusDialog({
       onSuccess?.();
     } catch (error) {
       console.error('Error updating sale status:', error);
+      toast.error(
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : 'Ha ocurrido un error al actualizar la venta',
+      );
     }
   };
 
