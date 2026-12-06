@@ -4,6 +4,7 @@ import { SaleItem, MembershipRole } from '@/generated/prisma';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
+import { scopedStoreId } from '../common.schemas';
 import { idSchema, type SaleItemInput, type UpdateSaleItemInput } from '../sale/sale.schemas';
 import { saleItemInclude } from './sale-item.include';
 import {
@@ -73,12 +74,14 @@ export const getSaleItemsBySaleId = async (
     const actor = await requireActor();
     const id = idSchema.safeParse(saleIdInput);
     if (!id.success) return invalidInput('ID de venta es requerido');
+    const storeId = scopedStoreId(actor);
 
     const items = await prisma.saleItem.findMany({
       where: {
         saleId: id.data,
         isDeleted: false,
-        sale: { organizationId: actor.organizationId, isDeleted: false },
+        // El administrador solo ve ítems de ventas de su tienda asignada.
+        sale: { organizationId: actor.organizationId, isDeleted: false, ...(storeId ? { storeId } : {}) },
       },
       include: saleItemInclude,
       orderBy: { createdAt: 'asc' },
