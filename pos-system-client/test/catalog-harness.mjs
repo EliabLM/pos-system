@@ -114,9 +114,14 @@ const matches = (model, rec, where = {}) => {
   return visibleToB(model, where) && scalar('id') && scalar('name') && scalar('storeId') && scalar('userId');
 };
 
+// Como Prisma con `select`: el resultado solo trae las claves pedidas.
+const pick = (rec, select) =>
+  rec && typeof rec === 'object' ? Object.fromEntries(Object.entries(select).filter(([k, on]) => on && k in rec).map(([k]) => [k, rec[k]])) : rec;
+const project = (result, select) => (!select ? result : Array.isArray(result) ? result.map((r) => pick(r, select)) : pick(result, select));
+
 const read = (model, method, handler) => async (args = {}) => {
-  state.calls.push({ model, method, where: args.where, include: args.include });
-  return handler(args);
+  state.calls.push({ model, method, where: args.where, include: args.include, select: args.select });
+  return project(handler(args), args.select);
 };
 const write = (model, method) => async (args = {}) => {
   state.writes.push({ model, method, data: args.data, where: args.where });

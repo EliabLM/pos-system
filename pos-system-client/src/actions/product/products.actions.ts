@@ -5,12 +5,12 @@ import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { MembershipRole, Product, Prisma } from '@/generated/prisma';
 import {
   ActionResponse,
-  ProductWithIncludesNumberPrice,
+  CatalogProduct,
   Serialized,
 } from '@/interfaces';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
-import { productInclude } from './product.include';
+import { productInclude, sellerProductSelect } from './product.include';
 import { updateStockForActor } from './update-stock';
 import {
   createProductInputSchema,
@@ -178,7 +178,7 @@ export const createProduct = async (
 export const getProducts = async (
   filters?: ProductFiltersInput,
   includeDeleted: boolean = false
-): Promise<ActionResponse<ProductWithIncludesNumberPrice[] | null>> => {
+): Promise<ActionResponse<CatalogProduct[] | null>> => {
   try {
     const actor = await requireActor();
     const parsed = productFiltersSchema.safeParse(filters);
@@ -206,16 +206,15 @@ export const getProducts = async (
       ];
     }
 
-    const products = await prisma.product.findMany({
-      where: whereClause,
-      include: productInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    // OWNER gets the full detail; any other member only what it needs to sell.
+    const products: unknown[] = isOwner
+      ? await prisma.product.findMany({ where: whereClause, include: productInclude, orderBy: { createdAt: 'desc' } })
+      : await prisma.product.findMany({ where: whereClause, select: sellerProductSelect, orderBy: { createdAt: 'desc' } });
 
     return {
       status: 200,
       message: 'Productos obtenidos exitosamente',
-      data: serializeDecimals(products),
+      data: serializeDecimals(products) as unknown as CatalogProduct[],
     };
   } catch (error) {
     return handleError(error, 'fetching products');
@@ -247,12 +246,17 @@ export const getProductById = async (
   }
 };
 
-/** Active product of the organization by barcode or SKU. */
-const findActiveProductByCode = async (organizationId: string, field: 'barcode' | 'sku', code: string) => {
-  const product = await prisma.product.findFirst({
-    where: { organizationId, [field]: code, isDeleted: false, isActive: true },
-    include: productInclude,
-  });
+/** Active product of the organization by barcode or SKU, shaped for the actor's role. */
+const findActiveProductByCode = async (
+  organizationId: string,
+  field: 'barcode' | 'sku',
+  code: string,
+  isOwner: boolean
+) => {
+  const where = { organizationId, [field]: code, isDeleted: false, isActive: true };
+  const product = isOwner
+    ? await prisma.product.findFirst({ where, include: productInclude })
+    : await prisma.product.findFirst({ where, select: sellerProductSelect });
   if (!product) return productNotFound();
   return {
     status: 200,
@@ -264,12 +268,12 @@ const findActiveProductByCode = async (organizationId: string, field: 'barcode' 
 // GET BY BARCODE (any member, for selling)
 export const getProductByBarcode = async (
   barcode: string
-): Promise<ActionResponse<Serialized<Product> | null>> => {
+): Promise<ActionResponse<CatalogProduct | null>> => {
   try {
     const actor = await requireActor();
     const code = lookupCodeSchema.safeParse(barcode);
     if (!code.success) return invalidInput('Código de barras es requerido');
-    return await findActiveProductByCode(actor.organizationId, 'barcode', code.data);
+    return await findActiveProductByCode(actor.organizationId, 'barcode', code.data, actor.role === MembershipRole.OWNER);
   } catch (error) {
     return handleError(error, 'fetching product by barcode');
   }
@@ -278,12 +282,12 @@ export const getProductByBarcode = async (
 // GET BY SKU (any member, for selling)
 export const getProductBySku = async (
   sku: string
-): Promise<ActionResponse<Serialized<Product> | null>> => {
+): Promise<ActionResponse<CatalogProduct | null>> => {
   try {
     const actor = await requireActor();
     const code = lookupCodeSchema.safeParse(sku);
     if (!code.success) return invalidInput('SKU es requerido');
-    return await findActiveProductByCode(actor.organizationId, 'sku', code.data);
+    return await findActiveProductByCode(actor.organizationId, 'sku', code.data, actor.role === MembershipRole.OWNER);
   } catch (error) {
     return handleError(error, 'fetching product by SKU');
   }

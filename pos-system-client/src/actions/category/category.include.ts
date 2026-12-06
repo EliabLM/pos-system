@@ -1,8 +1,7 @@
 import { Prisma } from '@/generated/prisma';
 
 export const categoryInclude = {
-  organization: true,
-  products: true,
+  _count: { select: { products: true } },
 } satisfies Prisma.CategoryInclude;
 
 export const categoryNotFound = () =>

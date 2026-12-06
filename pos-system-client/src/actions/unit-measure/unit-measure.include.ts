@@ -1,11 +1,6 @@
 import { Prisma } from '@/generated/prisma';
 
 export const unitMeasureInclude = {
-  organization: true,
-  products: {
-    take: 5,
-    where: { isDeleted: false },
-  },
   _count: {
     select: {
       products: true,
