@@ -412,7 +412,8 @@ model Customer {
 
   // unique (organization_id, email) / (organization_id, document)
   // WHERE deleted_at IS NULL — partial indexes in SQL
-  @@index([organizationId, isDeleted])
+  /// Listado de clientes (más recientes primero, paginado) (#28); cubre también (organizationId, isDeleted)
+  @@index([organizationId, isDeleted, createdAt])
   @@map("customers")
 }
 
@@ -519,6 +520,8 @@ model Sale {
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
+  /// Listado de ventas (más recientes primero, paginado) (#28)
+  @@index([organizationId, isDeleted, createdAt])
   @@index([storeId])
   @@index([customerId])
   @@index([userId])
@@ -591,6 +594,8 @@ model Purchase {
   supplier       Supplier       @relation(fields: [supplierId], references: [id])
 
   @@index([organizationId, isDeleted, purchaseDate])
+  /// Listado de compras (más recientes primero, paginado) (#28)
+  @@index([organizationId, isDeleted, createdAt])
   @@index([supplierId])
   @@map("purchases")
 }
@@ -632,6 +637,8 @@ model StockMovement {
   user           User?             @relation(fields: [userId], references: [id])
 
   @@index([organizationId, productId, createdAt])
+  /// Listado y reporte de movimientos por fecha (#28)
+  @@index([organizationId, createdAt])
   @@index([productId])
   @@index([userId])
   @@index([storeId])

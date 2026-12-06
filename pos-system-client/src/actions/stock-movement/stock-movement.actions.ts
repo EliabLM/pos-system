@@ -9,6 +9,7 @@ import {
   idSchema,
   internalError,
   invalidInput,
+  pageArgs,
   paginationSchema,
   type PaginationInput,
 } from '../common.schemas';
@@ -302,14 +303,16 @@ export const deleteStockMovement = async (movementId: string): Promise<ActionRes
 export const getStockMovementsByDateRange = async (
   dateFrom: Date,
   dateTo: Date,
-  filters?: DateRangeFiltersInput
+  filters?: DateRangeFiltersInput,
+  pagination?: PaginationInput
 ): Promise<ActionResponse<StockMovement[] | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const from = requiredDate.safeParse(dateFrom);
     const to = requiredDate.safeParse(dateTo);
     const parsedFilters = dateRangeFiltersSchema.safeParse(filters);
-    if (!from.success || !to.success || !parsedFilters.success) return invalidInput('Filtros inválidos');
+    const page = pageArgs(pagination);
+    if (!from.success || !to.success || !parsedFilters.success || !page) return invalidInput('Filtros inválidos');
 
     const whereClause: Prisma.StockMovementWhereInput = {
       organizationId: actor.organizationId,
@@ -322,6 +325,7 @@ export const getStockMovementsByDateRange = async (
       where: whereClause,
       include: stockMovementInclude,
       orderBy: { createdAt: 'desc' },
+      ...page,
     });
 
     return {

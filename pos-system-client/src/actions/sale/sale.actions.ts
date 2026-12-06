@@ -17,7 +17,7 @@ import {
   type SaleFiltersInput,
   type UpdateSaleInput,
 } from './sale.schemas';
-import { scopedStoreId } from '../common.schemas';
+import { pageArgs, scopedStoreId } from '../common.schemas';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -547,11 +547,14 @@ export const getSalesAnalytics = async (
 const listPendingSales = async (
   actor: Actor,
   storeId: string | undefined,
-  overdueOnly: boolean
+  overdueOnly: boolean,
+  pagination: PaginationInput
 ): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
   try {
     const store = idSchema.optional().safeParse(storeId);
     if (!store.success) return invalidInput('ID de tienda inválido');
+    const page = pageArgs(pagination);
+    if (!page) return invalidInput('Paginación inválida');
     const scopedStore = scopedStoreId(actor, store.data);
 
     const whereClause: Prisma.SaleWhereInput = {
@@ -566,6 +569,7 @@ const listPendingSales = async (
       where: whereClause,
       include: saleInclude,
       orderBy: { dueDate: 'asc' },
+      ...page,
     });
 
     return {
@@ -585,10 +589,11 @@ const listPendingSales = async (
 
 // GET PENDING SALES
 export const getPendingSales = async (
-  storeId?: string
+  storeId?: string,
+  pagination?: PaginationInput
 ): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
   try {
-    return await listPendingSales(await requireActor(), storeId, false);
+    return await listPendingSales(await requireActor(), storeId, false, pagination);
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();
   }
@@ -596,10 +601,11 @@ export const getPendingSales = async (
 
 // GET OVERDUE SALES
 export const getOverdueSales = async (
-  storeId?: string
+  storeId?: string,
+  pagination?: PaginationInput
 ): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
   try {
-    return await listPendingSales(await requireActor(), storeId, true);
+    return await listPendingSales(await requireActor(), storeId, true, pagination);
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();
   }
