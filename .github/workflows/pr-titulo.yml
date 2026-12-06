@@ -49,11 +49,14 @@ jobs:
           revisar "Título del PR" "$PR_TITLE"
 
           # Primera línea de cada commit; se omiten los merges (más de un padre).
+          # Se guarda la salida antes del bucle para que un fallo de la API falle el job.
+          commits=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | select((.parents | length) < 2) | [.sha, (.commit.message | split("\n")[0])] | @tsv') \
+            || { echo "::error::No se pudieron leer los commits del PR"; exit 1; }
           while IFS=$'\t' read -r sha linea; do
             [ -z "$sha" ] && continue
             revisar "Commit ${sha:0:7}" "$linea"
-          done < <(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
-            --jq '.[] | select((.parents | length) < 2) | [.sha, (.commit.message | split("\n")[0])] | @tsv')
+          done <<< "$commits"
 
           if [ "$fallos" -ne 0 ]; then
             echo "Formato: tipo(ámbito): descripción en minúscula, imperativo, sin punto final, hasta ${MAX} caracteres. Guía: skill commits."
