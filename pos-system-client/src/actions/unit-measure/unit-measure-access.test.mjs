@@ -41,7 +41,7 @@ test('unitMeasure: control positivo, el admin de B ve el duplicado en su organiz
 });
 
 // Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
-for (const [role, actor] of [['OWNER', OWNER_B], ['vendedor', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
+for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
   test(`getUnitMeasures: ${role} recibe la lista sin organization ni products`, async () => {
     reset(actor);
     const result = await unit.getUnitMeasures();

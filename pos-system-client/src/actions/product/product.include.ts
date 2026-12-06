@@ -1,12 +1,11 @@
 import { Prisma } from '@/generated/prisma';
 
-/** Relations returned with a product after a catalogue or stock write. */
 /**
- * Product as a SELLER (non-OWNER member) reads it for selling: no cost, no
+ * Product as an ADMIN (non-OWNER member) reads it for selling: no cost, no
  * purchase or stock history and no organization. Explicit `select`, so a new
  * column of `Product` is not exposed until it is added here.
  */
-export const sellerProductSelect = {
+export const adminProductSelect = {
   id: true,
   organizationId: true,
   name: true,
@@ -34,8 +33,9 @@ export const sellerProductSelect = {
   unitMeasure: true,
 } satisfies Prisma.ProductSelect;
 
-export type SellerProduct = Prisma.ProductGetPayload<{ select: typeof sellerProductSelect }>;
+export type AdminProduct = Prisma.ProductGetPayload<{ select: typeof adminProductSelect }>;
 
+/** Relations returned with a product after a catalogue or stock write. */
 export const productInclude: Prisma.ProductInclude = {
   organization: true,
   brand: true,

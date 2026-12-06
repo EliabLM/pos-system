@@ -42,7 +42,7 @@ test('brand: control positivo, el admin de B borra su marca con filtro de organi
 });
 
 // Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
-for (const [role, actor] of [['OWNER', OWNER_B], ['vendedor', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
+for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
   test(`getBrands: ${role} recibe la lista sin organization ni products`, async () => {
     reset(actor);
     const result = await brand.getBrands();

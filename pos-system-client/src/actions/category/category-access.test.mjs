@@ -42,7 +42,7 @@ test('category: control positivo, el admin de B actualiza su categoría con filt
 });
 
 // Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
-for (const [role, actor] of [['OWNER', OWNER_B], ['vendedor', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
+for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
   test(`getCategories: ${role} recibe la lista sin organization ni products`, async () => {
     reset(actor);
     const result = await category.getCategories(true);

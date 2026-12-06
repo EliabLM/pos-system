@@ -1,5 +1,5 @@
 import { Prisma, Product } from "@/generated/prisma";
-import type { SellerProduct } from "@/actions/product/product.include";
+import type { AdminProduct } from "@/actions/product/product.include";
 
 /**
  * Mapea recursivamente `Prisma.Decimal` → `number` en un tipo Prisma.
@@ -129,13 +129,13 @@ export type ProductWithIncludes = Prisma.ProductGetPayload<{
 // ya convertidos a number por `serializeDecimals`.
 export type ProductWithIncludesNumberPrice = Serialized<ProductWithIncludes>;
 
-// Producto que recibe un vendedor: sin costo, compras, movimientos ni organización.
-export type SellerProductNumberPrice = Serialized<SellerProduct>;
+// Product as an ADMIN (non-OWNER member) receives it: no cost, purchases, stock movements or organization.
+export type AdminProductNumberPrice = Serialized<AdminProduct>;
 
-/** Lo que devuelve el catálogo: detalle completo (OWNER) o reducido (vendedor). */
-export type CatalogProduct = ProductWithIncludesNumberPrice | SellerProductNumberPrice;
+/** What the catalogue returns: full detail (OWNER) or reduced (ADMIN). */
+export type CatalogProduct = ProductWithIncludesNumberPrice | AdminProductNumberPrice;
 
-/** `true` cuando el producto trae el detalle completo (costo, compras, movimientos). */
+/** `true` when the product carries the full detail (cost, purchases, stock movements). */
 export const hasProductDetail = (product: CatalogProduct): product is ProductWithIncludesNumberPrice =>
   'costPrice' in product;
 

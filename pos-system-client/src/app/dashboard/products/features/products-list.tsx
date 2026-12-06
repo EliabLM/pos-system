@@ -80,7 +80,7 @@ const ProductsList = () => {
 
   // Filter by stock level (client-side since API doesn't support this filter)
   const filteredProducts = useMemo(() => {
-    // Esta pantalla es del OWNER: el vendedor recibiría la versión reducida.
+    // This screen is OWNER-only: an ADMIN would receive the reduced product.
     const detailed = (products.data ?? []).filter(hasProductDetail);
     if (stockFilter === 'all') return detailed;
 

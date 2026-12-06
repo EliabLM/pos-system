@@ -10,7 +10,7 @@ import {
 } from '@/interfaces';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
-import { productInclude, sellerProductSelect } from './product.include';
+import { productInclude, adminProductSelect } from './product.include';
 import { updateStockForActor } from './update-stock';
 import {
   createProductInputSchema,
@@ -209,7 +209,7 @@ export const getProducts = async (
     // OWNER gets the full detail; any other member only what it needs to sell.
     const products: unknown[] = isOwner
       ? await prisma.product.findMany({ where: whereClause, include: productInclude, orderBy: { createdAt: 'desc' } })
-      : await prisma.product.findMany({ where: whereClause, select: sellerProductSelect, orderBy: { createdAt: 'desc' } });
+      : await prisma.product.findMany({ where: whereClause, select: adminProductSelect, orderBy: { createdAt: 'desc' } });
 
     return {
       status: 200,
@@ -256,7 +256,7 @@ const findActiveProductByCode = async (
   const where = { organizationId, [field]: code, isDeleted: false, isActive: true };
   const product = isOwner
     ? await prisma.product.findFirst({ where, include: productInclude })
-    : await prisma.product.findFirst({ where, select: sellerProductSelect });
+    : await prisma.product.findFirst({ where, select: adminProductSelect });
   if (!product) return productNotFound();
   return {
     status: 200,
