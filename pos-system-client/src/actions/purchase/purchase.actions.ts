@@ -241,7 +241,7 @@ export const getPurchases = async (
       prisma.purchase.findMany({
         where: whereClause,
         include: purchaseInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -529,7 +529,7 @@ export const getPendingPurchases = async (
     const pendingPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'PENDING' },
       include: purchaseInclude,
-      orderBy: { purchaseDate: 'asc' },
+      orderBy: [{ purchaseDate: 'asc' }, { id: 'asc' }],
       ...page,
     });
 
@@ -554,7 +554,7 @@ export const getReceivedPurchases = async (
     const receivedPurchases = await prisma.purchase.findMany({
       where: { organizationId: actor.organizationId, isDeleted: false, status: 'RECEIVED' },
       include: purchaseInclude,
-      orderBy: { receivedDate: 'desc' },
+      orderBy: [{ receivedDate: 'desc' }, { id: 'desc' }],
       ...page,
     });
 

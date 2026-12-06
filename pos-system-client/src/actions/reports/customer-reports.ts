@@ -366,7 +366,7 @@ export async function getCustomerPurchaseHistory(
             },
           },
         },
-        orderBy: { saleDate: 'desc' },
+        orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
         take: PURCHASE_HISTORY_LIMIT,
       }),
     ]);

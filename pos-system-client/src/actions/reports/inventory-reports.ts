@@ -23,6 +23,7 @@ import {
   inventoryReportFiltersSchema,
 } from './reports.schemas';
 import { Prisma } from '@/generated/prisma';
+import { STOCK_MOVEMENT_ORDER } from '../stock-movement/stock-movement-list';
 
 /**
  * Inventory Reports Server Actions
@@ -360,7 +361,7 @@ export async function getStockMovementsReport(
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [...STOCK_MOVEMENT_ORDER],
         take: MOVEMENTS_REPORT_LIMIT,
       }),
       prisma.stockMovement.groupBy({

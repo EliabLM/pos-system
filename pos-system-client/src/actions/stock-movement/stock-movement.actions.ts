@@ -16,6 +16,7 @@ import {
 import { recordStockMovement, StockMovementError } from './record-stock-movement';
 import { deleteStockMovementForActor } from './stock-movement-transaction';
 import { stockMovementInclude, type StockMovementWithRelations } from './stock-movement.include';
+import { listStockMovementsByDateRange, STOCK_MOVEMENT_ORDER } from './stock-movement-list';
 import {
   createStockMovementInputSchema,
   dateRangeFiltersSchema,
@@ -126,7 +127,7 @@ export const getStockMovements = async (
       prisma.stockMovement.findMany({
         where: whereClause,
         include: stockMovementInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [...STOCK_MOVEMENT_ORDER],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -187,7 +188,7 @@ export const getStockMovementsByProductId = async (
       prisma.stockMovement.findMany({
         where,
         include: stockMovementInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [...STOCK_MOVEMENT_ORDER],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -269,7 +270,7 @@ export const getStockSummaryByProduct = async (
       prisma.stockMovement.findMany({
         where,
         include: stockMovementInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [...STOCK_MOVEMENT_ORDER],
         take: 10,
       }),
     ]);
@@ -314,19 +315,12 @@ export const getStockMovementsByDateRange = async (
     const page = pageArgs(pagination);
     if (!from.success || !to.success || !parsedFilters.success || !page) return invalidInput('Filtros inválidos');
 
-    const whereClause: Prisma.StockMovementWhereInput = {
-      organizationId: actor.organizationId,
-      createdAt: { gte: from.data, lte: to.data },
-    };
-    if (parsedFilters.data?.productId) whereClause.productId = parsedFilters.data.productId;
-    if (parsedFilters.data?.type) whereClause.type = parsedFilters.data.type;
-
-    const movements = await prisma.stockMovement.findMany({
-      where: whereClause,
-      include: stockMovementInclude,
-      orderBy: { createdAt: 'desc' },
-      ...page,
-    });
+    const movements = await listStockMovementsByDateRange(
+      prisma,
+      actor.organizationId,
+      { from: from.data, to: to.data, productId: parsedFilters.data?.productId, type: parsedFilters.data?.type },
+      page
+    );
 
     return {
       status: 200,

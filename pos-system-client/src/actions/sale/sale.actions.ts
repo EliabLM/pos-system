@@ -128,7 +128,7 @@ export const getSales = async (
       prisma.sale.findMany({
         where: whereClause,
         include: saleInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
       }),
@@ -568,7 +568,7 @@ const listPendingSales = async (
     const sales = await prisma.sale.findMany({
       where: whereClause,
       include: saleInclude,
-      orderBy: { dueDate: 'asc' },
+      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
       ...page,
     });
 
