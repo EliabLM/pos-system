@@ -10,7 +10,9 @@ test.describe.configure({ mode: 'serial' });
 async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.goto('/dashboard/shifts');
   const openCard = page.getByRole('main').getByText('Turno abierto', { exact: true });
-  if (!(await openCard.isVisible().catch(() => false))) return;
+  // Wait for the page to settle on either state before deciding.
+  await expect(openCard.or(page.getByRole('combobox', { name: 'Seleccionar caja' }))).toBeVisible();
+  if (!(await openCard.isVisible())) return;
 
   await page.getByRole('button', { name: 'Cerrar turno' }).click();
   await page.getByLabel('Efectivo contado').fill('0');
@@ -77,31 +79,34 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
   await loginUI(page, TURNO);
   await closeAnyOpenShift(page);
   await openShift(page);
-  await createPendingSaleOfProductA(page);
+  try {
+    await createPendingSaleOfProductA(page);
 
-  const sale = await db.sale.findFirstOrThrow({
-    where: { organizationId: org.id, createdAt: { gte: startedAt }, saleItems: { some: { productId: product.id } } },
-    orderBy: { createdAt: 'desc' },
-  });
-  expect(sale.status).toBe('PENDING');
+    const sale = await db.sale.findFirstOrThrow({
+      where: { organizationId: org.id, createdAt: { gte: startedAt }, saleItems: { some: { productId: product.id } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(sale.status).toBe('PENDING');
 
-  await openSaleDetail(page, sale.saleNumber);
-  await registerAbono(page, String(first));
-  await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
-  await expect(page.getByTestId('sale-balance')).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    await openSaleDetail(page, sale.saleNumber);
+    await registerAbono(page, String(first));
+    await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
+    await expect(page.getByTestId('sale-balance')).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
 
-  await registerAbono(page, String(total - first));
-  await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PAID');
-  const payments = await db.salePayment.findMany({ where: { saleId: sale.id, isDeleted: false } });
-  expect(payments).toHaveLength(2);
-  expect(payments.reduce((sum, p) => sum + p.amount.toNumber(), 0)).toBe(total);
-  // Settled: nothing left to collect, so the action disappears.
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Registrar abono' })).toHaveCount(0);
+    await registerAbono(page, String(total - first));
+    await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PAID');
+    const payments = await db.salePayment.findMany({ where: { saleId: sale.id, isDeleted: false } });
+    expect(payments).toHaveLength(2);
+    expect(payments.reduce((sum, p) => sum + p.amount.toNumber(), 0)).toBe(total);
+    // Settled: nothing left to collect, so the action disappears.
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Registrar abono' })).toHaveCount(0);
 
-  // Deleting an abono of a Pagada sale puts it back to Pendiente.
-  await page.getByRole('button', { name: /^Eliminar abono/ }).first().click();
-  await page.getByRole('button', { name: 'Sí, eliminar' }).click();
-  await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
-
-  await closeAnyOpenShift(page);
+    // Deleting an abono of a Pagada sale puts it back to Pendiente.
+    await page.getByRole('button', { name: /^Eliminar abono/ }).first().click();
+    await page.getByRole('button', { name: 'Sí, eliminar' }).click();
+    await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
+  } finally {
+    // Never leave the dedicated user's shift open for the shift spec.
+    await closeAnyOpenShift(page);
+  }
 });
