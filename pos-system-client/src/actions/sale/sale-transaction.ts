@@ -39,6 +39,15 @@ class ShiftNotOpenError extends Error {}
 /** A simultaneous cancellation got there first. */
 class SaleAlreadyCancelledError extends Error {}
 
+/** The sale or its shift disappeared between the first read and the locks. */
+class SaleNotFoundError extends Error {}
+
+/** An ADMIN cannot cancel: the sale's shift is closed (rechecked under lock). */
+class AdminShiftClosedError extends Error {}
+
+/** An ADMIN cannot cancel: the sale's shift is not the actor's. */
+class AdminNotOwnShiftError extends Error {}
+
 /** The refund needs an OPEN shift of the actor to land in. */
 class RefundShiftNotOpenError extends Error {}
 
@@ -278,50 +287,75 @@ export const cancelSaleForActor = async (
         status: true,
         storeId: true,
         saleNumber: true,
-        shift: { select: { status: true, openedById: true } },
+        shiftId: true,
       },
     });
     if (!existingSale) return saleNotFound();
     if (existingSale.status === 'CANCELLED') return invalidInput('La venta ya está cancelada');
 
-    // An ADMIN corrects only its own open shift; a closed one is the owner's (ADR 0001).
-    if (actor.role === 'ADMIN') {
-      if (existingSale.shift.status !== CashShiftStatus.OPEN) {
-        return {
-          status: 403,
-          message: 'No puedes anular una venta de un turno cerrado. Pídeselo al propietario',
-          data: null,
-        };
-      }
-      if (existingSale.shift.openedById !== actor.userId) {
-        return { status: 403, message: 'Solo puedes anular ventas de tu turno abierto', data: null };
-      }
-    }
-    const saleShiftClosed = existingSale.shift.status !== CashShiftStatus.OPEN;
-
     const cancelledSale = await db.$transaction(
       async (tx) => {
-        // Where the refund goes: the actor's OPEN shift. The row is locked so the
-        // shift cannot close between this check and the refund.
-        const [refundShift] = await tx.$queryRaw<{ id: string }[]>`
-          SELECT "id" FROM "cash_shifts"
-          WHERE "organization_id" = ${actor.organizationId}::uuid
-            AND "opened_by_id" = ${actor.userId}::uuid
-            AND "status" = 'OPEN'
-          FOR UPDATE`;
+        // Lock, FOR SHARE and in one fixed order, every shift this cancellation
+        // reads: the sale's, the ones its payments were collected in and the
+        // actor's OPEN one (where the refund goes). Closing a shift takes FOR
+        // UPDATE, so it waits for us and we wait for it: the rule and the refund
+        // below are computed from shifts that cannot change under us.
+        const actorOpenShift = await tx.cashShift.findFirst({
+          where: {
+            organizationId: actor.organizationId,
+            openedById: actor.userId,
+            status: CashShiftStatus.OPEN,
+          },
+          select: { id: true },
+        });
+        const paymentShifts = await tx.salePayment.findMany({
+          where: { saleId: existingSale.id, isDeleted: false },
+          select: { shiftId: true },
+          distinct: ['shiftId'],
+        });
+        const shiftIds = [
+          ...new Set([
+            existingSale.shiftId,
+            ...paymentShifts.map((payment) => payment.shiftId),
+            ...(actorOpenShift ? [actorOpenShift.id] : []),
+          ]),
+        ].sort();
+        const lockedShifts = await tx.$queryRaw<
+          { id: string; status: string; openedById: string }[]
+        >`
+          SELECT "id", "status"::text AS "status", "opened_by_id"::text AS "openedById"
+          FROM "cash_shifts"
+          WHERE "id" = ANY(${shiftIds}::uuid[])
+          ORDER BY "id"
+          FOR SHARE`;
+        const shiftById = new Map(lockedShifts.map((shift) => [shift.id, shift]));
+        const saleShift = shiftById.get(existingSale.shiftId);
+        if (!saleShift) throw new SaleNotFoundError();
+
+        // An ADMIN corrects only its own open shift; a closed one is the owner's (ADR 0001).
+        // Checked here, with the shift locked, because it may have closed since the first read.
+        if (actor.role === 'ADMIN') {
+          if (saleShift.status !== CashShiftStatus.OPEN) throw new AdminShiftClosedError();
+          if (saleShift.openedById !== actor.userId) throw new AdminNotOwnShiftError();
+        }
+        const saleShiftClosed = saleShift.status !== CashShiftStatus.OPEN;
+
+        const refundShift =
+          actorOpenShift && shiftById.get(actorOpenShift.id)?.status === CashShiftStatus.OPEN
+            ? actorOpenShift
+            : null;
 
         // Cash already collected in closed shifts has to be handed back from an
         // open one; cash collected in open shifts just leaves their expected.
-        const closedCash = await tx.salePayment.aggregate({
-          where: {
-            saleId: existingSale.id,
-            isDeleted: false,
-            paymentMethod: { type: PaymentType.CASH },
-            shift: { status: { not: CashShiftStatus.OPEN } },
-          },
-          _sum: { amount: true },
+        const payments = await tx.salePayment.findMany({
+          where: { saleId: existingSale.id, isDeleted: false, paymentMethod: { type: PaymentType.CASH } },
+          select: { amount: true, shiftId: true },
         });
-        const refund = toMoney(closedCash._sum.amount ?? 0);
+        const refund = sumAmounts(
+          payments
+            .filter((payment) => shiftById.get(payment.shiftId)?.status !== CashShiftStatus.OPEN)
+            .map((payment) => payment.amount)
+        );
         if ((saleShiftClosed || refund.gt(0)) && !refundShift) throw new RefundShiftNotOpenError();
 
         // The row lock makes a second simultaneous cancellation fail. The
@@ -378,6 +412,17 @@ export const cancelSaleForActor = async (
 
     return { status: 200, message: 'Venta cancelada exitosamente', data: cancelledSale };
   } catch (error) {
+    if (error instanceof SaleNotFoundError) return saleNotFound();
+    if (error instanceof AdminShiftClosedError) {
+      return {
+        status: 403,
+        message: 'No puedes anular una venta de un turno cerrado. Pídeselo al propietario',
+        data: null,
+      };
+    }
+    if (error instanceof AdminNotOwnShiftError) {
+      return { status: 403, message: 'Solo puedes anular ventas de tu turno abierto', data: null };
+    }
     if (error instanceof RefundShiftNotOpenError) {
       return {
         status: 409,

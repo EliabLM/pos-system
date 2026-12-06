@@ -237,3 +237,78 @@ test('sin turno abierto, anular una venta de un turno cerrado falla sin dejar na
   assert.equal(await stock(), stockBefore);
   assert.equal(await db.cashMovement.count({ where: { organizationId } }), movementsBefore);
 });
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Holds FOR UPDATE on a shift (what closing does) until `release()`; `then` runs while held. */
+const holdingShiftLock = async (shiftId: string, whileHeld: (tx: PrismaClient) => Promise<void>) => {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let locked!: () => void;
+  const lockedSignal = new Promise<void>((resolve) => (locked = resolve));
+  const holder = db.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${shiftId}::uuid FOR UPDATE`;
+      locked();
+      await released;
+      await whileHeld(tx as unknown as PrismaClient);
+    },
+    { timeout: 30000 }
+  );
+  await lockedSignal;
+  return { release, done: holder };
+};
+
+test('anular espera a un cierre de turno en curso y vuelve a comprobar la regla del administrador', async () => {
+  const shiftId = await open(admin, 0, 10_000);
+  const saleId = await sell(admin, 2_000);
+  const stockBefore = await stock();
+
+  // El cierre tiene el turno bloqueado: la anulación debe esperar y, al verlo cerrado, negarse.
+  const hold = await holdingShiftLock(shiftId, async (tx) => {
+    await tx.$executeRaw`
+      UPDATE "cash_shifts"
+      SET "status" = 'CLOSED', "closed_by_id" = ${admin.userId}::uuid, "closed_at" = now(),
+          "counted_cash" = 12000, "expected_cash" = 12000
+      WHERE "id" = ${shiftId}::uuid`;
+  });
+  let settled = false;
+  const cancelling = cancelSaleForActor(db, admin, saleId, 'carrera con el cierre').then((result) => {
+    settled = true;
+    return result;
+  });
+  await sleep(500);
+  assert.equal(settled, false, 'la anulación debe esperar al cierre');
+  hold.release();
+  await hold.done;
+
+  const result = await cancelling;
+  assert.equal(result.status, 403, result.message);
+  assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PAID');
+  assert.equal(await stock(), stockBefore, "la venta no se anuló: el stock no vuelve");
+  const ownerShift = await open(owner, 2, 0);
+  await close(owner, ownerShift, 0);
+});
+
+test('el propietario espera a que otro cierre termine antes de calcular la devolución', async () => {
+  const closedShift = await open(admin, 0, 5_000);
+  const saleId = await sell(admin, 1_000);
+  await close(admin, closedShift, 6_000);
+  const ownerShift = await open(owner, 2, 0);
+
+  const hold = await holdingShiftLock(closedShift, async () => {});
+  let settled = false;
+  const cancelling = cancelSaleForActor(db, owner, saleId, 'espera al turno').then((result) => {
+    settled = true;
+    return result;
+  });
+  await sleep(500);
+  assert.equal(settled, false, 'la anulación debe esperar el bloqueo del turno de la venta');
+  hold.release();
+  await hold.done;
+
+  const result = await cancelling;
+  assert.equal(result.status, 200, result.message);
+  assert.equal(await db.cashMovement.count({ where: { saleId } }), 1);
+  await close(owner, ownerShift, 1_000);
+});
