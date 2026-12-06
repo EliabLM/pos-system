@@ -390,7 +390,8 @@ exports.Prisma.SaleScalarFieldEnum = {
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  deletedAt: 'deletedAt'
+  deletedAt: 'deletedAt',
+  cancelledAt: 'cancelledAt'
 };
 
 exports.Prisma.SaleItemScalarFieldEnum = {
@@ -553,6 +554,7 @@ exports.Prisma.CashMovementScalarFieldEnum = {
   amount: 'amount',
   reason: 'reason',
   createdById: 'createdById',
+  saleId: 'saleId',
   createdAt: 'createdAt'
 };
 
@@ -660,7 +662,8 @@ exports.VerificationType = exports.$Enums.VerificationType = {
 
 exports.CashMovementType = exports.$Enums.CashMovementType = {
   WITHDRAWAL: 'WITHDRAWAL',
-  DEPOSIT: 'DEPOSIT'
+  DEPOSIT: 'DEPOSIT',
+  REFUND: 'REFUND'
 };
 
 exports.Prisma.ModelName = {

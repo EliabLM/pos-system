@@ -54,6 +54,18 @@ export interface ShiftReport {
     total: Prisma.Decimal;
   }[];
   salesCount: number;
+  /**
+   * Sales of the shift that were cancelled. `afterClose` marks those cancelled
+   * once the shift was closed: the closed shift keeps counting them (ADR 0001)
+   * and the refund sits in the shift that handed the money back.
+   */
+  cancelledSales: {
+    id: string;
+    saleNumber: string;
+    total: Prisma.Decimal;
+    cancelledAt: Date | null;
+    afterClose: boolean;
+  }[];
   movements: CashMovementWithCreator[];
 }
 
@@ -86,7 +98,8 @@ const isOpen = (status: CashShiftStatus) => status === CashShiftStatus.OPEN;
 
 /**
  * Cash expected in the caja: base + CASH payments collected in the shift,
- * minus retiros and plus ingresos (GLOSSARY.md, "Efectivo esperado").
+ * minus retiros and devoluciones and plus ingresos (GLOSSARY.md, "Efectivo
+ * esperado").
  */
 const expectedCash = async (
   db: PrismaClient | Prisma.TransactionClient,
@@ -110,9 +123,9 @@ const expectedCash = async (
   ]);
   const netMovements = movementTotals.reduce(
     (sum, movement) =>
-      movement.type === CashMovementType.WITHDRAWAL
-        ? sum.minus(movement._sum.amount ?? 0)
-        : sum.plus(movement._sum.amount ?? 0),
+      movement.type === CashMovementType.DEPOSIT
+        ? sum.plus(movement._sum.amount ?? 0)
+        : sum.minus(movement._sum.amount ?? 0),
     toMoney(0)
   );
   return cashPayments
@@ -151,22 +164,35 @@ const assertResponsible = (actor: Actor, shift: { openedById: string }) => {
   return null;
 };
 
+/**
+ * Sales that still count in a closed shift's report: the ones never cancelled
+ * and the ones cancelled after the close, because a closed shift does not
+ * change (ADR 0001).
+ */
+const countedSale = (closedAt: Date | null): Prisma.SaleWhereInput => ({
+  isDeleted: false,
+  OR: [
+    { status: { not: 'CANCELLED' } },
+    ...(closedAt ? [{ cancelledAt: { gt: closedAt } }] : []),
+  ],
+});
+
 const reportFor = async (
   db: PrismaClient | Prisma.TransactionClient,
   shift: ShiftWithRelations
 ): Promise<ShiftReport> => {
-  const [groupedPayments, salesCount, movements] = await Promise.all([
+  const closedAt = isOpen(shift.status) ? null : shift.closedAt;
+  const [groupedPayments, salesCount, cancelled, movements] = await Promise.all([
     db.salePayment.groupBy({
       by: ['paymentMethodId'],
-      where: {
-        shiftId: shift.id,
-        isDeleted: false,
-        sale: { isDeleted: false, status: { not: 'CANCELLED' } },
-      },
+      where: { shiftId: shift.id, isDeleted: false, sale: countedSale(closedAt) },
       _sum: { amount: true },
     }),
-    db.sale.count({
-      where: { shiftId: shift.id, isDeleted: false, status: { not: 'CANCELLED' } },
+    db.sale.count({ where: { shiftId: shift.id, ...countedSale(closedAt) } }),
+    db.sale.findMany({
+      where: { shiftId: shift.id, isDeleted: false, status: 'CANCELLED' },
+      select: { id: true, saleNumber: true, total: true, cancelledAt: true },
+      orderBy: [{ saleNumber: 'asc' }],
     }),
     db.cashMovement.findMany({
       where: { shiftId: shift.id },
@@ -193,7 +219,12 @@ const reportFor = async (
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  return { shift, paymentTotals, salesCount, movements };
+  const cancelledSales = cancelled.map((sale) => ({
+    ...sale,
+    afterClose: closedAt !== null && sale.cancelledAt !== null && sale.cancelledAt > closedAt,
+  }));
+
+  return { shift, paymentTotals, salesCount, cancelledSales, movements };
 };
 
 export const openShiftForActor = async (

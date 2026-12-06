@@ -251,7 +251,7 @@ export const ShiftsClient = () => {
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium">Retiros e ingresos</p>
+                      <p className="text-sm font-medium">Retiros, ingresos y devoluciones</p>
                       <p className="text-muted-foreground text-xs">
                         El retiro baja el efectivo esperado; el ingreso lo sube.
                       </p>
@@ -268,7 +268,7 @@ export const ShiftsClient = () => {
                   </div>
                   {currentMovements.length === 0 ? (
                     <p className="text-muted-foreground text-sm">
-                      Sin retiros ni ingresos en este turno.
+                      Sin retiros, ingresos ni devoluciones en este turno.
                     </p>
                   ) : (
                     <ul className="flex flex-col divide-y text-sm" data-testid="shift-movements">
@@ -278,13 +278,13 @@ export const ShiftsClient = () => {
                           className="flex flex-wrap items-center justify-between gap-2 py-2"
                         >
                           <span className="flex items-center gap-2">
-                            {entry.type === 'WITHDRAWAL' ? (
+                            {entry.type !== 'DEPOSIT' ? (
                               <IconArrowDown className="size-4 text-red-600" />
                             ) : (
                               <IconArrowUp className="size-4 text-emerald-600" />
                             )}
-                            <Badge variant={entry.type === 'WITHDRAWAL' ? 'destructive' : 'secondary'}>
-                              {entry.type === 'WITHDRAWAL' ? 'Retiro' : 'Ingreso'}
+                            <Badge variant={entry.type !== 'DEPOSIT' ? 'destructive' : 'secondary'}>
+                              {entry.type === 'DEPOSIT' ? 'Ingreso' : entry.type === 'REFUND' ? 'Devolución' : 'Retiro'}
                             </Badge>
                             <span>{entry.reason}</span>
                           </span>
@@ -294,12 +294,12 @@ export const ShiftsClient = () => {
                             </span>
                             <span
                               className={
-                                entry.type === 'WITHDRAWAL'
+                                entry.type !== 'DEPOSIT'
                                   ? 'font-medium text-red-600'
                                   : 'font-medium text-emerald-600'
                               }
                             >
-                              {entry.type === 'WITHDRAWAL' ? '−' : '+'}
+                              {entry.type !== 'DEPOSIT' ? '−' : '+'}
                               {money(entry.amount)}
                             </span>
                           </span>

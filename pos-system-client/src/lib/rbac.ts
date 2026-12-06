@@ -121,7 +121,8 @@ export function canEditSaleStatus(role: string): boolean {
  * Check if a user can cancel sales
  */
 export function canCancelSale(role: string): boolean {
-  return role === 'OWNER';
+  // The ADMIN cancels only sales of its own open shift (the server enforces it).
+  return role === 'OWNER' || role === 'ADMIN';
 }
 
 /**
