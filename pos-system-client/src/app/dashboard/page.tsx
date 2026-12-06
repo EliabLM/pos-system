@@ -52,7 +52,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Fila con Top Productos y Estado de Caja */}
+      {/* Fila con Top Productos y Cobros del día */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <DashboardTopProducts selectedStoreId={selectedStoreId} />
         <DashboardCashStatus selectedStoreId={selectedStoreId} />
