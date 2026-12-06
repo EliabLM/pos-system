@@ -87,6 +87,9 @@ interface InventoryRotationData {
 /**
  * Movement summary data
  */
+/** Movements the stock movements report lists in detail (the summary counts all of them). */
+const MOVEMENTS_REPORT_LIMIT = 1000;
+
 interface MovementSummary {
   totalMovements: number;
   totalIn: number;
@@ -340,41 +343,36 @@ export async function getStockMovementsReport(
       whereClause.productId = filters.productId;
     }
 
-    // Fetch stock movements
-    const movements = await prisma.stockMovement.findMany({
-      where: whereClause,
-      include: {
-        product: {
-          select: {
-            id: true,
-            name: true,
+    // The most recent movements for the detail; the summary counts all of them
+    const [movements, totalsByType] = await Promise.all([
+      prisma.stockMovement.findMany({
+        where: whereClause,
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          user: {
+            select: {
+              name: true,
+            },
           },
         },
-        user: {
-          select: {
-            name: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    // Calculate summary
-    let totalIn = 0;
-    let totalOut = 0;
-    let totalAdjustments = 0;
+        orderBy: { createdAt: 'desc' },
+        take: MOVEMENTS_REPORT_LIMIT,
+      }),
+      prisma.stockMovement.groupBy({
+        by: ['type'],
+        where: whereClause,
+        _count: { _all: true },
+        _sum: { quantity: true },
+      }),
+    ]);
 
     const data: StockMovementData[] = movements.map((movement) => {
       const quantity = movement.quantity;
-
-      // Count by type
-      if (movement.type === 'IN') {
-        totalIn += quantity;
-      } else if (movement.type === 'OUT') {
-        totalOut += quantity;
-      } else if (movement.type === 'ADJUSTMENT') {
-        totalAdjustments += Math.abs(quantity);
-      }
 
       return {
         movementId: movement.id,
@@ -390,11 +388,15 @@ export async function getStockMovementsReport(
       };
     });
 
+    const sumOf = (type: 'IN' | 'OUT' | 'ADJUSTMENT') =>
+      totalsByType.find((group) => group.type === type)?._sum.quantity ?? 0;
+
     const summary: MovementSummary = {
-      totalMovements: movements.length,
-      totalIn,
-      totalOut,
-      totalAdjustments,
+      totalMovements: totalsByType.reduce((sum, group) => sum + group._count._all, 0),
+      totalIn: sumOf('IN'),
+      totalOut: sumOf('OUT'),
+      // Adjustment quantities are absolute stock values (never negative)
+      totalAdjustments: sumOf('ADJUSTMENT'),
     };
 
     return {
@@ -542,22 +544,28 @@ export async function getInventoryRotationReport(
         unitMeasure: {
           select: { id: true, name: true, abbreviation: true },
         },
-        saleItems: {
+      },
+    });
+
+    // Units sold per product in the range, grouped in the database
+    const sold = products.length
+      ? await prisma.saleItem.groupBy({
+          by: ['productId'],
           where: {
             isDeleted: false,
+            productId: { in: products.map((p) => p.id) },
             sale: {
+              organizationId: filters.organizationId,
               isDeleted: false,
               saleDate: {
                 ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
               },
             },
           },
-          select: {
-            quantity: true,
-          },
-        },
-      },
-    });
+          _sum: { quantity: true },
+        })
+      : [];
+    const soldByProduct = new Map(sold.map((g) => [g.productId, g._sum.quantity ?? 0]));
 
     // Calculate rotation metrics
     const daysDifference = differenceInDays(
@@ -572,7 +580,7 @@ export async function getInventoryRotationReport(
 
     const data: InventoryRotationData[] = products.map((product) => {
       const currentStock = product.currentStock;
-      const totalSold = product.saleItems.reduce((sum, item) => sum + item.quantity, 0);
+      const totalSold = soldByProduct.get(product.id) ?? 0;
 
       // Calculate rotation rate (times inventory turned over in the period)
       const averageInventory = (currentStock + totalSold) / 2;

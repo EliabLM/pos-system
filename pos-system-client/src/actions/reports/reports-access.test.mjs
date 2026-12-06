@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, RAW, assertContract, assertScopedTo, foreign, load, rawOrganizations, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de reportes (#15): son del propietario (lib/rbac.ts), siempre de su organización
 // y siempre con un rango de fechas.
@@ -67,13 +67,15 @@ test('reports: ignora la organización enviada por el cliente y filtra por la de
 test('reports: control positivo, el admin de B filtra por tienda y vendedor atribuido dentro de su organización', async () => {
   reset(OWNER_B);
   const sellerId = '00000000-0000-4000-8000-0000000000c1';
+  state.overrides.$queryRaw = () => [{ sellerId: ID.seller, sellerName: 'Vendedor B', sales: 1, revenue: 10, items: 1 }];
   const result = await reports.getSalesBySeller({ ...filters, storeId: ID.storeB, sellerId });
   assert.equal(result.status, 200);
-  const call = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany');
-  assert.equal(call.where.organizationId, 'org-b');
-  assert.equal(call.where.storeId, ID.storeB);
-  assert.equal(call.where.sellerId, sellerId, 'filtra por el vendedor atribuido, no por quien registra');
-  assert.deepEqual(call.include.seller, { select: { id: true, name: true } });
+  const call = state.calls.find((c) => c.model === RAW);
+  assert.deepEqual(rawOrganizations(call), ['org-b']);
+  assert.match(call.sql, /s\.store_id = \?::uuid/);
+  assert.match(call.sql, /s\.seller_id = \?::uuid/, 'filtra por el vendedor atribuido, no por quien registra');
+  assert.ok(call.values.includes(ID.storeB) && call.values.includes(sellerId));
+  assert.match(call.sql, /GROUP BY s\.seller_id/);
   assert.deepEqual(
     result.data.map((s) => [s.sellerId, s.sellerName, s.salesCount, s.totalRevenue]),
     [[ID.seller, 'Vendedor B', 1, 10]],

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
+import { PRISMA_SQL_MOCK } from '../../../test/prisma-sql-mock.mjs';
 
 process.env.TZ = 'UTC'; // como el contenedor de producción
 
@@ -26,7 +27,11 @@ const sales = [
 const inRange = (s, range) => (!range?.gte || s.saleDate >= range.gte) && (!range?.lte || s.saleDate <= range.lte);
 const match = where => sales.filter(s => inRange(s, where.saleDate) && (!where.status || s.status === where.status));
 const calls = [];
+const rawQueries = [];
 const prisma = {
+  // Reports aggregate per business day in SQL (#28): the fake records the
+  // bound values and answers with the rows a test prepares.
+  $queryRaw: async (query) => { rawQueries.push(query); return state.rawRows ?? []; },
   sale: {
     aggregate: async ({ where }) => {
       calls.push(where.saleDate);
@@ -48,7 +53,7 @@ globalThis.__businessDayTest = { prisma };
 // El actor es el propietario de org-a: la organización sale de la sesión, no de los parámetros.
 const MOCKS = {
   '../utils': 'export const prisma = globalThis.__businessDayTest.prisma;',
-  '@/generated/prisma': 'export const Prisma = {};',
+  '@/generated/prisma': `${PRISMA_SQL_MOCK} export const Prisma = { sql, raw, empty, join };`,
   '@/lib/auth/actor': `
     export const requireActor = async () => ({ userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null });
     export const actorErrorResponse = () => null;`,
@@ -89,16 +94,27 @@ test('P0 zona horaria: caja del día YYYY-MM-DD usa el día de Bogotá', async (
   assert.equal(bad.status, 400);
 });
 
-test('P0 zona horaria: reporte de ventas "hoy" (instante actual) agrupa 23:30 en el día de Bogotá', async () => {
+test('P0 zona horaria: reporte de ventas "hoy" (instante actual) pide el día de Bogotá y lo agrupa en ese día', async () => {
   const now = new Date();
+  rawQueries.length = 0;
+  state.rawRows = [{ day: '2026-11-15', sales: 3, revenue: 300, items: 0, cost: 0 }];
   const res = await getSalesReport({ dateRange: { startDate: now, endDate: now }, period: 'day' });
   assert.equal(res.status, 200);
+  // The SQL reads the whole Bogota day (00:00 to 23:59:59.999) and groups in that zone
+  const [query] = rawQueries;
+  assert.ok(query.values.includes('2026-11-15T05:00:00.000Z'), query.values.join(' | '));
+  assert.ok(query.values.includes('2026-11-16T04:59:59.999Z'));
+  assert.ok(query.values.includes('America/Bogota'));
   assert.equal(res.data.summary.totalSales, 3);
   assert.deepEqual(res.data.data.map(d => d.period), ['2026-11-15']);
   assert.equal(res.data.data[0].date.toISOString(), '2026-11-15T05:00:00.000Z');
-  // Al día siguiente, la venta de las 00:30 cae en el 16.
+  // Al día siguiente se pide el 16 de Bogotá.
   state.now = '2026-11-16T12:00:00.000Z';
+  rawQueries.length = 0;
+  state.rawRows = [{ day: '2026-11-16', sales: 1, revenue: 100, items: 0, cost: 0 }];
   const next = await getSalesReport({ dateRange: { startDate: new Date(), endDate: new Date() }, period: 'day' });
+  assert.ok(rawQueries[0].values.includes('2026-11-16T05:00:00.000Z'));
   assert.deepEqual(next.data.data.map(d => [d.period, d.salesCount]), [['2026-11-16', 1]]);
   state.now = '2026-11-16T04:45:00.000Z';
+  state.rawRows = undefined;
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { loadWithMocks } from './load-with-mocks.mjs';
+import { PRISMA_SQL_MOCK } from './prisma-sql-mock.mjs';
 
 /**
  * Doble de BD y de sesión para las pruebas de contrato de catálogo e
@@ -161,6 +162,13 @@ function modelFake(model) {
 export const prisma = {
   ...Object.fromEntries(Object.keys(records).map((m) => [m, modelFake(m)])),
   $transaction: async (fn) => fn(prisma),
+  // Aggregations in SQL (#28): the call keeps the text and bound values so the
+  // tests can check the organization and store it is filtered by. No rows
+  // unless a test sets `state.overrides.$queryRaw(query)`.
+  $queryRaw: async (query) => {
+    state.calls.push({ model: RAW, method: 'queryRaw', sql: query.text, values: query.values, where: {} });
+    return state.overrides?.$queryRaw?.(query) ?? [];
+  },
 };
 prisma.product.fields = { minStock: 'minStock' };
 // Uso de un producto en compras (catálogo): sin ítems. Los conteos de una compra sí ven el ítem de B.
@@ -171,8 +179,8 @@ prisma.saleItem.count = read('saleItemUsage', 'count', () => 0);
 globalThis.__catalogPrisma = prisma;
 
 export const mocks = {
-  '@/generated/prisma': `
-    export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: class Decimal {} };
+  '@/generated/prisma': `${PRISMA_SQL_MOCK}
+    export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: class Decimal {}, sql, raw, empty, join };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const StockMovementType = { IN: 'IN', OUT: 'OUT', ADJUSTMENT: 'ADJUSTMENT' };`,
   '@/lib/auth/actor': `
@@ -243,9 +251,19 @@ export function assertContract(test, name, { run, expectA, adminOnly = false, em
   });
 }
 
-/** Toda consulta sobre un modelo con organizationId filtra por `org`. */
+/** Model name of the recorded `$queryRaw` calls. */
+export const RAW = '$queryRaw';
+
+/** Organizations a SQL query is bound to (the fakes use `org-*` ids). */
+export const rawOrganizations = (call) => [...new Set(call.values.filter((v) => typeof v === 'string' && v.startsWith('org-')))];
+
+/** Toda consulta sobre un modelo con organizationId filtra por `org`; el SQL crudo también. */
 export function assertScopedTo(org) {
   for (const call of state.calls.filter((c) => SCOPED_MODELS.has(c.model))) {
     assert.equal(scopeOf(call.model, call.where), org, `${call.model}.${call.method} filtra por la organización del actor`);
+  }
+  for (const call of state.calls.filter((c) => c.model === RAW)) {
+    assert.match(call.sql, /organization_id = \?::uuid/, 'el SQL filtra por organización');
+    assert.deepEqual(rawOrganizations(call), [org], 'el SQL va atado a la organización del actor');
   }
 }

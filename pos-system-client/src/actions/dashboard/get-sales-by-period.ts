@@ -1,11 +1,10 @@
 'use server';
 
 import { SalesByPeriod, ActionResponse } from '@/interfaces';
-import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { salesByPeriodInputSchema } from './dashboard.schemas';
-import { Prisma } from '@/generated/prisma';
+import { salesTotalsByBucket } from '../reports/report-sql';
 import {
   addBusinessDays,
   businessDateTime,
@@ -16,6 +15,9 @@ import {
 } from '@/lib/time';
 
 const HOUR_MS = 60 * 60 * 1000;
+
+/** Bucket the database groups by for each chart period (same keys as `getKeyForPeriod`). */
+const BUCKET_OF_PERIOD = { day: 'hour', week: 'day', month: 'day', year: 'month' } as const;
 
 /**
  * Helper function to generate a unique key for each period based on the date and period type
@@ -122,30 +124,12 @@ export const getSalesByPeriod = async (
         };
     }
 
-    // Build base where clause
-    const whereClause: Prisma.SaleWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      status: 'PAID', // Only count paid sales
-      saleDate: {
-        gte: startDate,
-        lte: endDate,
-      },
-    };
-
-    if (scopedStore) {
-      whereClause.storeId = scopedStore;
-    }
-
-    // Fetch all sales within the date range
-    const sales = await prisma.sale.findMany({
-      where: whereClause,
-      select: {
-        saleDate: true,
-        total: true,
-        id: true,
-      },
-    });
+    // Totals per bucket, aggregated in the database (PAID sales only)
+    const buckets = await salesTotalsByBucket(
+      { organizationId: actor.organizationId, storeId: scopedStore, status: 'PAID' },
+      { gte: startDate, lte: endDate },
+      BUCKET_OF_PERIOD[period]
+    );
 
     // Initialize all periods with zero values
     const grouped = new Map<string, { sales: number; count: number }>();
@@ -156,14 +140,12 @@ export const getSalesByPeriod = async (
     }
 
     // Accumulate sales data by period
-    for (const sale of sales) {
-      const key = getKeyForPeriod(sale.saleDate, period);
-      const current = grouped.get(key);
-
+    for (const bucket of buckets) {
+      const current = grouped.get(bucket.key);
       if (current) {
-        grouped.set(key, {
-          sales: current.sales + Number(sale.total), // Convert Decimal to number
-          count: current.count + 1,
+        grouped.set(bucket.key, {
+          sales: current.sales + bucket.total,
+          count: current.count + bucket.sales,
         });
       }
     }

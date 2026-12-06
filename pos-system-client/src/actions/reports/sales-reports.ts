@@ -7,7 +7,8 @@ import {
   SalesPeriodData,
   TopProductData,
 } from '@/interfaces/reports';
-import { businessDayRange, businessPeriodKey, startOfBusinessDay } from '@/lib/time';
+import { businessDayRange, startOfBusinessDay } from '@/lib/time';
+import { SaleScope, dailySales, periodOfDay, salesBySeller, salesPerProduct } from './report-sql';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput } from '../common.schemas';
@@ -32,12 +33,16 @@ import { Prisma } from '@/generated/prisma';
 // HELPER FUNCTIONS
 // ===========================
 
-/**
- * Generate period key based on date and period type
- */
-function getPeriodKey(date: Date, period: 'day' | 'week' | 'month' | 'year'): string {
-  // Business periods in America/Bogota (weeks start on Monday)
-  return businessPeriodKey(date, period);
+/** Sales scope of a report for the SQL aggregations. */
+function saleScope(filters: ScopedReportFilters<SalesReportInput>): SaleScope {
+  return {
+    organizationId: filters.organizationId,
+    startDate: filters.dateRange.startDate,
+    endDate: filters.dateRange.endDate,
+    storeId: filters.storeId,
+    customerId: filters.customerId,
+    sellerId: filters.sellerId,
+  };
 }
 
 /**
@@ -85,33 +90,10 @@ export async function getSalesReport(
     const filters = scopeReportFilters(actor, salesReportFiltersSchema, rawFilters);
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
-    const whereClause = buildSalesWhereClause(filters);
+    // One row per business day, aggregated in the database
+    const days = await dailySales(saleScope(filters));
 
-    // Fetch sales with items and payments
-    const sales = await prisma.sale.findMany({
-      where: whereClause,
-      include: {
-        saleItems: {
-          where: { isDeleted: false },
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                costPrice: true,
-                salePrice: true,
-              },
-            },
-          },
-        },
-        salePayments: {
-          where: { isDeleted: false },
-        },
-      },
-      orderBy: { saleDate: 'desc' },
-    });
-
-    // Calculate summary metrics
+    let totalSales = 0;
     let totalRevenue = 0;
     let totalCost = 0;
     let totalItems = 0;
@@ -123,44 +105,28 @@ export async function getSalesReport(
       itemsSold: number;
     }>();
 
-    for (const sale of sales) {
-      const revenue = Number(sale.total);
-      let saleCost = 0;
-      let saleItems = 0;
+    for (const day of days) {
+      totalSales += day.sales;
+      totalRevenue += day.revenue;
+      totalCost += day.cost;
+      totalItems += day.items;
 
-      for (const item of sale.saleItems) {
-        const itemCost = Number(item.product.costPrice) * item.quantity;
-        saleCost += itemCost;
-        saleItems += item.quantity;
-      }
-
-      totalRevenue += revenue;
-      totalCost += saleCost;
-      totalItems += saleItems;
-
-      // Group by period
-      const periodKey = getPeriodKey(sale.saleDate, filters.period || 'day');
-      const existing = periodMap.get(periodKey) || {
-        salesCount: 0,
-        revenue: 0,
-        cost: 0,
-        itemsSold: 0,
-      };
-
+      const periodKey = periodOfDay(day.day, filters.period || 'day');
+      const existing = periodMap.get(periodKey) || { salesCount: 0, revenue: 0, cost: 0, itemsSold: 0 };
       periodMap.set(periodKey, {
-        salesCount: existing.salesCount + 1,
-        revenue: existing.revenue + revenue,
-        cost: existing.cost + saleCost,
-        itemsSold: existing.itemsSold + saleItems,
+        salesCount: existing.salesCount + day.sales,
+        revenue: existing.revenue + day.revenue,
+        cost: existing.cost + day.cost,
+        itemsSold: existing.itemsSold + day.items,
       });
     }
 
     const totalProfit = totalRevenue - totalCost;
     const profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
-    const averageTicket = sales.length > 0 ? totalRevenue / sales.length : 0;
+    const averageTicket = totalSales > 0 ? totalRevenue / totalSales : 0;
 
     const summary: SalesSummary = {
-      totalSales: sales.length,
+      totalSales,
       totalRevenue: Number(totalRevenue.toFixed(2)),
       totalCost: Number(totalCost.toFixed(2)),
       totalProfit: Number(totalProfit.toFixed(2)),
@@ -222,77 +188,38 @@ export async function getSalesByProduct(
 
     const whereClause = buildSalesWhereClause(filters);
 
-    // Fetch sale items with product info
-    const saleItems = await prisma.saleItem.findMany({
-      where: {
-        isDeleted: false,
-        sale: whereClause,
-      },
-      include: {
-        product: {
+    const organizationId = filters.organizationId;
+    const rows = await salesPerProduct(
+      { isDeleted: false, sale: whereClause },
+      (ids) =>
+        prisma.product.findMany({
+          where: { id: { in: ids }, organizationId },
           include: {
-            category: {
-              select: { name: true },
-            },
-            brand: {
-              select: { name: true },
-            },
-            unitMeasure: {
-              select: { id: true, name: true, abbreviation: true },
-            },
+            category: { select: { name: true } },
+            brand: { select: { name: true } },
+            unitMeasure: { select: { id: true, name: true, abbreviation: true } },
           },
+        })
+    );
+
+    const productMap = new Map(
+      rows.map(({ product, quantity, revenue, cost }) => [
+        product.id,
+        {
+          productName: product.name,
+          quantity,
+          revenue,
+          cost,
+          category: product.category?.name,
+          brand: product.brand?.name,
+          unitMeasure: product.unitMeasure?.abbreviation,
+          volume: product.volume,
+          alcoholGrade: product.alcoholGrade,
+          size: product.size,
+          color: product.color,
         },
-      },
-    });
-
-    // Aggregate by product
-    const productMap = new Map<string, {
-      productName: string;
-      quantity: number;
-      revenue: number;
-      cost: number;
-      category?: string;
-      brand?: string;
-      unitMeasure?: string;
-      volume?: number | null;
-      alcoholGrade?: number | null;
-      size?: string | null;
-      color?: string | null;
-    }>();
-
-    for (const item of saleItems) {
-      const productId = item.productId;
-      const revenue = Number(item.subtotal);
-      const cost = Number(item.product.costPrice) * item.quantity;
-
-      const existing = productMap.get(productId) || {
-        productName: item.product.name,
-        quantity: 0,
-        revenue: 0,
-        cost: 0,
-        category: item.product.category?.name,
-        brand: item.product.brand?.name,
-        unitMeasure: item.product.unitMeasure?.abbreviation,
-        volume: item.product.volume,
-        alcoholGrade: item.product.alcoholGrade,
-        size: item.product.size,
-        color: item.product.color,
-      };
-
-      productMap.set(productId, {
-        productName: existing.productName,
-        quantity: existing.quantity + item.quantity,
-        revenue: existing.revenue + revenue,
-        cost: existing.cost + cost,
-        category: existing.category,
-        brand: existing.brand,
-        unitMeasure: existing.unitMeasure,
-        volume: existing.volume,
-        alcoholGrade: existing.alcoholGrade,
-        size: existing.size,
-        color: existing.color,
-      });
-    }
+      ])
+    );
 
     // Convert to array and calculate metrics
     const data: TopProductData[] = Array.from(productMap.entries()).map(([productId, values]) => {
@@ -365,25 +292,15 @@ export async function getSalesByCategory(
     // Additional category filter if provided
     const categoryFilter = filters.categoryId ? { categoryId: filters.categoryId } : {};
 
-    const saleItems = await prisma.saleItem.findMany({
-      where: {
-        isDeleted: false,
-        sale: whereClause,
-        product: {
-          ...categoryFilter,
-          isDeleted: false,
-        },
-      },
-      include: {
-        product: {
-          include: {
-            category: {
-              select: { id: true, name: true },
-            },
-          },
-        },
-      },
-    });
+    const organizationId = filters.organizationId;
+    const rows = await salesPerProduct(
+      { isDeleted: false, sale: whereClause, product: { ...categoryFilter, isDeleted: false } },
+      (ids) =>
+        prisma.product.findMany({
+          where: { id: { in: ids }, organizationId },
+          select: { id: true, costPrice: true, categoryId: true, category: { select: { name: true } } },
+        })
+    );
 
     // Aggregate by category
     const categoryMap = new Map<string, {
@@ -395,24 +312,18 @@ export async function getSalesByCategory(
 
     let totalRevenue = 0;
 
-    for (const item of saleItems) {
-      const categoryId = item.product.categoryId || 'sin-categoria';
-      const categoryName = item.product.category?.name || 'Sin Categoría';
-      const revenue = Number(item.subtotal);
-      const cost = Number(item.product.costPrice) * item.quantity;
-
-      totalRevenue += revenue;
-
+    for (const { product, revenue, cost, lines } of rows) {
+      const categoryId = product.categoryId || 'sin-categoria';
       const existing = categoryMap.get(categoryId) || {
-        categoryName,
+        categoryName: product.category?.name || 'Sin Categoría',
         salesCount: 0,
         revenue: 0,
         cost: 0,
       };
-
+      totalRevenue += revenue;
       categoryMap.set(categoryId, {
         categoryName: existing.categoryName,
-        salesCount: existing.salesCount + 1,
+        salesCount: existing.salesCount + lines,
         revenue: existing.revenue + revenue,
         cost: existing.cost + cost,
       });
@@ -485,22 +396,19 @@ export async function getSalesByPayment(
       ? { paymentMethodId: filters.paymentMethodId }
       : {};
 
-    const salePayments = await prisma.salePayment.findMany({
-      where: {
-        isDeleted: false,
-        ...paymentFilter,
-        sale: whereClause,
-      },
-      include: {
-        paymentMethod: {
-          select: {
-            id: true,
-            name: true,
-            type: true,
-          },
-        },
-      },
+    const groups = await prisma.salePayment.groupBy({
+      by: ['paymentMethodId'],
+      where: { isDeleted: false, ...paymentFilter, sale: whereClause },
+      _sum: { amount: true },
+      _count: { _all: true },
     });
+    const methods = groups.length
+      ? await prisma.paymentMethod.findMany({
+          where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: filters.organizationId },
+          select: { id: true, name: true, type: true },
+        })
+      : [];
+    const methodById = new Map(methods.map((m) => [m.id, m]));
 
     // Aggregate by payment method
     const paymentMap = new Map<string, {
@@ -512,24 +420,16 @@ export async function getSalesByPayment(
 
     let grandTotal = 0;
 
-    for (const payment of salePayments) {
-      const paymentMethodId = payment.paymentMethodId;
-      const amount = Number(payment.amount);
-
+    for (const group of groups) {
+      const method = methodById.get(group.paymentMethodId);
+      if (!method) continue;
+      const amount = Number(group._sum.amount ?? 0);
       grandTotal += amount;
-
-      const existing = paymentMap.get(paymentMethodId) || {
-        paymentMethodName: payment.paymentMethod.name,
-        paymentType: payment.paymentMethod.type,
-        transactionCount: 0,
-        totalAmount: 0,
-      };
-
-      paymentMap.set(paymentMethodId, {
-        paymentMethodName: existing.paymentMethodName,
-        paymentType: existing.paymentType,
-        transactionCount: existing.transactionCount + 1,
-        totalAmount: existing.totalAmount + amount,
+      paymentMap.set(group.paymentMethodId, {
+        paymentMethodName: method.name,
+        paymentType: method.type,
+        transactionCount: group._count._all,
+        totalAmount: amount,
       });
     }
 
@@ -592,51 +492,13 @@ export async function getSalesBySeller(
     const filters = scopeReportFilters(actor, salesReportFiltersSchema, rawFilters);
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
-    const whereClause = buildSalesWhereClause(filters);
-
-    const sales = await prisma.sale.findMany({
-      where: whereClause,
-      include: {
-        seller: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        saleItems: {
-          where: { isDeleted: false },
-          select: { quantity: true },
-        },
-      },
-    });
-
     // Aggregate by attributed seller (not by the user who registered the sale)
-    const sellerMap = new Map<string, {
-      sellerName: string;
-      salesCount: number;
-      totalRevenue: number;
-      totalItems: number;
-    }>();
-
-    for (const sale of sales) {
-      const sellerId = sale.sellerId;
-      const revenue = Number(sale.total);
-      const items = sale.saleItems.reduce((sum, item) => sum + item.quantity, 0);
-
-      const existing = sellerMap.get(sellerId) || {
-        sellerName: sale.seller.name,
-        salesCount: 0,
-        totalRevenue: 0,
-        totalItems: 0,
-      };
-
-      sellerMap.set(sellerId, {
-        sellerName: existing.sellerName,
-        salesCount: existing.salesCount + 1,
-        totalRevenue: existing.totalRevenue + revenue,
-        totalItems: existing.totalItems + items,
-      });
-    }
+    const sellerMap = new Map(
+      (await salesBySeller(saleScope(filters))).map((row) => [
+        row.sellerId,
+        { sellerName: row.sellerName, salesCount: row.sales, totalRevenue: row.revenue, totalItems: row.items },
+      ])
+    );
 
     // Convert to array with metrics
     const data = Array.from(sellerMap.entries()).map(([sellerId, values]) => {
