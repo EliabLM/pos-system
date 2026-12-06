@@ -185,3 +185,32 @@ export const updateSeller = async (
     return handleError(error, 'actualizando vendedor');
   }
 };
+
+// DELETE (owner only; soft delete, past sales keep the seller)
+export const deleteSeller = async (sellerId: string): Promise<ActionResponse<null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const id = idSchema.safeParse(sellerId);
+    if (!id.success) return invalidInput('ID de vendedor es requerido');
+
+    const existing = await findSeller(actor.organizationId, id.data);
+    if (!existing) return sellerNotFound();
+    if (existing.userId) {
+      return {
+        status: 403,
+        message: 'Los vendedores vinculados a una cuenta se administran desde Usuarios',
+        data: null,
+      };
+    }
+
+    // The row stays: sales keep pointing to it (name and seller report).
+    await prisma.seller.update({
+      where: { id: existing.id },
+      data: { isDeleted: true, deletedAt: new Date() },
+    });
+
+    return { status: 200, message: 'Vendedor eliminado exitosamente', data: null };
+  } catch (error) {
+    return handleError(error, 'eliminando vendedor');
+  }
+};

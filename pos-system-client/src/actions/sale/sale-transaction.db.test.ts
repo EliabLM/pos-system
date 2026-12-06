@@ -219,6 +219,37 @@ test('vender con un vendedor inactivo falla sin dejar nada guardado', async () =
   await intactAfter(productId, salesBefore, counterBefore);
 });
 
+test('vender con un vendedor eliminado falla sin dejar nada guardado y las ventas pasadas lo conservan', async () => {
+  const org = actor.organizationId;
+  const doomed = await db.seller.create({ data: { organizationId: org, name: `${TAG}-eliminado` } });
+  sellerIds.push(doomed.id);
+  const pastProductId = await newProduct(5);
+  const productId = await newProduct(5);
+
+  const before = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId: doomed.id, status: 'PAID' },
+    saleItems: [{ productId: pastProductId, quantity: 1, unitPrice: 1000 }],
+  });
+  assert.equal(before.status, 201, before.message);
+  const pastSaleId = before.data!.id;
+
+  await db.seller.update({ where: { id: doomed.id }, data: { isDeleted: true, deletedAt: new Date() } });
+
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+  const result = await createSaleForActor(db, actor, {
+    saleData: { storeId, sellerId: doomed.id, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  assert.match(result.message, /vendedor/i);
+  await intactAfter(productId, salesBefore, counterBefore);
+
+  const past = await db.sale.findUniqueOrThrow({ where: { id: pastSaleId }, include: { seller: true } });
+  assert.equal(past.seller.name, `${TAG}-eliminado`);
+});
+
 test('vender con un vendedor de otra organización falla sin dejar nada guardado', async () => {
   assert.notEqual(foreignOrgId, actor.organizationId);
   const productId = await newProduct(5);

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   createSeller,
+  deleteSeller,
   getActiveSellers,
   getMySeller,
   getSellers,
@@ -123,6 +124,27 @@ export const useUpdateSeller = () => {
     onError: (error) => {
       console.error('Error actualizando el vendedor:', error);
       toast.error(error instanceof Error ? error.message : 'Error al actualizar el vendedor');
+    },
+  });
+};
+
+export const useDeleteSeller = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useMutation({
+    mutationFn: async (sellerId: string) => {
+      const response = await deleteSeller(sellerId);
+      if (response.status !== 200) throw new Error(response.message);
+      return response;
+    },
+    onSuccess: () => {
+      invalidateSellers(queryClient, user?.organizationId);
+      toast.success('Vendedor eliminado exitosamente');
+    },
+    onError: (error) => {
+      console.error('Error eliminando el vendedor:', error);
+      toast.error(error instanceof Error ? error.message : 'Error al eliminar el vendedor');
     },
   });
 };
