@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireOnboardingUser } from '@/lib/auth/actor';
+import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
 import { prisma } from '../utils';
 import { createOwnSeller } from '../seller/own-seller';
 import { BUSINESS_TYPE_KEY, BusinessType, businessTypeSchema } from '../system-config/system-config.schemas';
@@ -234,7 +235,8 @@ const optionalText = (max: number) =>
 const createOrganizationSchema = z.object({
   name: z.string().trim().min(1, 'El nombre es requerido').max(150),
   email: z.string().trim().email('Email inválido').max(254),
-  nit: optionalText(30),
+  // CC-POS-24: se guarda sin puntos ni espacios (misma función que el formulario).
+  nit: z.string().max(30).nullish().transform((value) => normalizeNit(value)),
   phone: optionalText(30),
   address: optionalText(255),
   city: optionalText(100),
@@ -243,6 +245,14 @@ const createOrganizationSchema = z.object({
 });
 
 export type CreateOrganizationInput = z.input<typeof createOrganizationSchema>;
+
+const isNitConflict = (meta: Record<string, unknown> | undefined): boolean => {
+  const target = meta?.target;
+  if (Array.isArray(target)) return target.includes('nit');
+  if (typeof target === 'string') return target.includes('nit');
+  const constraint = meta?.constraint as { index?: string; fields?: string[] } | undefined;
+  return Boolean(constraint?.index?.includes('nit') || constraint?.fields?.includes('nit'));
+};
 
 export const createOrganization = async (
   organizationData: CreateOrganizationInput,
@@ -266,11 +276,11 @@ export const createOrganization = async (
 
     if (data.nit) {
       const existingOrgByNit = await prisma.organization.findFirst({
-        where: { nit: data.nit, isDeleted: false },
+        where: { nit: data.nit, isDeleted: false, deletedAt: null },
         select: { id: true },
       });
       if (existingOrgByNit) {
-        return { status: 409, message: 'Ya existe una organización con ese NIT', data: null };
+        return { status: 409, message: NIT_DUPLICATE_MESSAGE, data: null };
       }
     }
 
@@ -343,9 +353,10 @@ export const createOrganization = async (
     console.error('Error creating organization:', error);
 
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const target = error.meta?.target as string[] | undefined;
-      if (target?.includes('nit')) {
-        return { status: 409, message: 'Ya existe una organización con ese NIT', data: null };
+      // El índice único parcial `organizations_nit_key` gana la carrera entre dos
+      // altas simultáneas; según el adaptador, Prisma informa columnas o índice.
+      if (isNitConflict(error.meta)) {
+        return { status: 409, message: NIT_DUPLICATE_MESSAGE, data: null };
       }
     }
 
