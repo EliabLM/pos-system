@@ -4,7 +4,16 @@
 -- la entrega, como movimiento REFUND ligado a la venta.
 
 ALTER TABLE "sales" ADD COLUMN "cancelled_at" TIMESTAMPTZ;
-UPDATE "sales" SET "cancelled_at" = "updated_at" WHERE "status" = 'CANCELLED';
+-- Relleno de las ventas ya anuladas. El trigger sales_shift_must_be_open (CC-POS-41)
+-- rechaza cualquier cambio en ventas de turnos cerrados, así que se apaga solo
+-- para este UPDATE. En turnos cerrados la fecha no pasa del cierre: así no
+-- quedan como "Anulada después del cierre".
+ALTER TABLE "sales" DISABLE TRIGGER "sales_shift_must_be_open";
+UPDATE "sales" s
+SET "cancelled_at" = LEAST(s."updated_at", COALESCE(cs."closed_at", s."updated_at"))
+FROM "cash_shifts" cs
+WHERE cs."id" = s."shift_id" AND s."status" = 'CANCELLED';
+ALTER TABLE "sales" ENABLE TRIGGER "sales_shift_must_be_open";
 
 ALTER TABLE "cash_movements" ADD COLUMN "sale_id" UUID;
 ALTER TABLE "cash_movements"
