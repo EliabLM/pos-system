@@ -37,6 +37,7 @@ export const recordShiftMovementInputSchema = z.object({
 export const shiftsFilterSchema = z.object({
   date: businessDateInput.optional(),
   cashRegisterId: idSchema.optional(),
+  cursor: idSchema.optional(),
 });
 
 export type OpenShiftInput = z.input<typeof openShiftInputSchema>;

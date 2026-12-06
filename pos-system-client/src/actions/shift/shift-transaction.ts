@@ -642,31 +642,58 @@ export interface ShiftsFilter {
   /** Business day (YYYY-MM-DD, America/Bogota) in which the shifts were opened. */
   date?: Date | string;
   cashRegisterId?: string;
+  /** Id of the last shift of the previous page (`nextCursor`). */
+  cursor?: string;
+  /** Page size; defaults to `SHIFTS_PAGE_SIZE`. */
+  limit?: number;
 }
 
+export interface ShiftsPage {
+  items: ShiftWithRelations[];
+  /** Id to pass as `cursor` for the next page; `null` on the last page. */
+  nextCursor: string | null;
+}
+
+export const SHIFTS_PAGE_SIZE = 50;
+
 /**
- * Shift history: an ADMIN sees its own shifts, the OWNER every shift of the
- * org. With `date` and `cashRegisterId` it lists the shifts of that day (open
- * or closed, including the short ones), newest first.
+ * Shift history, newest first and paged by cursor: an ADMIN sees its own
+ * shifts, the OWNER every shift of the org. With `date` and `cashRegisterId`
+ * it lists the shifts of that day (open or closed, including the short ones).
  */
 export const getShiftsForActor = async (
   db: PrismaClient,
   actor: Actor,
   filter: ShiftsFilter = {}
-): Promise<ActionResponse<ShiftWithRelations[] | null>> => {
+): Promise<ActionResponse<ShiftsPage | null>> => {
   try {
-    const shifts = await db.cashShift.findMany({
-      where: {
-        organizationId: actor.organizationId,
-        ...(actor.role === 'ADMIN' ? { openedById: actor.userId } : {}),
-        ...(filter.cashRegisterId ? { cashRegisterId: filter.cashRegisterId } : {}),
-        ...(filter.date ? { openedAt: businessDayRange(filter.date) } : {}),
-      },
+    const limit = filter.limit ?? SHIFTS_PAGE_SIZE;
+    const where = {
+      organizationId: actor.organizationId,
+      ...(actor.role === 'ADMIN' ? { openedById: actor.userId } : {}),
+      ...(filter.cashRegisterId ? { cashRegisterId: filter.cashRegisterId } : {}),
+      ...(filter.date ? { openedAt: businessDayRange(filter.date) } : {}),
+    };
+    if (filter.cursor) {
+      // The cursor must be a shift this actor could list; otherwise Prisma
+      // would throw (unknown id) or page from a row outside the scope.
+      const anchor = await db.cashShift.findFirst({ where: { ...where, id: filter.cursor }, select: { id: true } });
+      if (!anchor) return invalidInput('Cursor inválido');
+    }
+    const rows = await db.cashShift.findMany({
+      where,
       include: shiftInclude,
-      orderBy: { openedAt: 'desc' },
-      take: filter.date ? 200 : 50,
+      orderBy: [{ openedAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(filter.cursor ? { cursor: { id: filter.cursor }, skip: 1 } : {}),
     });
-    return { status: 200, message: 'Turnos obtenidos exitosamente', data: shifts };
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      status: 200,
+      message: 'Turnos obtenidos exitosamente',
+      data: { items, nextCursor: hasMore ? items[items.length - 1].id : null },
+    };
   } catch (error) {
     console.error('Error fetching shifts:', error);
     return internalError();
