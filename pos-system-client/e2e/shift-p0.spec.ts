@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { TURNO, loginUI } from './fixtures/auth';
+import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
 // Read-only verification queries: Next is the only writer during the tests.
 const db = new PrismaClient();
@@ -57,22 +57,35 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   await openShift(page, '100000');
   await quickCashSaleOfProductA(page);
 
-  // Blind count: expected cash (base + cash sale) is revealed only after counting.
-  const expected = 100_000 + product.salePrice.toNumber();
+  // Retiro with a reason: it lowers the expected cash.
+  await page.goto('/dashboard/shifts');
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click();
+  const movementDialog = page.getByRole('dialog');
+  await movementDialog.getByLabel('Monto').fill('2000');
+  await movementDialog.getByLabel('Motivo').fill('Llevar a la caja fuerte');
+  await movementDialog.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(page.getByTestId('shift-movements').getByText('Llevar a la caja fuerte')).toBeVisible();
+
+  // Blind count: expected cash (base + cash sale - retiro) is revealed only after counting.
+  const expected = 100_000 + product.salePrice.toNumber() - 2000;
   const counted = expected - 500;
   await page.goto('/dashboard/shifts');
   await page.getByRole('button', { name: 'Cerrar turno' }).click();
   await page.getByLabel('Efectivo contado').fill(String(counted));
   await page.getByRole('button', { name: 'Registrar conteo' }).click();
   await expect(page.getByText('Efectivo esperado', { exact: true })).toBeVisible();
-  await expect(page.getByText(/107\.500,00/)).toBeVisible();
+  await expect(page.getByText(/105\.500,00/)).toBeVisible();
   await page.getByLabel('Nota del descuadre').fill('Faltante de 500 en el conteo');
   await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
 
   await expect(page.getByText('Reporte de cierre')).toBeVisible();
-  await expect(page.getByText(/107\.500,00/)).toBeVisible();
-  await expect(page.getByText(/Faltante: \$ 500,00/)).toBeVisible();
-  await expect(page.getByText('Faltante de 500 en el conteo')).toBeVisible();
+  const report = page.getByTestId('shift-report');
+  await expect(report.getByText(/105\.500,00/)).toBeVisible();
+  await expect(report.getByText(/Faltante: \$ 500,00/)).toBeVisible();
+  await expect(report.getByText('Faltante de 500 en el conteo')).toBeVisible();
+  await expect(report.getByText('Retiro', { exact: true })).toBeVisible();
+  await expect(report.getByText('Llevar a la caja fuerte')).toBeVisible();
+  await expect(report.getByText('Número de ventas')).toBeVisible();
 
   const shift = await db.cashShift.findFirstOrThrow({
     where: {
@@ -95,4 +108,16 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   expect(sale.userId).toBe(shiftUser.id);
   expect(sale.salePayments).toHaveLength(1);
   expect(sale.salePayments[0].shiftId).toBe(shift.id);
+
+  // The OWNER sees the shift in the day view of the caja and opens its report.
+  await page.context().clearCookies();
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/shifts');
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+  await page.getByLabel('Día').fill(today);
+  await expect(page.getByText('Turnos del día')).toBeVisible();
+  const row = page.getByRole('listitem').filter({ hasText: shiftUser.name }).first();
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Ver reporte' }).click();
+  await expect(page.getByTestId('shift-report').getByText('Llevar a la caja fuerte')).toBeVisible();
 });
