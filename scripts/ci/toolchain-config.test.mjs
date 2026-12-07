@@ -1,0 +1,67 @@
+// Toolchain guards (#16): one Node version everywhere, pinned actions, CI on
+// main and Dependabot. No dependencies needed: runs with `node --test`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const readJson = (path) => JSON.parse(read(path));
+const nodeMajor = read('.nvmrc').trim();
+const workflows = readdirSync(join(root, '.github/workflows')).map((file) => `.github/workflows/${file}`);
+
+test('engines y @types/node siguen la versión mayor de .nvmrc', () => {
+  for (const path of ['package.json', 'pos-system-client/package.json', 'pos-system-server/package.json']) {
+    const manifest = readJson(path);
+    assert.equal(manifest.engines?.node, `^${nodeMajor}.0.0`, `engines.node de ${path}`);
+    const types = manifest.devDependencies?.['@types/node'];
+    if (types) assert.match(types, new RegExp(`^\\^${nodeMajor}\\.`), `@types/node de ${path}`);
+  }
+});
+
+test('nadie depende de Corepack: Node 25+ ya no lo incluye', () => {
+  for (const path of [...workflows, 'pos-system-client/Dockerfile', 'pos-system-server/Dockerfile']) {
+    assert.doesNotMatch(read(path), /^[^#\n]*corepack (enable|prepare)/m, path);
+  }
+});
+
+test('las imágenes instalan la misma versión de pnpm que packageManager', () => {
+  const pnpmVersion = readJson('package.json').packageManager.split('@')[1];
+  for (const path of ['pos-system-client/Dockerfile', 'pos-system-server/Dockerfile']) {
+    assert.ok(read(path).includes(`npm install --global pnpm@${pnpmVersion}`), path);
+  }
+});
+
+test('client y server usan la misma versión de Prisma', () => {
+  const versions = ['pos-system-client/package.json', 'pos-system-server/package.json'].flatMap((path) => {
+    const manifest = readJson(path);
+    const all = { ...manifest.dependencies, ...manifest.devDependencies };
+    return [all.prisma, all['@prisma/client']];
+  });
+  assert.equal(new Set(versions).size, 1, `versiones distintas: ${versions.join(', ')}`);
+});
+
+test('las acciones de GitHub van fijadas por SHA', () => {
+  for (const path of workflows) {
+    for (const [, action] of read(path).matchAll(/^\s*(?:- )?uses:\s*(.+)$/gm)) {
+      assert.match(action, /^[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${path}: ${action}`);
+    }
+  }
+});
+
+test('el CI completo también corre en push a main', () => {
+  assert.match(read('.github/workflows/pr-ci.yml'), /^ {2}push:\n {4}branches: \[main\]$/m);
+});
+
+test('Dependabot cubre el workspace raíz, el client y las acciones cada semana', () => {
+  const config = read('.github/dependabot.yml');
+  const entries = config.split(/^ {2}- package-ecosystem: /m).slice(1);
+  const covered = entries.map((entry) => `${entry.split('\n')[0]} ${entry.match(/^ {4}directory: (\S+)/m)?.[1]}`);
+  assert.deepEqual(covered.sort(), ['github-actions /', 'npm /', 'npm /pos-system-client']);
+  for (const entry of entries) {
+    assert.match(entry, /interval: weekly/);
+    assert.match(entry, /update-types: \[minor, patch\]/);
+  }
+});
