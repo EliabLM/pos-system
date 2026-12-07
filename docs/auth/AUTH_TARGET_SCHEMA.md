@@ -47,9 +47,9 @@ Diff de schema (migración `20261126000000_better_auth`, aditiva):
 - `sessions`: columna `token` única (Better Auth busca la sesión por ella); `token_hash` pasa a opcional y deja de escribirse. Se borran las sesiones del JWT.
 - `accounts`: `password`, `id_token`, `scope`, `access_token_expires_at`, `refresh_token_expires_at`. La contraseña vive en la cuenta `credential` (bcrypt).
 - `verifications`: `value` y `updated_at`; `value_hash` y `type` pasan a opcionales (Better Auth valida al arrancar que puede insertar aquí).
-- Trigger `users_sync_credential_account`: copia `users.password_hash` a la cuenta `credential` en cada escritura. Puente hasta #20, cuando la gestión de usuarios escriba la cuenta directamente.
+- Trigger `users_sync_credential_account`: copiaba `users.password_hash` a la cuenta `credential`. Era un puente y se quitó en #69 (migración `20261207000000_drop_credential_sync_trigger`): la gestión de usuarios y el seed escriben la cuenta directamente.
 
-Columnas que quedan sin uso: `sessions.token_hash/refresh_token_hash/rotated_from/is_active/revoked_at/revoked_by/device_id/last_activity_at`, `users.login_attempts/locked_until` (el límite de intentos es por IP en Better Auth). Se pueden borrar en un issue de limpieza.
+Columnas que quedan sin uso: `sessions.token_hash/refresh_token_hash/rotated_from/is_active/revoked_at/revoked_by/device_id/last_activity_at`, `users.login_attempts/locked_until` (el límite de intentos es por IP en Better Auth) y `users.password_hash` (desde #69 nadie la escribe y puede estar desactualizada). Su borrado es el punto 3 de #69: va en un PR aparte y requiere confirmación.
 
 ## JWT target
 

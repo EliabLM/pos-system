@@ -336,7 +336,13 @@ export const updateUser = async (
       if (data.image !== undefined) userChanges.image = data.image;
       if (data.isActive !== undefined) userChanges.isActive = data.isActive;
       if (data.password) {
-        userChanges.passwordHash = await bcrypt.hash(data.password, 12);
+        // #69: Better Auth reads the password from the credential account.
+        const password = await bcrypt.hash(data.password, 12);
+        await tx.account.upsert({
+          where: { providerId_accountId: { providerId: 'credential', accountId: userId } },
+          create: { userId, providerId: 'credential', accountId: userId, password },
+          update: { password },
+        });
         userChanges.passwordChangedAt = new Date();
       }
 

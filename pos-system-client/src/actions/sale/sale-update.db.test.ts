@@ -38,7 +38,10 @@ before(async () => {
   storeId = (await db.store.create({ data: { organizationId, name: TAG, address: 'Prueba CI' } })).id;
   const email = `${TAG}-owner@pos.test`;
   const user = await db.user.create({
-    data: { email, name: TAG, emailVerified: true, passwordHash: await bcrypt.hash(PASSWORD, 4) },
+    data: { email, name: TAG, emailVerified: true },
+  });
+  await db.account.create({
+    data: { userId: user.id, providerId: 'credential', accountId: user.id, password: await bcrypt.hash(PASSWORD, 4) },
   });
   userId = user.id;
   await db.membership.create({ data: { userId, organizationId, role: 'OWNER' } });
