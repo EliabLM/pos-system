@@ -16,7 +16,7 @@ El proyecto está en plena migración incremental (strangler-fig) desde un monol
 ## Stack
 
 - **Frontend**: Next.js 15, React 19, Tailwind CSS v4, shadcn/ui, TanStack Query + Table, Zustand, Recharts
-- **Backend**: Express 5, TypeScript, Vitest, Zod validation (destino: Node 22 LTS)
+- **Backend**: Express 5, TypeScript, Vitest, Zod validation (destino: Node 26 LTS)
 - **Mobile**: Expo SDK 57, expo-router
 - **DB**: PostgreSQL 17 + Prisma ORM 6
 - **Auth**: Better Auth (sesiones en BD, límite de intentos de login), RBAC propietario/administrador

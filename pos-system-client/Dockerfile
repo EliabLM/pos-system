@@ -24,7 +24,8 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+# npm y no Corepack: Node 25+ ya no lo incluye.
+RUN npm install --global pnpm@10.7.1
 # Prisma (query engine) y los certificados para las descargas de engines.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \

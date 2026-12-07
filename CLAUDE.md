@@ -19,9 +19,10 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Commands
 
-Package manager is **pnpm** everywhere (client pins 10.7.1). Node 22, fijado en
-`.nvmrc` (CI lo lee de ahí; las imágenes usan `node:22-bookworm-slim`). Do not use
-npm/yarn.
+Package manager is **pnpm** everywhere (client pins 10.7.1). Node 26, fijado en
+`.nvmrc` (CI lo lee de ahí; las imágenes usan `node:26-bookworm-slim`). Do not use
+npm/yarn. Node 26 ya no trae Corepack: instala pnpm con
+`npm install --global pnpm@10.7.1`.
 
 ### pos-system-client (Next.js)
 ```bash

@@ -9,18 +9,16 @@
 ## Requisitos
 
 1. **Docker** levantando `db` (Postgres 17) + `client` (Next.js). Ver [`../../deployment/docker-local.md`](../../deployment/docker-local.md).
-2. **Node 22+** y **pnpm 10.7.1** (vía `corepack pnpm`).
+2. **Node 26** (`.nvmrc`) y **pnpm 10.7.1** (`npm install --global pnpm@10.7.1`; Node 26 ya no trae Corepack).
 3. Desde el directorio `pos-system-client/`:
    ```bash
-   corepack pnpm install
-   corepack pnpm exec playwright install chromium
+   pnpm install
+   pnpm exec playwright install chromium
    ```
 4. **No hace falta `.env` en el client para la suite**: `globalSetup` inyecta `DATABASE_URL`/`DIRECT_URL` con default a la DB del compose (`postgresql://pos:pos@localhost:5432/pos`) al correr el seed. Para apuntar a otra DB, exportá esas variables antes de `POS_SEED_ALLOW_RESET=1 pnpm test:e2e`. Si corrés `POS_SEED_ALLOW_RESET=1 pnpm db:seed` a mano (fuera de la suite), sí tenés que pasarlas inline:
    ```bash
-   DATABASE_URL="postgresql://pos:pos@localhost:5432/pos" DIRECT_URL="postgresql://pos:pos@localhost:5432/pos" corepack POS_SEED_ALLOW_RESET=1 pnpm db:seed
+   DATABASE_URL="postgresql://pos:pos@localhost:5432/pos" DIRECT_URL="postgresql://pos:pos@localhost:5432/pos" POS_SEED_ALLOW_RESET=1 pnpm db:seed
    ```
-
-> PTSD pnpm: en este host `pnpm` no está en PATH global. Usar siempre `corepack pnpm ...`.
 
 ## Flujo recomendado
 
@@ -34,16 +32,16 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/auth/login    # d
 
 # 3. Sembrar (idempotente) desde el directorio del client
 cd pos-system-client
-DATABASE_URL="postgresql://pos:pos@localhost:5432/pos" DIRECT_URL="postgresql://pos:pos@localhost:5432/pos" corepack POS_SEED_ALLOW_RESET=1 pnpm db:seed
+DATABASE_URL="postgresql://pos:pos@localhost:5432/pos" DIRECT_URL="postgresql://pos:pos@localhost:5432/pos" POS_SEED_ALLOW_RESET=1 pnpm db:seed
 
 # 4. Correr la suite
-corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e                    # headless, sirve para CI
-corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e:ui                 # mode UI (Inspector + watch)
-corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e:debug              #uncia test en modo debug
-corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e:report             # abrir último reporte HTML
+POS_SEED_ALLOW_RESET=1 pnpm test:e2e                    # headless, sirve para CI
+POS_SEED_ALLOW_RESET=1 pnpm test:e2e:ui                 # mode UI (Inspector + watch)
+POS_SEED_ALLOW_RESET=1 pnpm test:e2e:debug              #uncia test en modo debug
+POS_SEED_ALLOW_RESET=1 pnpm test:e2e:report             # abrir último reporte HTML
 
 # 5. Iterar sin reseed entre corridas (mantiene estado para debug manual)
-E2E_SKIP_SEED=1 corepack POS_SEED_ALLOW_RESET=1 pnpm test:e2e
+E2E_SKIP_SEED=1 POS_SEED_ALLOW_RESET=1 pnpm test:e2e
 ```
 
 > Nota: por defecto `globalSetup` espera el stack y resiembra antes de cada corrida. Si el stack ya está up y querés iterar specs sin perder estado, seteá `E2E_SKIP_SEED=1`.
@@ -87,7 +85,7 @@ pos-system-client/
 
 ## Troubleshooting
 
-- **`corepack pnpm` no encontrado**: ensure `corepack` is in PATH (vino con Node). `corepack --version` debería responder.
+- **`pnpm` no encontrado**: instalarlo con `npm install --global pnpm@10.7.1`.
 - **El stack no responde en :3000**: revisá `docker compose ps` y `docker compose logs client`. La primera vez tarda en build.
 - **El seed falla con drift de Prisma** (volumen persistente en otro schema): `docker compose down -v` y rehacé.
 - **Lockout accidental de admin/seller durante tests**: los specs de lockout usan `lock@pos.test` dedicado. No dispare lockout con los creds reales admin/seller.
@@ -103,15 +101,13 @@ pos-system-client/
 - Selectores por role/label/texto (no CSS frágiles) — ver §2.6 del plan.
 - Nombres de entidades test creadas con sufijo `Test-${runId}` para no colisionar con el seed.
 
-
 ## CI de pull request (POS-06a)
 
-`.github/workflows/pr-ci.yml` se dispara ante PR hacia `main` en `ubuntu-latest` (GitHub-hosted, Node 22, Corepack pnpm 10.7.1). Instala raíz y cliente **por separado** con `--frozen-lockfile` (`--ignore-workspace` para el cliente), genera Prisma desde `pos-system-server/prisma/schema.prisma`, construye paquetes, verifica typecheck/test/lint del server y lint/build del cliente. `vitest list --json` y `playwright test --list --reporter=json --grep=P0` tienen guard que falla si el conteo es cero.
+`.github/workflows/pr-ci.yml` se dispara ante cada PR y cada push a `main` en `ubuntu-latest` (GitHub-hosted, Node de `.nvmrc`, pnpm 10.7.1 con caché). Instala raíz y cliente **por separado** con `--frozen-lockfile` (`--ignore-workspace` para el cliente), genera Prisma desde `pos-system-server/prisma/schema.prisma`, construye paquetes, verifica typecheck/test/lint del server y lint/build del cliente. `vitest list --json` y `playwright test --list --reporter=json --grep=P0` tienen guard que falla si el conteo es cero.
 
 El servicio PostgreSQL 17 `pos_test` vive solamente durante el job; `DATABASE_URL` y `DIRECT_URL` apuntan a `127.0.0.1`, con usuario/contraseña **sintéticos de CI**. `migrate deploy` del server precede al seed de dos organizaciones. Solo el paso de seed recibe `NODE_ENV=test` y `POS_SEED_ALLOW_RESET=1`; Playwright usa `E2E_SKIP_SEED=1` tras verificar seed, sin reset adicional. Next se construye/arranca exclusivamente en el runner, espera `/auth/login`, corre Chromium P0 con 1 worker, mata el proceso al salir y conserva resultados, trazas y logs al fallar (7 días). No cambiar las URLs por bases externas ni reutilizar el seed con datos reales.
 
 Los 17 smoke existentes prueban login/credenciales inválidas, cookie y navegación RBAC; `regresion-p0.spec.ts` agrega registro UI con `name` + identidad/sesión en BD, compra/recepción UI con stock y movimiento verificados en BD, y manipulación del argumento de proveedor de A por el ID de B en el POST real de la acción Next, con error y comparación de conteos de compras/movimientos/stock antes y después. Este último valida **autorización de aplicación**: el cliente conecta como owner y no prueba `FORCE ROW LEVEL SECURITY` (diferido). Si falta fixture, aserción o descubrimiento de tests, el job falla. [PR #5, run 43665310757](https://github.com/EliabLM/pos-system/actions/runs/43665310757): check verde, Vitest 3/3 y Playwright Chromium 20/20 contra PostgreSQL 17 efímero; lint/build cliente, typecheck/test/lint server, migraciones y seed pasaron. Lint cliente conserva 3 warnings previos (0 errores). En la VM compartida no se corrió Next build ni Playwright/BD por ADR-014; el smoke **manual** de instalación limpia de app/BD sigue pendiente donde se disponga de stack aislado. POS-03 no se declara cerrado.
-
 
 
 ## Instalación limpia y segundo tenant (2026-11-14)

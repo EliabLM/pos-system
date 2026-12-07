@@ -2,6 +2,9 @@
   "name": "pos-system-client",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^26.0.0"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "prisma generate --schema=../pos-system-server/prisma/schema.prisma && next build",
@@ -85,7 +88,7 @@
     "@prisma/nextjs-monorepo-workaround-plugin": "^6.19.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/bcrypt": "^6.0.0",
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",

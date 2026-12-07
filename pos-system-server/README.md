@@ -1,6 +1,6 @@
 # @pos/server
 
-Node.js 22 LTS + Express 5 + TypeScript API for the POS system, built on Clean Architecture + SOLID.
+Node.js 26 LTS + Express 5 + TypeScript API for the POS system, built on Clean Architecture + SOLID.
 
 See `../docs/planning/migracion-3-proyectos.md` for the migration plan and `../.opencode/skills/node-clean-architecture/` + `node-best-practices/` for the enforced conventions.
 
