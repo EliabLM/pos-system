@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useForm, Resolver } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import { footwearFields } from '@/lib/footwear-fields';
 import { toast } from 'sonner';
 import {
   IconPackage,
@@ -141,12 +142,6 @@ const liquorFieldsRequired = {
     .min(1, 'El volumen mínimo es 1ml'),
 };
 
-// Footwear store specific fields (optional)
-const footwearFields = {
-  size: yup.string().nullable().notRequired().defined(),
-  color: yup.string().nullable().notRequired().defined(),
-  model: yup.string().nullable().notRequired().defined(),
-};
 
 // Function to create schema based on business type
 const createSchema = (businessType: 'liquor_store' | 'shoe_store' | null) => {
