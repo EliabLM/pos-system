@@ -3,7 +3,7 @@
 Workspace root — **monorepo git** (`https://github.com/EliabLM/pos-system`, branch `main`). The POS system is being **migrated from a single app into 3 projects**: `pos-system-client/`, `pos-system-server/`, `pos-system-app/`.
 
 - This root **is a git repo**. Run git commands from here. `pos-system-client/` has no nested `.git` (imported via subtree, history flattened).
-- `pnpm-workspace.yaml` active. Members: `pos-system-server`, `pos-system-app`, `packages/*`. `pos-system-client/` stays self-managed by its own `pnpm-lock.yaml` until Fase 5 of the migration (strangler-fig).
+- `pnpm-workspace.yaml` active. Members: `pos-system-server`, `pos-system-app`, `packages/*`. `pos-system-client/` stays self-managed by its own `pnpm-lock.yaml` until Fase 5 of the migration (strangler-fig). Its `pos-system-client/pnpm-workspace.yaml` makes it its own pnpm root: do not delete it, or pnpm run there (Dependabot included) skips the client lockfile.
 - `pos-system-client/` — Next.js 15 POS app, pnpm 10.7.1. Still the only project with business logic.
 - `pos-system-server/` — Express 5 + TypeScript, Clean Architecture scaffold (no domain modules yet — Fase 2+).
 - `pos-system-app/` — Expo SDK 57 + expo-router, fresh scaffold (no business features yet — Fase 4).

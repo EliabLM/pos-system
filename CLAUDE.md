@@ -15,7 +15,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Workspace layout quirk
 
-`pnpm-workspace.yaml` covers `pos-system-server`, `pos-system-app`, `packages/*` — but **NOT `pos-system-client`**, which stays self-managed with its own `pnpm-lock.yaml` until Fase 5 of the migration. Run client commands from inside `pos-system-client/`; run workspace-member commands from inside each member (not from the root).
+`pnpm-workspace.yaml` covers `pos-system-server`, `pos-system-app`, `packages/*` — but **NOT `pos-system-client`**, which stays self-managed with its own `pnpm-lock.yaml` until Fase 5 of the migration. Its own `pos-system-client/pnpm-workspace.yaml` makes it a separate pnpm root: keep it, or pnpm run there (Dependabot included) skips the client lockfile. Run client commands from inside `pos-system-client/`; run workspace-member commands from inside each member (not from the root).
 
 ## Commands
 
