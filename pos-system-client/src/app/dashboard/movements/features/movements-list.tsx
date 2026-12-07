@@ -106,14 +106,13 @@ const MovementsList = () => {
     setDateToFilter('');
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _hasActiveFilters =
-    searchTerm ||
+  const hasActiveFilters =
+    searchTerm !== '' ||
     typeFilter !== 'all' ||
-    productFilter ||
-    userFilter ||
-    dateFromFilter ||
-    dateToFilter;
+    productFilter !== '' ||
+    userFilter !== '' ||
+    dateFromFilter !== '' ||
+    dateToFilter !== '';
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-2">
@@ -185,6 +184,7 @@ const MovementsList = () => {
                 loading={movements.isLoading}
                 data={movements.data?.movements ?? []}
                 showFilters={showFilters}
+                filtered={hasActiveFilters}
               />
             </CardContent>
           </Card>
