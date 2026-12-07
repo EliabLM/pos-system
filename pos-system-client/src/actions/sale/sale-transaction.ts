@@ -104,6 +104,20 @@ export const createSaleForActor = async (
       return invalidInput('Uno o más productos no existen o están inactivos');
     }
 
+    // La unidad de medida de cada línea debe ser de la organización (A15 / #26)
+    const unitMeasureIds = [
+      ...new Set(saleItems.flatMap((item) => (item.unitMeasureId ? [item.unitMeasureId] : []))),
+    ];
+    if (unitMeasureIds.length > 0) {
+      const unitMeasures = await db.unitMeasure.findMany({
+        where: { id: { in: unitMeasureIds }, organizationId: orgId, isDeleted: false },
+        select: { id: true },
+      });
+      if (unitMeasures.length !== unitMeasureIds.length) {
+        return invalidInput('Una o más unidades de medida no existen');
+      }
+    }
+
     // An ADMIN does not change prices: it sells at the product's list price
     const productById = new Map(products.map((p) => [p.id, p]));
     if (actor.role === 'ADMIN') {
