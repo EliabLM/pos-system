@@ -20,10 +20,16 @@ updates:
       - dependency-name: 'react'
       - dependency-name: 'react-dom'
       - dependency-name: 'react-native*'
-      # Prisma 7+ exige migrar código: va en su propio issue.
+      # Prisma no pasa por Dependabot: client y server deben usar la misma
+      # versión y cada directorio tendría su PR. Se sube a mano en ambos a la
+      # vez (la 7+, además, exige migrar código).
       - dependency-name: 'prisma'
-        update-types: [version-update:semver-major]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: '@prisma/*'
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      # TypeScript 7 espera a que Next y typescript-eslint la soporten
+      # (typescript-eslint 8.74 llega hasta <6.1). Quitar entonces.
+      - dependency-name: 'typescript'
         update-types: [version-update:semver-major]
       # Los tipos siguen a .nvmrc.
       - dependency-name: '@types/node'
@@ -41,9 +47,16 @@ updates:
       menores:
         update-types: [minor, patch]
     ignore:
+      # Prisma no pasa por Dependabot: client y server deben usar la misma
+      # versión y cada directorio tendría su PR. Se sube a mano en ambos a la
+      # vez (la 7+, además, exige migrar código).
       - dependency-name: 'prisma'
-        update-types: [version-update:semver-major]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: '@prisma/*'
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      # TypeScript 7 espera a que Next y typescript-eslint la soporten
+      # (typescript-eslint 8.74 llega hasta <6.1). Quitar entonces.
+      - dependency-name: 'typescript'
         update-types: [version-update:semver-major]
       - dependency-name: 'next'
         update-types: [version-update:semver-major]
