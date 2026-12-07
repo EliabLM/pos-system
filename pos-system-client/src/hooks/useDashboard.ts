@@ -19,7 +19,7 @@ export function useKPIs(organizationId?: string, storeId?: string | null) {
     queryKey: ['dashboard', 'kpis', organizationId, storeId],
     queryFn: async () => {
       if (!organizationId) {
-        throw new Error('Organization ID is required');
+        throw new Error('Falta la organización');
       }
       const response = await getDashboardKPIs(storeId);
       if (response.status !== 200) {
@@ -52,7 +52,7 @@ export function useSalesByPeriod(
     queryKey: ['dashboard', 'sales-by-period', organizationId, period, storeId, referenceDate],
     queryFn: async () => {
       if (!organizationId) {
-        throw new Error('Organization ID is required');
+        throw new Error('Falta la organización');
       }
       const response = await getSalesByPeriod(period, storeId, referenceDate);
       if (response.status !== 200) {
@@ -85,7 +85,7 @@ export function useTopProducts(
     queryKey: ['dashboard', 'top-products', organizationId, period, storeId, limit],
     queryFn: async () => {
       if (!organizationId) {
-        throw new Error('Organization ID is required');
+        throw new Error('Falta la organización');
       }
       const response = await getTopProducts(period, storeId, limit);
       if (response.status !== 200) {
@@ -111,7 +111,7 @@ export function useStockAlerts(organizationId?: string, storeId?: string | null)
     queryKey: ['dashboard', 'stock-alerts', organizationId, storeId],
     queryFn: async () => {
       if (!organizationId) {
-        throw new Error('Organization ID is required');
+        throw new Error('Falta la organización');
       }
       const response = await getStockAlerts(storeId);
       if (response.status !== 200) {
@@ -142,7 +142,7 @@ export function useCashStatus(
     queryKey: ['dashboard', 'cash-status', organizationId, storeId, date],
     queryFn: async () => {
       if (!organizationId) {
-        throw new Error('Organization ID is required');
+        throw new Error('Falta la organización');
       }
       const response = await getCashStatus(storeId, date);
       if (response.status !== 200) {

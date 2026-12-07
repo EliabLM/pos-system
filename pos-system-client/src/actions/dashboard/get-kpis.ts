@@ -113,7 +113,7 @@ export const getDashboardKPIs = async (
 
     return {
       status: 200,
-      message: 'KPIs del dashboard obtenidos exitosamente',
+      message: 'Indicadores del panel obtenidos exitosamente',
       data: kpiData,
     };
   } catch (error) {

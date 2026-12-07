@@ -45,6 +45,28 @@ test('P0 la columna de estado de Productos está en español', async ({ page }) 
   );
 });
 
+// #223: textos fuera de los títulos de columna.
+test('P0 los tipos de método de pago se muestran en español', async ({ page }) => {
+  await page.goto('/dashboard/payment-methods');
+  await expect(page.getByRole('cell', { name: 'Efectivo', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: /^(CASH|CARD|TRANSFER|CREDIT)$/ })).toHaveCount(0);
+});
+
+test('P0 el panel y sus controles se nombran en español', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('heading', { name: 'Panel', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Panel', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cambiar tema' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Menú de usuario' })).toBeVisible();
+});
+
+test('P0 el reporte por método de pago nombra los tipos en español', async ({ page }) => {
+  await page.goto('/dashboard/reports/sales/by-payment');
+  await expect(page.getByRole('cell', { name: 'Efectivo' }).first()).toBeVisible();
+  await expect(page.getByText(/\b(CASH|CARD|TRANSFER|CREDIT)\b/)).toHaveCount(0);
+});
+
 // QA en celular: el mensaje se centraba en el ancho de toda la tabla y salía cortado.
 for (const { path, toggle, field, message } of [
   { path: '/dashboard/movements', toggle: /filtros/i, field: 'Razón o referencia...', message: 'Sin resultados para la búsqueda' },

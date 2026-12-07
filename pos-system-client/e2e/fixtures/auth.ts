@@ -49,7 +49,7 @@ export async function loginUI(page: Page, creds: Credentials, expectedPath = '/d
   // `goto` siguiente con ERR_ABORTED. El menú de usuario solo existe cuando el
   // shell terminó de cargar el usuario, así que es la señal de «página lista».
   if (expectedPath.startsWith('/dashboard')) {
-    await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menú de usuario' })).toBeVisible();
   }
 }
 

@@ -111,7 +111,6 @@ src/
 │   ├── ui/           # shadcn/ui components
 │   ├── app-sidebar.tsx  # Main navigation sidebar
 │   ├── site-header.tsx  # Top header bar
-│   ├── data-table.tsx   # Reusable TanStack Table component
 │   └── product-filter-combobox.tsx
 ├── generated/        # Generated code (Prisma client)
 │   └── prisma/       # Custom output location for Prisma
@@ -497,7 +496,6 @@ The project includes these shadcn/ui components:
 
 - `image-picker.tsx` - Image picker (upload goes through `/api/images`)
 - `sonner.tsx` - Toast notifications configured from 'sonner' library
-- `data-table.tsx` - Reusable TanStack Table wrapper component
 - `product-filter-combobox.tsx` - Product search/filter dropdown
 - `dashboard/kpi-card.tsx` - KPI metric display card
 - `dashboard/period-selector.tsx` - Date period selection component
@@ -507,8 +505,6 @@ The project includes these shadcn/ui components:
 - `site-header.tsx` - Top application header
 - `nav-main.tsx`, `nav-parametrization.tsx`, `nav-secondary.tsx`, `nav-user.tsx` - Navigation components
 - `theme-provider.tsx` - Next.js theme provider wrapper
-- `chart-area-interactive.tsx` - Interactive area chart component
-- `section-cards.tsx` - Dashboard section card layouts
 
 ### Icon Usage
 

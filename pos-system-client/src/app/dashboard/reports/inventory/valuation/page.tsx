@@ -299,7 +299,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                 <CardTitle>Valor por Marca</CardTitle>
               </div>
               <CardDescription>
-                Top 10 marcas por valor de inventario
+                Las 10 marcas con más valor de inventario
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -375,7 +375,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
             <CardHeader>
               <CardTitle>Productos con Mayor Valor en Inventario</CardTitle>
               <CardDescription>
-                Top 15 productos ordenados por valor total
+                Los 15 productos de mayor valor total
               </CardDescription>
             </CardHeader>
             <CardContent>

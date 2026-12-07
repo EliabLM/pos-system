@@ -2,10 +2,7 @@
 
 import * as React from 'react';
 import {
-  IconCamera,
   IconDashboard,
-  IconFileAi,
-  IconFileDescription,
   IconCash,
   IconClock,
   IconInnerShadowTop,
@@ -43,7 +40,7 @@ import Link from 'next/link';
 const data = {
   navMain: [
     {
-      title: 'Dashboard',
+      title: 'Panel',
       url: '/dashboard',
       icon: IconDashboard,
     },
@@ -106,54 +103,6 @@ const data = {
       title: 'Auditoría',
       url: '/dashboard/audit',
       icon: IconHistory,
-    },
-  ],
-  navClouds: [
-    {
-      title: 'Capture',
-      icon: IconCamera,
-      isActive: true,
-      url: '#',
-      items: [
-        {
-          title: 'Active Proposals',
-          url: '#',
-        },
-        {
-          title: 'Archived',
-          url: '#',
-        },
-      ],
-    },
-    {
-      title: 'Proposal',
-      icon: IconFileDescription,
-      url: '#',
-      items: [
-        {
-          title: 'Active Proposals',
-          url: '#',
-        },
-        {
-          title: 'Archived',
-          url: '#',
-        },
-      ],
-    },
-    {
-      title: 'Prompts',
-      icon: IconFileAi,
-      url: '#',
-      items: [
-        {
-          title: 'Active Proposals',
-          url: '#',
-        },
-        {
-          title: 'Archived',
-          url: '#',
-        },
-      ],
     },
   ],
   navSecondary: [

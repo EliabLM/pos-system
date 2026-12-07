@@ -108,16 +108,16 @@ export default function TopCustomersReportPage(): React.ReactElement {
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'top-customers-report',
-      filename: `top-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Top Clientes',
+      filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
+      title: 'Reporte de Mejores Clientes',
       orientation: 'landscape',
     });
   };
 
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
-      filename: `top-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Top Clientes',
+      filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
+      sheetName: 'Mejores Clientes',
     });
   };
 
@@ -126,7 +126,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
   return (
     <div className="space-y-6 p-6">
       <ReportHeader
-        title="Top Clientes"
+        title="Mejores Clientes"
         description="Análisis de los mejores clientes por volumen de compras"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
@@ -188,7 +188,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconChartBar className="size-5 text-primary" />
-              <CardTitle>Top 10 Clientes por Ingresos</CardTitle>
+              <CardTitle>Los 10 clientes con más ingresos</CardTitle>
             </div>
             <CardDescription>Clientes que generan mayores ingresos</CardDescription>
           </CardHeader>

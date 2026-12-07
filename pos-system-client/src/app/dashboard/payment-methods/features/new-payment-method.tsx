@@ -36,30 +36,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PAYMENT_TYPE_LABELS } from '@/lib/labels';
 
 const OPTIONS = [
   {
-    label: 'Tarjeta',
+    label: PAYMENT_TYPE_LABELS.CARD,
     value: PaymentType.CARD,
   },
   {
-    label: 'Efectivo',
+    label: PAYMENT_TYPE_LABELS.CASH,
     value: PaymentType.CASH,
   },
   {
-    label: 'Cheque',
+    label: PAYMENT_TYPE_LABELS.CHECK,
     value: PaymentType.CHECK,
   },
   {
-    label: 'Crédito',
+    label: PAYMENT_TYPE_LABELS.CREDIT,
     value: PaymentType.CREDIT,
   },
   {
-    label: 'Transferencia',
+    label: PAYMENT_TYPE_LABELS.TRANSFER,
     value: PaymentType.TRANSFER,
   },
   {
-    label: 'Otro',
+    label: PAYMENT_TYPE_LABELS.OTHER,
     value: PaymentType.OTHER,
   },
 ];

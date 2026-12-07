@@ -39,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSaleById } from '@/hooks/useSales';
 import { SalePaymentsSection } from './sale-payments-section';
 import { useBusinessType } from '@/hooks/useSystemConfig';
+import { documentTypeLabel } from '@/lib/labels';
 
 interface SaleDetailDialogProps {
   open: boolean;
@@ -321,7 +322,7 @@ export function SaleDetailDialog({
                   {sale.customer.document && (
                     <div className="space-y-1">
                       <p className="text-sm text-muted-foreground">
-                        {sale.customer.documentType || 'Documento'}
+                        {documentTypeLabel(sale.customer.documentType || 'Documento')}
                       </p>
                       <p className="font-medium">{sale.customer.document}</p>
                     </div>
@@ -547,7 +548,7 @@ export function SaleDetailDialog({
               </div>
               <div className="flex justify-between items-center px-3 sm:px-4 py-2 bg-muted/50 rounded-lg">
                 <p className="font-medium text-sm sm:text-base">
-                  Total de Items:
+                  Total de artículos:
                 </p>
                 <p className="font-semibold text-base sm:text-lg">
                   {totalItems}

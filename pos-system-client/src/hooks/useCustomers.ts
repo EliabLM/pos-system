@@ -100,7 +100,7 @@ export const useCustomerById = (customerId: string) => {
     queryKey: ['customer', customerId],
     queryFn: async () => {
       if (!customerId) {
-        throw new Error('ID de customer requerido');
+        throw new Error('ID de cliente requerido');
       }
 
       const response = await getCustomerById(customerId);
@@ -329,7 +329,7 @@ export const useCustomerPurchaseHistory = (
     queryKey: ['customer', customerId, 'purchases', pagination],
     queryFn: async () => {
       if (!customerId) {
-        throw new Error('ID de customer requerido');
+        throw new Error('ID de cliente requerido');
       }
 
       const response = await getCustomerPurchaseHistory(customerId, pagination);
@@ -352,7 +352,7 @@ export const useCustomerStatistics = (customerId: string) => {
     queryKey: ['customer', customerId, 'statistics'],
     queryFn: async () => {
       if (!customerId) {
-        throw new Error('ID de customer requerido');
+        throw new Error('ID de cliente requerido');
       }
 
       const response = await getCustomerStatistics(customerId);

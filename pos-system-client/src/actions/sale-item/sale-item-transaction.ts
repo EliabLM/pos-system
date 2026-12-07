@@ -29,7 +29,7 @@ import { saleItemInclude } from './sale-item.include';
 const invalidInput = (message: string) => ({ status: 400, message, data: null }) as const;
 const internalError = () => ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 const saleNotFound = () => ({ status: 404, message: 'Venta no encontrada', data: null }) as const;
-const itemNotFound = () => ({ status: 404, message: 'Item no encontrado', data: null }) as const;
+const itemNotFound = () => ({ status: 404, message: 'Artículo no encontrado', data: null }) as const;
 
 class SaleNotFoundError extends Error {}
 class ItemNotFoundError extends Error {}
@@ -74,7 +74,7 @@ const itemErrorResponse = (error: unknown, context: string) => {
   if (error instanceof ProductNotAvailableError) return invalidInput('Producto no encontrado o inactivo');
   if (error instanceof UnitMeasureNotAvailableError) return invalidInput('La unidad de medida no existe');
   if (error instanceof NotLastItemError) {
-    return invalidInput('No se puede eliminar el último item de la venta');
+    return invalidInput('No se puede eliminar el último artículo de la venta');
   }
   if (error instanceof SaleNotFoundError) return saleNotFound();
   if (error instanceof ItemNotFoundError) return itemNotFound();
@@ -100,7 +100,7 @@ export const addSaleItemForActor = async (
       const sale = await lockSale(tx, actor.organizationId, id.data);
       if (!sale) throw new SaleNotFoundError();
       if (sale.status === 'CANCELLED') {
-        throw new SaleItemRuleError('No se pueden agregar items a una venta cancelada');
+        throw new SaleItemRuleError('No se pueden agregar artículos a una venta cancelada');
       }
 
       const product = await tx.product.findFirst({
@@ -152,7 +152,7 @@ export const addSaleItemForActor = async (
 
     return {
       status: 201,
-      message: 'Item agregado a la venta exitosamente',
+      message: 'Artículo agregado a la venta exitosamente',
       data: serializeDecimals(item),
     };
   } catch (error) {
@@ -167,7 +167,7 @@ export const updateSaleItemForActor = async (
   updateInput: UpdateSaleItemInput
 ): Promise<ActionResponse<Serialized<SaleItem> | null>> => {
   const id = idSchema.safeParse(itemIdInput);
-  if (!id.success) return invalidInput('ID del item es requerido');
+  if (!id.success) return invalidInput('ID del artículo es requerido');
   const parsed = updateSaleItemInputSchema.safeParse(updateInput);
   if (!parsed.success) return invalidInput('Cantidad o precio inválidos');
   const updateData = parsed.data;
@@ -182,7 +182,7 @@ export const updateSaleItemForActor = async (
   });
   if (!existing) return itemNotFound();
   if (existing.sale.status === 'CANCELLED') {
-    return invalidInput('No se pueden modificar items de una venta cancelada');
+    return invalidInput('No se pueden modificar artículos de una venta cancelada');
   }
   if (updateData.quantity !== undefined && updateData.quantity <= 0) {
     return invalidInput('La cantidad debe ser mayor a 0');
@@ -196,7 +196,7 @@ export const updateSaleItemForActor = async (
       const sale = await lockSale(tx, actor.organizationId, existing.saleId);
       if (!sale) throw new SaleNotFoundError();
       if (sale.status === 'CANCELLED') {
-        throw new SaleItemRuleError('No se pueden modificar items de una venta cancelada');
+        throw new SaleItemRuleError('No se pueden modificar artículos de una venta cancelada');
       }
 
       // Bajo el bloqueo de la venta: otro borrado pudo llevarse el ítem.
@@ -243,7 +243,7 @@ export const updateSaleItemForActor = async (
       return item;
     }, TRANSACTION_OPTIONS);
 
-    return { status: 200, message: 'Item actualizado exitosamente', data: serializeDecimals(updated) };
+    return { status: 200, message: 'Artículo actualizado exitosamente', data: serializeDecimals(updated) };
   } catch (error) {
     return itemErrorResponse(error, 'updating sale item');
   }
@@ -255,7 +255,7 @@ export const deleteSaleItemForActor = async (
   itemIdInput: string
 ): Promise<ActionResponse> => {
   const id = idSchema.safeParse(itemIdInput);
-  if (!id.success) return invalidInput('ID del item es requerido');
+  if (!id.success) return invalidInput('ID del artículo es requerido');
 
   const existing = await db.saleItem.findFirst({
     where: {
@@ -267,7 +267,7 @@ export const deleteSaleItemForActor = async (
   });
   if (!existing) return itemNotFound();
   if (existing.sale.status === 'CANCELLED') {
-    return invalidInput('No se pueden eliminar items de una venta cancelada');
+    return invalidInput('No se pueden eliminar artículos de una venta cancelada');
   }
 
   try {
@@ -275,7 +275,7 @@ export const deleteSaleItemForActor = async (
       const sale = await lockSale(tx, actor.organizationId, existing.saleId);
       if (!sale) throw new SaleNotFoundError();
       if (sale.status === 'CANCELLED') {
-        throw new SaleItemRuleError('No se pueden eliminar items de una venta cancelada');
+        throw new SaleItemRuleError('No se pueden eliminar artículos de una venta cancelada');
       }
 
       const current = await tx.saleItem.findFirst({ where: { id: id.data, isDeleted: false } });
@@ -294,14 +294,14 @@ export const deleteSaleItemForActor = async (
         storeId: sale.storeId,
         type: 'IN',
         quantity: current.quantity,
-        reason: `Eliminación de item de venta ${sale.saleNumber}`,
+        reason: `Eliminación de artículo de venta ${sale.saleNumber}`,
         reference: sale.id,
       });
 
       await recalculateTotals(tx, sale.id);
     }, TRANSACTION_OPTIONS);
 
-    return { status: 200, message: 'Item eliminado exitosamente', data: null };
+    return { status: 200, message: 'Artículo eliminado exitosamente', data: null };
   } catch (error) {
     return itemErrorResponse(error, 'deleting sale item');
   }

@@ -128,17 +128,6 @@ export function DateRangePicker({
           </Button>
         ))}
       </div>
-
-      {/* Note for developers */}
-      <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3 text-xs dark:border-yellow-900 dark:bg-yellow-950">
-        <p className="font-semibold">Nota para desarrolladores:</p>
-        <p className="mt-1">
-          Este componente requiere calendar y popover de shadcn/ui.
-        </p>
-        <p className="mt-1">
-          Ejecutar: <code className="rounded bg-yellow-100 px-1 py-0.5 dark:bg-yellow-900">npx shadcn@latest add calendar popover</code>
-        </p>
-      </div>
     </div>
   );
 }

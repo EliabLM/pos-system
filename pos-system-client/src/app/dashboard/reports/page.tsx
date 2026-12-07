@@ -84,7 +84,7 @@ const reportCategories: ReportCategory[] = [
       {
         id: 'sales-by-seller',
         title: 'Ventas por Vendedor',
-        description: 'Performance de ventas por cada vendedor',
+        description: 'Desempeño de ventas de cada vendedor',
         icon: IconUsers,
         href: '/dashboard/reports/sales/by-seller',
         category: 'sales',
@@ -179,7 +179,7 @@ const reportCategories: ReportCategory[] = [
     reports: [
       {
         id: 'top-customers',
-        title: 'Top Clientes',
+        title: 'Mejores Clientes',
         description: 'Clientes con mayor volumen de compras y frecuencia',
         icon: IconUserHeart,
         href: '/dashboard/reports/customers/top',
@@ -198,7 +198,7 @@ const reportCategories: ReportCategory[] = [
       {
         id: 'customer-retention',
         title: 'Retención de Clientes',
-        description: 'Análisis de retención, churn rate y cohortes',
+        description: 'Análisis de retención, tasa de abandono y cohortes',
         icon: IconTrendingUp,
         href: '/dashboard/reports/customers/retention',
         category: 'customer',
@@ -209,7 +209,7 @@ const reportCategories: ReportCategory[] = [
   {
     id: 'supplier',
     title: 'Reportes de Proveedores',
-    description: 'Compras y performance de proveedores',
+    description: 'Compras y desempeño de proveedores',
     icon: IconTruck,
     reports: [
       {
@@ -223,7 +223,7 @@ const reportCategories: ReportCategory[] = [
       },
       {
         id: 'supplier-performance',
-        title: 'Performance de Proveedores',
+        title: 'Desempeño de Proveedores',
         description: 'Evaluación de cumplimiento y calidad de proveedores',
         icon: IconChartLine,
         href: '/dashboard/reports/suppliers/performance',

@@ -59,7 +59,7 @@ export default function CustomersReportsPage(): React.ReactElement {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <ReportCard
-          title="Top Clientes"
+          title="Mejores Clientes"
           description="Listado de los mejores clientes por volumen de compras y frecuencia. Identifica tus clientes más valiosos."
           icon={<IconUsers className="size-6" />}
           href="/dashboard/reports/customers/top"
@@ -74,7 +74,7 @@ export default function CustomersReportsPage(): React.ReactElement {
 
         <ReportCard
           title="Retención de Clientes"
-          description="Análisis de retención, churn rate, cohortes y segmentos de actividad según recencia de compra."
+          description="Análisis de retención, tasa de abandono, cohortes y segmentos de actividad según recencia de compra."
           icon={<IconTrendingUp className="size-6" />}
           href="/dashboard/reports/customers/retention"
         />

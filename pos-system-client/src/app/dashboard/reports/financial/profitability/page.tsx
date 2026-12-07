@@ -189,7 +189,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconChartPie className="size-5 text-primary" />
-              <CardTitle>Top 10 Productos por Margen</CardTitle>
+              <CardTitle>Los 10 productos con más margen</CardTitle>
             </div>
             <CardDescription>
               Productos con los mejores márgenes de ganancia
@@ -270,7 +270,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconCash className="size-5 text-primary" />
-              <CardTitle>Top 10 Productos por Ingresos</CardTitle>
+              <CardTitle>Los 10 productos con más ingresos</CardTitle>
             </div>
             <CardDescription>
               Productos que generan mayores ingresos

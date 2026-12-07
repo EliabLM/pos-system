@@ -25,7 +25,7 @@ export default function ReportsLayout({
           href="/dashboard"
           className="hover:text-foreground transition-colors"
         >
-          Dashboard
+          Panel
         </Link>
         <IconChevronRight className="size-4" />
         <Link

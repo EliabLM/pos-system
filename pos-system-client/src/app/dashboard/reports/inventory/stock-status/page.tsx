@@ -218,7 +218,7 @@ export default function StockStatusReportPage(): React.ReactElement {
               <CardTitle>Valor de Inventario por Categoría</CardTitle>
             </div>
             <CardDescription>
-              Top 10 categorías con mayor valor en inventario
+              Las 10 categorías con mayor valor en inventario
             </CardDescription>
           </CardHeader>
           <CardContent>

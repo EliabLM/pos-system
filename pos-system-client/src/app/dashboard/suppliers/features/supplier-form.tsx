@@ -278,7 +278,7 @@ const SupplierForm = ({
                 name="taxId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>NIT / Tax ID</FormLabel>
+                    <FormLabel>NIT</FormLabel>
                     <FormControl>
                       <Input
                         id="taxId"

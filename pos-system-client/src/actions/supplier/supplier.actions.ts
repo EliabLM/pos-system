@@ -434,7 +434,7 @@ export const getTopSuppliersByPurchases = async (
 
     return {
       status: 200,
-      message: 'Top proveedores obtenidos exitosamente',
+      message: 'Mejores proveedores obtenidos exitosamente',
       data: topSuppliers.map((item) => ({
         supplierId: item.supplierId,
         supplierName: supplierMap.get(item.supplierId) || 'Proveedor desconocido',

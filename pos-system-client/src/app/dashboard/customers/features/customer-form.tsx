@@ -257,7 +257,7 @@ const CustomerForm = ({
                       <Input
                         id="email"
                         type="email"
-                        placeholder="juan.perez@example.com"
+                        placeholder="juan.perez@ejemplo.com"
                         {...field}
                         value={field.value ?? ''}
                       />

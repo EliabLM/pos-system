@@ -255,7 +255,7 @@ export async function getTopCustomers(
 
     return {
       status: 200,
-      message: 'Top clientes obtenidos exitosamente',
+      message: 'Mejores clientes obtenidos exitosamente',
       data: filteredData,
     };
   } catch (error) {
@@ -264,7 +264,7 @@ export async function getTopCustomers(
     console.error('Error getting top customers:', error);
     return {
       status: 500,
-      message: 'Error al obtener los top clientes',
+      message: 'Error al obtener los mejores clientes',
       data: null,
     };
   }

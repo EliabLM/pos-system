@@ -27,7 +27,7 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Error al cargar los KPIs: {error.message}
+          Error al cargar los indicadores: {error.message}
         </AlertDescription>
       </Alert>
     );

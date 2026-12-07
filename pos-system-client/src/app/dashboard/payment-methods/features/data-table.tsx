@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/table';
 import { PaymentMethod } from '@/generated/prisma';
 import { PaymentMethodActionComponent } from './action-component';
+import { paymentTypeLabel } from '@/lib/labels';
 
 const getColumns = ({
   setItemSelected,
@@ -112,6 +113,7 @@ const getColumns = ({
     {
       accessorKey: 'type',
       header: 'Tipo',
+      cell: ({ row }) => paymentTypeLabel(row.original.type),
       enableHiding: true,
     },
     {
