@@ -318,10 +318,12 @@ function DraggableRow({ row }: { row: AppRow<SaleWithRelations> }) {
 export function DataTable({
   data,
   loading,
+  filtered = false,
   showFilters,
 }: {
   data: SaleWithRelations[];
   loading: boolean;
+  filtered?: boolean;
   showFilters: boolean;
 }) {
   const salesFilters = {
@@ -499,7 +501,9 @@ export function DataTable({
                       colSpan={getColumns().length}
                       className="h-24 text-center"
                     >
-                      Sin registros
+                      {filtered
+                        ? 'Sin resultados para la búsqueda'
+                        : 'Sin registros'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -539,7 +543,7 @@ export function DataTable({
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium">
               Página {table.state.pagination.pageIndex + 1} de{' '}
-              {table.getPageCount()}
+              {Math.max(table.getPageCount(), 1)}
             </div>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
               <Button

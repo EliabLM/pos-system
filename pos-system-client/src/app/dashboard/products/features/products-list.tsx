@@ -102,6 +102,12 @@ const ProductsList = () => {
     });
   }, [products.data, stockFilter]);
 
+  const hasActiveFilters =
+    searchTerm !== '' ||
+    [categoryFilter, brandFilter, statusFilter, stockFilter].some(
+      (filter) => filter !== 'all'
+    );
+
   // Clear all filters
   const handleClearFilters = () => {
     setSearchTerm('');
@@ -163,6 +169,7 @@ const ProductsList = () => {
               <DataTable
                 loading={products.isLoading}
                 data={filteredProducts}
+                filtered={hasActiveFilters}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}
               />

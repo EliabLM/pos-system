@@ -94,11 +94,13 @@ export interface MovementsDataTableProps {
   data: StockMovementWithRelations[];
   loading: boolean;
   showFilters: boolean;
+  filtered?: boolean;
 }
 
 export function MovementsDataTable({
   data,
   loading,
+  filtered = false,
   showFilters,
 }: MovementsDataTableProps) {
   const { refetch, isFetching } = useStockMovements({});
@@ -295,12 +297,16 @@ export function MovementsDataTable({
                         <IconPackageOff className="size-12 text-muted-foreground/50" />
                         <div className="space-y-1">
                           <p className="text-sm font-medium text-muted-foreground">
-                            No hay movimientos registrados
+                            {filtered
+                              ? 'Sin resultados para la búsqueda'
+                              : 'No hay movimientos registrados'}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            Los movimientos aparecerán aquí cuando se registren
-                            ventas o ajustes de stock
-                          </p>
+                          {!filtered && (
+                            <p className="text-xs text-muted-foreground">
+                              Los movimientos aparecerán aquí cuando se
+                              registren ventas o ajustes de stock
+                            </p>
+                          )}
                         </div>
                       </div>
                     </TableCell>
@@ -347,7 +353,7 @@ export function MovementsDataTable({
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium whitespace-nowrap">
               Página {table.state.pagination.pageIndex + 1} de{' '}
-              {table.getPageCount()}
+              {Math.max(table.getPageCount(), 1)}
             </div>
             <div className="flex items-center gap-2">
               <Button

@@ -325,6 +325,7 @@ export const SaleList = () => {
               <DataTable
                 loading={sales.isLoading}
                 data={salesData}
+                filtered={hasActiveFilters}
                 showFilters={showFilters}
               />
             </CardContent>

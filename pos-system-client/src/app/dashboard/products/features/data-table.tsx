@@ -398,11 +398,13 @@ function DraggableRow({ row }: { row: AppRow<ProductWithIncludesNumberPrice> }) 
 export function DataTable({
   data,
   loading,
+  filtered = false,
   setSheetOpen,
   setItemSelected,
 }: {
   data: ProductWithIncludesNumberPrice[];
   loading: boolean;
+  filtered?: boolean;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<
     React.SetStateAction<ProductWithIncludesNumberPrice | null>
@@ -582,28 +584,34 @@ export function DataTable({
                       colSpan={
                         getColumns({ setItemSelected, setSheetOpen }).length
                       }
-                      className="h-[400px]"
+                      className={filtered ? 'h-24' : 'h-[400px]'}
                     >
-                      <Card className="border-dashed">
-                        <div className="flex flex-col items-center justify-center py-12">
-                          <IconPackage className="text-muted-foreground mb-4 size-16 stroke-1" />
-                          <h3 className="mb-2 text-lg font-semibold">
-                            No hay productos registrados
-                          </h3>
-                          <p className="text-muted-foreground mb-4 text-center text-sm">
-                            Comienza agregando tu primer producto al inventario
-                          </p>
-                          <Button
-                            onClick={() => {
-                              setItemSelected(null);
-                              setSheetOpen(true);
-                            }}
-                          >
-                            <IconPlus className="size-4" />
-                            Crear Primer Producto
-                          </Button>
-                        </div>
-                      </Card>
+                      {filtered ? (
+                        <p className="text-muted-foreground text-center">
+                          Sin resultados para la búsqueda
+                        </p>
+                      ) : (
+                        <Card className="border-dashed">
+                          <div className="flex flex-col items-center justify-center py-12">
+                            <IconPackage className="text-muted-foreground mb-4 size-16 stroke-1" />
+                            <h3 className="mb-2 text-lg font-semibold">
+                              No hay productos registrados
+                            </h3>
+                            <p className="text-muted-foreground mb-4 text-center text-sm">
+                              Comienza agregando tu primer producto al inventario
+                            </p>
+                            <Button
+                              onClick={() => {
+                                setItemSelected(null);
+                                setSheetOpen(true);
+                              }}
+                            >
+                              <IconPlus className="size-4" />
+                              Crear Primer Producto
+                            </Button>
+                          </div>
+                        </Card>
+                      )}
                     </TableCell>
                   </TableRow>
                 )}
@@ -643,7 +651,7 @@ export function DataTable({
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium">
               Página {table.state.pagination.pageIndex + 1} de{' '}
-              {table.getPageCount()}
+              {Math.max(table.getPageCount(), 1)}
             </div>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
               <Button

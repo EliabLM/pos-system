@@ -69,6 +69,11 @@ export default function UserFormSheet({
   // #193: an active owner is never deactivated from here; an inactive one can be reactivated.
   const canChangeStatus = !(itemSelected?.role === 'OWNER' && itemSelected.isActive);
 
+  const role =
+    itemSelected?.role === 'OWNER'
+      ? { label: 'Propietario', access: 'Acceso completo al negocio', Icon: IconShield }
+      : { label: 'Administrador', access: 'Acceso limitado a operaciones de venta', Icon: IconUser };
+
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -302,17 +307,14 @@ export default function UserFormSheet({
                 <FormItem>
                   <FormLabel>Rol del Usuario</FormLabel>
                   <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-                    <IconUser className="size-5 text-muted-foreground" />
+                    <role.Icon className="size-5 text-muted-foreground" />
                     <div className="flex-1">
-                      <p className="font-medium">Administrador</p>
+                      <p className="font-medium">{role.label}</p>
                       <p className="text-xs text-muted-foreground">
-                        Acceso limitado a operaciones de venta
+                        {role.access}
                       </p>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Los nuevos usuarios siempre se crean como Administradores
-                  </p>
                 </FormItem>
 
                 <Separator />

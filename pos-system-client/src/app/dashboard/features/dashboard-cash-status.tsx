@@ -361,7 +361,9 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>
                             {formatNumber(method.transactionCount)}{' '}
-                            transacciones
+                            {method.transactionCount === 1
+                              ? 'transacción'
+                              : 'transacciones'}
                           </span>
                           <span className="font-medium">
                             {method.percentageOfTotal.toFixed(1)}%

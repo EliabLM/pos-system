@@ -242,6 +242,7 @@ const CustomersList = () => {
               <DataTable
                 loading={isLoading}
                 data={customers}
+                filtered={Boolean(hasActiveFilters)}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}
               />

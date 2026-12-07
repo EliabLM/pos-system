@@ -117,7 +117,7 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
     },
     {
       accessorKey: "purchaseDate",
-      header: "Fecha de Compra",
+      header: "Fecha de compra",
       cell: ({ row }) => {
         const date = row.getValue("purchaseDate") as Date
         return format(new Date(date), "dd/MM/yyyy", { locale: es })
@@ -141,7 +141,7 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
     },
     {
       accessorKey: "receivedDate",
-      header: "Fecha de Recepción",
+      header: "Fecha de recepción",
       cell: ({ row }) => {
         const date = row.getValue("receivedDate") as Date | null
         if (!date) return "-"
@@ -200,13 +200,12 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
                 return (
                   <DropdownMenuCheckboxItem
                     key={column.id}
-                    className="capitalize"
                     checked={column.getIsVisible()}
                     onCheckedChange={(value) =>
                       column.toggleVisibility(!!value)
                     }
                   >
-                    {column.id}
+                    {column.columnDef.header?.toString()}
                   </DropdownMenuCheckboxItem>
                 )
               })}
