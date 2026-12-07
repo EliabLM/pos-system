@@ -18,6 +18,16 @@ import { prisma } from '../utils';
  * `Number(decimal)` and round to two decimals.
  */
 
+/**
+ * Sales every report reads (#124): live and not cancelled. PENDING and
+ * OVERDUE (credit) sales DO count: they are real sales, only not collected
+ * yet. The dashboard uses the same criterion.
+ */
+export const reportableSales = {
+  isDeleted: false,
+  status: { not: 'CANCELLED' },
+} satisfies Prisma.SaleWhereInput;
+
 /** Sales a report reads: one organization, one business-day range, optional store/customer/seller. */
 export interface SaleScope {
   organizationId: string;
@@ -26,8 +36,6 @@ export interface SaleScope {
   storeId?: string;
   customerId?: string;
   sellerId?: string;
-  /** Only sales in this status (the dashboard counts PAID only). */
-  status?: 'PAID';
 }
 
 const optional = (value: string | undefined, column: string): Prisma.Sql =>
@@ -44,13 +52,12 @@ const saleConditionsBetween = (
 ): Prisma.Sql =>
   Prisma.sql`s.organization_id = ${scope.organizationId}::uuid
     AND s.is_deleted = false
+    AND s.status <> 'CANCELLED'::sale_status
     AND s.sale_date >= ${gte.toISOString()}::timestamptz
     AND s.sale_date <= ${lte.toISOString()}::timestamptz${optional(scope.storeId, 's.store_id')}${optional(
       scope.customerId,
       's.customer_id'
-    )}${optional(scope.sellerId, 's.seller_id')}${
-      scope.status ? Prisma.sql` AND s.status = ${scope.status}::sale_status` : Prisma.empty
-    }`;
+    )}${optional(scope.sellerId, 's.seller_id')}`;
 
 /** Business day (America/Bogota) of a timestamptz column, as `YYYY-MM-DD`. */
 const businessDay = (column: string): Prisma.Sql =>
@@ -213,7 +220,7 @@ export interface CustomerMonthRow {
   month: string;
 }
 
-/** Months (business time) in which each live customer of the organization bought. */
+/** Months (business time) in which each live customer of the organization bought (cancelled sales excluded). */
 export const customerPurchaseMonths = (organizationId: string): Promise<CustomerMonthRow[]> =>
   prisma.$queryRaw<CustomerMonthRow[]>(Prisma.sql`
     SELECT s.customer_id::text AS "customerId",
@@ -221,6 +228,7 @@ export const customerPurchaseMonths = (organizationId: string): Promise<Customer
     FROM sales s
     JOIN customers c ON c.id = s.customer_id AND c.organization_id = s.organization_id AND c.is_deleted = false
     WHERE s.organization_id = ${organizationId}::uuid AND s.is_deleted = false
+      AND s.status <> 'CANCELLED'::sale_status
     GROUP BY 1, 2`);
 
 /**

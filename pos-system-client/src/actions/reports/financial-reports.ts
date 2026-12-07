@@ -1,7 +1,7 @@
 'use server';
 
 import { businessDayRange } from '@/lib/time';
-import { SaleScope, dailyPaymentsByMethod, dailySales, periodOfDay, salesPerProduct } from './report-sql';
+import { SaleScope, dailyPaymentsByMethod, dailySales, periodOfDay, reportableSales, salesPerProduct } from './report-sql';
 import { ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -189,7 +189,7 @@ function determinePeriod(startDate: Date, endDate: Date): 'day' | 'week' | 'mont
 function buildSalesWhereClause(filters: ScopedReportFilters<FinancialReportInput>): Prisma.SaleWhereInput {
   const whereClause: Prisma.SaleWhereInput = {
     organizationId: filters.organizationId,
-    isDeleted: false,
+    ...reportableSales,
     saleDate: {
       ...businessDayRange(filters.startDate, filters.endDate),
     },

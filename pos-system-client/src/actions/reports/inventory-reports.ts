@@ -24,6 +24,7 @@ import {
 } from './reports.schemas';
 import { Prisma } from '@/generated/prisma';
 import { STOCK_MOVEMENT_ORDER } from '../stock-movement/stock-movement-list';
+import { reportableSales } from './report-sql';
 
 /**
  * Inventory Reports Server Actions
@@ -557,7 +558,7 @@ export async function getInventoryRotationReport(
             productId: { in: products.map((p) => p.id) },
             sale: {
               organizationId: filters.organizationId,
-              isDeleted: false,
+              ...reportableSales,
               saleDate: {
                 ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
               },

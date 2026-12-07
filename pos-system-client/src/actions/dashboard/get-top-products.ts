@@ -60,7 +60,6 @@ export const getTopProducts = async (
         startDate,
         endDate,
         storeId: scopedStore,
-        status: 'PAID',
       },
       input.limit
     );
