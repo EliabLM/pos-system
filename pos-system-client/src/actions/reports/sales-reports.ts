@@ -389,9 +389,7 @@ export async function getSalesByPayment(
     const filters = scopeReportFilters(actor, salesReportFiltersSchema, rawFilters);
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
 
-    const whereClause = buildSalesWhereClause(filters);
-
-    const groups = await salePaymentsByMethod(whereClause, filters.paymentMethodId);
+    const groups = await salePaymentsByMethod(saleScope(filters), filters.paymentMethodId);
     const methods = groups.length
       ? await prisma.paymentMethod.findMany({
           where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: filters.organizationId },

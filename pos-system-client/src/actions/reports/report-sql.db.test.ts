@@ -247,11 +247,41 @@ test('#177: lo cobrado por método no suma además el total de la venta a crédi
   const cashFlow = await dailyPaymentsByMethod(scope('2026-08-10', '2026-08-10'));
   assert.deepEqual(cashFlow.map((row) => [row.method, row.amount]), [['Efectivo', 50000]]);
 
-  const where = { organizationId, storeId, ...reportableSales, saleDate: { gte: new Date('2026-08-10T05:00:00Z'), lte: new Date('2026-08-11T04:59:59Z') } };
-  const byMethod = await salePaymentsByMethod(where);
+  const day = scope('2026-08-10', '2026-08-10');
+  const byMethod = await salePaymentsByMethod(day);
   assert.deepEqual(
     byMethod.map((group) => [group.paymentMethodId, Number(group._sum.amount), group._count._all]),
     [[cashId, 50000, 3]]
   );
-  assert.deepEqual(await salePaymentsByMethod(where, creditId), [], 'filtrar por Crédito no inventa cobros');
+  assert.deepEqual(await salePaymentsByMethod(day, creditId), [], 'filtrar por Crédito no inventa cobros');
+});
+
+test('#184: cada abono cuenta en el día de Bogotá del pago, no en el de la venta', async () => {
+  const shift = await db.cashShift.findFirstOrThrow({ where: { cashRegisterId: registerId } });
+  const sell = (n: number, status: 'PENDING' | 'CANCELLED', saleDate: Date, payments: Array<[Date, number]>) =>
+    db.sale.create({
+      data: {
+        organizationId, storeId, userId, sellerId, shiftId: shift.id, saleNumber: `T28-${n}`,
+        subtotal: 50000, total: 50000, status, saleDate,
+        salePayments: {
+          create: payments.map(([paymentDate, amount]) => ({ paymentMethodId: cashId, shiftId: shift.id, amount, paymentDate })),
+        },
+      },
+    });
+  const june = new Date('2026-06-10T15:00:00.000Z');
+  const lateJuly20 = new Date('2026-07-21T04:30:00.000Z'); // 23:30 Bogotá del 20
+  await sell(30, 'PENDING', june, [[june, 4000], [lateJuly20, 7000]]);
+  await sell(31, 'CANCELLED', june, [[lateJuly20, 9000]]); // anulada: no cuenta en ningún periodo
+
+  const collected = async (date: string) => {
+    const flow = await dailyPaymentsByMethod(scope(date, date));
+    const byMethod = await salePaymentsByMethod(scope(date, date));
+    return {
+      flow: flow.map((row) => [row.day, row.amount]),
+      byMethod: byMethod.map((group) => [Number(group._sum.amount), group._count._all]),
+    };
+  };
+  assert.deepEqual(await collected('2026-07-20'), { flow: [['2026-07-20', 7000]], byMethod: [[7000, 1]] });
+  assert.deepEqual(await collected('2026-06-10'), { flow: [['2026-06-10', 4000]], byMethod: [[4000, 1]] });
+  assert.deepEqual(await collected('2026-07-21'), { flow: [], byMethod: [] }, 'las 23:30 del 20 no son del 21');
 });

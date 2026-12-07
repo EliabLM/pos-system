@@ -443,7 +443,7 @@ export async function getCashFlowReport(
     const { startDate, endDate } = filters;
     const period = determinePeriod(startDate, endDate);
 
-    // Payments per business day of the sale and method, aggregated in the database
+    // Payments per business day of the payment and method, aggregated in the database
     const rows = await dailyPaymentsByMethod(saleScope(filters));
 
     let totalInflows = 0;

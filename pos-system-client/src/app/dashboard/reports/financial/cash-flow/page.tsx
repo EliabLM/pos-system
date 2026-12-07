@@ -138,7 +138,7 @@ export default function CashFlowReportPage(): React.ReactElement {
       {/* Report Header */}
       <ReportHeader
         title="Flujo de Caja"
-        description="Entradas y salidas de efectivo por método de pago con flujo neto"
+        description="Entradas y salidas de efectivo por método de pago, según la fecha de cada pago, con flujo neto"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
