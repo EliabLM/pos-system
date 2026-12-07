@@ -7,6 +7,7 @@ import {
   salesBySeller,
   salesTotalsByBucket,
   reportableSales,
+  salePaymentsByMethod,
   topProductsByRevenue,
 } from './report-sql';
 import { runAsTenant } from '@/lib/tenant-context';
@@ -108,6 +109,7 @@ after(async () => {
   await db.cashRegister.deleteMany({ where: { id: registerId } });
   await db.seller.deleteMany({ where: { id: sellerId } });
   await db.customer.deleteMany({ where: { id: customerId } });
+  await db.paymentMethod.deleteMany({ where: { organizationId, name: `${TAG}-credito` } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
   await db.store.deleteMany({ where: { id: storeId } });
   await db.user.deleteMany({ where: { id: userId } });
@@ -220,4 +222,36 @@ test('#124: una venta Pendiente cuenta en reportes y tablero; la anulada no', as
     _sum: { total: true },
   });
   assert.deepEqual([kpi._count.id, Number(kpi._sum.total)], [1, 700]);
+});
+
+test('#177: lo cobrado por método no suma además el total de la venta a crédito', async () => {
+  const shift = await db.cashShift.findFirstOrThrow({ where: { cashRegisterId: registerId } });
+  const creditId = (await db.paymentMethod.create({ data: { organizationId, name: `${TAG}-credito`, type: 'CREDIT' } })).id;
+  const saleDate = new Date('2026-08-10T15:00:00.000Z');
+  const sell = (n: number, status: 'PAID' | 'PENDING', total: number, payments: Array<[string, number]>) =>
+    db.sale.create({
+      data: {
+        organizationId, storeId, userId, sellerId, shiftId: shift.id, saleNumber: `T28-${n}`,
+        subtotal: total, total, status, saleDate,
+        salePayments: {
+          create: payments.map(([paymentMethodId, amount]) => ({ paymentMethodId, shiftId: shift.id, amount, paymentDate: saleDate })),
+        },
+      },
+    });
+  // Las filas con método Crédito son de ventas anteriores a #120: hoy ya no se guardan.
+  await sell(20, 'PAID', 20000, [[cashId, 20000]]); // contado
+  await sell(21, 'PENDING', 15000, [[creditId, 15000]]); // a crédito sin abonos
+  await sell(22, 'PENDING', 5000, []); // a crédito sin abonos, como se guarda hoy
+  await sell(23, 'PAID', 30000, [[creditId, 30000], [cashId, 10000], [cashId, 20000]]); // a crédito abonada
+
+  const cashFlow = await dailyPaymentsByMethod(scope('2026-08-10', '2026-08-10'));
+  assert.deepEqual(cashFlow.map((row) => [row.method, row.amount]), [['Efectivo', 50000]]);
+
+  const where = { organizationId, storeId, ...reportableSales, saleDate: { gte: new Date('2026-08-10T05:00:00Z'), lte: new Date('2026-08-11T04:59:59Z') } };
+  const byMethod = await salePaymentsByMethod(where);
+  assert.deepEqual(
+    byMethod.map((group) => [group.paymentMethodId, Number(group._sum.amount), group._count._all]),
+    [[cashId, 50000, 3]]
+  );
+  assert.deepEqual(await salePaymentsByMethod(where, creditId), [], 'filtrar por Crédito no inventa cobros');
 });

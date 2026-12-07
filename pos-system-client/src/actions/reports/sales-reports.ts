@@ -8,7 +8,7 @@ import {
   TopProductData,
 } from '@/interfaces/reports';
 import { businessDayRange, startOfBusinessDay } from '@/lib/time';
-import { SaleScope, dailySales, periodOfDay, reportableSales, salesBySeller, salesPerProduct } from './report-sql';
+import { SaleScope, dailySales, periodOfDay, reportableSales, salesBySeller, salesPerProduct, salePaymentsByMethod } from './report-sql';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput } from '../common.schemas';
@@ -391,17 +391,7 @@ export async function getSalesByPayment(
 
     const whereClause = buildSalesWhereClause(filters);
 
-    // Additional payment method filter if provided
-    const paymentFilter = filters.paymentMethodId
-      ? { paymentMethodId: filters.paymentMethodId }
-      : {};
-
-    const groups = await prisma.salePayment.groupBy({
-      by: ['paymentMethodId'],
-      where: { isDeleted: false, ...paymentFilter, sale: whereClause },
-      _sum: { amount: true },
-      _count: { _all: true },
-    });
+    const groups = await salePaymentsByMethod(whereClause, filters.paymentMethodId);
     const methods = groups.length
       ? await prisma.paymentMethod.findMany({
           where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: filters.organizationId },

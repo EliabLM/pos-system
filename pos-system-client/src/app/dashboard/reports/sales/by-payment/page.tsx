@@ -137,7 +137,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Ventas por Método de Pago"
-        description="Análisis de ventas según método de pago utilizado por los clientes"
+        description="Dinero cobrado de las ventas del período, según el método de pago (sin saldos a crédito)"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
