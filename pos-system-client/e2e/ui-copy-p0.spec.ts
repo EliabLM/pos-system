@@ -34,3 +34,13 @@ test('P0 buscar un producto que no existe no dice que no hay productos', async (
   await expect(page.getByText('No hay productos registrados')).toHaveCount(0);
   await expect(page.getByText('Página 1 de 1')).toBeVisible();
 });
+
+test('P0 la columna de estado de Productos está en español', async ({ page }) => {
+  await page.goto('/dashboard/products');
+  await expect(page.getByRole('columnheader', { name: 'Estado' })).toBeVisible();
+  await page.getByRole('button', { name: /columnas/i }).click();
+
+  await expect(page.getByRole('menuitemcheckbox')).toHaveText(
+    ['Stock', 'Precio', 'Última actualización', 'Estado']
+  );
+});

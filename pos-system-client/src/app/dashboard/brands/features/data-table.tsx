@@ -87,7 +87,7 @@ const getColumns = ({
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Select all"
+            aria-label="Seleccionar todos"
           />
         </div>
       ),
@@ -96,7 +96,7 @@ const getColumns = ({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Select row"
+            aria-label="Seleccionar fila"
           />
         </div>
       ),
@@ -115,7 +115,7 @@ const getColumns = ({
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: 'Estado',
       cell: ({ row }) => (
         <Badge variant="outline" className="text-muted-foreground px-1.5">
           {row.original.isActive ? (
