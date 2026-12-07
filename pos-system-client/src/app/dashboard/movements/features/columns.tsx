@@ -4,6 +4,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { StockMovement } from '@/generated/prisma';
+import type { StockMovementWithRelations as QueriedStockMovement } from '@/actions/stock-movement/stock-movement.include';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MovementTypeBadge } from './movement-type-badge';
 import { StockChangeIndicator } from './stock-change-indicator';
@@ -16,12 +17,7 @@ export type StockMovementWithRelations = StockMovement & {
     image?: string | null;
     sku?: string | null;
   };
-  user?: {
-    id: string;
-    username: string;
-    firstName: string;
-    lastName: string;
-  };
+  user?: QueriedStockMovement['user'];
   store?: {
     id: string;
     name: string;
@@ -178,12 +174,8 @@ export const getColumns = (): ColumnDef<StockMovementWithRelations>[] => {
 
         return (
           <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">
-              {user.firstName} {user.lastName}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              @{user.username}
-            </span>
+            <span className="text-sm font-medium">{user.name}</span>
+            <span className="text-xs text-muted-foreground">{user.email}</span>
           </div>
         );
       },
