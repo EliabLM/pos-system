@@ -7,6 +7,7 @@ import {
   dailySales,
   salesBySeller,
   salesTotalsByBucket,
+  reportableSales,
   topProductsByRevenue,
 } from './report-sql';
 
@@ -68,12 +69,18 @@ before(async () => {
     productIds.push(product.id);
   }
 
-  const sell = async (saleDate: Date, lines: Array<[number, number]>, methodId: string, n: number) => {
+  const sell = async (
+    saleDate: Date,
+    lines: Array<[number, number]>,
+    methodId: string,
+    n: number,
+    status: 'PAID' | 'CANCELLED' = 'PAID'
+  ) => {
     const total = lines.reduce((sum, [p, q]) => sum + (p === 0 ? 1000 : 500) * q, 0);
     await db.sale.create({
       data: {
         organizationId, storeId, userId, sellerId, shiftId: shift.id, customerId,
-        saleNumber: `T28-${n}`, subtotal: total, total, status: 'PAID', saleDate,
+        saleNumber: `T28-${n}`, subtotal: total, total, status, saleDate,
         saleItems: {
           create: lines.map(([p, q]) => ({
             productId: productIds[p], quantity: q, unitPrice: p === 0 ? 1000 : 500, subtotal: (p === 0 ? 1000 : 500) * q,
@@ -87,6 +94,9 @@ before(async () => {
   await sell(AT.early15, [[0, 2], [1, 1]], cashId, 2); // 2500, costo 900
   await sell(AT.evening15, [[1, 4]], cardId, 3); // 2000, costo 400
   await sell(AT.dec1, [[1, 1]], cashId, 4); // 500, costo 100
+  // #124: una venta anulada no suma en ningún reporte
+  await sell(AT.evening15, [[0, 5]], cashId, 5, 'CANCELLED'); // 5000
+  await sell(new Date('2026-10-15T15:00:00.000Z'), [[1, 1]], cashId, 6, 'CANCELLED'); // solo en octubre
 });
 
 after(async () => {
@@ -154,4 +164,26 @@ test('meses con compra por cliente en hora de Bogotá', async () => {
   const months = (await customerPurchaseMonths(organizationId)).filter((m) => m.customerId === customerId);
   assert.deepEqual(months.map((m) => m.month).sort(), ['2026-11', '2026-12']);
   assert.deepEqual((await customerPurchaseMonths(foreignOrgId)).filter((m) => m.customerId === customerId), []);
+});
+
+test('#124: las ventas anuladas no suman en ventas, vendedores, pagos, productos ni cohortes', async () => {
+  // fixture: 2026-11-15 20:00 tiene una venta CANCELLED de 5000 que no debe contar
+  const days = await dailySales(scope('2026-11-15', '2026-11-15'));
+  assert.deepEqual(days.map((d) => [d.sales, d.revenue]), [[2, 4500]]);
+  const [seller] = await salesBySeller(scope('2026-11-01', '2026-12-31'));
+  assert.deepEqual([seller.sales, seller.revenue], [4, 6000]);
+  const payments = await dailyPaymentsByMethod(scope('2026-11-15', '2026-11-15'));
+  assert.equal(payments.reduce((sum, p) => sum + p.amount, 0), 4500);
+  const { totalRevenue } = await topProductsByRevenue(scope('2026-11-01', '2026-12-31'), 5);
+  assert.equal(totalRevenue, 6000);
+  const months = await salesTotalsByBucket({ organizationId, storeId }, { gte: new Date('2026-10-01T00:00:00Z'), lte: new Date('2026-12-31T00:00:00Z') }, 'month');
+  assert.deepEqual(months.map((m) => [m.key, m.sales, m.total]).sort(), [['2026-11-01', 3, 5500], ['2026-12-01', 1, 500]]);
+  const cohort = (await customerPurchaseMonths(organizationId)).filter((m) => m.customerId === customerId);
+  assert.ok(!cohort.some((m) => m.month === '2026-10'), 'una venta anulada no cuenta como mes de compra');
+});
+
+test('#124: reportableSales (los reportes con Prisma) deja fuera anuladas y borradas', async () => {
+  const total = await db.sale.aggregate({ where: { organizationId, storeId, ...reportableSales }, _count: { id: true }, _sum: { total: true } });
+  assert.equal(total._count.id, 4);
+  assert.equal(Number(total._sum.total), 6000);
 });

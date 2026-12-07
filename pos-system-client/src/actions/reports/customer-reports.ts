@@ -24,7 +24,7 @@ import {
   customerReportFiltersSchema,
 } from './reports.schemas';
 import { Prisma } from '@/generated/prisma';
-import { customerPurchaseMonths } from './report-sql';
+import { customerPurchaseMonths, reportableSales } from './report-sql';
 
 /** Most recent purchases a customer's history lists (the summary counts all of them). */
 const PURCHASE_HISTORY_LIMIT = 200;
@@ -101,7 +101,7 @@ export async function getCustomerSummary(
         ...whereClause,
         sales: {
           some: {
-            isDeleted: false,
+            ...reportableSales,
             saleDate: {
               ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
             },
@@ -124,7 +124,7 @@ export async function getCustomerSummary(
     const totals = await prisma.sale.aggregate({
       where: {
         organizationId: filters.organizationId,
-        isDeleted: false,
+        ...reportableSales,
         saleDate: {
           ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
         },
@@ -185,7 +185,7 @@ export async function getTopCustomers(
       by: ['customerId'],
       where: {
         organizationId: filters.organizationId,
-        isDeleted: false,
+        ...reportableSales,
         saleDate: {
           ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
         },
@@ -334,7 +334,7 @@ export async function getCustomerPurchaseHistory(
     const saleWhere: Prisma.SaleWhereInput = {
       customerId: customer.id,
       organizationId: filters.organizationId,
-      isDeleted: false,
+      ...reportableSales,
       saleDate: {
         ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
       },
@@ -564,7 +564,7 @@ export async function getCustomerRetention(
       prisma.sale.groupBy({
         by: ['customerId'],
         where: {
-          isDeleted: false,
+          ...reportableSales,
           saleDate: {
             ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
           },
@@ -771,7 +771,7 @@ export async function getCustomerActivitySegments(
         by: ['customerId'],
         where: {
           organizationId: filters.organizationId,
-          isDeleted: false,
+          ...reportableSales,
           saleDate: {
             ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
           },

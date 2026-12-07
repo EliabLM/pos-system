@@ -8,7 +8,7 @@ import {
   TopProductData,
 } from '@/interfaces/reports';
 import { businessDayRange, startOfBusinessDay } from '@/lib/time';
-import { SaleScope, dailySales, periodOfDay, salesBySeller, salesPerProduct } from './report-sql';
+import { SaleScope, dailySales, periodOfDay, reportableSales, salesBySeller, salesPerProduct } from './report-sql';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput } from '../common.schemas';
@@ -51,7 +51,7 @@ function saleScope(filters: ScopedReportFilters<SalesReportInput>): SaleScope {
 function buildSalesWhereClause(filters: ScopedReportFilters<SalesReportInput>): Prisma.SaleWhereInput {
   const whereClause: Prisma.SaleWhereInput = {
     organizationId: filters.organizationId,
-    isDeleted: false,
+    ...reportableSales,
     saleDate: {
       ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
     },
