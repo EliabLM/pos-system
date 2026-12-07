@@ -36,6 +36,7 @@ import { ReportFilters } from '@/app/dashboard/reports/components/report-filters
 import { useSalesByPayment } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
 import type { DateRangeFilter } from '@/interfaces/reports';
+import { paymentTypeLabel } from '@/lib/labels';
 
 const COLORS = [
   'hsl(220, 90%, 56%)',  // Blue
@@ -109,7 +110,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     if (!paymentMethods) return [];
     return paymentMethods.map((pm) => ({
       metodo: pm.paymentMethodName,
-      tipo: pm.paymentType,
+      tipo: paymentTypeLabel(pm.paymentType),
       transacciones: pm.transactionCount,
       monto: formatCurrency(pm.totalAmount),
       ticketPromedio: formatCurrency(pm.averageTicket),
@@ -191,14 +192,14 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
         {/* Top 3 Payment Methods Cards */}
         {topPaymentMethods.length > 0 && (
           <div>
-            <h3 className="text-lg font-semibold mb-4">Top 3 Métodos de Pago</h3>
+            <h3 className="text-lg font-semibold mb-4">Los 3 métodos de pago con más ingresos</h3>
             <div className="grid gap-4 md:grid-cols-3">
               {topPaymentMethods.map((method, index) => (
                 <Card key={method.paymentMethodId} className="border-primary/20">
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-sm font-medium text-muted-foreground">
-                        #{index + 1} {method.paymentType}
+                        #{index + 1} {paymentTypeLabel(method.paymentType)}
                       </CardTitle>
                       <div className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
                         {method.percentage.toFixed(1)}%
@@ -341,7 +342,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
                         <td className="p-2 font-medium">{method.paymentMethodName}</td>
                         <td className="p-2">
                           <span className="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
-                            {method.paymentType}
+                            {paymentTypeLabel(method.paymentType)}
                           </span>
                         </td>
                         <td className="p-2 text-right">{method.transactionCount}</td>

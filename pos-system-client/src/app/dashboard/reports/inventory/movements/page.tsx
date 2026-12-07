@@ -204,13 +204,13 @@ export default function StockMovementsReportPage(): React.ReactElement {
               suffix=" movimientos"
             />
             <KpiCard
-              title="Entradas (IN)"
+              title="Entradas"
               value={reportData.summary.totalIn}
               icon={<IconArrowDown className="size-5 text-green-500" />}
               suffix=" unidades"
             />
             <KpiCard
-              title="Salidas (OUT)"
+              title="Salidas"
               value={reportData.summary.totalOut}
               icon={<IconArrowUp className="size-5 text-red-500" />}
               suffix=" unidades"

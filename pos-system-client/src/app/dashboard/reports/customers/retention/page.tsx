@@ -130,7 +130,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Retención de Clientes"
-        description="Análisis de retención, churn rate y comportamiento de clientes en el tiempo"
+        description="Análisis de retención, tasa de abandono y comportamiento de clientes en el tiempo"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
@@ -168,7 +168,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
               className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950"
             />
             <KpiCard
-              title="Tasa de Churn"
+              title="Tasa de Abandono"
               value={`${retention.churnRate}%`}
               icon={<IconTrendingDown className="size-5" />}
               className="border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950"

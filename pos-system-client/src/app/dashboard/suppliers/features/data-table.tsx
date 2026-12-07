@@ -60,6 +60,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -393,7 +394,7 @@ export function DataTable({
                   </SortableContext>
                 ) : loading ? (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={
                         getColumns({
                           setItemSelected,
@@ -405,11 +406,11 @@ export function DataTable({
                       className="h-24 text-center"
                     >
                       Cargando...
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 ) : (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={
                         getColumns({
                           setItemSelected,
@@ -421,7 +422,7 @@ export function DataTable({
                       className="h-24 text-center"
                     >
                       Sin registros
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 )}
               </TableBody>

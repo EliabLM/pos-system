@@ -130,7 +130,7 @@ export const useSupplierByTaxId = (taxId: string) => {
       }
 
       if (!taxId) {
-        throw new Error('TaxId requerido');
+        throw new Error('NIT requerido');
       }
 
       const response = await getSupplierByTaxId(taxId);

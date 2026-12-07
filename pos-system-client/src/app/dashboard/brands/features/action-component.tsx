@@ -92,7 +92,7 @@ export const BrandActionComponent = ({
           size="icon"
         >
           <IconDotsVertical />
-          <span className="sr-only">Open menu</span>
+          <span className="sr-only">Abrir menú</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-32">

@@ -74,7 +74,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     ventas: number;
     ingresos: string;
     ticketPromedio: string;
-    items: number;
+    articulos: number;
   }>();
 
   const formatCurrency = (value: number): string => {
@@ -122,7 +122,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
       ventas: seller.salesCount,
       ingresos: formatCurrency(seller.totalRevenue),
       ticketPromedio: formatCurrency(seller.averageTicket),
-      items: seller.totalItems,
+      articulos: seller.totalItems,
     }));
   }, [sellers]);
 
@@ -146,7 +146,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Ventas por Vendedor"
-        description="Performance de ventas y ranking de cada vendedor del equipo"
+        description="Desempeño de ventas y puesto de cada vendedor del equipo"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
@@ -195,10 +195,10 @@ export default function SalesBySellerReportPage(): React.ReactElement {
               suffix=" ventas"
             />
             <KpiCard
-              title="Items Vendidos"
+              title="Artículos vendidos"
               value={summary.totalItems}
               icon={<IconPackage className="size-5" />}
-              suffix=" items"
+              suffix=" artículos"
             />
           </div>
         )}
@@ -208,7 +208,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <IconTrophy className="size-6 text-yellow-500" />
-              <h3 className="text-lg font-semibold">Top 3 Vendedores</h3>
+              <h3 className="text-lg font-semibold">Los 3 vendedores con más ingresos</h3>
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               {topSellers.map((seller, index) => {
@@ -270,9 +270,9 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconChartBar className="size-5 text-primary" />
-              <CardTitle>Ranking de Vendedores por Ingresos</CardTitle>
+              <CardTitle>Puesto de los vendedores por ingresos</CardTitle>
             </div>
-            <CardDescription>Comparación de performance del equipo</CardDescription>
+            <CardDescription>Comparación del desempeño del equipo</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -354,7 +354,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
             <CardHeader>
               <CardTitle>Detalle de Vendedores</CardTitle>
               <CardDescription>
-                Métricas completas de performance por vendedor
+                Métricas completas de desempeño por vendedor
               </CardDescription>
             </CardHeader>
             <CardContent>

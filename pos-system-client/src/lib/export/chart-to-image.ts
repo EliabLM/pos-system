@@ -28,7 +28,7 @@ export async function chartToImage(
     const html2canvas = await import('html2canvas');
 
     if (!chartElement) {
-      throw new Error('Chart element not found');
+      throw new Error('No se encontró el gráfico');
     }
 
     // Convert element to canvas
@@ -72,7 +72,7 @@ export async function chartToImageById(
   const chartElement = document.getElementById(chartId);
 
   if (!chartElement) {
-    throw new Error(`Chart element with ID "${chartId}" not found`);
+    throw new Error(`No se encontró el gráfico "${chartId}"`);
   }
 
   return chartToImage(chartElement, format, quality);
@@ -133,7 +133,7 @@ export async function downloadChartAsImageById(
   const chartElement = document.getElementById(chartId);
 
   if (!chartElement) {
-    throw new Error(`Chart element with ID "${chartId}" not found`);
+    throw new Error(`No se encontró el gráfico "${chartId}"`);
   }
 
   return downloadChartAsImage(chartElement, filename, format, quality);

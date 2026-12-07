@@ -301,7 +301,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
 
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Items Vendidos</CardTitle>
+                <CardTitle className="text-base">Artículos vendidos</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">

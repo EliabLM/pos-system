@@ -174,7 +174,7 @@ export const RegisterForm = ({
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="m@example.com"
+                            placeholder="nombre@ejemplo.com"
                             {...field}
                             disabled={isLoading}
                           />

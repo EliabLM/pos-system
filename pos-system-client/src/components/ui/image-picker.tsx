@@ -74,7 +74,7 @@ export function ImagePicker({
               src={preview || url || ''}
               width={500}
               height={300}
-              alt="Product image"
+              alt="Imagen del producto"
               className="rounded-md mx-auto object-cover max-h-[300px] w-auto"
             />
             {/* Overlay on hover */}

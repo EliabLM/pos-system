@@ -34,7 +34,7 @@ const purchaseItemInclude = {
 } satisfies Prisma.PurchaseItemInclude;
 
 const purchaseNotFound = () => ({ status: 404, message: 'Compra no encontrada', data: null }) as const;
-const itemNotFound = () => ({ status: 404, message: 'Item de compra no encontrado', data: null }) as const;
+const itemNotFound = () => ({ status: 404, message: 'Artículo de compra no encontrado', data: null }) as const;
 
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
@@ -85,7 +85,7 @@ export const createPurchaseItem = async (
     });
     if (!purchase) return purchaseNotFound();
     if (purchase.status !== 'PENDING') {
-      return invalidInput('Solo se pueden agregar items a compras en estado PENDING');
+      return invalidInput('Solo se pueden agregar artículos a compras pendientes');
     }
 
     const product = await prisma.product.findFirst({
@@ -107,7 +107,7 @@ export const createPurchaseItem = async (
 
     await recalculateTotal(organizationId, id.data);
 
-    return { status: 201, message: 'Item de compra creado exitosamente', data: serializeDecimals(newItem) };
+    return { status: 201, message: 'Artículo de compra creado exitosamente', data: serializeDecimals(newItem) };
   } catch (error) {
     return handleError(error, 'creating purchase item');
   }
@@ -128,7 +128,7 @@ export const getPurchaseItemsByPurchaseId = async (
       orderBy: { createdAt: 'asc' },
     });
 
-    return { status: 200, message: 'Items de compra obtenidos exitosamente', data: serializeDecimals(items) };
+    return { status: 200, message: 'Artículos de compra obtenidos exitosamente', data: serializeDecimals(items) };
   } catch (error) {
     return handleError(error, 'fetching purchase items');
   }
@@ -149,7 +149,7 @@ export const updatePurchaseItem = async (
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(itemId);
-    if (!id.success) return invalidInput('ID de item es requerido');
+    if (!id.success) return invalidInput('ID del artículo es requerido');
     const parsed = updatePurchaseItemInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const organizationId = actor.organizationId;
@@ -157,7 +157,7 @@ export const updatePurchaseItem = async (
     const existing = await findOrgItem(organizationId, id.data);
     if (!existing) return itemNotFound();
     if (existing.purchase.status !== 'PENDING') {
-      return invalidInput('Solo se pueden actualizar items de compras en estado PENDING');
+      return invalidInput('Solo se pueden actualizar artículos de compras pendientes');
     }
 
     const quantity = parsed.data.quantity ?? existing.quantity;
@@ -171,7 +171,7 @@ export const updatePurchaseItem = async (
 
     await recalculateTotal(organizationId, existing.purchaseId);
 
-    return { status: 200, message: 'Item de compra actualizado exitosamente', data: serializeDecimals(updatedItem) };
+    return { status: 200, message: 'Artículo de compra actualizado exitosamente', data: serializeDecimals(updatedItem) };
   } catch (error) {
     return handleError(error, 'updating purchase item');
   }
@@ -182,19 +182,19 @@ export const softDeletePurchaseItem = async (itemId: string): Promise<ActionResp
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(itemId);
-    if (!id.success) return invalidInput('ID de item es requerido');
+    if (!id.success) return invalidInput('ID del artículo es requerido');
     const organizationId = actor.organizationId;
 
     const existing = await findOrgItem(organizationId, id.data);
     if (!existing) return itemNotFound();
     if (existing.purchase.status !== 'PENDING') {
-      return invalidInput('Solo se pueden eliminar items de compras en estado PENDING');
+      return invalidInput('Solo se pueden eliminar artículos de compras pendientes');
     }
 
     const itemCount = await prisma.purchaseItem.count({
       where: { purchaseId: existing.purchaseId, isDeleted: false, purchase: orgPurchase(organizationId) },
     });
-    if (itemCount === 1) return invalidInput('No se puede eliminar el último item de la compra');
+    if (itemCount === 1) return invalidInput('No se puede eliminar el último artículo de la compra');
 
     await prisma.purchaseItem.update({
       where: { id: id.data, isDeleted: false, purchase: orgPurchase(organizationId) },
@@ -203,7 +203,7 @@ export const softDeletePurchaseItem = async (itemId: string): Promise<ActionResp
 
     await recalculateTotal(organizationId, existing.purchaseId);
 
-    return { status: 200, message: 'Item de compra eliminado exitosamente', data: null };
+    return { status: 200, message: 'Artículo de compra eliminado exitosamente', data: null };
   } catch (error) {
     return handleError(error, 'deleting purchase item');
   }

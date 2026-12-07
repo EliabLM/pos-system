@@ -40,7 +40,7 @@ export async function generatePDF(
     // Find the element to convert
     const element = document.getElementById(elementId);
     if (!element) {
-      throw new Error(`Element with ID "${elementId}" not found`);
+      throw new Error(`No se encontró el contenido "${elementId}"`);
     }
 
     // Convert HTML to canvas with color fix

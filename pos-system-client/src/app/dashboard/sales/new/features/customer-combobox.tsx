@@ -16,6 +16,7 @@ import {
 } from '@tabler/icons-react';
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
+import { documentTypeLabel } from '@/lib/labels';
 
 interface CustomerComboboxProps {
   value: string | null;
@@ -258,7 +259,7 @@ export function CustomerCombobox({
                             )}
                             {customer.document && (
                               <span className="text-xs text-muted-foreground truncate w-full text-left">
-                                {customer.documentType}: {customer.document}
+                                {documentTypeLabel(customer.documentType)}: {customer.document}
                               </span>
                             )}
                           </div>

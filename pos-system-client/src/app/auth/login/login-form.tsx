@@ -146,7 +146,7 @@ export function LoginForm({
                             fill="currentColor"
                           />
                         </svg>
-                        Login with Google
+                        Ingresar con Google
                       </>
                     )}
                   </Button>
@@ -167,7 +167,7 @@ export function LoginForm({
                           <FormControl>
                             <Input
                               type="email"
-                              placeholder="m@example.com"
+                              placeholder="nombre@ejemplo.com"
                               {...field}
                             />
                           </FormControl>

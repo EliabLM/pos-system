@@ -89,7 +89,7 @@ export const getSaleItemsBySaleId = async (
 
     return {
       status: 200,
-      message: 'Items de venta obtenidos exitosamente',
+      message: 'Artículos de venta obtenidos exitosamente',
       data: serializeDecimals(items),
     };
   } catch (error) {

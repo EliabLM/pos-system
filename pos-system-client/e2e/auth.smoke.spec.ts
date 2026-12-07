@@ -52,7 +52,7 @@ test.describe('Auth — login smoke (P0)', () => {
     const before = (await page.context().cookies()).filter((c) => isSessionCookie(c.name));
     expect(before).toHaveLength(1);
 
-    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByRole('button', { name: 'Menú de usuario' }).click();
     await page.getByRole('menuitem', { name: /cerrar sesión/i }).click();
     await expect(page).toHaveURL(/\/auth\/login/);
 

@@ -12,7 +12,7 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
 
   await page.goto('/auth/register');
   await page.getByPlaceholder('Juan Pérez').fill('Dueña Onboarding');
-  await page.getByPlaceholder('m@example.com').fill(email);
+  await page.getByPlaceholder('nombre@ejemplo.com').fill(email);
   await page.locator('input[name="password"]').fill('Registro123!');
   await page.locator('input[name="confirmPassword"]').fill('Registro123!');
   await page.getByRole('button', { name: /crear cuenta/i }).click();
@@ -59,7 +59,7 @@ test('NIT repetido: el formulario muestra el mensaje junto al campo y conserva l
     const page = await context.newPage();
     await page.goto('/auth/register');
     await page.getByPlaceholder('Juan Pérez').fill('Dueña NIT');
-    await page.getByPlaceholder('m@example.com').fill(email);
+    await page.getByPlaceholder('nombre@ejemplo.com').fill(email);
     await page.locator('input[name="password"]').fill('Registro123!');
     await page.locator('input[name="confirmPassword"]').fill('Registro123!');
     await page.getByRole('button', { name: /crear cuenta/i }).click();

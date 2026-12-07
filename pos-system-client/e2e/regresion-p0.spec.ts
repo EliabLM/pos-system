@@ -23,7 +23,7 @@ test('P0 registro con name crea identidad y sesión real', async ({ page }) => {
   const name = 'Prueba Registro';
   await page.goto('/auth/register');
   await page.getByPlaceholder('Juan Pérez').fill(name);
-  await page.getByPlaceholder('m@example.com').fill(email);
+  await page.getByPlaceholder('nombre@ejemplo.com').fill(email);
   await page.locator('input[name="password"]').fill('Registro123!');
   await page.locator('input[name="confirmPassword"]').fill('Registro123!');
   await page.getByRole('button', { name: /crear cuenta/i }).click();

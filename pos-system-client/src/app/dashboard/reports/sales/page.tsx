@@ -41,7 +41,7 @@ const salesReports: SalesReportCard[] = [
   {
     id: 'by-product',
     title: 'Ventas por Producto',
-    description: 'Análisis de ventas agrupadas por producto con ranking de los más vendidos',
+    description: 'Análisis de ventas agrupadas por producto con los más vendidos primero',
     icon: IconPackage,
     href: '/dashboard/reports/sales/by-product',
   },
@@ -62,7 +62,7 @@ const salesReports: SalesReportCard[] = [
   {
     id: 'by-seller',
     title: 'Ventas por Vendedor',
-    description: 'Performance de ventas y ranking de cada vendedor del equipo',
+    description: 'Desempeño de ventas y puesto de cada vendedor del equipo',
     icon: IconUsers,
     href: '/dashboard/reports/sales/by-seller',
   },

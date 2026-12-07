@@ -48,7 +48,7 @@ export const createSaleInputSchema = z.object({
     dueDate: z.coerce.date().nullish(),
     notes: longText.nullish(),
   }),
-  saleItems: z.array(saleItemInputSchema).min(1, 'La venta debe tener al menos un item').max(500),
+  saleItems: z.array(saleItemInputSchema).min(1, 'La venta debe tener al menos un artículo').max(500),
   salePayments: z.array(salePaymentInputSchema).max(50).optional(),
 });
 

@@ -35,7 +35,7 @@ test('P0 invitación: el propietario invita, el administrador se registra, acept
   await seller.getByRole('link', { name: 'Crear mi cuenta' }).click();
   await expect(seller).toHaveURL(/\/auth\/register\?invitacion=/);
   await seller.getByPlaceholder('Juan Pérez').fill('Administradora Invitada');
-  await seller.getByPlaceholder('m@example.com').fill(email);
+  await seller.getByPlaceholder('nombre@ejemplo.com').fill(email);
   await seller.locator('input[name="password"]').fill('Registro123!');
   await seller.locator('input[name="confirmPassword"]').fill('Registro123!');
   await seller.getByRole('button', { name: /crear cuenta/i }).click();

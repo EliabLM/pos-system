@@ -103,7 +103,7 @@ export function DashboardHeader({
             <IconDashboard className="h-6 w-6" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Dashboard
+            Panel
           </h1>
         </div>
 
@@ -116,7 +116,7 @@ export function DashboardHeader({
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>Dashboard</BreadcrumbPage>
+              <BreadcrumbPage>Panel</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -134,7 +134,7 @@ export function DashboardHeader({
                 size="icon"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                aria-label="Actualizar datos del dashboard"
+                aria-label="Actualizar datos del panel"
                 className="shrink-0"
               >
                 <IconRefresh
@@ -175,7 +175,7 @@ export function DashboardHeader({
                 <SelectTrigger
                   id="store-filter"
                   className="w-[200px]"
-                  aria-label="Filtrar dashboard por tienda"
+                  aria-label="Filtrar panel por tienda"
                 >
                   <SelectValue placeholder="Seleccionar tienda" />
                 </SelectTrigger>

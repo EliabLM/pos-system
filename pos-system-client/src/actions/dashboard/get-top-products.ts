@@ -106,7 +106,7 @@ export const getTopProducts = async (
 
     return {
       status: 200,
-      message: 'Top productos obtenidos exitosamente',
+      message: 'Productos más vendidos obtenidos exitosamente',
       data: limitedProducts,
     };
   } catch (error) {

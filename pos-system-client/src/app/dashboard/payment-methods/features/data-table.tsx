@@ -60,12 +60,14 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
 import { PaymentMethod } from '@/generated/prisma';
 import { PaymentMethodActionComponent } from './action-component';
+import { paymentTypeLabel } from '@/lib/labels';
 
 const getColumns = ({
   setItemSelected,
@@ -111,6 +113,7 @@ const getColumns = ({
     {
       accessorKey: 'type',
       header: 'Tipo',
+      cell: ({ row }) => paymentTypeLabel(row.original.type),
       enableHiding: true,
     },
     {
@@ -305,25 +308,25 @@ export function DataTable({
                   </SortableContext>
                 ) : loading ? (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={
                         getColumns({ setItemSelected, setSheetOpen }).length
                       }
                       className="h-24 text-center"
                     >
                       Cargando...
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 ) : (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={
                         getColumns({ setItemSelected, setSheetOpen }).length
                       }
                       className="h-24 text-center"
                     >
                       Sin registros
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 )}
               </TableBody>

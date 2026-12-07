@@ -250,7 +250,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                 <CardTitle>Productos con Mayor Rotación</CardTitle>
               </div>
               <CardDescription>
-                Top 10 productos con mayor tasa de rotación anual
+                Los 10 productos con mayor tasa de rotación anual
               </CardDescription>
             </CardHeader>
             <CardContent>

@@ -473,7 +473,7 @@ export const getTopCustomersByPurchases = async (
 
     return {
       status: 200,
-      message: 'Top clientes obtenidos exitosamente',
+      message: 'Mejores clientes obtenidos exitosamente',
       data: topCustomers.map((item) => ({
         customerId: item.customerId || '',
         customerName: customerMap.get(item.customerId || '') || 'Cliente desconocido',

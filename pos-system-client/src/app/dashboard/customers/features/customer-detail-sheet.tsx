@@ -35,6 +35,7 @@ import {
 } from '@/hooks/useCustomers';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { documentTypeLabel } from '@/lib/labels';
 
 // Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {
@@ -210,7 +211,7 @@ export default function CustomerDetailSheet({
                       <span>Documento</span>
                     </div>
                     <p className="font-medium">
-                      {customer.documentType || 'N/A'}: {customer.document}
+                      {documentTypeLabel(customer.documentType || 'N/A')}: {customer.document}
                     </p>
                   </div>
                 )}

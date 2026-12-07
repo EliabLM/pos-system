@@ -437,7 +437,7 @@ export const softDeletePurchase = async (purchaseId: string): Promise<ActionResp
     if (!existing) return purchaseNotFound();
 
     if (existing.status !== 'PENDING') {
-      return invalidInput('Solo se pueden eliminar compras en estado PENDING');
+      return invalidInput('Solo se pueden eliminar compras pendientes');
     }
 
     await prisma.purchase.update({

@@ -21,7 +21,7 @@ export const createPurchaseInputSchema = z.object({
     purchaseDate: dateInput.optional(),
     notes: longText.nullish(),
   }),
-  purchaseItems: z.array(purchaseItemInputSchema).min(1, 'La compra debe tener al menos un item').max(500),
+  purchaseItems: z.array(purchaseItemInputSchema).min(1, 'La compra debe tener al menos un artículo').max(500),
 });
 
 export const updatePurchaseInputSchema = z.object({

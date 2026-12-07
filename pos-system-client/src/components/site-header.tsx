@@ -75,7 +75,7 @@ export function SiteHeader() {
               <Button variant="outline" size="icon">
                 <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
                 <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-                <span className="sr-only">Toggle theme</span>
+                <span className="sr-only">Cambiar tema</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -97,7 +97,7 @@ export function SiteHeader() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
                   <IconUser className="h-5 w-5" />
-                  <span className="sr-only">User menu</span>
+                  <span className="sr-only">Menú de usuario</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

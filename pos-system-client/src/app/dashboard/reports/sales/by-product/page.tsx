@@ -177,7 +177,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Ventas por Producto"
-        description="Análisis de ventas agrupadas por producto con ranking de los más vendidos"
+        description="Análisis de ventas agrupadas por producto con los más vendidos primero"
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
@@ -230,7 +230,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         {/* Top 3 Products Cards */}
         {topProducts.length > 0 && (
           <div>
-            <h3 className="text-lg font-semibold mb-4">Top 3 Productos</h3>
+            <h3 className="text-lg font-semibold mb-4">Los 3 productos con más ingresos</h3>
             <div className="grid gap-4 md:grid-cols-3">
               {topProducts.map((product, index) => (
                 <Card key={product.productId} className="border-primary/20">
@@ -280,9 +280,9 @@ export default function SalesByProductReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconChartBar className="size-5 text-primary" />
-              <CardTitle>Top 10 Productos por Ingresos</CardTitle>
+              <CardTitle>Los 10 productos con más ingresos</CardTitle>
             </div>
-            <CardDescription>Ranking de productos más vendidos</CardDescription>
+            <CardDescription>Puesto de cada producto según sus ingresos</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (

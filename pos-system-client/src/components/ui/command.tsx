@@ -30,8 +30,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = "Buscador de comandos",
+  description = "Busca un comando para ejecutar…",
   children,
   className,
   showCloseButton = true,

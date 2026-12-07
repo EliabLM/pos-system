@@ -213,7 +213,7 @@ export default function SupplierDetailSheet({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <IconFileText className="size-4" aria-hidden="true" />
-                      <span>NIT / Tax ID</span>
+                      <span>NIT</span>
                     </div>
                     <p className="font-medium">{supplier.taxId}</p>
                   </div>
