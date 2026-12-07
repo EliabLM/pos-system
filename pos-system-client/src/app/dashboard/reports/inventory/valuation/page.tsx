@@ -34,8 +34,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  Legend,
 } from 'recharts';
+import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
@@ -234,45 +234,50 @@ export default function InventoryValuationReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[350px] w-full" />
               ) : categoryChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={350}>
-                  <PieChart>
-                    <Pie
-                      legendType="circle"
-                      data={categoryChartData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      label={(entry) => entry.name}
-                    >
-                      {categoryChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={CHART_COLORS[index % CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="rounded-lg border bg-background p-3 shadow-lg">
-                              <p className="font-semibold text-sm mb-1">
-                                {payload[0].name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Valor: {formatCurrency(Number(payload[0].value))}
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Legend itemSorter={null} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <PieChart>
+                      <Pie
+                        data={categoryChartData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={100}
+                      >
+                        {categoryChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={CHART_COLORS[index % CHART_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            return (
+                              <div className="rounded-lg border bg-background p-3 shadow-lg">
+                                <p className="font-semibold text-sm mb-1">
+                                  {payload[0].name}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Valor: {formatCurrency(Number(payload[0].value))}
+                                </p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <PieLegend
+                    items={categoryChartData.map((entry, index) => ({
+                      name: entry.name,
+                      color: CHART_COLORS[index % CHART_COLORS.length],
+                    }))}
+                  />
+                </>
               ) : (
                 <div className="flex h-[350px] items-center justify-center">
                   <div className="text-center">

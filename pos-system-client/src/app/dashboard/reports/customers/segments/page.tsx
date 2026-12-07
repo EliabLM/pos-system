@@ -34,6 +34,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
@@ -212,52 +213,59 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[400px] w-full" />
               ) : pieChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={400}>
-                  <PieChart>
-                    <Pie
-                      data={pieChartData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, value }) => `${name}: ${value}`}
-                      outerRadius={120}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {pieChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="rounded-lg border bg-background p-3 shadow-lg">
-                              <p className="font-semibold text-sm mb-2">
-                                {payload[0].name}
-                              </p>
-                              <div className="space-y-1 text-xs">
-                                <div className="flex items-center justify-between gap-4">
-                                  <span className="text-muted-foreground">Clientes:</span>
-                                  <span className="font-medium">
-                                    {payload[0].value}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between gap-4">
-                                  <span className="text-muted-foreground">Ingresos:</span>
-                                  <span className="font-medium">
-                                    {formatCurrency(Number(payload[0].payload.revenue))}
-                                  </span>
+                <>
+                  <ResponsiveContainer width="100%" height={280}>
+                    <PieChart>
+                      <Pie
+                        data={pieChartData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={120}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            return (
+                              <div className="rounded-lg border bg-background p-3 shadow-lg">
+                                <p className="font-semibold text-sm mb-2">
+                                  {payload[0].name}
+                                </p>
+                                <div className="space-y-1 text-xs">
+                                  <div className="flex items-center justify-between gap-4">
+                                    <span className="text-muted-foreground">Clientes:</span>
+                                    <span className="font-medium">
+                                      {payload[0].value}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-4">
+                                    <span className="text-muted-foreground">Ingresos:</span>
+                                    <span className="font-medium">
+                                      {formatCurrency(Number(payload[0].payload.revenue))}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <PieLegend
+                    items={pieChartData.map((entry, index) => ({
+                      name: entry.name,
+                      detail: String(entry.value),
+                      color: COLORS[index % COLORS.length],
+                    }))}
+                  />
+                </>
               ) : (
                 <div className="flex h-[400px] items-center justify-center">
                   <div className="text-center">

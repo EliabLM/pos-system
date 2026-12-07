@@ -279,7 +279,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
               <Skeleton className="h-[500px] w-full" />
             ) : chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height={Math.max(chartData.length * 50, 400)}>
-                <BarChart data={chartData} layout="vertical" margin={{ left: 150 }}>
+                <BarChart data={chartData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     type="number"
