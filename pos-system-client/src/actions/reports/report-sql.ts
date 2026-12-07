@@ -167,7 +167,13 @@ export interface DailyPaymentRow {
   amount: number;
 }
 
-/** Live payments of the scope's sales, per business day of the sale and payment method name. */
+/**
+ * Money collected per payment method (#177): a payment with the Crédito method
+ * (sales registered before #120) is the debt, not money, and its abonos are
+ * already their own rows. Same rule as the sale balance.
+ *
+ * Here: per business day of the sale and payment method name.
+ */
 export const dailyPaymentsByMethod = (scope: SaleScope): Promise<DailyPaymentRow[]> =>
   prisma.$queryRaw<DailyPaymentRow[]>(Prisma.sql`
     SELECT ${businessDay('s.sale_date')} AS day,
@@ -176,8 +182,17 @@ export const dailyPaymentsByMethod = (scope: SaleScope): Promise<DailyPaymentRow
     FROM sale_payments sp
     JOIN sales s ON s.id = sp.sale_id
     JOIN payment_methods pm ON pm.id = sp.payment_method_id
-    WHERE sp.is_deleted = false AND ${saleConditions(scope)}
+    WHERE sp.is_deleted = false AND pm.type <> 'CREDIT'::payment_type AND ${saleConditions(scope)}
     GROUP BY 1, 2`);
+
+/** Collected payments of the sales in `saleWhere`: total and count per payment method. */
+export const salePaymentsByMethod = (saleWhere: Prisma.SaleWhereInput, paymentMethodId?: string) =>
+  prisma.salePayment.groupBy({
+    by: ['paymentMethodId'],
+    where: { isDeleted: false, paymentMethodId, paymentMethod: { type: { not: 'CREDIT' } }, sale: saleWhere },
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
 
 export interface ProductSalesRow {
   productId: string;
