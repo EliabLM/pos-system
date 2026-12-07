@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, ID, ADMIN_A, RAW, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, RAW, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato del dashboard (#15): todo miembro lo lee, siempre acotado a su organización;
 // el administrador con tienda asignada solo ve su tienda.
@@ -89,3 +89,29 @@ test('dashboard: entradas inválidas responden 400 sin tocar la BD', async () =>
     assert.equal(state.calls.length, 0);
   }
 });
+
+// #126: el tablero no filtra el costo del producto al administrador (se deduciría del
+// precio de venta). Ningún rol recibe margen, costo ni utilidad en el top de productos.
+for (const [label, actor] of [
+  // The fake only serves records of org-b, so the rows need actors of that organization.
+  ['administrador', { ...ADMIN_A, organizationId: 'org-b', storeId: ID.storeA }],
+  ['propietario', OWNER_B],
+]) {
+  test(`dashboard.getTopProducts: la respuesta del ${label} no trae margen ni costo`, async () => {
+    reset(actor);
+    state.overrides.$queryRaw = () => [
+      { productId: ID.product, quantity: 3, revenue: 30, sales: 2, totalRevenue: 30 },
+    ];
+    const result = await dashboard.getTopProducts('month');
+    assert.equal(result.status, 200);
+    assert.equal(result.data.length, 1, 'la prueba necesita al menos un producto');
+    const sensitive = /margin|cost|profit|utilidad|ganancia/i;
+    for (const row of result.data) {
+      const leaked = Object.keys(row).filter((key) => sensitive.test(key));
+      assert.deepEqual(leaked, [], 'sin campos derivados del costo');
+    }
+    for (const call of state.calls.filter((c) => c.model === 'product')) {
+      assert.ok(!sensitive.test(JSON.stringify(call.select ?? {})), 'no lee el costo del producto');
+    }
+  });
+}
