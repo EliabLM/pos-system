@@ -34,6 +34,7 @@ class SaleNotFoundError extends Error {}
 class ItemNotFoundError extends Error {}
 class SaleItemRuleError extends Error {}
 class ProductNotAvailableError extends Error {}
+class UnitMeasureNotAvailableError extends Error {}
 class NotLastItemError extends Error {}
 
 /**
@@ -70,6 +71,7 @@ const itemErrorResponse = (error: unknown, context: string) => {
   if (isTransactionConflict(error)) return transactionConflictResponse();
   if (error instanceof SaleItemRuleError) return invalidInput(error.message);
   if (error instanceof ProductNotAvailableError) return invalidInput('Producto no encontrado o inactivo');
+  if (error instanceof UnitMeasureNotAvailableError) return invalidInput('La unidad de medida no existe');
   if (error instanceof NotLastItemError) {
     return invalidInput('No se puede eliminar el último item de la venta');
   }
@@ -109,6 +111,14 @@ export const addSaleItemForActor = async (
         },
       });
       if (!product) throw new ProductNotAvailableError();
+
+      if (itemData.unitMeasureId) {
+        const unitMeasure = await tx.unitMeasure.findFirst({
+          where: { id: itemData.unitMeasureId, organizationId: actor.organizationId, isDeleted: false },
+          select: { id: true },
+        });
+        if (!unitMeasure) throw new UnitMeasureNotAvailableError();
+      }
 
       const unitPrice = toMoney(itemData.unitPrice ?? product.salePrice);
       const created = await tx.saleItem.create({

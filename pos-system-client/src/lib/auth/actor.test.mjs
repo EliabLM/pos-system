@@ -65,6 +65,14 @@ test('un fallo de infraestructura al leer la sesión se propaga (no es "no auten
   await assert.rejects(getActor(), /db down/);
 });
 
+test('#38 error interno al validar la sesión: no es ActorError (los llamadores responden 500); sesión inválida: 401', async () => {
+  reset(); state.sessionError = new Error('db down');
+  await assert.rejects(getActor(), (error) => !(error instanceof ActorError));
+  assert.equal(actorErrorResponse(state.sessionError), null, 'sin mapeo a 401/403: el llamador responde 500');
+  reset(); state.token = null;
+  assert.equal(actorErrorResponse(await getActor().catch((e) => e)).status, 401);
+});
+
 test('usuario inactivo o eliminado: UNAUTHENTICATED', async () => {
   reset(); state.user = null;
   assert.equal(await codeOf(getActor()), 'UNAUTHENTICATED');

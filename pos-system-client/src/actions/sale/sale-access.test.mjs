@@ -23,6 +23,8 @@ const ID = {
   shiftA: '00000000-0000-4000-8000-0000000000a6',
   storeA2: '00000000-0000-4000-8000-0000000000a9',
   saleA2: '00000000-0000-4000-8000-0000000000c1',
+  unitA: '00000000-0000-4000-8000-0000000000d1',
+  unitB: '00000000-0000-4000-8000-0000000000d2',
 };
 const dec = (n) => new Decimal(n);
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -119,6 +121,15 @@ const prisma = {
     ),
   },
   customer: { findFirst: read('customer', 'findFirst', () => null) },
+  // #38: solo la unidad de la organización A existe para el administrador de A.
+  unitMeasure: {
+    findMany: read('unitMeasure', 'findMany', ({ where }) =>
+      where.organizationId === 'org-a' ? where.id.in.filter((id) => id === ID.unitA).map((id) => ({ id })) : []
+    ),
+    findFirst: read('unitMeasure', 'findFirst', ({ where }) =>
+      where.organizationId === 'org-a' && where.id === ID.unitA ? { id: ID.unitA } : null
+    ),
+  },
   product: {
     findMany: read('product', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.productA, name: 'Producto A', currentStock: 10, salePrice: new Decimal(5) }] : [])),
     findFirst: read('product', 'findFirst', () => null),
@@ -523,4 +534,25 @@ test('ítems de venta: agregar, editar y listar devuelven el producto sin costo'
   await saleItem.getSaleItemsBySaleId(ID.saleB);
   const list = state.calls.find((c) => c.model === 'saleItem' && c.method === 'findMany');
   assertProductWithoutCost(list.include.product, 'getSaleItemsBySaleId');
+});
+
+test('#38 createSale: unidad de medida de otra organización se rechaza sin escrituras', async () => {
+  reset(ADMIN_A);
+  const body = (unitMeasureId) => ({
+    saleData: { storeId: ID.storeA, sellerId: ID.sellerA, status: 'PAID' },
+    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5, unitMeasureId }],
+  });
+  const res = await sale.createSale(body(ID.unitB));
+  assert.equal(res.status, 400);
+  assert.deepEqual(state.writes, []);
+  assert.deepEqual(state.stock, []);
+  const ok = await sale.createSale(body(ID.unitA));
+  assert.equal(ok.status, 201);
+});
+
+test('#38 addSaleItem: unidad de medida de otra organización se rechaza sin escrituras', async () => {
+  reset(OWNER_B);
+  const res = await saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1, unitMeasureId: ID.unitA });
+  assert.equal(res.status, 400);
+  assert.deepEqual(state.writes, []);
 });
