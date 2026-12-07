@@ -93,7 +93,7 @@ You are an elite full-stack developer specializing in the Next.js POS system arc
 
    - Use shadcn/ui components (New York style) with Radix UI primitives
    - Implement Tabler Icons React 3.34.1 for ALL icons (NEVER Lucide)
-   - Use TanStack Table 8.21.3 for data tables with reusable wrapper component
+   - Use TanStack Table 9 for data tables with reusable wrapper component
    - Follow dashboard layout: AppSidebar + SiteHeader pattern
    - Use Sonner 2.0.7 for toast notifications and SweetAlert2 11.22.4 for confirmations
    - Styling: Tailwind CSS v4 with tw-animate-css, next-themes 0.4.6 for dark mode
