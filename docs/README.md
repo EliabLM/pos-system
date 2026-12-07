@@ -21,7 +21,8 @@ docs/
 
 | Documento | Descripción |
 |-----------|-------------|
-| [migracion-3-proyectos.md](./planning/migracion-3-proyectos.md) | Plan de migración del monolito a 3 proyectos (server/app/client) — fases, recetas, orden topológico |
+| [separacion-api.md](./planning/separacion-api.md) | Plan para abrir la API (#29): estado actual, decisiones pendientes, despliegue, costo y tareas. Propuesta sin aprobar |
+| [migracion-3-proyectos.md](./planning/migracion-3-proyectos.md) | Plan de migración del monolito a 3 proyectos (server/app/client) — fases, recetas, orden topológico. Fases 2 a 5 en revisión (#29) |
 | [ANALISIS_FEATURES_Y_OPORTUNIDADES.md](./planning/ANALISIS_FEATURES_Y_OPORTUNIDADES.md) | Comparativa con POS del mercado; 47 oportunidades identificadas |
 
 ### Features

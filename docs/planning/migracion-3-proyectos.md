@@ -1,5 +1,9 @@
 # Plan de Migración a 3 Proyectos
 
+> **Fases 2 a 5 en revisión (2026-12-07, #29):** [`separacion-api.md`](./separacion-api.md)
+> propone reemplazarlas. Este plan sigue vigente hasta que Eliab lo apruebe. El
+> JWT propio de D3 ya se reemplazó por Better Auth (#19).
+
 > Migración del monolito `pos-system-client` (Next.js 15 + Prisma + server actions) hacia **3 proyectos**: `pos-system-server` (Node + Express + TS, Clean Architecture), `pos-system-app` (React Native + Expo), y `pos-system-client` (Next.js, solo UI que consume la API).
 
 ## Decisiones estratégicas (confirmar antes de la Fase 0)
