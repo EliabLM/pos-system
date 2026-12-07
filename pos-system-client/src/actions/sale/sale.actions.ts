@@ -3,8 +3,8 @@
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@/generated/prisma';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
-import { audit } from '@/lib/audit';
 import { prisma, serializeDecimals } from '../utils';
+import { lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
 import {
@@ -261,7 +261,7 @@ export const getSaleBySaleNumber = async (
   }
 };
 
-// UPDATE SALE (solo OWNER)
+// UPDATE SALE (solo OWNER). No anula: eso es `cancelSale`, que devuelve stock y dinero.
 export const updateSale = async (
   saleId: string,
   updateInput: UpdateSaleInput
@@ -273,10 +273,15 @@ export const updateSale = async (
     const parsed = updateSaleInputSchema.safeParse(updateInput);
     if (!parsed.success) return invalidInput('Datos de venta inválidos');
     const updateData = parsed.data;
+    if (updateData.status === 'CANCELLED') {
+      return invalidInput(
+        'Para anular una venta usa la opción de anular: así se devuelven el stock y el dinero'
+      );
+    }
 
     const existingSale = await prisma.sale.findFirst({
       where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      select: { id: true, status: true, storeId: true, saleNumber: true, total: true },
+      select: { id: true },
     });
 
     if (!existingSale) return saleNotFound();
@@ -301,40 +306,48 @@ export const updateSale = async (
       }
     }
 
-    const updatedSale = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      // Same lock as abonos and cancellation: the status and payments checked are the final ones.
+      await lockSale(tx, actor.organizationId, existingSale.id);
+      const current = await tx.sale.findUniqueOrThrow({
+        where: { id: existingSale.id },
+        select: { id: true, status: true, total: true },
+      });
+      const next = updateData.status ?? current.status;
+      const statusChanges = next !== current.status;
+      if (statusChanges) {
+        const message = await manualStatusDenial(tx, current, next);
+        if (message) return { denial: message };
+      }
+
+      // Only a paid sale has a payment date
+      let paidDate: Date | null | undefined;
+      if (next === 'PAID') {
+        paidDate = statusChanges ? updateData.paidDate ?? new Date() : updateData.paidDate;
+      } else if (statusChanges) {
+        paidDate = null;
+      }
+
       const sale = await tx.sale.update({
         where: { id: existingSale.id },
         data: {
           customerId: updateData.customerId,
           status: updateData.status,
           dueDate: updateData.dueDate,
-          paidDate: updateData.paidDate,
+          paidDate,
           notes: updateData.notes,
           updatedAt: new Date(),
         },
         include: saleInclude,
       });
-      if (updateData.status === 'CANCELLED' && existingSale.status !== 'CANCELLED') {
-        await audit(tx, actor, 'sale.cancelled', {
-          targetType: 'sale',
-          targetId: existingSale.id,
-          storeId: existingSale.storeId,
-          oldValues: { status: existingSale.status },
-          newValues: {
-            status: 'CANCELLED',
-            saleNumber: existingSale.saleNumber,
-            total: Number(existingSale.total),
-            reason: null,
-          },
-        });
-      }
-      return sale;
-    });
+      return { sale };
+    }, { maxWait: 10000, timeout: 30000 });
+    if ('denial' in result) return invalidInput(result.denial);
 
     return {
       status: 200,
       message: 'Venta actualizada exitosamente',
-      data: serializeDecimals(updatedSale),
+      data: serializeDecimals(result.sale),
     };
   } catch (error) {
     const denied = actorErrorResponse(error);

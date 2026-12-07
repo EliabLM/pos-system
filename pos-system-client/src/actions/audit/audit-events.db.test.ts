@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth/better-auth';
 import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
 import { updateProduct, updateStock } from '../product/products.actions';
-import { cancelSale, createSale, updateSale } from '../sale/sale.actions';
+import { cancelSale, createSale } from '../sale/sale.actions';
 import { addSaleItem, updateSaleItem } from '../sale-item/sale-item.actions';
 import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
 import { updateUser, updateUserRole } from '../user/user.actions';
@@ -260,14 +260,6 @@ test('anular una venta deja el estado anterior, el total y el motivo', async () 
   assert.deepEqual(row.newValues, {
     status: 'CANCELLED', saleNumber: sale.saleNumber, total: 2000, reason: 'Cliente desistió',
   });
-});
-
-test('marcar la venta como anulada con updateSale también queda registrado', async () => {
-  const product = await createProductRow('anulada-estado');
-  const sale = await sell(product.id);
-  assert.equal((await updateSale(sale.id, { status: 'CANCELLED' })).status, 200);
-  const row = await auditRow('sale.cancelled', { targetId: sale.id });
-  assert.deepEqual(row.oldValues, { status: 'PENDING' });
 });
 
 test('vender a precio de lista no registra descuento; por debajo sí, con lista y aplicado', async () => {
