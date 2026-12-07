@@ -107,7 +107,7 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
 
     // Deleting an abono of a Pagada sale puts it back to Pendiente.
     await page.getByRole('button', { name: /^Eliminar abono/ }).first().click();
-    await page.getByRole('button', { name: 'Sí, eliminar' }).click();
+    await page.getByRole('button', { name: 'Confirmar eliminación del abono' }).click();
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
   } finally {
     // Never leave the dedicated user's shift open for the shift spec.

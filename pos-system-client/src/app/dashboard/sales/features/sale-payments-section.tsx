@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { NumericFormat } from 'react-number-format';
 import { IconCreditCard, IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
-import Swal from 'sweetalert2';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -92,22 +91,17 @@ export function SalePaymentsSection({
     setFormOpen(true);
   };
 
+  // Inline confirmation: a SweetAlert opened over this modal dialog cannot be clicked.
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+
   const handleDelete = async (payment: SectionPayment) => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: '¿Eliminar abono?',
-      text: 'Si la venta estaba pagada, volverá a quedar pendiente.',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc2626',
-    });
-    if (!result.isConfirmed) return;
     try {
       await deleteMutation.mutateAsync({ paymentId: payment.id });
       toast.success('Abono eliminado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo eliminar el abono');
+    } finally {
+      setConfirmingId(null);
     }
   };
 
@@ -175,16 +169,36 @@ export function SalePaymentsSection({
                       >
                         <IconEdit className="size-4" aria-hidden="true" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-destructive"
-                        aria-label={`Eliminar abono de ${payment.paymentMethod.name}`}
-                        onClick={() => handleDelete(payment)}
-                        disabled={deleteMutation.isPending}
-                      >
-                        <IconTrash className="size-4" aria-hidden="true" />
-                      </Button>
+                      {confirmingId === payment.id ? (
+                        <>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            aria-label="Confirmar eliminación del abono"
+                            onClick={() => handleDelete(payment)}
+                            disabled={deleteMutation.isPending}
+                          >
+                            Eliminar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setConfirmingId(null)}
+                          >
+                            No
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-destructive"
+                          aria-label={`Eliminar abono de ${payment.paymentMethod.name}`}
+                          onClick={() => setConfirmingId(payment.id)}
+                        >
+                          <IconTrash className="size-4" aria-hidden="true" />
+                        </Button>
+                      )}
                     </>
                   )}
                 </div>
