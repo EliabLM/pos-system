@@ -64,6 +64,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -479,12 +480,12 @@ export function DataTable({
               <TableBody className="**:data-[slot=table-cell]:first:w-8">
                 {loading ? (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={getColumns().length}
                       className="h-24 text-center"
                     >
                       Cargando...
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 ) : table.getRowModel().rows?.length ? (
                   <SortableContext
@@ -497,14 +498,14 @@ export function DataTable({
                   </SortableContext>
                 ) : (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={getColumns().length}
                       className="h-24 text-center"
                     >
                       {filtered
                         ? 'Sin resultados para la búsqueda'
                         : 'Sin registros'}
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 )}
               </TableBody>

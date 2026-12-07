@@ -25,6 +25,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -252,12 +253,12 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
               ))
             ) : (
               <TableRow>
-                <TableCell
+                <TableMessageCell
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
                   No se encontraron compras.
-                </TableCell>
+                </TableMessageCell>
               </TableRow>
             )}
           </TableBody>

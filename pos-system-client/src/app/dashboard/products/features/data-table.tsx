@@ -72,6 +72,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -580,7 +581,7 @@ export function DataTable({
                   </SortableContext>
                 ) : (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={
                         getColumns({ setItemSelected, setSheetOpen }).length
                       }
@@ -612,7 +613,7 @@ export function DataTable({
                           </div>
                         </Card>
                       )}
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 )}
               </TableBody>

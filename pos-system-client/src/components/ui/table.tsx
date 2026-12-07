@@ -8,7 +8,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="@container relative w-full overflow-x-auto"
     >
       <table
         data-slot="table"
@@ -91,6 +91,25 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
+// Empty and loading rows. The cell is as wide as the whole table, so the
+// content takes the visible width and stays put while the table scrolls.
+function TableMessageCell({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"td">) {
+  return (
+    <TableCell className={cn("px-0", className)} {...props}>
+      <div
+        data-slot="table-message"
+        className="sticky left-0 w-[100cqw] px-4 text-center whitespace-normal"
+      >
+        {children}
+      </div>
+    </TableCell>
+  )
+}
+
 function TableCaption({
   className,
   ...props
@@ -112,5 +131,6 @@ export {
   TableHead,
   TableRow,
   TableCell,
+  TableMessageCell,
   TableCaption,
 }

@@ -58,6 +58,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -266,7 +267,7 @@ export function MovementsDataTable({
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={getColumns().length}
                       className="h-24 text-center"
                     >
@@ -276,7 +277,7 @@ export function MovementsDataTable({
                           Cargando movimientos...
                         </span>
                       </div>
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 ) : table.getRowModel().rows?.length ? (
                   <SortableContext
@@ -289,7 +290,7 @@ export function MovementsDataTable({
                   </SortableContext>
                 ) : (
                   <TableRow>
-                    <TableCell
+                    <TableMessageCell
                       colSpan={getColumns().length}
                       className="h-32 text-center"
                     >
@@ -309,7 +310,7 @@ export function MovementsDataTable({
                           )}
                         </div>
                       </div>
-                    </TableCell>
+                    </TableMessageCell>
                   </TableRow>
                 )}
               </TableBody>

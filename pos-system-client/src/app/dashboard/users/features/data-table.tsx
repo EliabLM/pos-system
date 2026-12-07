@@ -37,6 +37,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableMessageCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -186,7 +187,7 @@ export function DataTable({
                 ))
               ) : loading ? (
                 <TableRow>
-                  <TableCell
+                  <TableMessageCell
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
@@ -196,11 +197,11 @@ export function DataTable({
                         Cargando usuarios...
                       </span>
                     </div>
-                  </TableCell>
+                  </TableMessageCell>
                 </TableRow>
               ) : (
                 <TableRow>
-                  <TableCell
+                  <TableMessageCell
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
@@ -212,7 +213,7 @@ export function DataTable({
                         Intenta ajustar los filtros de búsqueda
                       </p>
                     </div>
-                  </TableCell>
+                  </TableMessageCell>
                 </TableRow>
               )}
             </TableBody>

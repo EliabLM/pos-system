@@ -44,3 +44,24 @@ test('P0 la columna de estado de Productos está en español', async ({ page }) 
     ['Stock', 'Precio', 'Última actualización', 'Estado']
   );
 });
+
+// QA en celular: el mensaje se centraba en el ancho de toda la tabla y salía cortado.
+for (const { path, toggle, field, message } of [
+  { path: '/dashboard/movements', toggle: /filtros/i, field: 'Razón o referencia...', message: 'Sin resultados para la búsqueda' },
+  { path: '/dashboard/purchases', toggle: null, field: 'Filtrar por número de compra...', message: 'No se encontraron compras.' },
+  { path: '/dashboard/products', toggle: null, field: /buscar por nombre/i, message: 'Sin resultados para la búsqueda' },
+]) {
+  test(`P0 a 390 px el mensaje de tabla vacía de ${path} se ve completo`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    if (toggle) await page.getByRole('button', { name: toggle }).first().click();
+    await page.getByPlaceholder(field).fill('zzzz-sin-coincidencias');
+
+    const text = page.getByText(message);
+    await expect(text).toBeAttached();
+    // Solo desplazamiento vertical: la tabla se queda sin deslizar de lado.
+    await text.evaluate((element) => element.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await page.locator('[data-slot="table-container"]').evaluate((element) => { element.scrollLeft = 0; });
+    await expect(text).toBeInViewport({ ratio: 1 });
+  });
+}
