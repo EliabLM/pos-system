@@ -1,9 +1,8 @@
 'use server';
 
-import { businessDayRange } from '@/lib/time';
 import { CashStatus, ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
-import { reportableSales } from '../reports/report-sql';
+import { salePaymentsByMethod } from '../reports/report-sql';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { cashStatusInputSchema } from './dashboard.schemas';
@@ -11,7 +10,7 @@ import { cashStatusInputSchema } from './dashboard.schemas';
 /**
  * Calculates cash register status by payment method for a specific date.
  *
- * Groups all sale payments by payment method and calculates:
+ * Groups the money collected that day (by payment date) per payment method and calculates:
  * - Total amount collected per method
  * - Number of payment transactions per method
  * - Percentage of total cash per method
@@ -35,47 +34,18 @@ export const getCashStatus = async (
     const input = parsed.data;
     const scopedStore = scopedStoreId(actor, input.storeId);
 
-    // A YYYY-MM-DD date is taken as that America/Bogota business day.
-    const { gte: startDate, lte: endDate } = businessDayRange(input.date ?? new Date());
-
-    // Query all sale payments with filters
-    const salePayments = await prisma.salePayment.findMany({
-      where: {
-        isDeleted: false,
-        // Only collected money (#185): a Crédito payment is the debt.
-        paymentMethod: {
-          isDeleted: false,
-          type: { not: 'CREDIT' },
-        },
-        sale: {
-          organizationId: actor.organizationId,
-          ...(scopedStore && { storeId: scopedStore }),
-          ...reportableSales,
-          saleDate: {
-            gte: startDate,
-            lte: endDate,
-          },
-        },
-      },
-      include: {
-        paymentMethod: {
-          select: {
-            id: true,
-            name: true,
-            type: true,
-          },
-        },
-        sale: {
-          select: {
-            id: true,
-            saleDate: true,
-          },
-        },
-      },
+    // The same payments the reports count (#200): collected money only, on the
+    // America/Bogota business day it was paid. A YYYY-MM-DD date is that day.
+    const day = input.date ?? new Date();
+    const groups = await salePaymentsByMethod({
+      organizationId: actor.organizationId,
+      storeId: scopedStore ?? undefined,
+      startDate: day,
+      endDate: day,
     });
 
     // Return empty array if no payments found
-    if (salePayments.length === 0) {
+    if (groups.length === 0) {
       return {
         status: 200,
         message: 'No se encontraron pagos para la fecha especificada',
@@ -83,60 +53,42 @@ export const getCashStatus = async (
       };
     }
 
-    // Group by payment method and calculate metrics
-    const paymentMethodMap = new Map<
-      string,
-      {
-        id: string;
-        name: string;
-        type: 'CASH' | 'CARD' | 'TRANSFER' | 'CREDIT' | 'CHECK' | 'OTHER';
-        totalAmount: number;
-        transactionCount: number;
-      }
-    >();
+    // Deleted methods too: the money they collected is still in the reports.
+    const methods = await prisma.paymentMethod.findMany({
+      where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: actor.organizationId },
+      select: { id: true, name: true, type: true },
+    });
+    const methodById = new Map(methods.map((m) => [m.id, m]));
 
-    for (const payment of salePayments) {
-      const methodId = payment.paymentMethodId;
-      const existing = paymentMethodMap.get(methodId);
-
-      if (existing) {
-        existing.totalAmount += Number(payment.amount);
-        existing.transactionCount += 1;
-      } else {
-        paymentMethodMap.set(methodId, {
-          id: payment.paymentMethod.id,
-          name: payment.paymentMethod.name,
-          type: payment.paymentMethod.type,
-          totalAmount: Number(payment.amount),
-          transactionCount: 1,
-        });
-      }
-    }
+    const totals = groups.flatMap((group) => {
+      const method = methodById.get(group.paymentMethodId);
+      if (!method) return [];
+      return [{
+        ...method,
+        totalAmount: Number(group._sum.amount ?? 0),
+        transactionCount: group._count._all,
+      }];
+    });
 
     // Calculate grand total for percentage calculation
-    const grandTotal = Array.from(paymentMethodMap.values()).reduce(
-      (sum, item) => sum + item.totalAmount,
-      0
-    );
+    const grandTotal = totals.reduce((sum, item) => sum + item.totalAmount, 0);
 
     // Convert to CashStatus array
-    const cashStatus: CashStatus[] = Array.from(paymentMethodMap.entries()).map(
-      ([methodId, data]) => ({
-        paymentMethodId: methodId,
-        paymentMethodName: data.name,
-        paymentType: data.type,
-        totalAmount: data.totalAmount,
-        transactionCount: data.transactionCount,
-        percentageOfTotal:
-          grandTotal > 0
-            ? Number(((data.totalAmount / grandTotal) * 100).toFixed(2))
-            : 0,
-        averageTransactionAmount:
-          data.transactionCount > 0
-            ? Number((data.totalAmount / data.transactionCount).toFixed(2))
-            : 0,
-      })
-    );
+    const cashStatus: CashStatus[] = totals.map((data) => ({
+      paymentMethodId: data.id,
+      paymentMethodName: data.name,
+      paymentType: data.type,
+      totalAmount: data.totalAmount,
+      transactionCount: data.transactionCount,
+      percentageOfTotal:
+        grandTotal > 0
+          ? Number(((data.totalAmount / grandTotal) * 100).toFixed(2))
+          : 0,
+      averageTransactionAmount:
+        data.transactionCount > 0
+          ? Number((data.totalAmount / data.transactionCount).toFixed(2))
+          : 0,
+    }));
 
     // Sort by totalAmount DESC (highest revenue methods first)
     cashStatus.sort((a, b) => b.totalAmount - a.totalAmount);

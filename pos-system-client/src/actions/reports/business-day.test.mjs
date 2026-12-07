@@ -1,6 +1,6 @@
 // CC-POS-13: "hoy" en dashboard y reportes usa el día de negocio America/Bogota.
 // Las acciones se compilan con esbuild y prisma se sustituye por un doble en
-// memoria que aplica el filtro saleDate { gte, lte } sobre ventas de prueba.
+// memoria que aplica el filtro de fecha { gte, lte } sobre ventas de prueba.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -41,12 +41,16 @@ const prisma = {
     },
     findMany: async ({ where }) => { calls.push(where.saleDate); return match(where); },
   },
+  // The cash card reads payments by their own date (#200): here, one per sale, paid when sold.
   salePayment: {
-    findMany: async ({ where }) => {
-      calls.push(where.sale.saleDate);
-      return match(where.sale).map(s => ({ paymentMethodId: 'cash', amount: s.total, paymentMethod: { id: 'cash', name: 'Efectivo', type: 'CASH' }, sale: s }));
+    groupBy: async ({ where }) => {
+      const rows = sales.filter(s => inRange(s, where.paymentDate));
+      return rows.length
+        ? [{ paymentMethodId: 'cash', _sum: { amount: rows.reduce((acc, s) => acc + s.total, 0) }, _count: { _all: rows.length } }]
+        : [];
     },
   },
+  paymentMethod: { findMany: async () => [{ id: 'cash', name: 'Efectivo', type: 'CASH' }] },
 };
 globalThis.__businessDayTest = { prisma };
 
