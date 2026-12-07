@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
-import { ADMIN, loginUI } from './fixtures/auth';
+import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
-// Read-only verification queries: Next is the only writer during the tests.
+// Verification queries; Next is the only writer except where a test says otherwise.
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -59,3 +59,57 @@ test('P0 venta rápida: el chip compacto permite atribuirla a otro vendedor', as
   });
   expect(sale.sellerId).toBe(otherSeller.id);
 });
+
+// #180: these cases arrange data directly and restore it. The seeded OWNER has a
+// default store (Central) and an open shift; the shift is moved to Norte.
+for (const { title, keepsDefaultStore } of [
+  { title: 'sin tienda asignada, el selector abre con la tienda del turno', keepsDefaultStore: false },
+  { title: 'con tienda asignada, manda la tienda del turno', keepsDefaultStore: true },
+]) {
+  test(`P0 venta rápida: propietario ${title}`, async ({ page }) => {
+    const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+    const owner = await db.user.findFirstOrThrow({ where: { email: OWNER.email, isDeleted: false } });
+    const membership = await db.membership.findFirstOrThrow({
+      where: { organizationId: org.id, userId: owner.id },
+    });
+    const shift = await db.cashShift.findFirstOrThrow({
+      where: { organizationId: org.id, openedById: owner.id, status: 'OPEN' },
+    });
+    const north = await db.cashRegister.findFirstOrThrow({
+      where: { organizationId: org.id, store: { name: 'Store Sucursal Norte' }, isDeleted: false },
+      include: { store: true },
+    });
+
+    try {
+      await db.cashShift.update({ where: { id: shift.id }, data: { cashRegisterId: north.id } });
+      if (!keepsDefaultStore) {
+        await db.membership.update({ where: { id: membership.id }, data: { defaultStoreId: null } });
+      }
+
+      await loginUI(page, OWNER);
+      await page.getByRole('button', { name: 'Venta Rápida' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText(`Turno abierto: ${north.name} · ${north.store.name}`)).toBeVisible();
+      if (keepsDefaultStore) {
+        await expect(dialog.getByText(north.store.name, { exact: true })).toBeVisible();
+      } else {
+        const selector = dialog.getByRole('combobox', { name: 'Seleccionar tienda' });
+        await expect(selector).toHaveText(north.store.name);
+        // Closing and reopening goes back to the shift's store.
+        await selector.click();
+        await page.getByRole('option', { name: 'Store Central' }).click();
+        await expect(selector).toHaveText('Store Central');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await page.getByRole('button', { name: 'Venta Rápida' }).click();
+        await expect(selector).toHaveText(north.store.name);
+      }
+    } finally {
+      await db.cashShift.update({ where: { id: shift.id }, data: { cashRegisterId: shift.cashRegisterId } });
+      await db.membership.update({
+        where: { id: membership.id },
+        data: { defaultStoreId: membership.defaultStoreId },
+      });
+    }
+  });
+}

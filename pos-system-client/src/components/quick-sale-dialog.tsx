@@ -91,7 +91,8 @@ type QuickSaleFormData = yup.InferType<typeof validationSchema>;
  * QuickSaleDialog - Modal for rapid single-product cash sales
  *
  * This component provides a streamlined interface for registering quick sales with:
- * - Auto-selected store (for users with storeId) or store selector (for admins)
+ * - Store preselected from the OWNER's open shift or the user's assigned store
+ *   (store selector for an OWNER without one)
  * - Product search with stock validation
  * - Editable quantity and unit price
  * - Auto-calculated totals (subtotal, tax, total)
@@ -140,12 +141,10 @@ export function QuickSaleDialog({
   // Seller the sale is attributed to (#75): own seller by default, changeable.
   const [sellerId, setSellerId] = useState('');
 
-  // Get store name for display
-  const storeName = useMemo(() => {
-    if (!user?.storeId || !stores) return 'Tienda Principal';
-    const store = stores.find((s) => s.id === user.storeId);
-    return store?.name || 'Tienda Principal';
-  }, [user?.storeId, stores]);
+  // The OWNER sells where its open shift is (#180); an ADMIN keeps its store.
+  const shiftStoreId =
+    user?.role === 'OWNER' ? openShift.data?.shift.cashRegister.store.id : undefined;
+  const defaultStoreId = shiftStoreId ?? user?.storeId ?? '';
 
   // Determine if user can select store (OWNER without storeId)
   const showStoreSelector = useMemo(() => {
@@ -156,7 +155,7 @@ export function QuickSaleDialog({
   const form = useForm<QuickSaleFormData>({
     resolver: yupResolver(validationSchema),
     defaultValues: {
-      storeId: user?.storeId || '',
+      storeId: defaultStoreId,
       productId: '',
       quantity: 1,
       unitPrice: 0,
@@ -168,6 +167,13 @@ export function QuickSaleDialog({
   const quantity = form.watch('quantity');
   const unitPrice = form.watch('unitPrice');
   const productId = form.watch('productId');
+  const storeId = form.watch('storeId');
+
+  // Get store name for display
+  const storeName = useMemo(
+    () => stores?.find((s) => s.id === storeId)?.name ?? 'Tienda Principal',
+    [storeId, stores]
+  );
 
   // Default to the last seller used in the open shift (#77); before the first
   // sale of the shift, the seller of the account that registers the sale.
@@ -348,7 +354,7 @@ export function QuickSaleDialog({
   useEffect(() => {
     if (!open) {
       form.reset({
-        storeId: user?.storeId || '',
+        storeId: defaultStoreId,
         productId: '',
         quantity: 1,
         unitPrice: 0,
@@ -356,7 +362,12 @@ export function QuickSaleDialog({
       setSellerId(openShift.data?.lastSellerId ?? mySeller.data?.id ?? '');
       setSelectedProduct(null);
     }
-  }, [open, form, user?.storeId, mySeller.data?.id, openShift.data?.lastSellerId]);
+  }, [open, form, defaultStoreId, mySeller.data?.id, openShift.data?.lastSellerId]);
+
+  // The open shift may load after the dialog is already open.
+  useEffect(() => {
+    if (open && shiftStoreId) form.setValue('storeId', shiftStoreId);
+  }, [open, form, shiftStoreId]);
 
   // Current date/time formatted for display
   const currentDateTime = format(new Date(), 'dd/MM/yyyy HH:mm', {
