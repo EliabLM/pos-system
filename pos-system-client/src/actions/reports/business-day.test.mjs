@@ -25,7 +25,7 @@ const sales = [
   sale('manana-0030', '2026-11-16T05:30:00.000Z'), // 00:30 Bogotá del 16
 ];
 const inRange = (s, range) => (!range?.gte || s.saleDate >= range.gte) && (!range?.lte || s.saleDate <= range.lte);
-const match = where => sales.filter(s => inRange(s, where.saleDate) && (!where.status || s.status === where.status));
+const match = where => sales.filter(s => inRange(s, where.saleDate) && (!where.status || (where.status.not ? s.status !== where.status.not : s.status === where.status)));
 const calls = [];
 const rawQueries = [];
 const prisma = {

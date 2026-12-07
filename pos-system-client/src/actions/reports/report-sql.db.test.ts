@@ -146,14 +146,14 @@ test('vendedor, medios de pago y top productos se agregan en la BD', async () =>
     [['2026-11-14', 'Efectivo', 1000], ['2026-11-15', 'Efectivo', 2500], ['2026-11-15', 'Tarjeta', 2000]]
   );
 
-  const { rows, totalRevenue } = await topProductsByRevenue({ ...scope('2026-11-01', '2026-12-31'), status: 'PAID' }, 1);
+  const { rows, totalRevenue } = await topProductsByRevenue(scope('2026-11-01', '2026-12-31'), 1);
   assert.equal(totalRevenue, 6000, 'el total cuenta todos los productos aunque el ranking traiga uno');
   assert.deepEqual(rows, [{ productId: productIds[0], quantity: 3, revenue: 3000, sales: 2 }]);
 });
 
 test('cubetas por hora, día y mes usan las claves de businessPeriodKey en Bogotá', async () => {
   const range = { gte: new Date('2026-11-14T00:00:00.000Z'), lte: new Date('2026-12-02T00:00:00.000Z') };
-  const base = { organizationId, storeId, status: 'PAID' as const };
+  const base = { organizationId, storeId };
   const hours = await salesTotalsByBucket(base, range, 'hour');
   assert.deepEqual(hours.map((h) => h.key).sort(), ['2026-11-14 23:00', '2026-11-15 00:00', '2026-11-15 20:00', '2026-12-01 00:00']);
   const months = await salesTotalsByBucket(base, range, 'month');
@@ -186,4 +186,34 @@ test('#124: reportableSales (los reportes con Prisma) deja fuera anuladas y borr
   const total = await db.sale.aggregate({ where: { organizationId, storeId, ...reportableSales }, _count: { id: true }, _sum: { total: true } });
   assert.equal(total._count.id, 4);
   assert.equal(Number(total._sum.total), 6000);
+});
+
+test('#124: una venta Pendiente cuenta en reportes y tablero; la anulada no', async () => {
+  const shift = await db.cashShift.findFirstOrThrow({ where: { cashRegisterId: registerId } });
+  const saleDate = new Date('2026-09-10T15:00:00.000Z');
+  const make = (n: number, status: 'PENDING' | 'CANCELLED', total: number) =>
+    db.sale.create({
+      data: {
+        organizationId, storeId, userId, sellerId, shiftId: shift.id, saleNumber: `T28-${n}`,
+        subtotal: total, total, status, saleDate,
+        saleItems: { create: [{ productId: productIds[0], quantity: 1, unitPrice: total, subtotal: total }] },
+      },
+    });
+  await make(7, 'PENDING', 700); // a crédito, sin pago: es una venta
+  await make(8, 'CANCELLED', 9000);
+  const septScope = scope('2026-09-10', '2026-09-10');
+
+  assert.deepEqual((await dailySales(septScope)).map((d) => [d.sales, d.revenue]), [[1, 700]]);
+  const { rows, totalRevenue } = await topProductsByRevenue(septScope, 5); // top productos del tablero
+  assert.equal(totalRevenue, 700);
+  assert.deepEqual(rows.map((r) => [r.productId, r.sales]), [[productIds[0], 1]]);
+  const buckets = await salesTotalsByBucket({ organizationId, storeId }, { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') }, 'day'); // ventas por periodo del tablero
+  assert.deepEqual(buckets.map((b) => [b.sales, b.total]), [[1, 700]]);
+  // KPIs y alertas de stock del tablero leen con Prisma y reportableSales
+  const kpi = await db.sale.aggregate({
+    where: { organizationId, storeId, ...reportableSales, saleDate: { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') } },
+    _count: { id: true },
+    _sum: { total: true },
+  });
+  assert.deepEqual([kpi._count.id, Number(kpi._sum.total)], [1, 700]);
 });

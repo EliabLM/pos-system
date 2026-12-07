@@ -3,6 +3,7 @@
 import { addBusinessDays, businessDayRange } from '@/lib/time';
 import { DashboardKPIs, ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
+import { reportableSales } from '../reports/report-sql';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { dashboardStoreSchema } from './dashboard.schemas';
@@ -36,8 +37,7 @@ export const getDashboardKPIs = async (
     // Base where clause for queries
     const baseWhereClause: Prisma.SaleWhereInput = {
       organizationId: actor.organizationId,
-      isDeleted: false,
-      status: 'PAID', // Only count paid sales
+      ...reportableSales, // every sale but cancelled ones, as in the reports
     };
 
     if (scopedStore) {

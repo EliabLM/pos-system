@@ -21,7 +21,7 @@ import { prisma } from '../utils';
 /**
  * Sales every report reads (#124): live and not cancelled. PENDING and
  * OVERDUE (credit) sales DO count: they are real sales, only not collected
- * yet. The dashboard additionally narrows to PAID (what was collected).
+ * yet. The dashboard uses the same criterion.
  */
 export const reportableSales = {
   isDeleted: false,
@@ -36,8 +36,6 @@ export interface SaleScope {
   storeId?: string;
   customerId?: string;
   sellerId?: string;
-  /** Only sales in this status (the dashboard counts PAID only). */
-  status?: 'PAID';
 }
 
 const optional = (value: string | undefined, column: string): Prisma.Sql =>
@@ -59,9 +57,7 @@ const saleConditionsBetween = (
     AND s.sale_date <= ${lte.toISOString()}::timestamptz${optional(scope.storeId, 's.store_id')}${optional(
       scope.customerId,
       's.customer_id'
-    )}${optional(scope.sellerId, 's.seller_id')}${
-      scope.status ? Prisma.sql` AND s.status = ${scope.status}::sale_status` : Prisma.empty
-    }`;
+    )}${optional(scope.sellerId, 's.seller_id')}`;
 
 /** Business day (America/Bogota) of a timestamptz column, as `YYYY-MM-DD`. */
 const businessDay = (column: string): Prisma.Sql =>

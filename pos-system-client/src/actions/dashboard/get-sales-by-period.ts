@@ -124,9 +124,9 @@ export const getSalesByPeriod = async (
         };
     }
 
-    // Totals per bucket, aggregated in the database (PAID sales only)
+    // Totals per bucket, aggregated in the database (every sale but cancelled ones)
     const buckets = await salesTotalsByBucket(
-      { organizationId: actor.organizationId, storeId: scopedStore, status: 'PAID' },
+      { organizationId: actor.organizationId, storeId: scopedStore },
       { gte: startDate, lte: endDate },
       BUCKET_OF_PERIOD[period]
     );
