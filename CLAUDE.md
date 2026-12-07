@@ -15,7 +15,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Workspace layout quirk
 
-`pnpm-workspace.yaml` covers `pos-system-server`, `pos-system-app`, `packages/*` — but **NOT `pos-system-client`**, which stays self-managed with its own `pnpm-lock.yaml` until Fase 5 of the migration. Its own `pos-system-client/pnpm-workspace.yaml` makes it a separate pnpm root: keep it, or pnpm run there (Dependabot included) skips the client lockfile. Run client commands from inside `pos-system-client/`; run workspace-member commands from inside each member (not from the root).
+`pnpm-workspace.yaml` covers `pos-system-server`, `pos-system-app`, `packages/*` — but **NOT `pos-system-client`**, which stays self-managed with its own `pnpm-lock.yaml` until Fase 5 of the migration. Its own `pos-system-client/pnpm-workspace.yaml` makes it a separate pnpm root: keep it, or pnpm run there skips the client lockfile. Run client commands from inside `pos-system-client/`; run workspace-member commands from inside each member (not from the root).
 
 ## Commands
 
@@ -76,6 +76,8 @@ Only GitHub Actions builds images: merging into `main` makes `build-push.yml` pu
 2. **Never invent Prisma fields.** Before touching any model, read `pos-system-server/prisma/schema.prisma` (the server owns the schema since Fase 1; the client only consumes the generated client at `pos-system-client/src/generated/prisma`) and use only fields that exist. If a field is missing, ask the user to add it to the schema — do not add it in code.
 3. **UI copy, toasts, and docs are in Spanish; code, identifiers, and comments in English.**
 4. Client icons come from `@tabler/icons-react`, not `lucide-react`.
+
+**Dependencies**: there is no Dependabot version-update config; don't add one. They are bumped after the CTO's review when a large spec closes — rules in `docs/maintenance/dependencias.md`.
 
 ## Client architecture (details in `pos-system-client/CLAUDE.md`)
 
