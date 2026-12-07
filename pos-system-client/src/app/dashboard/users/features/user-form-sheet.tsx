@@ -47,7 +47,6 @@ import {
 
 import { useUpdateUser } from '@/hooks/useUsers';
 import { useActiveStores } from '@/hooks/useStores';
-import { useStore } from '@/store';
 import type { UserWithTenancy } from '@/actions/user/user.actions';
 import { editUserSchema, type EditUserFormData } from './edit-user-schema';
 
@@ -65,10 +64,8 @@ export default function UserFormSheet({
   const updateMutation = useUpdateUser();
   const { data: activeStores } = useActiveStores();
 
-  const currentUserId = useStore((state) => state.user?.id);
-  // Changing a password closes every session of that user, so the field is only
-  // offered for somebody else.
-  const canChangePassword = !!itemSelected && itemSelected.id !== currentUserId;
+  // #183: `updateUser` rejects an owner's password, one's own included.
+  const canChangePassword = itemSelected?.role === 'ADMIN';
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);

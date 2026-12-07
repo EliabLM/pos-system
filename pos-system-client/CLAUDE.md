@@ -286,7 +286,7 @@ The custom JWT was replaced by Better Auth (email and password).
 
 - Endpoints `/api/auth/*` (`src/app/api/auth/[...all]/route.ts`); login and register call them from the browser with `authClient` so the per-IP attempt limit applies (5 per minute, `AUTH_SIGN_IN_MAX_ATTEMPTS`).
 - Sessions are rows in `sessions` (cookie `better-auth.session_token`, `__Secure-` prefix under HTTPS). Logout or deleting the row revokes the session at once (no cookie cache).
-- Passwords: bcrypt in `accounts.password` (provider `credential`). The user module (OWNER changes a password) and the seed write that account directly.
+- Passwords: bcrypt in `accounts.password` (provider `credential`). The user module (OWNER changes an ADMIN's password, never an owner's, #183) and the seed write that account directly.
 - Env: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `HTTPS_ENABLED`.
 
 ### Middleware and redirects

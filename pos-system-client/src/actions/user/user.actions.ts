@@ -147,6 +147,13 @@ const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
     where: { userId, organizationId: { not: organizationId }, deletedAt: null },
   })) > 0;
 
+/** Whatever the membership status: a revoked owner is still an owner. */
+const isOrgOwner = async (userId: string, organizationId: string) =>
+  (await prisma.membership.findFirst({
+    where: { userId, organizationId, role: MembershipRole.OWNER, deletedAt: null },
+    select: { id: true },
+  })) !== null;
+
 const sharedIdentityResponse = () => ({
   status: 409,
   message: 'El usuario pertenece también a otra organización y no se puede modificar desde aquí',
@@ -286,6 +293,16 @@ export const updateUser = async (
     }
     if (isSelf && data.isActive === false) {
       return badRequest('No puedes desactivar tu propio usuario');
+    }
+
+    // #183: changing a password closes that user's sessions, so between owners it
+    // would be a way to take over the other account.
+    if (data.password !== undefined && (await isOrgOwner(userId, actor.organizationId))) {
+      return {
+        status: 403,
+        message: 'La contraseña de un propietario no se puede cambiar desde Usuarios',
+        data: null,
+      };
     }
 
     const changesIdentity =
