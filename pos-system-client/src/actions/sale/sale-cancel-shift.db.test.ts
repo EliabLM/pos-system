@@ -9,6 +9,7 @@ import {
   openShiftForActor,
 } from '../shift/shift-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-42 (#80): anulaciones y devoluciones según el turno, contra
@@ -21,7 +22,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-80-${Date.now()}`;
 
 let organizationId: string;
@@ -86,24 +89,25 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 const open = async (actor: Actor, registerIndex: number, base = 100_000) => {
-  const result = await openShiftForActor(db, actor, { cashRegisterId: registerIds[registerIndex], base });
+  const result = await openShiftForActor(app, actor, { cashRegisterId: registerIds[registerIndex], base });
   assert.equal(result.status, 201, result.message);
   return result.data!.id;
 };
 
 const close = async (actor: Actor, shiftId: string, countedCash: number) => {
-  const result = await closeShiftForActor(db, actor, shiftId, { countedCash, note: 'prueba' });
+  const result = await closeShiftForActor(app, actor, shiftId, { countedCash, note: 'prueba' });
   assert.equal(result.status, 200, result.message);
   return result.data!;
 };
 
 const sell = async (actor: Actor, cash: number, card = 0) => {
   const total = cash + card;
-  const result = await createSaleForActor(db, actor, {
+  const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: total / 1000, unitPrice: 1000 }],
     salePayments: [
@@ -117,7 +121,7 @@ const sell = async (actor: Actor, cash: number, card = 0) => {
 
 const stock = async () => (await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock;
 const expectedOf = async (actor: Actor, shiftId: string) => {
-  const preview = await countShiftCloseForActor(db, actor, shiftId, { countedCash: 0 });
+  const preview = await countShiftCloseForActor(app, actor, shiftId, { countedCash: 0 });
   assert.equal(preview.status, 200, preview.message);
   return Number(preview.data!.expectedCash);
 };
@@ -128,7 +132,7 @@ test('el administrador anula una venta de su turno abierto: el efectivo sale del
   const saleId = await sell(admin, 10_000);
   assert.equal(await expectedOf(admin, shiftId), 110_000);
 
-  const result = await cancelSaleForActor(db, admin, saleId, 'error de digitación');
+  const result = await cancelSaleForActor(app, admin, saleId, 'error de digitación');
   assert.equal(result.status, 200, result.message);
   assert.equal(result.data!.status, 'CANCELLED');
   assert.equal(await expectedOf(admin, shiftId), 100_000);
@@ -154,10 +158,10 @@ test('el administrador no puede anular una venta de un turno cerrado ni de un tu
   const adminShift = await open(admin, 0, 0);
   const stockBefore = await stock();
 
-  const onClosed = await cancelSaleForActor(db, admin, closedSale, 'no debería');
+  const onClosed = await cancelSaleForActor(app, admin, closedSale, 'no debería');
   assert.equal(onClosed.status, 403, onClosed.message);
   assert.match(onClosed.message, /turno cerrado/i);
-  const onOther = await cancelSaleForActor(db, admin, otherSale, 'no debería');
+  const onOther = await cancelSaleForActor(app, admin, otherSale, 'no debería');
   assert.equal(onOther.status, 403, onOther.message);
 
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: closedSale } })).status, 'PAID');
@@ -176,7 +180,7 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   const stockBefore = await stock();
 
   const ownerShift = await open(owner, 2, 20_000);
-  const result = await cancelSaleForActor(db, owner, saleId, 'cliente devolvió todo');
+  const result = await cancelSaleForActor(app, owner, saleId, 'cliente devolvió todo');
   assert.equal(result.status, 200, result.message);
   assert.equal(result.data!.status, 'CANCELLED');
   assert.equal(await stock(), stockBefore + 14);
@@ -190,7 +194,7 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   assert.equal(await expectedOf(owner, ownerShift), 10_000);
 
   // El turno cerrado no cambia: mismos números y la venta anulada se informa aparte.
-  const after = await getShiftReportForActor(db, owner, closedShift);
+  const after = await getShiftReportForActor(app, owner, closedShift);
   assert.equal(after.status, 200, after.message);
   assert.equal(after.data!.shift.status, 'CLOSED');
   assert.equal(Number(after.data!.shift.expectedCash), 110_000);
@@ -214,7 +218,7 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   assert.equal(Number(ownerClose.shift.expectedCash), 10_000);
 
   // Una segunda anulación no duplica la devolución.
-  const again = await cancelSaleForActor(db, owner, saleId, 'otra vez');
+  const again = await cancelSaleForActor(app, owner, saleId, 'otra vez');
   assert.equal(again.status, 400, again.message);
   assert.equal(await db.cashMovement.count({ where: { saleId } }), 1);
 });
@@ -226,7 +230,7 @@ test('sin turno abierto, anular una venta de un turno cerrado falla sin dejar na
   const stockBefore = await stock();
   const movementsBefore = await db.cashMovement.count({ where: { organizationId } });
 
-  const result = await cancelSaleForActor(db, owner, saleId, 'sin caja');
+  const result = await cancelSaleForActor(app, owner, saleId, 'sin caja');
   assert.equal(result.status, 409, result.message);
   assert.match(result.message, /turno abierto/i);
 
@@ -273,7 +277,7 @@ test('anular espera a un cierre de turno en curso y vuelve a comprobar la regla 
       WHERE "id" = ${shiftId}::uuid`;
   });
   let settled = false;
-  const cancelling = cancelSaleForActor(db, admin, saleId, 'carrera con el cierre').then((result) => {
+  const cancelling = cancelSaleForActor(app, admin, saleId, 'carrera con el cierre').then((result) => {
     settled = true;
     return result;
   });
@@ -298,7 +302,7 @@ test('el propietario espera a que otro cierre termine antes de calcular la devol
 
   const hold = await holdingShiftLock(closedShift, async () => {});
   let settled = false;
-  const cancelling = cancelSaleForActor(db, owner, saleId, 'espera al turno').then((result) => {
+  const cancelling = cancelSaleForActor(app, owner, saleId, 'espera al turno').then((result) => {
     settled = true;
     return result;
   });
@@ -335,7 +339,7 @@ test('anular espera a un abono en curso: mismo orden venta → turno, sin bloque
   await heldSignal;
 
   let settled = false;
-  const cancelling = cancelSaleForActor(db, owner, saleId, 'carrera con el abono').then((result) => {
+  const cancelling = cancelSaleForActor(app, owner, saleId, 'carrera con el abono').then((result) => {
     settled = true;
     return result;
   });

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
+import { after, before, test as nodeTest } from 'node:test';
 import {
   customerPurchaseMonths,
   dailyPaymentsByMethod,
@@ -10,6 +9,8 @@ import {
   reportableSales,
   topProductsByRevenue,
 } from './report-sql';
+import { runAsTenant } from '@/lib/tenant-context';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * #28: the SQL aggregations of reports and dashboard against real PostgreSQL.
@@ -22,7 +23,7 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
 const TAG = `CI-28-${Date.now()}`;
 let organizationId: string;
 let foreignOrgId: string;
@@ -112,6 +113,9 @@ after(async () => {
   await db.user.deleteMany({ where: { id: userId } });
   await db.$disconnect();
 });
+
+/** The reports run inside the actor's organization, as the app role (#26). */
+const test = (name: string, work: () => Promise<void>) => nodeTest(name, () => runAsTenant(organizationId, work));
 
 const scope = (startDate: string, endDate: string) => ({ organizationId, storeId, startDate, endDate });
 

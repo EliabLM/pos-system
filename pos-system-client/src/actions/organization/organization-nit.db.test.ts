@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { Prisma, PrismaClient } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma';
 import { normalizeNit } from '@/lib/nit';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-24: el índice único parcial `organizations_nit_key` contra PostgreSQL
@@ -12,7 +13,7 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
 const TAG = `CC-24-${Date.now()}`;
 // NIT único de esta corrida, para no chocar con la base del seed ni con otras pruebas.
 const NIT = `9${String(Date.now()).slice(-8)}-1`;

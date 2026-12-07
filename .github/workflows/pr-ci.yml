@@ -29,6 +29,11 @@ jobs:
       CI: 'true'
       DATABASE_URL: postgresql://pos_ci:pos_ci_only@127.0.0.1:5432/pos_test
       DIRECT_URL: postgresql://pos_ci:pos_ci_only@127.0.0.1:5432/pos_test
+      # #26: las apps conectan como pos_app (sujeto a RLS) y las migraciones y
+      # el seed como pos_migrator. DATABASE_URL (superusuario) queda para
+      # fixtures y comprobaciones. Credenciales sintéticas del Postgres efímero.
+      APP_DATABASE_URL: postgresql://pos_app:pos_app_ci_only@127.0.0.1:5432/pos_test
+      MIGRATOR_DATABASE_URL: postgresql://pos_migrator:pos_migrator_ci_only@127.0.0.1:5432/pos_test
       BETTER_AUTH_SECRET: synthetic-ci-auth-secret-not-for-any-real-deployment-123456
       BETTER_AUTH_URL: http://127.0.0.1:3000
       HTTPS_ENABLED: 'false'
@@ -77,14 +82,22 @@ jobs:
           pnpm --ignore-workspace lint
           pnpm --ignore-workspace exec tsc -p e2e/tsconfig.json
           pnpm --ignore-workspace build
-      - name: Migrar PostgreSQL efímero
-        run: pnpm --filter @pos/server db:deploy
+      - name: Crear roles y migrar PostgreSQL efímero con el rol migrador
+        env:
+          POS_APP_PASSWORD: pos_app_ci_only
+          POS_MIGRATOR_PASSWORD: pos_migrator_ci_only
+        run: |
+          psql "$DATABASE_URL" -X -q -f pos-system-server/scripts/db/rls-roles.sql
+          DATABASE_URL="$MIGRATOR_DATABASE_URL" DIRECT_URL="$MIGRATOR_DATABASE_URL" pnpm --filter @pos/server db:deploy
+          # Otra pasada: retira a pos_app el historial de migraciones recién creado.
+          psql "$DATABASE_URL" -X -q -f pos-system-server/scripts/db/rls-roles.sql
       - name: Guard, dos cargas independientes y rollback transaccional en pos_test
         id: seed
         env:
           NODE_ENV: test
           POS_SEED_ALLOW_RESET: '1'
         run: |
+          export DATABASE_URL="$MIGRATOR_DATABASE_URL" DIRECT_URL="$MIGRATOR_DATABASE_URL"
           pnpm -C pos-system-client --ignore-workspace test:seed:guard
           pnpm -C pos-system-client --ignore-workspace db:seed
           pnpm -C pos-system-client --ignore-workspace db:seed:verify
@@ -93,12 +106,12 @@ jobs:
           pnpm -C pos-system-client --ignore-workspace db:seed:verify
           echo 'POS-03c verifier 2/2 passed'
           bash scripts/ci/seed-rollback.sh
-      - name: Restricciones CHECK y venta atómica en PostgreSQL real (CC-POS-09)
+      - name: Restricciones CHECK, venta atómica y aislamiento en PostgreSQL real (CC-POS-09, #26)
         env:
           NODE_ENV: test
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/stock-checks-ci.sql
-          pnpm -C pos-system-client --ignore-workspace test:db
+          DATABASE_URL="$APP_DATABASE_URL" pnpm -C pos-system-client --ignore-workspace test:db
       - name: Instalar navegador Chromium
         working-directory: pos-system-client
         run: pnpm --ignore-workspace exec playwright install --with-deps chromium
@@ -107,7 +120,7 @@ jobs:
         run: |
           ./node_modules/.bin/playwright test --project=chromium --grep='P0' --list --reporter=json > ../e2e-tests.json
           node ../scripts/ci/assert-tests.mjs ../e2e-tests.json playwright
-      - name: Levantar Next en PostgreSQL efímero y correr P0
+      - name: Levantar Next con el rol de aplicación y correr P0
         working-directory: pos-system-client
         env:
           POS_SEED_ALLOW_RESET: '1'
@@ -116,7 +129,7 @@ jobs:
           # is tested in src/lib/auth/auth-flow.test.ts (#19).
           AUTH_SIGN_IN_MAX_ATTEMPTS: '1000'
         run: |
-          pnpm --ignore-workspace start > /dev/null 2>&1 &
+          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm --ignore-workspace start > /dev/null 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 90); do
@@ -126,9 +139,9 @@ jobs:
             sleep 2
           done
           pnpm --ignore-workspace test:e2e --project=chromium --grep='P0' --workers=1
-      - name: FORCE RLS temporal (después de P0, rollback y cleanup)
+      - name: Roles, políticas y FK compuestas (después de P0, #26)
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
-        run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/force-rls-ci.sql
+        run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/rls-ci.sql
 
   # CC-POS-16: valida los Dockerfiles de producción sin publicar. El VPS solo
   # descarga imágenes ya construidas, así que el build (arm64, el de Oracle)

@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { systemDb } from '@/lib/db';
 import { isInvitationId } from './invitation-link';
 
 export interface InvitationLinkView {
@@ -17,7 +17,7 @@ export interface InvitationLinkView {
  */
 export async function getInvitationLinkView(id: string): Promise<InvitationLinkView | null> {
   if (!isInvitationId(id)) return null;
-  const invitation = await prisma.invitation.findFirst({
+  const invitation = await systemDb.invitation.findFirst({
     where: {
       id,
       status: 'pending',

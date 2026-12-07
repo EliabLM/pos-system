@@ -98,6 +98,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
     };
     export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__userPrisma;',
+  '@/lib/db': 'export const systemDb = globalThis.__userPrisma;',
   bcrypt: 'export default { hash: async () => "hash" };',
 });
 

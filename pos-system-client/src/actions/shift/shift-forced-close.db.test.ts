@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import {
   closeShiftForActor,
@@ -8,6 +7,7 @@ import {
   getShiftReportForActor,
   openShiftForActor,
 } from './shift-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-43: cierre forzado del propietario against real PostgreSQL
@@ -20,7 +20,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-81-${Date.now()}`;
 
 let organizationId: string;
@@ -73,31 +75,32 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 /** Opens a fresh shift for the actor so each test does not rely on the previous one. */
 async function openFresh(actor: Actor, cashRegisterId: string, base: number) {
   await db.cashShift.deleteMany({ where: { organizationId, status: 'OPEN', openedById: actor.userId } });
-  const opened = await openShiftForActor(db, actor, { cashRegisterId, base });
+  const opened = await openShiftForActor(app, actor, { cashRegisterId, base });
   assert.equal(opened.status, 201, opened.message);
   return opened.data!;
 }
 
 test('el propietario cierra el turno abierto de un administrador y queda forzado', async () => {
-  const opened = await openShiftForActor(db, adminA, { cashRegisterId: registerIds[0], base: 100_000 });
+  const opened = await openShiftForActor(app, adminA, { cashRegisterId: registerIds[0], base: 100_000 });
   assert.equal(opened.status, 201, opened.message);
   const shiftId = opened.data!.id;
 
-  const preview = await countShiftCloseForActor(db, owner, shiftId, { countedCash: 90_000 });
+  const preview = await countShiftCloseForActor(app, owner, shiftId, { countedCash: 90_000 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 100_000);
   assert.equal(Number(preview.data!.difference), -10_000);
 
-  const noNote = await closeShiftForActor(db, owner, shiftId, { countedCash: 90_000 });
+  const noNote = await closeShiftForActor(app, owner, shiftId, { countedCash: 90_000 });
   assert.equal(noNote.status, 400, 'el descuadre exige nota también en el cierre forzado');
 
-  const closed = await closeShiftForActor(db, owner, shiftId, { countedCash: 90_000, note: 'Faltaba el retiro' });
+  const closed = await closeShiftForActor(app, owner, shiftId, { countedCash: 90_000, note: 'Faltaba el retiro' });
   assert.equal(closed.status, 200, closed.message);
   const shift = closed.data!.shift;
   assert.equal(shift.status, 'CLOSED');
@@ -106,28 +109,28 @@ test('el propietario cierra el turno abierto de un administrador y queda forzado
   assert.equal(shift.openedById, adminA.userId);
   assert.equal(Number(shift.difference), -10_000);
 
-  const report = await getShiftReportForActor(db, owner, shiftId);
+  const report = await getShiftReportForActor(app, owner, shiftId);
   assert.equal(report.status, 200, report.message);
   assert.equal(report.data!.shift.forced, true);
 });
 
 test('el cierre normal del responsable no queda forzado', async () => {
-  const opened = await openShiftForActor(db, adminB, { cashRegisterId: registerIds[1], base: 50_000 });
+  const opened = await openShiftForActor(app, adminB, { cashRegisterId: registerIds[1], base: 50_000 });
   assert.equal(opened.status, 201, opened.message);
-  const closed = await closeShiftForActor(db, adminB, opened.data!.id, { countedCash: 50_000 });
+  const closed = await closeShiftForActor(app, adminB, opened.data!.id, { countedCash: 50_000 });
   assert.equal(closed.status, 200, closed.message);
   assert.equal(closed.data!.shift.forced, false);
   assert.equal(closed.data!.shift.closedById, adminB.userId);
 });
 
 test('un administrador no puede contar ni cerrar el turno de otro', async () => {
-  const opened = await openShiftForActor(db, adminA, { cashRegisterId: registerIds[2], base: 10_000 });
+  const opened = await openShiftForActor(app, adminA, { cashRegisterId: registerIds[2], base: 10_000 });
   assert.equal(opened.status, 201, opened.message);
   const shiftId = opened.data!.id;
 
-  const count = await countShiftCloseForActor(db, adminB, shiftId, { countedCash: 10_000 });
+  const count = await countShiftCloseForActor(app, adminB, shiftId, { countedCash: 10_000 });
   assert.equal(count.status, 403, count.message);
-  const close = await closeShiftForActor(db, adminB, shiftId, { countedCash: 10_000 });
+  const close = await closeShiftForActor(app, adminB, shiftId, { countedCash: 10_000 });
   assert.equal(close.status, 403, close.message);
 
   const still = await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } });
@@ -137,26 +140,26 @@ test('un administrador no puede contar ni cerrar el turno de otro', async () => 
 
 test('un rol de sesión desactualizado no fuerza el cierre: se recomprueba en la transacción', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const result = await closeShiftForActor(db, demotedOwner, shift.id, { countedCash: 10_000 });
+  const result = await closeShiftForActor(app, demotedOwner, shift.id, { countedCash: 10_000 });
   assert.equal(result.status, 403, result.message);
   assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shift.id } })).status, 'OPEN');
 });
 
 test('tras el cierre forzado la caja y el responsable abren un turno nuevo', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const forced = await closeShiftForActor(db, owner, shift.id, { countedCash: 10_000 });
+  const forced = await closeShiftForActor(app, owner, shift.id, { countedCash: 10_000 });
   assert.equal(forced.status, 200, forced.message);
 
-  const again = await openShiftForActor(db, adminA, { cashRegisterId: shift.cashRegisterId, base: 10_000 });
+  const again = await openShiftForActor(app, adminA, { cashRegisterId: shift.cashRegisterId, base: 10_000 });
   assert.equal(again.status, 201, again.message);
-  const elsewhere = await openShiftForActor(db, adminA, { cashRegisterId: registerIds[3], base: 1 });
+  const elsewhere = await openShiftForActor(app, adminA, { cashRegisterId: registerIds[3], base: 1 });
   assert.equal(elsewhere.status, 409, 'una persona sigue con un solo turno abierto');
 });
 
 test('un turno ya cerrado no se vuelve a cerrar a la fuerza', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const first = await closeShiftForActor(db, owner, shift.id, { countedCash: 10_000 });
+  const first = await closeShiftForActor(app, owner, shift.id, { countedCash: 10_000 });
   assert.equal(first.status, 200, first.message);
-  const result = await closeShiftForActor(db, owner, shift.id, { countedCash: 1, note: 'x' });
+  const result = await closeShiftForActor(app, owner, shift.id, { countedCash: 1, note: 'x' });
   assert.equal(result.status, 409, result.message);
 });

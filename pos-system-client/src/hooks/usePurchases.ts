@@ -47,6 +47,7 @@ interface CreatePurchaseParams {
   purchaseItems: Omit<
     Serialized<PurchaseItem>,
     | 'id'
+    | 'organizationId'
     | 'purchaseId'
     | 'createdAt'
     | 'updatedAt'

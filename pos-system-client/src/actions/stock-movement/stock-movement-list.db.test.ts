@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import { listStockMovementsByDateRange } from './stock-movement-list';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * #28: pages of stock movements against real PostgreSQL. Movements written in
@@ -13,7 +13,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-28-pag-${Date.now()}`;
 const AT = new Date('2026-11-20T15:00:00.000Z');
 let organizationId: string;
@@ -36,6 +38,7 @@ before(async () => {
 after(async () => {
   await db.stockMovement.deleteMany({ where: { productId } });
   await db.product.deleteMany({ where: { id: productId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -43,7 +46,7 @@ test('movimientos con el mismo created_at repartidos en páginas: ninguno se rep
   const filters = { from: new Date(AT.getTime() - 1000), to: new Date(AT.getTime() + 1000), productId };
   const pages = [];
   for (let skip = 0; skip < 6; skip += 2) {
-    pages.push(await listStockMovementsByDateRange(db, organizationId, filters, { skip, take: 2 }));
+    pages.push(await listStockMovementsByDateRange(app, organizationId, filters, { skip, take: 2 }));
   }
   assert.deepEqual(pages.map((page) => page.length), [2, 2, 1]);
   const ids = pages.flat().map((movement) => movement.id);
@@ -56,7 +59,7 @@ test('movimientos con el mismo created_at repartidos en páginas: ninguno se rep
 test('otra organización no ve los movimientos', async () => {
   const foreignId = (await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org', isDeleted: false } })).id;
   const page = await listStockMovementsByDateRange(
-    db,
+    app,
     foreignId,
     { from: new Date(AT.getTime() - 1000), to: new Date(AT.getTime() + 1000), productId },
     { skip: 0, take: 50 }

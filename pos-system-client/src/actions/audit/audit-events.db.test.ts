@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
-import { PrismaClient } from '@/generated/prisma';
 import { auth } from '@/lib/auth/better-auth';
 import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
@@ -10,6 +9,7 @@ import { cancelSale, createSale } from '../sale/sale.actions';
 import { addSaleItem, updateSaleItem } from '../sale-item/sale-item.actions';
 import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
 import { updateUser, updateUserRole } from '../user/user.actions';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-19 (#27): every sensitive event leaves one row in audit_logs with its
@@ -27,7 +27,7 @@ let requestHeaders = new Headers();
 const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
 nextHeaders.headers = async () => requestHeaders;
 
-const db = new PrismaClient();
+const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-27-${Date.now()}`;
 const PASSWORD = 'Auditoria#2026';

@@ -397,6 +397,7 @@ exports.Prisma.SaleScalarFieldEnum = {
 
 exports.Prisma.SaleItemScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   saleId: 'saleId',
   productId: 'productId',
   unitMeasureId: 'unitMeasureId',
@@ -411,6 +412,7 @@ exports.Prisma.SaleItemScalarFieldEnum = {
 
 exports.Prisma.SalePaymentScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   saleId: 'saleId',
   paymentMethodId: 'paymentMethodId',
   shiftId: 'shiftId',
@@ -442,6 +444,7 @@ exports.Prisma.PurchaseScalarFieldEnum = {
 
 exports.Prisma.PurchaseItemScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   purchaseId: 'purchaseId',
   productId: 'productId',
   quantity: 'quantity',

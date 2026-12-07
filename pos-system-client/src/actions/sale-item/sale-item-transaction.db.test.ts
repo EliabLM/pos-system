@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import { addSaleItemForActor, deleteSaleItemForActor, updateSaleItemForActor } from './sale-item-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-33: los ítems de venta descuentan y devuelven stock con el helper
@@ -16,7 +16,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => actor.organizationId);
 const TAG = `CI-66-ITEM-${Date.now()}`;
 let actor: Actor;
 let storeId: string;
@@ -65,6 +67,7 @@ after(async () => {
   await db.store.delete({ where: { id: storeId } });
   await db.seller.delete({ where: { id: sellerId } });
   await db.user.delete({ where: { id: userId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -83,7 +86,7 @@ const newProduct = async (stock: number) => {
 };
 
 const newSale = async (items: { productId: string; quantity: number }[]) => {
-  const result = await createSaleForActor(db, actor, {
+  const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId },
     saleItems: items.map((item) => ({ ...item, unitPrice: 1000 })),
   });
@@ -101,8 +104,8 @@ test('agregar la última unidad desde dos ítems de venta a la vez: uno confirma
   assert.equal(await stockOf(productId), 1);
 
   const results = await Promise.all([
-    addSaleItemForActor(db, actor, sale.id, { productId, quantity: 1 }),
-    addSaleItemForActor(db, actor, sale.id, { productId, quantity: 1 }),
+    addSaleItemForActor(app, actor, sale.id, { productId, quantity: 1 }),
+    addSaleItemForActor(app, actor, sale.id, { productId, quantity: 1 }),
   ]);
 
   const statuses = results.map((result) => result.status).sort();
@@ -120,7 +123,7 @@ test('aumentar la cantidad de un ítem más allá del stock da 400 y no deja cam
   const sale = await newSale([{ productId, quantity: 1 }]);
   const [item] = await db.saleItem.findMany({ where: { saleId: sale.id } });
 
-  const result = await updateSaleItemForActor(db, actor, item.id, { quantity: 6 });
+  const result = await updateSaleItemForActor(app, actor, item.id, { quantity: 6 });
 
   assert.equal(result.status, 400);
   assert.match(result.message, /Stock insuficiente/);
@@ -133,11 +136,11 @@ test('subir y bajar la cantidad de un ítem mueve el stock con su movimiento', a
   const sale = await newSale([{ productId, quantity: 1 }]);
   const [item] = await db.saleItem.findMany({ where: { saleId: sale.id } });
 
-  const up = await updateSaleItemForActor(db, actor, item.id, { quantity: 4 });
+  const up = await updateSaleItemForActor(app, actor, item.id, { quantity: 4 });
   assert.equal(up.status, 200, up.message);
   assert.equal(await stockOf(productId), 1);
 
-  const down = await updateSaleItemForActor(db, actor, item.id, { quantity: 2 });
+  const down = await updateSaleItemForActor(app, actor, item.id, { quantity: 2 });
   assert.equal(down.status, 200, down.message);
   assert.equal(await stockOf(productId), 3);
 
@@ -165,7 +168,7 @@ test('borrar un ítem devuelve su cantidad al stock; el último ítem no se pued
   assert.equal(await stockOf(productA), 3);
   const itemA = await db.saleItem.findFirstOrThrow({ where: { saleId: sale.id, productId: productA } });
 
-  const deleted = await deleteSaleItemForActor(db, actor, itemA.id);
+  const deleted = await deleteSaleItemForActor(app, actor, itemA.id);
 
   assert.equal(deleted.status, 200, deleted.message);
   assert.equal(await stockOf(productA), 5);
@@ -176,7 +179,7 @@ test('borrar un ítem devuelve su cantidad al stock; el último ítem no se pued
   assert.deepEqual([restore.type, restore.quantity, restore.previousStock, restore.newStock], ['IN', 2, 3, 5]);
 
   const lastItem = await db.saleItem.findFirstOrThrow({ where: { saleId: sale.id, isDeleted: false } });
-  const rejected = await deleteSaleItemForActor(db, actor, lastItem.id);
+  const rejected = await deleteSaleItemForActor(app, actor, lastItem.id);
   assert.equal(rejected.status, 400);
   assert.match(rejected.message, /último item/);
 });

@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { MembershipStatus } from '@/generated/prisma';
-import { prisma } from '@/lib/db';
+import { systemDb } from '@/lib/db';
 import { createOwnSeller, ensureOwnSellers } from '@/actions/seller/own-seller';
 import { auditSafely, type AuditEvent } from '@/lib/audit';
 import {
@@ -16,7 +16,8 @@ import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from './
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-rules';
 
 /**
- * Better Auth over the app database (users, sessions, accounts). Server only:
+ * Better Auth over the app database (users, sessions, accounts), with access to
+ * every organization (it runs before the tenant is known, #26). Server only:
  * the browser talks to it through /api/auth/* (src/app/api/auth/[...all]).
  *
  * Env: BETTER_AUTH_SECRET and BETTER_AUTH_URL (both required in production:
@@ -57,7 +58,7 @@ export const SUSPENDED_MEMBERSHIP_MESSAGE =
  * invitation follow).
  */
 async function canSignIn(userId: string): Promise<SignInDenial | null> {
-  const user = await prisma.user.findUnique({
+  const user = await systemDb.user.findUnique({
     where: { id: userId },
     select: {
       isActive: true,
@@ -91,13 +92,13 @@ async function canSignIn(userId: string): Promise<SignInDenial | null> {
   }
   // #87: repair a usable member left without its own seller (e.g. the
   // invitation hook failed after Better Auth had already created the membership).
-  await ensureOwnSellers(prisma, userId);
+  await ensureOwnSellers(systemDb, userId);
   return null;
 }
 
 /** A new session starts in the oldest ACTIVE membership (same rule as getActor()). */
 async function activeOrganizationFor(userId: string): Promise<string | null> {
-  const membership = await prisma.membership.findFirst({
+  const membership = await systemDb.membership.findFirst({
     where: { userId, ...ACTIVE_MEMBERSHIP_WHERE },
     orderBy: ACTIVE_MEMBERSHIP_ORDER,
     select: { organizationId: true },
@@ -112,7 +113,7 @@ async function auditSession(event: AuditEvent, session: AuthSessionInfo) {
     typeof session.activeOrganizationId === 'string'
       ? session.activeOrganizationId
       : await activeOrganizationFor(session.userId).catch(() => null);
-  await auditSafely(prisma, { userId: session.userId, organizationId }, event, {
+  await auditSafely(systemDb, { userId: session.userId, organizationId }, event, {
     targetType: 'session',
     targetId: session.id,
     ipAddress: session.ipAddress || null,
@@ -133,8 +134,8 @@ async function canAcceptInvitation({
   organizationId: string;
 }): Promise<SignInDenial | null> {
   const [membership, organization] = await Promise.all([
-    prisma.membership.findFirst({ where: { userId, deletedAt: null }, select: { id: true } }),
-    prisma.organization.findFirst({ where: { id: organizationId, isDeleted: false, isActive: true }, select: { id: true } }),
+    systemDb.membership.findFirst({ where: { userId, deletedAt: null }, select: { id: true } }),
+    systemDb.organization.findFirst({ where: { id: organizationId, isDeleted: false, isActive: true }, select: { id: true } }),
   ]);
   if (membership) return { status: 'FORBIDDEN', message: ALREADY_IN_ORGANIZATION_MESSAGE };
   if (!organization) return { status: 'FORBIDDEN', message: 'La organización de esta invitación está desactivada' };
@@ -157,7 +158,7 @@ async function recordAcceptedInvitation({
   inviterId: string;
   storeId: string | null;
 }) {
-  const accepted = await prisma.$transaction(async (tx) => {
+  const accepted = await systemDb.$transaction(async (tx) => {
     const current = await tx.membership.findUniqueOrThrow({
       where: { id: memberId },
       select: { userId: true, organizationId: true, defaultStoreId: true },
@@ -198,7 +199,7 @@ async function recordAcceptedInvitation({
     });
     return { ...membership, email: user.email };
   });
-  await auditSafely(prisma, accepted, 'invitation.accepted', {
+  await auditSafely(systemDb, accepted, 'invitation.accepted', {
     targetType: 'invitation',
     targetId: invitationId,
     storeId: accepted.defaultStoreId,
@@ -207,7 +208,7 @@ async function recordAcceptedInvitation({
 }
 
 const options = buildAuthOptions({
-    database: prismaAdapter(prisma, { provider: 'postgresql' }),
+    database: prismaAdapter(systemDb, { provider: 'postgresql' }),
     secret: process.env.BETTER_AUTH_SECRET,
     // Outside production it may be missing: Better Auth infers it per request.
     baseURL: process.env.BETTER_AUTH_URL,

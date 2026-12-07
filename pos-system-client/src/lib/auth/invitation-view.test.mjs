@@ -9,7 +9,7 @@ const state = { queries: [], row: null };
 globalThis.__invView = state;
 
 const { getInvitationLinkView } = await loadWithMocks('src/lib/auth/invitation-view.ts', {
-  '@/lib/db': `export const prisma = { invitation: { findFirst: async (q) => {
+  '@/lib/db': `export const systemDb = { invitation: { findFirst: async (q) => {
     globalThis.__invView.queries.push(q); return globalThis.__invView.row;
   } } };`,
 });

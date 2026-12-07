@@ -367,10 +367,12 @@ import { prisma } from '@/actions/utils'
 
 Do NOT create new `PrismaClient` instances in actions.
 
+PostgreSQL also isolates by organization (#26): `prisma` runs every query with the organization set by `getActor()`/`requireActor()` (call the guard directly in the action). `systemDb` from `@/lib/db` is only for auth and onboarding. See `../docs/deployment/aislamiento-bd.md`.
+
 ### Helper Utilities
 
 - `src/actions/common.schemas.ts` - shared Zod pieces (`idSchema`, `name`, `optionalText`, `businessDateInput`...), `scopedStoreId()` (an ADMIN only reads its assigned store; without one it reads nothing) and `invalidInput()`/`internalError()` responses
-- `src/actions/utils.ts` - `prisma`, `serializeDecimals()`, `getActiveMembership()`
+- `src/actions/utils.ts` - `prisma`, `serializeDecimals()`
 
 ## State Management
 

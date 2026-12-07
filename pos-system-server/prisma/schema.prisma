@@ -83,9 +83,12 @@ model Store {
   memberships      Membership[]
   cashRegisters    CashRegister[]
   invitations      Invitation[]
+  // Back side of the composite FKs (#26).
+  tenantSales Sale[] @relation("sales_org_store_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
+  @@unique([organizationId, id], map: "stores_organization_id_id_key")
   @@map("stores")
 }
 
@@ -144,11 +147,15 @@ model CashShift {
   sales            Sale[]
   salePayments     SalePayment[]
   movements        CashMovement[]
+  // Back side of the composite FKs (#26).
+  tenantSales Sale[] @relation("sales_org_shift_fkey")
+  tenantSalePayments SalePayment[] @relation("sale_payments_org_shift_fkey")
 
   // One OPEN shift per caja and per person — partial unique indexes in SQL.
   @@index([organizationId, status, openedAt])
   @@index([cashRegisterId])
   @@index([openedById])
+  @@unique([organizationId, id], map: "cash_shifts_organization_id_id_key")
   @@map("cash_shifts")
 }
 
@@ -342,10 +349,13 @@ model UnitMeasure {
   products       Product[]
   saleItems      SaleItem[]
   organization   Organization @relation(fields: [organizationId], references: [id])
+  // Back side of the composite FKs (#26).
+  tenantSaleItems SaleItem[] @relation("sale_items_org_unit_measure_fkey")
 
   // unique (organization_id, name) / (organization_id, abbreviation)
   // WHERE deleted_at IS NULL — partial indexes in SQL
   @@index([organizationId, isDeleted])
+  @@unique([organizationId, id], map: "unit_measures_organization_id_id_key")
   @@map("unit_measures")
 }
 
@@ -381,6 +391,10 @@ model Product {
   purchaseItems  PurchaseItem[]
   saleItems      SaleItem[]
   stockMovements StockMovement[]
+  // Back side of the composite FKs (#26).
+  tenantSaleItems SaleItem[] @relation("sale_items_org_product_fkey")
+  tenantPurchaseItems PurchaseItem[] @relation("purchase_items_org_product_fkey")
+  tenantStockMovements StockMovement[] @relation("stock_movements_org_product_fkey")
 
   // unique (organization_id, barcode) / (organization_id, sku)
   // WHERE deleted_at IS NULL — partial indexes in SQL
@@ -388,6 +402,7 @@ model Product {
   @@index([categoryId])
   @@index([brandId])
   @@index([unitMeasureId])
+  @@unique([organizationId, id], map: "products_organization_id_id_key")
   @@map("products")
 }
 
@@ -410,11 +425,14 @@ model Customer {
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
   organization   Organization @relation(fields: [organizationId], references: [id])
   sales          Sale[]
+  // Back side of the composite FKs (#26).
+  tenantSales Sale[] @relation("sales_org_customer_fkey")
 
   // unique (organization_id, email) / (organization_id, document)
   // WHERE deleted_at IS NULL — partial indexes in SQL
   /// Listado de clientes (más recientes primero, paginado) (#28); cubre también (organizationId, isDeleted)
   @@index([organizationId, isDeleted, createdAt])
+  @@unique([organizationId, id], map: "customers_organization_id_id_key")
   @@map("customers")
 }
 
@@ -436,9 +454,12 @@ model Supplier {
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
   purchases      Purchase[]
   organization   Organization @relation(fields: [organizationId], references: [id])
+  // Back side of the composite FKs (#26).
+  tenantPurchases Purchase[] @relation("purchases_org_supplier_fkey")
 
   // unique (organization_id, tax_id) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
+  @@unique([organizationId, id], map: "suppliers_organization_id_id_key")
   @@map("suppliers")
 }
 
@@ -461,12 +482,15 @@ model Seller {
   sales          Sale[]
   organization   Organization @relation(fields: [organizationId], references: [id])
   user           User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // Back side of the composite FKs (#26).
+  tenantSales Sale[] @relation("sales_org_seller_fkey")
 
   // unique (organization_id, user_id) WHERE user_id IS NOT NULL
   // unique (organization_id, name) WHERE deleted_at IS NULL AND user_id IS NULL
   // — partial indexes in SQL
   @@index([organizationId, isDeleted])
   @@index([userId])
+  @@unique([organizationId, id], map: "sellers_organization_id_id_key")
   @@map("sellers")
 }
 
@@ -482,9 +506,12 @@ model PaymentMethod {
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz
   organization   Organization  @relation(fields: [organizationId], references: [id])
   salePayments   SalePayment[]
+  // Back side of the composite FKs (#26).
+  tenantSalePayments SalePayment[] @relation("sale_payments_org_payment_method_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
+  @@unique([organizationId, id], map: "payment_methods_organization_id_id_key")
   @@map("payment_methods")
 }
 
@@ -518,6 +545,14 @@ model Sale {
   user           User          @relation(fields: [userId], references: [id])
   seller         Seller        @relation(fields: [sellerId], references: [id])
   shift          CashShift     @relation(fields: [shiftId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantStore Store @relation("sales_org_store_fkey", fields: [organizationId, storeId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sales_org_store_fkey")
+  tenantCustomer Customer? @relation("sales_org_customer_fkey", fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sales_org_customer_fkey")
+  tenantSeller Seller @relation("sales_org_seller_fkey", fields: [organizationId, sellerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sales_org_seller_fkey")
+  tenantShift CashShift @relation("sales_org_shift_fkey", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sales_org_shift_fkey")
+  // Back side of the composite FKs (#26).
+  tenantItems SaleItem[] @relation("sale_items_org_sale_fkey")
+  tenantPayments SalePayment[] @relation("sale_payments_org_sale_fkey")
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
@@ -528,11 +563,14 @@ model Sale {
   @@index([userId])
   @@index([sellerId])
   @@index([shiftId])
+  @@unique([organizationId, id], map: "sales_organization_id_id_key")
   @@map("sales")
 }
 
 model SaleItem {
   id            String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  // Copied from the parent by a trigger (#26): never set it by hand.
+  organizationId String @default(dbgenerated()) @map("organization_id") @db.Uuid
   saleId        String       @map("sale_id") @db.Uuid
   productId     String       @map("product_id") @db.Uuid
   unitMeasureId String?      @map("unit_measure_id") @db.Uuid
@@ -546,6 +584,10 @@ model SaleItem {
   product       Product      @relation(fields: [productId], references: [id])
   sale          Sale         @relation(fields: [saleId], references: [id])
   unitMeasure   UnitMeasure? @relation(fields: [unitMeasureId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantSale Sale @relation("sale_items_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_items_org_sale_fkey")
+  tenantProduct Product @relation("sale_items_org_product_fkey", fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_items_org_product_fkey")
+  tenantUnitMeasure UnitMeasure? @relation("sale_items_org_unit_measure_fkey", fields: [organizationId, unitMeasureId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_items_org_unit_measure_fkey")
 
   @@index([saleId])
   @@index([productId])
@@ -555,6 +597,8 @@ model SaleItem {
 
 model SalePayment {
   id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  // Copied from the parent by a trigger (#26): never set it by hand.
+  organizationId String @default(dbgenerated()) @map("organization_id") @db.Uuid
   saleId          String        @map("sale_id") @db.Uuid
   paymentMethodId String        @map("payment_method_id") @db.Uuid
   // Shift where the money entered (may differ from the sale's in future abonos).
@@ -570,6 +614,10 @@ model SalePayment {
   paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
   sale            Sale          @relation(fields: [saleId], references: [id])
   shift           CashShift     @relation(fields: [shiftId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantSale Sale @relation("sale_payments_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_sale_fkey")
+  tenantPaymentMethod PaymentMethod @relation("sale_payments_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_payment_method_fkey")
+  tenantShift CashShift @relation("sale_payments_org_shift_fkey", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_shift_fkey")
 
   @@index([saleId])
   @@index([paymentMethodId])
@@ -593,16 +641,23 @@ model Purchase {
   deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz
   purchaseItems  PurchaseItem[]
   supplier       Supplier       @relation(fields: [supplierId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantSupplier Supplier @relation("purchases_org_supplier_fkey", fields: [organizationId, supplierId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "purchases_org_supplier_fkey")
+  // Back side of the composite FKs (#26).
+  tenantItems PurchaseItem[] @relation("purchase_items_org_purchase_fkey")
 
   @@index([organizationId, isDeleted, purchaseDate])
   /// Listado de compras (más recientes primero, paginado) (#28)
   @@index([organizationId, isDeleted, createdAt])
   @@index([supplierId])
+  @@unique([organizationId, id], map: "purchases_organization_id_id_key")
   @@map("purchases")
 }
 
 model PurchaseItem {
   id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  // Copied from the parent by a trigger (#26): never set it by hand.
+  organizationId String @default(dbgenerated()) @map("organization_id") @db.Uuid
   purchaseId String    @map("purchase_id") @db.Uuid
   productId  String    @map("product_id") @db.Uuid
   quantity   Int
@@ -614,6 +669,9 @@ model PurchaseItem {
   deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
   product    Product   @relation(fields: [productId], references: [id])
   purchase   Purchase  @relation(fields: [purchaseId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantPurchase Purchase @relation("purchase_items_org_purchase_fkey", fields: [organizationId, purchaseId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "purchase_items_org_purchase_fkey")
+  tenantProduct Product @relation("purchase_items_org_product_fkey", fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "purchase_items_org_product_fkey")
 
   @@index([purchaseId])
   @@index([productId])
@@ -636,6 +694,8 @@ model StockMovement {
   organization   Organization      @relation(fields: [organizationId], references: [id])
   product        Product           @relation(fields: [productId], references: [id])
   user           User?             @relation(fields: [userId], references: [id])
+  // Same-organization guarantee (#26): composite FKs next to the plain ones.
+  tenantProduct Product @relation("stock_movements_org_product_fkey", fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "stock_movements_org_product_fkey")
 
   @@index([organizationId, productId, createdAt])
   /// Listado y reporte de movimientos por fecha (#28)

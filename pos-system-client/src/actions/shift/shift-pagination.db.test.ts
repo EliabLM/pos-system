@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { getShiftsForActor } from './shift-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-51: the shift history is paged (cursor), newest first, and keeps the
@@ -13,7 +13,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-100-${Date.now()}`;
 const PAGE = 50;
 const ADMIN_A_SHIFTS = 60; // OWNER sees 60 + 20 = 80 (> one page)
@@ -78,6 +80,7 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -85,7 +88,7 @@ const walk = async (actor: Actor) => {
   const pages: string[][] = [];
   let cursor: string | undefined;
   do {
-    const result = await getShiftsForActor(db, actor, { cursor });
+    const result = await getShiftsForActor(app, actor, { cursor });
     assert.equal(result.status, 200, result.message);
     pages.push(result.data!.items.map((shift) => shift.id));
     cursor = result.data!.nextCursor ?? undefined;
@@ -123,7 +126,7 @@ test('el administrador solo ve los suyos, también paginados', async () => {
 });
 
 test('una página que cierra justo en el límite no ofrece otra', async () => {
-  const result = await getShiftsForActor(db, adminB, { limit: ADMIN_B_SHIFTS });
+  const result = await getShiftsForActor(app, adminB, { limit: ADMIN_B_SHIFTS });
   assert.equal(result.data!.items.length, ADMIN_B_SHIFTS);
   assert.equal(result.data!.nextCursor, null);
 });
@@ -131,7 +134,7 @@ test('una página que cierra justo en el límite no ofrece otra', async () => {
 test('un cursor de otra organización no filtra turnos ajenos', async () => {
   const other = await db.organization.create({ data: { name: `${TAG}-x`, email: `${TAG}-x@pos.test` } });
   try {
-    const result = await getShiftsForActor(db, owner, { cursor: other.id });
+    const result = await getShiftsForActor(app, owner, { cursor: other.id });
     assert.notEqual(result.status, 500);
     const ids = (result.data?.items ?? []).map((shift) => shift.id);
     const foreign = await db.cashShift.count({ where: { id: { in: ids }, NOT: { organizationId } } });

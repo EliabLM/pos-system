@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import {
@@ -9,6 +8,7 @@ import {
   getMyOpenShiftForActor,
   openShiftForActor,
 } from './shift-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-39: turnos against real PostgreSQL (`pnpm test:db`). Covers the
@@ -20,7 +20,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-77-${Date.now()}`;
 
 let organizationId: string;
@@ -119,14 +121,15 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 const open = (key: string, registerId: string, base = 100_000) =>
-  openShiftForActor(db, actor(key), { cashRegisterId: registerId, base });
+  openShiftForActor(app, actor(key), { cashRegisterId: registerId, base });
 
 const sell = (key: string, paymentMethodId: string, amount: number) =>
-  createSaleForActor(db, actor(key), {
+  createSaleForActor(app, actor(key), {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: amount }],
     salePayments: [{ paymentMethodId, amount }],
@@ -147,18 +150,18 @@ test('abrir, vender en efectivo y con tarjeta y cerrar da el esperado y el descu
   assert.deepEqual(savedPayments.map((payment) => payment.shiftId), [shiftId, shiftId]);
 
   // Blind count: expected is only revealed after the counted cash is entered.
-  const preview = await countShiftCloseForActor(db, actor('u1'), shiftId, { countedCash: 100_500 });
+  const preview = await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 100_500 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 101_000);
   assert.equal(Number(preview.data!.difference), -500);
 
   // The difference blocks the close until a note explains it.
-  const withoutNote = await closeShiftForActor(db, actor('u1'), shiftId, { countedCash: 100_500 });
+  const withoutNote = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 100_500 });
   assert.equal(withoutNote.status, 400);
   assert.match(withoutNote.message, /nota/i);
   assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })).status, 'OPEN');
 
-  const closed = await closeShiftForActor(db, actor('u1'), shiftId, {
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, {
     countedCash: 100_500,
     note: 'Faltante de 500',
   });
@@ -205,7 +208,7 @@ test('vender sin turno abierto falla sin dejar venta, pago, stock ni consecutivo
 test('la base propuesta es lo contado en el último cierre de la caja; una base distinta queda anotada', async () => {
   const first = await open('u4', registerIds[3], 50_000);
   assert.equal(first.status, 201, first.message);
-  const closed = await closeShiftForActor(db, actor('u4'), first.data!.id, { countedCash: 30_000, note: 'Base menor' });
+  const closed = await closeShiftForActor(app, actor('u4'), first.data!.id, { countedCash: 30_000, note: 'Base menor' });
   assert.equal(closed.status, 200, closed.message);
 
   const second = await open('u4', registerIds[3], 35_000);
@@ -222,7 +225,7 @@ test('cualquier escritura sobre un turno cerrado falla', async () => {
   });
   const sale = await db.sale.findFirstOrThrow({ where: { shiftId: shift.id } });
 
-  const reopen = await closeShiftForActor(db, actor('u1'), shift.id, { countedCash: 1, note: 'x' });
+  const reopen = await closeShiftForActor(app, actor('u1'), shift.id, { countedCash: 1, note: 'x' });
   assert.equal(reopen.status, 409);
 
   await assert.rejects(
@@ -251,7 +254,7 @@ test('el contexto del turno abierto devuelve el último vendedor usado', async (
   const sale = await sell('u5', cashId, 1000);
   assert.equal(sale.status, 201, sale.message);
 
-  const context = await getMyOpenShiftForActor(db, actor('u5'));
+  const context = await getMyOpenShiftForActor(app, actor('u5'));
   assert.equal(context.status, 200);
   assert.equal(context.data!.shift.id, opened.data!.id);
   assert.equal(context.data!.lastSellerId, sellerId);

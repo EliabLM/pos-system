@@ -46,7 +46,8 @@ let copy = 0;
 /** Carga una copia nueva de lib/db.ts (como otra capa del bundle o un reload). */
 const loadDb = () =>
   loadWithMocks('src/lib/db.ts', {
-    '@/generated/prisma': `export class PrismaClient { copy = ${++copy}; }`,
+    // $extends keeps the pool (copy) visible through the scoped client of lib/db.
+    '@/generated/prisma': `export class PrismaClient { copy = ${++copy}; $extends() { return { copy: this.copy }; } }`,
   });
 
 test('lib/db: en producción no comparte el cliente por globalThis', async (t) => {
@@ -61,7 +62,7 @@ test('lib/db: en producción no comparte el cliente por globalThis', async (t) =
   const a = await loadDb();
   const b = await loadDb();
   assert.equal(globalThis.__posPrisma, undefined);
-  assert.notEqual(a.prisma, b.prisma, 'cada capa usa su propio cliente');
+  assert.notEqual(a.prisma.copy, b.prisma.copy, 'cada capa usa su propio cliente');
 });
 
 test('lib/db: fuera de producción reutiliza la instancia guardada', async (t) => {
@@ -75,6 +76,6 @@ test('lib/db: fuera de producción reutiliza la instancia guardada', async (t) =
 
   const a = await loadDb();
   const b = await loadDb();
-  assert.equal(globalThis.__posPrisma, a.prisma);
-  assert.equal(b.prisma, a.prisma);
+  assert.equal(globalThis.__posPrisma.copy, a.prisma.copy);
+  assert.equal(b.prisma.copy, a.prisma.copy);
 });
