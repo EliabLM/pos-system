@@ -74,3 +74,37 @@ test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
     assert.doesNotMatch(read(path), /setup-qemu-action/, path);
   }
 });
+
+// Without its own workspace file, `pnpm update` inside the client (what
+// Dependabot runs) climbs to the root workspace and skips the client lockfile.
+test('el client es su propia raíz de pnpm', () => {
+  assert.match(read('pos-system-client/pnpm-workspace.yaml'), /^packages:\n {2}- '\.'$/m);
+});
+
+const dependabotEntry = (directory) =>
+  read('.github/dependabot.yml')
+    .split(/^ {2}- package-ecosystem: /m)
+    .find((entry) => entry.startsWith('npm') && entry.includes(`directory: ${directory}\n`));
+
+// Each directory gets its own PR, so Dependabot would bump Prisma on one side only.
+test('Dependabot no sube Prisma: se sube a mano en client y server', () => {
+  for (const directory of ['/', '/pos-system-client']) {
+    for (const name of ["'prisma'", "'@prisma/\\*'"]) {
+      assert.match(
+        dependabotEntry(directory),
+        new RegExp(`dependency-name: ${name}\\n {8}update-types: \\[version-update:semver-major, version-update:semver-minor, version-update:semver-patch\\]`),
+        `${name} en ${directory}`,
+      );
+    }
+  }
+});
+
+test('Dependabot no propone versiones mayores de TypeScript', () => {
+  for (const directory of ['/', '/pos-system-client']) {
+    assert.match(
+      dependabotEntry(directory),
+      /dependency-name: 'typescript'\n {8}update-types: \[version-update:semver-major\]/,
+      directory,
+    );
+  }
+});
