@@ -44,10 +44,23 @@ export interface AuthOptionsInput {
   /** After the plugin creates the membership of an accepted invitation. */
   onInvitationAccepted?: (input: {
     memberId: string;
+    invitationId: string;
     inviterId: string;
     /** Store chosen by the OWNER when inviting (#89); null for older invitations. */
     storeId: string | null;
   }) => Promise<void>;
+  /** Audit trail (#27): a session was created (sign-in or sign-up). */
+  onSessionCreated?: (session: AuthSessionInfo) => Promise<void>;
+  /** Audit trail (#27): the user signed out. Not called when a session expires. */
+  onSignOut?: (session: AuthSessionInfo) => Promise<void>;
+}
+
+export interface AuthSessionInfo {
+  id: string;
+  userId: string;
+  activeOrganizationId?: unknown;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
@@ -179,8 +192,14 @@ export function buildAuthOptions(input: AuthOptionsInput) {
             const activeOrganizationId = await input.activeOrganizationFor(session.userId);
             return { data: { ...session, activeOrganizationId } };
           },
-          after: async (session: { userId: string }, ctx) => {
+          after: async (session: AuthSessionInfo, ctx) => {
             await ctx?.context.internalAdapter.updateUser(session.userId, { lastLoginAt: new Date() });
+            await input.onSessionCreated?.(session);
+          },
+        },
+        delete: {
+          after: async (session: AuthSessionInfo, ctx) => {
+            if (ctx?.path === '/sign-out') await input.onSignOut?.(session);
           },
         },
       },
@@ -232,6 +251,7 @@ export function buildAuthOptions(input: AuthOptionsInput) {
             const storeId = (invitation as { storeId?: unknown }).storeId;
             await input.onInvitationAccepted?.({
               memberId: member.id,
+              invitationId: invitation.id,
               inviterId: invitation.inviterId,
               storeId: typeof storeId === 'string' && storeId.length > 0 ? storeId : null,
             });

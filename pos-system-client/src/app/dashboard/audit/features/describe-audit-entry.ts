@@ -1,0 +1,78 @@
+import type { AuditEntry } from '@/actions/audit';
+import type { AuditEvent } from '@/lib/audit';
+
+export const EVENT_LABELS: Record<AuditEvent, string> = {
+  'auth.login': 'Inicio de sesión',
+  'auth.logout': 'Cierre de sesión',
+  'invitation.created': 'Invitación creada',
+  'invitation.cancelled': 'Invitación revocada',
+  'invitation.accepted': 'Invitación aceptada',
+  'user.role_changed': 'Cambio de rol',
+  'sale.cancelled': 'Venta anulada',
+  'sale.discount_applied': 'Descuento en venta',
+  'stock.adjusted': 'Ajuste de stock',
+  'product.price_changed': 'Cambio de precio',
+};
+
+const ROLE_LABELS: Record<string, string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
+
+const money = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
+});
+
+type Values = Record<string, unknown>;
+
+const asValues = (value: unknown): Values =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Values) : {};
+
+const amount = (value: unknown) => (typeof value === 'number' ? money.format(value) : '—');
+const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '—');
+const role = (value: unknown) => ROLE_LABELS[text(value)] ?? text(value);
+
+/** One Spanish line with the key data of an audit entry. */
+export const describeAuditEntry = (entry: AuditEntry): string => {
+  const before = asValues(entry.oldValues);
+  const after = asValues(entry.newValues);
+  const target = entry.targetName ?? '—';
+
+  switch (entry.event) {
+    case 'invitation.created':
+    case 'invitation.accepted':
+      return text(after.email);
+    case 'invitation.cancelled':
+      return text(before.email);
+    case 'user.role_changed':
+      return `${target}: ${role(before.role)} → ${role(after.role)}`;
+    case 'sale.cancelled':
+      return [
+        `${text(after.saleNumber)} por ${amount(after.total)}`,
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
+    case 'sale.discount_applied': {
+      const items = Array.isArray(after.items) ? after.items.map(asValues) : [];
+      const lines = items.map((item) => `${text(item.quantity)} × ${amount(item.listPrice)} → ${amount(item.unitPrice)}`);
+      return `${text(after.saleNumber)}: ${lines.join(', ')}`;
+    }
+    case 'stock.adjusted':
+      return [
+        `${target}: ${text(before.stock)} → ${text(after.stock)}`,
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
+    case 'product.price_changed': {
+      const changes = [
+        ...(before.salePrice !== after.salePrice
+          ? [`venta ${amount(before.salePrice)} → ${amount(after.salePrice)}`]
+          : []),
+        ...(before.costPrice !== after.costPrice
+          ? [`costo ${amount(before.costPrice)} → ${amount(after.costPrice)}`]
+          : []),
+      ];
+      return `${target}: ${changes.join(', ')}`;
+    }
+    default:
+      return '';
+  }
+};

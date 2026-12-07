@@ -4,7 +4,7 @@ import type { Actor } from '@/lib/auth/actor';
 import { serializeDecimals } from '../utils';
 import { idSchema, invalidInput } from '../common.schemas';
 import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
-import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
+import { auditStockAdjustment, recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
 import { productInclude } from './product.include';
 import { updateStockInputSchema, type StockUpdateType } from './product.schemas';
 
@@ -52,7 +52,7 @@ export const updateStockForActor = async (
 
   try {
     const updated = await db.$transaction(async (tx) => {
-      await recordStockMovement(tx, actor.organizationId, actor.userId, {
+      const recorded = await recordStockMovement(tx, actor.organizationId, actor.userId, {
         productId: id.data,
         storeId: null,
         type: movement.type,
@@ -60,6 +60,7 @@ export const updateStockForActor = async (
         reason: movement.reason,
         reference: null,
       });
+      await auditStockAdjustment(tx, actor, recorded);
 
       return tx.product.findFirstOrThrow({
         where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },

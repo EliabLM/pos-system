@@ -162,6 +162,8 @@ function modelFake(model) {
 export const prisma = {
   ...Object.fromEntries(Object.keys(records).map((m) => [m, modelFake(m)])),
   $transaction: async (fn) => fn(prisma),
+  // Audit trail of sensitive events (#27).
+  auditLog: { create: write('auditLog', 'create') },
   // Aggregations in SQL (#28): the call keeps the text and bound values so the
   // tests can check the organization and store it is filtered by. No rows
   // unless a test sets `state.overrides.$queryRaw(query)`.
