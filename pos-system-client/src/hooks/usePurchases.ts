@@ -68,7 +68,7 @@ interface UpdatePurchaseParams {
 // HOOKS PRINCIPALES
 // ===========================
 
-// Hook principal para obtener purchases por organizaci�n
+// Hook principal para obtener purchases por organización
 export const usePurchases = (
   filters?: PurchaseFilters,
   includeDeleted: boolean = false,
@@ -86,7 +86,7 @@ export const usePurchases = (
     ],
     queryFn: async () => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await getPurchases(
@@ -107,7 +107,7 @@ export const usePurchases = (
   });
 };
 
-// Hook para obtener una purchase espec�fica por ID
+// Hook para obtener una purchase específica por ID
 export const usePurchaseById = (purchaseId: string | null) => {
   return useQuery({
     queryKey: ['purchase', purchaseId],
@@ -130,7 +130,7 @@ export const usePurchaseById = (purchaseId: string | null) => {
   });
 };
 
-// Hook para obtener purchase por n�mero de compra
+// Hook para obtener purchase por número de compra
 export const usePurchaseByNumber = (purchaseNumber: string) => {
   const user = useStore((state) => state.user);
 
@@ -138,11 +138,11 @@ export const usePurchaseByNumber = (purchaseNumber: string) => {
     queryKey: ['purchase', 'number', user?.organizationId, purchaseNumber],
     queryFn: async () => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       if (!purchaseNumber) {
-        throw new Error('N�mero de compra requerido');
+        throw new Error('Número de compra requerido');
       }
 
       const response = await getPurchaseByNumber(purchaseNumber);
@@ -171,7 +171,7 @@ export const usePendingPurchases = () => {
     queryKey: ['purchases', 'pending', user?.organizationId],
     queryFn: async () => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await getPendingPurchases();
@@ -183,7 +183,7 @@ export const usePendingPurchases = () => {
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 1 * 60 * 1000, // 1 minuto (m�s frecuente para purchases pendientes)
+    staleTime: 1 * 60 * 1000, // 1 minuto (más frecuente para purchases pendientes)
     gcTime: 3 * 60 * 1000,
   });
 };
@@ -196,7 +196,7 @@ export const useReceivedPurchases = () => {
     queryKey: ['purchases', 'received', user?.organizationId],
     queryFn: async () => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await getReceivedPurchases();
@@ -214,10 +214,10 @@ export const useReceivedPurchases = () => {
 };
 
 // ===========================
-// HOOKS ANAL�TICOS
+// HOOKS ANALÍTICOS
 // ===========================
 
-// Hook para obtener anal�ticas de purchases
+// Hook para obtener analíticas de purchases
 export const usePurchasesAnalytics = (
   dateFrom?: Date,
   dateTo?: Date
@@ -228,7 +228,7 @@ export const usePurchasesAnalytics = (
     queryKey: ['purchases', 'analytics', user?.organizationId, dateFrom, dateTo],
     queryFn: async () => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await getPurchasesAnalytics(
@@ -243,13 +243,13 @@ export const usePurchasesAnalytics = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos (anal�ticas pueden ser menos frecuentes)
+    staleTime: 5 * 60 * 1000, // 5 minutos (analíticas pueden ser menos frecuentes)
     gcTime: 10 * 60 * 1000,
   });
 };
 
 // ===========================
-// HOOKS DE MUTACI�N
+// HOOKS DE MUTACIÓN
 // ===========================
 
 // Hook para crear purchase
@@ -260,7 +260,7 @@ export const useCreatePurchase = () => {
   return useMutation({
     mutationFn: async ({ purchaseData, purchaseItems }: CreatePurchaseParams) => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await createPurchase(
@@ -275,7 +275,7 @@ export const useCreatePurchase = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidar m�ltiples queries relacionadas
+      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['purchases', user?.organizationId],
       });
@@ -286,7 +286,7 @@ export const useCreatePurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // Si se cre� con n�mero de compra, invalidar b�squeda por n�mero
+      // Si se creó con número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -314,7 +314,7 @@ export const useUpdatePurchase = () => {
   return useMutation({
     mutationFn: async ({ purchaseId, updateData }: UpdatePurchaseParams) => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await updatePurchase(purchaseId, updateData);
@@ -343,7 +343,7 @@ export const useUpdatePurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // Si se actualiz� el n�mero de compra, invalidar b�squeda por n�mero
+      // Si se actualizó el número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -363,7 +363,7 @@ export const useUpdatePurchase = () => {
   });
 };
 
-// Hook para recibir purchase (CR�TICO - actualiza stock)
+// Hook para recibir purchase (CRÍTICO - actualiza stock)
 export const useReceivePurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -371,7 +371,7 @@ export const useReceivePurchase = () => {
   return useMutation({
     mutationFn: async ({ purchaseId }: { purchaseId: string }) => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await receivePurchase(purchaseId);
@@ -397,7 +397,7 @@ export const useReceivePurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // �CR�TICO! Invalidar productos para reflejar nuevo stock
+      // ¡CRÍTICO! Invalidar productos para reflejar nuevo stock
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -410,7 +410,7 @@ export const useReceivePurchase = () => {
         queryKey: ['stockMovements'],
       });
 
-      // Si tiene n�mero de compra, invalidar b�squeda por n�mero
+      // Si tiene número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -438,7 +438,7 @@ export const useCancelPurchase = () => {
   return useMutation({
     mutationFn: async ({ purchaseId, reason }: { purchaseId: string; reason?: string }) => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await cancelPurchase(purchaseId, reason);
@@ -464,7 +464,7 @@ export const useCancelPurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // Si tiene n�mero de compra, invalidar b�squeda por n�mero
+      // Si tiene número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -492,7 +492,7 @@ export const useSoftDeletePurchase = () => {
   return useMutation({
     mutationFn: async ({ purchaseId }: { purchaseId: string }) => {
       if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organizaci�n asignada');
+        throw new Error('Usuario no tiene organización asignada');
       }
 
       const response = await softDeletePurchase(purchaseId);
@@ -533,7 +533,7 @@ export const useSoftDeletePurchase = () => {
 // HOOKS DE CONVENIENCIA
 // ===========================
 
-// Hook para obtener purchases por proveedor espec�fico
+// Hook para obtener purchases por proveedor específico
 export const usePurchasesBySupplier = (
   supplierId: string,
   filters?: Omit<PurchaseFilters, 'supplierId'>,
@@ -542,7 +542,7 @@ export const usePurchasesBySupplier = (
   return usePurchases({ ...filters, supplierId }, false, pagination);
 };
 
-// Hook para obtener purchases por estado espec�fico
+// Hook para obtener purchases por estado específico
 export const usePurchasesByStatus = (
   status: PurchaseStatus,
   filters?: Omit<PurchaseFilters, 'status'>,
@@ -561,7 +561,7 @@ export const usePurchasesByDateRange = (
   return usePurchases({ ...filters, dateFrom, dateTo }, false, pagination);
 };
 
-// Hook para b�squeda de purchases
+// Hook para búsqueda de purchases
 export const useSearchPurchases = (
   searchTerm: string,
   filters?: Omit<PurchaseFilters, 'search'>,
@@ -587,10 +587,10 @@ export const useCancelledPurchases = (
 };
 
 // ===========================
-// HOOKS ANAL�TICOS ESPEC�FICOS
+// HOOKS ANALÍTICOS ESPECÍFICOS
 // ===========================
 
-// Hook para anal�ticas de purchases del d�a actual
+// Hook para analíticas de purchases del día actual
 export const useTodayPurchasesAnalytics = () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -600,7 +600,7 @@ export const useTodayPurchasesAnalytics = () => {
   return usePurchasesAnalytics(today, tomorrow);
 };
 
-// Hook para anal�ticas de purchases del mes actual
+// Hook para analíticas de purchases del mes actual
 export const useCurrentMonthPurchasesAnalytics = () => {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -609,7 +609,7 @@ export const useCurrentMonthPurchasesAnalytics = () => {
   return usePurchasesAnalytics(startOfMonth, endOfMonth);
 };
 
-// Hook para anal�ticas de purchases del a�o actual
+// Hook para analíticas de purchases del año actual
 export const useCurrentYearPurchasesAnalytics = () => {
   const now = new Date();
   const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -618,7 +618,7 @@ export const useCurrentYearPurchasesAnalytics = () => {
   return usePurchasesAnalytics(startOfYear, endOfYear);
 };
 
-// Hook para anal�ticas de purchases de los �ltimos 7 d�as
+// Hook para analíticas de purchases de los últimos 7 días
 export const useLast7DaysPurchasesAnalytics = () => {
   const today = new Date();
   const sevenDaysAgo = new Date(today);
@@ -627,7 +627,7 @@ export const useLast7DaysPurchasesAnalytics = () => {
   return usePurchasesAnalytics(sevenDaysAgo, today);
 };
 
-// Hook para anal�ticas de purchases de los �ltimos 30 d�as
+// Hook para analíticas de purchases de los últimos 30 días
 export const useLast30DaysPurchasesAnalytics = () => {
   const today = new Date();
   const thirtyDaysAgo = new Date(today);
@@ -640,7 +640,7 @@ export const useLast30DaysPurchasesAnalytics = () => {
 // HOOK COMPUESTO
 // ===========================
 
-// Hook compuesto para obtener resumen de purchases cr�ticas
+// Hook compuesto para obtener resumen de purchases críticas
 export const useCriticalPurchasesOverview = () => {
   const pendingPurchases = usePendingPurchases();
   const todayAnalytics = useTodayPurchasesAnalytics();
