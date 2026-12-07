@@ -313,7 +313,7 @@ Defined in Prisma schema (`UserRole` enum):
 
 ### Role Checking Pattern
 
-Every exported server action gets identity, organization and role from the session with `requireActor()` (`src/lib/auth/actor.ts`). Never take `organizationId`/`userId` from parameters; `test/actions-guard.test.mjs` enforces it.
+Every exported server action gets identity, organization and role from the session with `requireActor()` (`src/lib/auth/actor.ts`). Never take `organizationId`/`userId` from parameters; `test/actions-guard.test.mjs` enforces it for every module (no pending modules since #15), and `test/route-handlers-guard.test.mjs` does the same for route handlers (`src/app/**/route.ts` must check the session themselves). `checkAdminRole`, `checkAdminOrSellerRole`, `checkOrgId` and `emptyOrgIdResponse` are gone: the guard test rejects them, so never use them in new code.
 
 ```typescript
 import { MembershipRole } from '@/generated/prisma'
@@ -347,7 +347,7 @@ The following server action modules are available:
 - `user` - User CRUD operations
 - `organization` - Organization management (create, get, update)
 - `store` - Store CRUD operations
-- `category` - Category management (create, update, delete, get by org/id)
+- `category` - Category management (create, update, delete, get list/id)
 - `brand` - Brand management
 - `product` - Product CRUD with stock tracking
 - `payment-methods` - Payment method configuration
@@ -786,9 +786,12 @@ feature-name/
 
 1. Always use `"use server"` directive
 2. Import shared Prisma instance from `@/actions/utils`
-3. Validate authentication and authorization
-4. Return `ActionResponse<T>` type
-5. Handle errors with try-catch and return appropriate status codes
+3. Call `requireActor({ roles? })` first; identity, organization and role come only from it, never from parameters
+4. Validate every input with Zod (whitelist, no spreading client objects); IDs with `idSchema`
+5. Return `ActionResponse<T>` type
+6. Handle errors with try-catch: `actorErrorResponse(error)` for 401/403, otherwise `internalError()`
+
+Real reference: `src/actions/brand/brand.actions.ts` (schemas in `brand.schemas.ts`).
 
 Example:
 ```typescript
@@ -798,12 +801,13 @@ import { ActionResponse } from "@/interfaces"
 import { MembershipRole } from "@/generated/prisma"
 import { actorErrorResponse, requireActor } from "@/lib/auth/actor"
 import { prisma } from "@/actions/utils"
+import { firstIssue, internalError, invalidInput } from "@/actions/common.schemas"
 
 export async function createEntity(input: EntityInput): Promise<ActionResponse<Entity>> {
   try {
     const actor = await requireActor({ roles: [MembershipRole.OWNER] })
     const parsed = entityInputSchema.safeParse(input) // Zod whitelist
-    if (!parsed.success) return invalidInput()
+    if (!parsed.success) return invalidInput(firstIssue(parsed.error))
     const data = { ...parsed.data, organizationId: actor.organizationId }
 
     const entity = await prisma.entity.create({ data })
@@ -816,13 +820,15 @@ export async function createEntity(input: EntityInput): Promise<ActionResponse<E
   } catch (error) {
     const denied = actorErrorResponse(error)
     if (denied) return denied
-    return {
-      status: 500,
-      message: "Failed to create entity",
-      data: null
-    }
+    console.error("Error creating entity:", error)
+    return internalError()
   }
 }
+
+// By id: validate with idSchema before querying, and filter by organization
+// const id = idSchema.safeParse(entityId)
+// if (!id.success) return invalidInput("ID requerido")
+// prisma.entity.findFirst({ where: { id: id.data, organizationId: actor.organizationId, isDeleted: false } })
 ```
 
 ### TanStack Query Hook Pattern
@@ -830,14 +836,13 @@ export async function createEntity(input: EntityInput): Promise<ActionResponse<E
 ```typescript
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
-export function useEntities(orgId: string) {
+export function useEntities() {
   const queryClient = useQueryClient()
 
   // Fetch query
   const { data, isLoading, error } = useQuery({
-    queryKey: ['entities', orgId],
-    queryFn: () => getEntities(orgId),
-    enabled: !!orgId
+    queryKey: ['entities'],
+    queryFn: () => getEntities() // the action reads the organization from the session
   })
 
   // Create mutation

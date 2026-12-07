@@ -1,5 +1,7 @@
 # Plan de Implementación - Módulo de Compras
 
+> **Documento histórico.** Es el plan original del módulo. Las firmas de las acciones que aparecen aquí (`orgId`/`userId` como parámetros, `checkAdminRole`, `getXByOrgId`) ya no existen: desde #52 todas usan `requireActor()` y compras es solo ADMIN (el rol SELLER ya no existe). Para el patrón vigente, ver `pos-system-client/AGENTS.md` y `src/actions/purchase/`.
+
 ## Resumen Ejecutivo
 
 Este documento define el plan de implementación completo del módulo de compras para el sistema POS. El módulo seguirá exactamente el mismo patrón arquitectónico y de código que el módulo de ventas existente, garantizando consistencia y mantenibilidad.
