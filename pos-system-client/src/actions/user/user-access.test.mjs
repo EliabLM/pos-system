@@ -73,6 +73,7 @@ const prisma = {
       return state.sellerCount;
     },
   },
+  auditLog: { create: write('auditLog', 'create') },
   sale: { count: async () => 0 },
   stockMovement: { count: async () => 0 },
   $transaction: async (arg) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)),

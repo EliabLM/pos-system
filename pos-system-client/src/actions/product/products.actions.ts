@@ -2,6 +2,7 @@
 
 import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/product-image-refs';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
+import { audit } from '@/lib/audit';
 import { MembershipRole, Product, Prisma } from '@/generated/prisma';
 import {
   ActionResponse,
@@ -11,6 +12,7 @@ import {
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
 import { productInclude, adminProductSelect } from './product.include';
+import { lockProductStock } from '../stock-movement/record-stock-movement';
 import { updateStockForActor } from './update-stock';
 import {
   createProductInputSchema,
@@ -336,10 +338,31 @@ export const updateProduct = async (
       return conflict;
     }
 
-    const updatedProduct = await prisma.product.update({
-      where,
-      data: { ...data, updatedAt: new Date() },
-      include: productInclude,
+    const changesPrice = data.salePrice !== undefined || data.costPrice !== undefined;
+    const updatedProduct = await prisma.$transaction(async (tx) => {
+      // Row lock: the prices read here are the ones this update replaces.
+      if (changesPrice) await lockProductStock(tx, organizationId, id.data);
+      const before = changesPrice
+        ? await tx.product.findFirstOrThrow({ where, select: { salePrice: true, costPrice: true } })
+        : null;
+      const product = await tx.product.update({
+        where,
+        data: { ...data, updatedAt: new Date() },
+        include: productInclude,
+      });
+      if (before) {
+        const oldValues = { salePrice: Number(before.salePrice), costPrice: Number(before.costPrice) };
+        const newValues = { salePrice: Number(product.salePrice), costPrice: Number(product.costPrice) };
+        if (oldValues.salePrice !== newValues.salePrice || oldValues.costPrice !== newValues.costPrice) {
+          await audit(tx, actor, 'product.price_changed', {
+            targetType: 'product',
+            targetId: id.data,
+            oldValues,
+            newValues,
+          });
+        }
+      }
+      return product;
     });
     pendingImage = null;
 

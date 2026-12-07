@@ -8,6 +8,8 @@ import {
 } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
+import { audit } from '@/lib/audit';
+import { auditSaleDiscount } from './sale-discount';
 import {
   recordStockMovement,
   recordStockMovements,
@@ -241,6 +243,13 @@ export const createSaleForActor = async (
           })),
         });
 
+        await auditSaleDiscount(
+          tx,
+          actor,
+          sale,
+          orderedItems.map((line) => ({ ...line, listPrice: productById.get(line.productId)!.salePrice }))
+        );
+
         await recordStockMovements(
           tx,
           orgId,
@@ -321,6 +330,7 @@ export const cancelSaleForActor = async (
         storeId: true,
         saleNumber: true,
         shiftId: true,
+        total: true,
       },
     });
     if (!existingSale) return saleNotFound();
@@ -334,8 +344,8 @@ export const cancelSaleForActor = async (
         // and the payments read below are the final ones. It also makes a second
         // simultaneous cancellation fail, and the notes are read already locked so
         // an edit made after the validation is not overwritten.
-        const [locked] = await tx.$queryRaw<{ notes: string | null }[]>`
-          SELECT "notes" FROM "sales"
+        const [locked] = await tx.$queryRaw<{ notes: string | null; status: string }[]>`
+          SELECT "notes", "status"::text AS "status" FROM "sales"
           WHERE "id" = ${existingSale.id}::uuid AND "status" <> 'CANCELLED'
           FOR UPDATE`;
         if (!locked) throw new SaleAlreadyCancelledError();
@@ -413,6 +423,19 @@ export const cancelSaleForActor = async (
             cancelledAt: now,
             updatedAt: now,
             ...(reason ? { notes: `${locked.notes || ''}\nCANCELADO: ${reason}` } : {}),
+          },
+        });
+
+        await audit(tx, actor, 'sale.cancelled', {
+          targetType: 'sale',
+          targetId: existingSale.id,
+          storeId: existingSale.storeId,
+          oldValues: { status: locked.status },
+          newValues: {
+            status: 'CANCELLED',
+            saleNumber: existingSale.saleNumber,
+            total: Number(existingSale.total),
+            reason: reason || null,
           },
         });
 

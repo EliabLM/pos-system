@@ -32,6 +32,7 @@
 export const ROLE_ROUTES = {
   OWNER: [
     '/dashboard',
+    '/dashboard/audit', // Auditoría - OWNER ONLY
     '/dashboard/brands',
     '/dashboard/categories',
     '/dashboard/customers',
