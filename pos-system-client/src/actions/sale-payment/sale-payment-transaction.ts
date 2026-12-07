@@ -1,4 +1,11 @@
-import { CashShiftStatus, PaymentType, Prisma, PrismaClient, SalePayment } from '@/generated/prisma';
+import {
+  CashShiftStatus,
+  PaymentType,
+  Prisma,
+  PrismaClient,
+  SalePayment,
+  SaleStatus,
+} from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
@@ -63,7 +70,7 @@ const storeDenial = (actor: Actor, saleStoreId: string) => {
   return null;
 };
 
-const lockSale = async (tx: Prisma.TransactionClient, organizationId: string, saleId: string) => {
+export const lockSale = async (tx: Prisma.TransactionClient, organizationId: string, saleId: string) => {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "sales"
     WHERE "id" = ${saleId}::uuid AND "organization_id" = ${organizationId}::uuid
@@ -121,6 +128,29 @@ const syncSaleStatus = async (
       data: { status: 'PENDING', paidDate: null },
     });
   }
+};
+
+/**
+ * A status set by hand (`updateSale`) must agree with what has been collected,
+ * as the one derived from the abonos does. Call it with the sale row locked.
+ * Returns why the change is rejected, or null.
+ */
+export const manualStatusDenial = async (
+  tx: Prisma.TransactionClient,
+  sale: { id: string; total: Prisma.Decimal; status: SaleStatus },
+  next: SaleStatus
+): Promise<string | null> => {
+  // Its stock and money were already returned: bringing it back would not take them again.
+  if (sale.status === 'CANCELLED') return 'Una venta anulada no puede cambiar de estado';
+  const paid = await paidAmount(tx, sale.id);
+  const isFullyPaid = paid.greaterThanOrEqualTo(sale.total);
+  if (next === 'PAID' && !isFullyPaid) {
+    return 'La venta tiene saldo pendiente. Registra el abono y quedará pagada';
+  }
+  if (next !== 'PAID' && isFullyPaid) {
+    return 'La venta ya está cobrada. Corrige o elimina el pago para dejarla pendiente';
+  }
+  return null;
 };
 
 export const addSalePaymentForActor = async (
