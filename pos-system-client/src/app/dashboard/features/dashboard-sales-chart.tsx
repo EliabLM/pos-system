@@ -9,7 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  TooltipProps,
+  TooltipContentProps,
 } from 'recharts';
 import {
   Card,
@@ -47,7 +47,7 @@ function CustomTooltip({
   active,
   payload,
   label,
-}: TooltipProps<number, string>) {
+}: TooltipContentProps) {
   if (!active || !payload || payload.length === 0) {
     return null;
   }
@@ -304,7 +304,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
 
               {/* Custom tooltip */}
               <Tooltip
-                content={<CustomTooltip />}
+                content={CustomTooltip}
                 cursor={{ strokeDasharray: '3 3' }}
               />
 

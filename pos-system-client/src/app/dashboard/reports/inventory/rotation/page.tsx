@@ -266,14 +266,12 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                     <XAxis
                       type="number"
-                      className="text-xs"
-                      tick={{ fill: '#6b7280' }}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
                       domain={[0, 'dataMax']}
                     />
                     <YAxis
                       type="category"
                       dataKey="name"
-                      className="text-xs"
                       tick={{ fill: '#6b7280', fontSize: 11 }}
                       width={100}
                     />
@@ -340,6 +338,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                 <ResponsiveContainer width="100%" height={350}>
                   <PieChart>
                     <Pie
+                      legendType="circle"
                       data={abcChartData}
                       dataKey="value"
                       nameKey="name"
@@ -369,7 +368,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                         return null;
                       }}
                     />
-                    <Legend />
+                    <Legend itemSorter={null} />
                   </PieChart>
                 </ResponsiveContainer>
               ) : (

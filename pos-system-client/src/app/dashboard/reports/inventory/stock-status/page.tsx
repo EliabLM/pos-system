@@ -230,15 +230,13 @@ export default function StockStatusReportPage(): React.ReactElement {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="category"
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     angle={-45}
                     textAnchor="end"
                     height={100}
                   />
                   <YAxis
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     tickFormatter={(value: number) =>
                       new Intl.NumberFormat('es-CO', {
                         notation: 'compact',

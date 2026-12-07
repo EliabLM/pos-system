@@ -222,7 +222,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ name, percentage }) => `${name}: ${percentage.toFixed(1)}%`}
+                      label={({ name, payload }) => `${name}: ${Number(payload.percentage).toFixed(1)}%`}
                       outerRadius={120}
                       fill="#8884d8"
                       dataKey="value"
@@ -292,15 +292,13 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="name"
-                      className="text-xs"
-                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                       angle={-45}
                       textAnchor="end"
                       height={100}
                     />
                     <YAxis
-                      className="text-xs"
-                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                       tickFormatter={(value: number) =>
                         new Intl.NumberFormat('es-CO', {
                           notation: 'compact',
@@ -336,7 +334,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                         return null;
                       }}
                     />
-                    <Legend />
+                    <Legend itemSorter={null} />
                     <Bar dataKey="revenue" name="Ingresos" fill="hsl(220, 90%, 56%)" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="profit" name="Ganancia" fill="hsl(142, 76%, 36%)" radius={[4, 4, 0, 0]} />
                   </BarChart>
