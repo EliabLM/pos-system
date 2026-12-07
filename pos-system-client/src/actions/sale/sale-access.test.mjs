@@ -134,7 +134,7 @@ const prisma = {
     findMany: read('product', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.productA, name: 'Producto A', currentStock: 10, salePrice: new Decimal(5) }] : [])),
     findFirst: read('product', 'findFirst', () => null),
     findUnique: read('product', 'findUnique', () => null),
-    findFirstOrThrow: read('product', 'findFirstOrThrow', ({ where }) => ({ id: where.id, currentStock: 10 })),
+    findFirstOrThrow: read('product', 'findFirstOrThrow', ({ where }) => ({ id: where.id, currentStock: 10, salePrice: new Decimal(5) })),
     update: write('product', 'update'),
     updateMany: async ({ where, data }) => {
       state.stock.push({ where, data });
@@ -148,6 +148,7 @@ const prisma = {
       ? [{ id: saleId }]
       : [];
   },
+  auditLog: { create: write('auditLog', 'create') },
   paymentMethod: {
     findMany: read('paymentMethod', 'findMany', ({ where }) => (where.organizationId === 'org-a' ? [{ id: ID.methodA }] : [])),
     findFirst: read('paymentMethod', 'findFirst', () => null),

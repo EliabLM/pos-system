@@ -4,7 +4,14 @@ import { nextCookies } from 'better-auth/next-js';
 import { MembershipStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { createOwnSeller, ensureOwnSellers } from '@/actions/seller/own-seller';
-import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from './auth-options';
+import { auditSafely, type AuditEvent } from '@/lib/audit';
+import {
+  assertAuthEnv,
+  buildAuthOptions,
+  secureCookiesFromEnv,
+  type AuthSessionInfo,
+  type SignInDenial,
+} from './auth-options';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-rules';
 
@@ -98,6 +105,21 @@ async function activeOrganizationFor(userId: string): Promise<string | null> {
   return membership?.organizationId ?? null;
 }
 
+/** Sign-in and sign-out in the audit trail (#27), under the session's organization. */
+async function auditSession(event: AuditEvent, session: AuthSessionInfo) {
+  // Sessions created before #20 have no active organization.
+  const organizationId =
+    typeof session.activeOrganizationId === 'string'
+      ? session.activeOrganizationId
+      : await activeOrganizationFor(session.userId).catch(() => null);
+  await auditSafely(prisma, { userId: session.userId, organizationId }, event, {
+    targetType: 'session',
+    targetId: session.id,
+    ipAddress: session.ipAddress || null,
+    userAgent: session.userAgent || null,
+  });
+}
+
 /**
  * One organization per user (the UI has no organization switcher, #20): an
  * invitation is only accepted by a user without any membership. The
@@ -126,14 +148,16 @@ async function canAcceptInvitation({
  */
 async function recordAcceptedInvitation({
   memberId,
+  invitationId,
   inviterId,
   storeId,
 }: {
   memberId: string;
+  invitationId: string;
   inviterId: string;
   storeId: string | null;
 }) {
-  await prisma.$transaction(async (tx) => {
+  const accepted = await prisma.$transaction(async (tx) => {
     const current = await tx.membership.findUniqueOrThrow({
       where: { id: memberId },
       select: { userId: true, organizationId: true, defaultStoreId: true },
@@ -161,17 +185,24 @@ async function recordAcceptedInvitation({
         status: MembershipStatus.ACTIVE,
         ...(store ? { defaultStoreId: store.id } : {}),
       },
-      select: { userId: true, organizationId: true },
+      select: { userId: true, organizationId: true, role: true, defaultStoreId: true },
     });
     const user = await tx.user.findUniqueOrThrow({
       where: { id: membership.userId },
-      select: { name: true },
+      select: { name: true, email: true },
     });
     await createOwnSeller(tx, {
       organizationId: membership.organizationId,
       userId: membership.userId,
       name: user.name,
     });
+    return { ...membership, email: user.email };
+  });
+  await auditSafely(prisma, accepted, 'invitation.accepted', {
+    targetType: 'invitation',
+    targetId: invitationId,
+    storeId: accepted.defaultStoreId,
+    newValues: { email: accepted.email, role: accepted.role, invitedBy: inviterId },
   });
 }
 
@@ -188,6 +219,8 @@ const options = buildAuthOptions({
     activeOrganizationFor,
     canAcceptInvitation,
     onInvitationAccepted: recordAcceptedInvitation,
+    onSessionCreated: (session) => auditSession('auth.login', session),
+    onSignOut: (session) => auditSession('auth.logout', session),
 });
 
 export const auth = betterAuth({

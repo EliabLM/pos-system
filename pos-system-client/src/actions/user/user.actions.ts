@@ -9,8 +9,9 @@ import {
   User,
 } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
+import { audit } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
-import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
+import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '../seller/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';
@@ -152,6 +153,29 @@ const sharedIdentityResponse = () => ({
   message: 'El usuario pertenece también a otra organización y no se puede modificar desde aquí',
   data: null,
 });
+
+/**
+ * Audit row of a role change (#27). Call it before writing the new role. Reads
+ * the membership whatever its status: a suspended member's role also changes.
+ */
+const auditRoleChange = async (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  userId: string,
+  role: MembershipRole
+) => {
+  const membership = await tx.membership.findFirst({
+    where: { userId, organizationId: actor.organizationId, deletedAt: null },
+    select: { role: true },
+  });
+  if (!membership || membership.role === role) return;
+  await audit(tx, actor, 'user.role_changed', {
+    targetType: 'user',
+    targetId: userId,
+    oldValues: { role: membership.role },
+    newValues: { role },
+  });
+};
 
 // GET MANY — usuarios de la organización del actor (vía memberships)
 export const getUsers = async (
@@ -327,6 +351,10 @@ export const updateUser = async (
         });
       }
 
+      if (data.role !== undefined) {
+        await auditRoleChange(tx, actor, userId, data.role);
+      }
+
       if (data.role !== undefined || data.storeId !== undefined) {
         await tx.membership.updateMany({
           where: {
@@ -397,13 +425,16 @@ export const updateUserRole = async (
     const existingUser = await findOrgUser(userId, actor.organizationId);
     if (!existingUser) return notFound();
 
-    await prisma.membership.updateMany({
-      where: {
-        userId,
-        organizationId: actor.organizationId,
-        deletedAt: null,
-      },
-      data: { role: role.data },
+    await prisma.$transaction(async (tx) => {
+      await auditRoleChange(tx, actor, userId, role.data);
+      await tx.membership.updateMany({
+        where: {
+          userId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+        },
+        data: { role: role.data },
+      });
     });
 
     const updatedUser = await prisma.user.findUniqueOrThrow({

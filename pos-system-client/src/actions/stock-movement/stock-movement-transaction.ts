@@ -3,7 +3,7 @@ import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { idSchema, invalidInput } from '../common.schemas';
 import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
-import { lockProductStock, setProductStock, StockMovementError } from './record-stock-movement';
+import { auditStockAdjustment, lockProductStock, setProductStock, StockMovementError } from './record-stock-movement';
 
 /**
  * Borrado de movimientos de stock para un actor ya autorizado. La acción
@@ -21,9 +21,10 @@ class NotLastMovementError extends Error {}
 
 const deleteMovement = async (
   tx: Prisma.TransactionClient,
-  organizationId: string,
+  actor: Actor,
   movementId: string
 ): Promise<void> => {
+  const { organizationId } = actor;
   const found = await tx.stockMovement.findFirst({
     where: { id: movementId, organizationId },
     select: { id: true, productId: true },
@@ -31,12 +32,12 @@ const deleteMovement = async (
   if (!found) throw new MovementNotFoundError();
 
   // Mismo orden que recordStockMovement: primero el producto, luego el libro.
-  await lockProductStock(tx, organizationId, found.productId);
+  const currentStock = await lockProductStock(tx, organizationId, found.productId);
 
   // Bajo el bloqueo: otro borrado pudo eliminar el movimiento mientras esperábamos.
   const movement = await tx.stockMovement.findFirst({
     where: { id: movementId, organizationId },
-    select: { id: true, productId: true, previousStock: true },
+    select: { id: true, productId: true, previousStock: true, storeId: true, type: true },
   });
   if (!movement) throw new MovementNotFoundError();
 
@@ -49,6 +50,14 @@ const deleteMovement = async (
 
   await setProductStock(tx, organizationId, movement.productId, movement.previousStock);
   await tx.stockMovement.delete({ where: { id: movement.id } });
+  await auditStockAdjustment(tx, actor, {
+    productId: movement.productId,
+    storeId: movement.storeId,
+    type: movement.type,
+    previousStock: currentStock,
+    newStock: movement.previousStock,
+    reason: 'Movimiento eliminado',
+  });
 };
 
 export const deleteStockMovementForActor = async (
@@ -60,7 +69,7 @@ export const deleteStockMovementForActor = async (
   if (!id.success) return invalidInput('ID del movimiento de stock es requerido');
 
   try {
-    await db.$transaction((tx) => deleteMovement(tx, actor.organizationId, id.data), TRANSACTION_OPTIONS);
+    await db.$transaction((tx) => deleteMovement(tx, actor, id.data), TRANSACTION_OPTIONS);
     return { status: 200, message: 'Movimiento de stock eliminado exitosamente', data: null };
   } catch (error) {
     if (error instanceof MovementNotFoundError) {

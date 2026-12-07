@@ -1,0 +1,49 @@
+# Auditoría de eventos sensibles
+
+Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`), solo las de su organización. El administrador no tiene acceso.
+
+## Eventos
+
+El nombre del evento va en `metadata.event`; `action` usa el valor más cercano del enum `audit_action`.
+
+| Evento | Cuándo | Datos clave |
+| --- | --- | --- |
+| `auth.login` | Se crea una sesión (ingreso o registro) | IP y navegador |
+| `auth.logout` | El usuario cierra sesión (no cuando la sesión vence) | IP y navegador |
+| `invitation.created` | El propietario invita un correo | correo, rol, tienda |
+| `invitation.cancelled` | El propietario revoca la invitación | correo, rol, tienda |
+| `invitation.accepted` | El invitado acepta | correo, rol, quién invitó |
+| `user.role_changed` | Cambia el rol de un miembro | rol anterior y nuevo |
+| `sale.cancelled` | Se anula una venta | número, total, estado anterior, motivo |
+| `sale.discount_applied` | El propietario vende o edita un ítem por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
+| `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
+| `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
+
+Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
+
+## Cómo se escribe
+
+`audit(db, actor, evento, datos)` en `pos-system-client/src/lib/audit.ts`.
+
+- En los cambios propios de la app se llama con el cliente de la transacción: si la auditoría falla, el cambio no se guarda.
+- En sesiones e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación.
+
+Una acción sensible nueva debe llamar a `audit` y tener su caso en `src/actions/audit/audit-events.db.test.ts`.
+
+## Consulta en la base de datos
+
+Para soporte, con el id de la organización:
+
+```sql
+SELECT a.created_at, u.name AS usuario, a.metadata->>'event' AS evento,
+       a.target_type, a.target_id, a.old_values, a.new_values
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.actor_user_id
+WHERE a.organization_id = '<organization_id>'
+ORDER BY a.created_at DESC
+LIMIT 100;
+```
+
+## Fuera de alcance
+
+Exportación y política de retención. Tampoco se registran los intentos de ingreso fallidos.

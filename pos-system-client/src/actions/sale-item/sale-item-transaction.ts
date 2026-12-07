@@ -2,6 +2,7 @@ import { Prisma, PrismaClient, SaleItem } from '@/generated/prisma';
 import { ActionResponse, Serialized } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { serializeDecimals } from '../utils';
+import { auditSaleDiscount } from '../sale/sale-discount';
 import { calculateSaleTotals, lineSubtotal, toMoney } from '../sale/sale-totals';
 import {
   idSchema,
@@ -142,6 +143,9 @@ export const addSaleItemForActor = async (
         reference: sale.id,
       });
 
+      await auditSaleDiscount(tx, actor, sale, [
+        { productId: product.id, quantity: itemData.quantity, listPrice: product.salePrice, unitPrice },
+      ]);
       await recalculateTotals(tx, sale.id);
       return created;
     }, TRANSACTION_OPTIONS);
@@ -225,6 +229,16 @@ export const updateSaleItemForActor = async (
         include: saleItemInclude,
       });
 
+      // Only a price change can be a discount; keeping the agreed price is not.
+      if (!newUnitPrice.equals(current.unitPrice)) {
+        const { salePrice } = await tx.product.findFirstOrThrow({
+          where: { id: current.productId, organizationId: actor.organizationId },
+          select: { salePrice: true },
+        });
+        await auditSaleDiscount(tx, actor, sale, [
+          { productId: current.productId, quantity: newQuantity, listPrice: salePrice, unitPrice: newUnitPrice },
+        ]);
+      }
       await recalculateTotals(tx, sale.id);
       return item;
     }, TRANSACTION_OPTIONS);

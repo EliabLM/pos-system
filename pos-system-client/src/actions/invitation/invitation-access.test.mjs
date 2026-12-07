@@ -44,6 +44,7 @@ const { createInvitation, getPendingInvitations, cancelInvitation } = await load
     } };`,
     '@/generated/prisma': `export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };`,
     '../utils': `export const prisma = {
+    auditLog: { create: async () => ({}) },
     membership: { findFirst: async (q) => { globalThis.__invTest.reads.push(q); return globalThis.__invTest.liveMember; } },
     store: { findFirst: async (q) => {
       globalThis.__invTest.reads.push(q);

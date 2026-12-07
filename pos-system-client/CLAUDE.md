@@ -32,7 +32,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
 - **Authentication**: Better Auth 1.7 (email and password, sessions in the DB; replaced the custom JWT in #19)
-- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 6.14.0
+- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 6.19.3
 - **UI Components**: shadcn/ui (New York style) + Radix UI primitives
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 - **Data Fetching**: TanStack Query (React Query) 5.85.6

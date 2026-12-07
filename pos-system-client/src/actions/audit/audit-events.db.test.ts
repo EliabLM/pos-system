@@ -1,0 +1,328 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import bcrypt from 'bcrypt';
+import { PrismaClient } from '@/generated/prisma';
+import { auth } from '@/lib/auth/better-auth';
+import { getAuditLogs } from './audit.actions';
+import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
+import { updateProduct, updateStock } from '../product/products.actions';
+import { cancelSale, createSale } from '../sale/sale.actions';
+import { addSaleItem, updateSaleItem } from '../sale-item/sale-item.actions';
+import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
+import { updateUser, updateUserRole } from '../user/user.actions';
+
+/**
+ * CC-POS-19 (#27): every sensitive event leaves one row in audit_logs with its
+ * actor, organization and key data. Runs the real server actions against real
+ * PostgreSQL with a real Better Auth session; only `next/headers` is replaced,
+ * because there is no Next request here (`pnpm test:db`).
+ */
+const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
+if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
+  throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
+}
+
+let requestHeaders = new Headers();
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
+nextHeaders.headers = async () => requestHeaders;
+
+const db = new PrismaClient();
+const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
+const TAG = `ci-27-${Date.now()}`;
+const PASSWORD = 'Auditoria#2026';
+
+let organizationId: string;
+let storeId: string;
+let owner: { id: string; email: string };
+let ownerCookie: string;
+let ip = 0;
+const userIds: string[] = [];
+
+async function call(path: string, body: unknown, cookie?: string) {
+  const headers = new Headers({
+    origin: BASE_URL,
+    'content-type': 'application/json',
+    'user-agent': TAG,
+    'x-forwarded-for': `10.27.0.${++ip}`,
+  });
+  if (cookie) headers.set('cookie', cookie);
+  const res = await auth.handler(
+    new Request(`${BASE_URL}/api/auth${path}`, { method: 'POST', headers, body: JSON.stringify(body) }),
+  );
+  const text = await res.text();
+  assert.equal(res.status, 200, text);
+  return res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+}
+
+const signIn = (email: string) => call('/sign-in/email', { email, password: PASSWORD });
+
+async function createMember(label: string, role: 'OWNER' | 'ADMIN') {
+  const email = `${TAG}-${label}@pos.test`;
+  const user = await db.user.create({
+    data: { email, name: `${TAG} ${label}`, emailVerified: true, passwordHash: await bcrypt.hash(PASSWORD, 4) },
+  });
+  userIds.push(user.id);
+  await db.membership.create({
+    data: { userId: user.id, organizationId, role, defaultStoreId: role === 'ADMIN' ? storeId : null },
+  });
+  return { id: user.id, email };
+}
+
+/** The single audit row of an event in the test organization. */
+async function auditRow(event: string, where: { actorUserId?: string; targetId?: string } = {}) {
+  const rows = await db.auditLog.findMany({
+    where: { organizationId, metadata: { path: ['event'], equals: event }, ...where },
+  });
+  assert.equal(rows.length, 1, `se esperaba una fila de ${event}, hay ${rows.length}`);
+  return rows[0];
+}
+
+before(async () => {
+  const org = await db.organization.create({ data: { name: TAG, email: `${TAG}@pos.test` } });
+  organizationId = org.id;
+  const store = await db.store.create({ data: { organizationId, name: TAG, address: 'Prueba CI' } });
+  storeId = store.id;
+  owner = await createMember('owner', 'OWNER');
+  ownerCookie = await signIn(owner.email);
+  requestHeaders = new Headers({ cookie: ownerCookie });
+  await openShift();
+});
+
+/** A product of the test organization with list price 1000, cost 600 and stock 20. */
+async function createProductRow(label: string) {
+  return db.product.create({
+    data: { organizationId, name: `${TAG}-${label}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
+  });
+}
+
+let sellerId: string;
+
+/** Seller and open shift of the owner, needed to register sales. */
+async function openShift() {
+  const seller = await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor` } });
+  sellerId = seller.id;
+  const register = await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja` } });
+  await db.cashShift.create({
+    data: { organizationId, cashRegisterId: register.id, openedById: owner.id, base: 0 },
+  });
+}
+
+async function sell(productId: string, unitPrice?: number) {
+  const result = await createSale({
+    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleItems: [{ productId, quantity: 2, unitPrice }],
+  });
+  assert.equal(result.status, 201, result.message);
+  return result.data!;
+}
+
+after(async () => {
+  const inOrg = { organizationId };
+  await db.auditLog.deleteMany({ where: inOrg });
+  await db.stockMovement.deleteMany({ where: inOrg });
+  await db.saleItem.deleteMany({ where: { sale: inOrg } });
+  await db.sale.deleteMany({ where: inOrg });
+  await db.cashShift.deleteMany({ where: inOrg });
+  await db.cashRegister.deleteMany({ where: inOrg });
+  await db.product.deleteMany({ where: inOrg });
+  await db.seller.deleteMany({ where: inOrg });
+  await db.invitation.deleteMany({ where: inOrg });
+  await db.membership.deleteMany({ where: inOrg });
+  await db.user.deleteMany({ where: { id: { in: userIds } } });
+  await db.store.deleteMany({ where: inOrg });
+  await db.organization.delete({ where: { id: organizationId } });
+  await db.$disconnect();
+});
+
+test('iniciar sesión deja una fila con actor, organización y origen', async () => {
+  const row = await auditRow('auth.login', { actorUserId: owner.id });
+  assert.equal(row.action, 'LOGIN');
+  assert.equal(row.targetType, 'session');
+  assert.equal(row.userAgent, TAG);
+  assert.match(row.ipAddress ?? '', /^10\.27\.0\./);
+});
+
+test('cerrar sesión deja una fila con actor y organización', async () => {
+  const member = await createMember('salida', 'ADMIN');
+  const cookie = await signIn(member.email);
+  await call('/sign-out', {}, cookie);
+  const row = await auditRow('auth.logout', { actorUserId: member.id });
+  assert.equal(row.action, 'LOGOUT');
+});
+
+test('invitar y revocar la invitación dejan sus filas', async () => {
+  const email = `${TAG}-revocado@pos.test`;
+  const created = await createInvitation({ email, storeId });
+  assert.equal(created.status, 201, created.message);
+  const invitationId = created.data!.id;
+
+  const invited = await auditRow('invitation.created', { actorUserId: owner.id, targetId: invitationId });
+  assert.equal(invited.storeId, storeId);
+  assert.deepEqual(invited.newValues, { email, role: 'ADMIN' });
+
+  assert.equal((await cancelInvitation(invitationId)).status, 200);
+  const cancelled = await auditRow('invitation.cancelled', { actorUserId: owner.id, targetId: invitationId });
+  assert.deepEqual(cancelled.oldValues, { email, role: 'ADMIN' });
+});
+
+test('aceptar una invitación deja una fila con el invitado como actor', async () => {
+  const email = `${TAG}-invitado@pos.test`;
+  const created = await createInvitation({ email, storeId });
+  const invitationId = created.data!.id;
+
+  const cookie = await call('/sign-up/email', { name: 'Invitado', email, password: PASSWORD });
+  const user = await db.user.findFirstOrThrow({ where: { email } });
+  userIds.push(user.id);
+  await call('/organization/accept-invitation', { invitationId }, cookie);
+
+  const row = await auditRow('invitation.accepted', { actorUserId: user.id, targetId: invitationId });
+  assert.equal(row.storeId, storeId);
+  assert.deepEqual(row.newValues, { email, role: 'ADMIN', invitedBy: owner.id });
+});
+
+test('cambiar el rol de un miembro suspendido también queda registrado', async () => {
+  const member = await createMember('suspendido', 'ADMIN');
+  await db.membership.updateMany({ where: { userId: member.id }, data: { status: 'REVOKED' } });
+  assert.equal((await updateUser(member.id, { role: 'OWNER' })).status, 200);
+  const row = await auditRow('user.role_changed', { targetId: member.id });
+  assert.deepEqual(row.oldValues, { role: 'ADMIN' });
+});
+
+for (const [name, change] of [
+  ['updateUserRole', (userId: string) => updateUserRole(userId, 'OWNER')],
+  ['updateUser', (userId: string) => updateUser(userId, { role: 'OWNER' })],
+] as const) {
+  test(`cambiar el rol con ${name} deja el rol anterior y el nuevo`, async () => {
+    const member = await createMember(`rol-${name}`, 'ADMIN');
+    const result = await change(member.id);
+    assert.equal(result.status, 200, result.message);
+
+    const row = await auditRow('user.role_changed', { targetId: member.id });
+    assert.equal(row.actorUserId, owner.id);
+    assert.equal(row.action, 'ROLE_CHANGE');
+    assert.deepEqual(row.oldValues, { role: 'ADMIN' });
+    assert.deepEqual(row.newValues, { role: 'OWNER' });
+
+    // Saving the same role again is not a change.
+    await change(member.id);
+    await auditRow('user.role_changed', { targetId: member.id });
+  });
+}
+
+test('cambiar el precio de un producto deja los precios anteriores y nuevos', async () => {
+  const product = await createProductRow('precio');
+  assert.equal((await updateProduct(product.id, { name: `${TAG}-precio-2` })).status, 200);
+  assert.equal(await db.auditLog.count({ where: { targetId: product.id } }), 0, 'renombrar no es un cambio de precio');
+
+  assert.equal((await updateProduct(product.id, { salePrice: 1200 })).status, 200);
+  const row = await auditRow('product.price_changed', { targetId: product.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.deepEqual(row.oldValues, { salePrice: 1000, costPrice: 600 });
+  assert.deepEqual(row.newValues, { salePrice: 1200, costPrice: 600 });
+});
+
+test('ajustar el stock desde el producto deja el stock anterior y el nuevo', async () => {
+  const product = await createProductRow('ajuste');
+  const result = await updateStock(product.id, 15, 'SET');
+  assert.equal(result.status, 200, result.message);
+  const row = await auditRow('stock.adjusted', { targetId: product.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.deepEqual(row.oldValues, { stock: 20 });
+  assert.deepEqual(row.newValues, { stock: 15, type: 'ADJUSTMENT', reason: 'Ajuste manual de stock' });
+});
+
+test('registrar y borrar un movimiento manual de stock dejan sus filas', async () => {
+  const product = await createProductRow('movimiento');
+  const created = await createStockMovement({ productId: product.id, type: 'OUT', quantity: 3, reason: 'Merma' });
+  assert.equal(created.status, 201, created.message);
+  const row = await auditRow('stock.adjusted', { targetId: product.id });
+  assert.deepEqual(row.newValues, { stock: 17, type: 'OUT', reason: 'Merma' });
+
+  assert.equal((await deleteStockMovement(created.data!.id)).status, 200);
+  const rows = await db.auditLog.findMany({ where: { targetId: product.id }, orderBy: { id: 'asc' } });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].actorUserId, owner.id);
+  assert.deepEqual(rows[1].oldValues, { stock: 17 });
+  assert.deepEqual(rows[1].newValues, { stock: 20, type: 'OUT', reason: 'Movimiento eliminado' });
+});
+
+test('anular una venta deja el estado anterior, el total y el motivo', async () => {
+  const product = await createProductRow('anulada');
+  const sale = await sell(product.id);
+  const result = await cancelSale(sale.id, 'Cliente desistió');
+  assert.equal(result.status, 200, result.message);
+
+  const row = await auditRow('sale.cancelled', { targetId: sale.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.equal(row.storeId, storeId);
+  assert.deepEqual(row.oldValues, { status: 'PENDING' });
+  assert.deepEqual(row.newValues, {
+    status: 'CANCELLED', saleNumber: sale.saleNumber, total: 2000, reason: 'Cliente desistió',
+  });
+});
+
+test('vender a precio de lista no registra descuento; por debajo sí, con lista y aplicado', async () => {
+  const product = await createProductRow('descuento');
+  const full = await sell(product.id);
+  assert.equal(await db.auditLog.count({ where: { targetId: full.id } }), 0);
+
+  const sale = await sell(product.id, 900);
+  const row = await auditRow('sale.discount_applied', { targetId: sale.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.equal(row.storeId, storeId);
+  assert.deepEqual(row.newValues, {
+    saleNumber: sale.saleNumber,
+    items: [{ productId: product.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
+  });
+});
+
+test('agregar o rebajar un ítem por debajo de lista registra el descuento', async () => {
+  const product = await createProductRow('item');
+  const other = await createProductRow('item-agregado');
+  const sale = await sell(product.id);
+
+  const added = await addSaleItem(sale.id, { productId: other.id, quantity: 1, unitPrice: 800 });
+  assert.equal(added.status, 201, added.message);
+  const first = await auditRow('sale.discount_applied', { targetId: sale.id });
+  assert.deepEqual(first.newValues, {
+    saleNumber: sale.saleNumber,
+    items: [{ productId: other.id, quantity: 1, listPrice: 1000, unitPrice: 800 }],
+  });
+
+  // Changing only the quantity of a discounted item is not a new discount.
+  assert.equal((await updateSaleItem(added.data!.id, { quantity: 2, unitPrice: 800 })).status, 200);
+  await auditRow('sale.discount_applied', { targetId: sale.id });
+
+  assert.equal((await updateSaleItem(added.data!.id, { unitPrice: 700 })).status, 200);
+  assert.equal(await db.auditLog.count({ where: { targetId: sale.id } }), 2);
+});
+
+test('el propietario consulta solo los eventos de su organización; el administrador no consulta', async () => {
+  const foreignOrg = await db.organization.create({ data: { name: `${TAG}-ajena`, email: `${TAG}-ajena@pos.test` } });
+  await db.auditLog.create({
+    data: { organizationId: foreignOrg.id, action: 'UPDATE', metadata: { event: 'sale.cancelled' } },
+  });
+
+  const result = await getAuditLogs({ limit: 200 });
+  assert.equal(result.status, 200, result.message);
+  const own = await db.auditLog.count({ where: { organizationId } });
+  assert.equal(result.data!.total, own);
+  const ids = result.data!.entries.map((entry) => entry.id);
+  assert.equal(await db.auditLog.count({ where: { id: { in: ids }, organizationId: { not: organizationId } } }), 0);
+
+  const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.actorName === `${TAG} owner`);
+  assert.ok(login, 'la consulta trae el nombre del actor');
+  const price = result.data!.entries.find((entry) => entry.event === 'product.price_changed');
+  assert.equal(price?.targetName, `${TAG}-precio-2`);
+
+  const admin = await createMember('consulta', 'ADMIN');
+  requestHeaders = new Headers({ cookie: await signIn(admin.email) });
+  try {
+    assert.equal((await getAuditLogs()).status, 403);
+  } finally {
+    requestHeaders = new Headers({ cookie: ownerCookie });
+    await db.auditLog.deleteMany({ where: { organizationId: foreignOrg.id } });
+    await db.organization.delete({ where: { id: foreignOrg.id } });
+  }
+});

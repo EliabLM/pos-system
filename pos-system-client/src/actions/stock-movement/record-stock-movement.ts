@@ -1,4 +1,5 @@
 import { Prisma, StockMovement, StockMovementType } from '@/generated/prisma';
+import { audit, type AuditActor } from '@/lib/audit';
 import { stockMovementInclude } from './stock-movement.include';
 
 export interface StockMovementRecord {
@@ -128,6 +129,27 @@ export const recordStockMovement = async (
     include: stockMovementInclude,
   });
 };
+
+/** Audit row of a stock change made by hand (#27), not by a sale or purchase. */
+export const auditStockAdjustment = (
+  tx: Prisma.TransactionClient,
+  actor: AuditActor,
+  movement: {
+    productId: string;
+    storeId: string | null;
+    type: StockMovementType;
+    previousStock: number;
+    newStock: number;
+    reason: string | null;
+  }
+): Promise<void> =>
+  audit(tx, actor, 'stock.adjusted', {
+    targetType: 'product',
+    targetId: movement.productId,
+    storeId: movement.storeId,
+    oldValues: { stock: movement.previousStock },
+    newValues: { stock: movement.newStock, type: movement.type, reason: movement.reason },
+  });
 
 /** Entry or exit of a sale/purchase line; a batch never carries an ADJUSTMENT. */
 export interface RelativeStockMovementRecord extends StockMovementRecord {
