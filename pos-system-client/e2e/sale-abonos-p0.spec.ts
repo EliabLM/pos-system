@@ -93,7 +93,7 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
     await openSaleDetail(page, sale.saleNumber);
     await registerAbono(page, String(first));
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
-    await expect(page.getByTestId('sale-balance')).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    await expect(page.getByText('Saldo pendiente:').locator('xpath=following-sibling::p')).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
 
     await registerAbono(page, String(total - first));
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PAID');
