@@ -4,7 +4,6 @@ import { NumericFormat } from 'react-number-format';
 import {
   IconReceipt,
   IconShoppingCart,
-  IconCreditCard,
   IconUser,
   IconCircleCheckFilled,
   IconClock,
@@ -38,6 +37,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSaleById } from '@/hooks/useSales';
+import { SalePaymentsSection } from './sale-payments-section';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 
 interface SaleDetailDialogProps {
@@ -184,10 +184,6 @@ export function SaleDetailDialog({
     (sum, item) => sum + item.quantity,
     0
   );
-  // Un pago con método Crédito (ventas anteriores) no es dinero cobrado
-  const totalPayments = sale.salePayments
-    .filter((payment) => payment.paymentMethod.type !== 'CREDIT')
-    .reduce((sum, payment) => sum + payment.amount, 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -559,103 +555,13 @@ export function SaleDetailDialog({
               </div>
             </section>
 
-            {/* Métodos de Pago */}
-            <section className="space-y-3 sm:space-y-4">
-              <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <IconCreditCard
-                  className="size-4 sm:size-5 text-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
-                Métodos de Pago
-              </h3>
-
-              {/* Mobile: Card Layout */}
-              <div className="flex flex-col gap-3 sm:hidden">
-                {sale.salePayments.map((payment) => (
-                  <div
-                    key={payment.id}
-                    className="border rounded-lg p-3 bg-card space-y-2"
-                  >
-                    <div className="flex justify-between items-start gap-2">
-                      <div className="space-y-0.5 min-w-0 flex-1">
-                        <p className="text-xs text-muted-foreground">Método</p>
-                        <p className="font-medium text-sm">
-                          {payment.paymentMethod.name}
-                        </p>
-                      </div>
-                      <div className="space-y-0.5 text-right">
-                        <p className="text-xs text-muted-foreground">Monto</p>
-                        <p className="font-semibold text-sm">
-                          <NumericFormat
-                            value={payment.amount}
-                            prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
-                            displayType="text"
-                          />
-                        </p>
-                      </div>
-                    </div>
-                    {payment.reference && (
-                      <div className="space-y-0.5">
-                        <p className="text-xs text-muted-foreground">
-                          Referencia
-                        </p>
-                        <p className="text-sm">{payment.reference}</p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Desktop: Table Layout */}
-              <div className="hidden sm:block border rounded-lg overflow-hidden">
-                <Table>
-                  <TableHeader className="bg-muted">
-                    <TableRow>
-                      <TableHead>Método de Pago</TableHead>
-                      <TableHead>Referencia</TableHead>
-                      <TableHead className="text-right">Monto</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sale.salePayments.map((payment) => (
-                      <TableRow key={payment.id}>
-                        <TableCell className="font-medium">
-                          {payment.paymentMethod.name}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {payment.reference || '-'}
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          <NumericFormat
-                            value={payment.amount}
-                            prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
-                            displayType="text"
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex justify-between items-center px-3 sm:px-4 py-2 bg-muted/50 rounded-lg">
-                <p className="font-medium text-sm sm:text-base">
-                  Total Pagado:
-                </p>
-                <p className="font-semibold text-base sm:text-lg">
-                  <NumericFormat
-                    value={totalPayments}
-                    prefix="$"
-                    thousandSeparator="."
-                    decimalSeparator=","
-                    displayType="text"
-                  />
-                </p>
-              </div>
-            </section>
+            {/* Pagos y abonos */}
+            <SalePaymentsSection
+              saleId={sale.id}
+              saleStatus={sale.status}
+              saleTotal={sale.total}
+              payments={sale.salePayments}
+            />
 
             {/* Totales Finales */}
             <section className="space-y-2 sm:space-y-3">

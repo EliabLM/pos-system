@@ -163,6 +163,7 @@ const saleIncludeForType = {
   salePayments: {
     include: {
       paymentMethod: true,
+      shift: { select: { status: true, openedById: true } },
     },
   },
   _count: {

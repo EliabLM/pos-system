@@ -34,6 +34,8 @@ export const saleInclude: Prisma.SaleInclude = {
     },
     include: {
       paymentMethod: true,
+      // The UI needs the shift of each abono to explain why a closed-shift one is read-only.
+      shift: { select: { status: true, openedById: true } },
     },
   },
   _count: {

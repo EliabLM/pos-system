@@ -118,6 +118,14 @@ export function canEditSaleStatus(role: string): boolean {
 }
 
 /**
+ * Check if a user can register, edit and delete abonos (payments of a sale).
+ * The server further limits the ADMIN to the sales of its store.
+ */
+export function canManageSalePayments(role: string): boolean {
+  return role === 'OWNER' || role === 'ADMIN';
+}
+
+/**
  * Check if a user can cancel sales
  */
 export function canCancelSale(role: string): boolean {
