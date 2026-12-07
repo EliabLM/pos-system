@@ -181,5 +181,5 @@ test('borrar un ítem devuelve su cantidad al stock; el último ítem no se pued
   const lastItem = await db.saleItem.findFirstOrThrow({ where: { saleId: sale.id, isDeleted: false } });
   const rejected = await deleteSaleItemForActor(app, actor, lastItem.id);
   assert.equal(rejected.status, 400);
-  assert.match(rejected.message, /último item/);
+  assert.match(rejected.message, /último artículo/);
 });
