@@ -33,7 +33,7 @@ import {
 // Los administradores entran solo por invitación (#20, src/actions/invitation).
 // ============================================================
 
-export type UserWithTenancy = Omit<User, 'passwordHash'> & {
+export type UserWithTenancy = User & {
   role: MembershipRole | null;
   organizationId: string | null;
   storeId: string | null;
@@ -86,7 +86,7 @@ type UserWithMemberships = User & {
 
 const composeUser = (user: UserWithMemberships): UserWithTenancy => {
   const membership = user.memberships[0] ?? null;
-  // Sin destructuring-rest: se omiten memberships (interno) y passwordHash (secreto)
+  // Sin destructuring-rest: se omite memberships (interno)
   return {
     id: user.id,
     email: user.email,
@@ -100,8 +100,6 @@ const composeUser = (user: UserWithMemberships): UserWithTenancy => {
     updatedAt: user.updatedAt,
     lastLoginAt: user.lastLoginAt,
     passwordChangedAt: user.passwordChangedAt,
-    loginAttempts: user.loginAttempts,
-    lockedUntil: user.lockedUntil,
     role: membership?.role ?? null,
     organizationId: membership?.organizationId ?? null,
     storeId: membership?.defaultStoreId ?? null,

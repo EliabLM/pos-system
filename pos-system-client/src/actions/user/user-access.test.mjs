@@ -192,10 +192,8 @@ test('OWNER: editar la contraseña de un usuario exige la misma política que el
   }
   reset(OWNER_A);
   assert.equal((await users.updateUser(ID.sellerA, { password: 'Otra#Clave2026' })).status, 200);
-  // #69: the password goes to the credential account, never to the user row.
+  // #69: the password goes to the credential account.
   assert.ok(state.writes.some((w) => w.model === 'account' && w.method === 'upsert'));
-  const userUpdate = state.writes.find((w) => w.model === 'user' && w.method === 'update');
-  assert.equal('passwordHash' in userUpdate.data, false);
 });
 
 test('OWNER: al cambiar el nombre del usuario, su vendedor propio lo acompaña', async () => {

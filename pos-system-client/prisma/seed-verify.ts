@@ -39,7 +39,6 @@ async function main() {
       });
       assert.equal(credential?.userId, member.user.id);
       assert.equal(await bcrypt.compare(password, credential?.password ?? ''), true);
-      assert.equal(member.user.passwordHash, null);
       // #75: every live member has its own seller, named after the user.
       const ownSeller = await client.seller.findFirst({
         where: { organizationId: org.id, userId: member.userId, isDeleted: false },

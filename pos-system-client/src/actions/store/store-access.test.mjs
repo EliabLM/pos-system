@@ -53,7 +53,6 @@ test('store.getStoreWithSalesInfo: los usuarios de la tienda no incluyen el hash
   const { include } = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
   for (const user of [include.memberships.include.user, include.sales.include.user]) {
     assert.ok(user.select, 'el usuario se lee con select explícito');
-    assert.equal(user.select.passwordHash, undefined);
   }
 });
 

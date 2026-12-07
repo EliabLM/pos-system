@@ -36,7 +36,6 @@ test('usuario sin membresía: sin rol, organización ni tienda', async () => {
   assert.equal(res.data.user.role, null);
   assert.equal(res.data.user.organizationId, null);
   assert.equal(res.data.user.storeId, null);
-  assert.equal('passwordHash' in res.data.user, false);
 });
 
 test('con membresía: rol, organización y tienda de esa membresía', async () => {

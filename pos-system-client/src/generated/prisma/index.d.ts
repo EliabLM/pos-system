@@ -175,16 +175,6 @@ export const MembershipStatus: {
 export type MembershipStatus = (typeof MembershipStatus)[keyof typeof MembershipStatus]
 
 
-export const VerificationType: {
-  PASSWORD_RESET: 'PASSWORD_RESET',
-  EMAIL_VERIFY: 'EMAIL_VERIFY',
-  MAGIC_LINK: 'MAGIC_LINK',
-  CHANGE_EMAIL: 'CHANGE_EMAIL'
-};
-
-export type VerificationType = (typeof VerificationType)[keyof typeof VerificationType]
-
-
 export const StockMovementType: {
   IN: 'IN',
   OUT: 'OUT',
@@ -279,10 +269,6 @@ export const MembershipRole: typeof $Enums.MembershipRole
 export type MembershipStatus = $Enums.MembershipStatus
 
 export const MembershipStatus: typeof $Enums.MembershipStatus
-
-export type VerificationType = $Enums.VerificationType
-
-export const VerificationType: typeof $Enums.VerificationType
 
 export type StockMovementType = $Enums.StockMovementType
 
@@ -10048,24 +10034,13 @@ export namespace Prisma {
 
   export type AggregateUser = {
     _count: UserCountAggregateOutputType | null
-    _avg: UserAvgAggregateOutputType | null
-    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
-  }
-
-  export type UserAvgAggregateOutputType = {
-    loginAttempts: number | null
-  }
-
-  export type UserSumAggregateOutputType = {
-    loginAttempts: number | null
   }
 
   export type UserMinAggregateOutputType = {
     id: string | null
     email: string | null
-    passwordHash: string | null
     name: string | null
     image: string | null
     emailVerified: boolean | null
@@ -10076,14 +10051,11 @@ export namespace Prisma {
     updatedAt: Date | null
     lastLoginAt: Date | null
     passwordChangedAt: Date | null
-    loginAttempts: number | null
-    lockedUntil: Date | null
   }
 
   export type UserMaxAggregateOutputType = {
     id: string | null
     email: string | null
-    passwordHash: string | null
     name: string | null
     image: string | null
     emailVerified: boolean | null
@@ -10094,14 +10066,11 @@ export namespace Prisma {
     updatedAt: Date | null
     lastLoginAt: Date | null
     passwordChangedAt: Date | null
-    loginAttempts: number | null
-    lockedUntil: Date | null
   }
 
   export type UserCountAggregateOutputType = {
     id: number
     email: number
-    passwordHash: number
     name: number
     image: number
     emailVerified: number
@@ -10112,24 +10081,13 @@ export namespace Prisma {
     updatedAt: number
     lastLoginAt: number
     passwordChangedAt: number
-    loginAttempts: number
-    lockedUntil: number
     _all: number
   }
 
 
-  export type UserAvgAggregateInputType = {
-    loginAttempts?: true
-  }
-
-  export type UserSumAggregateInputType = {
-    loginAttempts?: true
-  }
-
   export type UserMinAggregateInputType = {
     id?: true
     email?: true
-    passwordHash?: true
     name?: true
     image?: true
     emailVerified?: true
@@ -10140,14 +10098,11 @@ export namespace Prisma {
     updatedAt?: true
     lastLoginAt?: true
     passwordChangedAt?: true
-    loginAttempts?: true
-    lockedUntil?: true
   }
 
   export type UserMaxAggregateInputType = {
     id?: true
     email?: true
-    passwordHash?: true
     name?: true
     image?: true
     emailVerified?: true
@@ -10158,14 +10113,11 @@ export namespace Prisma {
     updatedAt?: true
     lastLoginAt?: true
     passwordChangedAt?: true
-    loginAttempts?: true
-    lockedUntil?: true
   }
 
   export type UserCountAggregateInputType = {
     id?: true
     email?: true
-    passwordHash?: true
     name?: true
     image?: true
     emailVerified?: true
@@ -10176,8 +10128,6 @@ export namespace Prisma {
     updatedAt?: true
     lastLoginAt?: true
     passwordChangedAt?: true
-    loginAttempts?: true
-    lockedUntil?: true
     _all?: true
   }
 
@@ -10219,18 +10169,6 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
-     * Select which fields to average
-    **/
-    _avg?: UserAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: UserSumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
      * Select which fields to find the minimum value
     **/
     _min?: UserMinAggregateInputType
@@ -10261,8 +10199,6 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: UserCountAggregateInputType | true
-    _avg?: UserAvgAggregateInputType
-    _sum?: UserSumAggregateInputType
     _min?: UserMinAggregateInputType
     _max?: UserMaxAggregateInputType
   }
@@ -10270,7 +10206,6 @@ export namespace Prisma {
   export type UserGroupByOutputType = {
     id: string
     email: string
-    passwordHash: string | null
     name: string
     image: string | null
     emailVerified: boolean
@@ -10281,11 +10216,7 @@ export namespace Prisma {
     updatedAt: Date
     lastLoginAt: Date | null
     passwordChangedAt: Date | null
-    loginAttempts: number
-    lockedUntil: Date | null
     _count: UserCountAggregateOutputType | null
-    _avg: UserAvgAggregateOutputType | null
-    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
   }
@@ -10307,7 +10238,6 @@ export namespace Prisma {
   export type UserSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
-    passwordHash?: boolean
     name?: boolean
     image?: boolean
     emailVerified?: boolean
@@ -10318,8 +10248,6 @@ export namespace Prisma {
     updatedAt?: boolean
     lastLoginAt?: boolean
     passwordChangedAt?: boolean
-    loginAttempts?: boolean
-    lockedUntil?: boolean
     sales?: boolean | User$salesArgs<ExtArgs>
     sellers?: boolean | User$sellersArgs<ExtArgs>
     stockMovements?: boolean | User$stockMovementsArgs<ExtArgs>
@@ -10337,7 +10265,6 @@ export namespace Prisma {
   export type UserSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
-    passwordHash?: boolean
     name?: boolean
     image?: boolean
     emailVerified?: boolean
@@ -10348,14 +10275,11 @@ export namespace Prisma {
     updatedAt?: boolean
     lastLoginAt?: boolean
     passwordChangedAt?: boolean
-    loginAttempts?: boolean
-    lockedUntil?: boolean
   }, ExtArgs["result"]["user"]>
 
   export type UserSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
-    passwordHash?: boolean
     name?: boolean
     image?: boolean
     emailVerified?: boolean
@@ -10366,14 +10290,11 @@ export namespace Prisma {
     updatedAt?: boolean
     lastLoginAt?: boolean
     passwordChangedAt?: boolean
-    loginAttempts?: boolean
-    lockedUntil?: boolean
   }, ExtArgs["result"]["user"]>
 
   export type UserSelectScalar = {
     id?: boolean
     email?: boolean
-    passwordHash?: boolean
     name?: boolean
     image?: boolean
     emailVerified?: boolean
@@ -10384,11 +10305,9 @@ export namespace Prisma {
     updatedAt?: boolean
     lastLoginAt?: boolean
     passwordChangedAt?: boolean
-    loginAttempts?: boolean
-    lockedUntil?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "image" | "emailVerified" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt" | "loginAttempts" | "lockedUntil", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sales?: boolean | User$salesArgs<ExtArgs>
     sellers?: boolean | User$sellersArgs<ExtArgs>
@@ -10424,7 +10343,6 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       email: string
-      passwordHash: string | null
       name: string
       image: string | null
       emailVerified: boolean
@@ -10435,8 +10353,6 @@ export namespace Prisma {
       updatedAt: Date
       lastLoginAt: Date | null
       passwordChangedAt: Date | null
-      loginAttempts: number
-      lockedUntil: Date | null
     }, ExtArgs["result"]["user"]>
     composites: {}
   }
@@ -10873,7 +10789,6 @@ export namespace Prisma {
   interface UserFieldRefs {
     readonly id: FieldRef<"User", 'String'>
     readonly email: FieldRef<"User", 'String'>
-    readonly passwordHash: FieldRef<"User", 'String'>
     readonly name: FieldRef<"User", 'String'>
     readonly image: FieldRef<"User", 'String'>
     readonly emailVerified: FieldRef<"User", 'Boolean'>
@@ -10884,8 +10799,6 @@ export namespace Prisma {
     readonly updatedAt: FieldRef<"User", 'DateTime'>
     readonly lastLoginAt: FieldRef<"User", 'DateTime'>
     readonly passwordChangedAt: FieldRef<"User", 'DateTime'>
-    readonly loginAttempts: FieldRef<"User", 'Int'>
-    readonly lockedUntil: FieldRef<"User", 'DateTime'>
   }
     
 
@@ -11570,17 +11483,11 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     token: string | null
-    tokenHash: string | null
-    refreshTokenHash: string | null
-    rotatedFrom: string | null
     expiresAt: Date | null
     activeOrganizationId: string | null
     ipAddress: string | null
     userAgent: string | null
     deviceId: string | null
-    isActive: boolean | null
-    revokedAt: Date | null
-    revokedBy: string | null
     lastActivityAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -11590,17 +11497,11 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     token: string | null
-    tokenHash: string | null
-    refreshTokenHash: string | null
-    rotatedFrom: string | null
     expiresAt: Date | null
     activeOrganizationId: string | null
     ipAddress: string | null
     userAgent: string | null
     deviceId: string | null
-    isActive: boolean | null
-    revokedAt: Date | null
-    revokedBy: string | null
     lastActivityAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -11610,17 +11511,11 @@ export namespace Prisma {
     id: number
     userId: number
     token: number
-    tokenHash: number
-    refreshTokenHash: number
-    rotatedFrom: number
     expiresAt: number
     activeOrganizationId: number
     ipAddress: number
     userAgent: number
     deviceId: number
-    isActive: number
-    revokedAt: number
-    revokedBy: number
     lastActivityAt: number
     createdAt: number
     updatedAt: number
@@ -11632,17 +11527,11 @@ export namespace Prisma {
     id?: true
     userId?: true
     token?: true
-    tokenHash?: true
-    refreshTokenHash?: true
-    rotatedFrom?: true
     expiresAt?: true
     activeOrganizationId?: true
     ipAddress?: true
     userAgent?: true
     deviceId?: true
-    isActive?: true
-    revokedAt?: true
-    revokedBy?: true
     lastActivityAt?: true
     createdAt?: true
     updatedAt?: true
@@ -11652,17 +11541,11 @@ export namespace Prisma {
     id?: true
     userId?: true
     token?: true
-    tokenHash?: true
-    refreshTokenHash?: true
-    rotatedFrom?: true
     expiresAt?: true
     activeOrganizationId?: true
     ipAddress?: true
     userAgent?: true
     deviceId?: true
-    isActive?: true
-    revokedAt?: true
-    revokedBy?: true
     lastActivityAt?: true
     createdAt?: true
     updatedAt?: true
@@ -11672,17 +11555,11 @@ export namespace Prisma {
     id?: true
     userId?: true
     token?: true
-    tokenHash?: true
-    refreshTokenHash?: true
-    rotatedFrom?: true
     expiresAt?: true
     activeOrganizationId?: true
     ipAddress?: true
     userAgent?: true
     deviceId?: true
-    isActive?: true
-    revokedAt?: true
-    revokedBy?: true
     lastActivityAt?: true
     createdAt?: true
     updatedAt?: true
@@ -11765,17 +11642,11 @@ export namespace Prisma {
     id: string
     userId: string
     token: string | null
-    tokenHash: string | null
-    refreshTokenHash: string | null
-    rotatedFrom: string | null
     expiresAt: Date
     activeOrganizationId: string | null
     ipAddress: string | null
     userAgent: string | null
     deviceId: string | null
-    isActive: boolean
-    revokedAt: Date | null
-    revokedBy: string | null
     lastActivityAt: Date
     createdAt: Date
     updatedAt: Date
@@ -11802,17 +11673,11 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     token?: boolean
-    tokenHash?: boolean
-    refreshTokenHash?: boolean
-    rotatedFrom?: boolean
     expiresAt?: boolean
     activeOrganizationId?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     deviceId?: boolean
-    isActive?: boolean
-    revokedAt?: boolean
-    revokedBy?: boolean
     lastActivityAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -11824,17 +11689,11 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     token?: boolean
-    tokenHash?: boolean
-    refreshTokenHash?: boolean
-    rotatedFrom?: boolean
     expiresAt?: boolean
     activeOrganizationId?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     deviceId?: boolean
-    isActive?: boolean
-    revokedAt?: boolean
-    revokedBy?: boolean
     lastActivityAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -11846,17 +11705,11 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     token?: boolean
-    tokenHash?: boolean
-    refreshTokenHash?: boolean
-    rotatedFrom?: boolean
     expiresAt?: boolean
     activeOrganizationId?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     deviceId?: boolean
-    isActive?: boolean
-    revokedAt?: boolean
-    revokedBy?: boolean
     lastActivityAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -11868,23 +11721,17 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     token?: boolean
-    tokenHash?: boolean
-    refreshTokenHash?: boolean
-    rotatedFrom?: boolean
     expiresAt?: boolean
     activeOrganizationId?: boolean
     ipAddress?: boolean
     userAgent?: boolean
     deviceId?: boolean
-    isActive?: boolean
-    revokedAt?: boolean
-    revokedBy?: boolean
     lastActivityAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "token" | "tokenHash" | "refreshTokenHash" | "rotatedFrom" | "expiresAt" | "activeOrganizationId" | "ipAddress" | "userAgent" | "deviceId" | "isActive" | "revokedAt" | "revokedBy" | "lastActivityAt" | "createdAt" | "updatedAt", ExtArgs["result"]["session"]>
+  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "token" | "expiresAt" | "activeOrganizationId" | "ipAddress" | "userAgent" | "deviceId" | "lastActivityAt" | "createdAt" | "updatedAt", ExtArgs["result"]["session"]>
   export type SessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     activeOrganization?: boolean | Session$activeOrganizationArgs<ExtArgs>
@@ -11908,17 +11755,11 @@ export namespace Prisma {
       id: string
       userId: string
       token: string | null
-      tokenHash: string | null
-      refreshTokenHash: string | null
-      rotatedFrom: string | null
       expiresAt: Date
       activeOrganizationId: string | null
       ipAddress: string | null
       userAgent: string | null
       deviceId: string | null
-      isActive: boolean
-      revokedAt: Date | null
-      revokedBy: string | null
       lastActivityAt: Date
       createdAt: Date
       updatedAt: Date
@@ -12350,17 +12191,11 @@ export namespace Prisma {
     readonly id: FieldRef<"Session", 'String'>
     readonly userId: FieldRef<"Session", 'String'>
     readonly token: FieldRef<"Session", 'String'>
-    readonly tokenHash: FieldRef<"Session", 'String'>
-    readonly refreshTokenHash: FieldRef<"Session", 'String'>
-    readonly rotatedFrom: FieldRef<"Session", 'String'>
     readonly expiresAt: FieldRef<"Session", 'DateTime'>
     readonly activeOrganizationId: FieldRef<"Session", 'String'>
     readonly ipAddress: FieldRef<"Session", 'String'>
     readonly userAgent: FieldRef<"Session", 'String'>
     readonly deviceId: FieldRef<"Session", 'String'>
-    readonly isActive: FieldRef<"Session", 'Boolean'>
-    readonly revokedAt: FieldRef<"Session", 'DateTime'>
-    readonly revokedBy: FieldRef<"Session", 'String'>
     readonly lastActivityAt: FieldRef<"Session", 'DateTime'>
     readonly createdAt: FieldRef<"Session", 'DateTime'>
     readonly updatedAt: FieldRef<"Session", 'DateTime'>
@@ -35150,8 +34985,6 @@ export namespace Prisma {
     id: string | null
     identifier: string | null
     value: string | null
-    valueHash: string | null
-    type: $Enums.VerificationType | null
     expiresAt: Date | null
     used: boolean | null
     usedAt: Date | null
@@ -35165,8 +34998,6 @@ export namespace Prisma {
     id: string | null
     identifier: string | null
     value: string | null
-    valueHash: string | null
-    type: $Enums.VerificationType | null
     expiresAt: Date | null
     used: boolean | null
     usedAt: Date | null
@@ -35180,8 +35011,6 @@ export namespace Prisma {
     id: number
     identifier: number
     value: number
-    valueHash: number
-    type: number
     expiresAt: number
     used: number
     usedAt: number
@@ -35197,8 +35026,6 @@ export namespace Prisma {
     id?: true
     identifier?: true
     value?: true
-    valueHash?: true
-    type?: true
     expiresAt?: true
     used?: true
     usedAt?: true
@@ -35212,8 +35039,6 @@ export namespace Prisma {
     id?: true
     identifier?: true
     value?: true
-    valueHash?: true
-    type?: true
     expiresAt?: true
     used?: true
     usedAt?: true
@@ -35227,8 +35052,6 @@ export namespace Prisma {
     id?: true
     identifier?: true
     value?: true
-    valueHash?: true
-    type?: true
     expiresAt?: true
     used?: true
     usedAt?: true
@@ -35315,8 +35138,6 @@ export namespace Prisma {
     id: string
     identifier: string
     value: string | null
-    valueHash: string | null
-    type: $Enums.VerificationType | null
     expiresAt: Date
     used: boolean
     usedAt: Date | null
@@ -35347,8 +35168,6 @@ export namespace Prisma {
     id?: boolean
     identifier?: boolean
     value?: boolean
-    valueHash?: boolean
-    type?: boolean
     expiresAt?: boolean
     used?: boolean
     usedAt?: boolean
@@ -35362,8 +35181,6 @@ export namespace Prisma {
     id?: boolean
     identifier?: boolean
     value?: boolean
-    valueHash?: boolean
-    type?: boolean
     expiresAt?: boolean
     used?: boolean
     usedAt?: boolean
@@ -35377,8 +35194,6 @@ export namespace Prisma {
     id?: boolean
     identifier?: boolean
     value?: boolean
-    valueHash?: boolean
-    type?: boolean
     expiresAt?: boolean
     used?: boolean
     usedAt?: boolean
@@ -35392,8 +35207,6 @@ export namespace Prisma {
     id?: boolean
     identifier?: boolean
     value?: boolean
-    valueHash?: boolean
-    type?: boolean
     expiresAt?: boolean
     used?: boolean
     usedAt?: boolean
@@ -35403,7 +35216,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type VerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "identifier" | "value" | "valueHash" | "type" | "expiresAt" | "used" | "usedAt" | "ipAddress" | "userAgent" | "createdAt" | "updatedAt", ExtArgs["result"]["verification"]>
+  export type VerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "identifier" | "value" | "expiresAt" | "used" | "usedAt" | "ipAddress" | "userAgent" | "createdAt" | "updatedAt", ExtArgs["result"]["verification"]>
 
   export type $VerificationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Verification"
@@ -35412,8 +35225,6 @@ export namespace Prisma {
       id: string
       identifier: string
       value: string | null
-      valueHash: string | null
-      type: $Enums.VerificationType | null
       expiresAt: Date
       used: boolean
       usedAt: Date | null
@@ -35847,8 +35658,6 @@ export namespace Prisma {
     readonly id: FieldRef<"Verification", 'String'>
     readonly identifier: FieldRef<"Verification", 'String'>
     readonly value: FieldRef<"Verification", 'String'>
-    readonly valueHash: FieldRef<"Verification", 'String'>
-    readonly type: FieldRef<"Verification", 'VerificationType'>
     readonly expiresAt: FieldRef<"Verification", 'DateTime'>
     readonly used: FieldRef<"Verification", 'Boolean'>
     readonly usedAt: FieldRef<"Verification", 'DateTime'>
@@ -39662,7 +39471,6 @@ export namespace Prisma {
   export const UserScalarFieldEnum: {
     id: 'id',
     email: 'email',
-    passwordHash: 'passwordHash',
     name: 'name',
     image: 'image',
     emailVerified: 'emailVerified',
@@ -39672,9 +39480,7 @@ export namespace Prisma {
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
     lastLoginAt: 'lastLoginAt',
-    passwordChangedAt: 'passwordChangedAt',
-    loginAttempts: 'loginAttempts',
-    lockedUntil: 'lockedUntil'
+    passwordChangedAt: 'passwordChangedAt'
   };
 
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -39684,17 +39490,11 @@ export namespace Prisma {
     id: 'id',
     userId: 'userId',
     token: 'token',
-    tokenHash: 'tokenHash',
-    refreshTokenHash: 'refreshTokenHash',
-    rotatedFrom: 'rotatedFrom',
     expiresAt: 'expiresAt',
     activeOrganizationId: 'activeOrganizationId',
     ipAddress: 'ipAddress',
     userAgent: 'userAgent',
     deviceId: 'deviceId',
-    isActive: 'isActive',
-    revokedAt: 'revokedAt',
-    revokedBy: 'revokedBy',
     lastActivityAt: 'lastActivityAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -40042,8 +39842,6 @@ export namespace Prisma {
     id: 'id',
     identifier: 'identifier',
     value: 'value',
-    valueHash: 'valueHash',
-    type: 'type',
     expiresAt: 'expiresAt',
     used: 'used',
     usedAt: 'usedAt',
@@ -40347,20 +40145,6 @@ export namespace Prisma {
    * Reference to a field of type 'MembershipStatus[]'
    */
   export type ListEnumMembershipStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MembershipStatus[]'>
-    
-
-
-  /**
-   * Reference to a field of type 'VerificationType'
-   */
-  export type EnumVerificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationType'>
-    
-
-
-  /**
-   * Reference to a field of type 'VerificationType[]'
-   */
-  export type ListEnumVerificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationType[]'>
     
 
 
@@ -40901,7 +40685,6 @@ export namespace Prisma {
     NOT?: UserWhereInput | UserWhereInput[]
     id?: UuidFilter<"User"> | string
     email?: StringFilter<"User"> | string
-    passwordHash?: StringNullableFilter<"User"> | string | null
     name?: StringFilter<"User"> | string
     image?: StringNullableFilter<"User"> | string | null
     emailVerified?: BoolFilter<"User"> | boolean
@@ -40912,8 +40695,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     lastLoginAt?: DateTimeNullableFilter<"User"> | Date | string | null
     passwordChangedAt?: DateTimeNullableFilter<"User"> | Date | string | null
-    loginAttempts?: IntFilter<"User"> | number
-    lockedUntil?: DateTimeNullableFilter<"User"> | Date | string | null
     sales?: SaleListRelationFilter
     sellers?: SellerListRelationFilter
     stockMovements?: StockMovementListRelationFilter
@@ -40930,7 +40711,6 @@ export namespace Prisma {
   export type UserOrderByWithRelationInput = {
     id?: SortOrder
     email?: SortOrder
-    passwordHash?: SortOrderInput | SortOrder
     name?: SortOrder
     image?: SortOrderInput | SortOrder
     emailVerified?: SortOrder
@@ -40941,8 +40721,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
     lastLoginAt?: SortOrderInput | SortOrder
     passwordChangedAt?: SortOrderInput | SortOrder
-    loginAttempts?: SortOrder
-    lockedUntil?: SortOrderInput | SortOrder
     sales?: SaleOrderByRelationAggregateInput
     sellers?: SellerOrderByRelationAggregateInput
     stockMovements?: StockMovementOrderByRelationAggregateInput
@@ -40962,7 +40740,6 @@ export namespace Prisma {
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
     email?: StringFilter<"User"> | string
-    passwordHash?: StringNullableFilter<"User"> | string | null
     name?: StringFilter<"User"> | string
     image?: StringNullableFilter<"User"> | string | null
     emailVerified?: BoolFilter<"User"> | boolean
@@ -40973,8 +40750,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     lastLoginAt?: DateTimeNullableFilter<"User"> | Date | string | null
     passwordChangedAt?: DateTimeNullableFilter<"User"> | Date | string | null
-    loginAttempts?: IntFilter<"User"> | number
-    lockedUntil?: DateTimeNullableFilter<"User"> | Date | string | null
     sales?: SaleListRelationFilter
     sellers?: SellerListRelationFilter
     stockMovements?: StockMovementListRelationFilter
@@ -40991,7 +40766,6 @@ export namespace Prisma {
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
     email?: SortOrder
-    passwordHash?: SortOrderInput | SortOrder
     name?: SortOrder
     image?: SortOrderInput | SortOrder
     emailVerified?: SortOrder
@@ -41002,13 +40776,9 @@ export namespace Prisma {
     updatedAt?: SortOrder
     lastLoginAt?: SortOrderInput | SortOrder
     passwordChangedAt?: SortOrderInput | SortOrder
-    loginAttempts?: SortOrder
-    lockedUntil?: SortOrderInput | SortOrder
     _count?: UserCountOrderByAggregateInput
-    _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
     _min?: UserMinOrderByAggregateInput
-    _sum?: UserSumOrderByAggregateInput
   }
 
   export type UserScalarWhereWithAggregatesInput = {
@@ -41017,7 +40787,6 @@ export namespace Prisma {
     NOT?: UserScalarWhereWithAggregatesInput | UserScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"User"> | string
     email?: StringWithAggregatesFilter<"User"> | string
-    passwordHash?: StringNullableWithAggregatesFilter<"User"> | string | null
     name?: StringWithAggregatesFilter<"User"> | string
     image?: StringNullableWithAggregatesFilter<"User"> | string | null
     emailVerified?: BoolWithAggregatesFilter<"User"> | boolean
@@ -41028,8 +40797,6 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     lastLoginAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     passwordChangedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
-    loginAttempts?: IntWithAggregatesFilter<"User"> | number
-    lockedUntil?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   }
 
   export type SessionWhereInput = {
@@ -41039,17 +40806,11 @@ export namespace Prisma {
     id?: UuidFilter<"Session"> | string
     userId?: UuidFilter<"Session"> | string
     token?: StringNullableFilter<"Session"> | string | null
-    tokenHash?: StringNullableFilter<"Session"> | string | null
-    refreshTokenHash?: StringNullableFilter<"Session"> | string | null
-    rotatedFrom?: UuidNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     activeOrganizationId?: UuidNullableFilter<"Session"> | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     deviceId?: StringNullableFilter<"Session"> | string | null
-    isActive?: BoolFilter<"Session"> | boolean
-    revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
-    revokedBy?: UuidNullableFilter<"Session"> | string | null
     lastActivityAt?: DateTimeFilter<"Session"> | Date | string
     createdAt?: DateTimeFilter<"Session"> | Date | string
     updatedAt?: DateTimeFilter<"Session"> | Date | string
@@ -41061,17 +40822,11 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     token?: SortOrderInput | SortOrder
-    tokenHash?: SortOrderInput | SortOrder
-    refreshTokenHash?: SortOrderInput | SortOrder
-    rotatedFrom?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     activeOrganizationId?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
     userAgent?: SortOrderInput | SortOrder
     deviceId?: SortOrderInput | SortOrder
-    isActive?: SortOrder
-    revokedAt?: SortOrderInput | SortOrder
-    revokedBy?: SortOrderInput | SortOrder
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -41082,43 +40837,31 @@ export namespace Prisma {
   export type SessionWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     token?: string
-    tokenHash?: string
-    refreshTokenHash?: string
     AND?: SessionWhereInput | SessionWhereInput[]
     OR?: SessionWhereInput[]
     NOT?: SessionWhereInput | SessionWhereInput[]
     userId?: UuidFilter<"Session"> | string
-    rotatedFrom?: UuidNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     activeOrganizationId?: UuidNullableFilter<"Session"> | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     deviceId?: StringNullableFilter<"Session"> | string | null
-    isActive?: BoolFilter<"Session"> | boolean
-    revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
-    revokedBy?: UuidNullableFilter<"Session"> | string | null
     lastActivityAt?: DateTimeFilter<"Session"> | Date | string
     createdAt?: DateTimeFilter<"Session"> | Date | string
     updatedAt?: DateTimeFilter<"Session"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     activeOrganization?: XOR<OrganizationNullableScalarRelationFilter, OrganizationWhereInput> | null
-  }, "id" | "token" | "tokenHash" | "refreshTokenHash">
+  }, "id" | "token">
 
   export type SessionOrderByWithAggregationInput = {
     id?: SortOrder
     userId?: SortOrder
     token?: SortOrderInput | SortOrder
-    tokenHash?: SortOrderInput | SortOrder
-    refreshTokenHash?: SortOrderInput | SortOrder
-    rotatedFrom?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     activeOrganizationId?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
     userAgent?: SortOrderInput | SortOrder
     deviceId?: SortOrderInput | SortOrder
-    isActive?: SortOrder
-    revokedAt?: SortOrderInput | SortOrder
-    revokedBy?: SortOrderInput | SortOrder
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -41134,17 +40877,11 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"Session"> | string
     userId?: UuidWithAggregatesFilter<"Session"> | string
     token?: StringNullableWithAggregatesFilter<"Session"> | string | null
-    tokenHash?: StringNullableWithAggregatesFilter<"Session"> | string | null
-    refreshTokenHash?: StringNullableWithAggregatesFilter<"Session"> | string | null
-    rotatedFrom?: UuidNullableWithAggregatesFilter<"Session"> | string | null
     expiresAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
     activeOrganizationId?: UuidNullableWithAggregatesFilter<"Session"> | string | null
     ipAddress?: StringNullableWithAggregatesFilter<"Session"> | string | null
     userAgent?: StringNullableWithAggregatesFilter<"Session"> | string | null
     deviceId?: StringNullableWithAggregatesFilter<"Session"> | string | null
-    isActive?: BoolWithAggregatesFilter<"Session"> | boolean
-    revokedAt?: DateTimeNullableWithAggregatesFilter<"Session"> | Date | string | null
-    revokedBy?: UuidNullableWithAggregatesFilter<"Session"> | string | null
     lastActivityAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
     createdAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
@@ -43031,8 +42768,6 @@ export namespace Prisma {
     id?: UuidFilter<"Verification"> | string
     identifier?: StringFilter<"Verification"> | string
     value?: StringNullableFilter<"Verification"> | string | null
-    valueHash?: StringNullableFilter<"Verification"> | string | null
-    type?: EnumVerificationTypeNullableFilter<"Verification"> | $Enums.VerificationType | null
     expiresAt?: DateTimeFilter<"Verification"> | Date | string
     used?: BoolFilter<"Verification"> | boolean
     usedAt?: DateTimeNullableFilter<"Verification"> | Date | string | null
@@ -43046,8 +42781,6 @@ export namespace Prisma {
     id?: SortOrder
     identifier?: SortOrder
     value?: SortOrderInput | SortOrder
-    valueHash?: SortOrderInput | SortOrder
-    type?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     used?: SortOrder
     usedAt?: SortOrderInput | SortOrder
@@ -43059,13 +42792,11 @@ export namespace Prisma {
 
   export type VerificationWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    valueHash?: string
     AND?: VerificationWhereInput | VerificationWhereInput[]
     OR?: VerificationWhereInput[]
     NOT?: VerificationWhereInput | VerificationWhereInput[]
     identifier?: StringFilter<"Verification"> | string
     value?: StringNullableFilter<"Verification"> | string | null
-    type?: EnumVerificationTypeNullableFilter<"Verification"> | $Enums.VerificationType | null
     expiresAt?: DateTimeFilter<"Verification"> | Date | string
     used?: BoolFilter<"Verification"> | boolean
     usedAt?: DateTimeNullableFilter<"Verification"> | Date | string | null
@@ -43073,14 +42804,12 @@ export namespace Prisma {
     userAgent?: StringNullableFilter<"Verification"> | string | null
     createdAt?: DateTimeFilter<"Verification"> | Date | string
     updatedAt?: DateTimeFilter<"Verification"> | Date | string
-  }, "id" | "valueHash">
+  }, "id">
 
   export type VerificationOrderByWithAggregationInput = {
     id?: SortOrder
     identifier?: SortOrder
     value?: SortOrderInput | SortOrder
-    valueHash?: SortOrderInput | SortOrder
-    type?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     used?: SortOrder
     usedAt?: SortOrderInput | SortOrder
@@ -43100,8 +42829,6 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"Verification"> | string
     identifier?: StringWithAggregatesFilter<"Verification"> | string
     value?: StringNullableWithAggregatesFilter<"Verification"> | string | null
-    valueHash?: StringNullableWithAggregatesFilter<"Verification"> | string | null
-    type?: EnumVerificationTypeNullableWithAggregatesFilter<"Verification"> | $Enums.VerificationType | null
     expiresAt?: DateTimeWithAggregatesFilter<"Verification"> | Date | string
     used?: BoolWithAggregatesFilter<"Verification"> | boolean
     usedAt?: DateTimeNullableWithAggregatesFilter<"Verification"> | Date | string | null
@@ -43951,7 +43678,6 @@ export namespace Prisma {
   export type UserCreateInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -43962,8 +43688,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -43980,7 +43704,6 @@ export namespace Prisma {
   export type UserUncheckedCreateInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -43991,8 +43714,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -44009,7 +43730,6 @@ export namespace Prisma {
   export type UserUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -44020,8 +43740,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -44038,7 +43756,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -44049,8 +43766,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -44067,7 +43782,6 @@ export namespace Prisma {
   export type UserCreateManyInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -44078,14 +43792,11 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
   }
 
   export type UserUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -44096,14 +43807,11 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type UserUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -44114,23 +43822,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type SessionCreateInput = {
     id?: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -44142,17 +43842,11 @@ export namespace Prisma {
     id?: string
     userId: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     activeOrganizationId?: string | null
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -44161,16 +43855,10 @@ export namespace Prisma {
   export type SessionUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44182,17 +43870,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     activeOrganizationId?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44202,17 +43884,11 @@ export namespace Prisma {
     id?: string
     userId: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     activeOrganizationId?: string | null
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -44221,16 +43897,10 @@ export namespace Prisma {
   export type SessionUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44240,17 +43910,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     activeOrganizationId?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -46307,8 +45971,6 @@ export namespace Prisma {
     id?: string
     identifier: string
     value?: string | null
-    valueHash?: string | null
-    type?: $Enums.VerificationType | null
     expiresAt: Date | string
     used?: boolean
     usedAt?: Date | string | null
@@ -46322,8 +45984,6 @@ export namespace Prisma {
     id?: string
     identifier: string
     value?: string | null
-    valueHash?: string | null
-    type?: $Enums.VerificationType | null
     expiresAt: Date | string
     used?: boolean
     usedAt?: Date | string | null
@@ -46337,8 +45997,6 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     identifier?: StringFieldUpdateOperationsInput | string
     value?: NullableStringFieldUpdateOperationsInput | string | null
-    valueHash?: NullableStringFieldUpdateOperationsInput | string | null
-    type?: NullableEnumVerificationTypeFieldUpdateOperationsInput | $Enums.VerificationType | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46352,8 +46010,6 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     identifier?: StringFieldUpdateOperationsInput | string
     value?: NullableStringFieldUpdateOperationsInput | string | null
-    valueHash?: NullableStringFieldUpdateOperationsInput | string | null
-    type?: NullableEnumVerificationTypeFieldUpdateOperationsInput | $Enums.VerificationType | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46367,8 +46023,6 @@ export namespace Prisma {
     id?: string
     identifier: string
     value?: string | null
-    valueHash?: string | null
-    type?: $Enums.VerificationType | null
     expiresAt: Date | string
     used?: boolean
     usedAt?: Date | string | null
@@ -46382,8 +46036,6 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     identifier?: StringFieldUpdateOperationsInput | string
     value?: NullableStringFieldUpdateOperationsInput | string | null
-    valueHash?: NullableStringFieldUpdateOperationsInput | string | null
-    type?: NullableEnumVerificationTypeFieldUpdateOperationsInput | $Enums.VerificationType | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46397,8 +46049,6 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     identifier?: StringFieldUpdateOperationsInput | string
     value?: NullableStringFieldUpdateOperationsInput | string | null
-    valueHash?: NullableStringFieldUpdateOperationsInput | string | null
-    type?: NullableEnumVerificationTypeFieldUpdateOperationsInput | $Enums.VerificationType | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     used?: BoolFieldUpdateOperationsInput | boolean
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -47428,7 +47078,6 @@ export namespace Prisma {
   export type UserCountOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
-    passwordHash?: SortOrder
     name?: SortOrder
     image?: SortOrder
     emailVerified?: SortOrder
@@ -47439,18 +47088,11 @@ export namespace Prisma {
     updatedAt?: SortOrder
     lastLoginAt?: SortOrder
     passwordChangedAt?: SortOrder
-    loginAttempts?: SortOrder
-    lockedUntil?: SortOrder
-  }
-
-  export type UserAvgOrderByAggregateInput = {
-    loginAttempts?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
-    passwordHash?: SortOrder
     name?: SortOrder
     image?: SortOrder
     emailVerified?: SortOrder
@@ -47461,14 +47103,11 @@ export namespace Prisma {
     updatedAt?: SortOrder
     lastLoginAt?: SortOrder
     passwordChangedAt?: SortOrder
-    loginAttempts?: SortOrder
-    lockedUntil?: SortOrder
   }
 
   export type UserMinOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
-    passwordHash?: SortOrder
     name?: SortOrder
     image?: SortOrder
     emailVerified?: SortOrder
@@ -47479,12 +47118,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
     lastLoginAt?: SortOrder
     passwordChangedAt?: SortOrder
-    loginAttempts?: SortOrder
-    lockedUntil?: SortOrder
-  }
-
-  export type UserSumOrderByAggregateInput = {
-    loginAttempts?: SortOrder
   }
 
   export type OrganizationNullableScalarRelationFilter = {
@@ -47496,17 +47129,11 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     token?: SortOrder
-    tokenHash?: SortOrder
-    refreshTokenHash?: SortOrder
-    rotatedFrom?: SortOrder
     expiresAt?: SortOrder
     activeOrganizationId?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     deviceId?: SortOrder
-    isActive?: SortOrder
-    revokedAt?: SortOrder
-    revokedBy?: SortOrder
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -47516,17 +47143,11 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     token?: SortOrder
-    tokenHash?: SortOrder
-    refreshTokenHash?: SortOrder
-    rotatedFrom?: SortOrder
     expiresAt?: SortOrder
     activeOrganizationId?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     deviceId?: SortOrder
-    isActive?: SortOrder
-    revokedAt?: SortOrder
-    revokedBy?: SortOrder
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -47536,17 +47157,11 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     token?: SortOrder
-    tokenHash?: SortOrder
-    refreshTokenHash?: SortOrder
-    rotatedFrom?: SortOrder
     expiresAt?: SortOrder
     activeOrganizationId?: SortOrder
     ipAddress?: SortOrder
     userAgent?: SortOrder
     deviceId?: SortOrder
-    isActive?: SortOrder
-    revokedAt?: SortOrder
-    revokedBy?: SortOrder
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -48794,19 +48409,10 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
-  export type EnumVerificationTypeNullableFilter<$PrismaModel = never> = {
-    equals?: $Enums.VerificationType | EnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    in?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    notIn?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    not?: NestedEnumVerificationTypeNullableFilter<$PrismaModel> | $Enums.VerificationType | null
-  }
-
   export type VerificationCountOrderByAggregateInput = {
     id?: SortOrder
     identifier?: SortOrder
     value?: SortOrder
-    valueHash?: SortOrder
-    type?: SortOrder
     expiresAt?: SortOrder
     used?: SortOrder
     usedAt?: SortOrder
@@ -48820,8 +48426,6 @@ export namespace Prisma {
     id?: SortOrder
     identifier?: SortOrder
     value?: SortOrder
-    valueHash?: SortOrder
-    type?: SortOrder
     expiresAt?: SortOrder
     used?: SortOrder
     usedAt?: SortOrder
@@ -48835,8 +48439,6 @@ export namespace Prisma {
     id?: SortOrder
     identifier?: SortOrder
     value?: SortOrder
-    valueHash?: SortOrder
-    type?: SortOrder
     expiresAt?: SortOrder
     used?: SortOrder
     usedAt?: SortOrder
@@ -48844,16 +48446,6 @@ export namespace Prisma {
     userAgent?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type EnumVerificationTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.VerificationType | EnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    in?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    notIn?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    not?: NestedEnumVerificationTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.VerificationType | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedEnumVerificationTypeNullableFilter<$PrismaModel>
-    _max?: NestedEnumVerificationTypeNullableFilter<$PrismaModel>
   }
 
   export type AccountProviderIdAccountIdCompoundUniqueInput = {
@@ -52684,10 +52276,6 @@ export namespace Prisma {
     update?: XOR<XOR<StoreUpdateToOneWithWhereWithoutInvitationsInput, StoreUpdateWithoutInvitationsInput>, StoreUncheckedUpdateWithoutInvitationsInput>
   }
 
-  export type NullableEnumVerificationTypeFieldUpdateOperationsInput = {
-    set?: $Enums.VerificationType | null
-  }
-
   export type UserCreateNestedOneWithoutAccountsInput = {
     create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
@@ -53228,23 +52816,6 @@ export namespace Prisma {
     _max?: NestedEnumMembershipStatusFilter<$PrismaModel>
   }
 
-  export type NestedEnumVerificationTypeNullableFilter<$PrismaModel = never> = {
-    equals?: $Enums.VerificationType | EnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    in?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    notIn?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    not?: NestedEnumVerificationTypeNullableFilter<$PrismaModel> | $Enums.VerificationType | null
-  }
-
-  export type NestedEnumVerificationTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.VerificationType | EnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    in?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    notIn?: $Enums.VerificationType[] | ListEnumVerificationTypeFieldRefInput<$PrismaModel> | null
-    not?: NestedEnumVerificationTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.VerificationType | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedEnumVerificationTypeNullableFilter<$PrismaModel>
-    _max?: NestedEnumVerificationTypeNullableFilter<$PrismaModel>
-  }
-
   export type NestedEnumCashMovementTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.CashMovementType | EnumCashMovementTypeFieldRefInput<$PrismaModel>
     in?: $Enums.CashMovementType[] | ListEnumCashMovementTypeFieldRefInput<$PrismaModel>
@@ -53455,16 +53026,10 @@ export namespace Prisma {
   export type SessionCreateWithoutActiveOrganizationInput = {
     id?: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -53475,16 +53040,10 @@ export namespace Prisma {
     id?: string
     userId: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -54174,17 +53733,11 @@ export namespace Prisma {
     id?: UuidFilter<"Session"> | string
     userId?: UuidFilter<"Session"> | string
     token?: StringNullableFilter<"Session"> | string | null
-    tokenHash?: StringNullableFilter<"Session"> | string | null
-    refreshTokenHash?: StringNullableFilter<"Session"> | string | null
-    rotatedFrom?: UuidNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     activeOrganizationId?: UuidNullableFilter<"Session"> | string | null
     ipAddress?: StringNullableFilter<"Session"> | string | null
     userAgent?: StringNullableFilter<"Session"> | string | null
     deviceId?: StringNullableFilter<"Session"> | string | null
-    isActive?: BoolFilter<"Session"> | boolean
-    revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
-    revokedBy?: UuidNullableFilter<"Session"> | string | null
     lastActivityAt?: DateTimeFilter<"Session"> | Date | string
     createdAt?: DateTimeFilter<"Session"> | Date | string
     updatedAt?: DateTimeFilter<"Session"> | Date | string
@@ -55523,7 +55076,6 @@ export namespace Prisma {
   export type UserCreateWithoutOpenedShiftsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -55534,8 +55086,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -55551,7 +55101,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutOpenedShiftsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -55562,8 +55111,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -55584,7 +55131,6 @@ export namespace Prisma {
   export type UserCreateWithoutClosedShiftsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -55595,8 +55141,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -55612,7 +55156,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutClosedShiftsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -55623,8 +55166,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -56022,7 +55563,6 @@ export namespace Prisma {
   export type UserUpdateWithoutOpenedShiftsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -56033,8 +55573,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -56050,7 +55588,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -56061,8 +55598,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -56089,7 +55624,6 @@ export namespace Prisma {
   export type UserUpdateWithoutClosedShiftsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -56100,8 +55634,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -56117,7 +55649,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutClosedShiftsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -56128,8 +55659,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -56386,16 +55915,10 @@ export namespace Prisma {
   export type SessionCreateWithoutUserInput = {
     id?: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -56405,17 +55928,11 @@ export namespace Prisma {
   export type SessionUncheckedCreateWithoutUserInput = {
     id?: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     activeOrganizationId?: string | null
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -56959,7 +56476,6 @@ export namespace Prisma {
   export type UserCreateWithoutSessionsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -56970,8 +56486,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -56987,7 +56501,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutSessionsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -56998,8 +56511,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -57108,7 +56619,6 @@ export namespace Prisma {
   export type UserUpdateWithoutSessionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -57119,8 +56629,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -57136,7 +56644,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutSessionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -57147,8 +56654,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -57247,7 +56752,6 @@ export namespace Prisma {
   export type UserCreateWithoutAuditLogsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -57258,8 +56762,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -57275,7 +56777,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutAuditLogsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -57286,8 +56787,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -57319,7 +56818,6 @@ export namespace Prisma {
   export type UserUpdateWithoutAuditLogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -57330,8 +56828,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -57347,7 +56843,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutAuditLogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -57358,8 +56853,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -59727,7 +59220,6 @@ export namespace Prisma {
   export type UserCreateWithoutSellersInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -59738,8 +59230,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
@@ -59755,7 +59245,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutSellersInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -59766,8 +59255,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
@@ -59964,7 +59451,6 @@ export namespace Prisma {
   export type UserUpdateWithoutSellersInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -59975,8 +59461,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
@@ -59992,7 +59476,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutSellersInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -60003,8 +59486,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -60519,7 +60000,6 @@ export namespace Prisma {
   export type UserCreateWithoutSalesInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -60530,8 +60010,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
@@ -60547,7 +60025,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutSalesInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -60558,8 +60035,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
@@ -61091,7 +60566,6 @@ export namespace Prisma {
   export type UserUpdateWithoutSalesInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -61102,8 +60576,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
@@ -61119,7 +60591,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutSalesInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -61130,8 +60601,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -63692,7 +63161,6 @@ export namespace Prisma {
   export type UserCreateWithoutStockMovementsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -63703,8 +63171,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
@@ -63720,7 +63186,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutStockMovementsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -63731,8 +63196,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
@@ -63991,7 +63454,6 @@ export namespace Prisma {
   export type UserUpdateWithoutStockMovementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64002,8 +63464,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
@@ -64019,7 +63479,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutStockMovementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64030,8 +63489,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -64282,7 +63739,6 @@ export namespace Prisma {
   export type UserCreateWithoutMembershipsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -64293,8 +63749,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -64310,7 +63764,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutMembershipsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -64321,8 +63774,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -64480,7 +63931,6 @@ export namespace Prisma {
   export type UserUpdateWithoutMembershipsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64491,8 +63941,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -64508,7 +63956,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutMembershipsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64519,8 +63966,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -64751,7 +64196,6 @@ export namespace Prisma {
   export type UserCreateWithoutInvitationsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -64762,8 +64206,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -64779,7 +64221,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutInvitationsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -64790,8 +64231,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -64955,7 +64394,6 @@ export namespace Prisma {
   export type UserUpdateWithoutInvitationsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64966,8 +64404,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -64983,7 +64419,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutInvitationsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -64994,8 +64429,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -65066,7 +64499,6 @@ export namespace Prisma {
   export type UserCreateWithoutAccountsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -65077,8 +64509,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -65094,7 +64524,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutAccountsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -65105,8 +64534,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -65138,7 +64565,6 @@ export namespace Prisma {
   export type UserUpdateWithoutAccountsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -65149,8 +64575,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -65166,7 +64590,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutAccountsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -65177,8 +64600,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -65388,7 +64809,6 @@ export namespace Prisma {
   export type UserCreateWithoutCashMovementsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -65399,8 +64819,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleCreateNestedManyWithoutUserInput
     sellers?: SellerCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementCreateNestedManyWithoutUserInput
@@ -65416,7 +64834,6 @@ export namespace Prisma {
   export type UserUncheckedCreateWithoutCashMovementsInput = {
     id?: string
     email: string
-    passwordHash?: string | null
     name: string
     image?: string | null
     emailVerified?: boolean
@@ -65427,8 +64844,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     lastLoginAt?: Date | string | null
     passwordChangedAt?: Date | string | null
-    loginAttempts?: number
-    lockedUntil?: Date | string | null
     sales?: SaleUncheckedCreateNestedManyWithoutUserInput
     sellers?: SellerUncheckedCreateNestedManyWithoutUserInput
     stockMovements?: StockMovementUncheckedCreateNestedManyWithoutUserInput
@@ -65672,7 +65087,6 @@ export namespace Prisma {
   export type UserUpdateWithoutCashMovementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -65683,8 +65097,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUpdateManyWithoutUserNestedInput
     sellers?: SellerUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUpdateManyWithoutUserNestedInput
@@ -65700,7 +65112,6 @@ export namespace Prisma {
   export type UserUncheckedUpdateWithoutCashMovementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
-    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     name?: StringFieldUpdateOperationsInput | string
     image?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
@@ -65711,8 +65122,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    loginAttempts?: IntFieldUpdateOperationsInput | number
-    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     sales?: SaleUncheckedUpdateManyWithoutUserNestedInput
     sellers?: SellerUncheckedUpdateManyWithoutUserNestedInput
     stockMovements?: StockMovementUncheckedUpdateManyWithoutUserNestedInput
@@ -65795,16 +65204,10 @@ export namespace Prisma {
     id?: string
     userId: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -66180,16 +65583,10 @@ export namespace Prisma {
   export type SessionUpdateWithoutActiveOrganizationInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -66200,16 +65597,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -66219,16 +65610,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67619,17 +67004,11 @@ export namespace Prisma {
   export type SessionCreateManyUserInput = {
     id?: string
     token?: string | null
-    tokenHash?: string | null
-    refreshTokenHash?: string | null
-    rotatedFrom?: string | null
     expiresAt: Date | string
     activeOrganizationId?: string | null
     ipAddress?: string | null
     userAgent?: string | null
     deviceId?: string | null
-    isActive?: boolean
-    revokedAt?: Date | string | null
-    revokedBy?: string | null
     lastActivityAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67906,16 +67285,10 @@ export namespace Prisma {
   export type SessionUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67925,17 +67298,11 @@ export namespace Prisma {
   export type SessionUncheckedUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     activeOrganizationId?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67944,17 +67311,11 @@ export namespace Prisma {
   export type SessionUncheckedUpdateManyWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     token?: NullableStringFieldUpdateOperationsInput | string | null
-    tokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    refreshTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
-    rotatedFrom?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     activeOrganizationId?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     deviceId?: NullableStringFieldUpdateOperationsInput | string | null
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
     lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

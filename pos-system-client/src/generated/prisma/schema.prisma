@@ -166,9 +166,8 @@ model User {
   id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
 
   // Credenciales de autenticación (login por email — D3.4)
-  email        String
-  // Legado: la contraseña vive en accounts.password y esto ya no se escribe (#69).
-  passwordHash String? @map("password_hash")
+  // La contraseña vive en accounts.password (cuenta "credential").
+  email String
 
   // Información personal (D3.5: first+last → name)
   name  String
@@ -188,8 +187,6 @@ model User {
   // Campos de seguridad adicionales
   lastLoginAt       DateTime? @map("last_login_at") @db.Timestamptz
   passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz // Para invalidar tokens antiguos
-  loginAttempts     Int       @default(0) @map("login_attempts")
-  lockedUntil       DateTime? @map("locked_until") @db.Timestamptz // Account lockout por intentos fallidos
 
   // Relaciones
   sales          Sale[]
@@ -220,11 +217,6 @@ model Session {
   // Token y seguridad
   // Token de sesión de Better Auth (#19); la cookie lleva este valor firmado.
   token                String?  @unique
-  // Legado del JWT propio (antes de #19): ya no se escribe.
-  tokenHash            String?  @unique @map("token_hash")
-  // Refresh rotation (D3/R8) — el módulo auth de Fase 2 los llena
-  refreshTokenHash     String?  @unique @map("refresh_token_hash")
-  rotatedFrom          String?  @map("rotated_from") @db.Uuid // reuse-detection chain
   expiresAt            DateTime @map("expires_at") @db.Timestamptz
   // Organización activa (plugin organization de Better Auth, #20): getActor()
   // toma de aquí el tenant.
@@ -234,11 +226,6 @@ model Session {
   ipAddress String? @map("ip_address")
   userAgent String? @map("user_agent")
   deviceId  String? @map("device_id") // Fingerprint del dispositivo
-
-  // Control de sesión
-  isActive  Boolean   @default(true) @map("is_active")
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz // Para invalidación explícita
-  revokedBy String?   @map("revoked_by") @db.Uuid // userId que revocó (admin)
 
   // Metadata adicional
   lastActivityAt DateTime @default(now()) @map("last_activity_at") @db.Timestamptz
@@ -250,8 +237,7 @@ model Session {
   activeOrganization Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
 
   // Índices para queries eficientes
-  @@index([userId, isActive])
-  @@index([tokenHash])
+  @@index([userId])
   @@index([expiresAt])
   @@index([lastActivityAt])
   @@map("sessions")
@@ -783,22 +769,19 @@ model Invitation {
 // D3.7 — unifica password_resets + email_verifications (+ magic-link/change-email
 // futuros). Las tablas viejas se eliminan en el bloque 3b cuando el client migre.
 model Verification {
-  id         String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   identifier String // email (o userId para tipos futuros)
-  // Better Auth (#19) guarda el valor tal cual en `value`; valueHash y type quedan
-  // del diseño D3.7 y son opcionales.
+  // Better Auth (#19) guarda el valor tal cual en `value`.
   value      String?
-  valueHash  String?           @unique @map("value_hash")
-  type       VerificationType?
-  expiresAt  DateTime          @map("expires_at") @db.Timestamptz
-  used       Boolean           @default(false)
-  usedAt     DateTime?         @map("used_at") @db.Timestamptz
-  ipAddress  String?           @map("ip_address")
-  userAgent  String?           @map("user_agent")
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  used       Boolean   @default(false)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@index([identifier, type, used])
+  @@index([identifier])
   @@index([expiresAt])
   @@map("verifications")
 }
@@ -854,15 +837,6 @@ enum MembershipStatus {
   REVOKED
 
   @@map("membership_status")
-}
-
-enum VerificationType {
-  PASSWORD_RESET
-  EMAIL_VERIFY
-  MAGIC_LINK
-  CHANGE_EMAIL
-
-  @@map("verification_type")
 }
 
 enum StockMovementType {

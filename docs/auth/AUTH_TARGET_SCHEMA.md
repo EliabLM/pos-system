@@ -49,7 +49,13 @@ Diff de schema (migración `20261126000000_better_auth`, aditiva):
 - `verifications`: `value` y `updated_at`; `value_hash` y `type` pasan a opcionales (Better Auth valida al arrancar que puede insertar aquí).
 - Trigger `users_sync_credential_account`: copiaba `users.password_hash` a la cuenta `credential`. Era un puente y se quitó en #69 (migración `20261207000000_drop_credential_sync_trigger`): la gestión de usuarios y el seed escriben la cuenta directamente.
 
-Columnas que quedan sin uso: `sessions.token_hash/refresh_token_hash/rotated_from/is_active/revoked_at/revoked_by/device_id/last_activity_at`, `users.login_attempts/locked_until` (el límite de intentos es por IP en Better Auth) y `users.password_hash` (desde #69 nadie la escribe y puede estar desactualizada). Su borrado es el punto 3 de #69: va en un PR aparte y requiere confirmación.
+### Columnas legadas borradas (#69, punto 3)
+
+La migración `20261207020000_drop_legacy_auth_columns` (**destructiva**) borra `sessions.token_hash/refresh_token_hash/rotated_from/is_active/revoked_at/revoked_by`, `users.login_attempts/locked_until/password_hash`, `verifications.value_hash/type` y el tipo `verification_type`. Aborta sin borrar nada si algún usuario tiene contraseña en `users.password_hash` y ninguna en su cuenta `credential`. Los índices que incluían esas columnas se reemplazan por `sessions(user_id)` y `verifications(identifier)`.
+
+Las secciones siguientes ("JWT target", "Schema target" y el plan de migración) son el diseño anterior a Better Auth: las columnas que nombran ya no existen. El schema vigente es `pos-system-server/prisma/schema.prisma`.
+
+`sessions.device_id` y `sessions.last_activity_at` tampoco las usa la app, pero no entraban en #69 y siguen.
 
 ## JWT target
 

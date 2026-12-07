@@ -53,7 +53,7 @@ E2E_SKIP_SEED=1 POS_SEED_ALLOW_RESET=1 pnpm test:e2e
 | `propietario@pos.test` | `Propietario123!` | OWNER | Propietario, acceso total. |
 | `administrador@pos.test` | `Administrador123!` | ADMIN | Administrador de la Tienda Central — solo `/dashboard` y `/dashboard/sales`. |
 | `conflict@pos.test` | `Conflict123!` | ADMIN | Auxiliar para tests de unique de email/username en registro. |
-| `lock@pos.test` | `Lock123!` | ADMIN | Auxiliar para tests de lockout (`MAX_LOGIN_ATTEMPTS=5`). |
+| `lock@pos.test` | `Lock123!` | ADMIN | Administrador auxiliar (el bloqueo por cuenta ya no existe: el límite es por IP). |
 | `trash@pos.test` | `Trash123!` | ADMIN | `isDeleted=true` — tests de "email usado previamente". |
 
 Organización: `Pos Demo Org` · Stores: `Store Central` (prefix `SC`, `lastSaleNumber=1`), `Store Sucursal Norte` (prefix `SN`). Sale histórica `SC-000001` PAID lista para poblar el dashboard y reports.
