@@ -121,3 +121,12 @@ test('el CI de PR falla si schema.prisma no coincide con las migraciones', () =>
     assert.ok(command.includes(flag), `prisma migrate diff sin ${flag}`);
   }
 });
+
+// #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10
+// while auto-detecting the React version. CI does not run `expo lint`.
+test('la config de eslint de la app declara la versión de React', () => {
+  assert.match(
+    read('pos-system-app/eslint.config.js'),
+    /settings:\s*\{\s*react:\s*\{\s*version:\s*require\('react\/package\.json'\)\.version/,
+  );
+});
