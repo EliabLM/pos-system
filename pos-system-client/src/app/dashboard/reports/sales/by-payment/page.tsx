@@ -248,11 +248,12 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
               <ResponsiveContainer width="100%" height={400}>
                 <PieChart>
                   <Pie
+                    legendType="circle"
                     data={pieChartData}
                     cx="50%"
                     cy="50%"
                     labelLine={true}
-                    label={({ name, percentage }) => `${name}: ${percentage.toFixed(1)}%`}
+                    label={({ name, payload }) => `${name}: ${Number(payload.percentage).toFixed(1)}%`}
                     outerRadius={120}
                     fill="#8884d8"
                     dataKey="value"
@@ -289,7 +290,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
                       return null;
                     }}
                   />
-                  <Legend />
+                  <Legend itemSorter={null} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (

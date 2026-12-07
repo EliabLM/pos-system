@@ -213,12 +213,10 @@ export default function CashFlowReportPage(): React.ReactElement {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="period"
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                   />
                   <YAxis
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     tickFormatter={(value: number) =>
                       new Intl.NumberFormat('es-CO', {
                         notation: 'compact',
@@ -326,8 +324,8 @@ export default function CashFlowReportPage(): React.ReactElement {
                       cx="50%"
                       cy="50%"
                       outerRadius={100}
-                      label={({ method, percent }) =>
-                        `${method} ${(percent * 100).toFixed(0)}%`
+                      label={({ name, percent }) =>
+                        `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
                       }
                     >
                       {reportData.summary.cashByMethod.map((_, index) => (
@@ -338,7 +336,8 @@ export default function CashFlowReportPage(): React.ReactElement {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value: number) => formatCurrency(value)}
+                      formatter={(value) => formatCurrency(Number(value))}
+                      itemStyle={{ color: '#000' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>

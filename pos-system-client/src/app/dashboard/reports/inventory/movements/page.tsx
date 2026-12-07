@@ -244,12 +244,10 @@ export default function StockMovementsReportPage(): React.ReactElement {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="date"
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                   />
                   <YAxis
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                   />
                   <Tooltip
                     content={({ active, payload }) => {
@@ -285,7 +283,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
                       return null;
                     }}
                   />
-                  <Legend />
+                  <Legend itemSorter={null} />
                   <Bar
                     dataKey="entradas"
                     fill="hsl(142 76% 36%)"

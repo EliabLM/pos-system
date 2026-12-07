@@ -252,7 +252,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ name, percentage }) => `${name.split(' ')[0]}: ${percentage.toFixed(1)}%`}
+                      label={({ name, payload }) => `${String(name).split(' ')[0]}: ${Number(payload.percentage).toFixed(1)}%`}
                       outerRadius={120}
                       fill="#8884d8"
                       dataKey="value"
@@ -320,12 +320,10 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="monthLabel"
-                      className="text-xs"
-                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     />
                     <YAxis
-                      className="text-xs"
-                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                       tickFormatter={(value: number) => `${value}%`}
                     />
                     <Tooltip
@@ -354,7 +352,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                         return null;
                       }}
                     />
-                    <Legend />
+                    <Legend itemSorter={null} />
                     <Line
                       type="monotone"
                       dataKey="retentionRate"

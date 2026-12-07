@@ -300,8 +300,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
                   />
                   <XAxis
                     type="number"
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     tickFormatter={(value: number) =>
                       new Intl.NumberFormat('es-CO', {
                         notation: 'compact',
@@ -312,8 +311,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
                   <YAxis
                     type="category"
                     dataKey="name"
-                    className="text-xs"
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     width={100}
                   />
                   <Tooltip

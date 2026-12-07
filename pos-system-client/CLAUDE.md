@@ -42,7 +42,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 - **File Uploads**: `StorageProvider` (`src/lib/storage/`) on a persistent volume + `sharp` (WebP)
 - **Notifications**: Sonner 2.0.7 & SweetAlert2 11.22.4
 - **Tables**: TanStack Table 8.21.3
-- **Charts**: Recharts 2.15.4
+- **Charts**: Recharts 3.11.3
 - **Drag & Drop**: @dnd-kit/core 6.3.1 with sortable, modifiers, and utilities
 - **Additional**:
   - date-fns 4.1.0 (date utilities)
@@ -955,4 +955,6 @@ const entities = await prisma.entity.findMany({
    - See `.claude/RECHARTS_CHARTS_TROUBLESHOOTING.md` for common chart issues
    - Horizontal BarChart requires `layout="vertical"` (counterintuitive)
    - Use `<Cell>` components for dynamic colors in charts
+   - Recharts 3: set axis label size in `tick={{ fontSize: 12 }}` (an axis `className` no longer reaches the labels)
+   - Recharts 3: `<Legend>` sorts alphabetically unless `itemSorter={null}`; pie `label` gets `name`/`percent`/`payload`, not the data fields
    - Reference existing reports for working examples
