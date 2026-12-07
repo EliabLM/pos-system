@@ -56,6 +56,7 @@ docs/
 | [auth-better-auth.md](./deployment/auth-better-auth.md) | Variables de Better Auth, cookie `Secure` e IP del cliente para el límite de intentos |
 | [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` (solo local) |
 | [docker-produccion.md](./deployment/docker-produccion.md) | Imágenes de producción (standalone, no root), health checks y servicio de migraciones |
+| [aislamiento-bd.md](./deployment/aislamiento-bd.md) | Aislamiento por organización en PostgreSQL (roles, RLS, FK compuestas), pasos de despliegue y vuelta atrás |
 | [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en volumen persistente (Coolify), `StorageProvider` y variables |
 
 ### Mantenimiento

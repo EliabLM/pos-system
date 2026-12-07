@@ -111,9 +111,9 @@ VPS (Oracle Cloud, ARM64)
   - `pos_migrator`: dueño del schema y DDL (solo lo usa la imagen `migrate`).
   - `pos_app`: runtime sin DDL (lo usan client y server).
 
-  Se crean con `pos-system-server/scripts/db/rls-roles.sql`. `FORCE ROW LEVEL
-  SECURITY` y `SET LOCAL app.tenant_id` por petición siguen pendientes de Fase
-  2 (ver [`STATUS.md`](../STATUS.md)).
+  Se crean con `pos-system-server/scripts/db/rls-roles.sql`. Con `pos_app` las
+  políticas por organización rigen en tiempo de ejecución; los pasos para
+  activarlo y revertirlo están en [`aislamiento-bd.md`](./aislamiento-bd.md).
 
 ### Recursos a crear en Coolify
 
