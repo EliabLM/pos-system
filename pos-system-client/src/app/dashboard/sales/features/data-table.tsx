@@ -368,9 +368,13 @@ export function DataTable({
     [data]
   );
 
+  // Stable column defs: a new cell function on every render remounts the row
+  // actions, which closes the detail dialog whenever the list refetches.
+  const columns = React.useMemo(() => getColumns(), []);
+
   const table = useReactTable({
     data,
-    columns: getColumns(),
+    columns,
     state: {
       sorting,
       columnVisibility,
