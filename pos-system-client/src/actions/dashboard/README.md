@@ -387,8 +387,8 @@ getCashStatus(
 - Only counts collected money: payments with a `CREDIT` method are excluded (they are the debt); abonos count under their own method
 - Filters out soft-deleted sales (`sale.isDeleted = false`)
 - Filters out soft-deleted sale payments (`salePayment.isDeleted = false`)
-- Filters out soft-deleted payment methods (`paymentMethod.isDeleted = false`)
-- Uses `sale.saleDate` field for date filtering (within specified day)
+- Keeps the money of a payment method deleted afterwards, as the reports do
+- Uses `salePayment.paymentDate` for date filtering: a payment counts on the `America/Bogota` day it was paid (#200), whenever the sale was made. Same query as the sales by payment method report (`salePaymentsByMethod`), so it matches «Flujo de caja» for the same day and store
 - Groups by `paymentMethodId` for aggregation
 - Handles split payments correctly (a single sale can have multiple payments)
 
@@ -477,27 +477,9 @@ Result for this sale:
 ```
 
 **Data Retrieval:**
-- Queries `SalePayment` with Prisma `include`:
-  - `paymentMethod` (select id, name, paymentType)
-  - `sale` (filtered by date range, organization, store, status, isDeleted)
-- Single query fetches all required data with joins
-- Efficient in-memory grouping using Map
-
-**Implementation Details:**
-
-1. **Validation**: Zod validates store and date; the organization comes from the session
-2. **Date Parsing**: A `YYYY-MM-DD` date is that America/Bogota business day
-3. **Date Range**: Calculates full day range (00:00:00 to 23:59:59) for specified date
-4. **Query**: Fetches all matching SalePayments with payment method and sale details
-5. **Grouping**: Uses Map to group by paymentMethodId and accumulate metrics
-6. **Aggregation**: For each payment method:
-   - Accumulates amounts (converts Decimal to Number)
-   - Counts payment transactions
-   - Stores payment method details
-7. **Grand Total**: Calculates sum of all amounts for percentage calculation
-8. **Conversion**: Converts Map entries to CashStatus array
-9. **Percentage & Average**: Computes percentages and averages with 2 decimal precision
-10. **Sorting**: Sorts by totalAmount descending for revenue prioritization
+- `salePaymentsByMethod` (`../reports/report-sql.ts`) sums and counts the payments per method in the database
+- A second query reads the name and type of those methods
+- Both are filtered by the session's organization; results are sorted by `totalAmount` descending
 
 **Edge Cases:**
 
@@ -506,7 +488,7 @@ Result for this sale:
   - `percentageOfTotal` returns 0 when `grandTotal = 0`
   - `averageTransactionAmount` returns 0 when `transactionCount = 0`
 - **Invalid date format**: Returns 400 status with error message
-- **Missing payment method**: Should not occur (foreign key constraint), but includes null checks
+- **Missing payment method**: Should not occur (foreign key constraint); such a group is skipped
 - **Decimal conversion**: All Prisma Decimal values properly converted to Number
 
 **Error Handling:**
@@ -517,15 +499,11 @@ Result for this sale:
 - Graceful error messages in Spanish for user feedback
 
 **Performance Considerations:**
-- Single database query fetches all data with necessary joins
-- In-memory grouping using Map for O(n) performance
-- Minimal data selected (only required fields)
-- No N+1 query problems due to Prisma includes
-- Efficient aggregation without multiple database round-trips
+- Two queries: the aggregation and the method names
+- `sale_payments` has no index on `payment_date`
 
 **Type Safety:**
 - Handles Prisma Decimal type by converting to Number
-- Explicitly types paymentMethodMap with full generic signature
 - Returns strongly-typed CashStatus[] array
 - All fields match CashStatus interface from @/interfaces/dashboard
 - TypeScript strict mode compliance
@@ -547,7 +525,7 @@ This action is designed for end-of-day cash register reconciliation:
 5. **Discrepancy Detection**: Differences between expected and actual amounts indicate errors or theft
 
 **Security Considerations:**
-- Only PAID sales are included (prevents counting pending/cancelled sales)
+- Cancelled and deleted sales are excluded
 - Soft-deleted payments excluded (maintains data integrity)
 - Organization taken from the session (enforces multi-tenancy)
 - Date filtering prevents unauthorized historical data access beyond scope
