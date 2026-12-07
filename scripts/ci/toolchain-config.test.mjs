@@ -108,3 +108,16 @@ test('Dependabot no propone versiones mayores de TypeScript', () => {
     );
   }
 });
+
+// #171: the drift between schema.prisma and the cash migrations (#168) reached main.
+test('el CI de PR falla si schema.prisma no coincide con las migraciones', () => {
+  const command = read('.github/workflows/pr-ci.yml').match(/prisma migrate diff(?:.*\\\n)*.*/)?.[0] ?? '';
+  for (const flag of [
+    '--from-migrations prisma/migrations',
+    '--to-schema-datamodel prisma/schema.prisma',
+    '--shadow-database-url',
+    '--exit-code',
+  ]) {
+    assert.ok(command.includes(flag), `prisma migrate diff sin ${flag}`);
+  }
+});

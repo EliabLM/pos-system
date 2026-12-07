@@ -62,6 +62,23 @@ jobs:
       - name: Instalar client independiente (lockfile client y schema server)
         working-directory: pos-system-client
         run: pnpm install --ignore-workspace --frozen-lockfile
+      # #171: se compara lo que crean las migraciones (en una base desechable)
+      # con schema.prisma. Prisma no ve CHECK, índices parciales, triggers ni RLS.
+      - name: schema.prisma coincide con las migraciones
+        working-directory: pos-system-server
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c 'CREATE DATABASE pos_shadow'
+          pnpm exec prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "${DATABASE_URL%/*}/pos_shadow" \
+            --exit-code && exit 0
+          code=$?
+          # 2 = hay diferencia (listada arriba); 1 = Prisma no pudo comparar.
+          if [ "$code" -eq 2 ]; then
+            echo '::error::schema.prisma no coincide con las migraciones. Crea la migración que falta: pnpm db:migrate -- --name <cambio>'
+          fi
+          exit "$code"
       - name: Build paquetes compartidos
         run: pnpm -r --filter './packages/*' build
       - name: Typecheck, descubrimiento, test y lint server
