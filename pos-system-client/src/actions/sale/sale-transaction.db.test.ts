@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
+import { runAsTenant } from '@/lib/tenant-context';
+import { businessDayKey } from '@/lib/time';
+import { dailyPaymentsByMethod } from '../reports/report-sql';
+import { addSalePaymentForActor } from '../sale-payment/sale-payment-transaction';
 import type { CreateSaleInput } from './sale.schemas';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
@@ -594,4 +598,57 @@ test('un precio del propietario con más de 2 decimales se guarda redondeado y e
   assert.equal(saved.saleItems[0].unitPrice.toString(), '33.33');
   assert.equal(saved.saleItems[0].subtotal.toString(), '99.99');
   assert.equal(saved.total.toString(), '99.99');
+});
+
+/** Cash sale of 1.000 as the forms send it: the payment is stamped with the registration time. */
+const sellDated = async (saleDate: Date, status: 'PAID' | 'PENDING' = 'PAID', amount = 1000) => {
+  const registeredAt = new Date();
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId, sellerId, status, saleDate },
+    saleItems: [{ productId: await newProduct(1), quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount, paymentDate: registeredAt }],
+  });
+  assert.equal(result.status, 201, result.message);
+  const payment = await db.salePayment.findFirstOrThrow({ where: { saleId: result.data!.id } });
+  return { saleId: result.data!.id, paymentDate: payment.paymentDate, registeredAt };
+};
+
+const cashFlowOf = async (day: Date) => {
+  const key = businessDayKey(day);
+  const rows = await runAsTenant(actor.organizationId, () =>
+    dailyPaymentsByMethod({ organizationId: actor.organizationId, storeId, startDate: key, endDate: key })
+  );
+  return rows.reduce((sum, row) => sum + row.amount, 0);
+};
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+test('#198: una venta de contado con fecha de ayer aparece en el flujo de caja de ayer', async () => {
+  const yesterday = daysAgo(1);
+  const todayBefore = await cashFlowOf(new Date());
+
+  const { paymentDate } = await sellDated(yesterday);
+
+  assert.equal(paymentDate.toISOString(), yesterday.toISOString());
+  assert.equal(await cashFlowOf(yesterday), 1000);
+  assert.equal(await cashFlowOf(new Date()), todayBefore, 'no suma al día en que se registró');
+});
+
+test('#198: el pago de una venta de hoy conserva la hora en que se registró', async () => {
+  const { paymentDate, registeredAt } = await sellDated(new Date(Date.now() - 1));
+
+  assert.equal(paymentDate.toISOString(), registeredAt.toISOString());
+});
+
+test('#198: un abono posterior a una venta con fecha pasada conserva su propia fecha', async () => {
+  const saleDate = daysAgo(3);
+  const { saleId, paymentDate } = await sellDated(saleDate, 'PENDING', 400);
+  assert.equal(paymentDate.toISOString(), saleDate.toISOString(), 'el pago inicial va con la venta');
+  const before = Date.now();
+
+  const abono = await addSalePaymentForActor(app, actor, saleId, { paymentMethodId: cashId, amount: 600 });
+
+  assert.equal(abono.status, 201, abono.message);
+  assert.ok(abono.data!.paymentDate.getTime() >= before);
+  assert.equal(await cashFlowOf(saleDate), 400);
 });
