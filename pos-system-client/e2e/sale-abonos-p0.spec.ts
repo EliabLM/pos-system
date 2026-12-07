@@ -93,7 +93,14 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
     await openSaleDetail(page, sale.saleNumber);
     await registerAbono(page, String(first));
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
-    await expect(page.getByText('Saldo pendiente:').locator('xpath=following-sibling::p')).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    const balance = page.getByText('Saldo pendiente:').locator('xpath=following-sibling::p');
+    try {
+      await expect(balance).toContainText(String(total - first).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+    } catch (error) {
+      // Diagnostic for CI: what the page shows when the balance is missing.
+      const text = (await page.locator('body').innerText()).slice(0, 1500);
+      throw new Error(`saldo no visible; dialogs=${await page.getByRole('dialog').count()}; url=${page.url()}; body=${text}`, { cause: error });
+    }
 
     await registerAbono(page, String(total - first));
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PAID');
