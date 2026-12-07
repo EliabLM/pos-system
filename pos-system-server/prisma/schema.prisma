@@ -160,7 +160,8 @@ model User {
 
   // Credenciales de autenticación (login por email — D3.4)
   email        String
-  passwordHash String? @map("password_hash") // D3.6: nullable para futuro OAuth/passkey
+  // Legado: la contraseña vive en accounts.password y esto ya no se escribe (#69).
+  passwordHash String? @map("password_hash")
 
   // Información personal (D3.5: first+last → name)
   name  String

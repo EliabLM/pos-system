@@ -156,6 +156,12 @@ async function seed(prisma: Prisma.TransactionClient) {
   const trashPass = await hash('Trash123!');
   const turnoPass = await hash('Turno123!');
 
+  // #69: Better Auth reads the password from the credential account.
+  const createCredential = (userId: string, password: string) =>
+    prisma.account.create({
+      data: { userId, providerId: 'credential', accountId: userId, password },
+    });
+
   // D3.3: users son identidades globales; la tenancy (org, store, role) vive
   // en memberships. Cada user activo recibe su membership ACTIVE.
   const createUserWithMembership = async (input: {
@@ -169,7 +175,6 @@ async function seed(prisma: Prisma.TransactionClient) {
       data: {
         email: input.email,
         name: input.name,
-        passwordHash: input.passwordHash,
         isActive: true,
         isDeleted: input.deleted ?? false,
         deletedAt: input.deleted ? new Date() : null,
@@ -177,6 +182,8 @@ async function seed(prisma: Prisma.TransactionClient) {
         passwordChangedAt: new Date(),
       },
     });
+
+    await createCredential(user.id, input.passwordHash);
 
     await prisma.membership.create({
       data: {
@@ -581,12 +588,13 @@ async function seed(prisma: Prisma.TransactionClient) {
     { email: 'administrador.isolation@pos.test', name: 'Administrador Aislamiento', role: MembershipRole.ADMIN, passwordHash: adminPass },
   ]) {
     const isolationUser = await prisma.user.create({ data: {
-      email: input.email, name: input.name, passwordHash: input.passwordHash,
+      email: input.email, name: input.name,
       emailVerified: true, passwordChangedAt: new Date(),
       memberships: { create: { organizationId: isolationOrg.id,
         defaultStoreId: isolationStore.id, role: input.role,
         status: MembershipStatus.ACTIVE, acceptedAt: new Date() } },
     } });
+    await createCredential(isolationUser.id, input.passwordHash);
     await prisma.seller.create({
       data: { organizationId: isolationOrg.id, userId: isolationUser.id, name: input.name },
     });

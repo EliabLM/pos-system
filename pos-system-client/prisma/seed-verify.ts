@@ -29,19 +29,17 @@ async function main() {
     for (const member of members) {
       assert.equal(member.defaultStore?.organizationId, org.id);
       assert.equal(member.user.isDeleted, false);
-      assert.ok(member.user.passwordHash);
       const password = member.role === MembershipRole.OWNER ? 'Propietario123!' :
         member.user.email === 'conflict@pos.test' ? 'Conflict123!' :
         member.user.email === 'lock@pos.test' ? 'Lock123!' :
         member.user.email === 'turno@pos.test' ? 'Turno123!' : 'Administrador123!';
-      assert.equal(await bcrypt.compare(password, member.user.passwordHash), true);
-      // #19: Better Auth reads the password from the credential account
-      // (copied from users.password_hash by the users_sync_credential_account trigger).
+      // #19/#69: Better Auth reads the password from the credential account.
       const credential = await client.account.findUnique({
         where: { providerId_accountId: { providerId: 'credential', accountId: member.user.id } },
       });
       assert.equal(credential?.userId, member.user.id);
-      assert.equal(credential?.password, member.user.passwordHash);
+      assert.equal(await bcrypt.compare(password, credential?.password ?? ''), true);
+      assert.equal(member.user.passwordHash, null);
       // #75: every live member has its own seller, named after the user.
       const ownSeller = await client.seller.findFirst({
         where: { organizationId: org.id, userId: member.userId, isDeleted: false },
