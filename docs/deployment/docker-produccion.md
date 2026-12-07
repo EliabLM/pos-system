@@ -109,7 +109,8 @@ de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` 
 `.github/workflows/pr-ci.yml` → job `docker-arm64`:
 
 1. Construye `client`, `server` y el target `migrate` para `linux/arm64`
-   (arquitectura de Oracle) con qemu, sin publicar. La versión de Node sale de
+   (arquitectura de Oracle) en un runner arm64 (`ubuntu-24.04-arm`), sin
+   publicar; bajo QEMU, Node 26 rompe `prisma generate`. La versión de Node sale de
    `.nvmrc` (`--build-arg NODE_VERSION="$(cat .nvmrc)"`), la misma que usa
    `setup-node` en el resto del workflow.
 2. Reporta en el resumen del run el tamaño de cada imagen y el uid del

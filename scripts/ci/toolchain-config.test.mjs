@@ -65,3 +65,12 @@ test('Dependabot cubre el workspace raíz, el client y las acciones cada semana'
     assert.match(entry, /update-types: \[minor, patch\]/);
   }
 });
+
+// Under QEMU, Node 26 corrupts the strings Prisma 6 passes to its wasm engine.
+test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
+  for (const [path, job] of [['.github/workflows/pr-ci.yml', 'docker-arm64'], ['.github/workflows/build-push.yml', 'images']]) {
+    const body = read(path).split(`\n  ${job}:\n`)[1];
+    assert.match(body, /^ {4}runs-on: ubuntu-24\.04-arm$/m, path);
+    assert.doesNotMatch(read(path), /setup-qemu-action/, path);
+  }
+});
