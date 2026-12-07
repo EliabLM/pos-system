@@ -125,4 +125,7 @@
   body {
     @apply bg-background text-foreground;
   }
+  .recharts-rectangle.recharts-tooltip-cursor {
+    fill: var(--muted);
+  }
 }

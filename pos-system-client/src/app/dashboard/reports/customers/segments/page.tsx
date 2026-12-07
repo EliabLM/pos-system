@@ -297,10 +297,10 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="name"
-                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     />
                     <YAxis
-                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       tickFormatter={(value: number) =>
                         new Intl.NumberFormat('es-CO', {
                           notation: 'compact',
@@ -337,7 +337,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
                       }}
                     />
                     <Legend itemSorter={null} />
-                    <Bar dataKey="revenue" name="Ingresos" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="revenue" name="Ingresos" fill="var(--muted-foreground)" radius={[4, 4, 0, 0]}>
                       {barChartData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}

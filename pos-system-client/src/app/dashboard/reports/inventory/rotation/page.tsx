@@ -263,16 +263,16 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                     layout="vertical"
                     margin={{ top: 5, right: 20, left: 100, bottom: 5 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       type="number"
-                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       domain={[0, 'dataMax']}
                     />
                     <YAxis
                       type="category"
                       dataKey="name"
-                      tick={{ fill: '#6b7280', fontSize: 11 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                       width={100}
                     />
                     <Tooltip
