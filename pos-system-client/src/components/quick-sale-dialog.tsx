@@ -58,6 +58,7 @@ import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useActiveSellers, useMySeller } from '@/hooks/useSellers';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { useMyOpenShift } from '@/hooks/useShifts';
+import { useSaleStore } from '@/hooks/useSaleStore';
 
 // Props interface
 interface QuickSaleDialogProps {
@@ -141,10 +142,7 @@ export function QuickSaleDialog({
   // Seller the sale is attributed to (#75): own seller by default, changeable.
   const [sellerId, setSellerId] = useState('');
 
-  // The OWNER sells where its open shift is (#180); an ADMIN keeps its store.
-  const shiftStoreId =
-    user?.role === 'OWNER' ? openShift.data?.shift.cashRegister.store.id : undefined;
-  const defaultStoreId = shiftStoreId ?? user?.storeId ?? '';
+  const { shiftStoreId, defaultStoreId } = useSaleStore();
 
   // Determine if user can select store (OWNER without storeId)
   const showStoreSelector = useMemo(() => {

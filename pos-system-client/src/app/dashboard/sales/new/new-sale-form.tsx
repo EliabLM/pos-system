@@ -59,6 +59,7 @@ import type { Serialized } from '@/interfaces';
 import { isAdmin } from '@/lib/rbac';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { useMyOpenShift } from '@/hooks/useShifts';
+import { useSaleStore } from '@/hooks/useSaleStore';
 
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
@@ -180,17 +181,13 @@ export const NewSaleForm = () => {
 
   const products = useActiveProducts({ search: debouncedSearchTerm });
 
-  const storeSelected: { id: string; name: string } | null = useMemo(() => {
-    if (!user || !stores.data) return null;
-    const store = stores.data.find((item) => item.id === user.storeId);
-    return { id: store?.id ?? '', name: store?.name ?? '' };
-  }, [user, stores]);
+  const { defaultStoreId } = useSaleStore();
 
   const form = useForm({
     resolver: yupResolver(schema),
     criteriaMode: 'firstError' as const,
     defaultValues: {
-      store: storeSelected?.id ?? '',
+      store: defaultStoreId,
       seller: '',
       saleDate: formatDateTimeLocal(new Date()),
       status: 'PAID' as const,
@@ -440,16 +437,10 @@ export const NewSaleForm = () => {
   };
 
   // Efectos
+  // The user or the open shift may load after the form mounts.
   useEffect(() => {
-    if (storeSelected === null) {
-      form.resetField('store');
-      return;
-    }
-
-    if (isAdmin(userRole)) {
-      form.setValue('store', storeSelected.id);
-    }
-  }, [storeSelected, form, userRole]);
+    if (defaultStoreId) form.setValue('store', defaultStoreId);
+  }, [defaultStoreId, form]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -540,7 +531,7 @@ export const NewSaleForm = () => {
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value ?? undefined}
+                      value={field.value}
                       disabled={isAdmin(userRole)}
                     >
                       <FormControl>
