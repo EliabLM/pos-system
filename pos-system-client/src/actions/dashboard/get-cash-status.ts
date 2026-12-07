@@ -42,8 +42,10 @@ export const getCashStatus = async (
     const salePayments = await prisma.salePayment.findMany({
       where: {
         isDeleted: false,
+        // Only collected money (#185): a Crédito payment is the debt.
         paymentMethod: {
           isDeleted: false,
+          type: { not: 'CREDIT' },
         },
         sale: {
           organizationId: actor.organizationId,

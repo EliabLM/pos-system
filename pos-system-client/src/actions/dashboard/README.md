@@ -383,7 +383,8 @@ getCashStatus(
 - Returns 400 status for invalid date format
 
 **Business Rules:**
-- Only counts sales with status = `PAID` (ensures money was actually collected)
+- Counts every live sale that is not cancelled (`reportableSales`), paid or pending
+- Only counts collected money: payments with a `CREDIT` method are excluded (they are the debt); abonos count under their own method
 - Filters out soft-deleted sales (`sale.isDeleted = false`)
 - Filters out soft-deleted sale payments (`salePayment.isDeleted = false`)
 - Filters out soft-deleted payment methods (`paymentMethod.isDeleted = false`)
