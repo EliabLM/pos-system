@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import { auth } from '@/lib/auth/better-auth';
 import { updateUser } from './user.actions';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * #69: the OWNER's password change writes the Better Auth credential account
@@ -20,7 +20,7 @@ let requestHeaders = new Headers();
 const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
 nextHeaders.headers = async () => requestHeaders;
 
-const db = new PrismaClient();
+const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const EMAIL = `ci-69-${Date.now()}@pos.test`;
 const PASSWORD = 'Invitado#2026';

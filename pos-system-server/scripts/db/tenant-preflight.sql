@@ -1,4 +1,4 @@
--- #26, read only. Run BEFORE deploying the migration 20261207000000: every count
+-- #26, read only. Run BEFORE deploying the migration 20261207010000: every count
 -- must be 0, otherwise a row points across organizations and the composite FK
 -- would reject it. Do not delete or rewrite rows without the user's decision.
 --

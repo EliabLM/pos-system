@@ -43,12 +43,12 @@ El cambio se activa en dos fases separadas. La primera no cambia ningún rol.
    Todos los conteos deben ser `0`. Si alguno no lo es, **parar** y llevar el
    caso al usuario: hay filas que apuntan a otra organización.
 2. Respaldo manual de la base (`pg_dump -Fc`).
-3. Ejecutar la imagen `migrate:<sha>` (migración `20261207000000_tenant_composite_fks`).
+3. Ejecutar la imagen `migrate:<sha>` (migración `20261207010000_tenant_composite_fks`).
 4. Desplegar `server` y `client` con el mismo `<sha>` y comprobar login, una
    venta y un reporte.
 
 Si la migración falla, PostgreSQL la revierte entera. Corregida la causa:
-`prisma migrate resolve --rolled-back 20261207000000_tenant_composite_fks` (con
+`prisma migrate resolve --rolled-back 20261207010000_tenant_composite_fks` (con
 la imagen `migrate` y su `DATABASE_URL`) y repetir.
 
 ### Fase 2: cambiar de rol (aquí empieza a regir RLS)
