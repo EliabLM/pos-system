@@ -1,8 +1,10 @@
 import { PrismaClient } from '@/generated/prisma';
+import { currentTenantId } from './tenant-context';
+import { scopeClient, systemSetting, tenantSetting } from './tenant-db';
 
 /**
- * One PrismaClient per module graph. Outside production it is cached on
- * `globalThis` so that Next.js hot reload (dev) reuses one connection pool
+ * One PrismaClient (connection pool) per module graph. Outside production it is
+ * cached on `globalThis` so that Next.js hot reload (dev) reuses one pool
  * instead of opening a new one per reload.
  *
  * In production it is NOT shared through `globalThis`: Next bundles route
@@ -12,6 +14,20 @@ import { PrismaClient } from '@/generated/prisma';
  */
 const globalForPrisma = globalThis as unknown as { __posPrisma?: PrismaClient };
 
-export const prisma: PrismaClient = globalForPrisma.__posPrisma ?? new PrismaClient();
+const base: PrismaClient = globalForPrisma.__posPrisma ?? new PrismaClient();
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.__posPrisma = prisma;
+if (process.env.NODE_ENV !== 'production') globalForPrisma.__posPrisma = base;
+
+/** Organization data: only the rows of the actor's organization (#26). */
+export const prisma: PrismaClient = scopeClient(base, () => {
+  const tenantId = currentTenantId();
+  return tenantId ? tenantSetting(tenantId) : null;
+});
+
+/**
+ * Every organization. Only for what runs before (or across) the tenant: Better
+ * Auth, resolving the actor, invitation links, onboarding and the checks on the
+ * global user identity. The files allowed to import it are listed in
+ * test/system-db-guard.test.mjs.
+ */
+export const systemDb: PrismaClient = scopeClient(base, systemSetting);

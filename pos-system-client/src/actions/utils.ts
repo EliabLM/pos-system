@@ -1,26 +1,9 @@
-import { Membership, Prisma } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma';
 import { Serialized } from '@/interfaces';
 import { prisma } from '@/lib/db';
-import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '@/lib/auth/actor';
 
 // Instancia única de Prisma Client (singleton en globalThis, ver lib/db.ts)
 export { prisma };
-
-/**
- * Devuelve el membership ACTIVO del usuario (D3.3: la tenancy vive en
- * memberships). null = usuario en onboarding (aún sin organización) o
- * con membership revocado.
- */
-export const getActiveMembership = async (
-  userId: string
-): Promise<Membership | null> => {
-  if (!userId) return null;
-  return prisma.membership.findFirst({
-    // Mismo criterio que getActor() (organización activa y no borrada)
-    where: { userId, ...ACTIVE_MEMBERSHIP_WHERE },
-    orderBy: ACTIVE_MEMBERSHIP_ORDER,
-  });
-};
 
 /**
  * Convierte recursivamente los `Prisma.Decimal` (dinero: numeric(12,2) en la DB)

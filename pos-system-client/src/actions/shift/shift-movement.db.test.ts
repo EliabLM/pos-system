@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import {
@@ -9,6 +8,7 @@ import {
   openShiftForActor,
   recordShiftMovementForActor,
 } from './shift-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-40 (#78): retiros e ingresos del turno contra PostgreSQL real
@@ -20,7 +20,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-78-${Date.now()}`;
 
 let organizationId: string;
@@ -109,14 +111,15 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 const open = (key: string, registerId: string, base = 100_000) =>
-  openShiftForActor(db, actor(key), { cashRegisterId: registerId, base });
+  openShiftForActor(app, actor(key), { cashRegisterId: registerId, base });
 
 const sell = (key: string, total: number) =>
-  createSaleForActor(db, actor(key), {
+  createSaleForActor(app, actor(key), {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: total / 1000, unitPrice: 1000 }],
     salePayments: [{ paymentMethodId: cashId, amount: total }],
@@ -128,7 +131,7 @@ const movement = (
   type: 'WITHDRAWAL' | 'DEPOSIT',
   amount: number,
   reason: string
-) => recordShiftMovementForActor(db, actor(key), shiftId, { type, amount, reason });
+) => recordShiftMovementForActor(app, actor(key), shiftId, { type, amount, reason });
 
 test('un retiro baja y un ingreso sube el efectivo esperado, y el reporte los lista con su motivo', async () => {
   const opened = await open('u1', registerIds[0], 100_000);
@@ -148,12 +151,12 @@ test('un retiro baja y un ingreso sube el efectivo esperado, y el reporte los li
   assert.equal(deposit.data!.type, 'DEPOSIT');
 
   // Esperado = base 100.000 + efectivo 10.000 - retiro 30.000 + ingreso 5.000
-  const preview = await countShiftCloseForActor(db, actor('u1'), shiftId, { countedCash: 85_000 });
+  const preview = await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 85_000 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 85_000);
   assert.equal(Number(preview.data!.difference), 0);
 
-  const closed = await closeShiftForActor(db, actor('u1'), shiftId, { countedCash: 85_000 });
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 85_000 });
   assert.equal(closed.status, 200, closed.message);
   assert.equal(Number(closed.data!.shift.expectedCash), 85_000);
 
@@ -182,11 +185,11 @@ test('un retiro mayor que el efectivo esperado del momento falla y no se guarda'
   assert.equal(negative.status, 400, negative.message);
 
   assert.equal(await db.cashMovement.count({ where: { shiftId } }), 1);
-  const preview = await countShiftCloseForActor(db, actor('u2'), shiftId, { countedCash: 0 });
+  const preview = await countShiftCloseForActor(app, actor('u2'), shiftId, { countedCash: 0 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 0);
 
-  const closed = await closeShiftForActor(db, actor('u2'), shiftId, { countedCash: 0 });
+  const closed = await closeShiftForActor(app, actor('u2'), shiftId, { countedCash: 0 });
   assert.equal(closed.status, 200, closed.message);
 });
 
@@ -203,7 +206,7 @@ test('sin motivo, en un turno ajeno o en un turno cerrado el movimiento falla', 
   assert.equal(otherUser.status, 403, otherUser.message);
   assert.match(otherUser.message, /responsable/i);
 
-  const closed = await closeShiftForActor(db, actor('u1'), shiftId, { countedCash: 5_000 });
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 5_000 });
   assert.equal(closed.status, 200, closed.message);
 
   const afterClose = await movement('u1', shiftId, 'DEPOSIT', 100, 'Tarde');
@@ -226,11 +229,11 @@ test('dos retiros simultáneos no pueden dejar el efectivo esperado en negativo'
 
   const movements = await db.cashMovement.findMany({ where: { shiftId } });
   assert.equal(movements.length, 1);
-  const preview = await countShiftCloseForActor(db, actor('u2'), shiftId, { countedCash: 400 });
+  const preview = await countShiftCloseForActor(app, actor('u2'), shiftId, { countedCash: 400 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 400);
 
-  const closed = await closeShiftForActor(db, actor('u2'), shiftId, { countedCash: 400 });
+  const closed = await closeShiftForActor(app, actor('u2'), shiftId, { countedCash: 400 });
   assert.equal(closed.status, 200, closed.message);
 });
 
@@ -284,6 +287,6 @@ test('la base rechaza movimientos de un turno cerrado, sin monto o sin motivo', 
     /cash_movements_reason_check/i
   );
 
-  const closedAgain = await closeShiftForActor(db, actor('u1'), shiftId, { countedCash: 100 });
+  const closedAgain = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 100 });
   assert.equal(closedAgain.status, 200, closedAgain.message);
 });

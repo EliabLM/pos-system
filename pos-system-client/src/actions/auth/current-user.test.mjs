@@ -12,7 +12,7 @@ const { getCurrentUser } = await loadWithMocks('src/actions/auth/getCurrentUser.
     export class ActorError extends Error { constructor(code) { super(code === 'UNAUTHENTICATED' ? 'No autenticado' : 'Acción no autorizada'); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
     export const requireSessionUserId = async () => { const s = globalThis.__currentUserTest; if (!s.sessionUserId) throw new ActorError('UNAUTHENTICATED'); return s.sessionUserId; };
     export const actorErrorResponse = (e) => e instanceof ActorError ? { status: e.status, message: e.message, data: null } : null;`,
-  '@/actions/utils': `export const prisma = { user: { findUnique: async (q) => { globalThis.__currentUserTest.query = q; return globalThis.__currentUserTest.user; } } };`,
+  '@/lib/db': `export const systemDb = { user: { findUnique: async (q) => { globalThis.__currentUserTest.query = q; return globalThis.__currentUserTest.user; } } };`,
 });
 
 const baseUser = (memberships) => ({

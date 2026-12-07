@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { MembershipRole } from '@/generated/prisma';
-import { prisma } from '@/lib/db';
+import { systemDb } from '@/lib/db';
+import { openTenantScope } from '@/lib/tenant-context';
 import { auth } from './better-auth';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-rules';
 
@@ -60,7 +61,7 @@ export { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-r
  * membership of an active organization.
  */
 async function resolveMembership(userId: string, activeOrganizationId: string | null) {
-  return prisma.membership.findFirst({
+  return systemDb.membership.findFirst({
     where: {
       userId,
       ...(activeOrganizationId ? { organizationId: activeOrganizationId } : {}),
@@ -75,7 +76,7 @@ async function resolveMembership(userId: string, activeOrganizationId: string | 
 async function resolveActiveSession(): Promise<SessionIdentity | null> {
   const session = await resolveSession();
   if (!session) return null;
-  const user = await prisma.user.findFirst({
+  const user = await systemDb.user.findFirst({
     where: { id: session.userId, isDeleted: false, isActive: true },
     select: { id: true },
   });
@@ -105,7 +106,7 @@ export async function requireSessionUserId(): Promise<string> {
  */
 export async function requireOnboardingUser(): Promise<{ userId: string }> {
   const userId = await requireSessionUserId();
-  const membership = await prisma.membership.findFirst({
+  const membership = await systemDb.membership.findFirst({
     where: { userId, deletedAt: null },
     select: { organizationId: true },
   });
@@ -123,7 +124,7 @@ export type BlockedMembershipReason = 'organizacion-desactivada' | 'membresia-su
  */
 export async function blockedMembershipReason(): Promise<BlockedMembershipReason> {
   const userId = await requireSessionUserId();
-  const membership = await prisma.membership.findFirst({
+  const membership = await systemDb.membership.findFirst({
     where: { userId, deletedAt: null },
     orderBy: ACTIVE_MEMBERSHIP_ORDER,
     select: { status: true, organization: { select: { isActive: true, isDeleted: true } } },
@@ -139,6 +140,8 @@ export async function blockedMembershipReason(): Promise<BlockedMembershipReason
  *   (or, without one, in any active organization), or unknown role.
  */
 export async function getActor(): Promise<Actor> {
+  // Before any await, so the scope reaches the caller (see openTenantScope).
+  const tenant = openTenantScope();
   const { userId, activeOrganizationId } = await requireActiveSession();
 
   // No membership = no role at all (onboarding only, see requireOnboardingUser).
@@ -146,6 +149,9 @@ export async function getActor(): Promise<Actor> {
   if (!membership || !ALLOWED_ROLES.includes(membership.role)) {
     throw new ActorError('FORBIDDEN');
   }
+
+  // Every query the caller makes from here on sees only this organization (#26).
+  tenant.tenantId = membership.organizationId;
 
   return {
     userId,

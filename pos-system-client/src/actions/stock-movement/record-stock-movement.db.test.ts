@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@/generated/prisma';
 import { recordStockMovement, StockMovementError } from './record-stock-movement';
 import { createStockMovementInputSchema } from './stock-movement.schemas';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-09: movimientos de stock contra PostgreSQL real (`pnpm test:db`).
@@ -14,7 +14,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-17-SM-${Date.now()}`;
 let organizationId: string;
 let userId: string;
@@ -28,6 +30,7 @@ before(async () => {
 after(async () => {
   await db.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -40,7 +43,7 @@ const newProduct = async (stock: number) => {
 };
 
 const move = (productId: string, type: 'IN' | 'OUT', quantity: number) =>
-  db.$transaction((tx) =>
+  app.$transaction((tx) =>
     recordStockMovement(tx, organizationId, userId, {
       productId, storeId: null, type, quantity, reason: TAG, reference: null,
     })
@@ -68,7 +71,7 @@ test('una salida mayor que el stock se rechaza sin tocar el producto ni dejar mo
 });
 
 const adjust = (productId: string, quantity: number) =>
-  db.$transaction((tx) =>
+  app.$transaction((tx) =>
     recordStockMovement(tx, organizationId, userId, {
       productId, storeId: null, type: 'ADJUSTMENT', quantity, reason: TAG, reference: null,
     })

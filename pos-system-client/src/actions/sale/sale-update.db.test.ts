@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
-import { PrismaClient } from '@/generated/prisma';
 import { auth } from '@/lib/auth/better-auth';
 import { addSalePayment } from '../sale-payment/sale-payment.actions';
 import { cancelSale, createSale, updateSale } from './sale.actions';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-62 (#161): `updateSale` cannot leave a sale in a status that its stock
@@ -21,7 +21,7 @@ let requestHeaders = new Headers();
 const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
 nextHeaders.headers = async () => requestHeaders;
 
-const db = new PrismaClient();
+const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-161-${Date.now()}`;
 const PASSWORD = 'EstadoVenta#2026';

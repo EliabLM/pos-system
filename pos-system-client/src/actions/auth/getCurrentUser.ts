@@ -10,7 +10,7 @@
  * acciones usan getActor()/requireActor().
  */
 
-import { prisma } from '@/actions/utils';
+import { systemDb } from '@/lib/db';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireSessionUserId } from '@/lib/auth/actor';
 
@@ -24,7 +24,7 @@ export async function getCurrentUser(): Promise<ActionResponse<GetCurrentUserRes
   try {
     const userId = await requireSessionUserId();
 
-    const userRow = await prisma.user.findUnique({
+    const userRow = await systemDb.user.findUnique({
       where: { id: userId },
       select: {
         id: true,

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import {
@@ -14,6 +13,7 @@ import {
   listSalePaymentsForActor,
   updateSalePaymentForActor,
 } from './sale-payment-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-41 (#79): abonos en el turno donde entra el dinero, contra PostgreSQL
@@ -24,7 +24,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-79-${Date.now()}`;
 
 let organizationId: string;
@@ -130,29 +132,30 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: { in: [organizationId, otherOrganizationId] } } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 const open = async (key: string, registerId: string, base: number) => {
-  const opened = await openShiftForActor(db, actor(key), { cashRegisterId: registerId, base });
+  const opened = await openShiftForActor(app, actor(key), { cashRegisterId: registerId, base });
   assert.equal(opened.status, 201, opened.message);
   return opened.data!.id;
 };
 
 const close = async (key: string, shiftId: string, countedCash: number) => {
-  const closed = await closeShiftForActor(db, actor(key), shiftId, { countedCash, note: 'arqueo' });
+  const closed = await closeShiftForActor(app, actor(key), shiftId, { countedCash, note: 'arqueo' });
   assert.equal(closed.status, 200, closed.message);
 };
 
 const expected = async (key: string, shiftId: string) => {
-  const preview = await countShiftCloseForActor(db, actor(key), shiftId, { countedCash: 0 });
+  const preview = await countShiftCloseForActor(app, actor(key), shiftId, { countedCash: 0 });
   assert.equal(preview.status, 200, preview.message);
   return Number(preview.data!.expectedCash);
 };
 
 /** Venta fiada (a crédito) de 10.000, sin pagos. */
 const creditSale = async (key: string, saleDate?: Date, targetStoreId = storeId) => {
-  const sale = await createSaleForActor(db, actor(key), {
+  const sale = await createSaleForActor(app, actor(key), {
     saleData: { storeId: targetStoreId, sellerId, status: 'PENDING', saleDate },
     saleItems: [{ productId, quantity: 10, unitPrice: 1000 }],
   });
@@ -161,7 +164,7 @@ const creditSale = async (key: string, saleDate?: Date, targetStoreId = storeId)
 };
 
 const abono = (key: string, saleId: string, amount: number, paymentMethodId = cashId) =>
-  addSalePaymentForActor(db, actor(key), saleId, { paymentMethodId, amount });
+  addSalePaymentForActor(app, actor(key), saleId, { paymentMethodId, amount });
 
 const lastWeek = () => new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
@@ -221,7 +224,7 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   const pending = await creditSale('admin1');
   assert.equal(await expected('admin1', shiftId), 8_000);
 
-  const creditMethodSale = await createSaleForActor(db, actor('admin1'), {
+  const creditMethodSale = await createSaleForActor(app, actor('admin1'), {
     saleData: { storeId, sellerId, status: 'PENDING' },
     saleItems: [{ productId, quantity: 2, unitPrice: 1000 }],
     salePayments: [{ paymentMethodId: creditId, amount: 2_000 }],
@@ -250,7 +253,7 @@ test('un pago antiguo con método Crédito no cuenta como cobrado: ni en el sald
   assert.equal(over.status, 201, over.message);
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PAID');
 
-  const remove = await deleteSalePaymentForActor(db, actor('admin1'), over.data!.id);
+  const remove = await deleteSalePaymentForActor(app, actor('admin1'), over.data!.id);
   assert.equal(remove.status, 200, remove.message);
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PENDING');
   await close('admin1', shiftId, 0);
@@ -263,16 +266,16 @@ test('modificar o borrar un pago de un turno cerrado falla con un mensaje claro'
   assert.equal(payment.status, 201, payment.message);
   const paymentId = payment.data!.id;
 
-  const edited = await updateSalePaymentForActor(db, actor('admin1'), paymentId, { amount: 4_000 });
+  const edited = await updateSalePaymentForActor(app, actor('admin1'), paymentId, { amount: 4_000 });
   assert.equal(edited.status, 200, edited.message);
   assert.equal(await expected('admin1', shiftId), 4_000);
 
   await close('admin1', shiftId, 4_000);
 
-  const update = await updateSalePaymentForActor(db, actor('admin1'), paymentId, { amount: 1_000 });
+  const update = await updateSalePaymentForActor(app, actor('admin1'), paymentId, { amount: 1_000 });
   assert.equal(update.status, 409, update.message);
   assert.match(update.message, /turno cerrado/i);
-  const remove = await deleteSalePaymentForActor(db, actor('admin1'), paymentId);
+  const remove = await deleteSalePaymentForActor(app, actor('admin1'), paymentId);
   assert.equal(remove.status, 409, remove.message);
   assert.match(remove.message, /turno cerrado/i);
 
@@ -288,7 +291,7 @@ test('borrar un abono del turno abierto reabre la deuda de una venta ya saldada'
   assert.equal(payment.status, 201, payment.message);
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PAID');
 
-  const remove = await deleteSalePaymentForActor(db, actor('admin1'), payment.data!.id);
+  const remove = await deleteSalePaymentForActor(app, actor('admin1'), payment.data!.id);
   assert.equal(remove.status, 200, remove.message);
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PENDING');
   assert.equal(await expected('admin1', shiftId), 0);
@@ -310,9 +313,9 @@ test('el administrador solo abona ventas de su tienda; el propietario, de cualqu
   assert.equal(await db.salePayment.count({ where: { saleId: saleInStoreB } }), 0);
   const adminBPayment = await abono('adminB', saleInStoreB, 1_000);
   assert.equal(adminBPayment.status, 201, adminBPayment.message);
-  const edit = await updateSalePaymentForActor(db, actor('admin1'), adminBPayment.data!.id, { amount: 500 });
+  const edit = await updateSalePaymentForActor(app, actor('admin1'), adminBPayment.data!.id, { amount: 500 });
   assert.equal(edit.status, 403, edit.message);
-  const remove = await deleteSalePaymentForActor(db, actor('admin1'), adminBPayment.data!.id);
+  const remove = await deleteSalePaymentForActor(app, actor('admin1'), adminBPayment.data!.id);
   assert.equal(remove.status, 403, remove.message);
 
   const byOwner = await abono('owner', saleInStoreB, 1_000);
@@ -335,18 +338,18 @@ test('el administrador solo edita o borra pagos de su propio turno abierto; el p
   assert.equal(payment.data!.shiftId, shift2);
   const paymentId = payment.data!.id;
 
-  const edit = await updateSalePaymentForActor(db, actor('admin1'), paymentId, { amount: 1_000 });
+  const edit = await updateSalePaymentForActor(app, actor('admin1'), paymentId, { amount: 1_000 });
   assert.equal(edit.status, 403, edit.message);
-  const remove = await deleteSalePaymentForActor(db, actor('admin1'), paymentId);
+  const remove = await deleteSalePaymentForActor(app, actor('admin1'), paymentId);
   assert.equal(remove.status, 403, remove.message);
   assert.equal(await expected('admin2', shift2), 5_000, 'el arqueo del otro turno no cambia');
 
-  const own = await updateSalePaymentForActor(db, actor('admin2'), paymentId, { amount: 4_000 });
+  const own = await updateSalePaymentForActor(app, actor('admin2'), paymentId, { amount: 4_000 });
   assert.equal(own.status, 200, own.message);
-  const byOwner = await updateSalePaymentForActor(db, actor('owner'), paymentId, { amount: 3_000 });
+  const byOwner = await updateSalePaymentForActor(app, actor('owner'), paymentId, { amount: 3_000 });
   assert.equal(byOwner.status, 200, byOwner.message);
   assert.equal(await expected('admin2', shift2), 3_000);
-  const ownerDelete = await deleteSalePaymentForActor(db, actor('owner'), paymentId);
+  const ownerDelete = await deleteSalePaymentForActor(app, actor('owner'), paymentId);
   assert.equal(ownerDelete.status, 200, ownerDelete.message);
 
   await close('admin1', shift1, 0);
@@ -359,16 +362,16 @@ test('el administrador solo lee los abonos de las ventas de su tienda', async ()
   const payment = await abono('admin1', saleId, 1_000);
   assert.equal(payment.status, 201, payment.message);
 
-  const own = await listSalePaymentsForActor(db, actor('admin1'), saleId);
+  const own = await listSalePaymentsForActor(app, actor('admin1'), saleId);
   assert.equal(own.status, 200, own.message);
   assert.equal(own.data!.length, 1);
-  const owner = await listSalePaymentsForActor(db, actor('owner'), saleId);
+  const owner = await listSalePaymentsForActor(app, actor('owner'), saleId);
   assert.equal(owner.data!.length, 1);
 
-  const otherStoreAdmin = await listSalePaymentsForActor(db, actor('adminB'), saleId);
+  const otherStoreAdmin = await listSalePaymentsForActor(app, actor('adminB'), saleId);
   assert.equal(otherStoreAdmin.status, 403, otherStoreAdmin.message);
   assert.equal(otherStoreAdmin.data, null);
-  const foreign = await listSalePaymentsForActor(db, actor('foreign'), saleId);
+  const foreign = await listSalePaymentsForActor(app, actor('foreign'), saleId);
   assert.deepEqual(foreign.data, []);
 
   await close('admin1', shiftId, 1_000);

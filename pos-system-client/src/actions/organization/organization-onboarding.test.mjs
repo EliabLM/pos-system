@@ -45,6 +45,7 @@ const { createOrganization } = await loadWithMocks('src/actions/organization/org
     };
     export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__orgPrisma;',
+  '@/lib/db': 'export const systemDb = globalThis.__orgPrisma;',
 });
 
 function reset(session) {

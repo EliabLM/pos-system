@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { getShiftsForActor, getShiftReportForActor } from './shift-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-44: turnos del día de una caja y reporte de cierre completo against
@@ -13,7 +13,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-82-${Date.now()}`;
 
 let organizationId: string;
@@ -99,28 +101,29 @@ after(async () => {
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 test('el propietario ve todos los turnos de una caja en un día, incluidos los cortos', async () => {
-  const result = await getShiftsForActor(db, owner, { date: '2026-03-10', cashRegisterId: registerIds[0] });
+  const result = await getShiftsForActor(app, owner, { date: '2026-03-10', cashRegisterId: registerIds[0] });
   assert.equal(result.status, 200, result.message);
   const ids = result.data!.items.map((shift) => shift.id).sort();
   assert.deepEqual(ids, [shiftIds.long, shiftIds.short].sort());
 });
 
 test('sin caja, el propietario ve los turnos de todas las cajas del día, abiertos y cerrados', async () => {
-  const result = await getShiftsForActor(db, owner, { date: '2026-03-10' });
+  const result = await getShiftsForActor(app, owner, { date: '2026-03-10' });
   assert.equal(result.status, 200, result.message);
   const ids = result.data!.items.map((shift) => shift.id).sort();
   assert.deepEqual(ids, [shiftIds.long, shiftIds.short, shiftIds.otherCaja].sort());
 });
 
 test('un administrador solo ve sus propios turnos del día', async () => {
-  const result = await getShiftsForActor(db, adminA, { date: '2026-03-10' });
+  const result = await getShiftsForActor(app, adminA, { date: '2026-03-10' });
   assert.equal(result.status, 200, result.message);
   assert.deepEqual(result.data!.items.map((shift) => shift.id).sort(), [shiftIds.long, shiftIds.short].sort());
-  const other = await getShiftsForActor(db, adminA, { date: '2026-03-10', cashRegisterId: registerIds[1] });
+  const other = await getShiftsForActor(app, adminA, { date: '2026-03-10', cashRegisterId: registerIds[1] });
   assert.deepEqual(other.data!.items, []);
 });
 
@@ -129,7 +132,7 @@ test('el reporte trae la base propuesta y la diferencia con el cierre anterior',
     where: { id: shiftIds.otherCaja },
     data: { status: 'CLOSED', closedAt: at('2026-03-10T18:00:00'), closedById: adminB.userId, countedCash: 1000, expectedCash: 1000, difference: 0 },
   });
-  const report = await getShiftReportForActor(db, owner, shiftIds.otherCaja);
+  const report = await getShiftReportForActor(app, owner, shiftIds.otherCaja);
   assert.equal(report.status, 200, report.message);
   assert.equal(Number(report.data!.shift.proposedBase), 900);
   assert.equal(Number(report.data!.shift.baseDifference), 100);

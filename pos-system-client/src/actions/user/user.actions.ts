@@ -12,6 +12,7 @@ import { ActionResponse } from '@/interfaces';
 import { audit } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
+import { systemDb } from '@/lib/db';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '../seller/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';
@@ -144,7 +145,7 @@ const findOrgUser = (
  * organización no puede cambiarla si el usuario también pertenece a otra.
  */
 const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
-  (await prisma.membership.count({
+  (await systemDb.membership.count({
     where: { userId, organizationId: { not: organizationId }, deletedAt: null },
   })) > 0;
 
@@ -574,8 +575,8 @@ export const softDeleteUser = async (userId: string): Promise<ActionResponse> =>
     }
 
     // Verificar si hay ventas o movimientos de stock asociados
-    const salesCount = await prisma.sale.count({ where: { userId } });
-    const stockMovementsCount = await prisma.stockMovement.count({ where: { userId } });
+    const salesCount = await systemDb.sale.count({ where: { userId } });
+    const stockMovementsCount = await systemDb.stockMovement.count({ where: { userId } });
 
     if (salesCount > 0 || stockMovementsCount > 0) {
       return {
@@ -687,8 +688,8 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
     }
 
     // Verificar si hay transacciones asociadas
-    const salesCount = await prisma.sale.count({ where: { userId } });
-    const stockMovementsCount = await prisma.stockMovement.count({ where: { userId } });
+    const salesCount = await systemDb.sale.count({ where: { userId } });
+    const stockMovementsCount = await systemDb.stockMovement.count({ where: { userId } });
 
     if (salesCount > 0 || stockMovementsCount > 0) {
       return {
@@ -700,7 +701,7 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
 
     // #90: el vendedor ligado (FK RESTRICT) bloquea el borrado duro; se explica
     // en vez del 409 genérico.
-    const linkedSellerCount = await prisma.seller.count({ where: { userId } });
+    const linkedSellerCount = await systemDb.seller.count({ where: { userId } });
     if (linkedSellerCount > 0) {
       return { status: 409, message: SELLER_LINKED_MESSAGE, data: null };
     }

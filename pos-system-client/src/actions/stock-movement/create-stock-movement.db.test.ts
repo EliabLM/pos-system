@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import bcrypt from 'bcrypt';
-import { Prisma, PrismaClient } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma';
 import { auth } from '@/lib/auth/better-auth';
 import { createStockMovement } from './stock-movement.actions';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-53 (#104): ajustes de stock que chocan, con la server action real y
@@ -21,7 +22,7 @@ let requestHeaders = new Headers();
 const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
 nextHeaders.headers = async () => requestHeaders;
 
-const db = new PrismaClient();
+const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-104-${Date.now()}`;
 const PASSWORD = 'Concurrencia#2026';

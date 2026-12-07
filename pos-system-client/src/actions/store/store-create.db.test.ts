@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import { createStoreWithDefaultCashRegister, DEFAULT_CASH_REGISTER_NAME } from './store-create';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-38: creating a store leaves its Caja principal, against real
@@ -13,7 +13,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-76-${Date.now()}`;
 let organizationId: string;
 
@@ -30,11 +32,12 @@ after(async () => {
   await db.cashRegister.deleteMany({ where: { organizationId } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
 const newStore = (suffix: string) =>
-  createStoreWithDefaultCashRegister(db, {
+  createStoreWithDefaultCashRegister(app, {
     organizationId,
     name: `${TAG}-${suffix}`,
     address: 'Calle 1',

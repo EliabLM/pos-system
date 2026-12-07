@@ -11,6 +11,8 @@ import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma }
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireOnboardingUser } from '@/lib/auth/actor';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
+import { systemDb } from '@/lib/db';
+import { runAsTenant } from '@/lib/tenant-context';
 import { prisma } from '../utils';
 import { createOwnSeller } from '../seller/own-seller';
 import { BUSINESS_TYPE_KEY, BusinessType, businessTypeSchema } from '../system-config/system-config.schemas';
@@ -275,7 +277,7 @@ export const createOrganization = async (
     const type = parsedType.data ?? null;
 
     if (data.nit) {
-      const existingOrgByNit = await prisma.organization.findFirst({
+      const existingOrgByNit = await systemDb.organization.findFirst({
         where: { nit: data.nit, isDeleted: false, deletedAt: null },
         select: { id: true },
       });
@@ -284,7 +286,7 @@ export const createOrganization = async (
       }
     }
 
-    const newOrganization = await prisma.$transaction(async (tx) => {
+    const newOrganization = await systemDb.$transaction(async (tx) => {
       // Serializa envíos simultáneos del mismo usuario: una sola organización.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
       const alreadyMember = await tx.membership.findFirst({
@@ -335,7 +337,7 @@ export const createOrganization = async (
     // Configuraciones iniciales (categorías, marcas, métodos de pago...). Ya
     // existe la membresía OWNER, así que pasan las comprobaciones de sesión.
     try {
-      await createInitialConfigurations(newOrganization.id, type);
+      await runAsTenant(newOrganization.id, () => createInitialConfigurations(newOrganization.id, type));
     } catch (error) {
       console.error('Error creating initial configurations for organization:', newOrganization.id, error);
       // No falla la creación: el usuario puede crearlas manualmente después.

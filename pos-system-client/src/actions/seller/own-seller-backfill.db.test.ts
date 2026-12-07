@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * #87: the migration's backfill creates the own seller only for usable
@@ -15,7 +15,7 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
 after(() => db.$disconnect());
 
 const MIGRATION = new URL(

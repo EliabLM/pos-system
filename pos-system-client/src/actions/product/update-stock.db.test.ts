@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { updateStockForActor } from './update-stock';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-33: ajustes de stock relativos y con comprobación contra PostgreSQL
@@ -14,7 +14,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => actor.organizationId);
 const TAG = `CI-66-UPD-${Date.now()}`;
 let actor: Actor;
 const productIds: string[] = [];
@@ -28,6 +30,7 @@ before(async () => {
 after(async () => {
   await db.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -54,7 +57,7 @@ const movementsOf = (productId: string) =>
 test('INCREMENT suma el stock y deja un movimiento IN con los valores anterior y nuevo', async () => {
   const productId = await newProduct(3);
 
-  const result = await updateStockForActor(db, actor, productId, 2, 'INCREMENT');
+  const result = await updateStockForActor(app, actor, productId, 2, 'INCREMENT');
 
   assert.equal(result.status, 200);
   assert.equal(await stockOf(productId), 5);
@@ -68,7 +71,7 @@ test('INCREMENT suma el stock y deja un movimiento IN con los valores anterior y
 test('DECREMENT resta el stock y deja un movimiento OUT con los valores anterior y nuevo', async () => {
   const productId = await newProduct(5);
 
-  const result = await updateStockForActor(db, actor, productId, 2, 'DECREMENT');
+  const result = await updateStockForActor(app, actor, productId, 2, 'DECREMENT');
 
   assert.equal(result.status, 200);
   assert.equal(await stockOf(productId), 3);
@@ -82,7 +85,7 @@ test('DECREMENT resta el stock y deja un movimiento OUT con los valores anterior
 test('SET fija el stock como ADJUSTMENT, no como valor escrito a mano', async () => {
   const productId = await newProduct(4);
 
-  const result = await updateStockForActor(db, actor, productId, 10, 'SET');
+  const result = await updateStockForActor(app, actor, productId, 10, 'SET');
 
   assert.equal(result.status, 200);
   assert.equal(await stockOf(productId), 10);
@@ -95,7 +98,7 @@ test('SET fija el stock como ADJUSTMENT, no como valor escrito a mano', async ()
 test('DECREMENT mayor que el stock responde 400 y no cambia stock ni deja movimiento', async () => {
   const productId = await newProduct(2);
 
-  const result = await updateStockForActor(db, actor, productId, 3, 'DECREMENT');
+  const result = await updateStockForActor(app, actor, productId, 3, 'DECREMENT');
 
   assert.equal(result.status, 400);
   assert.match(result.message, /Stock insuficiente/);
@@ -109,7 +112,7 @@ test('N decrementos simultáneos sobre stock S < N dejan 0, S confirmados y el r
   const productId = await newProduct(stock);
 
   const results = await Promise.all(
-    Array.from({ length: attempts }, () => updateStockForActor(db, actor, productId, 1, 'DECREMENT'))
+    Array.from({ length: attempts }, () => updateStockForActor(app, actor, productId, 1, 'DECREMENT'))
   );
 
   const confirmed = results.filter((result) => result.status === 200);
@@ -127,7 +130,7 @@ test('N decrementos simultáneos sobre stock S < N dejan 0, S confirmados y el r
 test('SET 0 deja el stock en 0 con un ADJUSTMENT (regresión de #66, cierra #51)', async () => {
   const productId = await newProduct(3);
 
-  const result = await updateStockForActor(db, actor, productId, 0, 'SET');
+  const result = await updateStockForActor(app, actor, productId, 0, 'SET');
 
   assert.equal(result.status, 200, result.message);
   assert.equal(await stockOf(productId), 0);
@@ -142,7 +145,7 @@ test('INCREMENT o DECREMENT con 0 siguen rechazados y no dejan movimiento', asyn
   const productId = await newProduct(2);
 
   for (const type of ['INCREMENT', 'DECREMENT'] as const) {
-    const result = await updateStockForActor(db, actor, productId, 0, type);
+    const result = await updateStockForActor(app, actor, productId, 0, type);
     assert.equal(result.status, 400, type);
     assert.match(result.message, /mayor a 0/);
   }

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import { ensureOwnSellers } from '../seller/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * #90: giving a membership up deactivates the seller linked to that account in
@@ -16,7 +16,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => organizationId);
 const TAG = `CI-90-${Date.now()}`;
 let organizationId: string;
 let otherOrganizationId: string;
@@ -45,6 +47,7 @@ after(async () => {
   await db.membership.deleteMany({ where: { organizationId: { in: [organizationId, otherOrganizationId] } } });
   await db.user.deleteMany({ where: { id: userId } });
   await db.organization.deleteMany({ where: { id: { in: [organizationId, otherOrganizationId] } } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -56,7 +59,7 @@ const activeSellers = () =>
   db.seller.findMany({ where: { organizationId, isActive: true, isDeleted: false }, select: { id: true } });
 
 test('la baja desactiva el vendedor de la cuenta en su organización, sin borrarlo', async () => {
-  await db.$transaction((tx) => softDeleteMember(tx, { userId, organizationId }));
+  await app.$transaction((tx) => softDeleteMember(tx, { userId, organizationId }));
 
   const membership = await db.membership.findFirstOrThrow({ where: { userId, organizationId } });
   assert.notEqual(membership.deletedAt, null, 'la membresía queda dada de baja');
@@ -74,7 +77,7 @@ test('la baja desactiva el vendedor de la cuenta en su organización, sin borrar
 });
 
 test('el inicio de sesión no resucita el vendedor de la membresía dada de baja', async () => {
-  await ensureOwnSellers(db, userId);
+  await ensureOwnSellers(app, userId);
 
   const sellers = await linkedSellers();
   assert.equal(sellers.length, 1, 'no crea otro vendedor');
@@ -83,8 +86,8 @@ test('el inicio de sesión no resucita el vendedor de la membresía dada de baja
 });
 
 test('restaurar reactiva el mismo vendedor (mismo id) y no crea otro', async () => {
-  await db.$transaction((tx) => restoreMember(tx, { userId, organizationId }));
-  await ensureOwnSellers(db, userId);
+  await app.$transaction((tx) => restoreMember(tx, { userId, organizationId }));
+  await ensureOwnSellers(app, userId);
 
   const membership = await db.membership.findFirstOrThrow({ where: { userId, organizationId } });
   assert.equal(membership.deletedAt, null);

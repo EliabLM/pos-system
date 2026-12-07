@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import { auth } from './better-auth';
+import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-11 (#19): Better Auth over the real tables (users, sessions,
@@ -13,7 +13,7 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-19-${Date.now()}`;
 const PASSWORD = 'Registro#2026';

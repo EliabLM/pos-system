@@ -18,7 +18,7 @@ const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, act
       ? { session: { userId: s.session.userId, activeOrganizationId: s.session.activeOrganizationId ?? null }, user: { id: s.session.userId } }
       : null;
   } } };`,
-  '@/lib/db': `export const prisma = {
+  '@/lib/db': `export const systemDb = {
     user: { findFirst: async q => { globalThis.__actorTest.queries.push(['user', q]); return globalThis.__actorTest.user; } },
     // Queries filtering by an active organization get the active membership;
     // the onboarding check (any non-deleted membership) gets anyMembership.
@@ -162,4 +162,33 @@ test('motivo del bloqueo: membresía suspendida en organización activa ≠ orga
   assert.equal(await blockedMembershipReason(), 'organizacion-desactivada');
   state.anyMembership = { organizationId: 'org-off', status: 'REVOKED', organization: { isActive: false, isDeleted: false } };
   assert.equal(await blockedMembershipReason(), 'organizacion-desactivada', 'la organización desactivada manda');
+});
+
+// #26: the organization must reach the queries the CALLER makes afterwards.
+const callerTenant = () => globalThis.__posTenantScope.getStore()?.tenantId ?? null;
+
+test('#26: tras getActor/requireActor el llamador queda en la organización del actor', async () => {
+  reset();
+  await getActor();
+  assert.equal(callerTenant(), 'org-a');
+  await requireActor({ roles: ['ADMIN'] });
+  assert.equal(callerTenant(), 'org-a');
+});
+
+test('#26: sin actor no queda organización y dos peticiones simultáneas no se mezclan', async () => {
+  reset();
+  await getActor();
+  state.membership = null;
+  assert.equal(await codeOf(getActor()), 'FORBIDDEN');
+  assert.equal(callerTenant(), null);
+
+  const request = async (organizationId) => {
+    await new Promise((resolve) => setImmediate(resolve));
+    state.membership = { organizationId, role: 'OWNER', defaultStoreId: null };
+    const actor = await getActor();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(callerTenant(), actor.organizationId);
+  };
+  reset();
+  await Promise.all([request('org-a'), request('org-b'), request('org-c')]);
 });

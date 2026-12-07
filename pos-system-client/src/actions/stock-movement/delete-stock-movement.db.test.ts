@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
 import type { Actor } from '@/lib/auth/actor';
 import { recordStockMovement } from './record-stock-movement';
 import { deleteStockMovementForActor } from './stock-movement-transaction';
+import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-33: borrar el último movimiento revierte el stock en la misma
@@ -16,7 +16,9 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
-const db = new PrismaClient();
+const db = ownerDb();
+// The code under test connects like the app does: application role + tenant (#26).
+const app = appDb(() => actor.organizationId);
 const TAG = `CI-66-DEL-${Date.now()}`;
 let actor: Actor;
 let foreignOrgId: string;
@@ -33,6 +35,7 @@ before(async () => {
 after(async () => {
   await db.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
+  await app.$disconnect();
   await db.$disconnect();
 });
 
@@ -51,7 +54,8 @@ const newProduct = async (stock: number, organizationId = actor.organizationId) 
 };
 
 const move = (productId: string, type: 'IN' | 'OUT', quantity: number, organizationId = actor.organizationId) =>
-  db.$transaction((tx) =>
+  // Another organization's movement is a fixture: the app role cannot write it.
+  (organizationId === actor.organizationId ? app : db).$transaction((tx) =>
     recordStockMovement(tx, organizationId, actor.userId, {
       productId,
       storeId: null,
@@ -88,7 +92,7 @@ test('borrar el último movimiento revierte su efecto y lo elimina', async () =>
   const movement = await move(productId, 'IN', 2);
   assert.equal(await stockOf(productId), 7);
 
-  const result = await deleteStockMovementForActor(db, actor, movement.id);
+  const result = await deleteStockMovementForActor(app, actor, movement.id);
 
   assert.equal(result.status, 200);
   assert.equal(await stockOf(productId), 5);
@@ -100,7 +104,7 @@ test('no se puede borrar un movimiento que no es el último: 409 sin cambios', a
   const first = await move(productId, 'IN', 2);
   await move(productId, 'IN', 1);
 
-  const result = await deleteStockMovementForActor(db, actor, first.id);
+  const result = await deleteStockMovementForActor(app, actor, first.id);
 
   assert.equal(result.status, 409);
   assert.match(result.message, /último movimiento/);
@@ -112,7 +116,7 @@ test('un movimiento de otra organización responde 404 sin tocarlo', async () =>
   const foreignProductId = await newProduct(3, foreignOrgId);
   const foreignMovement = await move(foreignProductId, 'IN', 1, foreignOrgId);
 
-  const result = await deleteStockMovementForActor(db, actor, foreignMovement.id);
+  const result = await deleteStockMovementForActor(app, actor, foreignMovement.id);
 
   assert.equal(result.status, 404);
   assert.equal(await db.stockMovement.count({ where: { id: foreignMovement.id } }), 1);
@@ -125,7 +129,7 @@ test('borrar el último movimiento mientras se registra otro deja el stock cuadr
   const only = await move(productId, 'IN', 1);
 
   const [deleted, added] = await Promise.all([
-    deleteStockMovementForActor(db, actor, only.id),
+    deleteStockMovementForActor(app, actor, only.id),
     move(productId, 'IN', 3),
   ]);
 
