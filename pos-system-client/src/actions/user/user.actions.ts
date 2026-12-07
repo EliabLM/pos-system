@@ -343,6 +343,15 @@ export const updateUser = async (
           update: { password },
         });
         userChanges.passwordChangedAt = new Date();
+
+        // #176: whoever was signed in with the old password is out at once.
+        const { count } = await tx.session.deleteMany({ where: { userId } });
+        // Never the password nor its hash.
+        await audit(tx, actor, 'user.password_changed', {
+          targetType: 'user',
+          targetId: userId,
+          newValues: { closedSessions: count },
+        });
       }
 
       await tx.user.update({ where: { id: userId }, data: userChanges });

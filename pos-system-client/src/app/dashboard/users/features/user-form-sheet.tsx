@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import type { Resolver } from 'react-hook-form';
-import * as yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -42,26 +41,15 @@ import {
   IconBuildingStore,
   IconInfoCircle,
   IconAlertTriangle,
+  IconEye,
+  IconEyeOff,
 } from '@tabler/icons-react';
 
 import { useUpdateUser } from '@/hooks/useUsers';
 import { useActiveStores } from '@/hooks/useStores';
+import { useStore } from '@/store';
 import type { UserWithTenancy } from '@/actions/user/user.actions';
-
-const editSchema = yup.object().shape({
-  name: yup
-    .string()
-    .min(3, 'Debe ingresar mínimo 3 caracteres')
-    .required('El nombre es requerido'),
-  email: yup
-    .string()
-    .email('Debe ingresar un email válido')
-    .required('El email es requerido'),
-  storeId: yup.string().nullable().notRequired().defined(),
-  active: yup.bool().default(true),
-});
-
-type UserFormData = yup.InferType<typeof editSchema>;
+import { editUserSchema, type EditUserFormData } from './edit-user-schema';
 
 interface UserFormSheetProps {
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -77,23 +65,31 @@ export default function UserFormSheet({
   const updateMutation = useUpdateUser();
   const { data: activeStores } = useActiveStores();
 
+  const currentUserId = useStore((state) => state.user?.id);
+  // Changing a password closes every session of that user, so the field is only
+  // offered for somebody else.
+  const canChangePassword = !!itemSelected && itemSelected.id !== currentUserId;
+
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Edit only: admins join by invitation (#20, invite-admin-dialog.tsx).
-  const form = useForm<UserFormData>({
+  const form = useForm<EditUserFormData>({
     criteriaMode: 'firstError',
     defaultValues: {
       name: itemSelected?.name ?? '',
       email: itemSelected?.email ?? '',
       storeId: itemSelected?.storeId ?? null,
       active: itemSelected?.isActive ?? true,
+      password: '',
+      confirmPassword: '',
     },
     mode: 'all',
     reValidateMode: 'onChange',
-    resolver: yupResolver(editSchema) as Resolver<UserFormData>,
+    resolver: yupResolver(editUserSchema) as unknown as Resolver<EditUserFormData>,
   });
 
-  const onSubmit = async (data: UserFormData) => {
+  const onSubmit = async (data: EditUserFormData) => {
     try {
       setIsLoading(true);
 
@@ -105,10 +101,15 @@ export default function UserFormSheet({
           name: data.name,
           storeId: data.storeId,
           isActive: data.active,
+          ...(data.password ? { password: data.password } : {}),
         },
       });
 
-      toast.success('Usuario actualizado exitosamente');
+      toast.success(
+        data.password
+          ? 'Contraseña cambiada y sesiones del usuario cerradas'
+          : 'Usuario actualizado exitosamente'
+      );
 
       form.reset();
       setSheetOpen(false);
@@ -134,8 +135,19 @@ export default function UserFormSheet({
     }
   }, [itemSelected, form]);
 
+  // This component stays mounted while the sheet is closed: a typed password
+  // must not survive and end up saved on the next user that gets edited.
+  const clearPassword = () => {
+    form.resetField('password');
+    form.resetField('confirmPassword');
+    setShowPassword(false);
+  };
+
   return (
-    <SheetContent className="sm:max-w-xl overflow-y-scroll">
+    <SheetContent
+      className="sm:max-w-xl overflow-y-scroll"
+      onCloseAutoFocus={clearPassword}
+    >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <SheetHeader>
@@ -214,6 +226,68 @@ export default function UserFormSheet({
                   )}
                 />
 
+                {canChangePassword && (
+                  <>
+                    <Separator />
+
+                    {(['password', 'confirmPassword'] as const).map((name) => (
+                      <FormField
+                        key={name}
+                        control={form.control}
+                        name={name}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              {name === 'password'
+                                ? 'Nueva contraseña (opcional)'
+                                : 'Confirmar nueva contraseña'}
+                            </FormLabel>
+                            <div className="relative">
+                              <FormControl>
+                                <Input
+                                  type={showPassword ? 'text' : 'password'}
+                                  // Keeps password managers from filling the owner's own one.
+                                  autoComplete="new-password"
+                                  {...field}
+                                  disabled={isLoading}
+                                  className="pr-10"
+                                />
+                              </FormControl>
+                              {name === 'password' && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                                  onClick={() => setShowPassword(!showPassword)}
+                                  aria-label={
+                                    showPassword
+                                      ? 'Ocultar contraseña'
+                                      : 'Mostrar contraseña'
+                                  }
+                                >
+                                  {showPassword ? (
+                                    <IconEyeOff className="size-4" />
+                                  ) : (
+                                    <IconEye className="size-4" />
+                                  )}
+                                </Button>
+                              )}
+                            </div>
+                            {name === 'password' && (
+                              <p className="text-xs text-muted-foreground">
+                                Mínimo 8 caracteres, con mayúscula, minúscula,
+                                número y símbolo. Al cambiarla se cierran las
+                                sesiones abiertas del usuario.
+                              </p>
+                            )}
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </>
+                )}
               </CardContent>
             </Card>
 

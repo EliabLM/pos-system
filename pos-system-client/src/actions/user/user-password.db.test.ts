@@ -42,6 +42,28 @@ async function call(path: string, body: unknown, cookie?: string) {
 
 const signInStatus = async (password: string) => (await call('/sign-in/email', { email: EMAIL, password })).status;
 
+/** The member signs in on a new device and gets that device's cookie. */
+async function openSession(password: string) {
+  const signIn = await call('/sign-in/email', { email: EMAIL, password });
+  assert.equal(signIn.status, 200);
+  return signIn.cookie;
+}
+
+const sessionOf = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }) });
+
+/** Runs an action with another account's cookie and goes back to the owner's. */
+async function actingAs<T>(email: string, password: string, run: () => Promise<T>): Promise<T> {
+  const signIn = await call('/sign-in/email', { email, password });
+  assert.equal(signIn.status, 200);
+  const ownerHeaders = requestHeaders;
+  requestHeaders = new Headers({ cookie: signIn.cookie });
+  try {
+    return await run();
+  } finally {
+    requestHeaders = ownerHeaders;
+  }
+}
+
 /** A member who joined the demo organization by invitation (#20). */
 before(async () => {
   const owner = await call('/sign-in/email', { email: 'propietario@pos.test', password: 'Propietario123!' });
@@ -59,6 +81,7 @@ before(async () => {
 });
 
 after(async () => {
+  await db.auditLog.deleteMany({ where: { OR: [{ targetId: userId }, { actorUserId: userId }] } });
   await db.seller.deleteMany({ where: { userId } });
   await db.invitation.deleteMany({ where: { email: EMAIL } });
   await db.user.deleteMany({ where: { id: userId } });
@@ -81,4 +104,56 @@ test('si el usuario no tenía cuenta credential, el cambio de contraseña la cre
   const result = await updateUser(userId, { password: 'Creada#Clave2026' });
   assert.equal(result.status, 200, result.message);
   assert.equal(await signInStatus('Creada#Clave2026'), 200);
+});
+
+test('#176: el cambio cierra las sesiones abiertas del vendedor y no la del propietario', async () => {
+  const phone = await openSession('Creada#Clave2026');
+  const laptop = await openSession('Creada#Clave2026');
+  assert.ok(await sessionOf(phone));
+
+  const result = await updateUser(userId, { password: 'Rotada#Clave2026' });
+  assert.equal(result.status, 200, result.message);
+
+  assert.equal(await db.session.count({ where: { userId } }), 0);
+  assert.equal(await sessionOf(phone), null);
+  assert.equal(await sessionOf(laptop), null);
+  assert.ok(await auth.api.getSession({ headers: requestHeaders }), 'la sesión del propietario sigue');
+});
+
+test('#176: editar sin contraseña conserva las sesiones del vendedor', async () => {
+  const cookie = await openSession('Rotada#Clave2026');
+  const result = await updateUser(userId, { name: 'Invitado 176', isActive: true });
+  assert.equal(result.status, 200, result.message);
+  assert.ok(await sessionOf(cookie));
+});
+
+test('#176: ni un administrador ni el propietario de otra organización cambian la contraseña', async () => {
+  const cookie = await openSession('Rotada#Clave2026');
+  const before = await db.account.findFirstOrThrow({ where: { userId, providerId: 'credential' } });
+
+  for (const [email, password, status] of [
+    ['administrador@pos.test', 'Administrador123!', 403],
+    ['propietario.isolation@pos.test', 'Propietario123!', 404],
+  ] as const) {
+    const result = await actingAs(email, password, () => updateUser(userId, { password: 'Ajena#Clave2026' }));
+    assert.equal(result.status, status, `${email}: ${result.message}`);
+  }
+
+  const after = await db.account.findFirstOrThrow({ where: { userId, providerId: 'credential' } });
+  assert.equal(after.password, before.password);
+  assert.ok(await sessionOf(cookie));
+});
+
+test('#176: si el usuario también pertenece a otra organización, no se toca su contraseña', async () => {
+  const cookie = await openSession('Rotada#Clave2026');
+  const other = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
+  const membership = await db.membership.create({ data: { userId, organizationId: other.id, role: 'ADMIN' } });
+  try {
+    const result = await updateUser(userId, { password: 'Ajena#Clave2026' });
+    assert.equal(result.status, 409, result.message);
+    assert.ok(await sessionOf(cookie));
+    assert.equal(await signInStatus('Rotada#Clave2026'), 200);
+  } finally {
+    await db.membership.delete({ where: { id: membership.id } });
+  }
 });
