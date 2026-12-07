@@ -82,7 +82,7 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 
 **This is a multi-tenant Point of Sale (POS) system** built with:
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
-- **Database**: PostgreSQL 17 with Prisma ORM 6.14.0
+- **Database**: PostgreSQL 17 with Prisma ORM 6.19.3
 - **Authentication**: JWT-based custom authentication
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 
