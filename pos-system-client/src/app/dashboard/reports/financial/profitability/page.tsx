@@ -204,13 +204,13 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     type="number"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     tickFormatter={(value: number) => `${value.toFixed(0)}%`}
                   />
                   <YAxis
                     type="category"
                     dataKey="productName"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     width={150}
                   />
                   <Tooltip
@@ -285,13 +285,13 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="productName"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     angle={-45}
                     textAnchor="end"
                     height={100}
                   />
                   <YAxis
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     tickFormatter={(value: number) =>
                       new Intl.NumberFormat('es-CO', {
                         notation: 'compact',

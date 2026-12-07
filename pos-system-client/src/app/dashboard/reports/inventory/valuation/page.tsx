@@ -311,16 +311,16 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                     data={brandChartData}
                     margin={{ top: 5, right: 20, left: 20, bottom: 80 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="name"
-                      tick={{ fill: '#6b7280', fontSize: 10 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
                       angle={-45}
                       textAnchor="end"
                       height={80}
                     />
                     <YAxis
-                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       domain={[0, 'dataMax']}
                       tickFormatter={(value: number) =>
                         new Intl.NumberFormat('es-CO', {

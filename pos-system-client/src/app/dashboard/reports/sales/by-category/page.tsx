@@ -300,13 +300,13 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="name"
-                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       angle={-45}
                       textAnchor="end"
                       height={100}
                     />
                     <YAxis
-                      tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       tickFormatter={(value: number) =>
                         new Intl.NumberFormat('es-CO', {
                           notation: 'compact',

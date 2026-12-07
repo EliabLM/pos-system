@@ -959,4 +959,5 @@ const entities = await prisma.entity.findMany({
    - Use `<Cell>` components for dynamic colors in charts
    - Recharts 3: set axis label size in `tick={{ fontSize: 12 }}` (an axis `className` no longer reaches the labels)
    - Recharts 3: `<Legend>` sorts alphabetically unless `itemSorter={null}`; pie `label` gets `name`/`percent`/`payload`, not the data fields
+   - Theme variables are full `oklch()` colors: write `var(--primary)`, never `hsl(var(--primary))` (paints black, #178)
    - Reference existing reports for working examples

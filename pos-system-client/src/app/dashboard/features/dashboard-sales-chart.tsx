@@ -198,12 +198,12 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="hsl(var(--primary))"
+                    stopColor="var(--primary)"
                     stopOpacity={0.8}
                   />
                   <stop
                     offset="95%"
-                    stopColor="hsl(var(--primary))"
+                    stopColor="var(--primary)"
                     stopOpacity={0}
                   />
                 </linearGradient>
@@ -217,12 +217,12 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 >
                   <stop
                     offset="5%"
-                    stopColor="hsl(var(--muted-foreground))"
+                    stopColor="var(--muted-foreground)"
                     stopOpacity={0.4}
                   />
                   <stop
                     offset="95%"
-                    stopColor="hsl(var(--muted-foreground))"
+                    stopColor="var(--muted-foreground)"
                     stopOpacity={0}
                   />
                 </linearGradient>
@@ -238,7 +238,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
               {/* X Axis - Period labels */}
               <XAxis
                 dataKey="label"
-                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                 tickLine={false}
                 axisLine={false}
                 dy={10}
@@ -247,7 +247,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
               {/* Y Axis - Currency values */}
               <YAxis
                 tickFormatter={(value) => formatCurrency(value)}
-                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                 tickLine={false}
                 axisLine={false}
                 dx={-10}
@@ -265,7 +265,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 <Area
                   type="monotone"
                   dataKey="previousSales"
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--muted-foreground)"
                   strokeWidth={1.5}
                   strokeDasharray="5 5"
                   fillOpacity={1}
@@ -280,7 +280,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
               <Area
                 type="monotone"
                 dataKey="sales"
-                stroke="hsl(var(--primary))"
+                stroke="var(--primary)"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorSales)"
