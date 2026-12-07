@@ -1,9 +1,9 @@
 'use server';
 
 import { MembershipRole, Prisma, StockMovement, StockMovementType } from '@/generated/prisma';
-import { ActionResponse } from '@/interfaces';
+import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { prisma } from '../utils';
+import { prisma, serializeDecimals } from '../utils';
 import {
   firstIssue,
   idSchema,
@@ -78,7 +78,7 @@ export const createStockMovement = async (
       await auditStockAdjustment(tx, actor, recorded);
       return recorded;
     }, TRANSACTION_OPTIONS);
-    return { status: 201, message: 'Movimiento de stock creado exitosamente', data: created };
+    return { status: 201, message: 'Movimiento de stock creado exitosamente', data: serializeDecimals(created) };
   } catch (error) {
     if (error instanceof StockMovementError) return invalidInput(error.message);
     if (isTransactionConflict(error)) return transactionConflictResponse();
@@ -138,7 +138,7 @@ export const getStockMovements = async (
     return {
       status: 200,
       message: 'Movimientos de stock obtenidos exitosamente',
-      data: { movements, total },
+      data: serializeDecimals({ movements, total }),
     };
   } catch (error) {
     return handleError(error, 'fetching stock movements');
@@ -148,7 +148,7 @@ export const getStockMovements = async (
 // GET ONE
 export const getStockMovementById = async (
   movementId: string
-): Promise<ActionResponse<StockMovementWithRelations | null>> => {
+): Promise<ActionResponse<Serialized<StockMovementWithRelations> | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(movementId);
@@ -160,7 +160,7 @@ export const getStockMovementById = async (
     });
     if (!movement) return movementNotFound();
 
-    return { status: 200, message: 'Movimiento de stock obtenido exitosamente', data: movement };
+    return { status: 200, message: 'Movimiento de stock obtenido exitosamente', data: serializeDecimals(movement) };
   } catch (error) {
     return handleError(error, 'fetching stock movement');
   }
@@ -199,7 +199,7 @@ export const getStockMovementsByProductId = async (
     return {
       status: 200,
       message: 'Movimientos de stock del producto obtenidos exitosamente',
-      data: { movements, total },
+      data: serializeDecimals({ movements, total }),
     };
   } catch (error) {
     return handleError(error, 'fetching stock movements by product');
@@ -239,7 +239,7 @@ export const updateStockMovement = async (
       include: stockMovementInclude,
     });
 
-    return { status: 200, message: 'Movimiento de stock actualizado exitosamente', data: updatedMovement };
+    return { status: 200, message: 'Movimiento de stock actualizado exitosamente', data: serializeDecimals(updatedMovement) };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return movementNotFound();
@@ -284,7 +284,7 @@ export const getStockSummaryByProduct = async (
         currentStock: product.currentStock,
         totalIn: totalInResult._sum.quantity || 0,
         totalOut: totalOutResult._sum.quantity || 0,
-        recentMovements,
+        recentMovements: serializeDecimals(recentMovements),
       },
     };
   } catch (error) {
@@ -327,7 +327,7 @@ export const getStockMovementsByDateRange = async (
     return {
       status: 200,
       message: 'Movimientos de stock por rango de fecha obtenidos exitosamente',
-      data: movements,
+      data: serializeDecimals(movements),
     };
   } catch (error) {
     return handleError(error, 'fetching stock movements by date range');
