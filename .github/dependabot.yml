@@ -17,6 +17,8 @@ updates:
       # La app Expo fija estas versiones por SDK: se suben con `expo install`.
       - dependency-name: 'expo*'
       - dependency-name: '@expo/*'
+      # Sigue la versión del SDK y `expo*` no lo cubre.
+      - dependency-name: 'eslint-config-expo'
       - dependency-name: 'react'
       - dependency-name: 'react-dom'
       - dependency-name: 'react-native*'
