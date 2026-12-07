@@ -78,7 +78,7 @@ pos-system/  (repo git, monorepo pnpm workspaces)
 │   ├── dto-types/         # DTOs compartidos server/client/app
 │   ├── design-tokens/     # tokens UI compartidos web + app
 │   └── api-client/        # cliente HTTP tipado (client + app lo usan)
-├── pos-system-server/     # Node 22 + Express + TS + Clean Arch
+├── pos-system-server/     # Node 26 + Express + TS + Clean Arch
 │   ├── prisma/schema.prisma
 │   ├── src/
 │   │   ├── modules/<entity>/{domain,use-cases,adapters}
