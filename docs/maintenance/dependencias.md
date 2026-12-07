@@ -41,3 +41,20 @@ versión en un comentario (`@<sha> # vX.Y.Z`): al subir una se cambian los dos.
 | `next`, `eslint-config-next` | Una versión mayor es una tarea propia, no una subida de rutina. |
 | `@types/node` | Su versión mayor sigue a `.nvmrc`. |
 | `expo*`, `@expo/*`, `eslint-config-expo`, `react`, `react-dom`, `react-native*` en `pos-system-app` | Las fija el SDK de Expo: se suben con `expo install`. |
+
+## Avisos que se dejan
+
+### `glob` 7 vía `exceljs` (moderado, #225)
+
+[GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) pide
+`glob` 14.0.6 o posterior. No se fuerza con un override: `rimraf` 2 (bajo
+`unzipper`) llama a `glob(...)` como función y esa forma ya no existe en la 14.
+La exportación a Excel del navegador no ejecuta `glob`. Se revisa cuando
+`exceljs` publique una versión que lo suba.
+
+### Override `exceljs>uuid` (#225)
+
+Fija `uuid` en la serie 11, la última con CommonJS, que es lo que usa `exceljs`.
+Se quita cuando `exceljs` pida por sí mismo una versión sin avisos. El navegador
+carga el paquete ya compilado de `exceljs` (`dist/exceljs.min.js`), que trae su
+propia copia de `uuid`: el override solo cambia lo instalado en Node.
