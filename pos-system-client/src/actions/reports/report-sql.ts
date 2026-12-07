@@ -38,6 +38,8 @@ export interface SaleScope {
   sellerId?: string;
 }
 
+type SaleFilters = Omit<SaleScope, 'startDate' | 'endDate'>;
+
 const optional = (value: string | undefined, column: string): Prisma.Sql =>
   value ? Prisma.sql` AND ${Prisma.raw(column)} = ${value}::uuid` : Prisma.empty;
 
@@ -47,17 +49,22 @@ export const saleConditions = (scope: SaleScope): Prisma.Sql =>
 
 /** WHERE conditions over `sales s` between two exact instants. */
 const saleConditionsBetween = (
-  scope: Omit<SaleScope, 'startDate' | 'endDate'>,
-  { gte, lte }: { gte: Date; lte: Date }
-): Prisma.Sql =>
+  scope: SaleFilters,
+  range: { gte: Date; lte: Date }
+): Prisma.Sql => Prisma.sql`${liveSales(scope)} AND ${between('s.sale_date', range)}`;
+
+/** Same, without any date: which sales of `sales s` a report reads. */
+const liveSales = (scope: SaleFilters): Prisma.Sql =>
   Prisma.sql`s.organization_id = ${scope.organizationId}::uuid
     AND s.is_deleted = false
-    AND s.status <> 'CANCELLED'::sale_status
-    AND s.sale_date >= ${gte.toISOString()}::timestamptz
-    AND s.sale_date <= ${lte.toISOString()}::timestamptz${optional(scope.storeId, 's.store_id')}${optional(
+    AND s.status <> 'CANCELLED'::sale_status${optional(scope.storeId, 's.store_id')}${optional(
       scope.customerId,
       's.customer_id'
     )}${optional(scope.sellerId, 's.seller_id')}`;
+
+const between = (column: string, { gte, lte }: { gte: Date; lte: Date }): Prisma.Sql =>
+  Prisma.sql`${Prisma.raw(column)} >= ${gte.toISOString()}::timestamptz
+    AND ${Prisma.raw(column)} <= ${lte.toISOString()}::timestamptz`;
 
 /** Business day (America/Bogota) of a timestamptz column, as `YYYY-MM-DD`. */
 const businessDay = (column: string): Prisma.Sql =>
@@ -172,24 +179,40 @@ export interface DailyPaymentRow {
  * (sales registered before #120) is the debt, not money, and its abonos are
  * already their own rows. Same rule as the sale balance.
  *
- * Here: per business day of the sale and payment method name.
+ * The money belongs to the day it was paid (#184): the range and the grouping
+ * use `payment_date`, whenever the sale was made.
+ *
+ * Here: per business day of the payment and payment method name.
  */
 export const dailyPaymentsByMethod = (scope: SaleScope): Promise<DailyPaymentRow[]> =>
   prisma.$queryRaw<DailyPaymentRow[]>(Prisma.sql`
-    SELECT ${businessDay('s.sale_date')} AS day,
+    SELECT ${businessDay('sp.payment_date')} AS day,
            pm.name AS method,
            coalesce(sum(sp.amount), 0)::float8 AS amount
     FROM sale_payments sp
     JOIN sales s ON s.id = sp.sale_id
     JOIN payment_methods pm ON pm.id = sp.payment_method_id
-    WHERE sp.is_deleted = false AND pm.type <> 'CREDIT'::payment_type AND ${saleConditions(scope)}
+    WHERE sp.is_deleted = false AND pm.type <> 'CREDIT'::payment_type AND ${liveSales(scope)}
+      AND ${between('sp.payment_date', businessDayRange(scope.startDate, scope.endDate))}
     GROUP BY 1, 2`);
 
-/** Collected payments of the sales in `saleWhere`: total and count per payment method. */
-export const salePaymentsByMethod = (saleWhere: Prisma.SaleWhereInput, paymentMethodId?: string) =>
+/** Payments collected in the scope's days (by payment date): total and count per method. */
+export const salePaymentsByMethod = (scope: SaleScope, paymentMethodId?: string) =>
   prisma.salePayment.groupBy({
     by: ['paymentMethodId'],
-    where: { isDeleted: false, paymentMethodId, paymentMethod: { type: { not: 'CREDIT' } }, sale: saleWhere },
+    where: {
+      isDeleted: false,
+      paymentMethodId,
+      paymentMethod: { type: { not: 'CREDIT' } },
+      paymentDate: businessDayRange(scope.startDate, scope.endDate),
+      sale: {
+        organizationId: scope.organizationId,
+        ...reportableSales,
+        storeId: scope.storeId,
+        customerId: scope.customerId,
+        sellerId: scope.sellerId,
+      },
+    },
     _sum: { amount: true },
     _count: { _all: true },
   });
