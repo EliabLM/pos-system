@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import { footwearFields } from '@/lib/footwear-fields';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
@@ -130,12 +131,6 @@ const liquorFieldsRequired = {
     .min(1, 'El volumen mínimo es 1ml'),
 };
 
-// Footwear store specific fields (optional)
-const footwearFields = {
-  size: yup.string().nullable().notRequired().defined(),
-  color: yup.string().nullable().notRequired().defined(),
-  model: yup.string().nullable().notRequired().defined(),
-};
 
 // Comprehensive form type that includes all possible fields
 // This avoids union type issues with React Hook Form

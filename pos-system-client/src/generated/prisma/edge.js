@@ -679,7 +679,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "/home/ubuntu/orca/workspaces/pos-system/weever/pos-system-client/src/generated/prisma",
+      "value": "/home/ubuntu/orca/workspaces/pos-system/hermit/pos-system-client/src/generated/prisma",
       "fromEnvVar": null
     },
     "config": {
@@ -693,7 +693,7 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "/home/ubuntu/orca/workspaces/pos-system/weever/pos-system-server/prisma/schema.prisma",
+    "sourceFilePath": "/home/ubuntu/orca/workspaces/pos-system/hermit/pos-system-server/prisma/schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {
