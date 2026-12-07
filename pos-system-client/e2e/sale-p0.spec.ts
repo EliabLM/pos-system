@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '../src/generated/prisma';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
-// Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
+// Consultas de verificación; Next es el único que escribe, salvo donde una prueba lo diga.
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -90,6 +90,7 @@ test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({
 
   await loginUI(page, CONFLICT);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()), false);
+  await expect(page.getByRole('combobox', { name: 'Seleccionar tienda' })).toHaveText('Store Central');
   await expect(page.getByRole('textbox', { name: 'Precio unitario de Producto A' })).toBeDisabled();
   await page.getByRole('button', { name: 'Crear Factura' }).click();
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
@@ -100,4 +101,72 @@ test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({
   });
   expect(sale.saleItems.map((i) => i.unitPrice.toString())).toEqual([product.salePrice.toString()]);
   expect(sale.total.toString()).toBe(product.salePrice.toString());
+});
+
+// #205: these cases arrange data directly and restore it. The seeded OWNER has a
+// default store (Central) and an open shift.
+async function seededOwnerSetup() {
+  const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const owner = await db.user.findFirstOrThrow({ where: { email: OWNER.email, isDeleted: false } });
+  const membership = await db.membership.findFirstOrThrow({ where: { organizationId: org.id, userId: owner.id } });
+  const shift = await db.cashShift.findFirstOrThrow({
+    where: { organizationId: org.id, openedById: owner.id, status: 'OPEN' },
+  });
+  return { org, owner, membership, shift };
+}
+
+for (const { title, keepsDefaultStore } of [
+  { title: 'sin tienda asignada', keepsDefaultStore: false },
+  { title: 'con tienda asignada en otra', keepsDefaultStore: true },
+]) {
+  test(`P0 venta: propietario ${title} vende en la tienda de su turno`, async ({ page }) => {
+    const { org, membership, shift } = await seededOwnerSetup();
+    const north = await db.cashRegister.findFirstOrThrow({
+      where: { organizationId: org.id, store: { name: 'Store Sucursal Norte' }, isDeleted: false },
+      include: { store: true },
+    });
+    const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
+    const startedAt = new Date();
+
+    try {
+      await db.cashShift.update({ where: { id: shift.id }, data: { cashRegisterId: north.id } });
+      if (!keepsDefaultStore) {
+        await db.membership.update({ where: { id: membership.id }, data: { defaultStoreId: null } });
+      }
+
+      await loginUI(page, OWNER);
+      await fillSaleOfProductA(page, String(product.salePrice.toNumber()), false);
+      await expect(page.getByRole('combobox', { name: 'Seleccionar tienda' })).toHaveText(north.store.name);
+      await page.getByRole('button', { name: 'Crear Factura' }).click();
+      await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
+
+      const sale = await db.sale.findFirstOrThrow({
+        where: { organizationId: org.id, createdAt: { gte: startedAt } },
+      });
+      expect(sale.storeId).toBe(north.storeId);
+      expect(sale.shiftId).toBe(shift.id);
+    } finally {
+      await db.cashShift.update({ where: { id: shift.id }, data: { cashRegisterId: shift.cashRegisterId } });
+      await db.membership.update({ where: { id: membership.id }, data: { defaultStoreId: membership.defaultStoreId } });
+    }
+  });
+}
+
+test('P0 venta: propietario sin turno abre Nueva venta con su tienda asignada', async ({ page }) => {
+  const { owner, shift } = await seededOwnerSetup();
+  const otherUser = await db.user.findFirstOrThrow({
+    where: { isDeleted: false, openedShifts: { none: { status: 'OPEN' } } },
+  });
+
+  try {
+    // Hand the shift to another user: the OWNER is left without one.
+    await db.cashShift.update({ where: { id: shift.id }, data: { openedById: otherUser.id } });
+
+    await loginUI(page, OWNER);
+    await page.goto('/dashboard/sales/new');
+    await expect(page.getByText('Abre un turno antes de vender')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Seleccionar tienda' })).toHaveText('Store Central');
+  } finally {
+    await db.cashShift.update({ where: { id: shift.id }, data: { openedById: owner.id } });
+  }
 });
