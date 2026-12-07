@@ -213,6 +213,27 @@ for (const [name, change] of [
   });
 }
 
+test('cambiar la contraseña de un miembro queda registrado sin la contraseña', async () => {
+  const member = await createMember('clave', 'ADMIN');
+  await signIn(member.email);
+  const newPassword = 'Secreta#Nueva2026';
+
+  assert.equal((await updateUser(member.id, { name: `${TAG} clave` })).status, 200);
+  assert.equal(await db.auditLog.count({ where: { targetId: member.id } }), 0, 'renombrar no cambia la contraseña');
+  const result = await updateUser(member.id, { password: newPassword });
+  assert.equal(result.status, 200, result.message);
+
+  const row = await auditRow('user.password_changed', { targetId: member.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.equal(row.action, 'PASSWORD_CHANGE');
+  assert.equal(row.targetType, 'user');
+  assert.deepEqual(row.newValues, { closedSessions: 1 });
+  assert.equal(row.oldValues, null);
+  const account = await db.account.findFirstOrThrow({ where: { userId: member.id } });
+  const stored = JSON.stringify(row);
+  assert.ok(!stored.includes(newPassword) && !stored.includes(account.password!));
+});
+
 test('cambiar el precio de un producto deja los precios anteriores y nuevos', async () => {
   const product = await createProductRow('precio');
   assert.equal((await updateProduct(product.id, { name: `${TAG}-precio-2` })).status, 200);
