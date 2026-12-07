@@ -30,7 +30,7 @@ Mientras no exista ese consumidor, solo vale la pena la limpieza de la Fase 0.
 | E2 | Qué pasa con la web | Sigue con server actions | Que consuma la API (plan anterior): reescribir hooks y unas 170 funciones sin cambio visible para el usuario |
 | E3 | Qué dispara el trabajo | Un consumidor externo aprobado y con spec (app móvil u otra integración) | Hacer la API antes: se diseña sin saber quién la usa |
 | E4 | `pos-system-app` (D7) | Sacarla del workspace y no tocarla | Congelarla dentro: sus dependencias siguen en el lockfile raíz |
-| E5 | Lockfiles (D5) | Unificar después de E4, como tarea aparte | Seguir con dos: dos instalaciones en CI y dos grupos de Dependabot |
+| E5 | Lockfiles (D5) | Unificar después de E4, como tarea aparte | Seguir con dos: dos instalaciones en CI y dos revisiones de dependencias |
 | E6 | Recurso `pos-server` en producción | Dejar de desplegarlo: solo responde health | Mantenerlo: gasta memoria y un paso de despliegue sin dar nada |
 
 E1 y E2 cambian la decisión D2 del plan anterior (extraer módulo por módulo y
@@ -121,12 +121,12 @@ Si el consumidor aprobado solo consulta, se hacen los pasos 1 y 2 y se para.
   real (hoy supone otra forma de error y un token que nadie emite).
 - **`design-tokens`:** **[PROPUESTA]** borrarlo; se crea de nuevo si hay app.
 - **App Expo (D7):** salir de `pnpm-workspace.yaml` y de la copia de
-  `package.json` del Dockerfile del server; quitar sus exclusiones de Dependabot.
+  `package.json` del Dockerfile del server.
   Al retomarla (#30), actualizar la plantilla antes de programar.
 - **Lockfiles (D5):** sacar la app primero, porque usa otra versión de React
   (19.2.3 frente a 19.3.1). Después: sumar el client al workspace raíz, mover sus
   `overrides`, borrar su lockfile y su `pnpm-workspace.yaml`, y ajustar
-  Dockerfile, CI, Dependabot y la ruta de `prisma generate`. No es requisito de la
+  Dockerfile, CI y la ruta de `prisma generate`. No es requisito de la
   API.
 
 ## 7. Requisitos de despliegue de la API
@@ -209,8 +209,8 @@ No se han creado. Tamaño: S (hasta un día), M (2 a 3 días), L (una semana)
 | ID | Título | Criterios de aceptación | Depende de | Tam. |
 |----|--------|-------------------------|------------|------|
 | API-01 | Activar y comprobar el aislamiento por organización en producción (ops) | Fases 1 y 2 de `aislamiento-bd.md` hechas; `pos_app` sin `SUPERUSER` ni `BYPASSRLS`; vuelta atrás revisada contra la configuración real | #26 | S |
-| API-02 | Sacar `pos-system-app` del workspace | Lockfile raíz sin Expo; imagen del server construye; Dependabot sin exclusiones de Expo | E4 | S |
-| API-03 | Unificar los lockfiles | Un solo `pnpm-lock.yaml`; CI, imágenes arm64 y Dependabot funcionan | E5, API-02 | M |
+| API-02 | Sacar `pos-system-app` del workspace | Lockfile raíz sin Expo; imagen del server construye | E4 | S |
+| API-03 | Unificar los lockfiles | Un solo `pnpm-lock.yaml`; CI e imágenes arm64 funcionan | E5, API-02 | M |
 | API-04 | Quitar restos del plan anterior | Sin `JWT_SECRET` del server ni `NEXT_PUBLIC_API_URL` sin uso; `design-tokens` borrado | E1 | S |
 | API-05 | Dejar de desplegar `pos-server` | Recurso retirado en Coolify, imagen sin publicar y guías actualizadas; la imagen `migrate` sigue igual | E6 | S |
 
