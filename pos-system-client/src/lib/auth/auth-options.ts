@@ -29,6 +29,11 @@ export interface AuthOptionsInput {
   secureCookies: boolean | undefined;
   /** Sign-in requests allowed per client IP in SIGN_IN_WINDOW_SECONDS. */
   signInMaxAttempts: number;
+  /**
+   * Sign-up requests allowed per client IP in SIGN_UP_WINDOW_SECONDS. undefined
+   * keeps Better Auth's own limit (3 per 10 s), which is the production default.
+   */
+  signUpMaxAttempts?: number;
   /** false: the database generates the id (uuidv7 in PostgreSQL). */
   generateId: false | 'uuid';
   canSignIn: (userId: string) => Promise<SignInDenial | null>;
@@ -46,6 +51,8 @@ export interface AuthOptionsInput {
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
+/** Same window as Better Auth's built-in sign-up rule. */
+export const SIGN_UP_WINDOW_SECONDS = 10;
 
 /**
  * Client IP for the attempt limit. Traefik (Coolify) sets `x-real-ip` to the
@@ -152,6 +159,9 @@ export function buildAuthOptions(input: AuthOptionsInput) {
       max: 100,
       customRules: {
         '/sign-in/email': { window: SIGN_IN_WINDOW_SECONDS, max: input.signInMaxAttempts },
+        ...(input.signUpMaxAttempts === undefined
+          ? {}
+          : { '/sign-up/email': { window: SIGN_UP_WINDOW_SECONDS, max: input.signUpMaxAttempts } }),
       },
     },
     hooks: {

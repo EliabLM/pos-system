@@ -21,6 +21,7 @@ function setup(
     baseURL?: string;
     secureCookies?: boolean | undefined;
     acceptDenials?: Record<string, SignInDenial>;
+    signUpMaxAttempts?: number;
   } = {},
 ) {
   const baseURL = opts.baseURL ?? BASE_URL;
@@ -36,6 +37,7 @@ function setup(
       baseURL,
       secureCookies,
       signInMaxAttempts: MAX_ATTEMPTS,
+      signUpMaxAttempts: opts.signUpMaxAttempts,
       generateId: 'uuid',
       canSignIn: async (userId) => denials[userId] ?? null,
       // Same rule as production: the oldest membership of the user.
@@ -73,6 +75,18 @@ const signUp = (auth: ReturnType<typeof setup>['auth'], email: string, ip = next
 
 const sessionUser = async (auth: ReturnType<typeof setup>['auth'], cookie: string) =>
   (await call(auth, '/get-session', { method: 'GET', cookie })).json;
+
+test('registro: por defecto Better Auth limita 3 por IP en 10 s; con signUpMaxAttempts (E2E) el límite se sube', async () => {
+  const sameIp = nextIp();
+  const strict = setup().auth;
+  const statuses: number[] = [];
+  for (let i = 0; i < 4; i++) statuses.push((await signUp(strict, `limite${i}@pos.test`, sameIp)).status);
+  assert.deepEqual(statuses, [200, 200, 200, 429]);
+
+  const relaxed = setup({}, { signUpMaxAttempts: 50 }).auth;
+  const relaxedIp = nextIp();
+  for (let i = 0; i < 6; i++) assert.equal((await signUp(relaxed, `libre${i}@pos.test`, relaxedIp)).status, 200);
+});
 
 test('registro: crea el usuario, su sesión y la cookie', async () => {
   const { db, auth } = setup();
