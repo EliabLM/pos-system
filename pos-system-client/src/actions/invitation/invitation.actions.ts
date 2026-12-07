@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { MembershipRole } from '@/generated/prisma';
 import { ActionResponse } from '@/interfaces';
+import { auditSafely } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { auth } from '@/lib/auth/better-auth';
@@ -88,6 +89,13 @@ export const createInvitation = async (input: {
       });
     if (!invitation) return { status: 409, message: DELETED_MEMBER_MESSAGE, data: null };
 
+    await auditSafely(prisma, actor, 'invitation.created', {
+      targetType: 'invitation',
+      targetId: invitation.id,
+      storeId: store.id,
+      newValues: { email: invitation.email, role: MembershipRole.ADMIN },
+    });
+
     return {
       status: 201,
       message: 'Invitación creada. Copia el enlace y compártelo con el administrador',
@@ -133,11 +141,17 @@ export const cancelInvitation = async (invitationId: string): Promise<ActionResp
 
     const invitation = await prisma.invitation.findFirst({
       where: { id: parsedId.data, organizationId: actor.organizationId, status: 'pending' },
-      select: { id: true },
+      select: { id: true, email: true, role: true, storeId: true },
     });
     if (!invitation) return { status: 404, message: 'Invitación no encontrada', data: null };
 
     await auth.api.cancelInvitation({ headers: await headers(), body: { invitationId: invitation.id } });
+    await auditSafely(prisma, actor, 'invitation.cancelled', {
+      targetType: 'invitation',
+      targetId: invitation.id,
+      storeId: invitation.storeId,
+      oldValues: { email: invitation.email, role: invitation.role },
+    });
 
     return { status: 200, message: 'Invitación revocada', data: null };
   } catch (error) {

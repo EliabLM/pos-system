@@ -3,6 +3,7 @@
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@/generated/prisma';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
+import { audit } from '@/lib/audit';
 import { prisma, serializeDecimals } from '../utils';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
@@ -275,7 +276,7 @@ export const updateSale = async (
 
     const existingSale = await prisma.sale.findFirst({
       where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      select: { id: true },
+      select: { id: true, status: true, storeId: true, saleNumber: true, total: true },
     });
 
     if (!existingSale) return saleNotFound();
@@ -300,17 +301,34 @@ export const updateSale = async (
       }
     }
 
-    const updatedSale = await prisma.sale.update({
-      where: { id: existingSale.id },
-      data: {
-        customerId: updateData.customerId,
-        status: updateData.status,
-        dueDate: updateData.dueDate,
-        paidDate: updateData.paidDate,
-        notes: updateData.notes,
-        updatedAt: new Date(),
-      },
-      include: saleInclude,
+    const updatedSale = await prisma.$transaction(async (tx) => {
+      const sale = await tx.sale.update({
+        where: { id: existingSale.id },
+        data: {
+          customerId: updateData.customerId,
+          status: updateData.status,
+          dueDate: updateData.dueDate,
+          paidDate: updateData.paidDate,
+          notes: updateData.notes,
+          updatedAt: new Date(),
+        },
+        include: saleInclude,
+      });
+      if (updateData.status === 'CANCELLED' && existingSale.status !== 'CANCELLED') {
+        await audit(tx, actor, 'sale.cancelled', {
+          targetType: 'sale',
+          targetId: existingSale.id,
+          storeId: existingSale.storeId,
+          oldValues: { status: existingSale.status },
+          newValues: {
+            status: 'CANCELLED',
+            saleNumber: existingSale.saleNumber,
+            total: Number(existingSale.total),
+            reason: null,
+          },
+        });
+      }
+      return sale;
     });
 
     return {

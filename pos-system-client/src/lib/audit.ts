@@ -1,0 +1,72 @@
+import type { AuditAction, Prisma } from '@/generated/prisma';
+
+/**
+ * Audit trail of sensitive events (#27) over `audit_logs`. NOT a server action:
+ * the caller already resolved the actor, and passes the transaction client so
+ * the row commits or rolls back together with the change it records.
+ *
+ * `metadata.event` names the business event; `action` is the closest value of
+ * the existing `audit_action` enum.
+ */
+const EVENT_ACTIONS = {
+  'auth.login': 'LOGIN',
+  'auth.logout': 'LOGOUT',
+  'invitation.created': 'CREATE',
+  'invitation.cancelled': 'DELETE',
+  'invitation.accepted': 'CREATE',
+  'user.role_changed': 'ROLE_CHANGE',
+  'sale.cancelled': 'UPDATE',
+  'sale.discount_applied': 'UPDATE',
+  'stock.adjusted': 'UPDATE',
+  'product.price_changed': 'UPDATE',
+} as const satisfies Record<string, AuditAction>;
+
+export type AuditEvent = keyof typeof EVENT_ACTIONS;
+
+export interface AuditActor {
+  userId: string;
+  /** null only for a sign-in of a user without organization yet. */
+  organizationId: string | null;
+}
+
+export interface AuditData {
+  targetType: string;
+  targetId?: string | null;
+  storeId?: string | null;
+  oldValues?: Prisma.InputJsonObject;
+  newValues?: Prisma.InputJsonObject;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
+
+export type AuditDb = Pick<Prisma.TransactionClient, 'auditLog'>;
+
+export const audit = async (
+  db: AuditDb,
+  actor: AuditActor,
+  event: AuditEvent,
+  data: AuditData
+): Promise<void> => {
+  await db.auditLog.create({
+    data: {
+      ...data,
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      action: EVENT_ACTIONS[event],
+      metadata: { event },
+    },
+  });
+};
+
+/**
+ * For events that already happened outside our transaction (Better Auth owns
+ * sessions and invitations): a failed audit write is logged, never turns the
+ * successful operation into an error.
+ */
+export const auditSafely = async (...args: Parameters<typeof audit>): Promise<void> => {
+  try {
+    await audit(...args);
+  } catch (error) {
+    console.error(`Error writing audit event ${args[2]}:`, error);
+  }
+};
