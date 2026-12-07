@@ -9,6 +9,7 @@ import {
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@/lib/audit';
+import { businessDayKey } from '@/lib/time';
 import { auditSaleDiscount } from './sale-discount';
 import {
   recordStockMovement,
@@ -208,6 +209,12 @@ export const createSaleForActor = async (
         });
         const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
 
+        // A sale dated on a past business day was collected that day (#198): what
+        // is paid with it takes the sale date, not the time it is typed in.
+        const now = new Date();
+        const saleDate = saleData.saleDate ?? now;
+        const backdated = businessDayKey(saleDate) < businessDayKey(now);
+
         // Lista blanca de campos; identidad y tenant del actor
         const sale = await tx.sale.create({
           data: {
@@ -218,7 +225,7 @@ export const createSaleForActor = async (
             shiftId: shift.id,
             customerId: saleData.customerId ?? null,
             status: saleData.status,
-            saleDate: saleData.saleDate ?? new Date(),
+            saleDate,
             dueDate: saleData.status === 'PENDING' ? saleData.dueDate ?? null : null,
             paidDate: saleData.status === 'PAID' ? new Date() : null,
             notes: saleData.notes ?? null,
@@ -273,7 +280,7 @@ export const createSaleForActor = async (
               amount: toMoney(paymentData.amount),
               reference: paymentData.reference ?? null,
               notes: paymentData.notes ?? null,
-              paymentDate: paymentData.paymentDate ?? new Date(),
+              paymentDate: backdated ? saleDate : paymentData.paymentDate ?? now,
             })),
           });
         }
