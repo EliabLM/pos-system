@@ -157,3 +157,45 @@ test('#176: si el usuario también pertenece a otra organización, no se toca su
     await db.membership.delete({ where: { id: membership.id } });
   }
 });
+
+test('#183: un propietario no cambia la contraseña de otro propietario', async () => {
+  const cookie = await openSession('Rotada#Clave2026');
+  const account = () => db.account.findFirstOrThrow({ where: { userId, providerId: 'credential' } });
+  const audits = () => db.auditLog.count({ where: { targetId: userId } });
+  const [accountBefore, auditsBefore] = [await account(), await audits()];
+  const sessionsBefore = await db.session.count({ where: { userId } });
+  await db.membership.updateMany({ where: { userId }, data: { role: 'OWNER' } });
+  try {
+    // A revoked owner is still an owner, and demoting in the same call is no way around it.
+    for (const [status, extra] of [
+      ['ACTIVE', {}],
+      ['ACTIVE', { role: 'ADMIN' }],
+      ['REVOKED', {}],
+    ] as const) {
+      await db.membership.updateMany({ where: { userId }, data: { status } });
+      const result = await updateUser(userId, { password: 'Ajena#Clave2026', ...extra });
+      assert.equal(result.status, 403, `${status} ${JSON.stringify(extra)}: ${result.message}`);
+    }
+
+    assert.equal((await account()).password, accountBefore.password);
+    assert.equal(await db.session.count({ where: { userId } }), sessionsBefore);
+    assert.equal(await audits(), auditsBefore);
+    await db.membership.updateMany({ where: { userId }, data: { status: 'ACTIVE' } });
+    assert.ok(await sessionOf(cookie));
+  } finally {
+    await db.membership.updateMany({ where: { userId }, data: { role: 'ADMIN', status: 'ACTIVE' } });
+  }
+});
+
+test('#183: un propietario tampoco cambia la suya desde Usuarios, sin la contraseña actual', async () => {
+  await db.membership.updateMany({ where: { userId }, data: { role: 'OWNER' } });
+  try {
+    const result = await actingAs(EMAIL, 'Rotada#Clave2026', () =>
+      updateUser(userId, { password: 'Propia#Clave2026' }),
+    );
+    assert.equal(result.status, 403, result.message);
+    assert.equal(await signInStatus('Rotada#Clave2026'), 200);
+  } finally {
+    await db.membership.updateMany({ where: { userId }, data: { role: 'ADMIN' } });
+  }
+});
