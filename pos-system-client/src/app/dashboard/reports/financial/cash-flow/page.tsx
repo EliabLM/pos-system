@@ -36,6 +36,7 @@ import {
   PieChart,
   Cell,
 } from 'recharts';
+import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
@@ -315,7 +316,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={240}>
                   <PieChart>
                     <Pie
                       data={reportData.summary.cashByMethod}
@@ -324,9 +325,6 @@ export default function CashFlowReportPage(): React.ReactElement {
                       cx="50%"
                       cy="50%"
                       outerRadius={100}
-                      label={({ name, percent }) =>
-                        `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
-                      }
                     >
                       {reportData.summary.cashByMethod.map((_, index) => (
                         <Cell
@@ -341,6 +339,13 @@ export default function CashFlowReportPage(): React.ReactElement {
                     />
                   </PieChart>
                 </ResponsiveContainer>
+                <PieLegend
+                  items={reportData.summary.cashByMethod.map((entry, index) => ({
+                    name: entry.method,
+                    detail: `${((entry.amount / (reportData.summary?.cashInflows || 1)) * 100).toFixed(1)}%`,
+                    color: pieColors[index % pieColors.length],
+                  }))}
+                />
               </CardContent>
             </Card>
 
