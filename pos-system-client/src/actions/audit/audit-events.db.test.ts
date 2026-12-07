@@ -60,7 +60,10 @@ const signIn = (email: string) => call('/sign-in/email', { email, password: PASS
 async function createMember(label: string, role: 'OWNER' | 'ADMIN') {
   const email = `${TAG}-${label}@pos.test`;
   const user = await db.user.create({
-    data: { email, name: `${TAG} ${label}`, emailVerified: true, passwordHash: await bcrypt.hash(PASSWORD, 4) },
+    data: { email, name: `${TAG} ${label}`, emailVerified: true },
+  });
+  await db.account.create({
+    data: { userId: user.id, providerId: 'credential', accountId: user.id, password: await bcrypt.hash(PASSWORD, 4) },
   });
   userIds.push(user.id);
   await db.membership.create({

@@ -139,11 +139,11 @@ model CashShift {
   closingNote      String?         @map("closing_note")
   forced           Boolean         @default(false)
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   organization     Organization    @relation(fields: [organizationId], references: [id])
   cashRegister     CashRegister    @relation(fields: [cashRegisterId], references: [id])
   openedBy         User            @relation("CashShiftOpenedBy", fields: [openedById], references: [id])
-  closedBy         User?           @relation("CashShiftClosedBy", fields: [closedById], references: [id])
+  closedBy         User?           @relation("CashShiftClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
   sales            Sale[]
   salePayments     SalePayment[]
   movements        CashMovement[]
@@ -167,7 +167,8 @@ model User {
 
   // Credenciales de autenticación (login por email — D3.4)
   email        String
-  passwordHash String? @map("password_hash") // D3.6: nullable para futuro OAuth/passkey
+  // Legado: la contraseña vive en accounts.password y esto ya no se escribe (#69).
+  passwordHash String? @map("password_hash")
 
   // Información personal (D3.5: first+last → name)
   name  String
@@ -476,7 +477,7 @@ model Seller {
   isActive       Boolean      @default(true) @map("is_active")
   isDeleted      Boolean      @default(false) @map("is_deleted")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
   sales          Sale[]
   organization   Organization @relation(fields: [organizationId], references: [id])
@@ -925,7 +926,7 @@ model CashMovement {
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
   organization   Organization     @relation(fields: [organizationId], references: [id])
   shift          CashShift        @relation(fields: [shiftId], references: [id])
-  sale           Sale?            @relation(fields: [saleId], references: [id])
+  sale           Sale?            @relation(fields: [saleId], references: [id], onDelete: Restrict)
   createdBy      User             @relation("CashMovementCreatedBy", fields: [createdById], references: [id])
 
   @@index([organizationId, shiftId, createdAt])

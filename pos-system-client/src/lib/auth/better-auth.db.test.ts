@@ -5,7 +5,7 @@ import { ownerDb } from '../../../test/db-clients';
 
 /**
  * CC-POS-11 (#19): Better Auth over the real tables (users, sessions,
- * accounts) with the Prisma adapter, the migration and its trigger. Runs in CI
+ * accounts) with the Prisma adapter and the migrations. Runs in CI
  * on the migrated and seeded throwaway database (`pnpm test:db`).
  */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
@@ -58,7 +58,7 @@ async function signUp(label: string) {
 
 const sessionOf = async (cookie: string) => (await call('/get-session', { method: 'GET', cookie })).json;
 
-test('usuario del seed (hash bcrypt copiado por el trigger) inicia sesión y su sesión queda en BD', async () => {
+test('usuario del seed (hash bcrypt en accounts) inicia sesión y su sesión queda en BD', async () => {
   const admin = await db.user.findFirstOrThrow({ where: { email: 'propietario@pos.test', isDeleted: false } });
   const res = await call('/sign-in/email', { body: { email: 'propietario@pos.test', password: 'Propietario123!' } });
   assert.equal(res.status, 200, JSON.stringify(res.json));
@@ -105,15 +105,6 @@ test('usuario desactivado o eliminado: no inicia sesión ni crea sesión', async
   const deleted = await call('/sign-in/email', { body: { email, password: PASSWORD } });
   assert.equal(deleted.status, 401);
   assert.equal(await db.session.count({ where: { userId: user.id } }), 0);
-});
-
-test('la contraseña que pone el propietario (users.password_hash) es la que acepta el login', async () => {
-  const { user, email } = await signUp('cambio');
-  // Same write the user module does when an OWNER sets a password.
-  const bcrypt = await import('bcrypt');
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash('Nueva#Clave2026', 12) } });
-  assert.equal((await call('/sign-in/email', { body: { email, password: PASSWORD } })).status, 401);
-  assert.equal((await call('/sign-in/email', { body: { email, password: 'Nueva#Clave2026' } })).status, 200);
 });
 
 // ---------------------------------------------------------------------------
