@@ -147,12 +147,19 @@ const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
     where: { userId, organizationId: { not: organizationId }, deletedAt: null },
   })) > 0;
 
-/** Whatever the membership status: a revoked owner is still an owner. */
+/** Whatever the membership status, deleted included: that owner is still an owner. */
 const isOrgOwner = async (userId: string, organizationId: string) =>
   (await prisma.membership.findFirst({
-    where: { userId, organizationId, role: MembershipRole.OWNER, deletedAt: null },
+    where: { userId, organizationId, role: MembershipRole.OWNER },
     select: { id: true },
   })) !== null;
+
+/** #193: an owner does not change the role of, deactivate or remove another one. */
+const otherOwnerResponse = () => ({
+  status: 403,
+  message: 'No puedes cambiar el rol, desactivar ni eliminar a otro propietario',
+  data: null,
+});
 
 const sharedIdentityResponse = () => ({
   status: 409,
@@ -293,6 +300,16 @@ export const updateUser = async (
     }
     if (isSelf && data.isActive === false) {
       return badRequest('No puedes desactivar tu propio usuario');
+    }
+
+    // The e-mail is what the other owner signs in with: changing it deactivates them.
+    const restrictsOtherOwner =
+      !isSelf &&
+      ((data.role !== undefined && data.role !== MembershipRole.OWNER) ||
+        data.isActive === false ||
+        (data.email !== undefined && data.email !== existingUser.email));
+    if (restrictsOtherOwner && (await isOrgOwner(userId, actor.organizationId))) {
+      return otherOwnerResponse();
     }
 
     // #183: changing a password closes that user's sessions, so between owners it
@@ -456,6 +473,10 @@ export const updateUserRole = async (
     const existingUser = await findOrgUser(userId, actor.organizationId);
     if (!existingUser) return notFound();
 
+    if (role.data !== MembershipRole.OWNER && (await isOrgOwner(userId, actor.organizationId))) {
+      return otherOwnerResponse();
+    }
+
     await prisma.$transaction(async (tx) => {
       await auditRoleChange(tx, actor, userId, role.data);
       await tx.membership.updateMany({
@@ -511,6 +532,10 @@ export const toggleUserStatus = async (
 
     const existingUser = await findOrgUser(userId, actor.organizationId);
     if (!existingUser) return notFound();
+
+    if (!isActive && (await isOrgOwner(userId, actor.organizationId))) {
+      return otherOwnerResponse();
+    }
 
     if (await belongsToAnotherOrg(userId, actor.organizationId)) {
       return sharedIdentityResponse();
@@ -599,6 +624,10 @@ export const softDeleteUser = async (userId: string): Promise<ActionResponse> =>
 
     const existingUser = await findOrgUser(userId, actor.organizationId);
     if (!existingUser) return notFound();
+
+    if (await isOrgOwner(userId, actor.organizationId)) {
+      return otherOwnerResponse();
+    }
 
     if (await belongsToAnotherOrg(userId, actor.organizationId)) {
       return sharedIdentityResponse();
@@ -712,6 +741,10 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
 
     const existingUser = await findOrgUser(userId, actor.organizationId, { includeDeleted: true });
     if (!existingUser) return notFound();
+
+    if (await isOrgOwner(userId, actor.organizationId)) {
+      return otherOwnerResponse();
+    }
 
     if (await belongsToAnotherOrg(userId, actor.organizationId)) {
       return sharedIdentityResponse();

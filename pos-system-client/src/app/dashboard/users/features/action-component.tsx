@@ -46,6 +46,8 @@ export const UserActionComponent = ({
 
   const isCurrentUser = currentUser?.id === item.id;
   const canManage = currentUser?.role === 'OWNER';
+  // #193: the server does not let an owner deactivate or remove another one.
+  const isOtherOwner = item.role === 'OWNER' && !isCurrentUser;
 
   const handleView = () => {
     setSelectedUserId(item.id);
@@ -183,35 +185,41 @@ export const UserActionComponent = ({
               Editar
             </DropdownMenuItem>
 
-            <DropdownMenuSeparator />
+            {(!isOtherOwner || !item.isActive) && (
+              <>
+                <DropdownMenuSeparator />
 
-            <DropdownMenuItem
-              onClick={handleToggleStatus}
-              disabled={isCurrentUser}
-              className="gap-2"
-            >
-              {item.isActive ? (
-                <>
-                  <IconLock className="size-4" />
-                  Desactivar
-                </>
-              ) : (
-                <>
-                  <IconLockOpen className="size-4" />
-                  Activar
-                </>
-              )}
-            </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleToggleStatus}
+                  disabled={isCurrentUser}
+                  className="gap-2"
+                >
+                  {item.isActive ? (
+                    <>
+                      <IconLock className="size-4" />
+                      Desactivar
+                    </>
+                  ) : (
+                    <>
+                      <IconLockOpen className="size-4" />
+                      Activar
+                    </>
+                  )}
+                </DropdownMenuItem>
+              </>
+            )}
 
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={handleSoftDelete}
-              disabled={isCurrentUser}
-              className="gap-2"
-            >
-              <IconTrash className="size-4" />
-              Eliminar
-            </DropdownMenuItem>
+            {!isOtherOwner && (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={handleSoftDelete}
+                disabled={isCurrentUser}
+                className="gap-2"
+              >
+                <IconTrash className="size-4" />
+                Eliminar
+              </DropdownMenuItem>
+            )}
           </>
         )}
 

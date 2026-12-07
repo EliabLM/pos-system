@@ -299,7 +299,7 @@ The custom JWT was replaced by Better Auth (email and password).
 ### User Roles
 
 Defined in Prisma schema (`UserRole` enum):
-- `OWNER` (propietario) - Full access to organization settings and parametrization
+- `OWNER` (propietario) - Full access to organization settings and parametrization. Never changes the role or e-mail of, deactivates or removes another owner (#193)
 - `ADMIN` (administrador) - Limited to sales operations in its assigned store (`membership.defaultStoreId`, required to sell)
 
 ### User Security Features

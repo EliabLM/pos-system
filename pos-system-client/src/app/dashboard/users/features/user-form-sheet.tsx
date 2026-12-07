@@ -66,6 +66,8 @@ export default function UserFormSheet({
 
   // #183: `updateUser` rejects an owner's password, one's own included.
   const canChangePassword = itemSelected?.role === 'ADMIN';
+  // #193: an active owner is never deactivated from here; an inactive one can be reactivated.
+  const canChangeStatus = !(itemSelected?.role === 'OWNER' && itemSelected.isActive);
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -97,7 +99,7 @@ export default function UserFormSheet({
         updateData: {
           name: data.name,
           storeId: data.storeId,
-          isActive: data.active,
+          ...(canChangeStatus ? { isActive: data.active } : {}),
           ...(data.password ? { password: data.password } : {}),
         },
       });
@@ -358,48 +360,50 @@ export default function UserFormSheet({
             </Card>
 
             {/* SECTION 4: Account Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-medium flex items-center gap-2">
-                  <IconInfoCircle className="h-5 w-5" />
-                  Estado de la Cuenta
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="active"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Usuario Activo</FormLabel>
-                        <div className="text-sm text-muted-foreground">
-                          {field.value
-                            ? 'El usuario puede acceder al sistema'
-                            : 'El usuario no podrá iniciar sesión'}
+            {canChangeStatus && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base font-medium flex items-center gap-2">
+                    <IconInfoCircle className="h-5 w-5" />
+                    Estado de la Cuenta
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="active"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Usuario Activo</FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            {field.value
+                              ? 'El usuario puede acceder al sistema'
+                              : 'El usuario no podrá iniciar sesión'}
+                          </div>
                         </div>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
 
-                {!form.watch('active') && (
-                  <Alert>
-                    <IconAlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      Los usuarios inactivos no podrán iniciar sesión en el
-                      sistema hasta que se reactive su cuenta.
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </CardContent>
-            </Card>
+                  {!form.watch('active') && (
+                    <Alert>
+                      <IconAlertTriangle className="h-4 w-4" />
+                      <AlertDescription>
+                        Los usuarios inactivos no podrán iniciar sesión en el
+                        sistema hasta que se reactive su cuenta.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <SheetFooter className="mt-6">
