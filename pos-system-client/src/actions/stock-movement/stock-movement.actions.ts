@@ -13,6 +13,7 @@ import {
   paginationSchema,
   type PaginationInput,
 } from '../common.schemas';
+import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { auditStockAdjustment, recordStockMovement, StockMovementError } from './record-stock-movement';
 import { deleteStockMovementForActor } from './stock-movement-transaction';
 import { stockMovementInclude, type StockMovementWithRelations } from './stock-movement.include';
@@ -78,10 +79,11 @@ export const createStockMovement = async (
       const recorded = await recordStockMovement(tx, actor.organizationId, actor.userId, movement);
       await auditStockAdjustment(tx, actor, recorded);
       return recorded;
-    });
+    }, TRANSACTION_OPTIONS);
     return { status: 201, message: 'Movimiento de stock creado exitosamente', data: created };
   } catch (error) {
     if (error instanceof StockMovementError) return invalidInput(error.message);
+    if (isTransactionConflict(error)) return transactionConflictResponse();
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
       return invalidInput('Una de las referencias especificadas no existe');
     }
