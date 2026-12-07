@@ -16,7 +16,7 @@ import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from './membership-r
  * the server refuses to start without them, see src/instrumentation.ts),
  * HTTPS_ENABLED ('true'/'false' overrides the Secure cookie; unset = Better
  * Auth decides) and, only for E2E runs, AUTH_SIGN_IN_MAX_ATTEMPTS (default 5
- * per minute and IP).
+ * sign-ins per minute and IP; when set it also lifts the sign-up limit).
  */
 
 assertAuthEnv(process.env);
@@ -26,6 +26,16 @@ const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
 function signInMaxAttempts(): number {
   const value = Number(process.env.AUTH_SIGN_IN_MAX_ATTEMPTS);
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_SIGN_IN_MAX_ATTEMPTS;
+}
+
+/**
+ * Sign-up shares the E2E knob: Better Auth limits it to 3 per 10 s and IP, and
+ * the P0 suite registers users from one IP, so two sign-ups close together
+ * answer 429 ("Demasiados intentos") at random. Only when the knob is set.
+ */
+function signUpMaxAttempts(): number | undefined {
+  const value = Number(process.env.AUTH_SIGN_IN_MAX_ATTEMPTS);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
 /** A member whose access the OWNER suspended (membership not ACTIVE). */
@@ -172,6 +182,7 @@ const options = buildAuthOptions({
     baseURL: process.env.BETTER_AUTH_URL,
     secureCookies: secureCookiesFromEnv(process.env.HTTPS_ENABLED),
     signInMaxAttempts: signInMaxAttempts(),
+    signUpMaxAttempts: signUpMaxAttempts(),
     generateId: false,
     canSignIn,
     activeOrganizationFor,
