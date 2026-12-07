@@ -21,15 +21,11 @@ jobs:
       PR_TITLE: ${{ github.event.pull_request.title }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       REPO: ${{ github.repository }}
-      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
     steps:
       - name: Validar título y primeras líneas de commit
         run: |
           set -u
           MAX=72
-          # Dependabot arma sus títulos con el nombre del paquete y no deja
-          # acortarlos: a sus PR no se les exige el largo.
-          if [ "$PR_AUTHOR" = "dependabot[bot]" ]; then MAX=200; fi
           TIPOS='feat|fix|perf|refactor|test|docs|style|build|ci|chore|revert'
           RE="^(${TIPOS})(\([^()[:space:]]+\))?!?: [^[:space:]].*$"
           fallos=0
