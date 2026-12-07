@@ -12,7 +12,6 @@ import {
   IconMailX,
   IconLock,
   IconClock,
-  IconAlertTriangle,
 } from '@tabler/icons-react';
 
 import {
@@ -251,24 +250,6 @@ export function UserDetailDialog({
                     )}
                     {user.emailVerified ? 'Verificado' : 'Pendiente'}
                   </Badge>
-                </div>
-                {user.lockedUntil && new Date(user.lockedUntil) > new Date() && (
-                  <div className="space-y-1 md:col-span-2">
-                    <p className="text-sm text-muted-foreground flex items-center gap-2">
-                      <IconAlertTriangle className="size-4 text-orange-500" />
-                      Cuenta Bloqueada
-                    </p>
-                    <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                      Bloqueada hasta:{' '}
-                      {new Date(user.lockedUntil).toLocaleString('es-ES')}
-                    </p>
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">
-                    Intentos de Inicio de Sesión
-                  </p>
-                  <p className="font-medium">{user.loginAttempts || 0}</p>
                 </div>
               </div>
             </section>

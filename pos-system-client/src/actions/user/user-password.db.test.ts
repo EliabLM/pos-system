@@ -6,7 +6,7 @@ import { ownerDb } from '../../../test/db-clients';
 
 /**
  * #69: the OWNER's password change writes the Better Auth credential account
- * (`accounts.password`), with no database bridge from `users.password_hash`.
+ * (`accounts.password`).
  * Runs the real server action against the migrated and seeded throwaway
  * database; only `next/headers` is replaced (`pnpm test:db`).
  */
@@ -72,7 +72,6 @@ test('el propietario cambia la contraseña de un invitado y el login acepta solo
   assert.equal(await signInStatus(PASSWORD), 401);
   assert.equal(await signInStatus('Nueva#Clave2026'), 200);
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  assert.equal(user.passwordHash, null);
   assert.ok(user.passwordChangedAt);
   assert.equal(await db.account.count({ where: { userId, providerId: 'credential' } }), 1);
 });
@@ -82,12 +81,4 @@ test('si el usuario no tenía cuenta credential, el cambio de contraseña la cre
   const result = await updateUser(userId, { password: 'Creada#Clave2026' });
   assert.equal(result.status, 200, result.message);
   assert.equal(await signInStatus('Creada#Clave2026'), 200);
-});
-
-test('la base ya no tiene el puente desde users.password_hash', async () => {
-  const [bridge] = await db.$queryRaw<{ triggers: number; functions: number }[]>`
-    SELECT
-      (SELECT count(*)::int FROM pg_trigger WHERE tgname = 'users_sync_credential_account') AS triggers,
-      (SELECT count(*)::int FROM pg_proc WHERE proname = 'sync_credential_account') AS functions`;
-  assert.deepEqual(bridge, { triggers: 0, functions: 0 });
 });

@@ -195,7 +195,6 @@ exports.Prisma.CashShiftScalarFieldEnum = {
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
-  passwordHash: 'passwordHash',
   name: 'name',
   image: 'image',
   emailVerified: 'emailVerified',
@@ -205,26 +204,18 @@ exports.Prisma.UserScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   lastLoginAt: 'lastLoginAt',
-  passwordChangedAt: 'passwordChangedAt',
-  loginAttempts: 'loginAttempts',
-  lockedUntil: 'lockedUntil'
+  passwordChangedAt: 'passwordChangedAt'
 };
 
 exports.Prisma.SessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   token: 'token',
-  tokenHash: 'tokenHash',
-  refreshTokenHash: 'refreshTokenHash',
-  rotatedFrom: 'rotatedFrom',
   expiresAt: 'expiresAt',
   activeOrganizationId: 'activeOrganizationId',
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
   deviceId: 'deviceId',
-  isActive: 'isActive',
-  revokedAt: 'revokedAt',
-  revokedBy: 'revokedBy',
   lastActivityAt: 'lastActivityAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -515,8 +506,6 @@ exports.Prisma.VerificationScalarFieldEnum = {
   id: 'id',
   identifier: 'identifier',
   value: 'value',
-  valueHash: 'valueHash',
-  type: 'type',
   expiresAt: 'expiresAt',
   used: 'used',
   usedAt: 'usedAt',
@@ -655,13 +644,6 @@ exports.MembershipStatus = exports.$Enums.MembershipStatus = {
   INVITED: 'INVITED',
   ACTIVE: 'ACTIVE',
   REVOKED: 'REVOKED'
-};
-
-exports.VerificationType = exports.$Enums.VerificationType = {
-  PASSWORD_RESET: 'PASSWORD_RESET',
-  EMAIL_VERIFY: 'EMAIL_VERIFY',
-  MAGIC_LINK: 'MAGIC_LINK',
-  CHANGE_EMAIL: 'CHANGE_EMAIL'
 };
 
 exports.CashMovementType = exports.$Enums.CashMovementType = {
