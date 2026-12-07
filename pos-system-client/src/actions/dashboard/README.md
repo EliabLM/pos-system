@@ -255,7 +255,7 @@ getTopProducts(
 1. **quantitySold**: Sum of `saleItem.quantity` for each product
 2. **totalRevenue**: Sum of `saleItem.subtotal` for each product
 3. **numberOfSales**: Count of unique `saleId` values (using Set for deduplication)
-4. **profitMargin** (internal): Sum of `(product.salePrice - product.costPrice) * saleItem.quantity`
+4. **No cost data**: the response carries no margin, cost or profit (#126), so an ADMIN cannot deduce the product cost from the sale price
 5. **percentageOfTotal**: `(productRevenue / totalRevenue) * 100`, rounded to 2 decimals
 
 **Data Retrieval:**
