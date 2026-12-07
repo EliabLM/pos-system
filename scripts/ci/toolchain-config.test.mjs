@@ -1,8 +1,8 @@
-// Toolchain guards (#16): one Node version everywhere, pinned actions, CI on
-// main and Dependabot. No dependencies needed: runs with `node --test`.
+// Toolchain guards (#16): one Node version everywhere, pinned actions and CI on
+// main. No dependencies needed: runs with `node --test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,15 +55,13 @@ test('el CI completo también corre en push a main', () => {
   assert.match(read('.github/workflows/pr-ci.yml'), /^ {2}push:\n {4}branches: \[main\]$/m);
 });
 
-test('Dependabot cubre el workspace raíz, el client y las acciones cada semana', () => {
-  const config = read('.github/dependabot.yml');
-  const entries = config.split(/^ {2}- package-ecosystem: /m).slice(1);
-  const covered = entries.map((entry) => `${entry.split('\n')[0]} ${entry.match(/^ {4}directory: (\S+)/m)?.[1]}`);
-  assert.deepEqual(covered.sort(), ['github-actions /', 'npm /', 'npm /pos-system-client']);
-  for (const entry of entries) {
-    assert.match(entry, /interval: weekly/);
-    assert.match(entry, /update-types: \[minor, patch\]/);
+// #214: dependencies are reviewed by hand when a large spec closes
+// (docs/maintenance/dependencias.md), so nothing opens version bump PRs.
+test('no hay actualizaciones de versión de Dependabot', () => {
+  for (const path of ['.github/dependabot.yml', '.github/dependabot.yaml']) {
+    assert.ok(!existsSync(join(root, path)), path);
   }
+  for (const path of workflows) assert.doesNotMatch(read(path), /dependabot/i, path);
 });
 
 // Under QEMU, Node 26 corrupts the strings Prisma 6 passes to its wasm engine.
@@ -75,38 +73,10 @@ test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
   }
 });
 
-// Without its own workspace file, `pnpm update` inside the client (what
-// Dependabot runs) climbs to the root workspace and skips the client lockfile.
+// Without its own workspace file, `pnpm update` inside the client climbs to the
+// root workspace and skips the client lockfile.
 test('el client es su propia raíz de pnpm', () => {
   assert.match(read('pos-system-client/pnpm-workspace.yaml'), /^packages:\n {2}- '\.'$/m);
-});
-
-const dependabotEntry = (directory) =>
-  read('.github/dependabot.yml')
-    .split(/^ {2}- package-ecosystem: /m)
-    .find((entry) => entry.startsWith('npm') && entry.includes(`directory: ${directory}\n`));
-
-// Each directory gets its own PR, so Dependabot would bump Prisma on one side only.
-test('Dependabot no sube Prisma: se sube a mano en client y server', () => {
-  for (const directory of ['/', '/pos-system-client']) {
-    for (const name of ["'prisma'", "'@prisma/\\*'"]) {
-      assert.match(
-        dependabotEntry(directory),
-        new RegExp(`dependency-name: ${name}\\n {8}update-types: \\[version-update:semver-major, version-update:semver-minor, version-update:semver-patch\\]`),
-        `${name} en ${directory}`,
-      );
-    }
-  }
-});
-
-test('Dependabot no propone versiones mayores de TypeScript', () => {
-  for (const directory of ['/', '/pos-system-client']) {
-    assert.match(
-      dependabotEntry(directory),
-      /dependency-name: 'typescript'\n {8}update-types: \[version-update:semver-major\]/,
-      directory,
-    );
-  }
 });
 
 // #171: the drift between schema.prisma and the cash migrations (#168) reached main.

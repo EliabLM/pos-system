@@ -31,8 +31,6 @@ import {
   type UpdateStockMovementInput,
 } from './stock-movement.schemas';
 
-export type { StockMovementWithRelations } from './stock-movement.include';
-
 /** Inventory (movements, summaries, analytics) is OWNER only, reads included. */
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 

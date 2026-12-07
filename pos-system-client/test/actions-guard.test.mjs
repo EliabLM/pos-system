@@ -79,7 +79,8 @@ export function findUnguardedActions(text, fileName = 'action.ts', onboarding = 
       }
     } else if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
       // Re-exportar desde un archivo 'use server' esconde acciones al guardián.
-      if (!(ts.isExportDeclaration(statement) && statement.isTypeOnly)) unguarded.push('export {...}');
+      // Tampoco `export type {...}`: Turbopack responde 500 con `pnpm dev` (#194).
+      unguarded.push('export {...}');
     }
   }
   return unguarded;
@@ -106,6 +107,7 @@ test('guardián: el detector marca una action sin getActor/requireActor', () => 
   assert.deepEqual(findUnguardedActions(good), []);
   assert.deepEqual(findUnguardedActions(`export const helper = async () => 1;`), [], 'sin use server no es action');
   assert.deepEqual(findUnguardedActions(`'use server';\nexport { leak } from './x';`), ['export {...}']);
+  assert.deepEqual(findUnguardedActions(`'use server';\nexport type { X } from './x';`), ['export {...}']);
 });
 
 test('guardián: toda action exportada fuera de pendientes/públicas llama a getActor o requireActor', () => {
