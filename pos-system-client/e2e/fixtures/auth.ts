@@ -42,6 +42,15 @@ export async function loginUI(page: Page, creds: Credentials, expectedPath = '/d
   // El form hace window.location.href tras el éxito → esperar la URL esperada.
   await page.waitForURL(`**${expectedPath}`, { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(new RegExp(`${escapeRegex(expectedPath)}(\\?|$)`));
+
+  // domcontentloaded no basta: el dashboard aún hidrata y pide el usuario actual
+  // (getCurrentUser). Si el test cambia la sesión o navega antes de que termine,
+  // esa respuesta (o su 401) dispara su propio `window.location.href` y aborta el
+  // `goto` siguiente con ERR_ABORTED. El menú de usuario solo existe cuando el
+  // shell terminó de cargar el usuario, así que es la señal de «página lista».
+  if (expectedPath.startsWith('/dashboard')) {
+    await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+  }
 }
 
 /**
