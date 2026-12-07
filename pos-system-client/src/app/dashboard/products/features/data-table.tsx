@@ -33,20 +33,13 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import {
-  ColumnDef,
   ColumnFiltersState,
   flexRender,
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  Row,
   SortingState,
-  useReactTable,
-  VisibilityState,
+  useTable,
+  ColumnVisibilityState,
 } from '@tanstack/react-table';
+import { features, type AppColumnDef, type AppRow } from '@/lib/table-features';
 import { NumericFormat } from 'react-number-format';
 
 import { Badge } from '@/components/ui/badge';
@@ -101,7 +94,7 @@ const getColumns = ({
   setItemSelected: React.Dispatch<
     React.SetStateAction<ProductWithIncludesNumberPrice | null>
   >;
-}): ColumnDef<ProductWithIncludesNumberPrice>[] => {
+}): AppColumnDef<ProductWithIncludesNumberPrice>[] => {
   return [
     {
       id: 'select',
@@ -377,7 +370,7 @@ const getColumns = ({
   ];
 };
 
-function DraggableRow({ row }: { row: Row<ProductWithIncludesNumberPrice> }) {
+function DraggableRow({ row }: { row: AppRow<ProductWithIncludesNumberPrice> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id ?? 0,
   });
@@ -417,7 +410,7 @@ export function DataTable({
 }) {
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<ColumnVisibilityState>({});
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
@@ -438,7 +431,8 @@ export function DataTable({
     [data]
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns: getColumns({ setItemSelected, setSheetOpen }),
     state: {
@@ -455,12 +449,6 @@ export function DataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
   });
 
   function handleDragEnd(event: DragEndEvent) {
@@ -634,14 +622,14 @@ export function DataTable({
                 Filas por página
               </Label>
               <Select
-                value={`${table.getState().pagination.pageSize}`}
+                value={`${table.state.pagination.pageSize}`}
                 onValueChange={(value) => {
                   table.setPageSize(Number(value));
                 }}
               >
                 <SelectTrigger size="sm" className="w-20" id="rows-per-page">
                   <SelectValue
-                    placeholder={table.getState().pagination.pageSize}
+                    placeholder={table.state.pagination.pageSize}
                   />
                 </SelectTrigger>
                 <SelectContent side="top">
@@ -654,7 +642,7 @@ export function DataTable({
               </Select>
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium">
-              Página {table.getState().pagination.pageIndex + 1} de{' '}
+              Página {table.state.pagination.pageIndex + 1} de{' '}
               {table.getPageCount()}
             </div>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">

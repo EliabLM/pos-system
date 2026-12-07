@@ -32,17 +32,11 @@ import {
 import {
   ColumnFiltersState,
   flexRender,
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  Row,
   SortingState,
-  useReactTable,
-  VisibilityState,
+  useTable,
+  ColumnVisibilityState,
 } from '@tanstack/react-table';
+import { features, type AppRow } from '@/lib/table-features';
 
 import { Button } from '@/components/ui/button';
 
@@ -71,7 +65,7 @@ import {
 import { useStockMovements } from '@/hooks/useStockMovement';
 import { getColumns, StockMovementWithRelations } from './columns';
 
-function DraggableRow({ row }: { row: Row<StockMovementWithRelations> }) {
+function DraggableRow({ row }: { row: AppRow<StockMovementWithRelations> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id ?? 0,
   });
@@ -111,7 +105,7 @@ export function MovementsDataTable({
 
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({
+    React.useState<ColumnVisibilityState>({
       reason: false,
       reference: false,
       'store.name': false,
@@ -138,7 +132,8 @@ export function MovementsDataTable({
     [data]
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns: getColumns(),
     state: {
@@ -155,12 +150,6 @@ export function MovementsDataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
   });
 
   function handleDragEnd(event: DragEndEvent) {
@@ -337,14 +326,14 @@ export function MovementsDataTable({
                 Filas por página
               </Label>
               <Select
-                value={`${table.getState().pagination.pageSize}`}
+                value={`${table.state.pagination.pageSize}`}
                 onValueChange={(value) => {
                   table.setPageSize(Number(value));
                 }}
               >
                 <SelectTrigger size="sm" className="w-20" id="rows-per-page">
                   <SelectValue
-                    placeholder={table.getState().pagination.pageSize}
+                    placeholder={table.state.pagination.pageSize}
                   />
                 </SelectTrigger>
                 <SelectContent side="top">
@@ -357,7 +346,7 @@ export function MovementsDataTable({
               </Select>
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium whitespace-nowrap">
-              Página {table.getState().pagination.pageIndex + 1} de{' '}
+              Página {table.state.pagination.pageIndex + 1} de{' '}
               {table.getPageCount()}
             </div>
             <div className="flex items-center gap-2">

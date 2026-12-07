@@ -2,17 +2,13 @@
 
 import { useState } from "react"
 import {
-  ColumnDef,
   ColumnFiltersState,
   SortingState,
-  VisibilityState,
+  ColumnVisibilityState,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
 } from "@tanstack/react-table"
+import { features, type AppColumnDef } from "@/lib/table-features"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -82,10 +78,10 @@ const formatCurrency = (value: number) => {
 export default function DataTable({ data, isLoading }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
   const [rowSelection, setRowSelection] = useState({})
 
-  const columns: ColumnDef<PurchaseWithRelations>[] = [
+  const columns: AppColumnDef<PurchaseWithRelations>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -159,15 +155,12 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
     },
   ]
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {

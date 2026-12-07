@@ -1,6 +1,6 @@
 'use client';
 
-import { ColumnDef } from '@tanstack/react-table';
+import { type AppColumnDef } from '@/lib/table-features';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { StockMovement } from '@/generated/prisma';
@@ -28,7 +28,7 @@ export type StockMovementWithRelations = StockMovement & {
   };
 };
 
-export const getColumns = (): ColumnDef<StockMovementWithRelations>[] => {
+export const getColumns = (): AppColumnDef<StockMovementWithRelations>[] => {
   return [
     {
       id: 'select',

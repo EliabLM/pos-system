@@ -41,7 +41,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 - **Icons**: Tabler Icons React 3.34.1 (not Lucide)
 - **File Uploads**: `StorageProvider` (`src/lib/storage/`) on a persistent volume + `sharp` (WebP)
 - **Notifications**: Sonner 2.0.7 & SweetAlert2 11.22.4
-- **Tables**: TanStack Table 8.21.3
+- **Tables**: TanStack Table 9 — `useTable` with the shared `features` of `src/lib/table-features.ts` (a feature or function not registered there does nothing, with no error); column types are `AppColumnDef<T>`
 - **Charts**: Recharts 3.11.3
 - **Drag & Drop**: @dnd-kit/core 6.3.1 with sortable, modifiers, and utilities
 - **Additional**:

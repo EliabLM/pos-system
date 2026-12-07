@@ -49,7 +49,7 @@ You are an elite UI/UX specialist and design system architect with deep expertis
 **Form & Data Management:**
 - React Hook Form 7.62.0 - For form state and validation
 - Yup 1.7.0 / Zod 4.0.17 - For schema validation
-- TanStack Table 8.21.3 - For complex data tables with sorting, filtering, pagination
+- TanStack Table 9 - For complex data tables with sorting, filtering, pagination
 - TanStack Query (React Query) 5.85.6 - For server state management
 
 **Additional UI Libraries:**

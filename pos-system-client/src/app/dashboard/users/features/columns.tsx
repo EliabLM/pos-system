@@ -1,6 +1,6 @@
 'use client';
 
-import { ColumnDef } from '@tanstack/react-table';
+import { type AppColumnDef } from '@/lib/table-features';
 import type { UserWithTenancy as User } from '@/actions/user/user.actions';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +29,7 @@ export const getColumns = ({
   setSheetOpen,
   setDialogOpen,
   setSelectedUserId,
-}: GetColumnsProps): ColumnDef<User>[] => {
+}: GetColumnsProps): AppColumnDef<User>[] => {
   return [
     {
       id: 'select',
