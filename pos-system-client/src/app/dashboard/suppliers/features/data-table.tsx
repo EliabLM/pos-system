@@ -166,7 +166,7 @@ const getColumns = ({
     },
     {
       accessorKey: 'taxId',
-      header: 'NIT / Tax ID',
+      header: 'NIT',
       cell: ({ row }) => (
         <div className="text-muted-foreground">
           {row.original.taxId ?? 'N/A'}

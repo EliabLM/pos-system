@@ -253,7 +253,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Items Vendidos:</span>
+                          <span className="text-muted-foreground">Artículos vendidos:</span>
                           <span className="font-medium">{seller.totalItems}</span>
                         </div>
                       </div>
@@ -362,12 +362,12 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-2 font-medium">Ranking</th>
+                      <th className="text-left p-2 font-medium">Puesto</th>
                       <th className="text-left p-2 font-medium">Vendedor</th>
                       <th className="text-right p-2 font-medium">Ventas</th>
                       <th className="text-right p-2 font-medium">Ingresos</th>
                       <th className="text-right p-2 font-medium">Ticket Promedio</th>
-                      <th className="text-right p-2 font-medium">Items</th>
+                      <th className="text-right p-2 font-medium">Artículos</th>
                     </tr>
                   </thead>
                   <tbody>
