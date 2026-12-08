@@ -11,7 +11,7 @@
 
 ## Ajustes del 8-dic-2026
 
-Son el objetivo: el código todavía usa Node 26, Prisma 6.19 y dos lockfiles.
+Son el objetivo. Ya están hechos Node 24 y Prisma 7.10 (#239) y el lockfile único (#240).
 
 | Tema | Decisión |
 |------|----------|

@@ -3,10 +3,10 @@
 
 # pos-system-client — imagen de producción (Next.js standalone)
 #
-# BUILD CONTEXT = raíz del repo: el cliente necesita pos-system-server/prisma/
-# para `prisma generate` (el server es dueño del schema desde Fase 1). La imagen
-# replica el layout del monorepo en /app/pos-system-client + /app/pos-system-server
-# durante el build; en runtime solo queda el output standalone.
+# BUILD CONTEXT = raíz del repo: instala con el lockfile único del workspace y
+# necesita pos-system-server/prisma/ para `prisma generate` (el server es dueño
+# del schema desde Fase 1). El build usa el layout del monorepo en /app; en
+# runtime solo queda el output standalone.
 #
 # Debian (bookworm-slim), no Alpine: bcrypt y sharp traen binarios para glibc.
 # Node y pnpm siguen la versión fijada en .nvmrc / package.json.
@@ -33,19 +33,24 @@ RUN apt-get update \
 
 # ---- stage 1: deps ----
 FROM base AS deps
-WORKDIR /app/pos-system-client
+WORKDIR /app
+# Manifiestos de todos los importadores del lockfile raíz; solo se instala el
+# client y sus dependencias.
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY pos-system-client/package.json pos-system-client/prisma.config.ts pos-system-client/
+COPY pos-system-server/package.json pos-system-server/
+COPY packages/dto-types/package.json packages/dto-types/
+COPY packages/api-client/package.json packages/api-client/
+COPY packages/design-tokens/package.json packages/design-tokens/
+COPY pos-system-app/package.json pos-system-app/
 # El schema y prisma.config.ts deben existir antes del install: postinstall
 # corre `prisma generate`.
-COPY pos-system-server/prisma /app/pos-system-server/prisma
-COPY pos-system-client/package.json pos-system-client/pnpm-lock.yaml pos-system-client/prisma.config.ts ./
-RUN pnpm install --frozen-lockfile
+COPY pos-system-server/prisma pos-system-server/prisma
+RUN pnpm install --frozen-lockfile --filter pos-system-client...
 
 # ---- stage 2: build ----
-FROM base AS builder
+FROM deps AS builder
 WORKDIR /app/pos-system-client
-COPY --from=deps /app/pos-system-client/node_modules ./node_modules
-COPY --from=deps /app/pos-system-client/src/generated ./src/generated
-COPY --from=deps /app/pos-system-server/prisma /app/pos-system-server/prisma
 COPY pos-system-client/ ./
 # Regenera el cliente Prisma y compila Next.
 RUN pnpm build
@@ -62,8 +67,8 @@ ENV NODE_ENV=production \
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 # `output: 'standalone'` reproduce el layout del monorepo dentro de
-# .next/standalone (pos-system-client/server.js + el node_modules trazado con
-# enlaces relativos). Se copia el árbol entero a /app. static/ y public/ no los
+# .next/standalone (pos-system-client/server.js + el node_modules raíz trazado,
+# con enlaces relativos). Se copia el árbol entero a /app. static/ y public/ no los
 # copia Next y van aparte.
 COPY --from=builder --chown=node:node /app/pos-system-client/.next/standalone/ /app/
 COPY --from=builder --chown=node:node /app/pos-system-client/.next/static /app/pos-system-client/.next/static

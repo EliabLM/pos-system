@@ -59,5 +59,5 @@ Espacio: cada imagen ocupa ≤ 400 KB; 1.000 productos con imagen son ≤ 400 MB
 
 ```bash
 cd pos-system-client
-pnpm --ignore-workspace test:images
+pnpm test:images
 ```

@@ -31,16 +31,15 @@ export BETTER_AUTH_URL="http://127.0.0.1:3000"
 export HTTPS_ENABLED=false
 export E2E_BASE_URL=http://127.0.0.1:3000
 
-# Respeta los dos lockfiles: workspace raíz y client independiente.
+# Un solo lockfile para todo el monorepo.
 pnpm install --frozen-lockfile
-pnpm -C pos-system-client install --ignore-workspace --frozen-lockfile
 pnpm --filter @pos/server db:deploy
-pnpm -C pos-system-client --ignore-workspace db:generate
-pnpm -C pos-system-client --ignore-workspace test:seed:guard
-pnpm -C pos-system-client --ignore-workspace db:seed
-pnpm -C pos-system-client --ignore-workspace db:seed:verify
-pnpm -C pos-system-client --ignore-workspace db:seed
-pnpm -C pos-system-client --ignore-workspace db:seed:verify
+pnpm -C pos-system-client db:generate
+pnpm -C pos-system-client test:seed:guard
+pnpm -C pos-system-client db:seed
+pnpm -C pos-system-client db:seed:verify
+pnpm -C pos-system-client db:seed
+pnpm -C pos-system-client db:seed:verify
 ```
 
 Registrar commit, versión de PostgreSQL, resultado de `db:deploy`, salida/resumen de **cada** `db:seed:verify` y fallo si lo hay. Las verificaciones deben pasar en ambas cargas con las mismas cantidades y relaciones, sin duplicados; los UUIDv7 cambian entre cargas. No ejecutar dos semillas simultáneas. `test:seed:guard` verifica reglas sin hacer un reemplazo real; **no** equivale a probar rechazo sin consentimiento contra la BD ni rollback inyectado.
@@ -63,12 +62,12 @@ El borrado y la carga comparten una transacción: al fallar no debe quedar una b
 
 ```bash
 pnpm -r --filter './packages/*' build
-(cd pos-system-client && pnpm --ignore-workspace lint && pnpm --ignore-workspace build)
-(cd pos-system-client && pnpm --ignore-workspace exec playwright install chromium)
+(cd pos-system-client && pnpm lint && pnpm build)
+(cd pos-system-client && pnpm exec playwright install chromium)
 # En otra terminal con LAS MISMAS variables, dejar Next activo hasta terminar las pruebas:
-(cd pos-system-client && pnpm --ignore-workspace start)
+(cd pos-system-client && pnpm start)
 # En la terminal de pruebas: esperar HTTP 200 en http://127.0.0.1:3000/auth/login
-E2E_SKIP_SEED=1 pnpm -C pos-system-client --ignore-workspace test:e2e --project=chromium --grep='P0' --workers=1
+E2E_SKIP_SEED=1 pnpm -C pos-system-client test:e2e --project=chromium --grep='P0' --workers=1
 ```
 
 Antes de lanzar Playwright, comprobar por separado que Next y el proceso de pruebas apuntan a `pos_seed` en `127.0.0.1:55432` (sin imprimir la clave) y que `/auth/login` responde 200. `E2E_SKIP_SEED=1` evita que `globalSetup` reemplace la segunda carga; `POS_SEED_ALLOW_RESET=1` sigue siendo necesario para las dos cargas **previas**. No ejecutar tests y seed en paralelo. La suite P0 incluye registro con `name`/sesión, compra y recepción con stock/movimiento, y rechazo de una compra de A manipulando el proveedor de B; comprobar conteos de compras A/B, movimientos y stock B **antes y después** sin cambios en el caso negativo (aserciones de `e2e/regresion-p0.spec.ts`). Como smoke operado por una persona, además entrar en la app con admin de cada organización en sesiones separadas, comprobar que cada lista de compras muestra sus propios datos y observar el flujo de compra/recepción de A; para el rechazo de un ID de B y la ausencia de escrituras, usar el P0 automatizado anterior, ya que la UI normal no expone ese argumento manipulado. Registrar evidencia separada para observaciones manuales y aserciones automatizadas. En caso de error, guardar resultado y trazas sin secretos; no declarar verde por una mera respuesta visual.
@@ -81,7 +80,7 @@ La prioridad funcional sigue siendo probar que usuarios de una organización no 
 
 > **Actualizado por #26 (2026-12-07):** las migraciones y el seed corren con `pos_migrator`, y `test:db` y Next (E2E P0) con `pos_app`, sujeto a RLS. `force-rls-ci.sql` se sustituyó por `rls-ci.sql`. Lo que esta sección y la anterior dicen sobre FORCE RLS y la falta de RLS en runtime es historia; ver [`aislamiento-bd.md`](../../deployment/aislamiento-bd.md).
 
-El job único `.github/workflows/pr-ci.yml` conserva su servicio PG17 `pos_test` y ejecuta **secuencialmente**: `pnpm install --frozen-lockfile`; `pnpm -C pos-system-client install --ignore-workspace --frozen-lockfile`; `pnpm -r --filter './packages/*' build`; `pnpm --filter @pos/server typecheck`, `test`, `lint`; `pnpm -C pos-system-client --ignore-workspace lint`, `pnpm -C pos-system-client --ignore-workspace exec tsc -p e2e/tsconfig.json`, `pnpm -C pos-system-client --ignore-workspace build`; `pnpm --filter @pos/server db:deploy`; `pnpm -C pos-system-client --ignore-workspace test:seed:guard`; `pnpm -C pos-system-client --ignore-workspace db:seed` y `db:seed:verify` **dos veces** (salidas separadas en el run); `bash scripts/ci/seed-rollback.sh`; Chromium `pnpm --ignore-workspace test:e2e --project=chromium --grep='P0' --workers=1` con `E2E_SKIP_SEED=1` y Next sobre **la misma base**; finalmente `psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/force-rls-ci.sql` después de detener Next. El runner elimina el servicio al acabar el job; la trampa detiene Next y no se suben artifacts/trazas ni logs de Next que puedan contener sesiones. No correr este harness contra bases persistentes: exige `CI=true`, `NODE_ENV=test`, `POS_SEED_ALLOW_RESET=1`, URL local `127.0.0.1/pos_test` (schema público por defecto o `?schema=public`) idéntica a `DIRECT_URL`.
+El job único `.github/workflows/pr-ci.yml` conserva su servicio PG17 `pos_test` y ejecuta **secuencialmente**: `pnpm install --frozen-lockfile`; `pnpm -r --filter './packages/*' build`; `pnpm --filter @pos/server typecheck`, `test`, `lint`; `pnpm -C pos-system-client lint`, `pnpm -C pos-system-client exec tsc -p e2e/tsconfig.json`, `pnpm -C pos-system-client build`; `pnpm --filter @pos/server db:deploy`; `pnpm -C pos-system-client test:seed:guard`; `pnpm -C pos-system-client db:seed` y `db:seed:verify` **dos veces** (salidas separadas en el run); `bash scripts/ci/seed-rollback.sh`; Chromium `pnpm test:e2e --project=chromium --grep='P0' --workers=1` con `E2E_SKIP_SEED=1` y Next sobre **la misma base**; finalmente `psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/force-rls-ci.sql` después de detener Next. El runner elimina el servicio al acabar el job; la trampa detiene Next y no se suben artifacts/trazas ni logs de Next que puedan contener sesiones. No correr este harness contra bases persistentes: exige `CI=true`, `NODE_ENV=test`, `POS_SEED_ALLOW_RESET=1`, URL local `127.0.0.1/pos_test` (schema público por defecto o `?schema=public`) idéntica a `DIRECT_URL`.
 
 El script de rollback toma una huella estable de **todas las filas completas e IDs** de cada tabla pública con columna `id`, ordenadas por ID (conteo y digest por tabla, sin exponer valores): intenta seed sin consentimiento y comprueba igualdad; instala un trigger temporal `BEFORE DELETE` sobre `products`, fuerza error **dentro** de la fase destructiva de la transacción de seed, comprueba igualdad bit a bit de las huellas, retira el trigger y reintenta seed+verify. Si falla cualquier comparación, falla el job. La verificación existente comprueba relaciones, cuentas y duplicados tras cada carga. Los UUID cambian entre cargas deliberadamente; la igualdad de IDs solo se exige **antes/después de rollback y rechazo**.
 

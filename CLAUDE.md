@@ -15,7 +15,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Workspace layout quirk
 
-`pnpm-workspace.yaml` covers `pos-system-server`, `pos-system-app`, `packages/*` — but **NOT `pos-system-client`**, which stays self-managed with its own `pnpm-lock.yaml` until Fase 5 of the migration. Its own `pos-system-client/pnpm-workspace.yaml` makes it a separate pnpm root: keep it, or pnpm run there skips the client lockfile. Run client commands from inside `pos-system-client/`; run workspace-member commands from inside each member (not from the root).
+`pnpm-workspace.yaml` covers `pos-system-client`, `pos-system-server`, `pos-system-app` and `packages/*`, with a single `pnpm-lock.yaml` at the root (#240): one `pnpm install` from anywhere in the repo installs everything, and the client's `postinstall` generates the Prisma client. pnpm settings that apply to dependencies (`overrides`, `onlyBuiltDependencies`) only work at the root; never add a lockfile, `pnpm-workspace.yaml` or `.npmrc` inside a member. Run each member's scripts from inside it (or with `pnpm --filter <name>` from the root).
 
 ## Commands
 
