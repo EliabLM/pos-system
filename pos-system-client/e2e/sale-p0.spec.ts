@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
@@ -102,6 +102,41 @@ test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({
   expect(sale.saleItems.map((i) => i.unitPrice.toString())).toEqual([product.salePrice.toString()]);
   expect(sale.total.toString()).toBe(product.salePrice.toString());
 });
+
+// #259: money is typed key by key; `fill` would set the whole value at once.
+async function retype(page: Page, field: string, text: string): Promise<Locator> {
+  const input = page.getByRole('textbox', { name: field });
+  await input.selectText();
+  await input.pressSequentially(text);
+  return input;
+}
+
+for (const { title, typed, shown, value } of [
+  { title: 'el punto es de miles, no decimal', typed: '25.000', shown: '$25.000', value: 25000 },
+  { title: 'la coma abre decimales', typed: '25.000,50', shown: '$25.000,50', value: 25000.5 },
+]) {
+  test(`P0 venta: en precio y monto de pago ${title}`, async ({ page }) => {
+    const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+    const startedAt = new Date();
+
+    await loginUI(page, OWNER);
+    await fillSaleOfProductA(page, '0');
+    const price = await retype(page, 'Precio unitario de Producto A', typed);
+    await expect(price).toHaveValue(shown);
+    const amount = await retype(page, 'Monto para Efectivo', typed);
+    await expect(amount).toHaveValue(shown);
+    await page.getByRole('button', { name: 'Crear Factura' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
+
+    const sale = await db.sale.findFirstOrThrow({
+      where: { organizationId: org.id, createdAt: { gte: startedAt } },
+      include: { saleItems: true, salePayments: true },
+    });
+    expect(sale.total.toNumber()).toBe(value);
+    expect(sale.saleItems.map((i) => i.unitPrice.toNumber())).toEqual([value]);
+    expect(sale.salePayments.map((p) => p.amount.toNumber())).toEqual([value]);
+  });
+}
 
 // #205: these cases arrange data directly and restore it. The seeded OWNER has a
 // default store (Central) and an open shift.

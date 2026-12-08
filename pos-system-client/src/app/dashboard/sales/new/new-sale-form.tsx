@@ -1015,6 +1015,8 @@ export const NewSaleForm = () => {
                               prefix="$"
                               thousandSeparator="."
                               decimalSeparator=","
+                              // A typed "." is a thousands mark, never the decimal one.
+                              allowedDecimalSeparators={[',']}
                               className="w-28 h-9"
                               disabled={isAdmin(userRole)}
                               title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
@@ -1126,6 +1128,8 @@ export const NewSaleForm = () => {
                       prefix="$"
                       thousandSeparator="."
                       decimalSeparator=","
+                      // A typed "." is a thousands mark, never the decimal one.
+                      allowedDecimalSeparators={[',']}
                       className="w-full"
                       aria-label={`Monto para ${payment.paymentMethodName}`}
                     />
