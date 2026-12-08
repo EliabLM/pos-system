@@ -3,13 +3,16 @@
  * decimals; otherwise "25.000" is stored as 25. Every editable money field is a
  * <NumericFormat {...moneyInputProps}>. A native type="number" input reads
  * "25.000" as 25, so it is only allowed for the non-money fields listed here.
+ *
+ * #263: erasing a money field must leave it empty, so its value goes through
+ * moneyInputValue(); otherwise a figure comes back with the caret before it.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
-import { moneyInputProps } from '../src/lib/money-input.ts';
+import { moneyInputProps, moneyInputValue } from '../src/lib/money-input.ts';
 
 const SRC = new URL('../src', import.meta.url).pathname;
 // Editable NumericFormat fields that are not money, by their `id`.
@@ -24,6 +27,13 @@ const NOT_MONEY_NUMBER_INPUTS = {
   'components/products/stock-adjustment-dialog.tsx': 1, // quantity
   'components/quick-sale-dialog.tsx': 1, // quantity
 };
+// Fields per file that skip moneyInputValue because their state is a useState that
+// keeps the erased field as `undefined`. Never a number state or a form library.
+const KEEPS_EMPTY = {
+  'app/dashboard/sales/features/sale-list.tsx': 2, // filters
+  'app/dashboard/sales/features/sale-payment-form-dialog.tsx': 1, // abono
+  'app/dashboard/shifts/features/shifts-client.tsx': 3, // base, movement, counted
+};
 const MONEY_NAME = /price|precio|amount|monto|cost|total|cash|efectivo|\bbase\b/i;
 const OWNED_BY_SHARED_PROPS = ['thousandSeparator', 'decimalSeparator', 'allowedDecimalSeparators'];
 
@@ -35,11 +45,12 @@ function walk(dir) {
   });
 }
 
-/** Money-rule violations of one source file, and its count of type="number" inputs. */
+/** Money-rule violations of one source file, and what the two lists above count. */
 function inspect(source) {
   const file = ts.createSourceFile('x.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const problems = [];
   let numberInputs = 0;
+  let rawValues = 0;
 
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -59,6 +70,7 @@ function inspect(source) {
         if (!NOT_MONEY_FORMATTED.includes(attrs.get('id'))) {
           if (!shared) problems.push(`línea ${line}: NumericFormat sin {...moneyInputProps}`);
           else if (overrides.length) problems.push(`línea ${line}: sobrescribe ${overrides.join(', ')}`);
+          if (!attrs.get('value')?.startsWith('{moneyInputValue(')) rawValues += 1;
         }
       }
 
@@ -74,7 +86,7 @@ function inspect(source) {
     ts.forEachChild(node, visit);
   };
   visit(file);
-  return { problems, numberInputs };
+  return { problems, numberInputs, rawValues };
 }
 
 test('guardián #261: la regla compartida solo deja que la coma abra decimales', () => {
@@ -94,16 +106,29 @@ test('guardián #261: el detector marca los campos de dinero sin la regla', () =
   assert.equal(inspect('const a = <Input type="number" id="quantity" />;').numberInputs, 1);
 });
 
+test('guardián #263: el detector cuenta los campos sin moneyInputValue', () => {
+  const raw = (jsx) => inspect(`const a = ${jsx};`).rawValues;
+  assert.equal(raw('<NumericFormat {...moneyInputProps} value={price} />'), 1);
+  assert.equal(raw('<NumericFormat {...moneyInputProps} value={moneyInputValue(price)} />'), 0);
+  assert.equal(moneyInputValue(0), '');
+  assert.equal(moneyInputValue(NaN), '');
+  assert.equal(moneyInputValue(25000.5), 25000.5);
+});
+
 test('guardián #261: ningún campo de dinero queda sin la regla', () => {
   const offenders = [];
   const numberInputs = {};
+  const rawValues = {};
   for (const path of walk(SRC)) {
     const name = relative(SRC, path);
     const result = inspect(readFileSync(path, 'utf8'));
     offenders.push(...result.problems.map((problem) => `${name} ${problem}`));
     if (result.numberInputs) numberInputs[name] = result.numberInputs;
+    if (result.rawValues) rawValues[name] = result.rawValues;
   }
   assert.deepEqual(offenders, []);
   // A new type="number": if it is money, use NumericFormat; if not, add it above.
   assert.deepEqual(numberInputs, NOT_MONEY_NUMBER_INPUTS);
+  // A new money field: use value={moneyInputValue(x)}, or see KEEPS_EMPTY (#263).
+  assert.deepEqual(rawValues, KEEPS_EMPTY);
 });

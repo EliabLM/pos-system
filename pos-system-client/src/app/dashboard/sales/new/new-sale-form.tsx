@@ -23,7 +23,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Image from 'next/image';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { parseLocalDateTime, formatDateTimeLocal } from '@/lib/date-utils';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -1004,7 +1004,7 @@ export const NewSaleForm = () => {
                             </Label>
                             <NumericFormat
                               id={`price-${index}`}
-                              value={item.unitPrice}
+                              value={moneyInputValue(item.unitPrice)}
                               onValueChange={(values: NumberFormatValues) => {
                                 handleUpdatePrice(
                                   item.productId,
@@ -1015,6 +1015,7 @@ export const NewSaleForm = () => {
                               placeholder="$0"
                               prefix="$"
                               {...moneyInputProps}
+                              allowNegative={false}
                               className="w-28 h-9"
                               disabled={isAdmin(userRole)}
                               title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
@@ -1113,7 +1114,7 @@ export const NewSaleForm = () => {
                     </Label>
                     <NumericFormat
                       id={`payment-amount-${index}`}
-                      value={payment.amount}
+                      value={moneyInputValue(payment.amount)}
                       onValueChange={(values: NumberFormatValues) => {
                         handleUpdatePayment(
                           index,
@@ -1125,6 +1126,7 @@ export const NewSaleForm = () => {
                       placeholder="$0"
                       prefix="$"
                       {...moneyInputProps}
+                      allowNegative={false}
                       className="w-full"
                       aria-label={`Monto para ${payment.paymentMethodName}`}
                     />

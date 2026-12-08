@@ -21,7 +21,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Image from 'next/image';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { parseLocalDateTime, formatDateTimeLocal } from '@/lib/date-utils';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -600,7 +600,7 @@ export default function NewPurchaseForm() {
                           </Label>
                           <NumericFormat
                             id={`price-${index}`}
-                            value={item.unitPrice}
+                            value={moneyInputValue(item.unitPrice)}
                             onValueChange={(values: NumberFormatValues) => {
                               handleUpdatePrice(
                                 item.productId,
@@ -611,6 +611,7 @@ export default function NewPurchaseForm() {
                             placeholder="$0"
                             prefix="$"
                             {...moneyInputProps}
+                            allowNegative={false}
                             className="w-28 h-9"
                             aria-label={`Precio unitario de ${item.product.name}`}
                           />
