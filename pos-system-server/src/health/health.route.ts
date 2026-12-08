@@ -19,6 +19,7 @@ export function createHealthRoutes(checkDatabase: ReadinessCheck) {
       tag: 'Estado',
       summary: 'La API está viva',
       access: 'public',
+      unlimited: true,
       responses: { 200: { description: 'El proceso responde', schema: health } },
     }).handle(async () => ({ status: 200, body: { status: 'ok' } })),
     // Readiness: 200 only when the database answers. 503 otherwise (no driver
@@ -30,6 +31,7 @@ export function createHealthRoutes(checkDatabase: ReadinessCheck) {
       tag: 'Estado',
       summary: 'La API puede atender peticiones',
       access: 'public',
+      unlimited: true,
       responses: {
         200: { description: 'La base de datos responde', schema: ready },
         503: { description: 'La base de datos no responde', schema: unavailable },

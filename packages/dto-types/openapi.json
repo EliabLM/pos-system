@@ -173,16 +173,6 @@
               }
             }
           },
-          "429": {
-            "description": "Demasiadas peticiones",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Error interno",
             "content": {
@@ -211,16 +201,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ready"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Demasiadas peticiones",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

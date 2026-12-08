@@ -15,10 +15,12 @@ describe('logs de la API', () => {
       .set({ cookie: 'pos-api.session_token=secreto-cookie', authorization: 'Bearer secreto-bearer' });
     await request(app)
       .post('/api/auth/sign-out')
-      .set({ 'x-real-ip': '10.242.9.8' })
+      .set({ 'x-forwarded-for': '10.242.9.8' })
       .send({});
 
     expect(logs).toContain('/api/v1/health');
+    expect(logs).toContain('"cookie":"[Redacted]"');
+    expect(logs).toContain('"authorization":"[Redacted]"');
     expect(logs).not.toContain('secreto-cookie');
     expect(logs).not.toContain('secreto-bearer');
     // Sign-out answers with Set-Cookie headers that clear the session.

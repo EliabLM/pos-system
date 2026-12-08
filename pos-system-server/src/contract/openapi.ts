@@ -74,7 +74,7 @@ function operation(route: ApiRoute): Operation {
   const problems: ProblemStatus[] = [
     ...(route.access === 'session' ? ([401, 403] as const) : []),
     ...(route.paginated ? ([422] as const) : []),
-    429,
+    ...(route.unlimited ? [] : ([429] as const)),
     500,
   ];
   return {

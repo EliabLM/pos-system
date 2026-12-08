@@ -32,7 +32,7 @@ export const cookieOf = (res: request.Response): string =>
 export async function signIn(app: Express, email: string): Promise<string> {
   const res = await request(app)
     .post('/api/auth/sign-in/email')
-    .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+    .set({ ...APP_HEADERS, 'x-forwarded-for': nextIp() })
     .send({ email, password: PASSWORD });
   if (res.status !== 200) throw new Error(`sign-in ${res.status}: ${res.text}`);
   return cookieOf(res);
@@ -64,7 +64,7 @@ export function createTenantFixtures(app: Express) {
     const email = `api-242-${run}-${label}@pos.test`;
     const res = await request(app)
       .post('/api/auth/sign-up/email')
-      .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+      .set({ ...APP_HEADERS, 'x-forwarded-for': nextIp() })
       .send({ name, email, password: PASSWORD });
     if (res.status !== 200) throw new Error(`sign-up ${res.status}: ${res.text}`);
     const { id } = await db.user.findFirstOrThrow({ where: { email }, select: { id: true } });
