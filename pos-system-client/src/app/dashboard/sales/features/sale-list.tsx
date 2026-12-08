@@ -24,6 +24,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { IconFilter, IconPlus, IconX } from '@tabler/icons-react';
+import { NumericFormat } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 
 import { useSales } from '@/hooks/useSales';
 import { useActiveStores } from '@/hooks/useStores';
@@ -38,8 +40,8 @@ interface SaleFiltersState {
   customerId?: string;
   dateFrom?: string; // ISO string para inputs de tipo date
   dateTo?: string;
-  minTotal?: string;
-  maxTotal?: string;
+  minTotal?: number;
+  maxTotal?: number;
 }
 
 export const SaleList = () => {
@@ -58,8 +60,8 @@ export const SaleList = () => {
     customerId: filters.customerId,
     dateFrom: filters.dateFrom ? parseLocalDateStart(filters.dateFrom) : undefined,
     dateTo: filters.dateTo ? parseLocalDateEnd(filters.dateTo) : undefined,
-    minAmount: filters.minTotal ? parseFloat(filters.minTotal) : undefined,
-    maxAmount: filters.maxTotal ? parseFloat(filters.maxTotal) : undefined,
+    minAmount: filters.minTotal,
+    maxAmount: filters.maxTotal,
   };
 
   const sales = useSales(salesFilters);
@@ -74,7 +76,7 @@ export const SaleList = () => {
     setFilters({});
   };
 
-  const hasActiveFilters = Object.values(filters).some((value) => value);
+  const hasActiveFilters = Object.values(filters).some((value) => value !== undefined && value !== '');
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-2">
@@ -261,18 +263,17 @@ export const SaleList = () => {
                   {/* Monto mínimo */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-min-total">Monto mínimo</Label>
-                    <Input
+                    <NumericFormat
                       id="filter-min-total"
-                      type="number"
-                      placeholder="0.00"
-                      min="0"
-                      step="0.01"
-                      value={filters.minTotal || ''}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          minTotal: e.target.value || undefined,
-                        }))
+                      customInput={Input}
+                      {...moneyInputProps}
+                      prefix="$"
+                      decimalScale={2}
+                      allowNegative={false}
+                      placeholder="$0"
+                      value={filters.minTotal ?? ''}
+                      onValueChange={(values) =>
+                        setFilters((prev) => ({ ...prev, minTotal: values.floatValue }))
                       }
                       aria-describedby="filter-min-total-description"
                     />
@@ -284,18 +285,17 @@ export const SaleList = () => {
                   {/* Monto máximo */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-max-total">Monto máximo</Label>
-                    <Input
+                    <NumericFormat
                       id="filter-max-total"
-                      type="number"
-                      placeholder="0.00"
-                      min="0"
-                      step="0.01"
-                      value={filters.maxTotal || ''}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          maxTotal: e.target.value || undefined,
-                        }))
+                      customInput={Input}
+                      {...moneyInputProps}
+                      prefix="$"
+                      decimalScale={2}
+                      allowNegative={false}
+                      placeholder="$0"
+                      value={filters.maxTotal ?? ''}
+                      onValueChange={(values) =>
+                        setFilters((prev) => ({ ...prev, maxTotal: values.floatValue }))
                       }
                       aria-describedby="filter-max-total-description"
                     />

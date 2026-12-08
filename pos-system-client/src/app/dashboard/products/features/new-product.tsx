@@ -5,6 +5,7 @@ import { footwearFields } from '@/lib/footwear-fields';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -652,10 +653,9 @@ const NewProduct = ({
                               field.onChange(values.floatValue);
                             }}
                             customInput={Input}
-                            placeholder="$0.00"
+                            placeholder="$0"
                             prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
+                            {...moneyInputProps}
                           />
                         </FormControl>
                         <FormMessage />
@@ -676,10 +676,9 @@ const NewProduct = ({
                               field.onChange(values.floatValue);
                             }}
                             customInput={Input}
-                            placeholder="$0.00"
+                            placeholder="$0"
                             prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
+                            {...moneyInputProps}
                           />
                         </FormControl>
                         <FormMessage />

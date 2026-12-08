@@ -2,10 +2,12 @@
 
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { useForm, Resolver } from 'react-hook-form';
+import { Controller, useForm, Resolver } from 'react-hook-form';
+import { NumericFormat } from 'react-number-format';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { footwearFields } from '@/lib/footwear-fields';
+import { moneyInputProps } from '@/lib/money-input';
 import { toast } from 'sonner';
 import {
   IconPackage,
@@ -228,6 +230,7 @@ export default function CreateProductDialog({
     reset,
     watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<ProductFormData>({
     resolver: yupResolver(schema as unknown as yup.ObjectSchema<ProductFormData>) as unknown as Resolver<ProductFormData>,
@@ -574,17 +577,29 @@ export default function CreateProductDialog({
                           Precio de Costo
                           <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                          id="costPrice"
-                          type="number"
-                          step="0.01"
-                          {...register('costPrice', { valueAsNumber: true })}
-                          placeholder="0.00"
-                          aria-required="true"
-                          aria-invalid={!!errors.costPrice}
-                          aria-describedby={
-                            errors.costPrice ? 'costPrice-error' : undefined
-                          }
+                        <Controller
+                          control={control}
+                          name="costPrice"
+                          render={({ field }) => (
+                            <NumericFormat
+                              id="costPrice"
+                              getInputRef={field.ref}
+                              value={field.value ?? ''}
+                              onValueChange={(values) => field.onChange(values.floatValue)}
+                              onBlur={field.onBlur}
+                              customInput={Input}
+                              {...moneyInputProps}
+                              prefix="$"
+                              decimalScale={2}
+                              allowNegative={false}
+                              placeholder="$0"
+                              aria-required="true"
+                              aria-invalid={!!errors.costPrice}
+                              aria-describedby={
+                                errors.costPrice ? 'costPrice-error' : undefined
+                              }
+                            />
+                          )}
                         />
                         {errors.costPrice && (
                           <p
@@ -606,17 +621,29 @@ export default function CreateProductDialog({
                           Precio de Venta
                           <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                          id="salePrice"
-                          type="number"
-                          step="0.01"
-                          {...register('salePrice', { valueAsNumber: true })}
-                          placeholder="0.00"
-                          aria-required="true"
-                          aria-invalid={!!errors.salePrice}
-                          aria-describedby={
-                            errors.salePrice ? 'salePrice-error' : undefined
-                          }
+                        <Controller
+                          control={control}
+                          name="salePrice"
+                          render={({ field }) => (
+                            <NumericFormat
+                              id="salePrice"
+                              getInputRef={field.ref}
+                              value={field.value ?? ''}
+                              onValueChange={(values) => field.onChange(values.floatValue)}
+                              onBlur={field.onBlur}
+                              customInput={Input}
+                              {...moneyInputProps}
+                              prefix="$"
+                              decimalScale={2}
+                              allowNegative={false}
+                              placeholder="$0"
+                              aria-required="true"
+                              aria-invalid={!!errors.salePrice}
+                              aria-describedby={
+                                errors.salePrice ? 'salePrice-error' : undefined
+                              }
+                            />
+                          )}
                         />
                         {errors.salePrice && (
                           <p

@@ -46,6 +46,7 @@ pnpm db:generate    # regenerate the Prisma client only
 - **Tenancy lives in `memberships`, not in `users`** (Fase 1 paso 3): `User` is a global identity (`name`, `email`); role/org/store come from the ACTIVE membership. Auth actions compose the legacy-shaped view (`user.organizationId`, `user.role`) that the Zustand store and UI consume — a user with no membership has **no role**: `getActor()` returns FORBIDDEN and the only thing it can do is create its own organization in onboarding (`requireOnboardingUser()`, where it becomes OWNER). Public registration creates only the user; administrators join only by invitation (#20): the OWNER copies the link `/invitacion/<id>` from Users and the invitee signs in or registers with that e-mail and accepts. One organization per account.
 - Zustand store (`src/store/`) persists to **sessionStorage**, not localStorage.
 - UI copy and toast messages are in **Spanish**; code, identifiers, and comments in English.
+- Editable money fields are `<NumericFormat {...moneyInputProps}>` (`@/lib/money-input`): only "," opens decimals, so "25.000" is never read as 25. Never `type="number"` for money (`test/money-input-guard.test.mjs`, #261).
 - Feature pages follow `page.tsx` + `features/` subfolder (list, new/edit sheets, action component, data-table) — mirror an existing module (e.g. `src/app/dashboard/categories/`) when adding one.
 
 ## Environment

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { NumericFormat, type NumberFormatValues } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 import { toast } from 'sonner';
 
 import {
@@ -144,8 +145,7 @@ function SalePaymentForm({
             onValueChange={(values: NumberFormatValues) => setAmount(values.floatValue)}
             customInput={Input}
             prefix="$"
-            thousandSeparator="."
-            decimalSeparator=","
+            {...moneyInputProps}
             decimalScale={2}
             placeholder="$0"
             aria-invalid={!!amountError}

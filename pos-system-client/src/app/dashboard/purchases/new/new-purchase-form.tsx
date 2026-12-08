@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Image from 'next/image';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 import { parseLocalDateTime, formatDateTimeLocal } from '@/lib/date-utils';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -609,8 +610,7 @@ export default function NewPurchaseForm() {
                             customInput={Input}
                             placeholder="$0"
                             prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
+                            {...moneyInputProps}
                             className="w-28 h-9"
                             aria-label={`Precio unitario de ${item.product.name}`}
                           />
