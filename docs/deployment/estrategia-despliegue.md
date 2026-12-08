@@ -96,7 +96,7 @@ VPS (Oracle Cloud, ARM64)
 └── Coolify
     ├── proxy TLS (Traefik interno)
     ├── client        Docker Image  → pos.posagil.com
-    ├── server        Docker Image  → api.posagil.com (falta el DNS)
+    ├── server        Docker Image  → api.posagil.com
     ├── migrate       Docker Image  → one-shot, sin puerto ni dominio
     ├── PostgreSQL 17 recurso de Coolify → red privada, sin puerto público
     └── volumen pos-uploads → /app/uploads del client
@@ -133,9 +133,11 @@ VPS (Oracle Cloud, ARM64)
   uno hay que cambiar ese número (ver
   [`pos-system-server/README.md`](../../pos-system-server/README.md#producción)).
 
-**Estado a 8-dic-2026:** Ops desplegó la API (commit `bcf3ad2`) y por ahora solo
-responde por la red interna. `https://api.posagil.com` **todavía no está
-activo**: falta el registro DNS. Cuando exista, se comprueba (#246):
+**Activa desde el 8-dic-2026** (#246, commit `bcf3ad2`), con certificado de
+Let's Encrypt. Ops comprobó por HTTPS health, ready, docs, el inicio de sesión y
+`/me`, que el puerto 3001 está cerrado y que las IP falsas se descartan.
+
+Tras cada despliegue de la API se comprueba:
 
 1. `https://api.posagil.com/api/v1/health` y `/api/v1/ready` responden 200.
 2. `/api/v1/docs` carga.
