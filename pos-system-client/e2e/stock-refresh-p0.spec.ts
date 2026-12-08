@@ -99,8 +99,62 @@ test('P0 venta rápida: el stock del producto elegido se pone al día en menos d
   await setStock(soda.id, 2);
   await expect(dialog.getByText('Stock bajo. Solo quedan 2 unidades')).toBeVisible({ timeout: 15_000 });
 
+  // #232: pide 3 y quedan 2. La marca avisa; la cantidad no cambia sola.
+  const mark = dialog.getByText('Quedan 2', { exact: true });
+  const quantity = dialog.getByRole('spinbutton', { name: 'Cantidad de productos' });
+  await expect(mark).toBeVisible();
+  await expect(quantity).toHaveValue('3');
+  await quantity.fill('2');
+  await expect(mark).toBeHidden();
+  await quantity.fill('3');
+  await expect(mark).toBeVisible();
+
   await dialog.getByRole('button', { name: 'Registrar Venta' }).click();
   await expect(page.getByText(`Solo quedan 2 de ${soda.name}; ajustamos la cantidad`)).toBeVisible();
+});
+
+test('P0 marca ámbar: la caja 1 vende y la línea de la caja 2 se marca «Quedan 2» en menos de 15 segundos', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const soda = await newProduct('Gaseosa marca', 5);
+
+  const second = await openAs(browser, CONFLICT);
+  await second.goto('/dashboard/sales/new');
+  await second.getByRole('textbox', { name: 'Buscar productos' }).fill(soda.name);
+  await second.getByRole('listitem', { name: `Agregar ${soda.name} a la venta` }).click();
+  const quantity = second.getByRole('spinbutton', { name: `Cantidad de ${soda.name}` });
+  await quantity.fill('4');
+  const mark = second.getByText(/^Quedan? \d+$/);
+  await expect(mark).toBeHidden();
+
+  const first = await openAs(browser, ADMIN);
+  await first.getByRole('button', { name: 'Venta Rápida' }).click();
+  const dialog = first.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(soda.name);
+  await first.getByRole('option', { name: new RegExp(soda.name) }).click();
+  await dialog.getByRole('spinbutton', { name: 'Cantidad de productos' }).fill('3');
+  await dialog.getByRole('button', { name: 'Registrar Venta' }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(mark).toHaveText('Quedan 2', { timeout: 15_000 });
+  // La marca no cambia cantidades ni quita líneas: decide quien vende.
+  await expect(quantity).toHaveValue('4');
+
+  // Bajar la cantidad la quita.
+  await quantity.fill('2');
+  await expect(mark).toBeHidden();
+
+  // Vuelve si otra caja se lleva más, y se va si el stock alcanza otra vez.
+  // Estos cambios caen justo después de un refresco: esperan el intervalo
+  // entero más la petición.
+  const nextRefresh = { timeout: 20_000 };
+  await setStock(soda.id, 1);
+  await expect(mark).toHaveText('Queda 1', nextRefresh);
+  await setStock(soda.id, 5);
+  await expect(mark).toBeHidden(nextRefresh);
+  await expect(quantity).toHaveValue('2');
+
+  await first.context().close();
+  await second.context().close();
 });
 
 test('P0 inventario: productos, detalle, movimientos y estado de inventario se ponen al día en menos de 30 segundos', async ({ page: products, browser }) => {

@@ -11,6 +11,23 @@ export const STOCK_REJECTION_NOTICE = {
   duration: 10_000,
 } as const;
 
+/**
+ * Lines that ask for more than the latest stock, with what is left of each. It
+ * only reads: the person decides whether to lower the quantity or drop the line.
+ * A product with no known stock is not marked; the charge still checks it.
+ */
+export const shortLines = (
+  lines: readonly CartLine[],
+  latestStock: ReadonlyMap<string, number>
+) => {
+  const leftById = new Map<string, number>();
+  for (const { productId, quantity } of lines) {
+    const left = latestStock.get(productId);
+    if (left !== undefined && quantity > left) leftById.set(productId, left);
+  }
+  return leftById;
+};
+
 const shortageSentence = ({ productName, available }: StockShortage) => {
   if (available === 0) return `Ya no queda ${productName}; lo quitamos de la venta`;
   const left = available === 1 ? 'queda' : 'quedan';

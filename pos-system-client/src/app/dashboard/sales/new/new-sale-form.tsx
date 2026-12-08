@@ -56,7 +56,9 @@ import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import { useActiveSellers } from '@/hooks/useSellers';
 import type { Product, UnitMeasure } from '@/generated/prisma';
 import type { Serialized, StockShortage } from '@/interfaces';
-import { adjustCartToStock, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { StockLeftBadge } from '@/components/stock-left-badge';
+import { cn } from '@/lib/utils';
 import { isAdmin } from '@/lib/rbac';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { useMyOpenShift } from '@/hooks/useShifts';
@@ -190,6 +192,7 @@ export const NewSaleForm = () => {
   );
   const stockOf = ({ productId, product }: SelectedProduct) =>
     latestStock.get(productId) ?? product.currentStock;
+  const leftOfShortLines = shortLines(selectedProducts, latestStock);
 
   const { defaultStoreId } = useSaleStore();
 
@@ -916,125 +919,132 @@ export const NewSaleForm = () => {
                   </span>
                 </div>
                 <div className="space-y-2">
-                  {selectedProducts.map((item, index) => (
-                    <div
-                      key={item.productId}
-                      className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 bg-background rounded-lg border"
-                    >
-                      <Image
-                        className="rounded-md object-cover flex-shrink-0 border"
-                        src={item.product.image ?? '/placeholder-product.png'}
-                        alt=""
-                        width={50}
-                        height={50}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">
-                          {item.product.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {/* Unidad de medida */}
-                          {item.product.unitMeasure && (
-                            <span className="inline-flex items-center gap-1 mr-2 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
-                              📦 {item.product.unitMeasure.abbreviation}
-                            </span>
-                          )}
-                          {/* Campos para LICORERAS */}
-                          {businessType === 'liquor_store' && (
-                            <>
-                              {item.product.volume && (
-                                <span className="mr-2">{item.product.volume}ml</span>
-                              )}
-                              {item.product.alcoholGrade && (
-                                <span className="mr-2">{item.product.alcoholGrade}% Vol.</span>
-                              )}
-                            </>
-                          )}
-                          {/* Campos para ZAPATERÍAS */}
-                          {businessType === 'shoe_store' && (
-                            <>
-                              {item.product.size && (
-                                <span className="mr-2">Talla: {item.product.size}</span>
-                              )}
-                              {item.product.color && (
-                                <span className="mr-2">Color: {item.product.color}</span>
-                              )}
-                            </>
-                          )}
-                          {/* Stock */}
-                          • Stock disponible: {stockOf(item)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-                        <div className="flex flex-col gap-1 w-20">
-                          <Label
-                            htmlFor={`quantity-${index}`}
-                            className="text-xs"
-                          >
-                            Cantidad
-                          </Label>
-                          <Input
-                            id={`quantity-${index}`}
-                            type="number"
-                            min="1"
-                            value={item.quantity}
-                            onChange={(e) =>
-                              handleUpdateQuantity(
-                                item.productId,
-                                Number(e.target.value)
-                              )
-                            }
-                            className="w-20 h-9"
-                            aria-label={`Cantidad de ${item.product.name}`}
-                          />
-                        </div>
-                        <div className="flex flex-col gap-1 w-28">
-                          <Label htmlFor={`price-${index}`} className="text-xs">
-                            Precio Unit.
-                          </Label>
-                          <NumericFormat
-                            id={`price-${index}`}
-                            value={item.unitPrice}
-                            onValueChange={(values: NumberFormatValues) => {
-                              handleUpdatePrice(
-                                item.productId,
-                                values.floatValue ?? 0
-                              );
-                            }}
-                            customInput={Input}
-                            placeholder="$0"
-                            prefix="$"
-                            thousandSeparator="."
-                            decimalSeparator=","
-                            className="w-28 h-9"
-                            disabled={isAdmin(userRole)}
-                            title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
-                            aria-label={`Precio unitario de ${item.product.name}`}
-                          />
-                        </div>
-                        <div className="flex flex-col gap-1 w-28">
-                          <Label className="text-xs">Subtotal</Label>
-                          <p className="font-semibold text-sm h-9 flex items-center">
-                            {new Intl.NumberFormat('es-CO', {
-                              style: 'currency',
-                              currency: 'COP',
-                              minimumFractionDigits: 0,
-                            }).format(item.subtotal)}
+                  {selectedProducts.map((item, index) => {
+                    const left = leftOfShortLines.get(item.productId);
+                    return (
+                      <div
+                        key={item.productId}
+                        className={cn(
+                          'flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 bg-background rounded-lg border',
+                          left !== undefined && 'border-amber-500'
+                        )}
+                      >
+                        <Image
+                          className="rounded-md object-cover flex-shrink-0 border"
+                          src={item.product.image ?? '/placeholder-product.png'}
+                          alt=""
+                          width={50}
+                          height={50}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">
+                            {item.product.name}
+                          </p>
+                          {left !== undefined && <StockLeftBadge left={left} />}
+                          <p className="text-xs text-muted-foreground">
+                            {/* Unidad de medida */}
+                            {item.product.unitMeasure && (
+                              <span className="inline-flex items-center gap-1 mr-2 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
+                                📦 {item.product.unitMeasure.abbreviation}
+                              </span>
+                            )}
+                            {/* Campos para LICORERAS */}
+                            {businessType === 'liquor_store' && (
+                              <>
+                                {item.product.volume && (
+                                  <span className="mr-2">{item.product.volume}ml</span>
+                                )}
+                                {item.product.alcoholGrade && (
+                                  <span className="mr-2">{item.product.alcoholGrade}% Vol.</span>
+                                )}
+                              </>
+                            )}
+                            {/* Campos para ZAPATERÍAS */}
+                            {businessType === 'shoe_store' && (
+                              <>
+                                {item.product.size && (
+                                  <span className="mr-2">Talla: {item.product.size}</span>
+                                )}
+                                {item.product.color && (
+                                  <span className="mr-2">Color: {item.product.color}</span>
+                                )}
+                              </>
+                            )}
+                            {/* Stock */}
+                            • Stock disponible: {stockOf(item)}
                           </p>
                         </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveProduct(item.productId)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9 w-9"
-                          aria-label={`Eliminar ${item.product.name} de la venta`}
-                        >
-                          <IconTrash className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                          <div className="flex flex-col gap-1 w-20">
+                            <Label
+                              htmlFor={`quantity-${index}`}
+                              className="text-xs"
+                            >
+                              Cantidad
+                            </Label>
+                            <Input
+                              id={`quantity-${index}`}
+                              type="number"
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) =>
+                                handleUpdateQuantity(
+                                  item.productId,
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-20 h-9"
+                              aria-label={`Cantidad de ${item.product.name}`}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1 w-28">
+                            <Label htmlFor={`price-${index}`} className="text-xs">
+                              Precio Unit.
+                            </Label>
+                            <NumericFormat
+                              id={`price-${index}`}
+                              value={item.unitPrice}
+                              onValueChange={(values: NumberFormatValues) => {
+                                handleUpdatePrice(
+                                  item.productId,
+                                  values.floatValue ?? 0
+                                );
+                              }}
+                              customInput={Input}
+                              placeholder="$0"
+                              prefix="$"
+                              thousandSeparator="."
+                              decimalSeparator=","
+                              className="w-28 h-9"
+                              disabled={isAdmin(userRole)}
+                              title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
+                              aria-label={`Precio unitario de ${item.product.name}`}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1 w-28">
+                            <Label className="text-xs">Subtotal</Label>
+                            <p className="font-semibold text-sm h-9 flex items-center">
+                              {new Intl.NumberFormat('es-CO', {
+                                style: 'currency',
+                                currency: 'COP',
+                                minimumFractionDigits: 0,
+                              }).format(item.subtotal)}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveProduct(item.productId)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9 w-9"
+                            aria-label={`Eliminar ${item.product.name} de la venta`}
+                          >
+                            <IconTrash className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : (
