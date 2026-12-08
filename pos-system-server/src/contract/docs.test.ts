@@ -21,6 +21,13 @@ describe('documentación navegable', () => {
     expect(res.headers['content-security-policy']).not.toContain("script-src 'self' 'unsafe-inline'");
   });
 
+  it('no envía formularios ni ejecuta atributos de evento', async () => {
+    const res = await request(app).get('/api/v1/docs');
+
+    expect(res.headers['content-security-policy']).toContain("form-action 'none'");
+    expect(res.headers['content-security-policy']).toContain("script-src-attr 'none'");
+  });
+
   it('el resto de la API conserva su política de contenido', async () => {
     const res = await request(app).get('/api/v1/health');
 
