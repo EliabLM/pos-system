@@ -24,7 +24,7 @@ mano. El VPS descarga imágenes: nunca compila.
 ## Pipeline: de `main` a Coolify
 
 ```
-PR ──► pr-ci.yml (pos-p0 + docker-arm64, sin publicar)
+PR ──► pr-ci.yml (checks + e2e + docker-arm64 → pos-p0)
           │
           ▼ merge en main
       build-push.yml

@@ -10,11 +10,13 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  pos-p0:
-    name: POS lint, build, server y P0 (PostgreSQL 17)
+  # #271: las E2E van repartidas en 3 trabajos y el resto en `checks`, todos en
+  # paralelo. Los anclajes YAML evitan repetir la preparación en cada trabajo.
+  checks:
+    name: Lint, server, unitarias e integración
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    services:
+    timeout-minutes: 20
+    services: &postgres
       postgres:
         image: postgres:17
         env:
@@ -25,7 +27,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U pos_ci -d pos_test"
           --health-interval 5s --health-timeout 5s --health-retries 12
-    env:
+    env: &pos_env
       CI: 'true'
       DATABASE_URL: postgresql://pos_ci:pos_ci_only@127.0.0.1:5432/pos_test
       DIRECT_URL: postgresql://pos_ci:pos_ci_only@127.0.0.1:5432/pos_test
@@ -40,23 +42,28 @@ jobs:
       E2E_BASE_URL: http://127.0.0.1:3000
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Configuración de despliegue y herramientas
         run: node --test scripts/ci/*.test.mjs
       # pnpm sale de `packageManager`, sin Corepack.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - name: Versiones de Node y pnpm (deben coincidir con .nvmrc y packageManager)
+      - &versions
+        name: Versiones de Node y pnpm (deben coincidir con .nvmrc y packageManager)
         run: |
           echo "node $(node -v) · .nvmrc $(cat .nvmrc) · pnpm $(pnpm --version)"
           [[ "$(node -v)" == "v$(cat .nvmrc)."* ]]
           [[ "pnpm@$(pnpm --version)" == "$(node -p 'require("./package.json").packageManager')" ]]
       # Un solo lockfile (#240): el postinstall del client genera Prisma.
-      - name: Instalar workspace
+      - &install
+        name: Instalar workspace
         run: pnpm install --frozen-lockfile
       # #171: se compara lo que crean las migraciones (en una base desechable)
       # con schema.prisma. Prisma no ve CHECK, índices parciales, triggers ni RLS.
@@ -75,7 +82,8 @@ jobs:
             echo '::error::schema.prisma no coincide con las migraciones. Crea la migración que falta: pnpm db:migrate -- --name <cambio>'
           fi
           exit "$code"
-      - name: Build paquetes compartidos
+      - &packages
+        name: Build paquetes compartidos
         run: pnpm -r --filter './packages/*' build
       - name: Typecheck, descubrimiento, test y lint server
         run: |
@@ -89,13 +97,14 @@ jobs:
         run: |
           pnpm test
           pnpm test:images
-      - name: Lint y build client (Next producción, solo runner GitHub)
+      # El build de producción (y su typecheck) corre en cada shard de E2E.
+      - name: Lint client y typecheck de las E2E
         working-directory: pos-system-client
         run: |
           pnpm lint
           pnpm exec tsc -p e2e/tsconfig.json
-          pnpm build
-      - name: Crear roles y migrar PostgreSQL efímero con el rol migrador
+      - &migrate
+        name: Crear roles y migrar PostgreSQL efímero con el rol migrador
         env:
           POS_APP_PASSWORD: pos_app_ci_only
           POS_MIGRATOR_PASSWORD: pos_migrator_ci_only
@@ -125,9 +134,41 @@ jobs:
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/stock-checks-ci.sql
           DATABASE_URL="$APP_DATABASE_URL" pnpm -C pos-system-client test:db
+
+  e2e:
+    name: E2E P0 (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Un shard rojo no cancela a los demás: se ven todos los fallos de una vez.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services: *postgres
+    env: *pos_env
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *versions
+      - *install
+      - *packages
+      - name: Build client (Next producción, solo runner GitHub)
+        working-directory: pos-system-client
+        run: pnpm build
+      - *migrate
+      # Cada shard tiene su PostgreSQL, recién sembrado.
+      - name: Sembrar PostgreSQL efímero
+        id: seed
+        env:
+          NODE_ENV: test
+          POS_SEED_ALLOW_RESET: '1'
+        run: DATABASE_URL="$MIGRATOR_DATABASE_URL" DIRECT_URL="$MIGRATOR_DATABASE_URL" pnpm -C pos-system-client db:seed
+      # Sin --with-deps: la imagen del runner ya trae las librerías de Chromium.
+      # apt solo añadía fuentes y con un espejo lento tardaba hasta 13 min (#271).
       - name: Instalar navegador Chromium
         working-directory: pos-system-client
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Descubrimiento E2E P0 no vacío
         working-directory: pos-system-client
         run: |
@@ -141,6 +182,10 @@ jobs:
           # The P0 suite signs in many times from one IP; the 5-per-minute limit
           # is tested in src/lib/auth/auth-flow.test.ts (#19).
           AUTH_SIGN_IN_MAX_ATTEMPTS: '1000'
+          # Repartir por número de pruebas deja casi todas las lentas (refresco y
+          # stock) en un shard. Pesos medidos el 2026-12-08; solo equilibran el
+          # tiempo: cualquier valor corre todas las pruebas entre los 3.
+          PWTEST_SHARD_WEIGHTS: '46:4:23'
         run: |
           DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm start > /dev/null 2>&1 &
           app_pid=$!
@@ -151,7 +196,7 @@ jobs:
             if [ "$attempt" -eq 90 ]; then echo 'Next no respondió en 90 intentos'; exit 1; fi
             sleep 2
           done
-          pnpm test:e2e --project=chromium --grep='P0' --workers=1
+          pnpm test:e2e --project=chromium --grep='P0' --workers=1 --shard=${{ matrix.shard }}/3
       - name: Roles, políticas y FK compuestas (después de P0, #26)
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
         run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/rls-ci.sql
@@ -242,3 +287,24 @@ jobs:
           report pos-system-server:pr
           report pos-system-server:migrate-pr
           exit "$summary"
+
+  # Único check obligatorio en la protección de main: conserva el nombre y falla
+  # si cualquier otro trabajo falla o se cancela.
+  pos-p0:
+    name: POS lint, build, server y P0 (PostgreSQL 17)
+    needs: [checks, e2e, docker-arm64]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos los trabajos terminaron bien
+        env:
+          EVENT: ${{ github.event_name }}
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+          IMAGES: ${{ needs.docker-arm64.result }}
+        run: |
+          echo "checks=$CHECKS e2e=$E2E docker-arm64=$IMAGES"
+          # docker-arm64 solo corre en PR: en push a main se omite.
+          if [ "$EVENT" != pull_request ] && [ "$IMAGES" = skipped ]; then IMAGES=success; fi
+          [ "$CHECKS $E2E $IMAGES" = 'success success success' ]
