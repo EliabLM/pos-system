@@ -218,8 +218,8 @@ export function QuickSaleDialog({
   const handleProductSelect = (productId: string | undefined) => {
     if (!productId) {
       setSelectedProduct(null);
-      form.setValue('productId', '');
-      form.setValue('unitPrice', 0);
+      // reset, not setValue: it disables the charge without showing errors.
+      form.reset({ ...form.getValues(), productId: '', unitPrice: 0 });
       return;
     }
 
@@ -677,7 +677,10 @@ export function QuickSaleDialog({
                 <NumericFormat
                   id="unitPrice"
                   value={unitPrice}
-                  onValueChange={(values: NumberFormatValues) => {
+                  onValueChange={(values: NumberFormatValues, { event }) => {
+                    // Also fires when the form changes the value (no event):
+                    // validating then would mark an emptied form as wrong (#254).
+                    if (!event) return;
                     form.setValue('unitPrice', values.floatValue ?? 0, {
                       shouldValidate: true,
                     });

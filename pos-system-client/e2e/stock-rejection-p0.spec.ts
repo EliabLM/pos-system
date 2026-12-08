@@ -83,6 +83,7 @@ test('P0 stock: el cobro rechazado ajusta el carrito, conserva la venta y se cob
 
 test('P0 stock: la venta rápida rechazada baja la cantidad y, si no queda nada, quita el producto', async ({ page }) => {
   const soda = await newProduct('Gaseosa rápida E2E', 5);
+  const water = await newProduct('Agua rápida E2E', 5);
 
   await loginUI(page, ADMIN);
   await page.getByRole('button', { name: 'Venta Rápida' }).click();
@@ -101,12 +102,26 @@ test('P0 stock: la venta rápida rechazada baja la cantidad y, si no queda nada,
   await expect(dialog.getByText('$2,000.00').first()).toBeVisible();
   expect(await soldQuantities(soda.id)).toEqual([]);
 
+  const store = await dialog.getByText(/^Turno abierto:/).innerText();
+  const storeName = store.split(' · ')[1];
   await sellStockElsewhere(soda.id, 0);
   await charge.click();
 
   await expect(page.getByText(`Ya no queda ${soda.name}; lo quitamos de la venta`)).toBeVisible();
   await expect(dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' })).toBeVisible();
   await expect(charge).toBeDisabled();
+  // #254: el formulario queda limpio y conserva la tienda.
+  const validationErrors = dialog.getByText(/es requerid[oa]|debe ser|cantidad mínima|Máximo 2 decimales/);
+  await expect(validationErrors).toHaveCount(0);
+  await expect(dialog.getByText(storeName, { exact: true })).toBeVisible();
   expect(await soldQuantities(soda.id)).toEqual([]);
   expect(await stockOf(soda.id)).toBe(0);
+
+  // Listo para elegir otro; quitarlo a mano tampoco deja errores.
+  await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(water.name);
+  await page.getByRole('option', { name: new RegExp(water.name) }).click();
+  await expect(charge).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Limpiar selección de producto' }).click();
+  await expect(charge).toBeDisabled();
+  await expect(validationErrors).toHaveCount(0);
 });
