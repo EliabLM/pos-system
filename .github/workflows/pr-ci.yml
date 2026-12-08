@@ -93,10 +93,11 @@ jobs:
           pnpm --filter @pos/server test
           pnpm --filter @pos/server lint
       # #247: la app no se compila en CI; esto es lo que la protege.
-      - name: Typecheck y lint de la app
+      - name: Typecheck, lint y pruebas de la app
         run: |
           pnpm --filter pos-system-app typecheck
           pnpm --filter pos-system-app lint
+          pnpm --filter pos-system-app test
       - name: Tests client (node --test e imágenes)
         working-directory: pos-system-client
         run: |

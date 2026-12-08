@@ -128,14 +128,15 @@ test('el CI de PR migra un PostgreSQL limpio con la imagen del migrador', () => 
   assert.match(read('.github/workflows/pr-ci.yml'), /docker run --rm [^\n]*pos-system-server:migrate-pr\n/);
 });
 
-// #247: nothing builds a binary of the app, so these two commands are what keeps
-// a broken screen out of main.
-test('el CI de PR revisa los tipos y el lint de la app', () => {
+// #247: nothing builds a binary of the app, so these commands are what keeps a
+// broken screen (or session, #248) out of main.
+test('el CI de PR revisa los tipos, el lint y las pruebas de la app', () => {
   const checks = read('.github/workflows/pr-ci.yml').split('\n  checks:\n')[1].split('\n  e2e:\n')[0];
-  for (const command of ['typecheck', 'lint']) {
+  for (const command of ['typecheck', 'lint', 'test']) {
     assert.match(checks, new RegExp(`^ +pnpm --filter pos-system-app ${command}$`, 'm'));
   }
   assert.equal(readJson('pos-system-app/package.json').scripts.typecheck, 'tsc --noEmit');
+  assert.equal(readJson('pos-system-app/package.json').scripts.test, 'vitest run');
 });
 
 // #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10
