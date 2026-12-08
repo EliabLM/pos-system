@@ -164,9 +164,11 @@ jobs:
           NODE_ENV: test
           POS_SEED_ALLOW_RESET: '1'
         run: DATABASE_URL="$MIGRATOR_DATABASE_URL" DIRECT_URL="$MIGRATOR_DATABASE_URL" pnpm -C pos-system-client db:seed
+      # Sin --with-deps: la imagen del runner ya trae las librerías de Chromium.
+      # apt solo añadía fuentes y con un espejo lento tardaba hasta 13 min (#271).
       - name: Instalar navegador Chromium
         working-directory: pos-system-client
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Descubrimiento E2E P0 no vacío
         working-directory: pos-system-client
         run: |
