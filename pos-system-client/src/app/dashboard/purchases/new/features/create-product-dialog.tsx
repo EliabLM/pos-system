@@ -338,7 +338,8 @@ export default function CreateProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0">
+      {/* On a phone the footer buttons are stacked: the body takes what is left (#267). */}
+      <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0 max-sm:flex max-sm:flex-col">
         <DialogHeader className="px-6 pt-6 pb-4">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10">
@@ -358,7 +359,7 @@ export default function CreateProductDialog({
 
         <Separator />
 
-        <ScrollArea className="max-h-[calc(90vh-180px)]">
+        <ScrollArea className="max-h-[calc(90vh-180px)] max-sm:flex max-sm:min-h-0 max-sm:flex-col">
           <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-4">
             <div className="space-y-6">
               {/* Image Upload Section */}
@@ -437,6 +438,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="categoryId"
+                            className="max-md:w-full"
                             aria-label="Seleccionar categoría"
                             aria-required="true"
                             aria-invalid={!!errors.categoryId}
@@ -482,6 +484,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="brandId"
+                            className="max-md:w-full"
                             aria-label="Seleccionar marca"
                             aria-required="true"
                             aria-invalid={!!errors.brandId}
@@ -511,7 +514,7 @@ export default function CreateProductDialog({
                       </div>
 
                       {/* Unit Measure - Now required for all products */}
-                      <div className="space-y-2 col-span-2">
+                      <div className="space-y-2 md:col-span-2">
                         <Label
                           htmlFor="unitMeasureId"
                           className="flex items-center gap-1"
@@ -527,6 +530,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="unitMeasureId"
+                            className="max-md:w-full"
                             aria-label="Seleccionar unidad de medida"
                             aria-required="true"
                             aria-invalid={!!errors.unitMeasureId}
