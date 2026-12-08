@@ -83,3 +83,75 @@ test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo deba
     await db.brand.update({ where: { id: brand.id }, data: deleted });
   }
 });
+
+// #270: from 768 px a long name widened its field and painted it over the next one.
+test('P0 compras: en escritorio un nombre largo se recorta dentro de su campo en Crear Producto', async ({ page }) => {
+  const organization = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const suffix = Date.now();
+  const category = await db.category.create({
+    data: { organizationId: organization.id, name: `Bebidas alcohólicas importadas de temporada E2E ${suffix}` },
+  });
+  const brand = await db.brand.create({
+    data: { organizationId: organization.id, name: `Industria Licorera Departamental de Antioquia E2E ${suffix}` },
+  });
+  // «Unidad de Medida» is twice as wide: it takes a longer name to overflow it.
+  const unit = await db.unitMeasure.create({
+    data: {
+      organizationId: organization.id,
+      name: `Caja máster de veinticuatro botellas de setecientos cincuenta mililitros E2E ${suffix}`,
+      abbreviation: `cj${suffix}`,
+    },
+  });
+
+  try {
+    await loginUI(page, OWNER);
+    await page.goto('/dashboard/purchases/new');
+    await page.getByRole('button', { name: 'Crear Producto' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Crear Nuevo Producto' });
+
+    const categoryField = dialog.getByRole('combobox', { name: 'Seleccionar categoría' });
+    const brandField = dialog.getByRole('combobox', { name: 'Seleccionar marca' });
+    const unitField = dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' });
+    await pick(page, categoryField, category.name);
+    await pick(page, brandField, brand.name);
+    await pick(page, unitField, `${unit.name} (${unit.abbreviation})`);
+
+    for (const width of [768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      // One reading for everything: the dialog glides to its new place after a resize.
+      const [categoryCell, brandCell, unitCell] = await dialog.evaluate((node) =>
+        ['categoryId', 'brandId', 'unitMeasureId'].map((id) => {
+          const field = node.querySelector(`#${id}`);
+          const value = field?.querySelector('[data-slot="select-value"]');
+          if (!field?.parentElement || !value) throw new Error(`Falta el campo ${id}`);
+          const box = field.getBoundingClientRect();
+          return {
+            top: box.top,
+            left: box.left,
+            right: box.right,
+            cellRight: field.parentElement.getBoundingClientRect().right,
+            valueRight: value.getBoundingClientRect().right,
+            clipped: value.scrollWidth > value.clientWidth && getComputedStyle(value).overflowX === 'hidden',
+          };
+        }),
+      );
+
+      // Category and brand share a row: one ends before the other starts.
+      expect(brandCell.top, `${width} px`).toBe(categoryCell.top);
+      expect(categoryCell.right, `${width} px`).toBeLessThanOrEqual(brandCell.left);
+
+      for (const cell of [categoryCell, brandCell, unitCell]) {
+        expect(cell.right, `${width} px`).toBeLessThanOrEqual(cell.cellRight);
+        // The name does not fit, and what is left over stays hidden inside the field.
+        expect(cell.valueRight, `${width} px`).toBeLessThanOrEqual(cell.right);
+        expect(cell.clipped, `${width} px`).toBe(true);
+      }
+    }
+  } finally {
+    const deleted = { isDeleted: true, deletedAt: new Date() };
+    await db.category.update({ where: { id: category.id }, data: deleted });
+    await db.brand.update({ where: { id: brand.id }, data: deleted });
+    await db.unitMeasure.update({ where: { id: unit.id }, data: deleted });
+  }
+});

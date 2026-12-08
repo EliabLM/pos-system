@@ -438,7 +438,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="categoryId"
-                            className="max-md:w-full"
+                            className="max-w-full max-md:w-full"
                             aria-label="Seleccionar categoría"
                             aria-required="true"
                             aria-invalid={!!errors.categoryId}
@@ -484,7 +484,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="brandId"
-                            className="max-md:w-full"
+                            className="max-w-full max-md:w-full"
                             aria-label="Seleccionar marca"
                             aria-required="true"
                             aria-invalid={!!errors.brandId}
@@ -530,7 +530,7 @@ export default function CreateProductDialog({
                         >
                           <SelectTrigger
                             id="unitMeasureId"
-                            className="max-md:w-full"
+                            className="max-w-full max-md:w-full"
                             aria-label="Seleccionar unidad de medida"
                             aria-required="true"
                             aria-invalid={!!errors.unitMeasureId}
