@@ -8,7 +8,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 - `pos-system-client/` — Next.js 15 App Router + Prisma/PostgreSQL + Better Auth (email and password). **The only project with business logic today.** Has its own `CLAUDE.md` (full pattern catalog) and `AGENTS.md` (short list of what agents get wrong) — read those before working there.
 - `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors, OpenAPI contract at `/api/v1/openapi.json` and `/api/v1/docs` (#243). Business rules go in `packages/core`, not here. See its `README.md`.
-- `pos-system-app/` — Expo SDK 58 + expo-router scaffold, run as a development build. No business features yet (Fase 4). Has its own `AGENTS.md`.
+- `pos-system-app/` — Expo SDK 58 + expo-router, run as a development build. Sign-in against the API, "who am I" and sign-out (#248); no business features yet. Has its own `AGENTS.md`.
 - `packages/core/` — shared core (#241, ADR 0002): generated Prisma client, data access isolated by organization, Better Auth config and the actor. Compiled to `dist/`; no Next or Express. See its `README.md`.
 - `packages/dto-types/` — public types and `openapi.json`, generated from the API contract (#243): never edit them; run `pnpm --filter @pos/server contract:generate`. `packages/api-client/` — typed client over those types; its `src/` is written by hand. `design-tokens` is an empty scaffold.
 
@@ -66,6 +66,7 @@ pnpm db:deploy      # prisma migrate deploy
 pnpm start          # expo start (also: web; android / ios build the development build locally)
 pnpm typecheck      # tsc --noEmit (CI)
 pnpm lint           # expo lint (CI)
+pnpm test           # vitest: session logic (CI)
 ```
 
 ### Local full stack
