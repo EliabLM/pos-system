@@ -93,6 +93,10 @@ test('el CI de PR falla si schema.prisma no coincide con las migraciones', () =>
   assert.match(read('.github/workflows/pr-ci.yml'), /SHADOW_DATABASE_URL=.*prisma migrate diff/);
 });
 
+test('el CI de PR migra un PostgreSQL limpio con la imagen del migrador', () => {
+  assert.match(read('.github/workflows/pr-ci.yml'), /docker run --rm [^\n]*pos-system-server:migrate-pr\n/);
+});
+
 // #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10
 // while auto-detecting the React version. CI does not run `expo lint`.
 test('la config de eslint de la app declara la versión de React', () => {
