@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Conflicto de escritura en PostgreSQL: deadlock o conflicto de serialización

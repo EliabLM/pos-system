@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Actor } from '@/lib/auth/actor';
-import { ActorError } from '@/lib/auth/actor-error';
+import { ActorError } from '@pos/core/actor-error';
 
 /**
  * Shared input building blocks for server actions. Zod objects strip unknown

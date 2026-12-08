@@ -1,8 +1,8 @@
 /** Verify fixtures after migrating an empty DB and running db:seed. No writes. */
 import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
-import { Prisma, MembershipRole } from '../src/generated/prisma/client';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { Prisma, MembershipRole } from '@pos/core/prisma/client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 
 const client = createPrismaClient();
 

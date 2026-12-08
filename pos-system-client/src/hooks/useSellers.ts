@@ -9,7 +9,7 @@ import {
   updateSeller,
 } from '@/actions/seller';
 import { useStore } from '@/store';
-import type { Seller } from '@/generated/prisma/browser';
+import type { Seller } from '@pos/core/prisma/browser';
 
 interface SellerFilters {
   search?: string;

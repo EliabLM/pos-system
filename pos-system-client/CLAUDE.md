@@ -11,7 +11,7 @@ This project uses **pnpm** as the package manager (version 10.7.1+):
 pnpm dev          # Start Next.js dev server with Turbopack
 
 # Build & Production
-pnpm build        # Build for production (runs prisma generate first)
+pnpm build        # Build for production (prisma generate + core build first)
 pnpm start        # Start production server
 
 # Code Quality
@@ -19,8 +19,8 @@ pnpm lint         # Run ESLint
 
 # Database Operations
 # ⚠️ Fase 1: the Prisma schema lives in ../pos-system-server/prisma/schema.prisma
-# (the server owns it). This project only regenerates/consumes the client.
-pnpm db:generate          # Generate Prisma client (outputs to src/generated/prisma)
+# (the server owns it). The client is generated in ../packages/core and consumed from @pos/core.
+pnpm db:generate          # Generate the Prisma client and recompile the core
 # Migrations run from ../pos-system-server/:
 #   pnpm db:migrate -- --name <change>   (prisma migrate dev)
 #   pnpm db:deploy                       (prisma migrate deploy)
@@ -112,21 +112,16 @@ src/
 │   ├── app-sidebar.tsx  # Main navigation sidebar
 │   ├── site-header.tsx  # Top header bar
 │   └── product-filter-combobox.tsx
-├── generated/        # Generated code (Prisma client)
-│   └── prisma/       # Custom output location for Prisma
 ├── hooks/            # Custom React hooks
 │   ├── auth/         # Authentication hooks
 │   └── (entity hooks)  # useBrands, useCategories, etc.
 ├── interfaces/       # TypeScript interfaces
 ├── lib/              # Utility functions
 │   ├── auth/         # Authentication utilities
-│   │   ├── actor.ts        # getActor/requireActor: session identity for server code
-│   │   ├── auth-options.ts # Better Auth options (rules, attempt limit, hooks)
-│   │   ├── better-auth.ts  # Better Auth instance (Prisma adapter)
+│   │   ├── actor.ts        # getActor/requireActor: web entry of the core's actor
+│   │   ├── better-auth.ts  # Better Auth instance of the web (config in @pos/core)
 │   │   ├── auth-client.ts  # Browser client (signIn, signUp)
-│   │   ├── auth-messages.ts # Spanish messages for auth errors
-│   │   ├── types.ts        # Validation types and AuthError
-│   │   └── validation.ts   # Input validation
+│   │   └── auth-messages.ts # Spanish messages for auth errors
 │   ├── rbac.ts       # Role-based access control
 │   ├── date-utils.ts # Date formatting utilities
 │   └── utils.ts      # General utilities (cn, etc.)
@@ -141,13 +136,13 @@ src/
 
 ### Custom Prisma Client Location
 
-**CRITICAL**: The Prisma client is generated to `src/generated/prisma` (not the default `node_modules/.prisma/client`).
+**CRITICAL**: The Prisma client is generated to `packages/core/src/generated/prisma` (not the default `node_modules/.prisma/client`).
 
-Always import from `@/generated/prisma/client` (server) or `@/generated/prisma/browser` (client components):
+Always import from `@pos/core/prisma/client` (server) or `@pos/core/prisma/browser` (client components):
 ```typescript
-import { Prisma } from '@/generated/prisma/client'
+import { Prisma } from '@pos/core/prisma/client'
 ```
-Build a client only with `createPrismaClient()` from `src/lib/prisma-client.ts`.
+Build a client only with `createPrismaClient()` from `@pos/core/prisma-client`.
 
 ### ⛔ CRITICAL RESTRICTION: PRISMA SCHEMA FIELDS ONLY
 
@@ -316,7 +311,7 @@ Defined in Prisma schema (`UserRole` enum):
 Every exported server action gets identity, organization and role from the session with `requireActor()` (`src/lib/auth/actor.ts`). Never take `organizationId`/`userId` from parameters; `test/actions-guard.test.mjs` enforces it for every module (no pending modules since #15), and `test/route-handlers-guard.test.mjs` does the same for route handlers (`src/app/**/route.ts` must check the session themselves). `checkAdminRole`, `checkAdminOrSellerRole`, `checkOrgId` and `emptyOrgIdResponse` are gone: the guard test rejects them, so never use them in new code.
 
 ```typescript
-import { MembershipRole } from '@/generated/prisma/client'
+import { MembershipRole } from '@pos/core/prisma/client'
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor'
 
 const actor = await requireActor({ roles: [MembershipRole.OWNER] }) // throws 401/403
@@ -367,7 +362,7 @@ import { prisma } from '@/actions/utils'
 
 Do NOT create new `PrismaClient` instances in actions.
 
-PostgreSQL also isolates by organization (#26): `prisma` runs every query with the organization set by `getActor()`/`requireActor()` (call the guard directly in the action). `systemDb` from `@/lib/db` is only for auth and onboarding. See `../docs/deployment/aislamiento-bd.md`.
+PostgreSQL also isolates by organization (#26): `prisma` runs every query with the organization set by `getActor()`/`requireActor()` (call the guard directly in the action). `systemDb` from `@pos/core/db` is only for auth and onboarding. See `../docs/deployment/aislamiento-bd.md`.
 
 ### Helper Utilities
 
@@ -633,10 +628,9 @@ Helper functions for date formatting and manipulation using date-fns.
 
 Comprehensive authentication utilities:
 - `actor.ts` - `getActor()`/`requireActor({ roles })`: user, organization, role and store from the session (the only identity source for server actions), `actorErrorResponse()`, `requireOnboardingUser()`
-- `auth-options.ts` / `better-auth.ts` - Better Auth configuration and instance
+- `better-auth.ts` - Better Auth instance of the web (configuration in `@pos/core`, `packages/core/src/adapters/auth/`)
 - `auth-client.ts` - Browser client; `auth-messages.ts` - Spanish error messages
-- `types.ts` - Validation types and `AuthError`
-- `validation.ts` - Input validation for auth forms
+- Email and password validation: `@pos/core/validation`
 
 ### RBAC (`src/lib/rbac.ts`)
 
@@ -797,7 +791,7 @@ Example:
 "use server"
 
 import { ActionResponse } from "@/interfaces"
-import { MembershipRole } from "@/generated/prisma/client"
+import { MembershipRole } from "@pos/core/prisma/client"
 import { actorErrorResponse, requireActor } from "@/lib/auth/actor"
 import { prisma } from "@/actions/utils"
 import { firstIssue, internalError, invalidInput } from "@/actions/common.schemas"
@@ -933,7 +927,7 @@ const entities = await prisma.entity.findMany({
 1. **Database Changes**:
    - Edit `../pos-system-server/prisma/schema.prisma` (the server owns the schema)
    - Run `pnpm db:migrate -- --name description_of_change` from `../pos-system-server/`
-   - Regenerate the client here with `pnpm db:generate` (outputs to `src/generated/prisma`)
+   - Regenerate the client here with `pnpm db:generate` (outputs to `packages/core/src/generated/prisma`)
 
 2. **Adding New Features**:
    - Create server actions in `src/actions/entity-name/`
@@ -947,7 +941,7 @@ const entities = await prisma.entity.findMany({
    - Import and use: `import { Component } from '@/components/ui/component'`
 
 4. **Building for Production**:
-   - Run `pnpm build` (automatically runs `prisma generate`)
+   - Run `pnpm build` (generates the Prisma client and compiles the core first)
    - Migrations are applied by the `migrate` image (`prisma migrate deploy`), never by the app entrypoint.
 
 5. **Troubleshooting Charts (Recharts)**:

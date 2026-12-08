@@ -5,11 +5,11 @@ import {
   PaymentType,
   Prisma,
   PrismaClient,
-} from '@/generated/prisma/client';
+} from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { businessDayRange } from '@/lib/time';
 import type { Actor } from '@/lib/auth/actor';
-import { ACTIVE_MEMBERSHIP_WHERE } from '@/lib/auth/membership-rules';
+import { ACTIVE_MEMBERSHIP_WHERE } from '@pos/core/membership-rules';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { toMoney } from '../sale/sale-totals';
 import {

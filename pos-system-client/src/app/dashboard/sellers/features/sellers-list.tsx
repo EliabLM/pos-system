@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import type { Seller } from '@/generated/prisma/browser';
+import type { Seller } from '@pos/core/prisma/browser';
 import { useSellers } from '@/hooks/useSellers';
 
 import { ActionComponent } from './action-component';

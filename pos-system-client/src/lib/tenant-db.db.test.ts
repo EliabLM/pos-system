@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { prisma, systemDb } from '@/lib/db';
-import { runAsTenant } from '@/lib/tenant-context';
+import { prisma, systemDb } from '@pos/core/db';
+import { runAsTenant } from '@pos/core/tenant';
 import { ownerDb } from '../../test/db-clients';
 
 /**

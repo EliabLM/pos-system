@@ -22,7 +22,7 @@ import {
   scopeReportFilters,
   inventoryReportFiltersSchema,
 } from './reports.schemas';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 import { STOCK_MOVEMENT_ORDER } from '../stock-movement/stock-movement-list';
 import { reportableSales } from './report-sql';
 

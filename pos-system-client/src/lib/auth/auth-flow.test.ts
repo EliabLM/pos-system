@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
-import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from './auth-options';
+import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from '@pos/core/auth/options';
 import { authErrorMessage, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 
 // Real Better Auth handler with our options over an in-memory database: the

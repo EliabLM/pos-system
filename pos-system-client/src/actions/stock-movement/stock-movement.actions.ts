@@ -1,6 +1,6 @@
 'use server';
 
-import { MembershipRole, Prisma, StockMovement, StockMovementType } from '@/generated/prisma/client';
+import { MembershipRole, Prisma, StockMovement, StockMovementType } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';

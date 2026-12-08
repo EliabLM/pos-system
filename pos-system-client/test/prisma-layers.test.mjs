@@ -15,9 +15,9 @@ const DecimalB = require(runtimePath).Decimal; // otra copia del runtime
 globalThis.__layersDecimal = DecimalA;
 
 const { serializeDecimals } = await loadWithMocks('src/actions/utils.ts', {
-  '@/generated/prisma/client':
+  '@pos/core/prisma/client':
     'export const Prisma = { Decimal: globalThis.__layersDecimal }; export const MembershipRole = {}; export const MembershipStatus = {};',
-  '@/lib/db': 'export const prisma = {};',
+  '@pos/core/db': 'export const prisma = {};',
   '@/lib/auth/actor':
     'export const ACTIVE_MEMBERSHIP_WHERE = {}; export const ACTIVE_MEMBERSHIP_ORDER = {}; export class ActorError extends Error {}; export const requireActor = async () => { throw new Error("no usado"); };',
 });
@@ -44,14 +44,14 @@ test('serializeDecimals convierte un Decimal de otra copia del runtime de Prisma
 });
 
 let copy = 0;
-/** Carga una copia nueva de lib/db.ts (como otra capa del bundle o un reload). */
+/** Carga una copia nueva del db.ts del núcleo (como otra capa del bundle o un reload). */
 const loadDb = () =>
-  loadWithMocks('src/lib/db.ts', {
-    // $extends keeps the pool (copy) visible through the scoped client of lib/db.
-    './prisma-client': `export const createPrismaClient = () => ({ copy: ${++copy}, $extends() { return { copy: this.copy }; } });`,
+  loadWithMocks('../packages/core/src/adapters/prisma/db.ts', {
+    // $extends keeps the pool (copy) visible through the scoped client of db.ts.
+    './prisma-client.js': `export const createPrismaClient = () => ({ copy: ${++copy}, $extends() { return { copy: this.copy }; } });`,
   });
 
-test('lib/db: en producción no comparte el cliente por globalThis', async (t) => {
+test('core db: en producción no comparte el cliente por globalThis', async (t) => {
   const previous = process.env.NODE_ENV;
   t.after(() => {
     process.env.NODE_ENV = previous;
@@ -66,7 +66,7 @@ test('lib/db: en producción no comparte el cliente por globalThis', async (t) =
   assert.notEqual(a.prisma.copy, b.prisma.copy, 'cada capa usa su propio cliente');
 });
 
-test('lib/db: fuera de producción reutiliza la instancia guardada', async (t) => {
+test('core db: fuera de producción reutiliza la instancia guardada', async (t) => {
   const previous = process.env.NODE_ENV;
   t.after(() => {
     process.env.NODE_ENV = previous;

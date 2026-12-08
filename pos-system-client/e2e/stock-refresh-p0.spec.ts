@@ -1,5 +1,5 @@
 import { test, expect, type Browser } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, CONFLICT, OWNER, loginUI, type Credentials } from './fixtures/auth';
 
 // #231: el stock se mantiene al día solo donde se ve. Nadie recarga la página:

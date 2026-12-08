@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeletePaymentMethod } from '@/hooks/usePaymentMethods';
-import { PaymentMethod } from '@/generated/prisma/browser';
+import { PaymentMethod } from '@pos/core/prisma/browser';
 
 export const PaymentMethodActionComponent = ({
   item,

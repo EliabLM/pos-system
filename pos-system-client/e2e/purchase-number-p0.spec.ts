@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { businessDayCompact } from '../src/lib/time';
 import { OWNER, loginUI } from './fixtures/auth';
 

@@ -14,7 +14,7 @@ import {
   getReceivedPurchases,
 } from '@/actions/purchase';
 import { useStore } from '@/store';
-import { Purchase, PurchaseItem, PurchaseStatus } from '@/generated/prisma/browser';
+import { Purchase, PurchaseItem, PurchaseStatus } from '@pos/core/prisma/browser';
 import { Serialized } from '@/interfaces';
 
 // Tipos para los filtros de purchases

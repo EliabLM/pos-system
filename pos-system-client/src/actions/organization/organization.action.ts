@@ -7,13 +7,13 @@
  */
 
 import { z } from 'zod';
-import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma } from '@/generated/prisma/client';
-import { violatedConstraint } from '@/lib/violated-constraint';
+import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma } from '@pos/core/prisma/client';
+import { violatedConstraint } from '@pos/core/violated-constraint';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireOnboardingUser } from '@/lib/auth/actor';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
-import { systemDb } from '@/lib/db';
-import { runAsTenant } from '@/lib/tenant-context';
+import { systemDb } from '@pos/core/db';
+import { runAsTenant } from '@pos/core/tenant';
 import { prisma } from '../utils';
 import { createOwnSeller } from '../seller/own-seller';
 import { BUSINESS_TYPE_KEY, BusinessType, businessTypeSchema } from '../system-config/system-config.schemas';

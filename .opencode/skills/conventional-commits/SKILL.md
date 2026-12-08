@@ -50,6 +50,7 @@ Scope = the project or package the change primarily belongs to. One scope per co
 | `server` | `pos-system-server/` |
 | `app` | `pos-system-app/` |
 | `client` | `pos-system-client/` (web) |
+| `core` | `packages/core/` |
 | `dto-types` | `packages/dto-types/` |
 | `api-client` | `packages/api-client/` |
 | `design-tokens` | `packages/design-tokens/` |

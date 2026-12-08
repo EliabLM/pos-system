@@ -74,8 +74,8 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 ```
 
 **Prisma Client Location**:
-- Generated to: `src/generated/prisma`
-- Import as: `import { createPrismaClient } from '@/lib/prisma-client'`
+- Generated to: `packages/core/src/generated/prisma`
+- Import as: `import { createPrismaClient } from '@pos/core/prisma-client'`
 - NEVER create new PrismaClient instances in actions (use shared instance from `@/actions/utils`)
 
 ## Project Context & Technology Stack
@@ -87,9 +87,9 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 
 **Critical Path Mappings**:
-- Prisma client: `src/generated/prisma` (NOT node_modules)
+- Prisma client: `packages/core/src/generated/prisma` (NOT node_modules)
 - Actions: `src/actions/{entity}/`
-- Import: `import { createPrismaClient } from '@/lib/prisma-client'`
+- Import: `import { createPrismaClient } from '@pos/core/prisma-client'`
 
 **Available Server Action Modules**:
 - auth, user, organization, store, category, brand, product
@@ -131,7 +131,7 @@ When creating or modifying schemas:
    - Update server actions in `src/actions/`
    - Modify TypeScript interfaces in `src/interfaces/`
    - Update Zustand store types if needed
-   - Regenerate Prisma client: `npx prisma generate`
+   - Regenerate the Prisma client: `pnpm db:generate`
 
 ## Schema Design Principles
 

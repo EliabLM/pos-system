@@ -30,7 +30,7 @@ import {
   useStoreById,
   useUpdateStore,
 } from '@/hooks/useStores';
-import { Store } from '@/generated/prisma/browser';
+import { Store } from '@pos/core/prisma/browser';
 import { createSlug } from '@/utils/createSlug';
 
 const schema = yup.object().shape({

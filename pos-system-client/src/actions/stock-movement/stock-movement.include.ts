@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 export const stockMovementInclude = {
   product: {

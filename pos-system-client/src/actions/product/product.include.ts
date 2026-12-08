@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Product as an ADMIN (non-OWNER member) reads it for selling: no cost, no

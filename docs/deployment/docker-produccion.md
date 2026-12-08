@@ -50,10 +50,11 @@ los incluye).
 directorio con dueño `node`, y el volumen de compose/Coolify hereda ese dueño
 en su primera inicialización.
 
-El `postinstall`/`build` regenera el cliente Prisma para la plataforma del
-contenedor. `prisma generate` resuelve `@prisma/client` **junto al schema**
-(`pos-system-server/`), así que el Dockerfile crea ese enlace durante el build
-(el schema es del server desde Fase 1).
+El `postinstall` de `@pos/core` y el `build` del client regeneran el cliente
+Prisma en `packages/core` y compilan el núcleo (#241). El schema es del server
+desde Fase 1, así que la imagen del client copia `packages/core` y
+`pos-system-server/prisma/` antes de instalar. Next empaqueta el núcleo en su
+salida: el runner no lleva `packages/core`.
 
 ## Server (Express)
 
@@ -125,7 +126,7 @@ de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` 
 - El cliente usa `@prisma/adapter-pg` (node-postgres); no hay query engine.
   El pool tiene por defecto 10 conexiones, el valor de `pg`; `connection_limit`
   en la URL lo cambia. También se respetan `pool_timeout` (10 s por defecto) y
-  `schema` (`pos-system-client/src/lib/pg-pool-config.ts`).
+  `schema` (`packages/core/src/adapters/prisma/pg-pool-config.ts`).
 - La sesión se fija en UTC al conectar (`-c TimeZone=UTC`). Un pooler como
   PgBouncer tendría que admitir ese parámetro de arranque; hoy no hay pooler.
 - `sslmode=require` en la URL ahora **verifica el certificado**. Con un

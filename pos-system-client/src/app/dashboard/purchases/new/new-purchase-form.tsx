@@ -43,7 +43,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useStore } from '@/store';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useCreatePurchase, useReceivePurchase } from '@/hooks/usePurchases';
-import type { Product } from '@/generated/prisma/browser';
+import type { Product } from '@pos/core/prisma/browser';
 import { hasProductDetail, type Serialized } from '@/interfaces';
 
 import SupplierCombobox from './features/supplier-combobox';

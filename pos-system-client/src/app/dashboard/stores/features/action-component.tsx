@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteStore } from '@/hooks/useStores';
-import { Store } from '@/generated/prisma/browser';
+import { Store } from '@pos/core/prisma/browser';
 
 export const StoreActionComponent = ({
   item,

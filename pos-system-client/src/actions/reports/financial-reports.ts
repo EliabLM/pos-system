@@ -14,7 +14,7 @@ import {
   scopeReportFilters,
   financialReportFiltersSchema,
 } from './reports.schemas';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Financial Reports Server Actions

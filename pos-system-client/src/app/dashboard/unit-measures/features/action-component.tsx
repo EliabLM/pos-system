@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteUnitMeasure } from '@/hooks/useUnitMeasures';
-import { UnitMeasure } from '@/generated/prisma/browser';
+import { UnitMeasure } from '@pos/core/prisma/browser';
 
 export const ActionComponent = ({
   item,

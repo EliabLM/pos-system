@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createPaymentMethod, updatePaymentMethod, getPaymentMethods, softDeletePaymentMethod } from '@/actions/payment-methods'
 import { useStore } from '@/store'
-import { PaymentMethod } from '@/generated/prisma/browser';
+import { PaymentMethod } from '@pos/core/prisma/browser';
 
 export const usePaymentMethods = (isActive?: boolean) => {
   const user = useStore(state => state.user);

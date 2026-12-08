@@ -10,7 +10,7 @@
  * acciones usan getActor()/requireActor().
  */
 
-import { systemDb } from '@/lib/db';
+import { systemDb } from '@pos/core/db';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireSessionUserId } from '@/lib/auth/actor';
 

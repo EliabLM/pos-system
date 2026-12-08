@@ -12,7 +12,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { Supplier } from '@/generated/prisma/browser';
+import { Supplier } from '@pos/core/prisma/browser';
 import { useAllSuppliers } from '@/hooks/useSuppliers';
 
 import SupplierForm from './supplier-form';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { createPrismaClient } from '@/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 
 /**
  * #69, point 3: the columns of the custom JWT, of the per-account lockout and

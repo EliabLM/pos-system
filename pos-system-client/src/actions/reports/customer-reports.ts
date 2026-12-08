@@ -23,7 +23,7 @@ import {
   scopeReportFilters,
   customerReportFiltersSchema,
 } from './reports.schemas';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 import { customerPurchaseMonths, reportableSales } from './report-sql';
 
 /** Most recent purchases a customer's history lists (the summary counts all of them). */

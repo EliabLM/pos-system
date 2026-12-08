@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
 // Consultas de verificación; Next es el único que escribe, salvo donde una prueba lo diga.

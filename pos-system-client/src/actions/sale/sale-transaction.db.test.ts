@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
-import { runAsTenant } from '@/lib/tenant-context';
+import { runAsTenant } from '@pos/core/tenant';
 import { businessDayKey } from '@/lib/time';
 import { dailyPaymentsByMethod } from '../reports/report-sql';
 import { addSalePaymentForActor } from '../sale-payment/sale-payment-transaction';

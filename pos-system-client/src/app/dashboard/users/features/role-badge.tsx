@@ -2,7 +2,7 @@
 
 import { IconShield, IconUser } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
-import { MembershipRole } from '@/generated/prisma/browser';
+import { MembershipRole } from '@pos/core/prisma/browser';
 
 interface RoleBadgeProps {
   role: MembershipRole | null;

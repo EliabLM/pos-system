@@ -15,7 +15,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { IconFilter, IconPlus } from '@tabler/icons-react';
 
 import { useStockMovements } from '@/hooks/useStockMovement';
-import { StockMovementType } from '@/generated/prisma/browser';
+import { StockMovementType } from '@pos/core/prisma/browser';
 import { MovementFormSheet } from './movement-form-sheet';
 import { MovementsFilters } from './movements-filters';
 

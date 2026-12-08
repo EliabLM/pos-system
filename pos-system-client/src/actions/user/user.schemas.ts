@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validatePassword } from '@/lib/auth/validation';
+import { validatePassword } from '@pos/core/validation';
 
 /**
  * Input contracts for user management. Zod objects strip unknown keys, so

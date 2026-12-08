@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client';
+import type { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Baja y restauración de una membresía (#90). La baja lógica del usuario y de

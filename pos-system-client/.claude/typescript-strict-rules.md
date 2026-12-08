@@ -334,7 +334,7 @@ export function useCreateUser() {
 
 import { ActionResponse } from '@/interfaces';
 import { prisma } from '@/actions/utils';
-import { Customer } from '@/generated/prisma/client';
+import { Customer } from '@pos/core/prisma/client';
 
 export async function createCustomer(
   customerData: CreateCustomerData

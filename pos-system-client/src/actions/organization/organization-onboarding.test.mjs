@@ -30,7 +30,7 @@ const prisma = {
 globalThis.__orgPrisma = prisma;
 
 const { createOrganization } = await loadWithMocks('src/actions/organization/organization.action.ts', {
-  '@/generated/prisma/client': `
+  '@pos/core/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(m, o) { super(m); this.code = o.code; this.meta = o.meta; } } };
     globalThis.__PrismaKnownError = Prisma.PrismaClientKnownRequestError;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
@@ -45,7 +45,7 @@ const { createOrganization } = await loadWithMocks('src/actions/organization/org
     };
     export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__orgPrisma;',
-  '@/lib/db': 'export const systemDb = globalThis.__orgPrisma;',
+  '@pos/core/db': 'export const systemDb = globalThis.__orgPrisma;',
 });
 
 function reset(session) {

@@ -1,6 +1,6 @@
 'use server';
 
-import { SalePayment } from '@/generated/prisma/client';
+import { SalePayment } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';

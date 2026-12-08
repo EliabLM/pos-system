@@ -1,0 +1,49 @@
+{
+  "name": "@pos/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "exports": {
+    "./actor": "./dist/adapters/auth/actor.js",
+    "./actor-error": "./dist/domain/actor.js",
+    "./auth": "./dist/adapters/auth/auth.js",
+    "./auth/env": "./dist/adapters/auth/env.js",
+    "./auth/messages": "./dist/domain/auth-messages.js",
+    "./auth/options": "./dist/adapters/auth/options.js",
+    "./db": "./dist/adapters/prisma/db.js",
+    "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
+    "./prisma-client": "./dist/adapters/prisma/prisma-client.js",
+    "./prisma/browser": "./dist/generated/prisma/browser.js",
+    "./prisma/client": "./dist/generated/prisma/client.js",
+    "./tenant": "./dist/application/tenant-context.js",
+    "./tenant-db": "./dist/adapters/prisma/tenant-db.js",
+    "./validation": "./dist/domain/validation.js",
+    "./violated-constraint": "./dist/adapters/prisma/violated-constraint.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "db:generate": "prisma generate",
+    "lint": "eslint .",
+    "postinstall": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcrypt": "^6.0.0",
+    "better-auth": "1.7.30"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.16.0",
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3"
+  }
+}

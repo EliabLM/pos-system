@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, CONFLICT, loginUI } from './fixtures/auth';
 
 // #230: otra caja se lleva unidades mientras la venta está abierta. El cobro se

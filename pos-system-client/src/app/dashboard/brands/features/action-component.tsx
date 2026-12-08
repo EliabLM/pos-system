@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteBrand } from '@/hooks/useBrands';
-import { Brand } from '@/generated/prisma/browser';
+import { Brand } from '@pos/core/prisma/browser';
 
 export const BrandActionComponent = ({
   item,
