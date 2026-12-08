@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { createApiClient, unwrap } from '@pos/api-client';
 import { createAuth } from '@pos/core/auth';
 import { createApp } from '../app.js';
+import type { OpenApiDocument } from '../contract/openapi.js';
+import { assertMatchesContract, readContract } from '../test/contract.js';
+import { listen } from '../test/listen.js';
 import {
   APP_HEADERS,
   PASSWORD,
@@ -17,8 +21,10 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
   const fixtures = createTenantFixtures(app);
   let alpha: Tenant;
   let beta: Tenant;
+  let contract: OpenApiDocument;
 
   beforeAll(async () => {
+    contract = await readContract(app);
     alpha = await fixtures.createTenant('alfa');
     beta = await fixtures.createTenant('beta');
   });
@@ -34,6 +40,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
         const res = await request(app).get('/api/v1/me').set('cookie', cookie);
 
         expect(res.status).toBe(200);
+        assertMatchesContract(contract, res, 'get', '/api/v1/me');
         expect(res.body).toEqual({
           user: { id: member.id, name: member.name, email: member.email },
           organization: tenant.organization,
@@ -47,6 +54,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
   const problem = (res: request.Response, status: number) => {
     expect(res.status).toBe(status);
     expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    assertMatchesContract(contract, res, 'get', '/api/v1/me');
     return res.body as unknown;
   };
   const me = (cookie: string) => request(app).get('/api/v1/me').set('cookie', cookie);
@@ -108,7 +116,36 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
       .send({});
 
     expect(out.status).toBe(200);
+    assertMatchesContract(contract, out, 'post', '/api/auth/sign-out');
     problem(await me(cookie), 401);
+  });
+
+  it('el inicio de sesión responde lo que documenta el contrato', async () => {
+    const attempt = (body: Record<string, string>) =>
+      request(app)
+        .post('/api/auth/sign-in/email')
+        .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+        .send(body);
+
+    for (const [status, body] of [
+      [200, { email: alpha.owner.email, password: PASSWORD }],
+      [400, { email: alpha.owner.email }],
+      [401, { email: alpha.owner.email, password: 'otra-clave-123' }],
+    ] as const) {
+      const res = await attempt(body);
+      expect(res.status).toBe(status);
+      assertMatchesContract(contract, res, 'post', '/api/auth/sign-in/email');
+    }
+  });
+
+  it('@pos/api-client entra con la cookie que guarda la app', async () => {
+    const cookie = await signIn(app, alpha.owner.email);
+    const server = await listen(app);
+    const api = createApiClient({ baseUrl: server.url, getCookie: () => cookie });
+
+    const me = await unwrap(api.GET('/api/v1/me')).finally(server.close);
+
+    expect(me.organization).toEqual(alpha.organization);
   });
 
   it('el inicio de sesión audita y repara el vendedor propio, como en la web', async () => {

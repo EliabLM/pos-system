@@ -1,60 +1,70 @@
-import type { ApiError } from '@pos/dto-types';
+import createClient from 'openapi-fetch';
+import type { paths, Problem } from '@pos/dto-types';
 
 /**
- * @pos/api-client — typed HTTP client for pos-system-server.
+ * Client of `pos-system-server`, typed by the OpenAPI contract: every path,
+ * parameter and response comes from `@pos/dto-types`.
  *
- * Consumed by pos-system-client (Next.js) and pos-system-app (React Native).
- * Translates HTTP responses into typed results or thrown ApiErrors so TanStack
- * Query hooks can handle error state uniformly. Fase 2+ populates per-module methods.
+ * ```ts
+ * const api = createApiClient({ baseUrl, getCookie: () => authClient.getCookie() });
+ * const me = await unwrap(api.GET('/api/v1/me'));
+ * ```
  */
+export interface ApiClientOptions {
+  /** Origin of the API, without `/api/v1`: the paths already carry it. */
+  baseUrl: string;
+  /** Session cookie to send, for consumers without a cookie jar (the mobile app). */
+  getCookie?: () => string | null | undefined;
+  fetch?: (request: Request) => Promise<Response>;
+}
 
+export function createApiClient({ baseUrl, getCookie, fetch }: ApiClientOptions) {
+  const client = createClient<paths>({
+    baseUrl,
+    // The cookie given by hand must be the only one sent.
+    ...(getCookie ? { credentials: 'omit' as const } : {}),
+    ...(fetch ? { fetch } : {}),
+  });
+  client.use({
+    onRequest({ request }) {
+      const cookie = getCookie?.();
+      if (cookie) request.headers.set('cookie', cookie);
+      return request;
+    },
+  });
+  return client;
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** An error response of the API. */
 export class ApiClientError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly error: ApiError,
-  ) {
-    super(error.message);
+  readonly status: number;
+
+  constructor(readonly problem: Problem) {
+    super(problem.detail);
     this.name = 'ApiClientError';
+    this.status = problem.status;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
-export interface ApiClientOptions {
-  baseUrl: string;
-  /** Token setter — Fase 2 wires JWT here. */
-  getToken?: () => string | undefined;
+const isProblem = (body: unknown): body is Problem =>
+  typeof body === 'object' && body !== null && 'type' in body && 'status' in body && 'detail' in body;
+
+/** `/api/auth` and a proxy in front do not answer problems: give them that shape too. */
+function toProblem(body: unknown, status: number): Problem {
+  if (isProblem(body)) return body;
+  const message = typeof body === 'object' && body !== null && 'message' in body ? body.message : undefined;
+  const detail = typeof message === 'string' ? message : 'No se pudo completar la petición';
+  return { type: 'about:blank', title: detail, status, detail };
 }
 
-export function createApiClient(options: ApiClientOptions) {
-  const { baseUrl, getToken } = options;
-
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const headers = new Headers(init.headers);
-    headers.set('Accept', 'application/json');
-    const token = getToken?.();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
-    if (init.body && !headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json');
-    }
-
-    const res = await fetch(`${baseUrl}${path}`, { ...init, headers });
-    const body = await res.json().catch(() => undefined);
-
-    if (!res.ok) {
-      throw new ApiClientError(res.status, (body ?? { code: 'INTERNAL_ERROR', message: res.statusText }) as ApiError);
-    }
-    return body as T;
-  }
-
-  return {
-    get: <T>(path: string) => request<T>(path),
-    post: <T>(path: string, data: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(data) }),
-    put: <T>(path: string, data: unknown) => request<T>(path, { method: 'PUT', body: JSON.stringify(data) }),
-    patch: <T>(path: string, data: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(data) }),
-    delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-  };
+/** The data of a call, or an `ApiClientError`: what a TanStack Query function needs. */
+export async function unwrap<Data>(
+  call: Promise<{ data?: Data; error?: unknown; response: Response }>,
+): Promise<Data> {
+  const { data, error, response } = await call;
+  if (!response.ok) throw new ApiClientError(toProblem(error, response.status));
+  return data as Data;
 }
-
-export type ApiClient = ReturnType<typeof createApiClient>;

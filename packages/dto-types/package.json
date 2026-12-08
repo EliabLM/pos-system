@@ -9,7 +9,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./openapi.json": "./openapi.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

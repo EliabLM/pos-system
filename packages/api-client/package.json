@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pos/dto-types": "workspace:*"
+    "@pos/dto-types": "workspace:*",
+    "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0"

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from './app.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
+import { assertMatchesContract, readContract } from './test/contract.js';
 
 const dbUp = async () => undefined;
 const dbDown = async () => {
@@ -15,12 +16,14 @@ describe('Express app wiring', () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
+    assertMatchesContract(await readContract(app), res, 'get', '/api/v1/health');
   });
 
   it('GET /api/v1/ready → 200 { status: "ready" } cuando la BD responde', async () => {
     const res = await request(app).get('/api/v1/ready');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ready' });
+    assertMatchesContract(await readContract(app), res, 'get', '/api/v1/ready');
   });
 
   it('GET /api/v1/ready → 503 { status: "unavailable" } cuando la BD no responde', async () => {
@@ -28,6 +31,7 @@ describe('Express app wiring', () => {
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: 'unavailable' });
     expect(JSON.stringify(res.body)).not.toContain('ECONNREFUSED');
+    assertMatchesContract(await readContract(app), res, 'get', '/api/v1/ready');
   });
 
   it('ruta desconocida → 404 en formato RFC 9457', async () => {

@@ -1,68 +1,97 @@
 # @pos/server
 
-Node.js 24 LTS + Express 5 + TypeScript API for the POS system, built on Clean Architecture + SOLID.
+API del sistema POS: Node.js 24 LTS + Express 5 + TypeScript, con Clean Architecture y SOLID.
 
-See `../docs/planning/migracion-3-proyectos.md` for the migration plan and `../.opencode/skills/node-clean-architecture/` + `node-best-practices/` for the enforced conventions.
+El plan de la migración está en `../docs/planning/migracion-3-proyectos.md` y las convenciones que se
+exigen, en `../.opencode/skills/node-clean-architecture/` y `node-best-practices/`.
 
-## Commands
+## Comandos
 
 ```bash
-pnpm dev          # tsx watch — hot reload
-pnpm build        # tsc → dist/
-pnpm start        # node dist/server.js
-pnpm lint         # ESLint (flat config, strict TS)
-pnpm typecheck    # tsc --noEmit
-pnpm test         # vitest run, without a database
-pnpm test:db      # supertest against a real PostgreSQL (*.db.test.ts)
-pnpm test:watch   # vitest watch
+pnpm dev                # tsx watch, con recarga
+pnpm build              # tsc → dist/
+pnpm start              # node dist/server.js
+pnpm lint               # ESLint (flat config, TS estricto)
+pnpm typecheck          # tsc --noEmit
+pnpm test               # vitest, sin base de datos
+pnpm test:db            # supertest contra un PostgreSQL real (*.db.test.ts)
+pnpm test:watch         # vitest en modo watch
+pnpm contract:generate  # regenera openapi.json y los tipos de @pos/dto-types
 ```
 
-The server imports `@pos/core` from its `dist/`: after editing the core, run
-`pnpm --filter @pos/core build`.
+El server importa `@pos/core` desde su `dist/`: después de editar el núcleo, corre
+`pnpm --filter @pos/core build`. Las pruebas usan además `@pos/api-client`; compila todos los paquetes
+desde la raíz con `pnpm -r --filter './packages/*' build`.
 
-`test:db` needs a migrated throwaway database on localhost with the roles of
-`scripts/db/rls-roles.sql`: `NODE_ENV=test`, `DATABASE_URL` with `pos_app` (RLS
-applies, as in production), `DIRECT_URL` with the superuser (fixtures) and
-`BETTER_AUTH_SECRET`. CI runs it after the seed.
+`test:db` necesita una base desechable en localhost, migrada y con los roles de
+`scripts/db/rls-roles.sql`: `NODE_ENV=test`, `DATABASE_URL` con `pos_app` (aplica RLS, como en
+producción), `DIRECT_URL` con el superusuario (fixtures) y `BETTER_AUTH_SECRET`. La CI la corre después
+del seed.
 
 ## HTTP
 
-| Route | What |
-|-------|------|
-| `/api/auth/*` | Better Auth (sign-in, sign-out, session), with the Expo plugin. Mounted before the JSON parser. Keeps Better Auth's own error format. |
-| `GET /api/v1/me` | `{ user, organization, role, store }` of the session. |
-| `GET /api/v1/health`, `/ready` | Liveness and readiness. |
+| Ruta | Qué hace |
+|------|----------|
+| `/api/auth/*` | Better Auth (inicio y cierre de sesión, sesión), con el plugin de Expo. Va antes del parser de JSON y conserva su propio formato de error. |
+| `GET /api/v1/me` | `{ user, organization, role, store }` de la sesión. |
+| `GET /api/v1/health`, `/ready` | Liveness y readiness. |
+| `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
+| `GET /api/v1/docs` | Documentación navegable (Scalar). |
 
-- **Credential:** the session cookie the API itself issued (`pos-api.session_token`),
-  which `@better-auth/expo` stores and sends. The web's cookie has another name and
-  is rejected. Sessions live in the same table: deleting one from the web closes it
-  here too. The app must call `expoClient({ cookiePrefix: 'pos-api', scheme: 'possystemapp' })`.
-- **Errors:** RFC 9457 (`application/problem+json`) with `type`, `title`, `status`,
-  `detail` and, on 422, `errors: [{ field, message }]`. Validate input with
-  `validate(schema, input)` (`shared/infra/http/validate.ts`).
+- **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que
+  `@better-auth/expo` guarda y envía. La cookie de la web tiene otro nombre y se rechaza. Las sesiones
+  viven en la misma tabla: borrar una desde la web también la cierra aquí. La app debe llamar
+  `expoClient({ cookiePrefix: 'pos-api', scheme: 'possystemapp' })`.
+- **Errores:** RFC 9457 (`application/problem+json`) con `type`, `title`, `status`, `detail` y, en 422,
+  `errors: [{ field, message }]`. La entrada se valida con `validate(schema, input)`
+  (`shared/infra/http/validate.ts`).
 
-## Layout (HTTP layer only: rules live in `@pos/core`)
+## Contrato
+
+Cada endpoint de `/api/v1` es una definición (`defineRoute()`) de la que salen la ruta de Express y su
+entrada en el contrato. Para añadir uno:
+
+1. Registra sus esquemas Zod con `component('Nombre', schema)` (así quedan como tipos en `@pos/dto-types`).
+2. Define la ruta y añádela en `src/contract/routes.ts`. Los errores comunes (401, 403, 422, 429, 500) se
+   documentan solos según `access` y `paginated`.
+3. En sus pruebas, comprueba las respuestas con `assertMatchesContract()` (`src/test/contract.ts`).
+4. Corre `pnpm contract:generate` y commitea lo que cambie en `packages/dto-types`.
+
+La CI falla si una ruta no está en el contrato, si una respuesta de prueba no cumple su esquema o si lo
+generado está atrasado. Dentro de `v1` solo se hacen cambios compatibles.
+
+**Listas:** paginación por cursor. La ruta va con `paginated: true`, lee
+`validate(pageQuerySchema, req.query)` (`cursor`, `limit` de 1 a 100, 20 por defecto) y responde
+`pageOf('NombrePage', item)`: `{ data, pageInfo: { nextCursor } }`.
+
+Los parámetros de ruta (`/:id`) y los cuerpos de petición aún no se saben documentar: los añade el primer
+endpoint que los necesite, en `src/contract/`.
+
+**Scalar** se carga desde jsDelivr con versión fija e integridad (`src/contract/docs.ts`); esa página
+tiene su propia política de contenido y solo puede llamar a la API.
+
+## Estructura (solo la capa HTTP: las reglas viven en `@pos/core`)
 
 ```
 src/
-├── app.ts                       # Express instance (importable by supertest, no port binding)
-├── server.ts                    # boots on PORT, graceful shutdown
-├── config/env.ts                # Zod-validated env (fail-fast at boot)
+├── app.ts                       # instancia de Express (la importa supertest, no abre puerto)
+├── server.ts                    # arranca en PORT y apaga con gracia
+├── config/env.ts                # variables validadas con Zod (falla al arrancar)
+├── contract/                    # contrato: defineRoute, OpenAPI, docs, generación
 ├── shared/
-│   ├── domain/errors.ts         # DomainError hierarchy → mapped by errorHandler
-│   ├── infra/db/pg.ts           # lazy pg pool for readiness (`SELECT 1`)
+│   ├── domain/errors.ts         # jerarquía DomainError → la traduce errorHandler
+│   ├── infra/db/pg.ts           # pool perezoso para readiness (`SELECT 1`)
 │   └── infra/http/              # errorHandler, problem (RFC 9457), validate (Zod)
-├── auth/auth.ts                 # Better Auth of the API (createAuth + expo)
+├── auth/auth.ts                 # Better Auth de la API (createAuth + expo)
 ├── me/me.route.ts               # GET /api/v1/me
 ├── health/health.route.ts       # /api/v1/health (liveness), /api/v1/ready (SELECT 1)
-├── test/fixtures.ts             # tenants for the *.db.test.ts suite
-└── app.test.ts                  # supertest wiring tests
+├── test/                        # fixtures, comprobación del contrato y servidor de prueba
+└── app.test.ts                  # pruebas del cableado con supertest
 ```
 
-## Migrations and containers
+## Migraciones y contenedores
 
-The server owns `prisma/schema.prisma` + `prisma/migrations/`, but **does not apply
-migrations at startup**. The container image has a `migrate` target that runs
-`prisma migrate deploy` as a one-shot service (see `../docker-compose.yml` and
-`../docs/deployment/docker-produccion.md`). The runtime image ships no devDependencies
-and runs as the non-root `node` user.
+El server es dueño de `prisma/schema.prisma` y `prisma/migrations/`, pero **no aplica migraciones al
+arrancar**. La imagen tiene un target `migrate` que corre `prisma migrate deploy` como servicio de una
+sola vez (ver `../docker-compose.yml` y `../docs/deployment/docker-produccion.md`). La imagen de ejecución
+no lleva devDependencies y corre con el usuario no root `node`.
