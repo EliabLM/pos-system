@@ -121,8 +121,9 @@ de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` 
 ## Conexión a la base (Prisma 7)
 
 - El cliente usa `@prisma/adapter-pg` (node-postgres); no hay query engine.
-  `connection_limit` (10 por defecto), `pool_timeout` (10 s) y `schema` de la URL
-  se siguen respetando (`pos-system-client/src/lib/pg-pool-config.ts`).
+  El pool tiene por defecto 10 conexiones, el valor de `pg`; `connection_limit`
+  en la URL lo cambia. También se respetan `pool_timeout` (10 s por defecto) y
+  `schema` (`pos-system-client/src/lib/pg-pool-config.ts`).
 - La sesión se fija en UTC al conectar (`-c TimeZone=UTC`). Un pooler como
   PgBouncer tendría que admitir ese parámetro de arranque; hoy no hay pooler.
 - `sslmode=require` en la URL ahora **verifica el certificado**. Con un

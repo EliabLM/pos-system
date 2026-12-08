@@ -1,9 +1,11 @@
 import type { PoolConfig } from 'pg';
 
 /**
- * node-postgres pool settings equivalent to what Prisma 6 did on its own (#239).
- * The Prisma URL parameters `connection_limit`, `pool_timeout` and `schema` are
- * not understood by node-postgres, so they are translated here.
+ * node-postgres pool settings for the Prisma driver adapter (#239).
+ * The pool holds 10 connections by default (the `pg` default); `connection_limit`
+ * in the URL changes it. node-postgres does not understand the Prisma URL
+ * parameters `connection_limit`, `pool_timeout` and `schema`, so they are
+ * translated here.
  */
 export function poolConfig(url: string | undefined): { pool: PoolConfig; schema: string | undefined } {
   const params = url ? new URL(url).searchParams : new URLSearchParams();
