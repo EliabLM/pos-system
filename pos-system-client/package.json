@@ -86,7 +86,7 @@
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/bcrypt": "^6.0.0",
-    "@types/node": "^24.19.4\n24.19.4",
+    "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -181,9 +181,7 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@types/node':
-        specifier: |-
-          ^24.19.4
-          24.19.4
+        specifier: ^24.19.4
         version: 24.19.4
       '@types/pg':
         specifier: ^8.23.1
