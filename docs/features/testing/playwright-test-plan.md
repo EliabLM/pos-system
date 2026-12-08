@@ -53,8 +53,8 @@ negocio hoy), con énfasis en los ejes de mayor riesgo del sistema:
 ## 2. Estrategia global
 
 ### 2.1 Entorno y arranque
-- El stack se levanta con `docker compose up --build` desde la raíz del monorepo. La app Expo es opcional
-  (`--profile app`) y **no se activa** para esta suite.
+- El stack se levanta con `docker compose up --build` desde la raíz del monorepo. La app móvil no hace
+  parte del stack.
 - Variable `HTTPS_ENABLED=false` en local → la cookie `auth-token` se setea con `secure: false` (Playwright debe
   poder leerla y limpiarla sin restricciones de HTTPS).
 - `JWT_SECRET` (alias `CLIENT_JWT_SECRET` en `.env`) debe tener ≥ 32 chars — si no, el middleware loguea error y

@@ -3,23 +3,17 @@
 # (ver docs/deployment/estrategia-despliegue.md).
 #
 # Un solo `docker compose up` levanta: Postgres + migraciones + server (Express)
-# + client (Next.js) + app (Expo web).
+# + client (Next.js). La app móvil no va en docker (ver pos-system-app/README.md).
 #
 # Servicios y puertos (host:container):
 #   db       127.0.0.1:5432  Postgres 17 (solo loopback; ningún otro host lo alcanza)
 #   migrate  (one-shot)  prisma migrate deploy con el rol migrador — corre antes que server y client
 #   server   3001:3001   pos-system-server (Express)   — no aplica migraciones; /api/v1/ready comprueba la BD
 #   client   3000:3000   pos-system-client (Next.js standalone) — espera al server healthy
-#   app      8082:8082   pos-system-app (Expo web)     — opcional, ver nota
 #
 # Cómo correrlo:
 #   1. cp .env.example .env   (y ajusta CLIENT_AUTH_SECRET si quieres)
 #   2. docker compose up --build
-#
-# Nota sobre la app móvil: Expo en docker solo sirve el bundle WEB. Para probar en
-# dispositivo/emulador corre `pnpm start` fuera de docker con EXPO_PUBLIC_API_URL
-# apuntando al server. Si no necesitas la app web ahora, podés omitirla:
-#   docker compose up db server client
 
 name: pos-system
 
@@ -135,17 +129,6 @@ services:
       - uploads:/app/uploads
     ports:
       - "3000:3000"
-
-  app:
-    build:
-      context: ./pos-system-app
-      dockerfile: Dockerfile
-    profiles: ["app"]
-    restart: unless-stopped
-    environment:
-      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:3001/api/v1}
-    ports:
-      - "8082:8082"
 
 volumes:
   pgdata:

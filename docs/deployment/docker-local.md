@@ -1,6 +1,6 @@
 # Docker compose local (pruebas del monorepo)
 
-> **Objetivo:** con `docker compose up` levantar localmente los 3 proyectos + una
+> **Objetivo:** con `docker compose up` levantar localmente el client y el server + una
 > Postgres 17, para validar el stack completo antes de publicar imágenes o
 > desplegar en Coolify. Este compose es **solo local**: producción corre las
 > imágenes de GHCR en Coolify (ver [`estrategia-despliegue.md`](./estrategia-despliegue.md)).
@@ -15,12 +15,9 @@
 | `migrate` | build `pos-system-server` (target `migrate`) | — (one-shot) | `prisma migrate deploy` con el rol migrador; `server` y `client` esperan a que termine |
 | `server`  | build `pos-system-server` | 3001:3001      | Express; **dueño del schema (Fase 1)** pero **no aplica migraciones**; healthcheck `GET /api/v1/health`, readiness `GET /api/v1/ready` |
 | `client`  | build (contexto = raíz)   | 3000:3000      | Next.js **standalone**; espera migraciones y `server` healthy; healthcheck `GET /api/health`, readiness `GET /api/ready` |
-| `app`     | build `pos-system-app`    | 8082:8082      | **profile `app`** — solo arranca con `--profile app` |
 
-> **Por qué la app tiene un profile:** Expo en docker solo sirve el bundle **web**.
-> Para probar en dispositivo/emulador se corre `pnpm start` fuera de docker. Por
-> default `docker compose up` levanta `db + migrate + server + client`; si querés
-> también la app web: `docker compose --profile app up`.
+La app móvil no va en docker (#247): se corre fuera, ver
+[`pos-system-app/README.md`](../../pos-system-app/README.md).
 
 ## Archivos involucrados
 
@@ -32,7 +29,6 @@
 - `pos-system-server/Dockerfile` — multi-stage Express (`tsc` → `node dist/server.js`),
   usuario `node`, sin devDependencies en el runner. El target `migrate` trae el CLI
   de Prisma y corre `prisma migrate deploy` una vez.
-- `pos-system-app/Dockerfile` — single-stage Expo `expo start --web`.
 - `.env.example` (raíz) — valores para el compose. `cp .env.example .env` y editar.
 - `.dockerignore` (raíz, compartido por los contextos del client y del server) —
   excluye `node_modules`, `.next`, `dist`, logs y el cliente Prisma generado del host.
@@ -49,17 +45,13 @@ cp .env.example .env
 #    puede leer archivos para el FROM, así que se pasa por entorno:
 export NODE_VERSION=$(cat .nvmrc)
 
-# 2. Levantar el stack base (db + migrate + server + client)
+# 2. Levantar el stack (db + migrate + server + client)
 docker compose up --build
-
-# 3. (Opcional) con la app web también
-docker compose --profile app up --build
 ```
 
 URLs locales:
 - Client: http://localhost:3000 · health `http://localhost:3000/api/health` · readiness `http://localhost:3000/api/ready`
 - Server: health `http://localhost:3001/api/v1/health` · readiness `http://localhost:3001/api/v1/ready`
-- App web: http://localhost:8082
 - Postgres: `localhost:5432` (user/db `pos`/`pos` por defecto del `.env.example`)
 
 ## Cómo se conecta cada contenedor (network internals)
@@ -81,7 +73,6 @@ URLs locales:
   `prisma migrate deploy` puede fallar con drift. Solución:
   `docker compose down -v` para borrar el volumen y volver a levantar limpio. Para
   migrar a mano: `docker compose run --rm migrate`.
-- **App móvil en docker = web only.** Expo/device testing va fuera de docker.
 - **El server inicia sesión y responde `GET /api/v1/me`** (#242) con el mismo
   `CLIENT_AUTH_SECRET` que el client, así que comparten las sesiones. `SERVER_AUTH_URL`
   es su origen público (por defecto `http://localhost:3001`).
