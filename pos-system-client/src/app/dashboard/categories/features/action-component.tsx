@@ -42,7 +42,7 @@ export const ActionComponent = ({
 
       Swal.fire({
         icon: 'question',
-        text: '¿Estas seguro de eliminar esta categoría?',
+        text: '¿Estás seguro de eliminar esta categoría?',
         confirmButtonText: 'Aceptar',
         cancelButtonText: 'Cancelar',
         showCancelButton: true,

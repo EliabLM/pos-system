@@ -92,3 +92,10 @@ test('stored payment and document types are never printed as they are', () => {
 test('the document declares Spanish', () => {
   assert.match(readFileSync(join(src, 'app', 'layout.tsx'), 'utf8'), /<html lang=['"]es['"]/);
 });
+
+test('«estás seguro» keeps its accent', () => {
+  const offenders = copy
+    .filter(({ text }) => /\bestas segur[oa]/i.test(text))
+    .map(({ file, text }) => `${file}: ${text}`);
+  assert.deepEqual(offenders, []);
+});
