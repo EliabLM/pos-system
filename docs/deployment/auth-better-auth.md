@@ -12,6 +12,15 @@ Desde #19 el client usa Better Auth. Esto es lo que hay que configurar y revisar
 
 Sin `BETTER_AUTH_URL` o sin `BETTER_AUTH_SECRET`, el servidor no arranca en producción (`src/instrumentation.ts`). El build no las necesita.
 
+## La API (`pos-system-server`, #242)
+
+Monta el mismo Better Auth en `/api/auth`, sobre la misma base. Necesita `BETTER_AUTH_SECRET` (el **mismo** que el client) y `BETTER_AUTH_URL` (el origen público de la API); sin ellas no arranca en producción.
+
+- Su cookie se llama `pos-api.session_token` (`__Secure-pos-api.session_token` con https). `/api/v1` no acepta la cookie de la web.
+- Confía además en el esquema de la app móvil, `possystemapp://`.
+- Borrar la sesión en la base (cambio de contraseña desde la web, por ejemplo) la cierra también en la API.
+- El límite de intentos es el mismo de abajo, con un contador propio del proceso de la API.
+
 ## IP del cliente y límite de intentos
 
 El login admite 5 intentos por minuto e IP. La IP sale de la primera cabecera válida de esta lista (`CLIENT_IP_HEADERS` en `packages/core/src/adapters/auth/options.ts`):

@@ -78,9 +78,12 @@ services:
       NODE_ENV: production
       PORT: 3001
       LOG_LEVEL: info
-      # Sin dominio todavia (Fase 2). JWT_SECRET queda opcional en el schema.
-      JWT_SECRET: ${SERVER_JWT_SECRET:-}
-      # Runtime: /api/v1/ready hace SELECT 1. Sin este URL responde 503.
+      # Better Auth: el mismo secreto que la web (comparten sesiones) y el
+      # origen público de la API.
+      BETTER_AUTH_SECRET: ${CLIENT_AUTH_SECRET}
+      BETTER_AUTH_URL: ${SERVER_AUTH_URL:-http://localhost:3001}
+      HTTPS_ENABLED: "false"
+      # Runtime: sesiones, /me y la readiness. Sin este URL /ready responde 503.
       DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
       DIRECT_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
     ports:

@@ -12,13 +12,17 @@
     "start": "node dist/server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"src/**/*.db.test.ts\"",
+    "test:db": "vitest run --no-file-parallelism .db.test.",
     "test:watch": "vitest",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.30",
+    "@pos/core": "workspace:*",
+    "better-auth": "1.7.30",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",

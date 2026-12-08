@@ -156,9 +156,11 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 
 | Variable | Para qué |
 |----------|----------|
-| `DATABASE_URL` | Conexión como `pos_app` (readiness con `SELECT 1`) |
+| `DATABASE_URL` | Conexión como `pos_app` (sesiones, `/me` y readiness) |
+| `BETTER_AUTH_SECRET` | El **mismo** valor que el client: comparten las sesiones. Sin él no arranca |
+| `BETTER_AUTH_URL` | Origen público de la API (`https://api.…`). Sin él no arranca |
+| `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
-| `JWT_SECRET` | Sin uso de dominio todavía (Fase 2); puede quedar vacío |
 
 **migrate**
 
