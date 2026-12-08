@@ -11,7 +11,7 @@ El proyecto está en plena migración incremental (strangler-fig) desde un monol
 - **`pos-system-client/`** — Web POS (Next.js 15 App Router, React 19, Prisma, shadcn/ui, Zustand, TanStack Query). Contiene toda la lógica de negocio hoy.
 - **`pos-system-server/`** — API backend (Express 5 + TypeScript, Clean Architecture + SOLID). Scaffold listo, sin módulos de dominio todavía.
 - **`pos-system-app/`** — App móvil (Expo SDK 57 + React Native + expo-router). Scaffold listo, sin features de negocio todavía.
-- **`packages/`** — Paquetes compartidos: `dto-types`, `api-client`, `design-tokens` (scaffolds vacíos).
+- **`packages/`** — Paquetes compartidos: `core` (núcleo), `dto-types` y `api-client` (generados del contrato OpenAPI de la API), `design-tokens` (vacío).
 
 ## Stack
 

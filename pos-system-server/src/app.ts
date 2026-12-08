@@ -8,10 +8,13 @@ import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler } from './shared/infra/http/errorHandler.js';
 import { sendProblem } from './shared/infra/http/problem.js';
-import { createHealthRouter, type ReadinessCheck } from './health/health.route.js';
+import type { ReadinessCheck } from './health/health.route.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
 import { createApiAuth } from './auth/auth.js';
-import { createMeRouter } from './me/me.route.js';
+import { docsPage } from './contract/docs.js';
+import { buildOpenApi } from './contract/openapi.js';
+import { createContractRouter } from './contract/route.js';
+import { createV1Routes } from './contract/routes.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;
@@ -50,8 +53,13 @@ export function createApp(deps: AppDependencies = {}) {
   app.all('/api/auth/*splat', toNodeHandler(auth));
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/api/v1', createHealthRouter(checkDatabase));
-  app.use('/api/v1', createMeRouter(createActorResolver(auth)));
+  const routes = createV1Routes({ actors: createActorResolver(auth), checkDatabase });
+  const contract = buildOpenApi(routes);
+  app.get('/api/v1/openapi.json', (_req, res) => {
+    res.json(contract);
+  });
+  app.get('/api/v1/docs', docsPage);
+  app.use('/api/v1', createContractRouter(routes));
 
   app.use((_req, res) => sendProblem(res, 404, 'La ruta no existe'));
 

@@ -1,0 +1,141 @@
+import { z } from 'zod';
+import { API_COOKIE_PREFIX } from '../auth/auth.js';
+import { PROBLEM_TITLES, type ProblemStatus } from '../shared/infra/http/problem.js';
+import { authPaths } from './auth.js';
+import type { ApiRoute } from './route.js';
+import { components, pageQuerySchema, problemSchema } from './schemas.js';
+
+export type JsonSchema = Record<string, unknown>;
+
+export type Content = Record<string, { schema: JsonSchema }>;
+
+export interface Operation {
+  operationId: string;
+  tags: string[];
+  summary: string;
+  description?: string;
+  security: Record<string, string[]>[];
+  parameters?: { $ref: string }[];
+  requestBody?: { required: true; content: Content };
+  responses: Record<string, { description: string; content: Content }>;
+}
+
+export interface OpenApiDocument {
+  openapi: '3.1.0';
+  info: { title: string; version: string; description: string };
+  servers: { url: string }[];
+  tags: { name: string; description: string }[];
+  paths: Record<string, Partial<Record<'get' | 'post', Operation>>>;
+  components: {
+    schemas: Record<string, JsonSchema>;
+    parameters: Record<string, JsonSchema>;
+    securitySchemes: Record<string, JsonSchema>;
+  };
+}
+
+export const SESSION_SECURITY = [{ sessionCookie: [] }];
+
+export function ref(schema: z.ZodType): JsonSchema {
+  const meta = components.get(schema);
+  if (!meta) throw new Error('El contrato solo admite esquemas registrados con component()');
+  return { $ref: `#/components/schemas/${meta.id}` };
+}
+
+export const jsonContent = (schema: z.ZodType): Content => ({ 'application/json': { schema: ref(schema) } });
+
+export const problemContent = (): Content => ({ 'application/problem+json': { schema: ref(problemSchema) } });
+
+function schemaComponents(): Record<string, JsonSchema> {
+  const { schemas } = z.toJSONSchema(components, {
+    uri: (id) => `#/components/schemas/${id}`,
+    override: ({ jsonSchema }) => {
+      // Within v1 a response may gain fields: consumers must not reject them.
+      if (jsonSchema.additionalProperties === false) delete jsonSchema.additionalProperties;
+    },
+  });
+  return Object.fromEntries(
+    Object.entries(schemas).map(([name, { $schema: _dialect, $id: _id, ...schema }]) => [name, schema]),
+  );
+}
+
+const PAGE_PARAMETERS = { Cursor: 'cursor', Limit: 'limit' } as const;
+
+function pageParameters(): Record<string, JsonSchema> {
+  const query = z.toJSONSchema(pageQuerySchema, { io: 'input' });
+  return Object.fromEntries(
+    Object.entries(PAGE_PARAMETERS).map(([name, field]) => {
+      const { description, ...schema } = query.properties?.[field] as JsonSchema;
+      return [name, { name: field, in: 'query', required: false, description, schema }];
+    }),
+  );
+}
+
+function operation(route: ApiRoute): Operation {
+  const problems: ProblemStatus[] = [
+    ...(route.access === 'session' ? ([401, 403] as const) : []),
+    ...(route.paginated ? ([422] as const) : []),
+    429,
+    500,
+  ];
+  return {
+    operationId: route.operationId,
+    tags: [route.tag],
+    summary: route.summary,
+    security: route.access === 'session' ? SESSION_SECURITY : [],
+    ...(route.paginated
+      ? { parameters: Object.keys(PAGE_PARAMETERS).map((name) => ({ $ref: `#/components/parameters/${name}` })) }
+      : {}),
+    responses: Object.fromEntries([
+      ...Object.entries(route.responses).map(([status, { description, schema }]) => [
+        status,
+        { description, content: jsonContent(schema) },
+      ]),
+      ...problems.map((status) => [status, { description: PROBLEM_TITLES[status], content: problemContent() }]),
+    ]),
+  };
+}
+
+const DESCRIPTION = `API de POS Ágil.
+
+**Autenticación:** inicia sesión en \`/api/auth/sign-in/email\` y envía la cookie que responde en cada petición.
+La cookie de la web no sirve aquí.
+
+**Errores:** todo \`/api/v1\` responde \`application/problem+json\` (RFC 9457), también en rutas que no existen.
+Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
+
+**Listas:** paginadas por cursor, con los parámetros \`cursor\` y \`limit\`. La respuesta trae \`data\` y \`pageInfo.nextCursor\`.
+
+Dentro de \`v1\` solo hay cambios compatibles: las respuestas pueden ganar campos.`;
+
+/** The OpenAPI 3.1 contract of the routes the API serves. */
+export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
+  const paths: OpenApiDocument['paths'] = authPaths();
+  for (const route of routes) {
+    // Express writes `:id`, OpenAPI `{id}` with its parameter: better to fail than to publish a wrong path.
+    if (route.path.includes(':')) throw new Error(`El contrato aún no sabe documentar parámetros de ruta: ${route.path}`);
+    paths[`/api/v1${route.path}`] = { ...paths[`/api/v1${route.path}`], [route.method]: operation(route) };
+  }
+  return {
+    openapi: '3.1.0',
+    info: { title: 'API de POS Ágil', version: '1.0.0', description: DESCRIPTION },
+    servers: [{ url: '/' }],
+    tags: [
+      { name: 'Autenticación', description: 'Sesiones (Better Auth)' },
+      { name: 'Cuenta', description: 'Quién está usando la API' },
+      { name: 'Estado', description: 'Salud del servicio' },
+    ],
+    paths,
+    components: {
+      schemas: schemaComponents(),
+      parameters: pageParameters(),
+      securitySchemes: {
+        sessionCookie: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: `${API_COOKIE_PREFIX}.session_token`,
+          description: `Cookie que entrega el inicio de sesión. Con HTTPS se llama \`__Secure-${API_COOKIE_PREFIX}.session_token\`.`,
+        },
+      },
+    },
+  };
+}

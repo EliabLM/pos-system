@@ -7,10 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.js monolith into 3 projects. This root is the git repo; `pos-system-client/` has no nested `.git`.
 
 - `pos-system-client/` — Next.js 15 App Router + Prisma/PostgreSQL + Better Auth (email and password). **The only project with business logic today.** Has its own `CLAUDE.md` (full pattern catalog) and `AGENTS.md` (short list of what agents get wrong) — read those before working there.
-- `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors. Business rules go in `packages/core`, not here. See its `README.md`.
+- `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors, OpenAPI contract at `/api/v1/openapi.json` and `/api/v1/docs` (#243). Business rules go in `packages/core`, not here. See its `README.md`.
 - `pos-system-app/` — Expo SDK 57 + expo-router scaffold. No business features yet (Fase 4). Has its own `AGENTS.md`.
 - `packages/core/` — shared core (#241, ADR 0002): generated Prisma client, data access isolated by organization, Better Auth config and the actor. Compiled to `dist/`; no Next or Express. See its `README.md`.
-- `packages/` (rest) — `dto-types`, `api-client`, `design-tokens` (empty scaffolds).
+- `packages/dto-types/`, `packages/api-client/` — public types, `openapi.json` and typed client, generated from the API contract (#243): never edit the generated files; run `pnpm --filter @pos/server contract:generate`. `design-tokens` is an empty scaffold.
 
 **Start every session by reading `docs/STATUS.md`** — the single source of truth for project state, migration phase, known tech debt, and the next step. When finished work changes project state, update `docs/STATUS.md` in the same commit.
 
