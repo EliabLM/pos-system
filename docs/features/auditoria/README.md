@@ -24,7 +24,7 @@ Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjust
 
 ## Cómo se escribe
 
-`audit(db, actor, evento, datos)` en `pos-system-client/src/lib/audit.ts`.
+`audit(db, actor, evento, datos)` en `packages/core/src/adapters/prisma/audit.ts` (`@pos/core/audit`).
 
 - En los cambios propios de la app se llama con el cliente de la transacción: si la auditoría falla, el cambio no se guarda.
 - En sesiones e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación.

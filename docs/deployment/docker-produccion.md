@@ -23,8 +23,8 @@
   hacen). No hay versión escrita en los Dockerfiles.
 - **Build context:** la raíz del repo. Las dos imágenes instalan con el
   `pnpm-lock.yaml` raíz (`pnpm install --frozen-lockfile --filter <miembro>...`,
-  #240), así que copian el `package.json` de cada miembro; el client necesita
-  además `pos-system-server/prisma/`.
+  #240), así que copian el `package.json` de cada miembro; las dos necesitan
+  además `packages/core` y `pos-system-server/prisma/`.
 - **Runtime sin devDependencies** y **usuario no root** en las tres.
 
 ## Client (Next.js standalone)
@@ -58,11 +58,18 @@ salida: el runner no lleva `packages/core`.
 
 ## Server (Express)
 
-`tsc` → `dist/` y `node dist/server.js`. No aplica migraciones. El proceso no
-usa Prisma en runtime todavía: `/api/v1/ready` comprueba la base con `pg`
-(pool perezoso de una conexión, `SELECT 1`). Cuando Fase 2 traiga los módulos de
-dominio, `src/shared/infra/db/pg.ts` es el único sitio que cambia (misma firma
-`ReadinessCheck`).
+`tsc` → `dist/` y `node dist/server.js`. No aplica migraciones. Desde #242 usa
+el núcleo (`@pos/core`, compilado en `packages/core/dist`) para las sesiones y el
+actor, con Prisma como `pos_app`. `/api/v1/ready` sigue comprobando la base con su
+propio pool `pg` de una conexión (`SELECT 1`). En producción no arranca sin
+`BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`.
+
+Sus instalaciones usan `--no-optional`. pnpm enlaza como dependencias opcionales
+los peers opcionales que otro miembro del workspace ya trae (Next, React Native);
+sin la bandera, el `node_modules` de producción pasa de 107 MB a 1,3 GB. Una
+dependencia nueva del server que necesite un binario opcional por plataforma
+(`@esbuild/*`, `sharp`) no se instalaría: la prueba de la imagen en la CI lo
+detecta.
 
 ## Health checks
 
@@ -107,6 +114,9 @@ quitar `rhel-openssl-3.0.x` de `binaryTargets`: ese engine viajaba en las trazas
 de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` +
 1,2 GB de `.next`.
 
+Con el núcleo en el server (#242): `pos-system-server` pasa de 285 a **371 MiB**
+y `migrate` baja de 770 a **722 MiB** (CI del PR #274 frente al del #273).
+
 ## CI
 
 `.github/workflows/pr-ci.yml` → job `docker-arm64`:
@@ -138,5 +148,5 @@ Así el VPS nunca compila: solo descarga una imagen ya construida y validada.
 
 ## Deuda y decisiones abiertas
 
-- **`@prisma/client` del server es devDependency:** el server todavía no consulta
-  con Prisma (usa `pg` para readiness). Pasa a usarlo con el núcleo (#238).
+- **El migrador lleva el núcleo:** parte de la misma instalación que compila el
+  server, aunque solo necesita el CLI de Prisma.

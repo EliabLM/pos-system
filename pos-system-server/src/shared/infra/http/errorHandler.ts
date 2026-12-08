@@ -1,39 +1,34 @@
 import type { Request, Response, NextFunction } from 'express';
-import { DomainError } from '../../domain/errors.js';
+import { ActorError } from '@pos/core/actor-error';
+import { DomainError, ValidationError } from '../../domain/errors.js';
+import { isProblemStatus, sendProblem } from './problem.js';
 
-interface ErrorResponseBody {
-  error: {
-    code: string;
-    message: string;
-    correlationId?: string;
-    details?: unknown;
-  };
-}
+/** Client errors of Express and its body parser carry their own 4xx status. */
+const clientStatus = (err: unknown): number | undefined => {
+  const status = typeof err === 'object' && err !== null && 'status' in err ? err.status : undefined;
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined;
+};
 
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response,
-  _next: NextFunction,
-): void {
-  if (err instanceof DomainError) {
-    const body: ErrorResponseBody = {
-      error: {
-        code: err.code,
-        message: err.message,
-        ...(err.details !== undefined ? { details: err.details } : {}),
-      },
-    };
-    res.status(err.statusCode).json(body);
+export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
+  // A response already on its way cannot become a problem: Express closes it.
+  if (res.headersSent) {
+    next(err);
     return;
   }
-
-  // Non-domain errors: never leak internals.
-  const body: ErrorResponseBody = {
-    error: {
-      code: 'INTERNAL_ERROR',
-      message: 'Internal server error',
-    },
-  };
-  res.status(500).json(body);
+  if (err instanceof ActorError) {
+    sendProblem(res, err.status, err.message);
+    return;
+  }
+  if (err instanceof DomainError) {
+    sendProblem(res, err.statusCode, err.message, err instanceof ValidationError ? err.fields : undefined);
+    return;
+  }
+  const status = clientStatus(err);
+  if (status !== undefined) {
+    sendProblem(res, isProblemStatus(status) ? status : 400, 'No se pudo leer la petición');
+    return;
+  }
+  // Unexpected: logged here, never described to the client.
+  req.log?.error({ err }, 'unhandled error');
+  sendProblem(res, 500, 'Ocurrió un error inesperado');
 }

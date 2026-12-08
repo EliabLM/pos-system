@@ -82,11 +82,9 @@ URLs locales:
   `docker compose down -v` para borrar el volumen y volver a levantar limpio. Para
   migrar a mano: `docker compose run --rm migrate`.
 - **App móvil en docker = web only.** Expo/device testing va fuera de docker.
-- **El server aún no usa Prisma en runtime:** `/api/v1/ready` comprueba la base con
-  un pool `pg` de una conexión (`SELECT 1`, ver `src/shared/infra/db/pg.ts`). Los
-  módulos de dominio con Prisma llegan en Fase 2. `JWT_SECRET` sigue opcional en
-  `env.ts`; `DATABASE_URL`/`DIRECT_URL` las inyecta el compose para la readiness y
-  para el `migrate deploy`.
+- **El server inicia sesión y responde `GET /api/v1/me`** (#242) con el mismo
+  `CLIENT_AUTH_SECRET` que el client, así que comparten las sesiones. `SERVER_AUTH_URL`
+  es su origen público (por defecto `http://localhost:3001`).
 
 ## Fixes aplicados en la prueba end-to-end (2026-08-11)
 

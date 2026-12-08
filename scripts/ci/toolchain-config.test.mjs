@@ -102,6 +102,15 @@ test('la raíz fija los mismos @types/react que el client', () => {
   assert.equal(types('package.json'), types('pos-system-client/package.json'));
 });
 
+// #242: pnpm links optional peers that another member of the workspace brings
+// (Next, React Native) into the server's dependencies. Without --no-optional the
+// production node_modules of the API grows from ~100 MB to 1.3 GB.
+test('las imágenes del server no instalan los peers opcionales', () => {
+  const installs = read('pos-system-server/Dockerfile').match(/^RUN pnpm install .*$/gm) ?? [];
+  assert.equal(installs.length, 2);
+  for (const install of installs) assert.match(install, / --no-optional /, install);
+});
+
 // #171: the drift between schema.prisma and the cash migrations (#168) reached main.
 test('el CI de PR falla si schema.prisma no coincide con las migraciones', () => {
   const command = read('.github/workflows/pr-ci.yml').match(/prisma migrate diff(?:.*\\\n)*.*/)?.[0] ?? '';

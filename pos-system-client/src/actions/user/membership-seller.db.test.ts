@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ensureOwnSellers } from '../seller/own-seller';
+import { ensureOwnSellers } from '@pos/core/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';
 import { appDb, ownerDb } from '../../../test/db-clients';
 

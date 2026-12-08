@@ -1,10 +1,11 @@
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { MembershipStatus } from '../../generated/prisma/enums.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
+import { createOwnSeller, ensureOwnSellers } from '../prisma/own-seller.js';
 import {
   assertAuthEnv,
   buildAuthOptions,
@@ -25,36 +26,14 @@ import {
  * also lifts the sign-up limit).
  */
 
-export type AuthAuditEvent = 'auth.login' | 'auth.logout' | 'invitation.accepted';
-
-export interface AuthAuditData {
-  targetType: string;
-  targetId?: string | null;
-  storeId?: string | null;
-  newValues?: Prisma.InputJsonObject;
-  ipAddress?: string | null;
-  userAgent?: string | null;
-}
-
-/**
- * Business rules that sign-in and invitations trigger. They are not part of the
- * core yet (#241 moves no business rule): every entry must provide them.
- */
-export interface AuthRules {
-  /** #87: repairs a usable member left without its own seller. */
-  ensureOwnSellers: (db: Prisma.TransactionClient, userId: string) => Promise<void>;
-  /** #75: the seller of a new member, inside the transaction that accepts it. */
-  createOwnSeller: (
-    tx: Prisma.TransactionClient,
-    input: { organizationId: string; userId: string; name: string }
-  ) => Promise<unknown>;
-  /** #27: audit trail. Must not throw: the operation has already happened. */
-  audit: (
-    db: Prisma.TransactionClient,
-    actor: { userId: string; organizationId: string | null },
-    event: AuthAuditEvent,
-    data: AuthAuditData
-  ) => Promise<void>;
+/** What changes from one entry to the other. Everything else is shared. */
+export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
+  /** Plugins only that entry needs (the web adds nextCookies, which must stay last). */
+  plugins: Plugins;
+  /** Name of the session cookie. Omitted = the web's (`better-auth`). */
+  cookiePrefix?: string;
+  /** Origins trusted besides BETTER_AUTH_URL, such as the scheme of the mobile app. */
+  trustedOrigins?: string[];
 }
 
 const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
@@ -85,7 +64,7 @@ export const SUSPENDED_MEMBERSHIP_MESSAGE =
  * password). A user without any membership signs in (onboarding or an
  * invitation follow).
  */
-async function canSignIn(rules: AuthRules, userId: string): Promise<SignInDenial | null> {
+async function canSignIn(userId: string): Promise<SignInDenial | null> {
   const user = await systemDb.user.findUnique({
     where: { id: userId },
     select: {
@@ -120,7 +99,7 @@ async function canSignIn(rules: AuthRules, userId: string): Promise<SignInDenial
   }
   // #87: repair a usable member left without its own seller (e.g. the
   // invitation hook failed after Better Auth had already created the membership).
-  await rules.ensureOwnSellers(systemDb, userId);
+  await ensureOwnSellers(systemDb, userId);
   return null;
 }
 
@@ -135,13 +114,13 @@ async function activeOrganizationFor(userId: string): Promise<string | null> {
 }
 
 /** Sign-in and sign-out in the audit trail (#27), under the session's organization. */
-async function auditSession(rules: AuthRules, event: AuthAuditEvent, session: AuthSessionInfo) {
+async function auditSession(event: 'auth.login' | 'auth.logout', session: AuthSessionInfo) {
   // Sessions created before #20 have no active organization.
   const organizationId =
     typeof session.activeOrganizationId === 'string'
       ? session.activeOrganizationId
       : await activeOrganizationFor(session.userId).catch(() => null);
-  await rules.audit(systemDb, { userId: session.userId, organizationId }, event, {
+  await auditSafely(systemDb, { userId: session.userId, organizationId }, event, {
     targetType: 'session',
     targetId: session.id,
     ipAddress: session.ipAddress || null,
@@ -175,15 +154,17 @@ async function canAcceptInvitation({
  * copies the store the OWNER chose (#89) and creates the member's own seller
  * (#75), so the quick sale can default to it.
  */
-async function recordAcceptedInvitation(
-  rules: AuthRules,
-  {
-    memberId,
-    invitationId,
-    inviterId,
-    storeId,
-  }: { memberId: string; invitationId: string; inviterId: string; storeId: string | null }
-) {
+async function recordAcceptedInvitation({
+  memberId,
+  invitationId,
+  inviterId,
+  storeId,
+}: {
+  memberId: string;
+  invitationId: string;
+  inviterId: string;
+  storeId: string | null;
+}) {
   const accepted = await systemDb.$transaction(async (tx) => {
     const current = await tx.membership.findUniqueOrThrow({
       where: { id: memberId },
@@ -218,14 +199,14 @@ async function recordAcceptedInvitation(
       where: { id: membership.userId },
       select: { name: true, email: true },
     });
-    await rules.createOwnSeller(tx, {
+    await createOwnSeller(tx, {
       organizationId: membership.organizationId,
       userId: membership.userId,
       name: user.name,
     });
     return { ...membership, email: user.email };
   });
-  await rules.audit(systemDb, accepted, 'invitation.accepted', {
+  await auditSafely(systemDb, accepted, 'invitation.accepted', {
     targetType: 'invitation',
     targetId: invitationId,
     storeId: accepted.defaultStoreId,
@@ -233,11 +214,8 @@ async function recordAcceptedInvitation(
   });
 }
 
-/**
- * The Better Auth instance of an entry. `plugins` are the ones only that entry
- * needs (the web adds nextCookies, which must stay last).
- */
-export function createAuth<Plugins extends BetterAuthPlugin[]>(rules: AuthRules, plugins: Plugins) {
+/** The Better Auth instance of an entry. */
+export function createAuth<Plugins extends BetterAuthPlugin[]>({ plugins, cookiePrefix, trustedOrigins }: AuthEntry<Plugins>) {
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
@@ -249,13 +227,18 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>(rules: AuthRules,
     signInMaxAttempts: signInMaxAttempts(),
     signUpMaxAttempts: signUpMaxAttempts(),
     generateId: false,
-    canSignIn: (userId) => canSignIn(rules, userId),
+    canSignIn,
     activeOrganizationFor,
     canAcceptInvitation,
-    onInvitationAccepted: (input) => recordAcceptedInvitation(rules, input),
-    onSessionCreated: (session) => auditSession(rules, 'auth.login', session),
-    onSignOut: (session) => auditSession(rules, 'auth.logout', session),
+    onInvitationAccepted: recordAcceptedInvitation,
+    onSessionCreated: (session) => auditSession('auth.login', session),
+    onSignOut: (session) => auditSession('auth.logout', session),
   });
 
-  return betterAuth({ ...options, plugins: [...options.plugins, ...plugins] });
+  return betterAuth({
+    ...options,
+    advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
+    ...(trustedOrigins ? { trustedOrigins } : {}),
+    plugins: [...options.plugins, ...plugins],
+  });
 }

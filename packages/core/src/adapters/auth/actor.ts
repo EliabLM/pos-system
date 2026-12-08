@@ -9,7 +9,7 @@ export interface SessionApi {
   api: {
     getSession: (input: { headers: Headers }) => Promise<{
       user: { id: string };
-      session: { activeOrganizationId?: string | null };
+      session: { activeOrganizationId?: string | null | undefined };
     } | null>;
   };
 }

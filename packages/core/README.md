@@ -1,7 +1,7 @@
 # @pos/core
 
 Núcleo compartido por las entradas de POS Ágil (ADR 0002): las server actions de
-la web y, desde #242, la API de Express. No depende de Next ni de Express.
+la web y la API de Express (`pos-system-server`, desde #242). No depende de Next ni de Express.
 
 ## Capas (`src/`)
 
@@ -9,7 +9,7 @@ la web y, desde #242, la API de Express. No depende de Next ni de Express.
 |---------|---------|
 | `domain/` | Actor y `ActorError`, reglas de correo y contraseña, mensajes de autenticación. |
 | `application/` | Resolución del actor (sobre puertos) y la organización de la petición (`tenant-context`). |
-| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26). |
+| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26), la auditoría (#27), el vendedor propio (#75) y el perfil del actor. |
 | `adapters/auth/` | Configuración de Better Auth (`createAuth()`) y el actor sobre Better Auth y la base. |
 | `generated/prisma/` | Cliente generado desde `pos-system-server/prisma/schema.prisma`. Va en git. |
 
@@ -18,7 +18,7 @@ Lo público es lo que declara `exports` en `package.json`.
 ## Cómo lo usa una entrada
 
 ```ts
-const auth = createAuth(rules, plugins);      // @pos/core/auth
+const auth = createAuth({ plugins });         // @pos/core/auth
 const actors = createActorResolver(auth);     // @pos/core/actor
 const actor = await actors.requireActor(headers, { roles: ['OWNER'] });
 ```
@@ -26,9 +26,10 @@ const actor = await actors.requireActor(headers, { roles: ['OWNER'] });
 - `headers` son las de la petición. Pásalas **sin un `await` antes** (acepta una
   promesa): la organización solo llega a las consultas del llamador si el núcleo
   la abre antes del primer `await`.
-- `rules` son el vendedor propio y la auditoría que disparan el login y las
-  invitaciones. Aún no están en el núcleo (#241 no movió reglas de negocio).
-- `plugins` son los propios de la entrada (la web: `nextCookies`).
+- `createAuth()` recibe solo lo que cambia entre entradas: sus `plugins` (la web:
+  `nextCookies`; la API: `expo`), el `cookiePrefix` y los `trustedOrigins`. Las
+  reglas del login y de las invitaciones (auditoría y vendedor propio incluidos)
+  son las mismas en las dos.
 
 ## Comandos
 
@@ -38,6 +39,9 @@ pnpm --filter @pos/core build         # tsc → dist/ (lo que importan las entra
 pnpm --filter @pos/core lint
 ```
 
+`pnpm --filter @pos/core exec prisma db seed` carga los datos de demostración (el
+seed es de la web; Prisma 7 ya no lo corre solo en `migrate reset`).
+
 `pnpm install` ya genera y compila. Después de editar el núcleo hay que
 compilarlo: las entradas importan `dist/`. Sus pruebas son las de las entradas
-(`pos-system-client`).
+(`pos-system-client` y `pos-system-server`).

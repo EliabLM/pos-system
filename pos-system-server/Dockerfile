@@ -4,8 +4,12 @@
 # pos-system-server — imagen de producción (Express 5 + TypeScript)
 #
 # BUILD CONTEXT = raíz del repo (pnpm workspace + pnpm-lock.yaml raíz, instalación
-# --frozen-lockfile). Hoy el server es un esqueleto (health + readiness); los
-# módulos de dominio llegan en Fase 2.
+# --frozen-lockfile). Necesita packages/core (el núcleo, ADR 0002): datos,
+# autenticación y actor de la API.
+#
+# Las instalaciones usan --no-optional: pnpm enlaza como dependencias opcionales
+# los peers opcionales que otro miembro del workspace ya trae (Next, React
+# Native), y el server no usa ninguno.
 #
 # La app NO aplica migraciones al arrancar. Las corre el target `migrate`
 # (`prisma migrate deploy`, servicio `migrate` del compose) con el rol migrador.
@@ -43,7 +47,11 @@ COPY pos-system-app/package.json pos-system-app/
 
 # ---- stage 1: deps (dev incluido, para compilar y migrar) ----
 FROM manifests AS deps
-RUN pnpm install --frozen-lockfile --filter @pos/server...
+# El núcleo y el schema deben existir antes del install: el postinstall de
+# @pos/core corre `prisma generate` y lo compila.
+COPY packages/core packages/core
+COPY pos-system-server/prisma pos-system-server/prisma
+RUN pnpm install --frozen-lockfile --no-optional --filter @pos/server...
 
 # ---- stage 2: build (tsc → dist) ----
 FROM deps AS builder
@@ -54,7 +62,7 @@ RUN pnpm --filter @pos/server build
 FROM manifests AS prod-deps
 # --ignore-scripts: sin CLI de Prisma no hay postinstall que ejecutar; el motor
 # de migraciones vive en la imagen `migrate`, no en el runtime.
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @pos/server...
+RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter @pos/server...
 
 # ---- stage 4: migraciones (one-shot, rol migrador) ----
 FROM builder AS migrate
@@ -70,10 +78,13 @@ WORKDIR /app/pos-system-server
 ENV NODE_ENV=production \
     PORT=3001
 
-# pnpm enlaza pos-system-server/node_modules → ../../node_modules/.pnpm: se
-# conservan las dos capas.
+# pnpm enlaza el node_modules de cada miembro → ../../node_modules/.pnpm: se
+# conservan las capas. El núcleo va compilado (dist/), como lo importa el server.
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/pos-system-server/node_modules ./node_modules
+COPY --from=prod-deps /app/packages/core/node_modules /app/packages/core/node_modules
+COPY --from=builder /app/packages/core/package.json /app/packages/core/package.json
+COPY --from=builder /app/packages/core/dist /app/packages/core/dist
 COPY --from=builder /app/pos-system-server/dist ./dist
 COPY --from=builder /app/pos-system-server/package.json ./package.json
 

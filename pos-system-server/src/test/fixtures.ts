@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto';
+import type { Express } from 'express';
+import request from 'supertest';
+import { createPrismaClient } from '@pos/core/prisma-client';
+
+/**
+ * Fixtures for the `*.db.test.ts` suite: a throwaway local PostgreSQL, migrated,
+ * with the app connected as `pos_app` (DATABASE_URL, subject to RLS) and the
+ * fixtures written as superuser (DIRECT_URL).
+ */
+const local = (value: string | undefined) =>
+  ['127.0.0.1', 'localhost'].includes(new URL(value ?? 'postgresql://invalid').hostname);
+
+/** Checked before writing, not on import: `vitest list` also loads the suite. */
+function assertDisposableDatabase(): void {
+  if (process.env.NODE_ENV !== 'test' || !local(process.env.DATABASE_URL) || !local(process.env.DIRECT_URL)) {
+    throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
+  }
+}
+
+export const PASSWORD = 'Registro#2026';
+/** What @better-auth/expo sends: the app has no Origin header of its own. */
+export const APP_HEADERS = { 'expo-origin': 'possystemapp://' };
+
+let ip = 0;
+/** Better Auth limits attempts per client IP: each request comes from its own. */
+export const nextIp = () => `10.242.${Math.floor(++ip / 250)}.${ip % 250}`;
+
+export const cookieOf = (res: request.Response): string =>
+  ([res.headers['set-cookie'] ?? []].flat() as string[]).map((value) => value.split(';')[0]).join('; ');
+
+export async function signIn(app: Express, email: string): Promise<string> {
+  const res = await request(app)
+    .post('/api/auth/sign-in/email')
+    .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+    .send({ email, password: PASSWORD });
+  if (res.status !== 200) throw new Error(`sign-in ${res.status}: ${res.text}`);
+  return cookieOf(res);
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface Tenant {
+  organization: { id: string; name: string };
+  store: { id: string; name: string };
+  owner: Member;
+  admin: Member;
+}
+
+export function createTenantFixtures(app: Express) {
+  const db = createPrismaClient(process.env.DIRECT_URL);
+  const run = randomUUID().slice(0, 8);
+  const userIds: string[] = [];
+  const organizationIds: string[] = [];
+
+  /** An account without any organization, registered through the API. */
+  async function createUser(label: string): Promise<Member> {
+    assertDisposableDatabase();
+    const name = `Prueba ${label}`;
+    const email = `api-242-${run}-${label}@pos.test`;
+    const res = await request(app)
+      .post('/api/auth/sign-up/email')
+      .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+      .send({ name, email, password: PASSWORD });
+    if (res.status !== 200) throw new Error(`sign-up ${res.status}: ${res.text}`);
+    const { id } = await db.user.findFirstOrThrow({ where: { email }, select: { id: true } });
+    userIds.push(id);
+    return { id, name, email };
+  }
+
+  async function createTenant(label: string): Promise<Tenant> {
+    assertDisposableDatabase();
+    const organization = await db.organization.create({
+      data: { name: `Organización ${label} ${run}`, slug: `api-242-${run}-${label}`, email: `${label}@pos.test` },
+      select: { id: true, name: true },
+    });
+    organizationIds.push(organization.id);
+    const store = await db.store.create({
+      data: { organizationId: organization.id, name: `Tienda ${label}`, address: 'Calle 1' },
+      select: { id: true, name: true },
+    });
+    const owner = await createUser(`${label}-propietario`);
+    const admin = await createUser(`${label}-administrador`);
+    await db.membership.createMany({
+      data: [
+        { userId: owner.id, organizationId: organization.id, role: 'OWNER' },
+        { userId: admin.id, organizationId: organization.id, role: 'ADMIN', defaultStoreId: store.id },
+      ],
+    });
+    return { organization, store, owner, admin };
+  }
+
+  async function cleanUp(): Promise<void> {
+    await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
+    await db.seller.deleteMany({ where: { userId: { in: userIds } } });
+    await db.membership.deleteMany({ where: { userId: { in: userIds } } });
+    await db.session.deleteMany({ where: { userId: { in: userIds } } });
+    await db.user.deleteMany({ where: { id: { in: userIds } } });
+    await db.store.deleteMany({ where: { organizationId: { in: organizationIds } } });
+    await db.organization.deleteMany({ where: { id: { in: organizationIds } } });
+    await db.$disconnect();
+  }
+
+  return { db, createUser, createTenant, cleanUp };
+}

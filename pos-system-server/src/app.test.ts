@@ -30,11 +30,27 @@ describe('Express app wiring', () => {
     expect(JSON.stringify(res.body)).not.toContain('ECONNREFUSED');
   });
 
-  it('unknown route → 404 with the standard error shape', async () => {
+  it('ruta desconocida → 404 en formato RFC 9457', async () => {
     const res = await request(app).get('/api/v1/does-not-exist');
     expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
     expect(res.body).toEqual({
-      error: { code: 'NOT_FOUND', message: 'Route not found' },
+      type: 'urn:pos-agil:problem:not-found',
+      title: 'No encontrado',
+      status: 404,
+      detail: 'La ruta no existe',
+    });
+  });
+
+  it('cuerpo que no es JSON → 400 en formato RFC 9457', async () => {
+    const res = await request(app).post('/api/v1/me').set('content-type', 'application/json').send('{"a":');
+    expect(res.status).toBe(400);
+    expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(res.body).toEqual({
+      type: 'urn:pos-agil:problem:bad-request',
+      title: 'Petición inválida',
+      status: 400,
+      detail: 'No se pudo leer la petición',
     });
   });
 });

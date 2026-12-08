@@ -10,12 +10,12 @@ import {
 } from '@pos/core/prisma/client';
 import { violatedConstraint } from '@pos/core/violated-constraint';
 import { ActionResponse } from '@/interfaces';
-import { audit } from '@/lib/audit';
+import { audit } from '@pos/core/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { systemDb } from '@pos/core/db';
 import { prisma } from '../utils';
-import { syncOwnSellerName } from '../seller/own-seller';
+import { syncOwnSellerName } from '@pos/core/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';
 import bcrypt from 'bcrypt';
 import {

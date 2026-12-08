@@ -5,7 +5,7 @@ Workspace root — **monorepo git** (`https://github.com/EliabLM/pos-system`, br
 - This root **is a git repo**. Run git commands from here. `pos-system-client/` has no nested `.git` (imported via subtree, history flattened).
 - `pnpm-workspace.yaml` active. Members: `pos-system-client`, `pos-system-server`, `pos-system-app`, `packages/*`, with a single `pnpm-lock.yaml` at the root (#240): one `pnpm install` installs everything. `overrides` and `onlyBuiltDependencies` live at the root; never add a lockfile, `pnpm-workspace.yaml` or `.npmrc` inside a member.
 - `pos-system-client/` — Next.js 15 POS app, pnpm 10.7.1. Still the only project with business logic.
-- `pos-system-server/` — Express 5 + TypeScript, Clean Architecture scaffold (no domain modules yet — Fase 2+).
+- `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors. Business rules go in `packages/core`.
 - `pos-system-app/` — Expo SDK 57 + expo-router, fresh scaffold (no business features yet — Fase 4).
 - `packages/core/` — shared core (#241, ADR 0002): Prisma client, data isolated by organization, Better Auth and the actor. No Next or Express dependency. Read its `README.md` before changing it.
 - `packages/` (rest) — `dto-types`, `api-client`, `design-tokens` (scaffolds, empty).

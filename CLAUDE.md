@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.js monolith into 3 projects. This root is the git repo; `pos-system-client/` has no nested `.git`.
 
 - `pos-system-client/` — Next.js 15 App Router + Prisma/PostgreSQL + Better Auth (email and password). **The only project with business logic today.** Has its own `CLAUDE.md` (full pattern catalog) and `AGENTS.md` (short list of what agents get wrong) — read those before working there.
-- `pos-system-server/` — Express 5 + TypeScript, Clean Architecture scaffold (`src/app.ts`, `server.ts`, `config/env.ts`, `shared/`, `health/`). No domain modules yet (Fase 2+).
+- `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors. Business rules go in `packages/core`, not here. See its `README.md`.
 - `pos-system-app/` — Expo SDK 57 + expo-router scaffold. No business features yet (Fase 4). Has its own `AGENTS.md`.
 - `packages/core/` — shared core (#241, ADR 0002): generated Prisma client, data access isolated by organization, Better Auth config and the actor. Compiled to `dist/`; no Next or Express. See its `README.md`.
 - `packages/` (rest) — `dto-types`, `api-client`, `design-tokens` (empty scaffolds).
@@ -52,6 +52,7 @@ See `docs/features/testing/RUNBOOK.md` for troubleshooting and seeded credential
 ```bash
 pnpm dev            # tsx watch src/server.ts
 pnpm test           # vitest run (single test: pnpm test -- src/path/file.test.ts)
+pnpm test:db        # supertest on a throwaway PostgreSQL (*.db.test.ts, see its README)
 pnpm test:watch
 pnpm typecheck      # tsc --noEmit
 pnpm lint / pnpm build / pnpm start

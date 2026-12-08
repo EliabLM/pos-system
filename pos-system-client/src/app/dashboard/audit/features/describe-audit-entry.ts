@@ -1,5 +1,5 @@
 import type { AuditEntry } from '@/actions/audit';
-import type { AuditEvent } from '@/lib/audit';
+import type { AuditEvent } from '@pos/core/audit';
 
 export const EVENT_LABELS: Record<AuditEvent, string> = {
   'auth.login': 'Inicio de sesión',

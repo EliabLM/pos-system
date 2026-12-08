@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
-import { auditSafely } from '@/lib/audit';
+import { auditSafely } from '@pos/core/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { auth } from '@/lib/auth/better-auth';
