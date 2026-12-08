@@ -60,6 +60,45 @@ test('P0 venta rápida: el chip compacto permite atribuirla a otro vendedor', as
   expect(sale.sellerId).toBe(otherSeller.id);
 });
 
+test('P0 venta rápida: precio, subtotal, IVA y total salen en pesos colombianos', async ({ page }) => {
+  const organization = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const product = await db.product.create({
+    data: {
+      organizationId: organization.id,
+      name: `Café formato E2E ${Date.now()}`,
+      costPrice: 1000,
+      salePrice: 20000,
+      currentStock: 5,
+    },
+  });
+
+  try {
+    await loginUI(page, ADMIN);
+    await page.getByRole('button', { name: 'Venta Rápida' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(product.name);
+    await page.getByRole('option', { name: new RegExp(product.name) }).click();
+    await dialog.getByRole('spinbutton', { name: 'Cantidad de productos' }).fill('2');
+
+    await expect(dialog.getByRole('textbox', { name: 'Precio unitario del producto' })).toHaveValue('$ 20.000');
+    const row = (label: string) => dialog.getByText(label, { exact: true }).locator('..');
+    await expect(row('Subtotal:')).toHaveText('Subtotal:$ 40.000');
+    await expect(row('IVA (0%):')).toHaveText('IVA (0%):$ 0');
+    await expect(row('Total:')).toContainText('$ 40.000');
+  } finally {
+    await db.product.update({ where: { id: product.id }, data: { isDeleted: true, deletedAt: new Date() } });
+  }
+});
+
+test('P0 venta rápida: el punto que teclea el propietario en el precio es de miles, no decimal', async ({ page }) => {
+  await loginUI(page, OWNER);
+  await openQuickSaleOfProductA(page);
+  const price = page.getByRole('textbox', { name: 'Precio unitario del producto' });
+  await price.selectText();
+  await price.pressSequentially('25.000');
+  await expect(price).toHaveValue('$ 25.000');
+});
+
 // #180: these cases arrange data directly and restore it. The seeded OWNER has a
 // default store (Central) and an open shift; the shift is moved to Norte.
 for (const { title, keepsDefaultStore } of [

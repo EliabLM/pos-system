@@ -55,6 +55,7 @@ import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import type { StockShortage } from '@/interfaces';
 import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { StockLeftBadge } from '@/components/stock-left-badge';
+import { formatCurrency } from '@/app/dashboard/features/sales-chart-tooltip';
 import { cn } from '@/lib/utils';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
@@ -686,12 +687,13 @@ export function QuickSaleDialog({
                     });
                   }}
                   customInput={Input}
-                  placeholder="$0.00"
-                  prefix="$"
-                  thousandSeparator=","
-                  decimalSeparator="."
+                  placeholder="$ 0"
+                  prefix="$ "
+                  thousandSeparator="."
+                  decimalSeparator=","
+                  // A typed "." is a thousands mark, never the decimal one.
+                  allowedDecimalSeparators={[',']}
                   decimalScale={2}
-                  fixedDecimalScale
                   allowNegative={false}
                   className="w-full"
                   disabled={priceLocked}
@@ -723,11 +725,7 @@ export function QuickSaleDialog({
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Subtotal:</span>
               <span className="font-medium">
-                $
-                {totals.subtotal.toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {formatCurrency(totals.subtotal)}
               </span>
             </div>
 
@@ -735,11 +733,7 @@ export function QuickSaleDialog({
             <div className="flex justify-between text-sm text-muted-foreground">
               <span>IVA (0%):</span>
               <span>
-                $
-                {totals.tax.toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {formatCurrency(totals.tax)}
               </span>
             </div>
 
@@ -778,11 +772,7 @@ export function QuickSaleDialog({
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <span className="text-primary">
-                  $
-                  {totals.total.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatCurrency(totals.total)}
                 </span>
               </div>
             </div>

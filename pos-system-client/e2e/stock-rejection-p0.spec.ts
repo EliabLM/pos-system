@@ -99,7 +99,7 @@ test('P0 stock: la venta rápida rechazada baja la cantidad y, si no queda nada,
 
   await expect(page.getByText(`Solo queda 1 de ${soda.name}; ajustamos la cantidad`)).toBeVisible();
   await expect(quantity).toHaveValue('1');
-  await expect(dialog.getByText('$2,000.00').first()).toBeVisible();
+  await expect(dialog.getByText('$ 2.000').first()).toBeVisible();
   expect(await soldQuantities(soda.id)).toEqual([]);
 
   const store = await dialog.getByText(/^Turno abierto:/).innerText();
