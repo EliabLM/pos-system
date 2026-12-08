@@ -46,6 +46,22 @@ del seed.
   `errors: [{ field, message }]`. La entrada se valida con `validate(schema, input)`
   (`shared/infra/http/validate.ts`).
 
+## Producción
+
+La API va detrás de **un solo proxy** (Traefik) y no se publica sin él: con `trust proxy` = 1, la IP del
+cliente es la última que el proxy añade a `x-forwarded-for`. Con otro salto delante (un CDN) hay que
+cambiar ese número.
+
+- **IP:** la API sobrescribe `x-real-ip` con esa IP, así que el límite de intentos no depende de lo que
+  mande el cliente ni de que el proxy limpie la cabecera.
+- **Límites de peticiones:** 300 por minuto e IP en todo lo que no es `/api/auth`; `/health` y `/ready`
+  quedan fuera. `/api/auth` usa los de Better Auth (5 inicios de sesión por minuto e IP). Los contadores
+  viven en la memoria del proceso.
+- **Cuerpo:** 100 KB como máximo, también en `/api/auth`.
+- **CORS:** ninguno. Ningún navegador de otro origen consume la API; la app es nativa. El primero que
+  lo necesite lo abre solo para su origen, en `app.ts` y en `trustedOrigins`.
+- **Logs:** `cookie`, `authorization` y `set-cookie` salen como `[Redacted]`.
+
 ## Contrato
 
 Cada endpoint de `/api/v1` es una definición (`defineRoute()`) de la que salen la ruta de Express y su
@@ -81,7 +97,7 @@ src/
 ├── shared/
 │   ├── domain/errors.ts         # jerarquía DomainError → la traduce errorHandler
 │   ├── infra/db/pg.ts           # pool perezoso para readiness (`SELECT 1`)
-│   └── infra/http/              # errorHandler, problem (RFC 9457), validate (Zod)
+│   └── infra/http/              # errorHandler, problem (RFC 9457), validate (Zod), clientIp
 ├── auth/auth.ts                 # Better Auth de la API (createAuth + expo)
 ├── me/me.route.ts               # GET /api/v1/me
 ├── health/health.route.ts       # /api/v1/health (liveness), /api/v1/ready (SELECT 1)

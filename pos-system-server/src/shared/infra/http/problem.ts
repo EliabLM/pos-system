@@ -1,10 +1,14 @@
 import type { Response } from 'express';
-import type { z } from 'zod';
-import type { problemSchema } from '../../../contract/schemas.js';
 import type { InvalidField } from '../../domain/errors.js';
 
 /** RFC 9457: the only error format of the API (`/api/auth` keeps Better Auth's). */
-export type Problem = z.output<typeof problemSchema>;
+export interface Problem {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  errors?: InvalidField[] | undefined;
+}
 
 const KINDS = {
   400: 'bad-request',

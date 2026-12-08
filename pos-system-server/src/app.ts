@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
@@ -6,6 +6,7 @@ import { createActorResolver } from '@pos/core/actor';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
+import { forwardClientIp } from './shared/infra/http/clientIp.js';
 import { errorHandler } from './shared/infra/http/errorHandler.js';
 import { sendProblem } from './shared/infra/http/problem.js';
 import type { ReadinessCheck } from './health/health.route.js';
@@ -22,6 +23,24 @@ export interface AppDependencies {
   log?: { level: Level; stream: DestinationStream };
 }
 
+/** For every request body, /api/auth included. */
+const BODY_LIMIT = '100kb';
+
+/** `/api/auth` answers its errors like Better Auth does, not as a problem. */
+const authBodyError: ErrorRequestHandler = (err: unknown, _req, res, next) => {
+  if (typeof err !== 'object' || err === null || !('status' in err) || err.status !== 413) {
+    next(err);
+    return;
+  }
+  res.status(413).json({ message: 'La petición es demasiado grande' });
+};
+
+/** An empty body stays absent, as when Better Auth reads the request itself. */
+const dropEmptyBody: RequestHandler = (req, _res, next) => {
+  if (req.body === '') req.body = undefined;
+  next();
+};
+
 // Separate app from server so supertest can import `app` without binding a port
 // (goldberg 1.4 — server ≠ app).
 export function createApp(deps: AppDependencies = {}) {
@@ -29,17 +48,18 @@ export function createApp(deps: AppDependencies = {}) {
   const auth = createApiAuth();
   const app = express();
 
+  const routes = createV1Routes({ actors: createActorResolver(auth), checkDatabase });
+  const contract = buildOpenApi(routes);
+
   app.disable('x-powered-by');
+  // Only Traefik sits in front: the client IP is the last hop it added. Never
+  // `true`, which would believe the whole header the client sends.
+  app.set('trust proxy', 1);
+  app.use(forwardClientIp);
   app.use(helmet());
-  app.use(
-    rateLimit({
-      windowMs: 60 * 1000,
-      max: 300,
-      standardHeaders: true,
-      legacyHeaders: false,
-      handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
-    }),
-  );
+  // No CORS headers on purpose: no browser origin consumes the API (the app is
+  // native and the docs are same-origin).
+
   // pino-http attaches `req.log` and logs every request with a generated id.
   const pinoOpts: Options = {
     level: deps.log?.level ?? env.LOG_LEVEL,
@@ -49,12 +69,25 @@ export function createApp(deps: AppDependencies = {}) {
   };
   app.use(pinoHttp(pinoOpts, deps.log?.stream));
 
-  // Better Auth reads the raw body: it must stay above the JSON parser.
-  app.all('/api/auth/*splat', toNodeHandler(auth));
-  app.use(express.json({ limit: '1mb' }));
+  // Better Auth has its own limits, so it sits above the API's. It does not cap
+  // the body: it is read here as text and handed over untouched.
+  app.all('/api/auth/*splat', express.text({ type: () => true, limit: BODY_LIMIT }), dropEmptyBody, toNodeHandler(auth));
+  app.use('/api/auth', authBodyError);
 
-  const routes = createV1Routes({ actors: createActorResolver(auth), checkDatabase });
-  const contract = buildOpenApi(routes);
+  // Health and readiness answer even with the API's limit full.
+  const unlimited = new Set(routes.filter((route) => route.unlimited).map((route) => `/api/v1${route.path}`));
+  app.use(
+    rateLimit({
+      skip: (req) => unlimited.has(req.path),
+      windowMs: 60 * 1000,
+      limit: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
+    }),
+  );
+  app.use(express.json({ limit: BODY_LIMIT }));
+
   app.get('/api/v1/openapi.json', (_req, res) => {
     res.json(contract);
   });

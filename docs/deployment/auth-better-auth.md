@@ -25,15 +25,15 @@ Monta el mismo Better Auth en `/api/auth`, sobre la misma base. Necesita `BETTER
 
 El login admite 5 intentos por minuto e IP. La IP sale de la primera cabecera válida de esta lista (`CLIENT_IP_HEADERS` en `packages/core/src/adapters/auth/options.ts`):
 
-1. `x-real-ip`: Traefik la pone con la IP de quien se conecta (un solo valor).
+1. `x-real-ip`: en la web, Traefik la pone con la IP de quien se conecta (un solo valor). La API no confía en la que llega: la sobrescribe con la IP que resuelve Express (`trust proxy` = 1, el último salto de `x-forwarded-for`).
 2. `x-forwarded-for`: solo si trae **una** IP. Si trae varias (`a, b`), Better Auth la descarta.
 
 Si ninguna sirve, todos los clientes comparten un mismo contador y el log muestra "Rate limiting could not determine a client IP". Tras desplegar, comprobar que ese aviso no aparece.
 
 Riesgos:
 
-- El contenedor del client no debe quedar expuesto sin pasar por Traefik: sin proxy, el cliente puede inventar esas cabeceras y saltarse el límite.
-- Con Cloudflare delante, Traefik vería la IP de Cloudflare: habría que leer `cf-connecting-ip` y configurar `trustedProxies`.
+- Ni el contenedor del client ni el de la API deben quedar expuestos sin pasar por Traefik: sin proxy, el cliente puede inventar esas cabeceras y saltarse el límite.
+- Con Cloudflare delante, Traefik vería la IP de Cloudflare: habría que leer `cf-connecting-ip` y configurar `trustedProxies` en la web, y en la API volver a contar los saltos de `trust proxy`.
 - El contador vive en la memoria del proceso: con varias instancias, cada una cuenta por su lado.
 
 ## Invitaciones (#20)

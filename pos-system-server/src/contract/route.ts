@@ -23,6 +23,8 @@ interface RouteBase {
   summary: string;
   /** `session`: needs the session cookie of the API, and is never cached. */
   access: 'public' | 'session';
+  /** Outside the API's rate limit: the probes must answer while it is full. */
+  unlimited?: boolean;
   /** Takes `cursor` and `limit`; read them with `validate(pageQuerySchema, req.query)`. */
   paginated?: boolean;
 }

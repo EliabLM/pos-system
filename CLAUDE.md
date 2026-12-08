@@ -10,7 +10,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 - `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors, OpenAPI contract at `/api/v1/openapi.json` and `/api/v1/docs` (#243). Business rules go in `packages/core`, not here. See its `README.md`.
 - `pos-system-app/` — Expo SDK 57 + expo-router scaffold. No business features yet (Fase 4). Has its own `AGENTS.md`.
 - `packages/core/` — shared core (#241, ADR 0002): generated Prisma client, data access isolated by organization, Better Auth config and the actor. Compiled to `dist/`; no Next or Express. See its `README.md`.
-- `packages/dto-types/`, `packages/api-client/` — public types, `openapi.json` and typed client, generated from the API contract (#243): never edit the generated files; run `pnpm --filter @pos/server contract:generate`. `design-tokens` is an empty scaffold.
+- `packages/dto-types/` — public types and `openapi.json`, generated from the API contract (#243): never edit them; run `pnpm --filter @pos/server contract:generate`. `packages/api-client/` — typed client over those types; its `src/` is written by hand. `design-tokens` is an empty scaffold.
 
 **Start every session by reading `docs/STATUS.md`** — the single source of truth for project state, migration phase, known tech debt, and the next step. When finished work changes project state, update `docs/STATUS.md` in the same commit.
 
@@ -56,6 +56,7 @@ pnpm test:db        # supertest on a throwaway PostgreSQL (*.db.test.ts, see its
 pnpm test:watch
 pnpm typecheck      # tsc --noEmit
 pnpm lint / pnpm build / pnpm start
+pnpm contract:generate   # regenerate openapi.json and the types of @pos/dto-types
 pnpm db:migrate -- --name <change>   # prisma migrate dev — the SERVER owns prisma/schema.prisma since Fase 1
 pnpm db:deploy      # prisma migrate deploy
 ```

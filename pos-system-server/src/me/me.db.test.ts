@@ -112,7 +112,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
 
     const out = await request(app)
       .post('/api/auth/sign-out')
-      .set({ ...APP_HEADERS, 'x-real-ip': nextIp(), cookie })
+      .set({ ...APP_HEADERS, 'x-forwarded-for': nextIp(), cookie })
       .send({});
 
     expect(out.status).toBe(200);
@@ -124,7 +124,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
     const attempt = (body: Record<string, string>) =>
       request(app)
         .post('/api/auth/sign-in/email')
-        .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+        .set({ ...APP_HEADERS, 'x-forwarded-for': nextIp() })
         .send(body);
 
     for (const [status, body] of [
@@ -151,15 +151,16 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
   it('el inicio de sesión audita y repara el vendedor propio, como en la web', async () => {
     const where = { userId: beta.admin.id, organizationId: beta.organization.id };
     await fixtures.db.seller.deleteMany({ where });
+    const ip = nextIp();
 
     const res = await request(app)
       .post('/api/auth/sign-in/email')
-      .set({ ...APP_HEADERS, 'x-real-ip': nextIp() })
+      .set({ ...APP_HEADERS, 'x-forwarded-for': ip, 'x-real-ip': '198.51.100.99' })
       .send({ email: beta.admin.email, password: PASSWORD });
 
     expect(cookieOf(res)).toContain('pos-api.session_token=');
     expect(await fixtures.db.seller.count({ where })).toBe(1);
     const logins = { actorUserId: beta.admin.id, organizationId: beta.organization.id, action: 'LOGIN' as const };
-    expect(await fixtures.db.auditLog.count({ where: logins })).toBeGreaterThan(0);
+    expect(await fixtures.db.auditLog.count({ where: { ...logins, ipAddress: ip } })).toBe(1);
   });
 });

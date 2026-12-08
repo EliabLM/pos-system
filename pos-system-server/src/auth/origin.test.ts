@@ -19,7 +19,7 @@ describe('origen de las peticiones a /api/auth', () => {
   const signOutFrom = (headers: Record<string, string>) =>
     request(app)
       .post('/api/auth/sign-out')
-      .set({ cookie: 'pos-api.session_token=nada', 'x-real-ip': '10.242.9.9', ...headers })
+      .set({ cookie: 'pos-api.session_token=nada', 'x-forwarded-for': '10.242.9.9', ...headers })
       .send({});
 
   it('acepta el esquema de la app', async () => {

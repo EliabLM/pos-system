@@ -71,7 +71,7 @@ export const SIGN_UP_WINDOW_SECONDS = 10;
  * Client IP for the attempt limit. Traefik (Coolify) sets `x-real-ip` to the
  * single client address; `x-forwarded-for` is the fallback. Better Auth only
  * trusts a single-value header: a chain ("a, b") would put every client in one
- * shared counter.
+ * shared counter. The API overwrites `x-real-ip` itself (`forwardClientIp`).
  */
 export const CLIENT_IP_HEADERS = ['x-real-ip', 'x-forwarded-for'];
 
