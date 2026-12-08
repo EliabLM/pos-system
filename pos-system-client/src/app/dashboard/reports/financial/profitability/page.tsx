@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitabilityReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 
 /**
@@ -63,7 +64,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<Record<string, string | number>>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitability'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -111,7 +112,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
   const handleExportExcel = (): void => {
     if (!reportData) return;
 
-    const productData: Array<Record<string, string | number>> = reportData.byProduct.map((p) => ({
+    const productData = reportData.byProduct.map((p): ReportRow<'financialProfitability'> => ({
       producto: p.productName,
       unidades: p.units,
       ingresos: formatCurrency(p.revenue),
@@ -123,6 +124,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
     exportToExcel(productData, {
       filename: `rentabilidad-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Rentabilidad por Producto',
+      columns: REPORT_COLUMNS.financialProfitability,
       includeHeaders: true,
     });
   };

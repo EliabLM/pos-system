@@ -44,6 +44,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useCashFlowReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 /**
  * Cash Flow Report Page Component
@@ -66,12 +67,7 @@ export default function CashFlowReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    periodo: string;
-    entradas: string;
-    salidas: string;
-    flujo_neto: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -107,7 +103,7 @@ export default function CashFlowReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'financialCashFlow'> => ({
       periodo: item.period,
       entradas: formatCurrency(item.inflows),
       salidas: formatCurrency(item.outflows),
@@ -129,6 +125,7 @@ export default function CashFlowReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `flujo-caja-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Flujo de Caja',
+      columns: REPORT_COLUMNS.financialCashFlow,
       includeHeaders: true,
     });
   };

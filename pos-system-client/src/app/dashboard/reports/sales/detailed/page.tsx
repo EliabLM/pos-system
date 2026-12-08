@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesReport } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 /**
@@ -63,14 +64,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    periodo: string;
-    ventas: number;
-    ingresos: string;
-    costo: string;
-    ganancia: string;
-    margen: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesDetailed'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -95,7 +89,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'salesDetailed'> => ({
       periodo: format(new Date(item.period), 'dd/MM/yyyy', { locale: es }),
       ventas: item.salesCount,
       ingresos: formatCurrency(item.revenue),
@@ -119,6 +113,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `ventas-detalladas-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas',
+      columns: REPORT_COLUMNS.salesDetailed,
       includeHeaders: true,
     });
   };

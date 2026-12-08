@@ -82,19 +82,12 @@ export interface PDFGeneratorOptions {
  */
 export interface ExcelGeneratorOptions {
   filename: string;
+  /** Header text of each column, keyed by the property of the exported row */
+  columns: Record<string, string>;
   sheetName?: string;
   includeHeaders?: boolean;
   autoWidth?: boolean;
   includeDate?: boolean;
-}
-
-/**
- * Excel sheet configuration
- */
-export interface ExcelSheetConfig {
-  name: string;
-  data: Array<Record<string, string | number | boolean | null>>;
-  headers?: string[];
 }
 
 /**

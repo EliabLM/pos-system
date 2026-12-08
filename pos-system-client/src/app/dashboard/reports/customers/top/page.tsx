@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useTopCustomers, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const CHART_COLOR = 'hsl(220, 90%, 56%)';
@@ -62,15 +63,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    cliente: string;
-    email: string;
-    compras: number;
-    total: string;
-    ticket_promedio: string;
-    frecuencia: string;
-    ultima_compra: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersTop'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -94,7 +87,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!customers) return [];
-    return customers.map((customer) => ({
+    return customers.map((customer): ReportRow<'customersTop'> => ({
       cliente: customer.customerName,
       email: customer.email || 'N/A',
       compras: customer.totalPurchases,
@@ -118,6 +111,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Mejores Clientes',
+      columns: REPORT_COLUMNS.customersTop,
     });
   };
 

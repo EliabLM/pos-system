@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitLossReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 /**
  * Profit & Loss Report Page Component
@@ -62,13 +63,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    periodo: string;
-    ingresos: string;
-    costo: string;
-    ganancia_bruta: string;
-    ganancia_neta: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -94,7 +89,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'financialProfitLoss'> => ({
       periodo: item.period,
       ingresos: formatCurrency(item.revenue),
       costo: formatCurrency(item.cogs),
@@ -117,6 +112,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `estado-resultados-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Estado de Resultados',
+      columns: REPORT_COLUMNS.financialProfitLoss,
       includeHeaders: true,
     });
   };
