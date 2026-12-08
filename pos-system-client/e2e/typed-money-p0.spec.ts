@@ -309,6 +309,8 @@ test('P0 dinero borrado al editar un producto: costo y precio de venta', async (
   await loginUI(page, OWNER);
   await page.goto('/dashboard/products');
   await page.getByPlaceholder(/Buscar/).first().fill(product.name);
+  // The debounced search redraws the table and would close an already open menu.
+  await expect(page.getByRole('row')).toHaveCount(2); // header and the product
   await page.getByRole('row').filter({ hasText: product.name }).getByRole('button').last().click();
   await page.getByRole('menuitem', { name: 'Editar producto' }).click();
   const sheet = page.getByRole('dialog');
