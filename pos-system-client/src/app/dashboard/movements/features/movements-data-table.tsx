@@ -64,7 +64,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useStockMovements } from '@/hooks/useStockMovement';
 import { getColumns, StockMovementWithRelations } from './columns';
 
 function DraggableRow({ row }: { row: AppRow<StockMovementWithRelations> }) {
@@ -95,6 +94,9 @@ function DraggableRow({ row }: { row: AppRow<StockMovementWithRelations> }) {
 export interface MovementsDataTableProps {
   data: StockMovementWithRelations[];
   loading: boolean;
+  /** Asks again for the list on screen, with the filters it was built with. */
+  onRefresh: () => void;
+  refreshing: boolean;
   showFilters: boolean;
   filtered?: boolean;
   /** Changes when the filters do: the table goes back to its first page. */
@@ -104,12 +106,12 @@ export interface MovementsDataTableProps {
 export function MovementsDataTable({
   data,
   loading,
+  onRefresh,
+  refreshing,
   filtered = false,
   showFilters,
   filtersKey,
 }: MovementsDataTableProps) {
-  const { refetch, isFetching } = useStockMovements({});
-
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({
@@ -182,12 +184,12 @@ export function MovementsDataTable({
         </div>
         <div className="flex items-center gap-2">
           {!showFilters &&
-            (!isFetching ? (
+            (!refreshing ? (
               <Button
                 variant="outline"
                 size="sm"
                 disabled={showFilters}
-                onClick={() => refetch()}
+                onClick={onRefresh}
                 aria-label="Actualizar datos"
               >
                 <RefreshCcw className="size-4" />
