@@ -11,6 +11,7 @@ import {
   getStockAnalytics
 } from '@/actions/stock-movement';
 import { useStore } from '@/store';
+import { liveQuery } from '@/lib/refresh';
 import { StockMovementType } from '@/generated/prisma';
 
 // Tipos para los filtros y parámetros
@@ -67,8 +68,8 @@ export const useStockMovements = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
     gcTime: 5 * 60 * 1000, // 5 minutos
+    ...liveQuery('movements'),
   });
 };
 

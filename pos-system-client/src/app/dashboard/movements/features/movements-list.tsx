@@ -184,6 +184,7 @@ const MovementsList = () => {
                 loading={movements.isLoading}
                 data={movements.data?.movements ?? []}
                 showFilters={showFilters}
+                filtersKey={JSON.stringify(apiFilters)}
                 filtered={hasActiveFilters}
               />
             </CardContent>

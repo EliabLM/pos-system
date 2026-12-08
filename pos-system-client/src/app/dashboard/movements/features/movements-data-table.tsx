@@ -37,6 +37,7 @@ import {
   ColumnVisibilityState,
 } from '@tanstack/react-table';
 import { features, type AppRow } from '@/lib/table-features';
+import { useStickyPagination } from '@/hooks/useStickyPagination';
 
 import { Button } from '@/components/ui/button';
 
@@ -96,6 +97,8 @@ export interface MovementsDataTableProps {
   loading: boolean;
   showFilters: boolean;
   filtered?: boolean;
+  /** Changes when the filters do: the table goes back to its first page. */
+  filtersKey: string;
 }
 
 export function MovementsDataTable({
@@ -103,6 +106,7 @@ export function MovementsDataTable({
   loading,
   filtered = false,
   showFilters,
+  filtersKey,
 }: MovementsDataTableProps) {
   const { refetch, isFetching } = useStockMovements({});
 
@@ -119,10 +123,7 @@ export function MovementsDataTable({
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: 'createdAt', desc: true },
   ]);
-  const [pagination, setPagination] = React.useState({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const [pagination, setPagination] = useStickyPagination(filtersKey, data.length);
   const sortableId = React.useId();
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -135,10 +136,14 @@ export function MovementsDataTable({
     [data]
   );
 
+  // Stable column defs: a new cell function on every render remounts the row
+  // actions, which closes the detail dialog whenever the list refetches.
+  const columns = React.useMemo(() => getColumns(), []);
+
   const table = useTable({
     features,
     data,
-    columns: getColumns(),
+    columns,
     state: {
       sorting,
       columnVisibility,
@@ -153,6 +158,7 @@ export function MovementsDataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    autoResetPageIndex: false,
   });
 
   function handleDragEnd(event: DragEndEvent) {

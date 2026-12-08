@@ -47,7 +47,7 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
   productId,
   onEdit,
 }) => {
-  const { data: rawProduct, isLoading, error } = useProductById(productId);
+  const { data: rawProduct, isLoading, error } = useProductById(productId, open);
   const [stockAdjustmentOpen, setStockAdjustmentOpen] = useState(false);
 
   // Cast to ProductWithIncludes since the API includes relations

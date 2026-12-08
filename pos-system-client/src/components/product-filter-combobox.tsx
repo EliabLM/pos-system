@@ -21,6 +21,8 @@ interface ProductFilterComboboxProps {
   onProductSelect: (productId: string | undefined) => void;
   disabled?: boolean;
   className?: string;
+  /** In a sale the stock shown is refreshed more often. */
+  screen?: 'sale' | 'products';
 }
 
 export function ProductFilterCombobox({
@@ -28,6 +30,7 @@ export function ProductFilterCombobox({
   onProductSelect,
   disabled = false,
   className,
+  screen = 'products',
 }: ProductFilterComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = React.useState('');
@@ -56,7 +59,8 @@ export function ProductFilterCombobox({
     {
       search: debouncedSearchTerm || undefined,
     },
-    false
+    false,
+    { screen }
   );
 
   // Close dropdown on click outside

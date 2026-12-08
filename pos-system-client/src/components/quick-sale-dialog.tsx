@@ -116,7 +116,7 @@ export function QuickSaleDialog({
   const priceLocked = isAdmin(user?.role ?? '');
 
   // Fetch data with hooks
-  const { data: products } = useActiveProducts();
+  const { data: products } = useActiveProducts(undefined, { screen: 'sale', enabled: open });
   const { data: stores, isLoading: isLoadingStores } = useActiveStores();
   const { data: paymentMethods, isLoading: isLoadingPaymentMethods } =
     useActivePaymentMethods();
@@ -168,6 +168,11 @@ export function QuickSaleDialog({
   const unitPrice = form.watch('unitPrice');
   const productId = form.watch('productId');
   const storeId = form.watch('storeId');
+
+  // The latest stock of the chosen product, as it is refreshed while it sells.
+  const availableStock = selectedProduct
+    ? (products?.find((p) => p.id === selectedProduct.id)?.currentStock ?? selectedProduct.stock)
+    : null;
 
   // Get store name for display
   const storeName = useMemo(
@@ -251,8 +256,7 @@ export function QuickSaleDialog({
   // Handle quantity increment
   const handleIncrement = () => {
     const currentQuantity = form.getValues('quantity');
-    const maxStock = selectedProduct?.stock || 999;
-    const newQuantity = Math.min(currentQuantity + 1, maxStock);
+    const newQuantity = Math.min(currentQuantity + 1, availableStock ?? 999);
     form.setValue('quantity', newQuantity);
   };
 
@@ -269,7 +273,6 @@ export function QuickSaleDialog({
     const { cart, message } = adjustCartToStock({ lines: [data] }, shortages);
     const [line] = cart.lines;
     if (line) {
-      setSelectedProduct((product) => product && { ...product, stock: line.quantity });
       form.setValue('quantity', line.quantity, { shouldValidate: true });
     } else {
       setSelectedProduct(null);
@@ -303,15 +306,7 @@ export function QuickSaleDialog({
         return;
       }
 
-      // 3. Validate stock one more time before submission
-      if (selectedProduct && data.quantity > selectedProduct.stock) {
-        toast.error(
-          `Stock insuficiente. Disponible: ${selectedProduct.stock} unidades`
-        );
-        return;
-      }
-
-      // 4. Build the payload
+      // 3. Build the payload
       const payload = {
         saleData: {
           storeId: data.storeId,
@@ -341,16 +336,16 @@ export function QuickSaleDialog({
         ],
       };
 
-      // 5. Call createSale mutation
+      // 4. Call createSale mutation
       await createSaleMutation.mutateAsync(payload);
 
-      // 6. Show success toast
+      // 5. Show success toast
       toast.success('Venta registrada exitosamente');
 
-      // 7. Close modal
+      // 6. Close modal
       onOpenChange(false);
 
-      // 8. Call onSuccess callback
+      // 7. Call onSuccess callback
       onSuccess?.();
     } catch (error) {
       if (error instanceof SaleStockError) {
@@ -525,6 +520,7 @@ export function QuickSaleDialog({
             <div className="space-y-2">
               <ProductFilterCombobox
                 selectedProductId={productId}
+                screen="sale"
                 onProductSelect={handleProductSelect}
                 className="w-full"
               />
@@ -590,11 +586,11 @@ export function QuickSaleDialog({
                     </div>
                   </div>
                   {/* Stock warning */}
-                  {selectedProduct.stock <= 5 && (
+                  {availableStock !== null && availableStock <= 5 && (
                     <div className="flex items-start gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
                       <IconPackage className="h-4 w-4 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
                       <p className="text-xs text-yellow-800 dark:text-yellow-200">
-                        Stock bajo. Solo quedan {selectedProduct.stock} unidades
+                        Stock bajo. Solo quedan {availableStock} unidades
                       </p>
                     </div>
                   )}
@@ -626,7 +622,6 @@ export function QuickSaleDialog({
                     id="quantity"
                     type="number"
                     min={1}
-                    max={selectedProduct?.stock || 999}
                     {...form.register('quantity', { valueAsNumber: true })}
                     className="text-center"
                     aria-label="Cantidad de productos"
@@ -643,9 +638,7 @@ export function QuickSaleDialog({
                     size="icon"
                     onClick={handleIncrement}
                     disabled={
-                      selectedProduct
-                        ? quantity >= selectedProduct.stock
-                        : false
+                      availableStock !== null ? quantity >= availableStock : false
                     }
                     className="h-9 w-9 shrink-0"
                     aria-label="Aumentar cantidad"
