@@ -114,6 +114,9 @@ quitar `rhel-openssl-3.0.x` de `binaryTargets`: ese engine viajaba en las trazas
 de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` +
 1,2 GB de `.next`.
 
+Con el núcleo en el server (#242): `pos-system-server` pasa de 285 a **371 MiB**
+y `migrate` baja de 770 a **722 MiB** (CI del PR #274 frente al del #273).
+
 ## CI
 
 `.github/workflows/pr-ci.yml` → job `docker-arm64`:
@@ -145,5 +148,5 @@ Así el VPS nunca compila: solo descarga una imagen ya construida y validada.
 
 ## Deuda y decisiones abiertas
 
-- **El migrador crece con el núcleo:** parte de la misma instalación que compila
-  el server (`@pos/core` incluido).
+- **El migrador lleva el núcleo:** parte de la misma instalación que compila el
+  server, aunque solo necesita el CLI de Prisma.
