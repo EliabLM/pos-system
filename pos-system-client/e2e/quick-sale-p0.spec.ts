@@ -99,6 +99,53 @@ test('P0 venta rápida: el punto que teclea el propietario en el precio es de mi
   await expect(price).toHaveValue('$ 25.000');
 });
 
+test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X del producto visibles', async ({ page }) => {
+  const organization = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const admin = await db.user.findFirstOrThrow({ where: { email: ADMIN.email, isDeleted: false } });
+  const seller = await db.seller.findFirstOrThrow({
+    where: { organizationId: organization.id, userId: admin.id, isDeleted: false },
+  });
+  // Long names are the worst case: neither may widen the dialog.
+  const product = await db.product.create({
+    data: {
+      organizationId: organization.id,
+      name: `Aguardiente antioqueño tapa azul sin azúcar E2E ${Date.now()}`,
+      costPrice: 1000,
+      salePrice: 2500000,
+      currentStock: 5,
+    },
+  });
+
+  try {
+    await db.seller.update({ where: { id: seller.id }, data: { name: 'María Fernanda Rodríguez Castellanos' } });
+    // The login fixture waits for the desktop sidebar: narrow the screen afterwards.
+    await loginUI(page, ADMIN);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Mostrar u ocultar el menú lateral' }).click();
+    await page.getByRole('button', { name: 'Venta Rápida' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Venta Rápida' });
+    await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(product.name);
+    await page.getByRole('option', { name: new RegExp(product.name) }).click();
+    await dialog.getByRole('spinbutton', { name: 'Cantidad de productos' }).fill('2');
+    // The chip may open with the shift's last seller: pick the long one.
+    await dialog.getByRole('button', { name: /^Vendedor:/ }).click();
+    await page.getByRole('menuitem', { name: /María Fernanda/ }).click();
+    await expect(dialog.getByRole('button', { name: /^Vendedor: María Fernanda/ })).toBeVisible();
+
+    const total = dialog.getByText('Total:', { exact: true }).locator('..').getByText('$ 5.000.000');
+    await expect(total).toBeVisible();
+    expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+    await total.scrollIntoViewIfNeeded();
+    await expect(total).toBeInViewport({ ratio: 1 });
+    const clear = dialog.getByRole('button', { name: 'Limpiar selección de producto' });
+    await clear.scrollIntoViewIfNeeded();
+    await expect(clear).toBeInViewport({ ratio: 1 });
+  } finally {
+    await db.seller.update({ where: { id: seller.id }, data: { name: seller.name } });
+    await db.product.update({ where: { id: product.id }, data: { isDeleted: true, deletedAt: new Date() } });
+  }
+});
+
 // #180: these cases arrange data directly and restore it. The seeded OWNER has a
 // default store (Central) and an open shift; the shift is moved to Norte.
 for (const { title, keepsDefaultStore } of [

@@ -423,7 +423,8 @@ export function QuickSaleDialog({
         </DialogHeader>
 
         {/* Form */}
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* min-w-0: the dialog is a grid, no row may widen it past the screen (#264) */}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="min-w-0 space-y-4">
           {/* Read-Only Information Section */}
           <div className="space-y-3">
             {/* Store Field - Selector for OWNER without storeId, Badge for others */}
@@ -738,21 +739,24 @@ export function QuickSaleDialog({
             <Separator />
 
             {/* Total + compact seller chip (#75): own seller by default */}
-            <div className="flex items-center justify-between gap-2 text-lg font-bold">
+            {/* On a phone the chip goes under the amount: side by side they do not fit. */}
+            <div className="flex items-start justify-between gap-2 text-lg font-bold sm:items-center">
               <span>Total:</span>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-col-reverse items-end gap-2 sm:flex-row sm:items-center">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 gap-1 text-xs font-normal"
+                      className="h-7 max-w-full shrink gap-1 text-xs font-normal"
                       disabled={isLoadingSellers || mySeller.isError}
                       title="Cambiar el vendedor de esta venta"
                     >
                       <IconUser className="h-3.5 w-3.5" />
-                      Vendedor: {selectedSeller?.name ?? 'Sin asignar'}
+                      <span className="truncate">
+                        Vendedor: {selectedSeller?.name ?? 'Sin asignar'}
+                      </span>
                       <IconChevronDown className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>
