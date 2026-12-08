@@ -42,7 +42,7 @@ export const PaymentMethodActionComponent = ({
 
       Swal.fire({
         icon: 'question',
-        text: '¿Estas seguro de eliminar este método de pago?',
+        text: '¿Estás seguro de eliminar este método de pago?',
         confirmButtonText: 'Aceptar',
         cancelButtonText: 'Cancelar',
         showCancelButton: true,
