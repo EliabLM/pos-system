@@ -3,7 +3,7 @@
 > **Objetivo:** cómo se construye, publica y ejecuta el monorepo, con un único
 > entorno de producción y sin compilar en el VPS.
 >
-> **Fecha:** 2026-08-10 · **Actualizado:** 2026-12-02 (CC-POS-17, #25) · **Estado:** vigente
+> **Fecha:** 2026-08-10 · **Actualizado:** 2026-12-08 (#277) · **Estado:** vigente
 >
 > **Decisiones de infraestructura:** ADR-004 y ADR-016. Imágenes `linux/arm64`
 > en GHCR, un recurso de Coolify por contenedor (tipo *Docker Image*), base de
@@ -71,6 +71,11 @@ El job llama al webhook del recurso de Coolify con `curl` (`POST`). Si el
 secreto no existe, escribe un aviso y termina sin fallar, así que el repo sigue
 publicando imágenes aunque el despliegue no esté configurado.
 
+El webhook despliega **un solo recurso** y no sigue el
+[orden del despliegue](#orden-del-despliegue-migrador-api-y-web). Cuando se
+publican cambios para varios recursos, se despliegan a mano en Coolify, en ese
+orden.
+
 ### Secretos de GitHub (los crea Eliab, nunca van al repo)
 
 | Secreto | Para qué | Obligatorio |
@@ -90,8 +95,8 @@ GitHub Actions.
 VPS (Oracle Cloud, ARM64)
 └── Coolify
     ├── proxy TLS (Traefik interno)
-    ├── client        Docker Image  → dominio público (posagil.<dominio>)
-    ├── server        Docker Image  → interno :3001 (o api.<dominio>)
+    ├── client        Docker Image  → pos.posagil.com
+    ├── server        Docker Image  → api.posagil.com (falta el DNS)
     ├── migrate       Docker Image  → one-shot, sin puerto ni dominio
     ├── PostgreSQL 17 recurso de Coolify → red privada, sin puerto público
     └── volumen pos-uploads → /app/uploads del client
@@ -100,20 +105,42 @@ VPS (Oracle Cloud, ARM64)
 - **Un recurso por contenedor** (tipo *Docker Image*). No se usa el
   `docker-compose.yml` en producción: es solo local.
 - **Red:** los recursos comparten la red de Coolify. El client y el server
-  resuelven Postgres por el nombre interno del recurso; el client llama al
-  server por su nombre interno (`http://<recurso-server>:3001`). Sin pooler.
-- **TLS y dominio:** los gestiona el proxy de Coolify (Let's Encrypt). El
-  dominio definitivo (`posagil.eliablopez.com`) aún no está comprado; hasta
-  entonces se usa el dominio temporal de Coolify. Ver
-  [`auth-better-auth.md`](./auth-better-auth.md) para `BETTER_AUTH_URL`.
+  resuelven Postgres por el nombre interno del recurso. Sin pooler. La web
+  todavía no llama a la API.
+- **TLS y dominios:** los gestiona el proxy de Coolify (Traefik, con Let's
+  Encrypt). Ver [`auth-better-auth.md`](./auth-better-auth.md) para
+  `BETTER_AUTH_URL`.
 - **Postgres propio:** se crea como recurso *PostgreSQL 17* de Coolify con
   volumen persistente; no se expone a internet. Roles:
   - `pos_migrator`: dueño del schema y DDL (solo lo usa la imagen `migrate`).
   - `pos_app`: runtime sin DDL (lo usan client y server).
 
-  Se crean con `pos-system-server/scripts/db/rls-roles.sql`. Con `pos_app` las
-  políticas por organización rigen en tiempo de ejecución; los pasos para
-  activarlo y revertirlo están en [`aislamiento-bd.md`](./aislamiento-bd.md).
+  Se crean con `pos-system-server/scripts/db/rls-roles.sql`. Las políticas por
+  organización (RLS) están activas en producción desde el 7-dic-2026; cómo
+  verificarlas y la vuelta atrás están en
+  [`aislamiento-bd.md`](./aislamiento-bd.md).
+
+### Publicación de la API
+
+`pos-server` se publica en `https://api.posagil.com`:
+
+- Con TLS y **solo a través de Traefik**.
+- **El puerto 3001 no se expone** en el host: solo Traefik y la red interna de
+  Coolify llegan a él. No se le agrega un mapeo de puertos.
+- **Sin CDN delante** (el registro DNS apunta directo al VPS, sin el proxy de
+  Cloudflare). La API cuenta un solo salto (`trust proxy` = 1): con otro delante,
+  vería la IP del CDN y el límite de intentos sería compartido. Antes de poner
+  uno hay que cambiar ese número (ver
+  [`pos-system-server/README.md`](../../pos-system-server/README.md#producción)).
+
+**Estado a 8-dic-2026:** Ops desplegó la API (commit `bcf3ad2`) y por ahora solo
+responde por la red interna. `https://api.posagil.com` **todavía no está
+activo**: falta el registro DNS. Cuando exista, se comprueba (#246):
+
+1. `https://api.posagil.com/api/v1/health` y `/api/v1/ready` responden 200.
+2. `/api/v1/docs` carga.
+3. Un usuario del negocio de pruebas inicia sesión y `/api/v1/me` responde.
+4. El log no muestra "Rate limiting could not determine a client IP".
 
 ### Recursos a crear en Coolify
 
@@ -131,7 +158,8 @@ VPS (Oracle Cloud, ARM64)
   [`docker-produccion.md`](./docker-produccion.md).
 - El client corre como `node` (uid 1000) y el Dockerfile crea `/app/uploads`
   con ese dueño; el volumen debe montarse en `/app/uploads`.
-- Sin dominio ni puerto público en `server`, `migrate` ni `pos-db`.
+- Sin dominio en `migrate` ni `pos-db`. Ni ellos ni `server` publican un puerto
+  en el host.
 
 ### Variables de entorno (sin valores)
 
@@ -148,7 +176,7 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `BETTER_AUTH_URL` | Origen público real (`https://…`); sin él no arranca en producción |
 | `UPLOADS_DIR` | `/app/uploads` (volumen persistente de imágenes) |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida (por defecto 5) |
-| `NEXT_PUBLIC_API_URL` | URL pública o interna del server (cuando Fase 2 la use) |
+| `NEXT_PUBLIC_API_URL` | Todavía sin uso: la web no llama a la API |
 | `HTTPS_ENABLED` | Sin definir en producción (Better Auth marca la cookie `Secure`) |
 | `PORT` / `HOSTNAME` | `3000` / `0.0.0.0` |
 
@@ -156,11 +184,17 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 
 | Variable | Para qué |
 |----------|----------|
-| `DATABASE_URL` | Conexión como `pos_app` (sesiones, `/me` y readiness) |
+| `DATABASE_URL` | Conexión con el rol `pos_app` (sesiones, `/me` y readiness) |
+| `DIRECT_URL` | Si está definida, también con `pos_app`; nunca con el migrador ni el superusuario |
 | `BETTER_AUTH_SECRET` | El **mismo** valor que el client: comparten las sesiones. Sin él no arranca |
-| `BETTER_AUTH_URL` | Origen público de la API (`https://api.…`). Sin él no arranca |
+| `BETTER_AUTH_URL` | `https://api.posagil.com`, el origen público de la API. Sin él no arranca |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
+
+- **No se define `BETTER_AUTH_TRUSTED_ORIGINS`.** La API ya confía en su propio
+  origen y en el esquema de la app móvil; ningún otro origen la consume.
+- **`JWT_SECRET` ya no existe** (se quitó en #242). Si queda en el recurso, se
+  borra.
 
 **migrate**
 
@@ -168,28 +202,36 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 |----------|----------|
 | `DATABASE_URL` / `DIRECT_URL` | Conexión como `pos_migrator` (DDL) |
 
-### Paso de migraciones
+### Orden del despliegue: migrador, API y web
 
-Ninguna app aplica migraciones al arrancar (desde #24). Por cada release:
+Los tres recursos usan imágenes del **mismo `<sha>`**, el del commit de `main`
+que se despliega, y van en este orden:
 
-1. El workflow publica `pos-system-migrate:<sha>` junto con client y server.
-2. **Antes** de desplegar client/server, ejecuta la imagen `migrate` una vez
-   contra la base. En el VPS, con la red de Coolify y el rol migrador:
+1. **Migrador** (`pos-system-migrate:<sha>`).
+2. **API** (`pos-server`, `pos-system-server:<sha>`).
+3. **Web** (`pos-client`, `pos-system-client:<sha>`).
 
-   ```bash
-   docker run --rm \
-     --network <red-de-coolify> \
-     -e DATABASE_URL='postgresql://pos_migrator:…@<host-interno>:5432/<db>' \
-     ghcr.io/eliablm/pos-system-migrate:<sha>
-   ```
+Cada paso empieza cuando el anterior terminó bien: el migrador sale con código 0
+y la API responde `/api/v1/ready`. Así ninguna app corre contra un schema que
+todavía no existe.
 
-   Solo descarga la imagen (`docker pull`): no compila. También vale crear el
-   recurso `pos-migrate` en Coolify y lanzarlo como one-shot con su deploy.
-3. `prisma migrate deploy` es idempotente; si no hay migraciones nuevas, no
-   hace nada y el paso es seguro.
-4. Las migraciones se mantienen **aditivas y compatibles hacia atrás** para que
-   volver a la imagen anterior de la app no rompa la base (rollback = desplegar
-   el SHA anterior; no se revierten migraciones).
+#### Migrador
+
+Ninguna app aplica migraciones al arrancar (desde #24). Se ejecuta la imagen una
+vez contra la base. En el VPS, con la red de Coolify y el rol migrador:
+
+```bash
+docker run --rm \
+  --network <red-de-coolify> \
+  -e DATABASE_URL='postgresql://pos_migrator:…@<host-interno>:5432/<db>' \
+  ghcr.io/eliablm/pos-system-migrate:<sha>
+```
+
+- Solo descarga la imagen (`docker pull`): no compila. También vale crear el
+  recurso `pos-migrate` en Coolify y lanzarlo como one-shot con su deploy.
+- `prisma migrate deploy` es idempotente: sin migraciones nuevas no hace nada.
+- Las migraciones se mantienen **aditivas y compatibles hacia atrás** para que
+  volver a la imagen anterior de las apps no rompa la base.
 
 ### Volumen de imágenes de producto (#23)
 
@@ -200,8 +242,8 @@ datos reales mientras sea demo/MVP).
 
 ### Rollback
 
-Redesplegar el recurso con el tag del SHA anterior (las imágenes se conservan
-en GHCR). Las migraciones no se revierten.
+Redesplegar la API y la web con el tag del SHA anterior (las imágenes se
+conservan en GHCR). Las migraciones no se revierten.
 
 ## Local: `docker compose up`
 
@@ -215,9 +257,8 @@ Ver [`docker-local.md`](./docker-local.md). El compose es **solo local**:
 
 ## Fuera de alcance de este documento
 
-- Configurar Coolify: lo hace `ops` después de fusionar este cambio, siguiendo
+- Configurar Coolify y el DNS: lo hace Ops (con Eliab para el DNS), siguiendo
   las tablas de arriba.
-- Dominio propio `posagil.` (aún no comprado).
 - Backups de Postgres y del volumen de subidas.
 - Apagar el despliegue antiguo del usuario: es una acción suya, no del repo.
 
@@ -239,4 +280,5 @@ Ver [`docker-local.md`](./docker-local.md). El compose es **solo local**:
   (red privada de Coolify).
 - **Secretos solo en GitHub Actions y Coolify.** Nunca en el repo, issues ni PR.
 - Las apps no aplican migraciones; el paso `migrate` es explícito y previo.
+- El orden es migrador, API y web, con imágenes del mismo SHA.
 - Cada despliegue usa un tag por SHA; `latest` es solo comodidad.

@@ -4,8 +4,9 @@
 
 ## Estado actual
 
-**Fase: Migración de monolito a 3 proyectos. Fases 0 y 1 cerradas, con RLS activo en producción (#245). En curso el spec 1 de 7 de la API, Cimientos (#238): faltan publicar la API (#246), iniciar sesión en la app (#248) y actualizar el documento de aislamiento (#253).**
+**Fase: Migración de monolito a 3 proyectos. Fases 0 y 1 cerradas, con RLS activo en producción desde el 7-dic-2026 (#245). En curso el spec 1 de 7 de la API, Cimientos (#238): faltan publicar la API (#246) e iniciar sesión en la app (#248).**
 
+- **Despliegue de la API y aislamiento (#277, #253, 2026-12-08):** la API corre en producción (`bcf3ad2`) solo por la red interna; `api.posagil.com` espera el registro DNS (#246 sigue abierto). Orden de despliegue: migrador, API y web, con el mismo SHA ([`deployment/estrategia-despliegue.md`](./deployment/estrategia-despliegue.md)). Verificación y vuelta atrás de RLS en [`deployment/aislamiento-bd.md`](./deployment/aislamiento-bd.md).
 - **App en Expo SDK 58 (#247, PR abierto, 2026-12-08):** React Native 0.88 y React 19.3 en `pos-system-app`, con `expo-dev-client` e identificador `com.posagil.app`. La CI corre `typecheck` y `lint` de la app. Se quitaron su Dockerfile y el servicio `app` del compose. Falta probar el arranque del development build en un dispositivo: cómo hacerlo está en [`pos-system-app/README.md`](../pos-system-app/README.md). Sigue el inicio de sesión (#248).
 - **API lista para producción (#244, PR abierto, 2026-12-08):** `trust proxy` = 1 y la API sobrescribe `x-real-ip`, así que el cliente no puede burlar los 5 intentos de inicio de sesión. Límite propio de 300 peticiones por minuto e IP (health y readiness fuera; `/api/auth` conserva los de Better Auth), cuerpos de 100 KB como máximo, sin CORS y logs sin credenciales. En producción el plugin de Expo no añade orígenes. Sin migración ni variables nuevas. Sigue publicar la API (#246, Ops). Ver [`pos-system-server/README.md`](../pos-system-server/README.md).
 - **Contrato de la API (#243, PR #275 fusionado, 2026-12-08):** `/api/v1/openapi.json` (OpenAPI 3.1, generado desde los esquemas Zod de las rutas) y documentación en `/api/v1/docs` (Scalar). Documenta `/me`, el inicio y cierre de sesión, los errores RFC 9457 y la paginación por cursor que usarán las listas. La CI falla si el contrato no coincide con las rutas, si una respuesta de prueba no cumple su esquema o si los paquetes generados están atrasados. `@pos/dto-types` (tipos y `openapi.json`) y `@pos/api-client` salen del contrato (`pnpm --filter @pos/server contract:generate`). Sin migración ni variables nuevas.
@@ -144,8 +145,6 @@
 ## Próximo paso
 
 **Spec 1 de la API, Cimientos (#238).** Sus tickets son los sub-issues del spec; el orden de los 7 specs está en [`planning/migracion-3-proyectos.md`](./planning/migracion-3-proyectos.md).
-
-La Fase 1 está cerrada: RLS está activo en producción (#245). Falta ponerlo al día en [`deployment/aislamiento-bd.md`](./deployment/aislamiento-bd.md) (#253).
 
 **Despliegue (actualizado 2026-12-02):** producción son imágenes ARM64 de GHCR en Coolify con Postgres propio; el `docker-compose.yml` es solo local. El despliegue anterior no forma parte de este repo.
 
