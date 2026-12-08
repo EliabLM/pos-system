@@ -42,4 +42,20 @@ describe('@pos/api-client contra la API', () => {
       problem: { type: 'about:blank', status: 401, detail: 'Invalid email or password' },
     });
   });
+
+  it('envía la cookie que llega por una promesa, como la del cliente de Expo', async () => {
+    let sent: string | null = null;
+    const api = createApiClient({
+      baseUrl: server.url,
+      getCookie: async () => 'pos-api.session_token=abc',
+      fetch: async (request) => {
+        sent = request.headers.get('cookie');
+        return Response.json({ status: 'ok' });
+      },
+    });
+
+    await unwrap(api.GET('/api/v1/health'));
+
+    expect(sent).toBe('pos-api.session_token=abc');
+  });
 });

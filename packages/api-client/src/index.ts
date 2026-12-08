@@ -10,11 +10,13 @@ import type { paths, Problem } from '@pos/dto-types';
  * const me = await unwrap(api.GET('/api/v1/me'));
  * ```
  */
+type Cookie = string | null | undefined;
+
 export interface ApiClientOptions {
   /** Origin of the API, without `/api/v1`: the paths already carry it. */
   baseUrl: string;
   /** Session cookie to send, for consumers without a cookie jar (the mobile app). */
-  getCookie?: () => string | null | undefined;
+  getCookie?: () => Cookie | Promise<Cookie>;
   fetch?: (request: Request) => Promise<Response>;
 }
 
@@ -26,8 +28,8 @@ export function createApiClient({ baseUrl, getCookie, fetch }: ApiClientOptions)
     ...(fetch ? { fetch } : {}),
   });
   client.use({
-    onRequest({ request }) {
-      const cookie = getCookie?.();
+    async onRequest({ request }) {
+      const cookie = await getCookie?.();
       if (cookie) request.headers.set('cookie', cookie);
       return request;
     },
