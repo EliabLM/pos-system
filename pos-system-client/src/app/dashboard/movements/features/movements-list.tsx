@@ -182,6 +182,8 @@ const MovementsList = () => {
               {/* Data Table */}
               <MovementsDataTable
                 loading={movements.isLoading}
+                onRefresh={() => movements.refetch()}
+                refreshing={movements.isFetching}
                 data={movements.data?.movements ?? []}
                 showFilters={showFilters}
                 filtersKey={JSON.stringify(apiFilters)}
