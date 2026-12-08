@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Problem } from '../shared/infra/http/problem.js';
 
 /**
  * The named schemas of the contract: each one is a `components.schemas` entry,
@@ -24,7 +25,7 @@ export const problemSchema = component(
     status: z.int(),
     detail: z.string().describe('Mensaje para mostrar a la persona'),
     errors: z.array(invalidFieldSchema).optional().describe('Campos inválidos (solo en 422)'),
-  }),
+  }) satisfies z.ZodType<Problem>,
   'Formato único de error de /api/v1 (RFC 9457)',
 );
 
