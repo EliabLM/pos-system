@@ -8,12 +8,11 @@ import { DashboardHeader } from './dashboard-header';
  *
  * This example demonstrates:
  * - Manual refresh functionality
- * - Last updated timestamp tracking
+ * - «Actualizado hace N s», read from the dashboard queries
  * - Store selector (auto-managed)
  * - Responsive layout
  */
 export default function DashboardHeaderExample() {
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Simulate a data refresh operation
@@ -22,9 +21,6 @@ export default function DashboardHeaderExample() {
 
     // Simulate API call delay
     await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    // Update the last updated timestamp
-    setLastUpdated(new Date());
     setIsRefreshing(false);
   };
 
@@ -33,7 +29,6 @@ export default function DashboardHeaderExample() {
       {/* Dashboard Header */}
       <DashboardHeader
         onRefresh={handleRefresh}
-        lastUpdated={lastUpdated}
         showStoreSelector={true} // Optional: defaults to true
       />
 
@@ -75,19 +70,11 @@ export default function DashboardHeaderExample() {
 {`import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 
 function Dashboard() {
-  const [lastUpdated, setLastUpdated] = useState(new Date());
-
   const handleRefresh = async () => {
     // Refresh your data here
-    setLastUpdated(new Date());
   };
 
-  return (
-    <DashboardHeader
-      onRefresh={handleRefresh}
-      lastUpdated={lastUpdated}
-    />
-  );
+  return <DashboardHeader onRefresh={handleRefresh} />;
 }`}
             </pre>
           </div>
@@ -96,7 +83,6 @@ function Dashboard() {
             <h3 className="font-medium mb-2">Props:</h3>
             <ul className="list-disc list-inside space-y-1 ml-2">
               <li><code className="text-xs bg-background px-1 py-0.5 rounded">onRefresh</code>: Optional callback function triggered when refresh button is clicked</li>
-              <li><code className="text-xs bg-background px-1 py-0.5 rounded">lastUpdated</code>: Optional Date object to show when data was last refreshed</li>
               <li><code className="text-xs bg-background px-1 py-0.5 rounded">showStoreSelector</code>: Optional boolean to control store selector visibility (defaults to true)</li>
             </ul>
           </div>
@@ -107,7 +93,7 @@ function Dashboard() {
               <li>Automatic store selection when user has only one store</li>
               <li>Store selector appears only when user has access to multiple stores</li>
               <li>Refresh button shows loading state with spinning animation</li>
-              <li>Last updated timestamp updates automatically every minute</li>
+              <li>«Actualizado hace N s» advances on its own, every second</li>
               <li>Fully responsive with mobile-optimized layout</li>
               <li>Quick actions for New Sale and View Reports</li>
               <li>Keyboard accessible with proper ARIA labels</li>

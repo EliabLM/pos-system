@@ -25,6 +25,7 @@ import type {
   ShiftsFilterInput,
 } from '@/actions/shift/shift.schemas';
 import type { Serialized } from '@/interfaces';
+import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
 
 export type CashMovement = Serialized<CashMovementRaw>;
@@ -133,9 +134,7 @@ export const useShiftClosePreview = (shiftId: string | null, countedCash: number
       return response.data as ShiftClosePreview;
     },
     enabled: !!shiftId && countedCash !== null,
-    staleTime: 0,
-    refetchInterval: 5000,
-    refetchOnWindowFocus: true,
+    ...liveQuery('shifts'),
   });
 
 export const useCloseShift = () => {
