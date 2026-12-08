@@ -65,6 +65,11 @@ en el navegador con el paquete ya compilado de `exceljs`: estos overrides solo
 cambian lo instalado en Node. `pos-system-client/src/lib/export/export.test.ts`
 genera y lee archivos reales. Se quitan cuando `exceljs` pida versiones sin avisos.
 
+El renderizado en servidor de Next sí toca la versión de Node: `unzipper` 0.12 pide
+el paquete opcional `@aws-sdk/client-s3` y webpack no lo resuelve. Por eso
+`next.config.ts` declara `exceljs` en `serverExternalPackages` (no se instala el
+SDK de AWS).
+
 ### `@expo/fingerprint>minimatch` (#281)
 
 El SDK 58 trae `minimatch` 10.
