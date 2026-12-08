@@ -7,7 +7,7 @@ import { NumericFormat } from 'react-number-format';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { footwearFields } from '@/lib/footwear-fields';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { toast } from 'sonner';
 import {
   IconPackage,
@@ -584,7 +584,7 @@ export default function CreateProductDialog({
                             <NumericFormat
                               id="costPrice"
                               getInputRef={field.ref}
-                              value={field.value ?? ''}
+                              value={moneyInputValue(field.value)}
                               onValueChange={(values) => field.onChange(values.floatValue)}
                               onBlur={field.onBlur}
                               customInput={Input}
@@ -628,7 +628,7 @@ export default function CreateProductDialog({
                             <NumericFormat
                               id="salePrice"
                               getInputRef={field.ref}
-                              value={field.value ?? ''}
+                              value={moneyInputValue(field.value)}
                               onValueChange={(values) => field.onChange(values.floatValue)}
                               onBlur={field.onBlur}
                               customInput={Input}

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -678,7 +678,7 @@ export function QuickSaleDialog({
                 </Label>
                 <NumericFormat
                   id="unitPrice"
-                  value={unitPrice}
+                  value={moneyInputValue(unitPrice)}
                   onValueChange={(values: NumberFormatValues, { event }) => {
                     // Also fires when the form changes the value (no event):
                     // validating then would mark an emptied form as wrong (#254).

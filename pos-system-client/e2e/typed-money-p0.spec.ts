@@ -3,7 +3,8 @@ import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
 // #261: in every money field the typed "." is a thousands mark and only "," opens
-// decimals. The sale screens are covered in sale-p0 and quick-sale-p0.
+// decimals. #263: erasing a field never changes what is typed next. The select-all
+// way on the sale screens is covered in sale-p0 and quick-sale-p0.
 const db = createPrismaClient();
 const PREFIX = 'Dinero261';
 test.describe.configure({ mode: 'serial' });
@@ -23,6 +24,23 @@ async function typeMoney(input: Locator, typed: string, shown = `$${typed}`): Pr
   await input.selectText();
   await input.pressSequentially(typed);
   await expect.soft(input).toHaveValue(shown);
+  // #263: and the same after erasing it with Backspace.
+  await eraseAndType(input, typed, shown);
+}
+
+// #263: erase with Backspace from the end, then type without moving the caret.
+async function eraseAndType(input: Locator, typed: string, shown = `$${typed}`): Promise<void> {
+  await input.click();
+  await input.press('End');
+  for (let left = (await input.inputValue()).length; left > 0; left--) await input.press('Backspace');
+  await input.pressSequentially(typed);
+  await expect.soft(input).toHaveValue(shown);
+}
+
+// Both amounts of #263, erasing what the field holds each time.
+async function eraseTwice(input: Locator, prefix = '$'): Promise<void> {
+  await eraseAndType(input, '25.000', `${prefix}25.000`);
+  await eraseAndType(input, '25.000,50', `${prefix}25.000,50`);
 }
 
 async function pick(page: Page, combobox: Locator, option: string | RegExp): Promise<void> {
@@ -186,4 +204,120 @@ test('P0 dinero filtros de ventas: «33.000» filtra por treinta y tres mil', as
   await expect(seeded).toBeVisible();
   await typeMoney(page.getByLabel('Monto mínimo'), '33.000,50');
   await expect(seeded).toHaveCount(0);
+});
+
+test('P0 dinero borrado nueva venta: precio y monto de pago', async ({ page }) => {
+  const org = await demoOrg();
+  const startedAt = new Date();
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/sales/new');
+  await pick(page, page.getByRole('combobox', { name: 'Seleccionar vendedor' }), 'Vendedor Demo');
+  await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
+  await page.getByRole('listitem', { name: 'Agregar Producto A a la venta' }).click();
+  const price = page.getByRole('textbox', { name: 'Precio unitario de Producto A' });
+  const amount = page.getByRole('textbox', { name: 'Monto para Efectivo' });
+  // A zero is shown as empty, so cents under one peso and "-" are checked apart.
+  for (const input of [price, amount]) {
+    await typeMoney(input, '0,50');
+    await eraseAndType(input, '-25.000', '$25.000');
+    await eraseTwice(input);
+  }
+  await page.getByRole('button', { name: 'Crear Factura' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
+  const sale = await db.sale.findFirstOrThrow({
+    where: { organizationId: org.id, createdAt: { gte: startedAt } },
+    include: { saleItems: true, salePayments: true },
+  });
+  expect(sale.saleItems.map((item) => item.unitPrice.toNumber())).toEqual([25000.5]);
+  expect(sale.salePayments.map((payment) => payment.amount.toNumber())).toEqual([25000.5]);
+});
+
+test('P0 dinero borrado venta rápida: precio', async ({ page }) => {
+  const org = await demoOrg();
+  const startedAt = new Date();
+  await loginUI(page, OWNER);
+  await page.getByRole('button', { name: 'Venta Rápida' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill('Producto A');
+  await page.getByRole('option', { name: /Producto A/ }).first().click();
+  await expect(dialog.getByText('Resumen de Totales')).toBeVisible();
+  await eraseTwice(dialog.getByRole('textbox', { name: 'Precio unitario del producto' }), '$ ');
+  await dialog.getByRole('button', { name: 'Registrar Venta' }).click();
+  await expect(dialog).toHaveCount(0);
+  const sale = await db.sale.findFirstOrThrow({
+    where: { organizationId: org.id, createdAt: { gte: startedAt }, notes: 'Venta rápida' },
+    include: { saleItems: true },
+  });
+  expect(sale.saleItems.map((item) => item.unitPrice.toNumber())).toEqual([25000.5]);
+});
+
+test('P0 dinero borrado compra: precio de la línea', async ({ page }) => {
+  const org = await demoOrg();
+  const startedAt = new Date();
+  await startPurchase(page);
+  await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
+  await page.getByRole('listitem', { name: 'Agregar Producto A a la compra' }).click();
+  await eraseTwice(page.getByRole('textbox', { name: 'Precio unitario de Producto A' }));
+  await page.getByRole('button', { name: 'Guardar como Pendiente' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/purchases(?:\?|$)/);
+  const purchase = await db.purchase.findFirstOrThrow({
+    where: { organizationId: org.id, createdAt: { gte: startedAt } },
+    include: { purchaseItems: true },
+  });
+  expect(purchase.purchaseItems.map((item) => item.unitPrice.toNumber())).toEqual([25000.5]);
+});
+
+test('P0 dinero borrado compra con producto nuevo: costo y precio de venta', async ({ page }) => {
+  const org = await demoOrg();
+  const name = `${PREFIX} borrado ${Date.now()}`;
+  await startPurchase(page);
+  await page.getByRole('button', { name: 'Crear Producto' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByPlaceholder('Ej: Cerveza Corona 355ml').fill(name);
+  await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
+  await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
+  await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
+  // The bug shows once a figure was already typed.
+  for (const label of ['Precio de Costo', 'Precio de Venta']) {
+    await typeMoney(dialog.getByLabel(label), '1.000');
+    await eraseTwice(dialog.getByLabel(label));
+  }
+  await dialog.getByRole('button', { name: 'Crear Producto' }).click();
+  await expect(dialog).toHaveCount(0);
+  const created = await db.product.findFirstOrThrow({ where: { organizationId: org.id, name } });
+  expect([created.costPrice.toNumber(), created.salePrice.toNumber()]).toEqual([25000.5, 25000.5]);
+});
+
+test('P0 dinero borrado al editar un producto: costo y precio de venta', async ({ page }) => {
+  const org = await demoOrg();
+  const [category, brand, unit] = await Promise.all([
+    db.category.findFirstOrThrow({ where: { organizationId: org.id, name: 'Bebidas', isDeleted: false } }),
+    db.brand.findFirstOrThrow({ where: { organizationId: org.id, name: 'Marca A', isDeleted: false } }),
+    db.unitMeasure.findFirstOrThrow({ where: { organizationId: org.id, isDeleted: false } }),
+  ]);
+  const product = await db.product.create({
+    data: {
+      organizationId: org.id,
+      name: `${PREFIX} editar ${Date.now()}`,
+      categoryId: category.id,
+      brandId: brand.id,
+      unitMeasureId: unit.id,
+      costPrice: 1000,
+      salePrice: 2000,
+    },
+  });
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/products');
+  await page.getByPlaceholder(/Buscar/).first().fill(product.name);
+  // The debounced search redraws the table and would close an already open menu.
+  await expect(page.getByRole('row')).toHaveCount(2); // header and the product
+  await page.getByRole('row').filter({ hasText: product.name }).getByRole('button').last().click();
+  await page.getByRole('menuitem', { name: 'Editar producto' }).click();
+  const sheet = page.getByRole('dialog');
+  await eraseTwice(sheet.getByLabel('Costo *'));
+  await eraseTwice(sheet.getByLabel('Precio de venta *'));
+  await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(sheet).toHaveCount(0);
+  const saved = await db.product.findUniqueOrThrow({ where: { id: product.id } });
+  expect([saved.costPrice.toNumber(), saved.salePrice.toNumber()]).toEqual([25000.5, 25000.5]);
 });

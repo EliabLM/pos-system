@@ -5,7 +5,7 @@ import { footwearFields } from '@/lib/footwear-fields';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -648,9 +648,10 @@ const NewProduct = ({
                         <FormLabel>Costo *</FormLabel>
                         <FormControl>
                           <NumericFormat
-                            value={field.value}
+                            value={moneyInputValue(field.value)}
                             onValueChange={(values: NumberFormatValues) => {
-                              field.onChange(values.floatValue);
+                              // `undefined` would restore the saved price (#263).
+                              field.onChange(values.floatValue ?? NaN);
                             }}
                             customInput={Input}
                             placeholder="$0"
@@ -671,9 +672,10 @@ const NewProduct = ({
                         <FormLabel>Precio de venta *</FormLabel>
                         <FormControl>
                           <NumericFormat
-                            value={field.value}
+                            value={moneyInputValue(field.value)}
                             onValueChange={(values: NumberFormatValues) => {
-                              field.onChange(values.floatValue);
+                              // `undefined` would restore the saved price (#263).
+                              field.onChange(values.floatValue ?? NaN);
                             }}
                             customInput={Input}
                             placeholder="$0"
