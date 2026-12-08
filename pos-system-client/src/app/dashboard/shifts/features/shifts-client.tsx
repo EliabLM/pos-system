@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
 import {
   IconAlertCircle,
@@ -43,6 +44,7 @@ import {
   useShifts,
   type ShiftReport,
 } from '@/hooks/useShifts';
+import { moneyInputProps } from '@/lib/money-input';
 import { useStore } from '@/store';
 import { ShiftReportView } from './shift-report';
 import { dateTime, money } from './shift-format';
@@ -66,15 +68,15 @@ export const ShiftsClient = () => {
   const movementMutation = useRecordShiftMovement();
 
   const [cashRegisterId, setCashRegisterId] = useState('');
-  const [base, setBase] = useState('');
+  const [base, setBase] = useState<number | undefined>(undefined);
   const [closeOpen, setCloseOpen] = useState(false);
   // Cierre forzado: the OWNER closes the open shift of another person.
   const [forceTarget, setForceTarget] = useState<{ id: string; label: string } | null>(null);
-  const [counted, setCounted] = useState('');
+  const [counted, setCounted] = useState<number | undefined>(undefined);
   const [note, setNote] = useState('');
   const [movementOpen, setMovementOpen] = useState(false);
   const [movementType, setMovementType] = useState<'WITHDRAWAL' | 'DEPOSIT'>('WITHDRAWAL');
-  const [movementAmount, setMovementAmount] = useState('');
+  const [movementAmount, setMovementAmount] = useState<number | undefined>(undefined);
   const [movementReason, setMovementReason] = useState('');
   const [previewCounted, setPreviewCounted] = useState<number | null>(null);
   const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
@@ -94,15 +96,12 @@ export const ShiftsClient = () => {
   );
   const freeOptions = useMemo(() => options.filter((option) => !option.openShift), [options]);
   const proposedBase = selectedOption?.proposedBase ?? null;
-  const baseNumber = Number(base);
   const baseDifference =
-    proposedBase !== null && base.trim() !== '' && Number.isFinite(baseNumber)
-      ? baseNumber - proposedBase
-      : null;
+    proposedBase !== null && base !== undefined ? base - proposedBase : null;
 
   useEffect(() => {
     if (!selectedOption) return;
-    setBase(String(selectedOption.proposedBase ?? 0));
+    setBase(selectedOption.proposedBase ?? 0);
   }, [selectedOption]);
 
   const handleOpenShift = async () => {
@@ -110,15 +109,15 @@ export const ShiftsClient = () => {
       toast.error('Selecciona una caja');
       return;
     }
-    if (base.trim() === '' || !Number.isFinite(baseNumber) || baseNumber < 0) {
+    if (base === undefined) {
       toast.error('Escribe la base con la que arranca la caja');
       return;
     }
     try {
-      await openShiftMutation.mutateAsync({ cashRegisterId, base: baseNumber });
+      await openShiftMutation.mutateAsync({ cashRegisterId, base });
       toast.success('Turno abierto');
       setCashRegisterId('');
-      setBase('');
+      setBase(undefined);
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo abrir el turno'));
     }
@@ -126,19 +125,18 @@ export const ShiftsClient = () => {
 
   const handleCount = () => {
     if (!closeShiftId) return;
-    if (counted.trim() === '' || !Number.isFinite(Number(counted)) || Number(counted) < 0) {
+    if (counted === undefined) {
       toast.error('Escribe el efectivo contado');
       return;
     }
     // The preview is a query keyed by this amount: it recalculates while the
     // dialog is open, so a movement that lands after counting is reflected.
-    setPreviewCounted(Number(counted));
+    setPreviewCounted(counted);
   };
 
   const handleMovement = async () => {
     if (!currentShift) return;
-    const amount = Number(movementAmount);
-    if (movementAmount.trim() === '' || !Number.isFinite(amount) || amount <= 0) {
+    if (movementAmount === undefined || movementAmount <= 0) {
       toast.error('Escribe un monto mayor que cero');
       return;
     }
@@ -151,13 +149,13 @@ export const ShiftsClient = () => {
         shiftId: currentShift.id,
         input: {
           type: movementType,
-          amount,
+          amount: movementAmount,
           reason: movementReason.trim(),
         },
       });
       toast.success(movementType === 'WITHDRAWAL' ? 'Retiro registrado' : 'Ingreso registrado');
       setMovementOpen(false);
-      setMovementAmount('');
+      setMovementAmount(undefined);
       setMovementReason('');
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo registrar el movimiento'));
@@ -180,7 +178,7 @@ export const ShiftsClient = () => {
       setClosedReport(report);
       setReportTargetId(null);
       setPreviewCounted(null);
-      setCounted('');
+      setCounted(undefined);
       setNote('');
       toast.success('Turno cerrado');
     } catch (error) {
@@ -372,14 +370,16 @@ export const ShiftsClient = () => {
 
                       <div className="flex flex-col gap-2">
                         <Label htmlFor="shift-base">Base inicial</Label>
-                        <Input
+                        <NumericFormat
                           id="shift-base"
                           aria-label="Base inicial"
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={base}
-                          onChange={(event) => setBase(event.target.value)}
+                          customInput={Input}
+                          {...moneyInputProps}
+                          prefix="$"
+                          decimalScale={2}
+                          allowNegative={false}
+                          value={base ?? ''}
+                          onValueChange={(values) => setBase(values.floatValue)}
                         />
                       </div>
                     </div>
@@ -554,7 +554,7 @@ export const ShiftsClient = () => {
         onOpenChange={(open) => {
           setMovementOpen(open);
           if (!open) {
-            setMovementAmount('');
+            setMovementAmount(undefined);
             setMovementReason('');
             setMovementType('WITHDRAWAL');
           }
@@ -585,14 +585,16 @@ export const ShiftsClient = () => {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="shift-movement-amount">Monto</Label>
-              <Input
+              <NumericFormat
                 id="shift-movement-amount"
                 aria-label="Monto del movimiento"
-                type="number"
-                min={0.01}
-                step="0.01"
-                value={movementAmount}
-                onChange={(event) => setMovementAmount(event.target.value)}
+                customInput={Input}
+                {...moneyInputProps}
+                prefix="$"
+                decimalScale={2}
+                allowNegative={false}
+                value={movementAmount ?? ''}
+                onValueChange={(values) => setMovementAmount(values.floatValue)}
               />
             </div>
             <div className="flex flex-col gap-2">
@@ -625,7 +627,7 @@ export const ShiftsClient = () => {
           if (!open) {
             setForceTarget(null);
             setPreviewCounted(null);
-            setCounted('');
+            setCounted(undefined);
             setNote('');
           }
         }}
@@ -645,14 +647,16 @@ export const ShiftsClient = () => {
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="shift-counted">Efectivo contado</Label>
-                <Input
+                <NumericFormat
                   id="shift-counted"
                   aria-label="Efectivo contado"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={counted}
-                  onChange={(event) => setCounted(event.target.value)}
+                  customInput={Input}
+                  {...moneyInputProps}
+                  prefix="$"
+                  decimalScale={2}
+                  allowNegative={false}
+                  value={counted ?? ''}
+                  onValueChange={(values) => setCounted(values.floatValue)}
                 />
               </div>
               <DialogFooter>

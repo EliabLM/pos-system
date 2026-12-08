@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -689,10 +690,7 @@ export function QuickSaleDialog({
                   customInput={Input}
                   placeholder="$ 0"
                   prefix="$ "
-                  thousandSeparator="."
-                  decimalSeparator=","
-                  // A typed "." is a thousands mark, never the decimal one.
-                  allowedDecimalSeparators={[',']}
+                  {...moneyInputProps}
                   decimalScale={2}
                   allowNegative={false}
                   className="w-full"

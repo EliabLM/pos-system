@@ -23,6 +23,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Image from 'next/image';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 import { parseLocalDateTime, formatDateTimeLocal } from '@/lib/date-utils';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -1013,10 +1014,7 @@ export const NewSaleForm = () => {
                               customInput={Input}
                               placeholder="$0"
                               prefix="$"
-                              thousandSeparator="."
-                              decimalSeparator=","
-                              // A typed "." is a thousands mark, never the decimal one.
-                              allowedDecimalSeparators={[',']}
+                              {...moneyInputProps}
                               className="w-28 h-9"
                               disabled={isAdmin(userRole)}
                               title={isAdmin(userRole) ? 'Solo el propietario puede cambiar el precio' : undefined}
@@ -1126,10 +1124,7 @@ export const NewSaleForm = () => {
                       customInput={Input}
                       placeholder="$0"
                       prefix="$"
-                      thousandSeparator="."
-                      decimalSeparator=","
-                      // A typed "." is a thousands mark, never the decimal one.
-                      allowedDecimalSeparators={[',']}
+                      {...moneyInputProps}
                       className="w-full"
                       aria-label={`Monto para ${payment.paymentMethodName}`}
                     />
