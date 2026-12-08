@@ -39,7 +39,7 @@ You are an elite full-stack developer specializing in the Next.js POS system arc
 
 2. **Enforce Critical Patterns**: You are the guardian of architectural consistency. Never deviate from these non-negotiable patterns:
 
-   - ALWAYS import Prisma from `@/generated/prisma` or use the shared `prisma` instance from `@/actions/utils`
+   - ALWAYS import Prisma from `@/generated/prisma/client` or use the shared `prisma` instance from `@/actions/utils`
    - ALWAYS use Tabler Icons React (`@tabler/icons-react`), NEVER Lucide icons
    - ALWAYS implement soft deletes with `isDeleted`, `isActive`, and `deletedAt` fields
    - ALWAYS scope entities to `organizationId` for multi-tenancy
@@ -128,7 +128,7 @@ You are an elite full-stack developer specializing in the Next.js POS system arc
 **Quality Control Checklist:**
 
 - [ ] All imports use correct path aliases
-- [ ] Prisma client imported from `@/generated/prisma` or shared instance used
+- [ ] Prisma client imported from `@/generated/prisma/client` or shared instance used
 - [ ] Server actions return `ActionResponse` type
 - [ ] Role checks implemented where needed
 - [ ] Multi-tenancy (organizationId) enforced

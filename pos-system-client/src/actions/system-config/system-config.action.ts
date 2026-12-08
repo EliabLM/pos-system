@@ -1,6 +1,6 @@
 'use server';
 
-import { MembershipRole, SystemConfig } from '@/generated/prisma';
+import { MembershipRole, SystemConfig } from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';

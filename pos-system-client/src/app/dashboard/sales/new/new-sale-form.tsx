@@ -54,7 +54,7 @@ import { useActiveProducts } from '@/hooks/useProducts';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import { useActiveSellers } from '@/hooks/useSellers';
-import type { Product, UnitMeasure } from '@/generated/prisma';
+import type { Product, UnitMeasure } from '@/generated/prisma/browser';
 import type { Serialized, StockShortage } from '@/interfaces';
 import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { StockLeftBadge } from '@/components/stock-left-badge';

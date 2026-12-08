@@ -19,10 +19,10 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Commands
 
-Package manager is **pnpm** everywhere (client pins 10.7.1). Node 26, fijado en
-`.nvmrc` (CI lo lee de ahí; las imágenes usan `node:26-bookworm-slim`). Do not use
-npm/yarn. Node 26 ya no trae Corepack: instala pnpm con
-`npm install --global pnpm@10.7.1`.
+Package manager is **pnpm** everywhere (client pins 10.7.1). Node 24 LTS, fijado en
+`.nvmrc` (CI lo lee de ahí; las imágenes usan `node:24-bookworm-slim`). Do not use
+npm/yarn. Sin Corepack: instala pnpm con `npm install --global pnpm@10.7.1`.
+Prisma va en la versión exacta 7.10.1 (`latest` en npm es la 8 RC).
 
 ### pos-system-client (Next.js)
 ```bash
@@ -82,7 +82,7 @@ Only GitHub Actions builds images: merging into `main` makes `build-push.yml` pu
 ## Client architecture (details in `pos-system-client/CLAUDE.md`)
 
 - Server actions per entity in `src/actions/<entity>/` returning `ActionResponse<T>` (`{ status, message, data }`); identity/tenant come ONLY from `requireActor()`/`getActor()` in `src/lib/auth/actor.ts` (never from parameters); shared Prisma singleton in `src/lib/db.ts` (re-exported by `src/actions/utils.ts`) — never `new PrismaClient()`. A guard test fails if an exported `'use server'` function skips the actor (modules pending migration are listed in `test/actions-guard.test.mjs`).
-- Prisma client generates to a custom path: import from `@/generated/prisma`, never `@prisma/client`. The generated client is **committed to git** — expect diff churn after `prisma generate`; don't delete it.
+- Prisma client generates to a custom path: import from `@/generated/prisma/client` (server) or `@/generated/prisma/browser` (client components), never `@prisma/client`; build clients only with `createPrismaClient()` (`src/lib/prisma-client.ts`). The generated client is **committed to git** — expect diff churn after `prisma generate`; don't delete it.
 - Better Auth (#19, replaced the custom JWT): config in `src/lib/auth/auth-options.ts` + `better-auth.ts` (Prisma adapter over `users`/`sessions`/`accounts`/`verifications`), endpoints at `/api/auth/*`, browser client `src/lib/auth/auth-client.ts`. Sessions live in the DB (logout or deleting the row revokes them), sign-in is limited per IP. `src/middleware.ts` only checks that the session cookie exists (no `x-user-*` headers); the dashboard/onboarding layouts and `getActor()` do the real checks. RBAC roles: OWNER (propietario), ADMIN (administrador, bound to one store) — stored on `memberships` (users are global identities since Fase 1 paso 3; auth actions compose the user+membership view). Administrators join only by owner invitation through the Better Auth `organization` plugin (#20); the tenant of `getActor()` is the session's active organization.
 - Multi-tenant + soft delete: almost every query filters `organizationId` and `isDeleted: false`; deletes are `update({ isDeleted: true, deletedAt: new Date() })`. PostgreSQL enforces the organization too (#26, `docs/deployment/aislamiento-bd.md`): apps connect as `pos_app` under RLS and `prisma` takes the tenant from `getActor()`.
 - Client data flow: TanStack Query hooks in `src/hooks/use<Entity>.ts` wrap the server actions; Zustand store persists to sessionStorage.

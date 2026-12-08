@@ -1,4 +1,5 @@
-import { Prisma, Product } from "@/generated/prisma";
+// Types only (erased): the browser entry has no `Prisma.Decimal` type.
+import type { Prisma, Product } from "@/generated/prisma/client";
 import type { AdminProduct } from "@/actions/product/product.include";
 
 /**

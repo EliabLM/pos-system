@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma/client';
 import { saleProductSelect } from '../sale/sale.include';
 
 /** Relations returned after a sale-item write. */

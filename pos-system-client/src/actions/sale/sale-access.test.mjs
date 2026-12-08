@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
 // Decimal real de Prisma: los totales de venta se calculan con él (CC-POS-10).
-const { Decimal } = createRequire(import.meta.url)('../../generated/prisma/runtime/library.js');
+const { Decimal } = createRequire(import.meta.url)('@prisma/client/runtime/client');
 globalThis.__Decimal = Decimal;
 
 // Contrato de ventas (sale, sale-item, sale-payment): identidad y tenant salen
@@ -159,7 +159,7 @@ const prisma = {
 globalThis.__salePrisma = prisma;
 
 const mocks = {
-  '@/generated/prisma': `
+  '@/generated/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };

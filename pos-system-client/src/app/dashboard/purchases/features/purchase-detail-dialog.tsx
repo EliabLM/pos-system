@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { PurchaseStatus } from "@/generated/prisma"
+import { PurchaseStatus } from "@/generated/prisma/browser"
 import { usePurchaseById } from "@/hooks/usePurchases"
 
 interface PurchaseDetailDialogProps {

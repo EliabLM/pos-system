@@ -335,7 +335,7 @@ When working with Prisma:
 2. **Type Definitions**:
    ```typescript
    // ✅ CORRECT - Import from generated Prisma
-   import { Customer } from '@/generated/prisma';
+   import { Customer } from '@/generated/prisma/client';
 
    type CustomerWithIncludes = Customer & {
      sales?: unknown[];

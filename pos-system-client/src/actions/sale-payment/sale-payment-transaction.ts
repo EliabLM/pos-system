@@ -5,7 +5,7 @@ import {
   PrismaClient,
   SalePayment,
   SaleStatus,
-} from '@/generated/prisma';
+} from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';

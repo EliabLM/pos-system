@@ -1,4 +1,4 @@
-import { Prisma, StockMovement, StockMovementType } from '@/generated/prisma';
+import { Prisma, StockMovement, StockMovementType } from '@/generated/prisma/client';
 import type { StockShortage } from '@/interfaces';
 import { audit, type AuditActor } from '@/lib/audit';
 import { stockMovementInclude } from './stock-movement.include';

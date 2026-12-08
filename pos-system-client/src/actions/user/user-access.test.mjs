@@ -16,7 +16,7 @@ const ID = {
 const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 
-const state = { actor: null, reads: [], writes: [], updateError: null, sellerCount: 0 };
+const state = { actor: null, reads: [], writes: [], updateError: null, deleteError: null, sellerCount: 0 };
 globalThis.__userTest = state;
 
 const userRow = (id, org) => ({
@@ -45,7 +45,10 @@ const prisma = {
       if (state.updateError) throw state.updateError;
       return write('user', 'update', ({ where }) => userRow(where.id, MEMBERS[where.id]))(args);
     },
-    delete: write('user', 'delete'),
+    delete: (args) => {
+      if (state.deleteError) throw state.deleteError;
+      return write('user', 'delete')(args);
+    },
   },
   membership: {
     count: async ({ where }) => (MEMBERS[where.userId] && MEMBERS[where.userId] !== where.organizationId.not ? 1 : 0),
@@ -83,7 +86,7 @@ const prisma = {
 globalThis.__userPrisma = prisma;
 
 const users = await loadWithMocks('src/actions/user/user.actions.ts', {
-  '@/generated/prisma': `
+  '@/generated/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(code) { super(code); this.code = code; } } };
     globalThis.__userPrismaNs = Prisma;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
@@ -104,7 +107,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
 });
 
 function reset(actor) {
-  Object.assign(state, { actor, reads: [], writes: [], updateError: null, sellerCount: 0 });
+  Object.assign(state, { actor, reads: [], writes: [], updateError: null, deleteError: null, sellerCount: 0 });
 }
 
 const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
@@ -300,4 +303,14 @@ test('borrado duro: sin vendedor ligado elimina el usuario (#90)', async () => {
   const result = await users.deleteUser(ID.sellerA);
   assert.equal(result.status, 200, result.message);
   assert.ok(state.writes.some((w) => w.model === 'user' && w.method === 'delete'));
+});
+
+test('borrado: un vendedor creado en medio de la operación se explica (#90, #239)', async () => {
+  reset(OWNER_A);
+  state.deleteError = Object.assign(new globalThis.__userPrismaNs.PrismaClientKnownRequestError('P2003'), {
+    meta: { modelName: 'User', driverAdapterError: { cause: { constraint: { index: 'sellers_user_id_fkey' } } } },
+  });
+  const result = await users.deleteUser(ID.sellerA);
+  assert.equal(result.status, 409);
+  assert.match(result.message, /vendedor/);
 });

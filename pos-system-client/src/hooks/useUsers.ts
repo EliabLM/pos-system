@@ -11,7 +11,7 @@ import {
   deleteUser,
 } from '@/actions/user';
 import { useStore } from '@/store';
-import { MembershipRole } from '@/generated/prisma';
+import { MembershipRole } from '@/generated/prisma/browser';
 import type { UpdateUserInput } from '@/actions/user/user.actions';
 
 // Tipos para los filtros de usuarios

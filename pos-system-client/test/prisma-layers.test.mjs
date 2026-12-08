@@ -7,14 +7,15 @@ import { loadWithMocks } from './load-with-mocks.mjs';
 // uno su copia del cliente Prisma generado. Los objetos de una copia no son
 // `instanceof` de las clases de la otra.
 const require = createRequire(import.meta.url);
-const runtimePath = require.resolve('../src/generated/prisma/runtime/library.js');
+// Where Decimal lives: the runtime package that `@prisma/client` depends on.
+const runtimePath = createRequire(require.resolve('@prisma/client/runtime/client')).resolve('@prisma/client-runtime-utils');
 const DecimalA = require(runtimePath).Decimal;
 delete require.cache[runtimePath];
 const DecimalB = require(runtimePath).Decimal; // otra copia del runtime
 globalThis.__layersDecimal = DecimalA;
 
 const { serializeDecimals } = await loadWithMocks('src/actions/utils.ts', {
-  '@/generated/prisma':
+  '@/generated/prisma/client':
     'export const Prisma = { Decimal: globalThis.__layersDecimal }; export const MembershipRole = {}; export const MembershipStatus = {};',
   '@/lib/db': 'export const prisma = {};',
   '@/lib/auth/actor':
@@ -47,7 +48,7 @@ let copy = 0;
 const loadDb = () =>
   loadWithMocks('src/lib/db.ts', {
     // $extends keeps the pool (copy) visible through the scoped client of lib/db.
-    '@/generated/prisma': `export class PrismaClient { copy = ${++copy}; $extends() { return { copy: this.copy }; } }`,
+    './prisma-client': `export const createPrismaClient = () => ({ copy: ${++copy}, $extends() { return { copy: this.copy }; } });`,
   });
 
 test('lib/db: en producción no comparte el cliente por globalThis', async (t) => {

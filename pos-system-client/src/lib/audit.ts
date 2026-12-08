@@ -1,4 +1,4 @@
-import type { AuditAction, Prisma } from '@/generated/prisma';
+import type { AuditAction, Prisma } from '@/generated/prisma/client';
 
 /**
  * Audit trail of sensitive events (#27) over `audit_logs`. NOT a server action:

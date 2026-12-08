@@ -27,10 +27,12 @@ pnpm db:generate    # regenerate the Prisma client only
 
 ## Prisma gotchas
 
-- Client generates to a **custom path**: import from `@/generated/prisma`, never `@prisma/client` (~48 files do this).
+- Prisma 7.10.1 (exact: npm's `latest` is the 8 RC). Client generates to a **custom path**, never import `@prisma/client`: `@/generated/prisma/client` on the server and `@/generated/prisma/browser` in client components (enums and model types; it has no `Prisma.Decimal` type).
+- The connection goes through `@prisma/adapter-pg`: build a client only with `createPrismaClient()` (`src/lib/prisma-client.ts`), which keeps the session in UTC (otherwise every date shifts). P2002/P2003 name the violated index with `violatedConstraint(error.meta)`; there is no `meta.target` anymore.
+- The project is ESM (`"type": "module"`): no `require`; database tests import `test/request-headers.ts` first.
 - The generated client is **committed to git** (`/src/generated/prisma` is commented out in `.gitignore`). Expect diff churn after `prisma generate`; don't "fix" it by deleting files.
-- Use the **shared instance**: `import { prisma } from '@/actions/utils'`. Never `new PrismaClient()` in actions.
-- `next.config.ts` contains required Prisma plumbing (`serverExternalPackages`, `outputFileTracingIncludes`, webpack `PrismaPlugin`) — do not remove.
+- Use the **shared instance**: `import { prisma } from '@/actions/utils'`. Never `new PrismaClient()`.
+- `prisma.config.ts` (here and in the server) points to the schema; connection URLs live there, not in `schema.prisma`.
 - All entities are soft-deleted: always filter `isDeleted: false`, and delete via `update({ isDeleted: true, deletedAt: new Date() })`. Unique constraints include `deletedAt`.
 - Almost every entity is tenant-scoped: always filter by `organizationId` from the session (`requireActor()`).
 - PostgreSQL enforces it too (#26): `prisma` only sees the organization that `getActor()`/`requireActor()` set, so call the guard **directly in the action** (a wrapper that calls it after its own `await` leaves the caller without organization and every query returns nothing). `systemDb` (`@/lib/db`) sees every organization and is only for auth and onboarding (`test/system-db-guard.test.mjs`). Only interactive `$transaction(async (tx) => …)`. A new tenant table needs its `tenant_isolation` policy and composite `(organization_id, x_id)` FKs. See `../docs/deployment/aislamiento-bd.md`.

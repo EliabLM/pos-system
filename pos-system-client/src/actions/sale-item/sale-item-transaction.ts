@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, SaleItem } from '@/generated/prisma';
+import { Prisma, PrismaClient, SaleItem } from '@/generated/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { serializeDecimals } from '../utils';

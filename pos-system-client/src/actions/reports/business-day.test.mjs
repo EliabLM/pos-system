@@ -57,7 +57,7 @@ globalThis.__businessDayTest = { prisma };
 // El actor es el propietario de org-a: la organización sale de la sesión, no de los parámetros.
 const MOCKS = {
   '../utils': 'export const prisma = globalThis.__businessDayTest.prisma;',
-  '@/generated/prisma': `${PRISMA_SQL_MOCK} export const Prisma = { sql, raw, empty, join };`,
+  '@/generated/prisma/client': `${PRISMA_SQL_MOCK} export const Prisma = { sql, raw, empty, join };`,
   '@/lib/auth/actor': `
     export const requireActor = async () => ({ userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null });
     export const actorErrorResponse = () => null;`,
@@ -67,7 +67,7 @@ const load = async entry => {
   const compiled = await build({
     entryPoints: [resolve(entry)], bundle: true, platform: 'node', format: 'esm', write: false,
     plugins: [{ name: 'mock-boundary', setup(plugin) {
-      plugin.onResolve({ filter: /^(?:@\/generated\/prisma|@\/lib\/auth\/actor|\.\.\/utils)$/ }, args => ({ path: args.path, namespace: 'mock' }));
+      plugin.onResolve({ filter: /^(?:@\/generated\/prisma\/client|@\/lib\/auth\/actor|\.\.\/utils)$/ }, args => ({ path: args.path, namespace: 'mock' }));
       plugin.onLoad({ filter: /.*/, namespace: 'mock' }, args => ({ loader: 'js', contents: MOCKS[args.path] }));
     } }],
   });

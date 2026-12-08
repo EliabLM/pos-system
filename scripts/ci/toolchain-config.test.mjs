@@ -34,13 +34,14 @@ test('las imágenes instalan la misma versión de pnpm que packageManager', () =
   }
 });
 
-test('client y server usan la misma versión de Prisma', () => {
+// #239: exact version, because npm's `latest` tag of `prisma` is the 8 RC.
+test('client y server usan la misma versión exacta de Prisma', () => {
   const versions = ['pos-system-client/package.json', 'pos-system-server/package.json'].flatMap((path) => {
     const manifest = readJson(path);
     const all = { ...manifest.dependencies, ...manifest.devDependencies };
-    return [all.prisma, all['@prisma/client']];
+    return Object.entries(all).filter(([name]) => name === 'prisma' || name.startsWith('@prisma/')).map(([, v]) => v);
   });
-  assert.equal(new Set(versions).size, 1, `versiones distintas: ${versions.join(', ')}`);
+  assert.deepEqual([...new Set(versions)], ['7.10.1']);
 });
 
 test('las acciones de GitHub van fijadas por SHA', () => {
@@ -64,7 +65,7 @@ test('no hay actualizaciones de versión de Dependabot', () => {
   for (const path of workflows) assert.doesNotMatch(read(path), /dependabot/i, path);
 });
 
-// Under QEMU, Node 26 corrupts the strings Prisma 6 passes to its wasm engine.
+// Native arm64, the hardware of production (under QEMU the build has broken before).
 test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
   for (const [path, job] of [['.github/workflows/pr-ci.yml', 'docker-arm64'], ['.github/workflows/build-push.yml', 'images']]) {
     const body = read(path).split(`\n  ${job}:\n`)[1];
@@ -84,12 +85,16 @@ test('el CI de PR falla si schema.prisma no coincide con las migraciones', () =>
   const command = read('.github/workflows/pr-ci.yml').match(/prisma migrate diff(?:.*\\\n)*.*/)?.[0] ?? '';
   for (const flag of [
     '--from-migrations prisma/migrations',
-    '--to-schema-datamodel prisma/schema.prisma',
-    '--shadow-database-url',
+    '--to-schema prisma/schema.prisma',
     '--exit-code',
   ]) {
     assert.ok(command.includes(flag), `prisma migrate diff sin ${flag}`);
   }
+  assert.match(read('.github/workflows/pr-ci.yml'), /SHADOW_DATABASE_URL=.*prisma migrate diff/);
+});
+
+test('el CI de PR migra un PostgreSQL limpio con la imagen del migrador', () => {
+  assert.match(read('.github/workflows/pr-ci.yml'), /docker run --rm [^\n]*pos-system-server:migrate-pr\n/);
 });
 
 // #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10

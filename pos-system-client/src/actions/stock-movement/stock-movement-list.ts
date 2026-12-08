@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, StockMovementType } from '@/generated/prisma';
+import { Prisma, PrismaClient, StockMovementType } from '@/generated/prisma/client';
 import { stockMovementInclude } from './stock-movement.include';
 
 /**

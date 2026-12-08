@@ -44,7 +44,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCreateStockMovement } from '@/hooks/useStockMovement';
 import { useProducts } from '@/hooks/useProducts';
-import { StockMovementType } from '@/generated/prisma';
+import { StockMovementType } from '@/generated/prisma/browser';
 import { MovementTypeBadge } from './movement-type-badge';
 import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 

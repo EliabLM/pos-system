@@ -1,6 +1,6 @@
 'use server';
 
-import { MembershipRole, Prisma, Purchase, PurchaseStatus } from '@/generated/prisma';
+import { MembershipRole, Prisma, Purchase, PurchaseStatus } from '@/generated/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { businessDayCompact } from '@/lib/time';

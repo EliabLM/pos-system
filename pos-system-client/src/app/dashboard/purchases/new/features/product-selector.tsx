@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/popover"
 import { Badge } from "@/components/ui/badge"
 import { useActiveProducts } from "@/hooks/useProducts"
-import { Product } from "@/generated/prisma"
+import { Product } from "@/generated/prisma/browser"
 
 interface SelectedProduct {
   productId: string

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma';
+import { createPrismaClient } from '@/lib/prisma-client';
 
 /**
  * #69, point 3: the columns of the custom JWT, of the per-account lockout and
  * the old password copy are gone, and the lookups they were indexed with keep an
  * index. Runs against the migrated throwaway database (`pnpm test:db`).
  */
-const db = new PrismaClient();
+const db = createPrismaClient();
 
 after(() => db.$disconnect());
 

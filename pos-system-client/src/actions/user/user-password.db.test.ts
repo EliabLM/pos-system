@@ -1,3 +1,5 @@
+// First: replaces `next/headers` before the actions load.
+import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { auth } from '@/lib/auth/better-auth';
@@ -14,11 +16,6 @@ const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
-
-let requestHeaders = new Headers();
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
-nextHeaders.headers = async () => requestHeaders;
 
 const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
@@ -55,12 +52,12 @@ const sessionOf = (cookie: string) => auth.api.getSession({ headers: new Headers
 async function actingAs<T>(email: string, password: string, run: () => Promise<T>): Promise<T> {
   const signIn = await call('/sign-in/email', { email, password });
   assert.equal(signIn.status, 200);
-  const ownerHeaders = requestHeaders;
-  requestHeaders = new Headers({ cookie: signIn.cookie });
+  const ownerHeaders = request.headers;
+  request.headers = new Headers({ cookie: signIn.cookie });
   try {
     return await run();
   } finally {
-    requestHeaders = ownerHeaders;
+    request.headers = ownerHeaders;
   }
 }
 
@@ -68,9 +65,9 @@ async function actingAs<T>(email: string, password: string, run: () => Promise<T
 before(async () => {
   const owner = await call('/sign-in/email', { email: 'propietario@pos.test', password: 'Propietario123!' });
   assert.equal(owner.status, 200);
-  requestHeaders = new Headers({ cookie: owner.cookie });
+  request.headers = new Headers({ cookie: owner.cookie });
   const invitation = await auth.api.createInvitation({
-    headers: requestHeaders,
+    headers: request.headers,
     body: { email: EMAIL, role: 'ADMIN' },
   });
   const invitee = await call('/sign-up/email', { name: 'Invitado 69', email: EMAIL, password: PASSWORD });
@@ -117,7 +114,7 @@ test('#176: el cambio cierra las sesiones abiertas del vendedor y no la del prop
   assert.equal(await db.session.count({ where: { userId } }), 0);
   assert.equal(await sessionOf(phone), null);
   assert.equal(await sessionOf(laptop), null);
-  assert.ok(await auth.api.getSession({ headers: requestHeaders }), 'la sesión del propietario sigue');
+  assert.ok(await auth.api.getSession({ headers: request.headers }), 'la sesión del propietario sigue');
 });
 
 test('#176: editar sin contraseña conserva las sesiones del vendedor', async () => {

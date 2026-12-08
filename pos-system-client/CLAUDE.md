@@ -32,7 +32,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
 - **Authentication**: Better Auth 1.7 (email and password, sessions in the DB; replaced the custom JWT in #19)
-- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 6.19.3
+- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 7.10.1 (driver adapter `@prisma/adapter-pg`)
 - **UI Components**: shadcn/ui (New York style) + Radix UI primitives
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 - **Data Fetching**: TanStack Query (React Query) 5.85.6
@@ -143,10 +143,11 @@ src/
 
 **CRITICAL**: The Prisma client is generated to `src/generated/prisma` (not the default `node_modules/.prisma/client`).
 
-Always import from:
+Always import from `@/generated/prisma/client` (server) or `@/generated/prisma/browser` (client components):
 ```typescript
-import { PrismaClient } from '@/generated/prisma'
+import { Prisma } from '@/generated/prisma/client'
 ```
+Build a client only with `createPrismaClient()` from `src/lib/prisma-client.ts`.
 
 ### ⛔ CRITICAL RESTRICTION: PRISMA SCHEMA FIELDS ONLY
 
@@ -315,7 +316,7 @@ Defined in Prisma schema (`UserRole` enum):
 Every exported server action gets identity, organization and role from the session with `requireActor()` (`src/lib/auth/actor.ts`). Never take `organizationId`/`userId` from parameters; `test/actions-guard.test.mjs` enforces it for every module (no pending modules since #15), and `test/route-handlers-guard.test.mjs` does the same for route handlers (`src/app/**/route.ts` must check the session themselves). `checkAdminRole`, `checkAdminOrSellerRole`, `checkOrgId` and `emptyOrgIdResponse` are gone: the guard test rejects them, so never use them in new code.
 
 ```typescript
-import { MembershipRole } from '@/generated/prisma'
+import { MembershipRole } from '@/generated/prisma/client'
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor'
 
 const actor = await requireActor({ roles: [MembershipRole.OWNER] }) // throws 401/403
@@ -796,7 +797,7 @@ Example:
 "use server"
 
 import { ActionResponse } from "@/interfaces"
-import { MembershipRole } from "@/generated/prisma"
+import { MembershipRole } from "@/generated/prisma/client"
 import { actorErrorResponse, requireActor } from "@/lib/auth/actor"
 import { prisma } from "@/actions/utils"
 import { firstIssue, internalError, invalidInput } from "@/actions/common.schemas"

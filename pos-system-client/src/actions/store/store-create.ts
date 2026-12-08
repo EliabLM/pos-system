@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, Store } from '@/generated/prisma';
+import type { Prisma, PrismaClient, Store } from '@/generated/prisma/client';
 
 /** Name of the cash register every new store starts with (the owner can rename it). */
 export const DEFAULT_CASH_REGISTER_NAME = 'Caja principal';

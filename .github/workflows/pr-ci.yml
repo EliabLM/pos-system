@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Configuración de despliegue y herramientas
         run: node --test scripts/ci/*.test.mjs
-      # pnpm sale de `packageManager`; Node 25+ ya no incluye Corepack.
+      # pnpm sale de `packageManager`, sin Corepack.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -68,10 +68,10 @@ jobs:
         working-directory: pos-system-server
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c 'CREATE DATABASE pos_shadow'
-          pnpm exec prisma migrate diff \
+          # prisma.config.ts lee SHADOW_DATABASE_URL.
+          SHADOW_DATABASE_URL="${DATABASE_URL%/*}/pos_shadow" pnpm exec prisma migrate diff \
             --from-migrations prisma/migrations \
-            --to-schema-datamodel prisma/schema.prisma \
-            --shadow-database-url "${DATABASE_URL%/*}/pos_shadow" \
+            --to-schema prisma/schema.prisma \
             --exit-code && exit 0
           code=$?
           # 2 = hay diferencia (listada arriba); 1 = Prisma no pudo comparar.
@@ -167,7 +167,7 @@ jobs:
     name: Imágenes linux/arm64 (sin publicar)
     # En main las construye y publica build-push.yml.
     if: github.event_name == 'pull_request'
-    # Runner arm64 nativo: bajo QEMU, Node 26 rompe `prisma generate`.
+    # Runner arm64 nativo: sin QEMU, el mismo hardware que producción.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
@@ -193,6 +193,35 @@ jobs:
             --target migrate \
             --tag pos-system-server:migrate-pr \
             --load .
+      # #239: el migrador aplica todas las migraciones en un PostgreSQL vacío y
+      # las dos apps responden readiness con una consulta real. La red es
+      # interna: ninguna imagen puede descargar nada al arrancar.
+      - name: Migrar un PostgreSQL limpio y arrancar las imágenes
+        run: |
+          set -euo pipefail
+          url=postgresql://pos_ci:pos_ci_only@db:5432/pos_test?schema=public
+          docker network create --internal smoke
+          docker run -d --name db --network smoke \
+            -e POSTGRES_USER=pos_ci -e POSTGRES_PASSWORD=pos_ci_only -e POSTGRES_DB=pos_test postgres:17
+          # -h: during init the server only listens on the Unix socket.
+          timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1 -U pos_ci -d pos_test; do sleep 2; done'
+          docker run --rm --network smoke -e DATABASE_URL="$url" -e DIRECT_URL="$url" pos-system-server:migrate-pr
+          docker run -d --name client --network smoke -e DATABASE_URL="$url" \
+            -e BETTER_AUTH_SECRET=synthetic-ci-auth-secret-not-for-any-real-deployment-123456 \
+            -e BETTER_AUTH_URL=http://127.0.0.1:3000 pos-system-client:pr
+          docker run -d --name server --network smoke -e DATABASE_URL="$url" pos-system-server:pr
+          ready() {
+            local name="$1" address="$2"
+            for attempt in $(seq 1 30); do
+              if docker exec "$name" node -e "fetch('$address').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+                echo "$name listo"; return 0
+              fi
+              sleep 2
+            done
+            docker logs "$name"; echo "::error::$name no respondió readiness"; return 1
+          }
+          ready client http://127.0.0.1:3000/api/ready
+          ready server http://127.0.0.1:3001/api/v1/ready
       - name: Reportar tamaño y usuario del contenedor
         run: |
           set -euo pipefail

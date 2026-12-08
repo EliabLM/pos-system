@@ -1,4 +1,4 @@
-import { MembershipStatus } from '@/generated/prisma';
+import { MembershipStatus } from '@/generated/prisma/client';
 
 /**
  * Membership selection criterion shared by every place that derives tenancy

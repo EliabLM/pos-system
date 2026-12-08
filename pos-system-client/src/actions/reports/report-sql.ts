@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma/client';
 import {
   BUSINESS_TIME_ZONE,
   BusinessPeriod,

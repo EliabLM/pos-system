@@ -66,7 +66,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Store } from '@/generated/prisma';
+import { Store } from '@/generated/prisma/browser';
 import { StoreActionComponent } from './action-component';
 import { useAllStores } from '@/hooks/useStores';
 

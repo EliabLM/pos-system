@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { MembershipRole } from '@/generated/prisma';
+import { MembershipRole } from '@/generated/prisma/client';
 import { systemDb } from '@/lib/db';
 import { openTenantScope } from '@/lib/tenant-context';
 import { auth } from './better-auth';

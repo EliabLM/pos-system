@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { UnitMeasure } from '@/generated/prisma';
+import { UnitMeasure } from '@/generated/prisma/browser';
 import { ActionComponent } from './action-component';
 
 const getColumns = ({

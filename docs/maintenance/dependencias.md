@@ -36,7 +36,7 @@ versión en un comentario (`@<sha> # vX.Y.Z`): al subir una se cambian los dos.
 
 | Paquete | Regla |
 |---------|-------|
-| `prisma`, `@prisma/*` | Se suben a la vez en client y server, con la misma versión (guarda en `scripts/ci/toolchain-config.test.mjs`). La 7 y posteriores exigen migrar código; la deuda está en #139. |
+| `prisma`, `@prisma/*` | Se suben a la vez en client y server, con la misma versión (guarda en `scripts/ci/toolchain-config.test.mjs`). Versión exacta (hoy 7.10.1): `latest` de `prisma` en npm es la 8 RC. La 8 exige migrar código. |
 | `typescript` | La 7 espera a que Next y typescript-eslint la soporten (typescript-eslint 8.74 llega hasta `<6.1`). |
 | `next`, `eslint-config-next` | Una versión mayor es una tarea propia, no una subida de rutina. |
 | `@types/node` | Su versión mayor sigue a `.nvmrc`. |

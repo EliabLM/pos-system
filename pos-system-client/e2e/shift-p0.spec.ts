@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
 // Read-only verification queries: Next is the only writer during the tests.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
 

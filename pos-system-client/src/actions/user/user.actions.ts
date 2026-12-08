@@ -7,7 +7,8 @@ import {
   Prisma,
   Store,
   User,
-} from '@/generated/prisma';
+} from '@/generated/prisma/client';
+import { violatedConstraint } from '@/lib/violated-constraint';
 import { ActionResponse } from '@/interfaces';
 import { audit } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
@@ -786,10 +787,9 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2025') return notFound();
       if (error.code === 'P2003') {
-        const field = typeof error.meta?.field_name === 'string' ? error.meta.field_name : '';
         return {
           status: 409,
-          message: field.includes('sellers')
+          message: violatedConstraint(error.meta).includes('sellers')
             ? SELLER_LINKED_MESSAGE
             : 'No se puede eliminar el usuario porque tiene registros asociados',
           data: null,

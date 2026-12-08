@@ -21,7 +21,7 @@ ARG NODE_VERSION
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH
-# npm y no Corepack: Node 25+ ya no lo incluye.
+# npm y no Corepack: Node 25+ ya no lo incluye y así no cambia al subir de versión.
 RUN npm install --global pnpm@10.7.1
 # Prisma (CLI de migraciones) y pg necesitan openssl/ca-certificates.
 RUN apt-get update \
@@ -50,13 +50,15 @@ RUN pnpm --filter @pos/server build
 
 # ---- stage 3: dependencias de producción (sin devDependencies) ----
 FROM manifests AS prod-deps
-# --ignore-scripts: sin CLI de Prisma no hay postinstall que ejecutar; el engine
-# que usa la app vive en la imagen de migraciones, no en el runtime.
+# --ignore-scripts: sin CLI de Prisma no hay postinstall que ejecutar; el motor
+# de migraciones vive en la imagen `migrate`, no en el runtime.
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @pos/server...
 
 # ---- stage 4: migraciones (one-shot, rol migrador) ----
 FROM builder AS migrate
 WORKDIR /app/pos-system-server
+# Sin el aviso de actualización: sugiere `prisma@latest`, que es la 8 RC.
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1
 USER node
 CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 

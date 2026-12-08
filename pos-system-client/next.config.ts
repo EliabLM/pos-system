@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import path from "node:path";
-import { PrismaPlugin } from '@prisma/nextjs-monorepo-workaround-plugin';
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -17,17 +16,6 @@ const nextConfig: NextConfig = {
   images: {
     // Never optimize SVG through /_next/image.
     dangerouslyAllowSVG: false,
-  },
-  serverExternalPackages: ['@prisma/client', 'prisma'],
-  outputFileTracingIncludes: {
-    '/**/*': ['./src/generated/prisma/**/*'],
-  },
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      config.externals.push('@prisma/client');
-      config.plugins = [...config.plugins, new PrismaPlugin()];
-    }
-    return config;
   },
 };
 

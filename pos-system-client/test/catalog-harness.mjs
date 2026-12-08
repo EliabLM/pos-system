@@ -181,7 +181,7 @@ prisma.saleItem.count = read('saleItemUsage', 'count', () => 0);
 globalThis.__catalogPrisma = prisma;
 
 export const mocks = {
-  '@/generated/prisma': `${PRISMA_SQL_MOCK}
+  '@/generated/prisma/client': `${PRISMA_SQL_MOCK}
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: class Decimal {}, sql, raw, empty, join };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const StockMovementType = { IN: 'IN', OUT: 'OUT', ADJUSTMENT: 'ADJUSTMENT' };`,

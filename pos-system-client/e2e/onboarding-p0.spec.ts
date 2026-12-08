@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 
 // #11: registro libre → onboarding → crear negocio → el usuario es OWNER de él.
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 
 test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde queda como OWNER', async ({ page }) => {

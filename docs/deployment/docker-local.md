@@ -96,7 +96,7 @@ URLs locales:
    con `clerkId`, sin `password`, y sin `sessions`/`email_verifications`/
    `password_resets`/`audit_logs`). Se generó
    `prisma/migrations/20260811000000_migrate_auth_clerk_to_custom_jwt/` vía
-   `prisma migrate diff --from-migrations --to-schema-datamodel` (la vía
+   `prisma migrate diff` (la vía
    no-interactiva; `migrate dev` requiere TTY).
    - Nota histórica: esta migración asume una base sin usuarios. En una base
      heredada con usuarios habría que marcarla como aplicada antes del primer

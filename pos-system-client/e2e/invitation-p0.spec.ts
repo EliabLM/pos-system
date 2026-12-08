@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, loginUI } from './fixtures/auth';
 
 // #20: los administradores entran solo por invitación. El propietario crea la invitación
 // y copia el enlace; el administrador se registra con ese correo, acepta y entra como
 // ADMIN de esa organización (y de ninguna otra).
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 
 test('P0 invitación: el propietario invita, el administrador se registra, acepta y entra como ADMIN de esa organización', async ({ page, browser }) => {

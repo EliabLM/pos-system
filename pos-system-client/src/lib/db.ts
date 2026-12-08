@@ -1,4 +1,5 @@
-import { PrismaClient } from '@/generated/prisma';
+import type { PrismaClient } from '@/generated/prisma/client';
+import { createPrismaClient } from './prisma-client';
 import { currentTenantId } from './tenant-context';
 import { scopeClient, systemSetting, tenantSetting } from './tenant-db';
 
@@ -14,7 +15,7 @@ import { scopeClient, systemSetting, tenantSetting } from './tenant-db';
  */
 const globalForPrisma = globalThis as unknown as { __posPrisma?: PrismaClient };
 
-const base: PrismaClient = globalForPrisma.__posPrisma ?? new PrismaClient();
+const base: PrismaClient = globalForPrisma.__posPrisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.__posPrisma = base;
 

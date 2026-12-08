@@ -9,7 +9,7 @@ The server is built on **Clean Architecture + SOLID**, not on a framework's opin
 
 ## Stack decisions (commit unless overridden)
 
-- **Node.js 26 LTS** at minimum (goldberg 5.17 — never current branch in prod).
+- **Node.js 24 LTS** at minimum (goldberg 5.17 — never current branch in prod).
 - **Express + TypeScript**, not NestJS. goldberg's layering advice is Express-native; keeping the framework simple keeps the code readable for the project's maintainer. NestJS imposes its own module/DI system that competes with a hand-built Clean Architecture.
 - **Strict TS** — no `any`, `@ts-ignore`, or eslint-disable of type rules (carried from the client policy; use `unknown` + narrowing).
 - **Prisma** stays behind a **repository adapter** — use-cases depend on a repository *port* (interface), never on `PrismaClient`. Prisma migrations/schema are governed by the `postgresql-table-design` skill.

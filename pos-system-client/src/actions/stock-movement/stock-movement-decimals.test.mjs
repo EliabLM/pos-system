@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ID, OWNER_B, mocks, prisma, reset, state } from '../../../test/catalog-harness.mjs';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
-import runtime from '../../generated/prisma/runtime/library.js';
+import runtime from '@prisma/client/runtime/client';
 
 // #217: a Prisma Decimal cannot cross from a server action to the browser.
 // The harness stubs `serializeDecimals`; here the real one runs.
@@ -12,7 +12,7 @@ globalThis.__Decimal = Decimal;
 const realUtils = {
   ...mocks,
   '@/lib/db': 'export const prisma = globalThis.__catalogPrisma;',
-  '@/generated/prisma': mocks['@/generated/prisma'].replace('Decimal: class Decimal {}', 'Decimal: globalThis.__Decimal'),
+  '@/generated/prisma/client': mocks['@/generated/prisma/client'].replace('Decimal: class Decimal {}', 'Decimal: globalThis.__Decimal'),
 };
 delete realUtils['../utils'];
 const stock = await loadWithMocks('src/actions/stock-movement/stock-movement.actions.ts', realUtils);

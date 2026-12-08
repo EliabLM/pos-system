@@ -28,7 +28,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as fs from 'fs';
 import * as path from 'path';
-import { PrismaClient } from '@/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 
 const execAsync = promisify(exec);
 
@@ -137,7 +137,7 @@ async function backupDatabase() {
     pgDumpCmd += ` > "${filepath}"`;
 
     // 5. Obtener estadísticas antes del backup
-    const prisma = new PrismaClient();
+    const prisma = createPrismaClient();
     const stats = {
       users: await prisma.user.count(),
       organizations: await prisma.organization.count(),

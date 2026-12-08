@@ -1,7 +1,7 @@
 'use server';
 
-import { MembershipRole, Prisma } from '@/generated/prisma';
-import type { CashRegister, Store } from '@/generated/prisma';
+import { MembershipRole, Prisma } from '@/generated/prisma/client';
+import type { CashRegister, Store } from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { firstIssue, idSchema, internalError, invalidInput, requireAssignedStore } from '../common.schemas';

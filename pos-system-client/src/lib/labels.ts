@@ -1,4 +1,4 @@
-import type { PaymentType } from '@/generated/prisma';
+import type { PaymentType } from '@/generated/prisma/browser';
 
 export const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
   CASH: 'Efectivo',
