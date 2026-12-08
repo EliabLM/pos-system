@@ -7,6 +7,7 @@
 ```
 docs/
 ├── STATUS.md        # Estado actual y próximo paso — leer primero, actualizar siempre
+├── adr/             # Decisiones de arquitectura
 ├── planning/        # Análisis y planes de alto nivel
 ├── features/        # Una carpeta por feature (specs y planes de implementación)
 ├── auth/            # Autenticación y autorización
@@ -21,9 +22,16 @@ docs/
 
 | Documento | Descripción |
 |-----------|-------------|
-| [separacion-api.md](./planning/separacion-api.md) | Plan para abrir la API (#29): estado actual, decisiones pendientes, despliegue, costo y tareas. Propuesta sin aprobar |
-| [migracion-3-proyectos.md](./planning/migracion-3-proyectos.md) | Plan de migración del monolito a 3 proyectos (server/app/client) — fases, recetas, orden topológico. Fases 2 a 5 en revisión (#29) |
+| [migracion-3-proyectos.md](./planning/migracion-3-proyectos.md) | Plan de migración a 3 proyectos y a una API: ajustes del 8-dic-2026, orden de los 7 specs y recetas |
+| [separacion-api.md](./planning/separacion-api.md) | Propuesta de abrir la API desde el client (#29). Rechazada el 8-dic-2026 ([ADR 0002](./adr/0002-nucleo-unico-con-dos-entradas.md)) |
 | [ANALISIS_FEATURES_Y_OPORTUNIDADES.md](./planning/ANALISIS_FEATURES_Y_OPORTUNIDADES.md) | Comparativa con POS del mercado; 47 oportunidades identificadas |
+
+### Decisiones de arquitectura (ADR)
+
+| Documento | Descripción |
+|-----------|-------------|
+| [0001-turno-cerrado-inmutable.md](./adr/0001-turno-cerrado-inmutable.md) | Toda venta pertenece a un turno y un turno cerrado es inmutable |
+| [0002-nucleo-unico-con-dos-entradas.md](./adr/0002-nucleo-unico-con-dos-entradas.md) | Núcleo único con dos entradas (Express y server actions) y borrado de las actions al final |
 
 ### Features
 

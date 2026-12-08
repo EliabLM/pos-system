@@ -4,12 +4,13 @@
 
 ## Estado actual
 
-**Fase: Migración de monolito a 3 proyectos — Fase 0 y Pre-Fase 1 cerradas. Fase 1 pasos 1–3 implementados; validando instalación limpia con seed sintético.**
+**Fase: Migración de monolito a 3 proyectos. Fase 0 cerrada; Fase 1 cerrada salvo activar RLS en producción (#245). Sigue el spec 1 de 7 de la API, Cimientos (#238).**
 
-- Monorepo git con `pnpm-workspace.yaml` activo. Miembro `pos-system-client/` se gestiona con su propio `pnpm-lock.yaml` durante la migración strangler-fig; se absorbe al workspace en Fase 5.
+- **Migración a API (#237, PR abierto, 2026-12-08):** núcleo único en `packages/core` con dos entradas (Express y server actions) y 7 specs en serie: [ADR 0002](./adr/0002-nucleo-unico-con-dos-entradas.md) y [`planning/migracion-3-proyectos.md`](./planning/migracion-3-proyectos.md). La propuesta de #29 quedó rechazada. Solo documentación: el código sigue en Node 26 y Prisma 6.19.
+- Monorepo git con `pnpm-workspace.yaml` activo. Miembro `pos-system-client/` se gestiona con su propio `pnpm-lock.yaml` durante la migración strangler-fig; se absorbe al workspace en el spec 1 (#240).
 - `pos-system-client/` — Next.js 15 + Prisma/PostgreSQL + Better Auth (app POS operativa; el JWT propio se eliminó en #19). Desde el 2026-08-20 ya **no es dueño del schema Prisma**: solo regenera/consume el cliente generado (`src/generated/prisma`) apuntando al schema del server.
-- `pos-system-server/` — Express 5 + TypeScript, scaffold con Clean Architecture (`src/app.ts`, `server.ts`, `config/env.ts`, `shared/`, `health/`), vitest + supertest. **Dueño de `prisma/schema.prisma` + migraciones desde Fase 1 paso 1**; las migraciones las aplica el servicio `migrate` del compose (`prisma migrate deploy` con el rol migrador), **no** el arranque de la app. Módulos de dominio llegan en Fase 2.
-- `pos-system-app/` — Expo SDK 57 + expo-router, scaffold limpio. Sin features de negocio aún (Fase 4).
+- `pos-system-server/` — Express 5 + TypeScript, scaffold con Clean Architecture (`src/app.ts`, `server.ts`, `config/env.ts`, `shared/`, `health/`), vitest + supertest. **Dueño de `prisma/schema.prisma` + migraciones desde Fase 1 paso 1**; las migraciones las aplica el servicio `migrate` del compose (`prisma migrate deploy` con el rol migrador), **no** el arranque de la app. El dominio irá en `packages/core` (ADR 0002) y el server será su capa HTTP.
+- `pos-system-app/` — Expo SDK 57 + expo-router, scaffold limpio. Sin features de negocio aún (inicio de sesión en el spec 1).
 - `packages/` — `dto-types`, `api-client`, `design-tokens` scaffoldeados (vacíos).
 - Repo remoto: `https://github.com/EliabLM/pos-system` (privado, branch `main`).
 - Decisiones estratégicas confirmadas: **D1 = monorepo pnpm workspaces**, **D2 = migración incremental strangler-fig**, **D3 = schema auth target** (ver [`auth/AUTH_TARGET_SCHEMA.md`](./auth/AUTH_TARGET_SCHEMA.md); el JWT propio de D3.1 se reemplazó por Better Auth en #19).
@@ -26,7 +27,7 @@
 - **#204 (PR abierto, 2026-12-07):** la sombra de la variante `outline` de `components/ui/sidebar.tsx` (hoy sin uso en ninguna pantalla) vuelve a dibujarse, y `test/chart-theme-guard.test.mjs` revisa todo `src/`: ninguna función de color alrededor de una variable del tema.
 - **#194 (PR abierto, 2026-12-07):** `/dashboard/movements` vuelve a cargar con `pnpm dev` (Turbopack): se quitó el `export type { … } from` de `stock-movement.actions.ts`. El guardián `test/actions-guard.test.mjs` ya no admite re-exports en archivos `'use server'`, tampoco de tipos.
 - **#201 (PR abierto, 2026-12-07):** server y app usan **eslint 10** (el client sigue en 9). En la app, `eslint.config.js` declara la versión de React porque `eslint-plugin-react` 7.37 (dentro de `eslint-config-expo`) se cae con eslint 10 al detectarla; ese plugin y `eslint-plugin-import` aún no declaran soporte, así que `pnpm install` avisa de peers sin cumplir. Quitar el ajuste cuando lo soporten. El CI no corre `expo lint`: al tocar eslint o la app, correrlo a mano.
-- **CC-POS-21 (#29, PR abierto, 2026-12-07):** [`planning/separacion-api.md`](./planning/separacion-api.md) propone exponer `/api/v1` desde el client cuando haya un consumidor externo, sin mover la lógica a Express. **Pendiente de Eliab:** las decisiones E1 a E6 del documento. Hasta entonces rige el plan de migración anterior. Solo documentación.
+- **CC-POS-21 (#29, 2026-12-07):** [`planning/separacion-api.md`](./planning/separacion-api.md) propuso abrir `/api/v1` desde el client. **Rechazada el 8-dic-2026** (ver ADR 0002).
 - **#171 (PR abierto, 2026-12-07):** el CI de PR falla si `schema.prisma` no coincide con las migraciones (`prisma migrate diff --exit-code` contra una base desechable, en `pr-ci.yml`) y lista qué difiere. Prisma no compara CHECK, índices parciales, triggers ni RLS: eso lo siguen cubriendo `stock-checks-ci.sql` y `rls-ci.sql`.
 - **#205 (PR abierto, 2026-12-07):** «Nueva venta» preselecciona la misma tienda que «Venta Rápida» (regla compartida en `src/hooks/useSaleStore.ts`): la del turno abierto para el propietario y, sin turno o para el administrador, la asignada. De paso, el selector ahora muestra la tienda al entrar por URL o recargar (antes salía vacío, también al administrador).
 - **#200 (PR abierto, 2026-12-07):** la tarjeta «Cobros del día» ubica cada pago en el día de Bogotá en que se pagó, con la misma consulta que «Ventas por método de pago» (#184), así que cuadra con «Flujo de caja» del mismo día. También conserva lo cobrado con un método de pago borrado después, como los reportes.
@@ -127,21 +128,13 @@
 
 ## Próximo paso
 
-**Fase 1 — DB foundation** (ver [`planning/migracion-3-proyectos.md`](./planning/migracion-3-proyectos.md) §Fase 1), desarrollada y verificada **contra el stack docker local** (no hay staging remoto; VPS se aprovisiona recién al deployar):
+**Spec 1 de la API, Cimientos (#238).** Sus tickets son los sub-issues del spec; el orden de los 7 specs está en [`planning/migracion-3-proyectos.md`](./planning/migracion-3-proyectos.md).
 
-1. ~~Mover `prisma/schema.prisma` del client al server~~ ✅ Hecho el 2026-08-20 (sin cambios de schema; stack docker + smoke E2E 17/17 verdes).
-2. ~~Aplicar targets de `postgresql-table-design`~~ ✅ Hecho el 2026-08-20 en 6 migraciones (snake_case, uniques parciales, timestamptz+trigger, índices, Decimal, UUIDv7, RLS). El runtime con rol `pos_app` y `SET LOCAL app.tenant_id` por petición llegó con #26 (sin `FORCE ROW LEVEL SECURITY`: no hace falta si la app no es dueña).
-3. ~~Aplicar schema auth target (R6, R7)~~ ✅ Hecho el 2026-08-20 en 2 bloques: (3a aditivo) `memberships` poblada, `verifications` con merge de las 2 tablas viejas, `accounts` skeleton, `organizations.slug` con trigger de slugify (R7), `sessions.refresh_token_hash`/`rotated_from`; (3b/3c destructivo + refactor client ~30 archivos) users = identidad global (`name`, `passwordHash` nullable, sin `username`/org/store/role — tenancy en memberships), `sessions.token`→`token_hash`, `audit_logs` actor-action-target (+`store_id`, `correlation_id`; enum extendido), drop de `password_resets`/`email_verifications` y `user_role`. Las auth actions componen la vista legacy (role/org/store) desde el membership ACTIVO → JWT claims y middleware sin cambios; usuario sin membership = en onboarding, sin rol (`role: null` desde #11). Smoke E2E 17/17 (login + RBAC vía memberships); POS-06a añadió spec de registro con `name` verificada en runner GitHub.
-4. **Decisión 2026-11-14:** el usuario confirma que POS no tiene datos reales ni backups a migrar. Se retira el ensayo sobre dump legacy del alcance actual y se adopta instalación desde cero con datos sintéticos. No se afirma haber probado una migración de datos reales.
-5. **← SIGUIENTE:** revisar y fusionar por decisión del usuario el PR documental POS-03a; luego conseguir una PC o runner temporal **autorizado y aislado** para ejecutar el [protocolo de instalación limpia y smoke manual](./features/testing/SEED-DESDE-CERO.md): BD vacía dedicada, dos cargas/verificaciones secuenciales, app y P0 sobre esa misma BD, rechazo cross-tenant sin mutación; registrar evidencia y límites. La VM compartida carece de PostgreSQL y dependencias; no usar sudo/Docker allí ni tocar producción. POS-03/Fase 1 no se cierran con el CI del PR #5 por sí solo; FORCE RLS y gaps JWT quedan diferidos. No activar POS-04/POS-05/Fase 2 ni consolidar/borrar migraciones.
-6. Seed ampliado: dos organizaciones independientes con admin/seller, memberships y compras/productos propios; carga transaccional con confirmación explícita de reemplazo y rechazo de destinos ajenos a desarrollo local. Nuevos scripts `test:seed:guard` y `db:seed:verify`.
-7. Definition of done vigente: migraciones desde vacío, verificaciones del seed y repetición sin duplicados; regresión de aplicación y pruebas negativas cross-tenant. POS-01 añadió pruebas de contrato de compras sin PostgreSQL real; POS-06a verificó en runner GitHub compra/recepción y rechazo cross-tenant contra BD aislada. Sigue pendiente smoke manual de instalación limpia y revisión; el seed ni la prueba de autorización de aplicación resuelven por sí mismos gaps de JWT o FORCE RLS.
-
-> Antes de ejecutar, confirmar el alcance exacto y el orden de sub-tareas de la fase (regla del plan).
+De la Fase 1 queda activar RLS en producción (#245), siguiendo [`deployment/aislamiento-bd.md`](./deployment/aislamiento-bd.md).
 
 **Despliegue (actualizado 2026-12-02):** producción son imágenes ARM64 de GHCR en Coolify con Postgres propio; el `docker-compose.yml` es solo local. El despliegue anterior no forma parte de este repo.
 
-## Deuda técnica conocida (a resolver en la migración a `pos-system-server`)
+## Deuda técnica conocida (a resolver en la migración a la API)
 
 > Schema auth **target ya definido** en [`auth/AUTH_TARGET_SCHEMA.md`](./auth/AUTH_TARGET_SCHEMA.md). Los cambios de DB (no dependientes del IdP) se aplican en Fase 1; los gaps del JWT (algoritmo, refresh rotation, revocación) en Fase 2.
 

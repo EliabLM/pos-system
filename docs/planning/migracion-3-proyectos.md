@@ -1,12 +1,35 @@
 # Plan de Migración a 3 Proyectos
 
-> **Fases 2 a 5 en revisión (2026-12-07, #29):** [`separacion-api.md`](./separacion-api.md)
-> propone reemplazarlas. Este plan sigue vigente hasta que Eliab lo apruebe. El
-> JWT propio de D3 ya se reemplazó por Better Auth (#19).
+> **Fecha:** 2026-08-09 · **Ajustado:** 2026-12-08 · **Estado:** En progreso
+>
+> Este plan sigue vigente con los ajustes del 8-dic-2026, resumidos abajo. La
+> propuesta [`separacion-api.md`](./separacion-api.md) (#29) quedó rechazada. La
+> decisión de arquitectura está en el
+> [ADR 0002](../adr/0002-nucleo-unico-con-dos-entradas.md).
 
 > Migración del monolito `pos-system-client` (Next.js 15 + Prisma + server actions) hacia **3 proyectos**: `pos-system-server` (Node + Express + TS, Clean Architecture), `pos-system-app` (React Native + Expo), y `pos-system-client` (Next.js, solo UI que consume la API).
 
-## Decisiones estratégicas (confirmar antes de la Fase 0)
+## Ajustes del 8-dic-2026
+
+Son el objetivo: el código todavía usa Node 26, Prisma 6.19 y dos lockfiles.
+
+| Tema | Decisión |
+|------|----------|
+| Consumidores | La web, la app móvil (Expo) y un agente asistente por MCP |
+| Núcleo | `packages/core`: dominio, casos de uso y adaptadores (Prisma con aislamiento y Better Auth). Express y las server actions son dos entradas; las actions se borran al final ([ADR 0002](../adr/0002-nucleo-unico-con-dos-entradas.md)) |
+| API | REST en `/api/v1`, en `api.posagil.com` (TLS en Coolify, `trust proxy` = 1 por Traefik). Ver [Contrato API](#contrato-api-define-una-vez-consumen-todos) |
+| Autenticación | Better Auth 1.7.30 en el núcleo, montado también en Express, sobre la misma base. App: `@better-auth/expo` con `expo-secure-store`. Agente: `@better-auth/mcp` (OAuth 2.1), con acceso revocable. Web: su cookie mientras use server actions |
+| Plataforma | Node 24 LTS y Prisma 7.10. Revierte el Node 26 de #138: Prisma 6 no tiene soporte desde el 19 de noviembre de 2026 y ninguna versión estable soporta Node 26. Prisma 8, cuando sea estable y Better Auth la soporte. #139 se cierra con este cambio |
+| Workspace | Un solo lockfile (el client entra al workspace). La app y `design-tokens` se quedan. `pos-server` se sigue desplegando |
+| Aislamiento | RLS activo en producción ([`aislamiento-bd.md`](../deployment/aislamiento-bd.md), #245) |
+| Diseño de la app | Sigue el estilo actual de la web; no hay rediseño aprobado |
+| Orden | 7 specs en serie, que reemplazan las Fases 2 a 5. Ver [Specs](#specs-de-la-api-reemplazan-las-fases-2-a-5) |
+
+Quedan por decidir al preparar su spec: cómo se autentica la web al pasar a la
+API (cookie en `.posagil.com` o a través de su servidor), en el spec 7, y dónde
+corre el servidor MCP, en el spec 5.
+
+## Decisiones estratégicas
 
 ### D1 — Monorepo con pnpm workspaces (recomendado) vs repos separados
 
@@ -18,25 +41,19 @@ Tradeoff: un repo más grande y una sola historia git compartida. Alternativa (r
 
 ### D2 — Migración incremental tipo "strangler fig" (recomendado) vs big-bang
 
-**Recomendado: incremental.** El cliente sigue en producción mientras migramos módulo por módulo. Cada módulo migrado → el cliente deja de llamar esa server action y empieza a llamar la API; la action se elimina. Reversible módulo a módulo.
+**Decidido: incremental.** El client sigue en producción mientras la lógica pasa módulo por módulo a `packages/core`. Las server actions llaman al núcleo y se borran todas juntas al final (spec 7), no una por módulo.
 
-Tradeoff: coexistencia temporal de server actions + API HTTP durante la transición (complejidad operacional). Alternativa (big-bang) requiere reescribir todo en paralelo y lanzar de golpe — más riesgo, ventana de downtime, sin rollback parcial.
+Tradeoff: coexistencia temporal de server actions y API HTTP, con dos servicios que operar. Alternativa (big-bang): reescribir todo en paralelo y lanzar de golpe, con más riesgo, ventana de caída y sin vuelta atrás parcial.
 
-### D3 — Auth: custom JWT + gaps cerrados (vs IdP externo)
+### D3 — Auth: Better Auth
 
-**Decidido: mantener custom JWT y cerrar gaps.** Re-evaluar **Better Auth** en Fase 2 como abort-condition (trepar si aparece MFA regulatoria, passkey, SSO federado, multi-org federada o SCIM). Schema target ya alineado con Better Auth → migración barata si se dispara.
+**Decidido:** Better Auth para la web, la app y el agente. Reemplazó el JWT propio en #19 (la decisión original era mantenerlo y cerrar sus vacíos).
 
-Ver [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md) para el detalle: decisiones D3.1–D3.10, schema Prisma target, claim shape JWT, rotación de refresh + reuse detection, gaps pendientes.
-
-Descartados: Keycloak (multi-tenant natural es realm por org, no encaja), Clerk (ya migrado fuera, cloud), Auth0 (cloud, choca con self-hosted + offline mobile).
-
-Resumen de impacto:
-- **Fase 1**: crea `memberships`, `verifications`, `accounts` (skeleton), reestructura `users`, `sessions`, `audit_logs`; añade `slug` a `organizations` — ver Receta R6.
-- **Fase 2**: módulo auth con EdDSA, refresh rotation, stateful session check, jti/sid/ver, account lockout, flows unificados en `verifications`.
+El schema de autenticación se aplicó en la Fase 1; ver [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md). Descartados: Keycloak (multi-tenant natural es realm por org, no encaja), Clerk (ya migrado fuera, cloud), Auth0 (cloud, choca con self-hosted + offline mobile).
 
 ---
 
-## Inventario actual (lo que hay que partir)
+## Inventario inicial (foto de agosto de 2026)
 
 | Capa | Cantidad | Ubicación |
 |------|----------|-----------|
@@ -58,45 +75,37 @@ Resumen de impacto:
 
 ---
 
-## Contrato API (define una vez, consumen client + app)
+## Contrato API (define una vez, consumen todos)
 
-- **Base URL:** `pos-system-server` expone `/api/v1/*`.
-- **Auth:** JWT en header `Authorization: Bearer <token>` (mismo secreto/algoritmo que hoy). El server decodifica y carga `AuthContext` (userId, organizationId, storeId, role).
-- **Errores:** formato único JSON, mapeo desde `DomainError`:
-  ```json
-  { "error": { "code": "SALE_NOT_FOUND", "message": "...", "correlationId": "..." } }
-  ```
-  Status HTTP mapea por tipo (`ValidationError`→422, `NotFound`→404, `Conflict`→409, `Unauthorized`→401, `Forbidden`→403, errores no-domain → 5xx con mensaje genérico).
-- **IDs:** UUIDv7 en todas las entidades. Las APIs aceptan y devuelven UUIDs en string.
-- **Tenant:** el server setea `SET LOCAL app.tenant_id` por request (RLS). El client/app no necesita enviar el tenant en el body — va en el JWT.
-- **DTOs compartidos:** types de request/response viven en un package `packages/dto-types` consumido por client, server y app. Una sola fuente de verdad.
-- **Documentación:** OpenAPI generado desde los schemas (Zod → `zod-to-openapi` o equivalente).
+- **Base:** `https://api.posagil.com/api/v1`.
+- **Contrato:** OpenAPI 3.1 generado desde Zod, con documentación navegable en `/api/v1/docs` (Scalar) y pruebas de contrato en CI.
+- **Errores:** RFC 9457 (`application/problem+json`).
+- **Listados:** paginación por cursor.
+- **Reintentos:** idempotencia en ventas y abonos.
+- **Auth:** Better Auth (ver la tabla de ajustes).
+- **Tenant:** sale del actor de la sesión, nunca del body. La base lo exige con RLS (rol `pos_app`).
+- **Cliente:** `@pos/api-client` se genera del OpenAPI.
 
 ---
 
 ## Diagrama del estado final
 
 ```
-pos-system/  (repo git, monorepo pnpm workspaces)
+pos-system/  (repo git, monorepo pnpm workspaces, un solo lockfile, Node 24 LTS)
 ├── packages/
-│   ├── dto-types/         # DTOs compartidos server/client/app
+│   ├── core/              # dominio, casos de uso y adaptadores (Prisma, Better Auth)
+│   ├── dto-types/         # tipos del contrato
 │   ├── design-tokens/     # tokens UI compartidos web + app
-│   └── api-client/        # cliente HTTP tipado (client + app lo usan)
-├── pos-system-server/     # Node 26 + Express + TS + Clean Arch
+│   └── api-client/        # cliente HTTP generado del OpenAPI
+├── pos-system-server/     # capa HTTP (Express) + schema, migraciones e imagen migrate
 │   ├── prisma/schema.prisma
-│   ├── src/
-│   │   ├── modules/<entity>/{domain,use-cases,adapters}
-│   │   ├── shared/domain/   # DomainError, Result, Value Objects
-│   │   └── config/
-│   └── tests/              # unit (usecases) + integration (adapters) + e2e (supertest)
-├── pos-system-client/     # Next.js, solo UI
+│   └── src/
+├── pos-system-client/     # Next.js, solo UI que consume la API
 │   └── src/
 │       ├── app/dashboard/<entity>/   # páginas (sin actions)
 │       ├── hooks/use*.ts             # TanStack Query → api-client
 │       └── store/, lib/              # UI-only
-└── pos-system-app/       # React Native + Expo
-    ├── app/               # expo-router
-    └── src/{features,data,store,persistence,ui}
+└── pos-system-app/        # React Native + Expo
 ```
 
 ---
@@ -136,67 +145,21 @@ pos-system/  (repo git, monorepo pnpm workspaces)
 5. Prisma client genera ahora en `pos-system-server/src/generated/prisma`.
 6. **Definition of done:** migración aplica limpia sobre un dump de prod; `prisma migrate deploy` verde; tests de RLS prueban que un tenant no ve filas de otro; schema auth target matchea [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md).
 
-### Fase 2 — Auth + tenant surface (el primer módulo server)
+### Specs de la API (reemplazan las Fases 2 a 5)
 
-Primer módulo del server — define los patrones que copiarán los demás. Migrar `lib/auth/` + actions de `auth/`, `organization/`, `store/`, `user/`, `session/`.
+Van en serie: cada uno empieza cuando termina el anterior.
 
-El schema auth target ya quedó en Fase 1 (ver [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md)). Esta fase cierra los gaps del custom JWT.
+| # | Spec | Alcance |
+|---|------|---------|
+| 1 | Cimientos (#238) | Node 24 y Prisma 7.10, un solo lockfile, `packages/core`, la API en `api.posagil.com` con su contrato y `GET /api/v1/me`, inicio de sesión en la app y RLS en producción. No mueve reglas de venta, caja ni inventario |
+| 2 | Lecturas en la app | Consultas que la app necesita para vender |
+| 3 | Turnos | Turnos de caja por la API |
+| 4 | Ventas y abonos | Con idempotencia |
+| 5 | MCP | El agente asistente |
+| 6 | Resto de módulos | Lo que falte por pasar al núcleo y a la API |
+| 7 | La web pasa a la API | Se borran las server actions |
 
-1. `shared/domain/`: `DomainError` + subclases, `Result<T>`, value objects (`TenantId`, `UserId`).
-2. `modules/auth/`: dominio + usecases (login, logout, refresh, verify, request-password-reset, reset-password, verify-email) + adapters (HTTP controller, `JwtAdapter` EdDSA, `BcryptAdapter`, `PrismaUserRepository`, `PrismaSessionRepository`).
-3. Composition root en `server.ts`: wire ports→adapters, registar error-handling middleware, helmet, rate-limit, pino-http, req-id.
-4. **Cerrar gaps del custom JWT** (ver [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md) § gaps):
-   - Algoritmo **HS256 → EdDSA (Ed25519)** con par de claves rotable (`AUTH_PRIVATE_KEY`, `AUTH_PUBLIC_KEY`, `AUTH_KEY_ID`). Migración gradual: middleware acepta both HS256 y EdDSA por un período; ver Receta R8.
-   - Access token **15 min** + refresh token **30 días** con **rotación + reuse detection** (ver Receta R8).
-   - Claim shape con `jti`, `sid`, `ver` (bump invalida tokens viejos). `sid` habilita revocación stateful contra `sessions.isActive`.
-   - **Stateful session check** cacheado 30s en middleware (`lru-cache`). Cache invalidado en `/auth/logout` y `/auth/logout-all`.
-   - **Account lockout** enforced en login usecase (5 intentos → lock 15 min, exponencial).
-   - **Email verification + password reset** unificados en `verifications` (flows completos end-to-end).
-   - **Rate-limit** `/auth/login` y `/auth/refresh` con `express-rate-limit`.
-5. Middleware Express: decodifica JWT (EdDSA o HS256 legacy) → carga `AuthContext` → el adapter de persistencia hace `SET LOCAL app.tenant_id = <org>` dentro de la tx por request.
-6. Endpoints: `POST /api/v1/auth/login`, `POST /auth/logout`, `POST /auth/logout-all`, `POST /auth/refresh`, `GET /auth/me`, `POST /auth/request-password-reset`, `POST /auth/reset-password`, `POST /auth/verify-email`.
-7. El **cliente** cambia su auth para consumir la API: el middleware de Next.js sigue manejando la cookie, pero el login/refresh ahora llama la API. Server actions de auth se eliminan.
-8. **Abort-condition check:** si en este punto apareció MFA/passkey/SSO/SCIM/multi-org federada, **detener** y migrar a Better Auth (schema ya alineado → costo mínimo). Registrar la decisión en [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md).
-9. **Definition of done:** login fluye client→API→DB con RLS; refresh rotation con reuse detection verde; tests e2e de auth (supertest) verde; cliente hace login contra la API y la sesión persiste; lockout y rate-limit verificados.
-
-### Fase 3 — Extracción módulo por módulo (strangler fig)
-
-Orden topológico respetando dependencias FK. Para cada módulo:
-
-1. **Server:** crear `modules/<entity>/{domain, use-cases, adapters}` + endpoints REST. Tests unit (usecases con repo in-memory) + integration (Prisma) + e2e (supertest).
-2. **`packages/dto-types`:** agregar DTOs del módulo.
-3. **`packages/api-client`:** agregar métodos tipados.
-4. **Cliente:** el hook `use<Entity>.ts` deja de llamar la server action y usa `api-client`. La action del client se **elimina**. La página `app/dashboard/<entity>/` no cambia (sigue consumiendo el hook).
-5. **Documentación:** actualizar `docs/` si el módulo tiene feature doc.
-6. **Definition of done por módulo:** tests server verde, hook migrado, action eliminada, `pnpm build` verde en client y server, smoke test manual del flujo.
-
-Orden recomendado (dependencias antes que dependientes):
-
-```
-1. SystemConfig      6. Customer           11. SalePayment
-2. UnitMeasure       7. Supplier           12. Purchase
-3. Category          8. PaymentMethod      13. PurchaseItem
-4. Brand             9. Sale               14. StockMovement
-5. Product          10. SaleItem           15. Reports (read-side, sin dominio nuevo)
-```
-
-`Reports` va último: es read-side, agrega sobre los datos de todos los demás. La lógica de `lib/reports/` y `lib/export/` se mueve al server (cálculos) o queda en client (presentación PDF/Excel — evaluar caso a caso).
-
-### Fase 4 — App móvil scaffold
-
-1. Scaffold `pos-system-app/` (Expo + expo-router + TS strict + EAS).
-2. Auth (consume la API de Fase 2; tokens en `expo-secure-store`).
-3. Sync layer: `expo-sqlite` como libro de eventos offline + idempotency keys + reconciliación.
-4. Primer feature: **sales + barcode scanner** (mayor valor de negocio para un POS móvil). Ver skill `react-native-expo`.
-5. **Definition of done:** login offline-aware, scanner funcional en dev build (Android + iOS), venta creada offline se sincroniza al reconectar.
-
-### Fase 5 — Cleanup
-
-1. Eliminar del cliente: `src/actions/` completo, `prisma/`, `src/lib/auth/`, `src/middleware.ts` (o reemplazar por uno que solo redirige si no hay cookie), `src/generated/`.
-2. Mover `lib/rbac.ts` al server si no quedó. `lib/reports/export` queda en client si es solo presentación.
-3. Actualizar `pos-system-client/AGENTS.md`: ya no hay Prisma ni server actions; el cliente es UI-only que consume `@pos/api-client`.
-4. Actualizar `docs/STATUS.md`: migración completada.
-5. **Definition of done:** cliente sin `@prisma/client` en dependencies; `pnpm build` verde en los 3 proyectos; ningún import a `@/generated/prisma` sobrevive.
+**Definition of done de la migración:** la web, la app y el agente usan las reglas de `packages/core`; la web no tiene server actions ni acceso directo a Prisma; `docs/STATUS.md` y los `AGENTS.md` lo reflejan.
 
 ---
 
@@ -208,7 +171,7 @@ Los `cuid` actuales son strings, no UUIDs. No se pueden "convertir" — hay que 
 
 1. Crear tabla `legacy_id_map (entity TEXT, legacy_id TEXT, new_uuid UUID)`.
 2. Script de migración: por cada fila, generar UUIDv7, actualizar PK + todas las FKs que la referencian (cascada manual), insertar en `legacy_id_map`.
-3. Durante un período de transición, la API acepta UUID nuevo; si llega un cuid legacy (client viejo), lookup en `legacy_id_map` y mapear. Tras Fase 5, eliminar la tolerancia.
+3. Durante un período de transición, la API acepta UUID nuevo; si llega un cuid legacy (client viejo), lookup en `legacy_id_map` y mapear. Al cerrar la migración, eliminar la tolerancia.
 4. Hacer sobre un dump de prod en staging primero; medir tiempo (tablas grandes = ventas).
 
 ### R2 — Float → Decimal (redondeo al migrar)
@@ -218,6 +181,8 @@ Floats binarios guardan valores como `0.1` de forma imprecisa. Al convertir a `N
 Ejecutar una pasada de auditoría pre-migración: `SELECT id, subtotal, subtotal::numeric(12,2) AS rounded FROM sale_item WHERE subtotal != subtotal::numeric(12,2)` para dimensionar el impacto.
 
 ### R3 — RLS: role non-owner es mandatorio
+
+> Lo aplicado (#26) está en [`aislamiento-bd.md`](../deployment/aislamiento-bd.md): sin `FORCE ROW LEVEL SECURITY` ni rol `pos_admin`.
 
 El superuser y el owner de la tabla bypasean RLS por default. Si la API se conecta como owner, **RLS no hace nada** — silenciosamente inactivo.
 
@@ -229,18 +194,11 @@ El superuser y el owner de la tabla bypasean RLS por default. Si la API se conec
 
 ### R4 — Server actions → HTTP (impacto en el cliente)
 
-Las actions retornan `ActionResponse<T> = { status, message, data }`. La API retorna HTTP status + body. El `api-client` traduce:
-
-```
-HTTP 2xx → { data: body }
-HTTP 4xx/5xx → throw ApiError(code, message, status)
-```
-
-Los hooks TanStack Query ya manejan throw → error state. La migración de un hook es mecánica: reemplazar `await createAction(data)` por `await apiClient.createEntity(data)`, mantener el `queryKey` y las invalidaciones. Las páginas no cambian.
+Se aplica en el spec 7. Las actions retornan `ActionResponse<T> = { status, message, data }`; la API retorna status HTTP y, en los errores, RFC 9457. El `api-client` traduce los 4xx y 5xx a un error que los hooks de TanStack Query ya manejan. Los hooks conservan `queryKey` e invalidaciones y las páginas no cambian.
 
 ### R5 — Orden topológico
 
-Respetar el orden de Fase 3. Migrar un módulo cuyas FKs apuntan a tablas aún no migradas genera doble-work (mapear IDs legacy dos veces). SystemConfig/UnitMeasure primero (sin deps); Product después de Category/Brand/UnitMeasure; Sale después de Product/Customer/PaymentMethod/Store.
+Sin efecto desde el 8-dic-2026: manda el orden de los specs.
 
 ### R6 — Migración de datos auth legacy → schema target
 
@@ -297,22 +255,13 @@ Pasos (correr en una sola transacción):
 
 ### R8 — JWT HS256 → EdDSA (Ed25519) coexistencia
 
-El algoritmo del JWT cambia en Fase 2. Los tokens HS256 futuros (aún válidos, expedidos por el client legacy) deben seguir aceptándose mientras rotan.
-
-1. **Server firma siempre EdDSA** (nuevos tokens).
-2. **Middleware verifica both** por un período (2 semanas = max TTL token legacy 7d + refresco):
-   - Intentar `jwt.verify(token, ed25519PublicKey, { algorithms: ['EdDSA'] })`.
-   - Si falla, fallback `jwt.verify(token, hs256Secret, { algorithms: ['HS256'] })` (legacy).
-   - Solo uno aceptado; nunca ambos en mismo request.
-3. **Rotación de refresh tokens:** nuevos refresh tokens se almacenan con `rotated_from`, los legacy se marcan `rotated_from = NULL` y se invalidan al primer refresh (fuerza nueva sesión EdDSA).
-4. **`ver` bump:** tokens legacy no tienen `ver`; middleware los trata como `ver: 0` y acepta solo si además son HS256. Tokens EdDSA llevan `ver: 1`. Bump futuro invalida家族.
-5. **Monitoreo:** loggear ratio HS256/EdDSA en el server. Cuando HS256 → 0, eliminar el fallback (un commit de cleanup).
+Sin efecto: Better Auth reemplazó el JWT propio (#19).
 
 ---
 
 ## Cómo actualizar este plan
 
-- Cada fase completada → mover a **Completado** en `docs/STATUS.md` con fecha + tildar la fase acá.
+- Cada fase o spec completado → mover a **Completado** en `docs/STATUS.md` con fecha + tildarlo acá.
 - Cada decisión técnica nueva durante la ejecución → agregar a la Receta correspondiente o crear una nueva.
 - Si una fase se divide en sub-tareas, detallarlas acá mismo (no crear docs dispersos).
 
@@ -320,10 +269,13 @@ El algoritmo del JWT cambia en Fase 2. Los tokens HS256 futuros (aún válidos, 
 
 - [x] D1 (monorepo) confirmada
 - [x] D2 (strangler fig) confirmada
-- [x] D3 (custom JWT + schema auth target) confirmada — ver [`auth/AUTH_TARGET_SCHEMA.md`](../auth/AUTH_TARGET_SCHEMA.md)
-- [ ] Fase 0
-- [ ] Fase 1
-- [ ] Fase 2
-- [ ] Fase 3 (15 módulos)
-- [ ] Fase 4
-- [ ] Fase 5
+- [x] D3 (auth) confirmada: Better Auth (#19)
+- [x] Fase 0
+- [ ] Fase 1: cerrada salvo activar RLS en producción (#245)
+- [ ] Spec 1: Cimientos (#238)
+- [ ] Spec 2: Lecturas en la app
+- [ ] Spec 3: Turnos
+- [ ] Spec 4: Ventas y abonos
+- [ ] Spec 5: MCP
+- [ ] Spec 6: Resto de módulos
+- [ ] Spec 7: La web pasa a la API y se borran las actions

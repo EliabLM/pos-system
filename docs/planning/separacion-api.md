@@ -1,13 +1,16 @@
 # Plan para separar la lógica y abrir una API
 
+> **RECHAZADO el 8-dic-2026.** No implementar. En su lugar rigen el
+> [ADR 0002](../adr/0002-nucleo-unico-con-dos-entradas.md) y
+> [`migracion-3-proyectos.md`](./migracion-3-proyectos.md). El texto queda como
+> registro de la propuesta y de la foto del código al 7-dic-2026.
+
 > **Objetivo:** decidir cómo y cuándo POS Ágil expone una API, partiendo de lo
 > que hay hoy en `main` (commit `6ce3a01`).
 >
-> **Fecha:** 2026-12-07 · **Estado:** Pendiente (propuesta; las decisiones de la
-> sección 1 son de Eliab) · **Issue:** #29
+> **Fecha:** 2026-12-07 · **Estado:** Rechazado (2026-12-08) · **Issue:** #29
 >
-> Sustituye las Fases 2 a 5 de [`migracion-3-proyectos.md`](./migracion-3-proyectos.md)
-> **cuando Eliab lo apruebe**. Hasta entonces ese plan sigue siendo el vigente.
+> Proponía sustituir las Fases 2 a 5 de [`migracion-3-proyectos.md`](./migracion-3-proyectos.md).
 
 Marcas usadas: **[PROPUESTA]** recomendación sin aprobar · **[DECIDE ELIAB]**
 decisión pendiente · **[NO VERIFICADO]** dato que no se comprobó.

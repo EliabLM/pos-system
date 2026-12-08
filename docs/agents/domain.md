@@ -18,7 +18,8 @@ Single-context repo:
 /
 ├── GLOSSARY.md
 ├── docs/adr/
-│   └── 0001-turno-cerrado-inmutable.md
+│   ├── 0001-turno-cerrado-inmutable.md
+│   └── 0002-nucleo-unico-con-dos-entradas.md
 └── pos-system-client/
     └── src/
 ```
