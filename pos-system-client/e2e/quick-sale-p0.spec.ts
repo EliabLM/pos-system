@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
 // Verification queries; Next is the only writer except where a test says otherwise.

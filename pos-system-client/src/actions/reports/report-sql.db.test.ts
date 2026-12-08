@@ -10,7 +10,7 @@ import {
   salePaymentsByMethod,
   topProductsByRevenue,
 } from './report-sql';
-import { runAsTenant } from '@/lib/tenant-context';
+import { runAsTenant } from '@pos/core/tenant';
 import { ownerDb } from '../../../test/db-clients';
 
 /**

@@ -11,8 +11,8 @@ globalThis.__Decimal = Decimal;
 
 const realUtils = {
   ...mocks,
-  '@/lib/db': 'export const prisma = globalThis.__catalogPrisma;',
-  '@/generated/prisma/client': mocks['@/generated/prisma/client'].replace('Decimal: class Decimal {}', 'Decimal: globalThis.__Decimal'),
+  '@pos/core/db': 'export const prisma = globalThis.__catalogPrisma;',
+  '@pos/core/prisma/client': mocks['@pos/core/prisma/client'].replace('Decimal: class Decimal {}', 'Decimal: globalThis.__Decimal'),
 };
 delete realUtils['../utils'];
 const stock = await loadWithMocks('src/actions/stock-movement/stock-movement.actions.ts', realUtils);

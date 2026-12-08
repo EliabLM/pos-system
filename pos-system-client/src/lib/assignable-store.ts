@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@/generated/prisma/client';
+import type { PrismaClient } from '@pos/core/prisma/client';
 
 /** Message shared by the flows that assign a store to a member (#93). */
 export const STORE_NOT_AVAILABLE_MESSAGE =

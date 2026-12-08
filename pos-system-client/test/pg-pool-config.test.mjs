@@ -4,7 +4,7 @@ import { loadWithMocks } from './load-with-mocks.mjs';
 
 // #239: with the driver adapter, node-postgres owns the pool. It ignores the
 // URL parameters that Prisma 6 read and has other defaults.
-const { poolConfig } = await loadWithMocks('src/lib/pg-pool-config.ts', {});
+const { poolConfig } = await loadWithMocks('../packages/core/src/adapters/prisma/pg-pool-config.ts', {});
 
 const URL_BASE = 'postgresql://pos_app:secret@db:5432/pos';
 

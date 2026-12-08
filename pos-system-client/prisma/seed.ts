@@ -26,8 +26,8 @@
  *   trash@pos.test     → Trash123!   (isDeleted=true)
  */
 
-import { Prisma, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '../src/generated/prisma/client';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { Prisma, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '@pos/core/prisma/client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import bcrypt from 'bcrypt';
 import { assertSeedTarget, SeedTargetError } from './seed-guard';
 

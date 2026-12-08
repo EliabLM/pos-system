@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 type MoneyValue = ConstructorParameters<typeof Prisma.Decimal>[0];
 

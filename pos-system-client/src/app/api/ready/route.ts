@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import { prisma } from '@pos/core/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

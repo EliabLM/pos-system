@@ -5,30 +5,42 @@ import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 const state = {};
 globalThis.__actorTest = state;
 
+// The queries of the core's actor directory run against this fake database.
+const DB_MOCK = `export const systemDb = {
+  user: { findFirst: async q => { globalThis.__actorTest.queries.push(['user', q]); return globalThis.__actorTest.user; } },
+  // Queries filtering by an active organization get the active membership;
+  // the onboarding check (any non-deleted membership) gets anyMembership.
+  membership: { findFirst: async q => {
+    const s = globalThis.__actorTest;
+    s.queries.push(['membership', q]);
+    return q.where.organization ? s.membership : (s.anyMembership !== undefined ? s.anyMembership : s.membership);
+  } },
+};`;
+
+// Better Auth: getSession reads the session row by the cookie token (null if
+// missing, expired, signed out or revoked in the database).
+const AUTH_MOCK = `export const auth = { api: { getSession: async ({ headers }) => {
+  const s = globalThis.__actorTest;
+  if (s.sessionError) throw s.sessionError;
+  s.cookie = headers.get('cookie');
+  if (!headers.get('cookie')) return null;
+  return s.session
+    ? { session: { userId: s.session.userId, activeOrganizationId: s.session.activeOrganizationId ?? null }, user: { id: s.session.userId } }
+    : null;
+} } };`;
+
+// The web entry: the core resolver fed with the headers of the Next request.
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
   'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
-  '@/generated/prisma/client': 'export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
-  // Better Auth: getSession reads the session row by the cookie token (null if
-  // missing, expired, signed out or revoked in the database).
-  './better-auth': `export const auth = { api: { getSession: async ({ headers }) => {
-    const s = globalThis.__actorTest;
-    if (s.sessionError) throw s.sessionError;
-    if (!headers.get('cookie')) return null;
-    return s.session
-      ? { session: { userId: s.session.userId, activeOrganizationId: s.session.activeOrganizationId ?? null }, user: { id: s.session.userId } }
-      : null;
-  } } };`,
-  '@/lib/db': `export const systemDb = {
-    user: { findFirst: async q => { globalThis.__actorTest.queries.push(['user', q]); return globalThis.__actorTest.user; } },
-    // Queries filtering by an active organization get the active membership;
-    // the onboarding check (any non-deleted membership) gets anyMembership.
-    membership: { findFirst: async q => {
-      const s = globalThis.__actorTest;
-      s.queries.push(['membership', q]);
-      return q.where.organization ? s.membership : (s.anyMembership !== undefined ? s.anyMembership : s.membership);
-    } },
-  };`,
+  './better-auth': AUTH_MOCK,
+  '../prisma/db.js': DB_MOCK,
 });
+
+// Any other entry (Express) calls the core with the headers of its own request.
+const { createActorResolver } = await loadWithMocks('../packages/core/src/adapters/auth/actor.ts', {
+  '../prisma/db.js': DB_MOCK,
+});
+const { auth: fakeAuth } = await import('data:text/javascript,' + encodeURIComponent(AUTH_MOCK));
 
 function reset() {
   Object.assign(state, {
@@ -191,4 +203,14 @@ test('#26: sin actor no queda organización y dos peticiones simultáneas no se 
   };
   reset();
   await Promise.all([request('org-a'), request('org-b'), request('org-c')]);
+});
+
+test('#241: el núcleo resuelve el actor con las cabeceras que recibe, sin next/headers', async () => {
+  reset(); state.token = 'la-de-next';
+  const actors = createActorResolver(fakeAuth);
+  const actor = await actors.getActor(new Headers({ cookie: 'better-auth.session_token=la-de-la-peticion' }));
+  assert.deepEqual(actor, { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
+  assert.equal(state.cookie, 'better-auth.session_token=la-de-la-peticion');
+  assert.equal(callerTenant(), 'org-a');
+  await assert.rejects(actors.getActor(new Headers()), { code: 'UNAUTHENTICATED' });
 });

@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { MembershipRole } from '@/generated/prisma/client';
+import { MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { auditSafely } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';

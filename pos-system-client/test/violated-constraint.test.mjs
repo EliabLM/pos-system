@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadWithMocks } from './load-with-mocks.mjs';
 
 // #239: Prisma 7 reports what a P2002/P2003 violated inside the driver adapter error.
-const { violatedConstraint } = await loadWithMocks('src/lib/violated-constraint.ts', {});
+const { violatedConstraint } = await loadWithMocks('../packages/core/src/adapters/prisma/violated-constraint.ts', {});
 
 const adapterMeta = (constraint) => ({ driverAdapterError: { cause: { constraint } } });
 

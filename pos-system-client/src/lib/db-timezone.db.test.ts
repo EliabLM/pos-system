@@ -30,7 +30,7 @@ after(async () => {
 
 test('la app guarda y lee el mismo instante aunque la base no esté en UTC', async (t) => {
   // Imported after ALTER ROLE: its pool opens with the role's new default.
-  const { systemDb } = await import('./db');
+  const { systemDb } = await import('@pos/core/db');
   t.after(() => systemDb.$disconnect());
 
   const created = await systemDb.verification.create({ data: { identifier, value: 'x', expiresAt: instant } });

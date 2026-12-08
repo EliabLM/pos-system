@@ -14,7 +14,7 @@ Sin `BETTER_AUTH_URL` o sin `BETTER_AUTH_SECRET`, el servidor no arranca en prod
 
 ## IP del cliente y límite de intentos
 
-El login admite 5 intentos por minuto e IP. La IP sale de la primera cabecera válida de esta lista (`CLIENT_IP_HEADERS` en `src/lib/auth/auth-options.ts`):
+El login admite 5 intentos por minuto e IP. La IP sale de la primera cabecera válida de esta lista (`CLIENT_IP_HEADERS` en `packages/core/src/adapters/auth/options.ts`):
 
 1. `x-real-ip`: Traefik la pone con la IP de quien se conecta (un solo valor).
 2. `x-forwarded-for`: solo si trae **una** IP. Si trae varias (`a, b`), Better Auth la descarta.

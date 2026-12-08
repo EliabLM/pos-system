@@ -8,15 +8,19 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const SRC = new URL('../src', import.meta.url).pathname;
+const CORE_SRC = new URL('../../packages/core/src', import.meta.url).pathname;
 
 const ALLOWED = {
   'actions/auth/getCurrentUser.ts': 'vista del usuario de la sesión, filtrada por su id',
   'actions/organization/organization.action.ts': 'onboarding: la organización aún no existe y el NIT es global',
   'actions/user/user.actions.ts': 'la identidad del usuario es global: otras membresías, ventas y vendedores',
-  'lib/auth/actor.ts': 'resuelve la organización del actor',
-  'lib/auth/better-auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',
   'lib/auth/invitation-view.ts': 'enlace público de invitación, por su id secreto',
+  'core/adapters/auth/actor.ts': 'resuelve la organización del actor',
+  'core/adapters/auth/auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',
 };
+
+/** Where it is defined. */
+const DEFINITION = 'core/adapters/prisma/db.ts';
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -26,10 +30,12 @@ function walk(dir) {
   });
 }
 
+const sources = (root, prefix) =>
+  walk(root).map((path) => [prefix + relative(root, path).split(sep).join('/'), readFileSync(path, 'utf8')]);
+
 test('solo los archivos autorizados usan systemDb', () => {
-  const users = walk(SRC)
-    .map((path) => [relative(SRC, path).split(sep).join('/'), readFileSync(path, 'utf8')])
-    .filter(([rel, text]) => rel !== 'lib/db.ts' && /\bsystemDb\b/.test(text))
+  const users = [...sources(SRC, ''), ...sources(CORE_SRC, 'core/')]
+    .filter(([rel, text]) => rel !== DEFINITION && /\bsystemDb\b/.test(text))
     .map(([rel]) => rel);
   assert.deepEqual(users.sort(), Object.keys(ALLOWED).sort());
 });

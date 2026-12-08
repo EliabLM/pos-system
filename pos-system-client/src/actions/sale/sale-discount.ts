@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client';
+import type { Prisma } from '@pos/core/prisma/client';
 import { audit, type AuditActor } from '@/lib/audit';
 
 /**

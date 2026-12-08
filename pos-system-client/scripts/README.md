@@ -113,7 +113,7 @@ psql $DATABASE_URL < prisma/migrations/manual/rollback_manual_auth.sql
 
 # Restaurar código anterior
 git revert [commit-hash]
-npx prisma generate
+pnpm db:generate
 pnpm build
 ```
 
@@ -141,7 +141,7 @@ echo "MAINTENANCE_MODE=true" >> .env.local
 psql $DATABASE_URL < prisma/migrations/manual/migrate_to_manual_auth.sql
 
 # 5. Regenerar Prisma client
-npx prisma generate
+pnpm db:generate
 
 # 6. Migrar usuarios (dry-run primero)
 pnpm tsx scripts/migrate-users.ts --dry-run
@@ -189,7 +189,7 @@ brew install postgresql
 
 **Solución:**
 ```bash
-npx prisma generate
+pnpm db:generate
 ```
 
 ### Error: "No se pueden enviar emails"
@@ -222,7 +222,7 @@ UPDATE users SET password = 'PENDING_RESET' WHERE password IS NULL;
 ```bash
 # Ver usuarios sin password reset token
 pnpm tsx -e "
-import { createPrismaClient } from '@/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 const prisma = createPrismaClient();
 const users = await prisma.user.findMany({
   where: {
@@ -235,7 +235,7 @@ console.log(\`\${users.length} usuarios sin token\`);
 
 # Ver estadísticas de migración
 pnpm tsx -e "
-import { createPrismaClient } from '@/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 const prisma = createPrismaClient();
 const stats = {
   users: await prisma.user.count(),
@@ -247,7 +247,7 @@ console.log(JSON.stringify(stats, null, 2));
 
 # Ver audit logs de migración
 pnpm tsx -e "
-import { createPrismaClient } from '@/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 const prisma = createPrismaClient();
 const logs = await prisma.auditLog.findMany({
   where: { entity: 'Migration' },

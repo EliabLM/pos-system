@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { TURNO, loginUI } from './fixtures/auth';
 
 // Read-only verification queries: Next is the only writer during the tests.

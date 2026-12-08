@@ -40,7 +40,7 @@ const entry = `
   export * as customer from '@/actions/customer/customer.actions';
   export * as reports from '@/actions/reports';
   export * as dashboard from '@/actions/dashboard';
-  export { prisma } from '@/lib/db';`;
+  export { prisma } from '@pos/core/db';`;
 
 const dir = mkdtempSync(join(tmpdir(), 'pos-bench-'));
 const outfile = join(dir, 'bench-bundle.mjs');

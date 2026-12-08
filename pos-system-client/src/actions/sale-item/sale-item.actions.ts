@@ -1,6 +1,6 @@
 'use server';
 
-import { SaleItem, MembershipRole } from '@/generated/prisma/client';
+import { SaleItem, MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';

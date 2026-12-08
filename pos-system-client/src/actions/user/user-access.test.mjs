@@ -86,7 +86,7 @@ const prisma = {
 globalThis.__userPrisma = prisma;
 
 const users = await loadWithMocks('src/actions/user/user.actions.ts', {
-  '@/generated/prisma/client': `
+  '@pos/core/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(code) { super(code); this.code = code; } } };
     globalThis.__userPrismaNs = Prisma;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
@@ -102,7 +102,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
     };
     export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__userPrisma;',
-  '@/lib/db': 'export const systemDb = globalThis.__userPrisma;',
+  '@pos/core/db': 'export const systemDb = globalThis.__userPrisma;',
   bcrypt: 'export default { hash: async () => "hash" };',
 });
 

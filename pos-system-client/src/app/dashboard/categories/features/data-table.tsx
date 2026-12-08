@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Category } from '@/generated/prisma/browser';
+import { Category } from '@pos/core/prisma/browser';
 import { ActionComponent } from './action-component';
 
 const getColumns = ({

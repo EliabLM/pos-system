@@ -3,8 +3,8 @@
 import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/product-image-refs';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { audit } from '@/lib/audit';
-import { MembershipRole, Product, Prisma } from '@/generated/prisma/client';
-import { violatedConstraint } from '@/lib/violated-constraint';
+import { MembershipRole, Product, Prisma } from '@pos/core/prisma/client';
+import { violatedConstraint } from '@pos/core/violated-constraint';
 import {
   ActionResponse,
   CatalogProduct,

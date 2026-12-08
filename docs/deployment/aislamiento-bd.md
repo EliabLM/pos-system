@@ -12,8 +12,8 @@
 |-------|----------|
 | Rol `pos_app` | Con él conectan `client` y `server`. Sin DDL, no es dueño, sin `BYPASSRLS`: las políticas `tenant_isolation` le aplican. |
 | Rol `pos_migrator` | Dueño del schema. Solo lo usa `migrate` (y el seed de bases descartables). Como dueño, salta RLS. |
-| `getActor()` | Guarda la organización de la petición (`src/lib/tenant-context.ts`). |
-| `prisma` (`src/lib/db.ts`) | Ejecuta cada operación en una transacción con `SET LOCAL app.tenant_id`. En las transacciones interactivas lo fija una vez, al empezar. Sin organización no ve filas. |
+| `getActor()` | Guarda la organización de la petición (`packages/core/src/application/tenant-context.ts`). |
+| `prisma` (`packages/core/src/adapters/prisma/db.ts`) | Ejecuta cada operación en una transacción con `SET LOCAL app.tenant_id`. En las transacciones interactivas lo fija una vez, al empezar. Sin organización no ve filas. |
 | `systemDb` | Ve todas las organizaciones (`app.is_superadmin`). Solo para login, actor, enlace de invitación, onboarding y comprobaciones sobre la identidad global del usuario. La lista de archivos permitidos está en `test/system-db-guard.test.mjs`. |
 | FK compuestas | `(organization_id, x_id)` en ventas, ítems, pagos, compras y movimientos de stock. Aplican a todos los roles, también al dueño. |
 

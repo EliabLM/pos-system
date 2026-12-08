@@ -10,7 +10,7 @@ const NEXT_SERVER_MOCK =
 
 const withDb = (reply) =>
   loadWithMocks('src/app/api/ready/route.ts', {
-    '@/lib/db':
+    '@pos/core/db':
       reply === 'up'
         ? 'export const prisma = { $queryRaw: async () => { globalThis.__healthQueries++; return [{ "?column?": 1 }]; } };'
         : 'export const prisma = { $queryRaw: async () => { globalThis.__healthQueries++; throw new Error("connect ECONNREFUSED 127.0.0.1:5432"); } };',

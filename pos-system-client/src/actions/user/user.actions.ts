@@ -7,13 +7,13 @@ import {
   Prisma,
   Store,
   User,
-} from '@/generated/prisma/client';
-import { violatedConstraint } from '@/lib/violated-constraint';
+} from '@pos/core/prisma/client';
+import { violatedConstraint } from '@pos/core/violated-constraint';
 import { ActionResponse } from '@/interfaces';
 import { audit } from '@/lib/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
-import { systemDb } from '@/lib/db';
+import { systemDb } from '@pos/core/db';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '../seller/own-seller';
 import { restoreMember, softDeleteMember } from './membership-lifecycle';

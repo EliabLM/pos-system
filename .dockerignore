@@ -24,7 +24,7 @@ docs
 
 # Cliente Prisma generado en el host (Windows/macOS): la imagen lo regenera para
 # su propia plataforma en el stage de deps/build.
-pos-system-client/src/generated
+packages/core/src/generated
 
 # Artefactos de Playwright y del cliente que ningún build usa.
 pos-system-client/e2e/.report

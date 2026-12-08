@@ -28,7 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Customer } from '@/generated/prisma/browser';
+import { Customer } from '@pos/core/prisma/browser';
 import {
   useCustomerStatistics,
   useCustomerPurchaseHistory,

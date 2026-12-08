@@ -1,4 +1,4 @@
-import { systemDb } from '@/lib/db';
+import { systemDb } from '@pos/core/db';
 import { isInvitationId } from './invitation-link';
 
 export interface InvitationLinkView {

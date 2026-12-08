@@ -1,5 +1,5 @@
 import * as yup from 'yup';
-import { validatePassword } from '@/lib/auth/validation';
+import { validatePassword } from '@pos/core/validation';
 
 /**
  * Edit-user form. An empty password means "do not change it"; a new one follows

@@ -1,6 +1,6 @@
-import type { PrismaClient } from '@/generated/prisma/client';
-import { createPrismaClient } from '@/lib/prisma-client';
-import { scopeClient, tenantSetting } from '@/lib/tenant-db';
+import type { PrismaClient } from '@pos/core/prisma/client';
+import { createPrismaClient } from '@pos/core/prisma-client';
+import { scopeClient, tenantSetting } from '@pos/core/tenant-db';
 
 /**
  * Database tests run with DATABASE_URL = application role (subject to RLS) and

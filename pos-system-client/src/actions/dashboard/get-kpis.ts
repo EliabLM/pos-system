@@ -7,7 +7,7 @@ import { reportableSales } from '../reports/report-sql';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { dashboardStoreSchema } from './dashboard.schemas';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Calculates dashboard KPIs comparing today's sales with yesterday's.

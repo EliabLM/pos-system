@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Customer } from '@/generated/prisma/browser';
+import { Customer } from '@pos/core/prisma/browser';
 import { CustomerActions } from './customer-actions';
 import CustomerDetailSheet from './customer-detail-sheet';
 

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
 // #229: las pantallas se ponen al día solas. Dos navegadores, como en un negocio

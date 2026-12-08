@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { SaleStatus } from '@/generated/prisma/browser';
+import { SaleStatus } from '@pos/core/prisma/browser';
 import { parseLocalDateStart, parseLocalDateEnd } from '@/lib/date-utils';
 
 import { Button } from '@/components/ui/button';

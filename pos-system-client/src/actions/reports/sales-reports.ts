@@ -20,7 +20,7 @@ import {
   scopeReportFilters,
   salesReportFiltersSchema,
 } from './reports.schemas';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Sales Reports Server Actions

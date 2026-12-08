@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 import { adminProductSelect } from '../product/product.include';
 
 /** Campos del vendedor que salen al navegador: nunca credenciales ni datos de seguridad de la cuenta. */

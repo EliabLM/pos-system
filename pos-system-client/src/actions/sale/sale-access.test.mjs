@@ -159,7 +159,7 @@ const prisma = {
 globalThis.__salePrisma = prisma;
 
 const mocks = {
-  '@/generated/prisma/client': `
+  '@pos/core/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {}, Decimal: globalThis.__Decimal };
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };

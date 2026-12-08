@@ -24,7 +24,7 @@ import {
   useSoftDeleteCustomer,
   useToggleCustomerActiveStatus,
 } from '@/hooks/useCustomers';
-import { Customer } from '@/generated/prisma/browser';
+import { Customer } from '@pos/core/prisma/browser';
 
 // Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {

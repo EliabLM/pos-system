@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Supplier } from '@/generated/prisma/browser';
+import { Supplier } from '@pos/core/prisma/browser';
 import { SupplierActions } from './supplier-actions';
 import SupplierDetailSheet from './supplier-detail-sheet';
 

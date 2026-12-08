@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 import { normalizeNit } from '@/lib/nit';
 import { ownerDb } from '../../../test/db-clients';
 

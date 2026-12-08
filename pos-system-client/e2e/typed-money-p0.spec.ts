@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
 // #261: in every money field the typed "." is a thousands mark and only "," opens

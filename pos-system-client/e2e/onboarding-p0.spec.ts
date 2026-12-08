@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 
 // #11: registro libre → onboarding → crear negocio → el usuario es OWNER de él.
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.

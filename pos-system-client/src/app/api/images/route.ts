@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { MembershipRole } from '@/generated/prisma/client';
+import { MembershipRole } from '@pos/core/prisma/client';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { handleProductImageUpload, type UploadAccess } from '@/lib/images/upload-product-image';
 import { getStorage } from '@/lib/storage';

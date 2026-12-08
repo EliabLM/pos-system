@@ -69,7 +69,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Sale } from '@/generated/prisma/browser';
+import { Sale } from '@pos/core/prisma/browser';
 import type { Serialized } from '@/interfaces';
 import { SaleActionComponent } from './action-component';
 import { useSales } from '@/hooks/useSales';

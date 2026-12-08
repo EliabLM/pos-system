@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PrismaClient } from '@/generated/prisma/client';
+import { PrismaClient } from '@pos/core/prisma/client';
 import type { Actor } from '@/lib/auth/actor';
 import {
   closeShiftForActor,

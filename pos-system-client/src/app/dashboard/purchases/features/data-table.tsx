@@ -31,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { IconChevronDown } from "@tabler/icons-react"
-import { Purchase, PurchaseStatus } from "@/generated/prisma/browser"
+import { Purchase, PurchaseStatus } from "@pos/core/prisma/browser"
 import type { Serialized } from "@/interfaces"
 import PurchaseActions from "./purchase-actions"
 

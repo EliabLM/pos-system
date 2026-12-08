@@ -5,7 +5,7 @@ import {
   Prisma,
   PrismaClient,
   Sale,
-} from '@/generated/prisma/client';
+} from '@pos/core/prisma/client';
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@/lib/audit';

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createPrismaClient } from '../src/lib/prisma-client';
+import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, loginUI } from './fixtures/auth';
 
 // #20: los administradores entran solo por invitación. El propietario crea la invitación

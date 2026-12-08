@@ -4,12 +4,12 @@
  * message (A11): the form never tells which one failed.
  */
 
-export const INVALID_CREDENTIALS_MESSAGE = 'Correo electrónico o contraseña inválidos';
+import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '@pos/core/auth/messages';
+
+export { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE };
 export const TOO_MANY_ATTEMPTS_MESSAGE = 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo';
 /** Login page reason (?motivo=) for a member suspended by its OWNER (#20). */
 export const SUSPENDED_MEMBERSHIP_REASON = 'membresia-suspendida';
-export const ALREADY_IN_ORGANIZATION_MESSAGE =
-  'Ya perteneces a una organización. Una cuenta solo puede estar en una organización';
 export const USER_EXISTS_MESSAGE = 'Ya existe un usuario con este correo electrónico';
 const GENERIC_MESSAGE = 'No se pudo completar la solicitud. Por favor intente más tarde';
 

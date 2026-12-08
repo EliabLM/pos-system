@@ -14,7 +14,7 @@ import {
   getTopSuppliersByPurchases,
 } from '@/actions/supplier';
 import { useStore } from '@/store';
-import { Supplier } from '@/generated/prisma/browser';
+import { Supplier } from '@pos/core/prisma/browser';
 
 // Tipos para los filtros de suppliers
 interface SupplierFilters {

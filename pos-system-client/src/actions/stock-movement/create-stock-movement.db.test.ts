@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import bcrypt from 'bcrypt';
-import { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@pos/core/prisma/client';
 import { auth } from '@/lib/auth/better-auth';
 import { createStockMovement } from './stock-movement.actions';
 import { ownerDb } from '../../../test/db-clients';

@@ -32,7 +32,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { useCreateCustomer, useUpdateCustomer } from '@/hooks/useCustomers';
-import { Customer } from '@/generated/prisma/browser';
+import { Customer } from '@pos/core/prisma/browser';
 
 const schema = yup.object().shape({
   firstName: yup.string().required('Nombre es requerido'),

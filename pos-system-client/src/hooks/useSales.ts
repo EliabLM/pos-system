@@ -12,7 +12,7 @@ import {
   getOverdueSales
 } from '@/actions/sale';
 import { useStore } from '@/store';
-import { SaleStatus } from '@/generated/prisma/browser';
+import { SaleStatus } from '@pos/core/prisma/browser';
 import type { CreateSaleInput, UpdateSaleInput } from '@/actions/sale/sale.schemas';
 import type { StockShortage } from '@/interfaces';
 

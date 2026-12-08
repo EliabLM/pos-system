@@ -96,8 +96,8 @@ services:
 
   client:
     build:
-      # Contexto raíz: el Dockerfile necesita pos-system-client/ + el schema
-      # Prisma que ahora vive en pos-system-server/prisma/ (Fase 1).
+      # Contexto raíz: el Dockerfile necesita pos-system-client/, el núcleo
+      # packages/core y el schema Prisma de pos-system-server/prisma/.
       context: .
       dockerfile: pos-system-client/Dockerfile
       args:
