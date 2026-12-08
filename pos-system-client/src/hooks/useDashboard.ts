@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useSyncExternalStore } from 'react';
+import { notifyManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getDashboardKPIs,
   getSalesByPeriod,
@@ -6,6 +7,7 @@ import {
   getStockAlerts,
   getCashStatus,
 } from '@/actions/dashboard';
+import { liveQuery } from '@/lib/refresh';
 
 /**
  * Hook para obtener los KPIs del dashboard (métricas principales)
@@ -28,8 +30,7 @@ export function useKPIs(organizationId?: string, storeId?: string | null) {
       return response.data;
     },
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchInterval: 5 * 60 * 1000, // Auto-refresh cada 5 minutos
+    ...liveQuery('dashboard'),
   });
 }
 
@@ -61,8 +62,7 @@ export function useSalesByPeriod(
       return response.data;
     },
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchInterval: 5 * 60 * 1000, // Auto-refresh cada 5 minutos
+    ...liveQuery('dashboard'),
   });
 }
 
@@ -94,8 +94,7 @@ export function useTopProducts(
       return response.data;
     },
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchInterval: 5 * 60 * 1000, // Auto-refresh cada 5 minutos
+    ...liveQuery('dashboard'),
   });
 }
 
@@ -120,8 +119,7 @@ export function useStockAlerts(organizationId?: string, storeId?: string | null)
       return response.data;
     },
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchInterval: 5 * 60 * 1000, // Auto-refresh cada 5 minutos
+    ...liveQuery('dashboard'),
   });
 }
 
@@ -151,9 +149,30 @@ export function useCashStatus(
       return response.data;
     },
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchInterval: 5 * 60 * 1000, // Auto-refresh cada 5 minutos
+    ...liveQuery('dashboard'),
   });
+}
+
+/**
+ * When the data on screen was fetched: the oldest among the dashboard queries in
+ * use, so one that stops refreshing is not hidden by the others. 0 while none has data.
+ */
+export function useDashboardUpdatedAt(): number {
+  const cache = useQueryClient().getQueryCache();
+  return useSyncExternalStore(
+    useCallback(
+      (onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)),
+      [cache]
+    ),
+    () => {
+      const times = cache
+        .findAll({ queryKey: ['dashboard'], type: 'active' })
+        .map((query) => query.state.dataUpdatedAt)
+        .filter((time) => time > 0);
+      return times.length > 0 ? Math.min(...times) : 0;
+    },
+    () => 0
+  );
 }
 
 /**

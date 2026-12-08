@@ -1,9 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { formatDistanceToNow } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   IconDashboard,
   IconRefresh,
@@ -35,25 +33,23 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { DashboardFreshness } from '@/components/dashboard/dashboard-freshness';
 import { useStore } from '@/store';
 import { useActiveStores } from '@/hooks/useStores';
 
 interface DashboardHeaderProps {
   onRefresh?: () => void;
-  lastUpdated?: Date;
   selectedStoreId?: string;
   onStoreChange?: (storeId: string | undefined) => void;
 }
 
 export function DashboardHeader({
   onRefresh,
-  lastUpdated,
   selectedStoreId,
   onStoreChange,
 }: DashboardHeaderProps) {
   const user = useStore((state) => state.user);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [relativeTime, setRelativeTime] = useState<string>('');
 
   // Fetch active stores for the organization (only for OWNER users)
   const { data: stores } = useActiveStores();
@@ -62,24 +58,6 @@ export function DashboardHeader({
   const isOwner = user?.role === 'OWNER';
   const isAdmin = user?.role === 'ADMIN';
   const userStoreName = user?.store?.name;
-
-  // Update relative time every minute
-  useEffect(() => {
-    const updateRelativeTime = () => {
-      if (lastUpdated) {
-        const formatted = formatDistanceToNow(lastUpdated, {
-          addSuffix: true,
-          locale: es,
-        });
-        setRelativeTime(formatted);
-      }
-    };
-
-    updateRelativeTime();
-    const interval = setInterval(updateRelativeTime, 60000); // Update every minute
-
-    return () => clearInterval(interval);
-  }, [lastUpdated]);
 
   // Handle manual refresh
   const handleRefresh = async () => {
@@ -147,12 +125,7 @@ export function DashboardHeader({
             </TooltipContent>
           </Tooltip>
 
-          {/* Last Updated Timestamp */}
-          {lastUpdated && relativeTime && (
-            <span className="text-sm text-muted-foreground">
-              Actualizado {relativeTime}
-            </span>
-          )}
+          <DashboardFreshness />
         </div>
 
         {/* Right side: Store Selector for OWNER or Badge for ADMIN */}

@@ -10,27 +10,15 @@ import { DashboardCashStatus } from './features/dashboard-cash-status';
 import { useInvalidateDashboard } from '@/hooks/useDashboard';
 
 export default function DashboardPage() {
-  const [lastUpdated, setLastUpdated] = useState(new Date());
   const [selectedStoreId, setSelectedStoreId] = useState<string | undefined>(undefined);
   const invalidateDashboard = useInvalidateDashboard();
-
-  const handleRefresh = () => {
-    invalidateDashboard();
-    setLastUpdated(new Date());
-  };
-
-  const handleStoreChange = (storeId: string | undefined) => {
-    setSelectedStoreId(storeId);
-    setLastUpdated(new Date());
-  };
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6 p-4 sm:p-6">
       <DashboardHeader
-        onRefresh={handleRefresh}
-        lastUpdated={lastUpdated}
+        onRefresh={invalidateDashboard}
         selectedStoreId={selectedStoreId}
-        onStoreChange={handleStoreChange}
+        onStoreChange={setSelectedStoreId}
       />
 
       {/* KPIs Principales */}
