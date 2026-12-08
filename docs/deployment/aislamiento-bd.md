@@ -1,10 +1,18 @@
 # Aislamiento por organización en la base de datos
 
 > **Alcance:** #26 (CC-POS-18). Cómo PostgreSQL impide que una organización lea o
-> escriba datos de otra, y cómo se activa y se revierte en producción.
+> escriba datos de otra, y cómo se verifica y se revierte en producción.
 >
-> **Fecha:** 2026-12-07 · **Estado:** en el código; en producción solo rige cuando
-> las apps conectan como `pos_app` (pasos de abajo).
+> **Fecha:** 2026-12-07 · **Actualizado:** 2026-12-08 (#253) · **Estado:** activo
+> en producción.
+
+## Estado en producción
+
+RLS rige en producción **desde el 7-dic-2026**. La web (`pos-client`) y la API
+(`pos-server`) conectan como `pos_app`, sin `SUPERUSER` ni `BYPASSRLS`.
+
+Ops lo verificó el 8-dic-2026 (#245): con la organización de pruebas no se ve
+ninguna fila de otra en las 22 tablas con `organization_id`.
 
 ## Cómo funciona
 
@@ -28,13 +36,86 @@ puede apuntar a tiendas borradas.
 RLS protege ante una consulta sin filtro o un id ajeno. No protege ante SQL
 inyectado, que podría fijar las mismas variables de sesión.
 
-## Despliegue en producción (lo ejecuta ops)
+## Cómo verificarlo (lo ejecuta Ops)
 
-El cambio se activa en dos fases separadas. La primera no cambia ningún rol.
+1. En Coolify, el usuario de `DATABASE_URL` y `DIRECT_URL` de `pos-client` y
+   `pos-server` es `pos_app`.
+2. El rol no puede saltarse las políticas. Las dos columnas deben dar `f`:
 
-### Fase 1: código y migración, con las conexiones actuales
+   ```sql
+   SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'pos_app';
+   ```
 
-1. **Preflight (solo lectura).** Con el usuario actual de la base:
+3. Con la organización de pruebas no se ven filas ajenas. Guardar esta consulta
+   de solo lectura como `verificar-rls.sql`:
+
+   ```sql
+   \set ON_ERROR_STOP on
+   BEGIN READ ONLY;
+   SET LOCAL ROLE :"rol";
+   SELECT set_config('app.tenant_id', :'org', true);
+
+   SELECT t.relname AS tabla,
+          (xpath('/row/propias/text()', t.x))[1]::text::bigint AS propias,
+          (xpath('/row/ajenas/text()', t.x))[1]::text::bigint AS ajenas
+   FROM (
+     SELECT c.relname, query_to_xml(format(
+              'SELECT count(*) FILTER (WHERE organization_id = %1$L) AS propias,
+                      count(*) FILTER (WHERE organization_id IS DISTINCT FROM %1$L) AS ajenas
+                 FROM public.%2$I', :'org', c.relname), false, true, '') AS x
+     FROM pg_class c
+     JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'organization_id' AND NOT a.attisdropped
+     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+   ) AS t
+   ORDER BY t.relname;
+   ROLLBACK;
+   ```
+
+   Correrla con superusuario como `pos_app`:
+
+   ```bash
+   psql "<url de superusuario>" -X -v rol=pos_app -v org='<id de la organización de pruebas>' \
+     -f verificar-rls.sql
+   ```
+
+   **Esperado:** 22 tablas, `ajenas = 0` en todas y `propias > 0` en las que el
+   negocio de pruebas tiene datos. El número de tablas sube cuando se agrega una
+   con `organization_id`.
+
+   Para saber que el cero significa algo, repetirla con `-v rol=<superusuario>`:
+   ahí `ajenas` debe ser mayor que 0 en las tablas donde otras organizaciones
+   tienen datos.
+
+## Vuelta atrás
+
+Si tras un cambio aparecen listas vacías o errores de "row-level security":
+
+1. Tener un respaldo reciente de la base, hecho con superusuario
+   (`pg_dump -Fc`). Si no lo hay, hacerlo antes de seguir.
+2. Con superusuario:
+
+   ```sql
+   ALTER ROLE pos_app BYPASSRLS;
+   ```
+
+3. Reiniciar `server` y `client`.
+
+No cambian las URL de conexión ni los datos. Mientras dure, la base deja de
+separar las organizaciones: quedan los filtros de la aplicación y las FK
+compuestas. Corregida la causa, volver con `ALTER ROLE pos_app NOBYPASSRLS`,
+reiniciar `server` y `client`, y repetir la verificación.
+
+- `rls-roles.sql` vuelve a poner `NOBYPASSRLS`: si se corre durante la vuelta
+  atrás, RLS queda activo otra vez.
+- `BYPASSRLS` no arregla un "permission denied". Eso son permisos que faltan:
+  se corrige corriendo `rls-roles.sql` con las contraseñas actuales.
+- La migración `20261207010000_tenant_composite_fks` no se revierte. Es aditiva.
+
+## Activarlo en una base nueva
+
+Producción ya está activa. Estos pasos son para reconstruirla o montar otra.
+
+1. **Preflight (solo lectura)**, si la base ya tiene datos:
 
    ```bash
    psql "<url actual>" -X -f pos-system-server/scripts/db/tenant-preflight.sql
@@ -43,19 +124,13 @@ El cambio se activa en dos fases separadas. La primera no cambia ningún rol.
    Todos los conteos deben ser `0`. Si alguno no lo es, **parar** y llevar el
    caso al usuario: hay filas que apuntan a otra organización.
 2. Respaldo manual de la base (`pg_dump -Fc`).
-3. Ejecutar la imagen `migrate:<sha>` (migración `20261207010000_tenant_composite_fks`).
-4. Desplegar `server` y `client` con el mismo `<sha>` y comprobar login, una
-   venta y un reporte.
-
-Si la migración falla, PostgreSQL la revierte entera. Corregida la causa:
-`prisma migrate resolve --rolled-back 20261207010000_tenant_composite_fks` (con
-la imagen `migrate` y su `DATABASE_URL`) y repetir.
-
-### Fase 2: cambiar de rol (aquí empieza a regir RLS)
-
-5. Generar dos contraseñas nuevas y guardarlas en Coolify (nunca en el repo).
+3. Ejecutar la imagen `migrate:<sha>`. Si una migración falla, PostgreSQL la
+   revierte entera; corregida la causa,
+   `prisma migrate resolve --rolled-back <migración>` (con la imagen `migrate` y
+   su `DATABASE_URL`) y repetir.
+4. Generar dos contraseñas nuevas y guardarlas en Coolify (nunca en el repo).
    Usar solo letras y números para no tener que codificarlas en la URL.
-6. Con **superusuario** y en un momento sin ventas (cambia el dueño de las
+5. Con **superusuario** y en un momento sin ventas (cambia el dueño de las
    tablas):
 
    ```bash
@@ -64,7 +139,7 @@ la imagen `migrate` y su `DATABASE_URL`) y repetir.
    ```
 
    Es idempotente; repetirlo con otra contraseña la rota.
-7. En Coolify:
+6. En Coolify:
 
    | Recurso | `DATABASE_URL` y `DIRECT_URL` |
    |---------|-------------------------------|
@@ -72,27 +147,14 @@ la imagen `migrate` y su `DATABASE_URL`) y repetir.
    | `pos-client` | `pos_app` |
    | `pos-server` | `pos_app` |
 
-   Anotar antes las URL actuales: son la vuelta atrás.
-8. Reiniciar `server` y `client`. Comprobar `/api/ready`, login, venta,
-   anulación, compra, un reporte, una invitación y el alta de un negocio de
-   prueba.
+7. Desplegar en el [orden de siempre](./estrategia-despliegue.md#orden-del-despliegue-migrador-api-y-web)
+   y comprobar `/api/ready`, login, venta, anulación, compra, un reporte, una
+   invitación y el alta de un negocio de prueba.
 
-No hay variables de entorno nuevas en las apps: cambia el usuario dentro de las
-que ya existen. Los respaldos deben seguir usando un superusuario: con
-`pos_app`, `pg_dump` falla por RLS y `scripts/backup-database.ts` guardaría las
-tablas vacías sin avisar.
-
-## Vuelta atrás
-
-| Situación | Qué hacer |
-|-----------|-----------|
-| Falla algo tras la fase 2 (listas vacías, errores de permisos o de «row-level security») | Devolver `DATABASE_URL`/`DIRECT_URL` de `client` y `server` a la URL anterior y reiniciar. El superusuario salta RLS. No hace falta tocar la base. |
-| Hay que volver a la imagen anterior | **Primero** devolver las URL anteriores y **después** desplegar el `<sha>` anterior. Una imagen anterior a #26 conectada como `pos_app` no ve ninguna fila. |
-| La migración | No se revierte. Es aditiva y la imagen anterior funciona con ella (un trigger rellena `organization_id` en ítems y pagos). |
-
-Los roles pueden quedarse creados. Si `pos-migrate` vuelve a correr con el
-superusuario, repetir `rls-roles.sql` después para que las tablas nuevas queden
-con el dueño y los permisos correctos.
+Los respaldos usan siempre un superusuario: con `pos_app`, `pg_dump` falla por
+RLS y `scripts/backup-database.ts` guardaría las tablas vacías sin avisar. Si
+`pos-migrate` corre alguna vez con el superusuario, repetir `rls-roles.sql`
+después para que las tablas nuevas queden con el dueño y los permisos correctos.
 
 ## Probar en local
 
