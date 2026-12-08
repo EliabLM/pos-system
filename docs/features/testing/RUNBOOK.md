@@ -103,7 +103,7 @@ pos-system-client/
 
 ## CI de pull request (POS-06a)
 
-`.github/workflows/pr-ci.yml` se dispara ante cada PR y cada push a `main` en `ubuntu-latest` (GitHub-hosted, Node de `.nvmrc`, pnpm 10.7.1 con caché). Instala raíz y cliente **por separado** con `--frozen-lockfile` (`--ignore-workspace` para el cliente), genera Prisma desde `pos-system-server/prisma/schema.prisma`, construye paquetes, verifica typecheck/test/lint del server y lint/build del cliente. `vitest list --json` y `playwright test --list --reporter=json --grep=P0` tienen guard que falla si el conteo es cero.
+`.github/workflows/pr-ci.yml` se dispara ante cada PR y cada push a `main` en `ubuntu-latest` (GitHub-hosted, Node de `.nvmrc`, pnpm 10.7.1 con caché). Instala todo el monorepo con un solo `pnpm install --frozen-lockfile` (#240), genera Prisma desde `pos-system-server/prisma/schema.prisma`, construye paquetes, verifica typecheck/test/lint del server y lint/build del cliente. `vitest list --json` y `playwright test --list --reporter=json --grep=P0` tienen guard que falla si el conteo es cero.
 
 El servicio PostgreSQL 17 `pos_test` vive solamente durante el job; `DATABASE_URL` y `DIRECT_URL` apuntan a `127.0.0.1`, con usuario/contraseña **sintéticos de CI**. `migrate deploy` del server precede al seed de dos organizaciones. Solo el paso de seed recibe `NODE_ENV=test` y `POS_SEED_ALLOW_RESET=1`; Playwright usa `E2E_SKIP_SEED=1` tras verificar seed, sin reset adicional. Next se construye/arranca exclusivamente en el runner, espera `/auth/login`, corre Chromium P0 con 1 worker, mata el proceso al salir y conserva resultados, trazas y logs al fallar (7 días). No cambiar las URLs por bases externas ni reutilizar el seed con datos reales.
 

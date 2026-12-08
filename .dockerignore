@@ -9,9 +9,9 @@ docs
 .opencode
 .codegraph
 
-# Los demás miembros del monorepo solo aportan su package.json (importadores del
-# lockfile raíz), pero el context del client no los copia: se dejan completos
-# (scaffolds pequeños) para no pelearse con las negaciones de .dockerignore.
+# De los miembros que una imagen no compila, el Dockerfile solo copia el
+# package.json (importadores del lockfile raíz): se dejan completos en el
+# contexto para no pelearse con las negaciones de .dockerignore.
 
 **/node_modules
 **/.next

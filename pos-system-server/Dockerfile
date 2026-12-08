@@ -34,6 +34,7 @@ FROM base AS manifests
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY pos-system-server/package.json pos-system-server/
+COPY pos-system-client/package.json pos-system-client/
 COPY packages/dto-types/package.json packages/dto-types/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/design-tokens/package.json packages/design-tokens/

@@ -1,5 +1,0 @@
-# The client keeps its own lockfile until Fase 5. This file makes it its own
-# pnpm root: without it, pnpm commands run here climb to the repo workspace,
-# which excludes the client, and skip its lockfile.
-packages:
-  - '.'

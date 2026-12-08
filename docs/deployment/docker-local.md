@@ -25,8 +25,8 @@
 ## Archivos involucrados
 
 - `docker-compose.yml` (raíz del repo) — stack base.
-- `pos-system-client/Dockerfile` — multi-stage Next.js **standalone** (su propio
-  `pnpm-lock.yaml`). **Build context = raíz del repo** (necesita
+- `pos-system-client/Dockerfile` — multi-stage Next.js **standalone**.
+  **Build context = raíz del repo** (usa el `pnpm-lock.yaml` raíz y necesita
   `pos-system-server/prisma/` para `prisma generate`); la imagen replica el layout
   del monorepo, corre como usuario `node` y no aplica migraciones.
 - `pos-system-server/Dockerfile` — multi-stage Express (`tsc` → `node dist/server.js`),

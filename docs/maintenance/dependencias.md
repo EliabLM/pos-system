@@ -17,17 +17,14 @@ estén activas: también corre `pnpm audit`.
 
 ## Cómo
 
-El repositorio tiene dos lockfiles, así que se revisan los dos:
+Hay un solo lockfile (#240), así que se revisa una vez, desde la raíz:
 
 ```bash
-# desde la raíz: server, app y packages
 pnpm outdated -r
 pnpm audit
-
-# desde pos-system-client/
-pnpm outdated
-pnpm audit
 ```
+
+Los `overrides` van en el `package.json` raíz: en un miembro, pnpm los ignora.
 
 Además, revisar las acciones de `.github/workflows/`. Van fijadas por SHA con la
 versión en un comentario (`@<sha> # vX.Y.Z`): al subir una se cambian los dos.
@@ -40,6 +37,7 @@ versión en un comentario (`@<sha> # vX.Y.Z`): al subir una se cambian los dos.
 | `typescript` | La 7 espera a que Next y typescript-eslint la soporten (typescript-eslint 8.74 llega hasta `<6.1`). |
 | `next`, `eslint-config-next` | Una versión mayor es una tarea propia, no una subida de rutina. |
 | `@types/node` | Su versión mayor sigue a `.nvmrc`. |
+| `@types/react` | La raíz declara la misma versión que la web (guarda en `toolchain-config.test.mjs`): varias librerías importan sus tipos sin declararlos y, sin esto, toman la de la app y la web no compila (#240). |
 | `expo*`, `@expo/*`, `eslint-config-expo`, `react`, `react-dom`, `react-native*` en `pos-system-app` | Las fija el SDK de Expo: se suben con `expo install`. |
 
 ## Avisos que se dejan

@@ -14,20 +14,20 @@ cleanup() {
 trap cleanup EXIT
 snapshot() { psql "$DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 -f pos-system-client/prisma/seed-snapshot-ci.sql > "$1"; }
 snapshot "$before"
-if env -u POS_SEED_ALLOW_RESET pnpm -C pos-system-client --ignore-workspace db:seed >/dev/null 2>&1; then
+if env -u POS_SEED_ALLOW_RESET pnpm -C pos-system-client db:seed >/dev/null 2>&1; then
   echo 'Seed ran without consent'; exit 1
 fi
 snapshot "$after"
 cmp -s "$before" "$after" || { echo 'Consent rejection mutated rows or IDs'; exit 1; }
 echo 'Consent rejected; all public table rows and IDs unchanged'
 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE FUNCTION pos_ci_fail_delete() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'POS-03c injected failure during destructive transaction'; END \$\$; CREATE TRIGGER pos_ci_fail_delete BEFORE DELETE ON products FOR EACH ROW EXECUTE FUNCTION pos_ci_fail_delete();" >/dev/null
-if pnpm -C pos-system-client --ignore-workspace db:seed >/dev/null 2>&1; then
+if pnpm -C pos-system-client db:seed >/dev/null 2>&1; then
   echo 'Injected seed unexpectedly succeeded'; exit 1
 fi
 snapshot "$after"
 cmp -s "$before" "$after" || { echo 'Injected rollback changed rows or IDs'; exit 1; }
 echo 'Failure injected at product deletion; full row/ID snapshot identical after rollback'
 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c 'DROP TRIGGER pos_ci_fail_delete ON products; DROP FUNCTION pos_ci_fail_delete();' >/dev/null
-pnpm -C pos-system-client --ignore-workspace db:seed
-pnpm -C pos-system-client --ignore-workspace db:seed:verify
+pnpm -C pos-system-client db:seed
+pnpm -C pos-system-client db:seed:verify
 echo 'Normal retry succeeded; verifier passed'

@@ -74,10 +74,32 @@ test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
   }
 });
 
-// Without its own workspace file, `pnpm update` inside the client climbs to the
-// root workspace and skips the client lockfile.
-test('el client es su propia raíz de pnpm', () => {
-  assert.match(read('pos-system-client/pnpm-workspace.yaml'), /^packages:\n {2}- '\.'$/m);
+// #240: one lockfile for the whole monorepo, so dependencies are installed and
+// reviewed once.
+test('el client es miembro del workspace y no tiene lockfile ni workspace propios', () => {
+  assert.match(read('pnpm-workspace.yaml'), /^ {2}- 'pos-system-client'$/m);
+  for (const path of ['pos-system-client/pnpm-lock.yaml', 'pos-system-client/pnpm-workspace.yaml']) {
+    assert.ok(!existsSync(join(root, path)), path);
+  }
+});
+
+// pnpm only reads overrides from the workspace root: in a member they are ignored.
+test('los overrides viven en la raíz y no se pierde ninguno', () => {
+  assert.deepEqual(readJson('package.json').pnpm?.overrides, {
+    effect: '^3.20.0',
+    'next>postcss': '^8.5.33',
+    'deepmerge-ts': '^8.0.2',
+    'exceljs>uuid': '^11.1.1',
+  });
+  assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
+});
+
+// #240: several libraries import React types without declaring them, so they
+// take the one pnpm hoists. With a second version in the app, the web stops
+// type checking unless the root pins the web's.
+test('la raíz fija los mismos @types/react que el client', () => {
+  const types = (path) => readJson(path).devDependencies?.['@types/react'];
+  assert.equal(types('package.json'), types('pos-system-client/package.json'));
 });
 
 // #171: the drift between schema.prisma and the cash migrations (#168) reached main.

@@ -49,19 +49,15 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pos-system-client/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Versiones de Node y pnpm (deben coincidir con .nvmrc y packageManager)
         run: |
           echo "node $(node -v) · .nvmrc $(cat .nvmrc) · pnpm $(pnpm --version)"
           [[ "$(node -v)" == "v$(cat .nvmrc)."* ]]
           [[ "pnpm@$(pnpm --version)" == "$(node -p 'require("./package.json").packageManager')" ]]
-      - name: Instalar workspace (lockfile raíz)
+      # Un solo lockfile (#240): el postinstall del client genera Prisma.
+      - name: Instalar workspace
         run: pnpm install --frozen-lockfile
-      - name: Instalar client independiente (lockfile client y schema server)
-        working-directory: pos-system-client
-        run: pnpm install --ignore-workspace --frozen-lockfile
       # #171: se compara lo que crean las migraciones (en una base desechable)
       # con schema.prisma. Prisma no ve CHECK, índices parciales, triggers ni RLS.
       - name: schema.prisma coincide con las migraciones
@@ -91,14 +87,14 @@ jobs:
       - name: Tests client (node --test e imágenes)
         working-directory: pos-system-client
         run: |
-          pnpm --ignore-workspace test
-          pnpm --ignore-workspace test:images
+          pnpm test
+          pnpm test:images
       - name: Lint y build client (Next producción, solo runner GitHub)
         working-directory: pos-system-client
         run: |
-          pnpm --ignore-workspace lint
-          pnpm --ignore-workspace exec tsc -p e2e/tsconfig.json
-          pnpm --ignore-workspace build
+          pnpm lint
+          pnpm exec tsc -p e2e/tsconfig.json
+          pnpm build
       - name: Crear roles y migrar PostgreSQL efímero con el rol migrador
         env:
           POS_APP_PASSWORD: pos_app_ci_only
@@ -115,12 +111,12 @@ jobs:
           POS_SEED_ALLOW_RESET: '1'
         run: |
           export DATABASE_URL="$MIGRATOR_DATABASE_URL" DIRECT_URL="$MIGRATOR_DATABASE_URL"
-          pnpm -C pos-system-client --ignore-workspace test:seed:guard
-          pnpm -C pos-system-client --ignore-workspace db:seed
-          pnpm -C pos-system-client --ignore-workspace db:seed:verify
+          pnpm -C pos-system-client test:seed:guard
+          pnpm -C pos-system-client db:seed
+          pnpm -C pos-system-client db:seed:verify
           echo 'POS-03c verifier 1/2 passed'
-          pnpm -C pos-system-client --ignore-workspace db:seed
-          pnpm -C pos-system-client --ignore-workspace db:seed:verify
+          pnpm -C pos-system-client db:seed
+          pnpm -C pos-system-client db:seed:verify
           echo 'POS-03c verifier 2/2 passed'
           bash scripts/ci/seed-rollback.sh
       - name: Restricciones CHECK, venta atómica y aislamiento en PostgreSQL real (CC-POS-09, #26)
@@ -128,10 +124,10 @@ jobs:
           NODE_ENV: test
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/stock-checks-ci.sql
-          DATABASE_URL="$APP_DATABASE_URL" pnpm -C pos-system-client --ignore-workspace test:db
+          DATABASE_URL="$APP_DATABASE_URL" pnpm -C pos-system-client test:db
       - name: Instalar navegador Chromium
         working-directory: pos-system-client
-        run: pnpm --ignore-workspace exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Descubrimiento E2E P0 no vacío
         working-directory: pos-system-client
         run: |
@@ -146,7 +142,7 @@ jobs:
           # is tested in src/lib/auth/auth-flow.test.ts (#19).
           AUTH_SIGN_IN_MAX_ATTEMPTS: '1000'
         run: |
-          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm --ignore-workspace start > /dev/null 2>&1 &
+          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm start > /dev/null 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 90); do
@@ -155,7 +151,7 @@ jobs:
             if [ "$attempt" -eq 90 ]; then echo 'Next no respondió en 90 intentos'; exit 1; fi
             sleep 2
           done
-          pnpm --ignore-workspace test:e2e --project=chromium --grep='P0' --workers=1
+          pnpm test:e2e --project=chromium --grep='P0' --workers=1
       - name: Roles, políticas y FK compuestas (después de P0, #26)
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
         run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f pos-system-server/scripts/db/rls-ci.sql

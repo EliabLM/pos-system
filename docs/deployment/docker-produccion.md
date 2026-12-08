@@ -21,9 +21,10 @@
   `ARG NODE_VERSION` sin valor y quien construye lo pasa:
   `docker build --build-arg NODE_VERSION="$(cat .nvmrc)" …` (CI y compose lo
   hacen). No hay versión escrita en los Dockerfiles.
-- **Build context:** la raíz del repo (el client necesita
-  `pos-system-server/prisma/`; el server necesita el `pnpm-lock.yaml` raíz).
-  `pnpm install --frozen-lockfile` en ambas imágenes.
+- **Build context:** la raíz del repo. Las dos imágenes instalan con el
+  `pnpm-lock.yaml` raíz (`pnpm install --frozen-lockfile --filter <miembro>...`,
+  #240), así que copian el `package.json` de cada miembro; el client necesita
+  además `pos-system-server/prisma/`.
 - **Runtime sin devDependencies** y **usuario no root** en las tres.
 
 ## Client (Next.js standalone)
@@ -34,10 +35,11 @@ monorepo:
 
 ```
 .next/standalone/              # espejo del monorepo; se copia entero a /app
+├── node_modules/.pnpm/        # dependencias trazadas (sin devDependencies)
 └── pos-system-client/
     ├── server.js              # entrypoint
     ├── .next/server/          # incluye el cliente Prisma compilado
-    └── node_modules/          # dependencias trazadas (sin devDependencies)
+    └── node_modules/          # enlaces al node_modules raíz
 ```
 
 El runner copia `.next/standalone/` a `/app` y arranca `node server.js` desde

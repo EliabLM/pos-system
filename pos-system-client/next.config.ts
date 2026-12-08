@@ -7,10 +7,9 @@ const nextConfig: NextConfig = {
   // docs/deployment/docker-produccion.md). `next start` keeps working for local
   // dev and CI; the Docker image runs `node server.js`.
   output: 'standalone',
-  // Explicit, so the layout does not depend on which lockfiles the build host
-  // has (repo root locally; the Docker build only copies the client's). The
-  // standalone mirrors the monorepo (server.js under pos-system-client/) and the
-  // Dockerfile copies the whole subtree to /app.
+  // The monorepo root, where pnpm keeps the shared node_modules. The standalone
+  // mirrors that layout (server.js under pos-system-client/) and the Dockerfile
+  // copies the whole subtree to /app.
   outputFileTracingRoot: path.resolve(process.cwd(), '..'),
   // Product images are served locally from /api/images (see docs/deployment/imagenes-producto.md).
   images: {
