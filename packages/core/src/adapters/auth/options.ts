@@ -3,6 +3,7 @@ import type { BetterAuthOptions } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { organization } from 'better-auth/plugins/organization';
 import { createAccessControl } from 'better-auth/plugins/access';
+import { SIGN_IN_DENIED_CODE } from '../../domain/auth-messages.js';
 import { validatePassword, validateEmail } from '../../domain/validation.js';
 import { AuthError } from '../../domain/validation-types.js';
 
@@ -188,7 +189,7 @@ export function buildAuthOptions(input: AuthOptionsInput) {
         create: {
           before: async (session: { userId: string }) => {
             const denial = await input.canSignIn(session.userId);
-            if (denial) throw new APIError(denial.status, { message: denial.message });
+            if (denial) throw new APIError(denial.status, { code: SIGN_IN_DENIED_CODE, message: denial.message });
             const activeOrganizationId = await input.activeOrganizationFor(session.userId);
             return { data: { ...session, activeOrganizationId } };
           },
