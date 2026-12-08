@@ -53,7 +53,9 @@ import { useStore } from '@/store';
 import { isAdmin } from '@/lib/rbac';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import type { StockShortage } from '@/interfaces';
-import { adjustCartToStock, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { StockLeftBadge } from '@/components/stock-left-badge';
+import { cn } from '@/lib/utils';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
@@ -173,6 +175,13 @@ export function QuickSaleDialog({
   const availableStock = selectedProduct
     ? (products?.find((p) => p.id === selectedProduct.id)?.currentStock ?? selectedProduct.stock)
     : null;
+  const left =
+    selectedProduct && availableStock !== null
+      ? shortLines(
+          [{ productId: selectedProduct.id, quantity }],
+          new Map([[selectedProduct.id, availableStock]])
+        ).get(selectedProduct.id)
+      : undefined;
 
   // Get store name for display
   const storeName = useMemo(
@@ -531,7 +540,12 @@ export function QuickSaleDialog({
               )}
               {/* Product information display */}
               {selectedProduct && (
-                <div className="p-3 bg-muted/50 border rounded-md space-y-2">
+                <div
+                  className={cn(
+                    'p-3 bg-muted/50 border rounded-md space-y-2',
+                    left !== undefined && 'border-amber-500'
+                  )}
+                >
                   <div className="flex items-start gap-3">
                     {selectedProduct.image && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -545,6 +559,7 @@ export function QuickSaleDialog({
                       <span className="font-medium text-sm">
                         {selectedProduct.name}
                       </span>
+                      {left !== undefined && <StockLeftBadge left={left} />}
                       {/* Información adicional de producto */}
                       <div className="flex flex-wrap gap-1 mt-1">
                         {selectedProduct.unitMeasure && (

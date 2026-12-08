@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adjustCartToStock } from './sale-cart';
+import { adjustCartToStock, shortLines } from './sale-cart';
 
 const soda = { productId: 'soda', quantity: 5 };
 const bread = { productId: 'bread', quantity: 1 };
@@ -43,4 +43,26 @@ test('con varios productos sin stock ajusta cada uno y los nombra en el mismo me
     message,
     'Ya no queda Gaseosa 400 ml; lo quitamos de la venta. Solo queda 1 de Pan; ajustamos la cantidad'
   );
+});
+
+test('marca la línea que pide más de lo que queda, sin tocar el carrito', () => {
+  const lines = [soda, bread];
+
+  const marked = shortLines(lines, new Map([['soda', 2], ['bread', 1]]));
+
+  assert.deepEqual([...marked], [['soda', 2]]);
+  assert.deepEqual(lines, [{ productId: 'soda', quantity: 5 }, bread]);
+});
+
+test('la marca desaparece al bajar la cantidad o cuando el stock vuelve a alcanzar', () => {
+  const left = new Map([['soda', 2]]);
+
+  assert.equal(shortLines([{ productId: 'soda', quantity: 2 }], left).size, 0);
+  assert.equal(shortLines([soda], new Map([['soda', 5]])).size, 0);
+});
+
+test('marca un producto agotado y no marca el que no trae stock conocido', () => {
+  const marked = shortLines([soda, bread], new Map([['soda', 0]]));
+
+  assert.deepEqual([...marked], [['soda', 0]]);
 });
