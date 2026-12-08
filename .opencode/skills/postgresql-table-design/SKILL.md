@@ -9,7 +9,7 @@ description: Use this skill when designing or reviewing a PostgreSQL schema for 
 
 The whole DB is migrating into `pos-system-server`, so this skill pushes **industry best practice**, not the existing schema's conventions. Where the current schema deviates, the migration is when to fix it. The generic rules below are the reference; this section is the opinionated decision set for THIS product (multi-tenant SaaS POS, being split into web + server + offline-capable mobile app).
 
-Schema today lives in `pos-system-client/prisma/schema.prisma`, client generated to `@/generated/prisma`. Prisma maps to Postgres via `@db.*`, `@@index`, `@@unique`, `@relation`, `@map`. **Before touching any model, open `schema.prisma` and use only fields that exist** (hard project rule — never invent Prisma fields); add fields there first, then `npx prisma migrate dev --name <change>` from `pos-system-client/` (later: from the server project).
+Schema today lives in `pos-system-server/prisma/schema.prisma`, client generated to `pos-system-client/src/generated/prisma`. Prisma maps to Postgres via `@db.*`, `@@index`, `@@unique`, `@relation`, `@map`. **Before touching any model, open `schema.prisma` and use only fields that exist** (hard project rule — never invent Prisma fields); add fields there first, then `npx prisma migrate dev --name <change>` from `pos-system-client/` (later: from the server project).
 
 Decisions for the migrated schema:
 

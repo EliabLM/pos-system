@@ -14,7 +14,7 @@ Source: goldbergyoni `nodebestpractices` (Spanish translation) — 102 items, la
 - **Express + TypeScript** — goldberg is Express-native; keeping Express keeps the code readable for the project's maintainer. Plugin ecosystem: `express-rate-limit`, `helmet`, `express-validator`/Zod, `pino-http`, `compression`, `cookie-parser`.
 - **Strict TS** — no `any`/`@ts-ignore` (project policy); use `unknown` + narrowing.
 - **pnpm** — `pnpm install --frozen-lockfile` in CI (goldberg 5.19's `npm ci`, ported). Lockfile committed.
-- **Node.js 26 LTS** minimum (goldberg 5.17).
+- **Node.js 24 LTS** minimum (goldberg 5.17).
 - **Pino** logging via `pino-http` (goldberg 2.7's mature logger); never `console.log` in app code.
 - Reuse what the existing client already does when porting a concern: `bcrypt` for hashing, custom JWT with `jose` (`jsonwebtoken` was removed in CC-POS-01). Don't introduce a second auth library.
 
@@ -95,4 +95,4 @@ Source: goldbergyoni `nodebestpractices` (Spanish translation) — 102 items, la
 
 ---
 
-*Synthesized from the goldbergyoni/nodebestpractices Spanish translation (102 items, 2021) — adapted to Express + TypeScript + pnpm + Node 26 LTS for the POS server. Pair with `node-clean-architecture` for layer/structure rules and `postgresql-table-design` for schema/migration safety.*
+*Synthesized from the goldbergyoni/nodebestpractices Spanish translation (102 items, 2021) — adapted to Express + TypeScript + pnpm + Node 24 LTS for the POS server. Pair with `node-clean-architecture` for layer/structure rules and `postgresql-table-design` for schema/migration safety.*

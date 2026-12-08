@@ -9,7 +9,7 @@
 ## Requisitos
 
 1. **Docker** levantando `db` (Postgres 17) + `client` (Next.js). Ver [`../../deployment/docker-local.md`](../../deployment/docker-local.md).
-2. **Node 26** (`.nvmrc`) y **pnpm 10.7.1** (`npm install --global pnpm@10.7.1`; Node 26 ya no trae Corepack).
+2. **Node 24 LTS** (`.nvmrc`) y **pnpm 10.7.1** (`npm install --global pnpm@10.7.1`).
 3. Desde el directorio `pos-system-client/`:
    ```bash
    pnpm install

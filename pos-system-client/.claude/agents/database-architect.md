@@ -75,21 +75,21 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 
 **Prisma Client Location**:
 - Generated to: `src/generated/prisma`
-- Import as: `import { PrismaClient } from '@/generated/prisma'`
+- Import as: `import { createPrismaClient } from '@/lib/prisma-client'`
 - NEVER create new PrismaClient instances in actions (use shared instance from `@/actions/utils`)
 
 ## Project Context & Technology Stack
 
 **This is a multi-tenant Point of Sale (POS) system** built with:
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
-- **Database**: PostgreSQL 17 with Prisma ORM 6.19.3
+- **Database**: PostgreSQL 17 with Prisma ORM 7.10.1
 - **Authentication**: JWT-based custom authentication
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 
 **Critical Path Mappings**:
 - Prisma client: `src/generated/prisma` (NOT node_modules)
 - Actions: `src/actions/{entity}/`
-- Import: `import { PrismaClient } from '@/generated/prisma'`
+- Import: `import { createPrismaClient } from '@/lib/prisma-client'`
 
 **Available Server Action Modules**:
 - auth, user, organization, store, category, brand, product

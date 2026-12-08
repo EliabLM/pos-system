@@ -36,7 +36,7 @@ monorepo:
 .next/standalone/              # espejo del monorepo; se copia entero a /app
 └── pos-system-client/
     ├── server.js              # entrypoint
-    ├── src/generated/prisma/  # cliente Prisma + query engine
+    ├── .next/server/          # incluye el cliente Prisma compilado
     └── node_modules/          # dependencias trazadas (sin devDependencies)
 ```
 
@@ -110,19 +110,29 @@ de cada ruta. La imagen anterior del client partía de 1,3 GB de `node_modules` 
 
 1. Construye `client`, `server` y el target `migrate` para `linux/arm64`
    (arquitectura de Oracle) en un runner arm64 (`ubuntu-24.04-arm`), sin
-   publicar; bajo QEMU, Node 26 rompe `prisma generate`. La versión de Node sale de
+   publicar y sin QEMU. La versión de Node sale de
    `.nvmrc` (`--build-arg NODE_VERSION="$(cat .nvmrc)"`), la misma que usa
    `setup-node` en el resto del workflow.
 2. Reporta en el resumen del run el tamaño de cada imagen y el uid del
    contenedor (`docker run … id -u`); falla si alguna corre como root.
+3. Antes del reporte, en una red sin internet: el migrador aplica todas las
+   migraciones en un PostgreSQL vacío y `client` y `server` responden readiness.
+
+## Conexión a la base (Prisma 7)
+
+- El cliente usa `@prisma/adapter-pg` (node-postgres); no hay query engine.
+  `connection_limit` (10 por defecto), `pool_timeout` (10 s) y `schema` de la URL
+  se siguen respetando (`pos-system-client/src/lib/pg-pool-config.ts`).
+- La sesión se fija en UTC al conectar (`-c TimeZone=UTC`). Un pooler como
+  PgBouncer tendría que admitir ese parámetro de arranque; hoy no hay pooler.
+- `sslmode=require` en la URL ahora **verifica el certificado**. Con un
+  certificado autofirmado se usa `sslmode=no-verify`.
+- Las URLs de migración salen de `pos-system-server/prisma.config.ts`:
+  `DIRECT_URL` y, si falta, `DATABASE_URL`.
 
 Así el VPS nunca compila: solo descarga una imagen ya construida y validada.
 
 ## Deuda y decisiones abiertas
 
-- **`@prisma/client` del server es devDependency:** lo necesita `prisma generate`
-  junto al schema, no el runtime (que hoy usa `pg`). En Fase 2, al añadir Prisma
-  al server, vuelve a `dependencies` con un segundo generator local.
-- **`outputFileTracingIncludes` copia `src/generated/prisma/**` en las trazas de
-  cada ruta**, así que los engines aparecen duplicados dentro de `.next/server`.
-  La imagen ya es mucho menor que la anterior, pero se puede afinar después.
+- **`@prisma/client` del server es devDependency:** el server todavía no consulta
+  con Prisma (usa `pg` para readiness). Pasa a usarlo con el núcleo (#238).

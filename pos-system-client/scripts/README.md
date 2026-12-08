@@ -222,8 +222,8 @@ UPDATE users SET password = 'PENDING_RESET' WHERE password IS NULL;
 ```bash
 # Ver usuarios sin password reset token
 pnpm tsx -e "
-import { PrismaClient } from '@/generated/prisma';
-const prisma = new PrismaClient();
+import { createPrismaClient } from '@/lib/prisma-client';
+const prisma = createPrismaClient();
 const users = await prisma.user.findMany({
   where: {
     isDeleted: false,
@@ -235,8 +235,8 @@ console.log(\`\${users.length} usuarios sin token\`);
 
 # Ver estadísticas de migración
 pnpm tsx -e "
-import { PrismaClient } from '@/generated/prisma';
-const prisma = new PrismaClient();
+import { createPrismaClient } from '@/lib/prisma-client';
+const prisma = createPrismaClient();
 const stats = {
   users: await prisma.user.count(),
   sessions: await prisma.session.count(),
@@ -247,8 +247,8 @@ console.log(JSON.stringify(stats, null, 2));
 
 # Ver audit logs de migración
 pnpm tsx -e "
-import { PrismaClient } from '@/generated/prisma';
-const prisma = new PrismaClient();
+import { createPrismaClient } from '@/lib/prisma-client';
+const prisma = createPrismaClient();
 const logs = await prisma.auditLog.findMany({
   where: { entity: 'Migration' },
   orderBy: { createdAt: 'desc' },
