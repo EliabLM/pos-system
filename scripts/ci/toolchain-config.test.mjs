@@ -127,3 +127,16 @@ test('la config de eslint de la app declara la versión de React', () => {
     /settings:\s*\{\s*react:\s*\{\s*version:\s*require\('react\/package\.json'\)\.version/,
   );
 });
+
+// #271: branch protection requires only this check name, so it is the gate that
+// has to wait for every other job. A job left out of `needs` would not block merges.
+test('el check obligatorio de PR depende de todos los demás trabajos', () => {
+  const jobs = read('.github/workflows/pr-ci.yml').split('\njobs:\n')[1];
+  const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);
+  const gate = jobs.split('\n  pos-p0:\n')[1];
+  assert.match(gate, /^ {4}name: POS lint, build, server y P0 \(PostgreSQL 17\)$/m);
+  assert.match(gate, /^ {4}if: \$\{\{ always\(\) \}\}$/m);
+  const needs = gate.match(/^ {4}needs: \[(.+)\]$/m)?.[1].split(', ') ?? [];
+  assert.deepEqual([...needs].sort(), names.filter((name) => name !== 'pos-p0').sort());
+  for (const job of needs) assert.ok(gate.includes(`needs.${job}.result`), `no se comprueba ${job}`);
+});
