@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // mirrors that layout (server.js under pos-system-client/) and the Dockerfile
   // copies the whole subtree to /app.
   outputFileTracingRoot: path.resolve(process.cwd(), '..'),
+  // Loaded by Node, not bundled, when pages render on the server: `unzipper`
+  // requires the optional `@aws-sdk/client-s3`, which webpack cannot resolve.
+  // The browser keeps getting the prebuilt bundle of exceljs.
+  serverExternalPackages: ['exceljs'],
   // Product images are served locally from /api/images (see docs/deployment/imagenes-producto.md).
   images: {
     // Never optimize SVG through /_next/image.

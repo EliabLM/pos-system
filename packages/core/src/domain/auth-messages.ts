@@ -2,5 +2,11 @@
 
 export const INVALID_CREDENTIALS_MESSAGE = 'Correo electrónico o contraseña inválidos';
 
+/**
+ * `code` of a refused sign-in: its `message` is written for the user. The mobile
+ * app reads it to tell those apart from Better Auth's own errors.
+ */
+export const SIGN_IN_DENIED_CODE = 'SIGN_IN_DENIED';
+
 export const ALREADY_IN_ORGANIZATION_MESSAGE =
   'Ya perteneces a una organización. Una cuenta solo puede estar en una organización';

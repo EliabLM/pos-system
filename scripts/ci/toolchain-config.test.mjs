@@ -90,6 +90,9 @@ test('los overrides viven en la raíz y no se pierde ninguno', () => {
     'next>postcss': '^8.5.33',
     'deepmerge-ts': '^8.0.2',
     'exceljs>uuid': '^11.1.1',
+    'exceljs>unzipper': '0.12.5',
+    'archiver-utils>glob': '14.0.6',
+    '@expo/fingerprint>minimatch': '11.0.10',
   });
   assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
 });

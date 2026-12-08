@@ -163,6 +163,8 @@ test('canSignIn deniega: usuario eliminado = mismo mensaje genérico; desactivad
   const inactive = await call(auth, '/sign-in/email', { body: { email: 'baja@pos.test', password: PASSWORD }, ip: nextIp() });
   assert.equal(inactive.status, 403);
   assert.equal(authErrorMessage({ status: 403, ...inactive.json }), 'Su cuenta ha sido desactivada. Por favor contacte a soporte');
+  // The mobile app shows the message of a rule by this code, not by its language.
+  assert.equal(inactive.json?.code, 'SIGN_IN_DENIED');
   assert.equal(db.session.length, 0);
 });
 

@@ -35,6 +35,39 @@ test('la exportación a Excel descarga un archivo que se puede abrir', async (t)
   assert.equal(sheet?.getCell('B2').value, 12500);
 });
 
+// The app only writes workbooks in memory. The streaming writer and reader are
+// what load `archiver` and `unzipper`: this covers their version overrides.
+test('ExcelJS escribe y lee en flujo un archivo real', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'pos-export-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const filename = join(directory, 'inventario.xlsx');
+
+  const writer = new ExcelJS.stream.xlsx.WorkbookWriter({
+    filename,
+    useSharedStrings: true,
+  });
+  const sheet = writer.addWorksheet('Datos');
+  sheet.addRow(['Producto', 'Total']).commit();
+  sheet.addRow(['Café', 12500]).commit();
+  await writer.commit();
+
+  const rows: unknown[] = [];
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(filename, {
+    worksheets: 'emit',
+    sharedStrings: 'cache',
+  });
+  for await (const worksheet of reader) {
+    for await (const row of worksheet) {
+      rows.push((row.values as unknown[]).slice(1));
+    }
+  }
+
+  assert.deepEqual(rows, [
+    ['Producto', 'Total'],
+    ['Café', 12500],
+  ]);
+});
+
 // ExcelJS only calls `uuid` for data bars: this covers the version override.
 test('ExcelJS genera los identificadores de formato condicional', async () => {
   const workbook = new ExcelJS.Workbook();

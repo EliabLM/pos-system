@@ -114,12 +114,16 @@ describe('cuando no puede iniciar sesión', () => {
     expect(stored()).not.toContain('token');
   });
 
+  const GENERIC = 'No se pudo iniciar sesión. Inténtalo más tarde';
+
   it.each([
-    [429, 'Too many requests. Please try again later.', 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo'],
-    [403, 'Su cuenta ha sido desactivada. Por favor contacte a soporte', 'Su cuenta ha sido desactivada. Por favor contacte a soporte'],
-    [500, 'Internal Server Error', 'No se pudo iniciar sesión. Inténtalo más tarde'],
-  ])('ante un %i muestra un mensaje en español', async (status, message, shown) => {
-    vi.stubGlobal('fetch', async () => Response.json({ message }, { status }));
+    [429, undefined, 'Too many requests. Please try again later.', 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo'],
+    [403, 'SIGN_IN_DENIED', 'Tu acceso fue suspendido', 'Tu acceso fue suspendido'],
+    [403, 'INVALID_ORIGIN', 'Invalid origin', GENERIC],
+    // The language of a message does not decide: only the code of the rule does.
+    [500, undefined, 'No database connection', GENERIC],
+  ])('ante un %i (%s) muestra un mensaje en español', async (status, code, message, shown) => {
+    vi.stubGlobal('fetch', async () => Response.json({ code, message }, { status }));
 
     await expect(openApp().signIn(ME.user.email, PASSWORD)).resolves.toBe(shown);
   });
