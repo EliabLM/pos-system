@@ -1,7 +1,7 @@
 'use server';
 
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@/generated/prisma';
-import { ActionResponse, Serialized } from '@/interfaces';
+import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
@@ -36,7 +36,7 @@ const saleNotFound = () =>
 // CREATE SALE
 export const createSale = async (
   input: CreateSaleInput
-): Promise<ActionResponse<Serialized<Sale> | null>> => {
+): Promise<CreateSaleResponse<Serialized<Sale> | null>> => {
   try {
     const actor = await requireActor();
     const result = await createSaleForActor(prisma, actor, input);

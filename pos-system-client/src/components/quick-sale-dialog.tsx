@@ -51,7 +51,9 @@ import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 
 import { useStore } from '@/store';
 import { isAdmin } from '@/lib/rbac';
-import { useCreateSale } from '@/hooks/useSales';
+import { SaleStockError, useCreateSale } from '@/hooks/useSales';
+import type { StockShortage } from '@/interfaces';
+import { adjustCartToStock, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
@@ -261,6 +263,21 @@ export function QuickSaleDialog({
     form.setValue('quantity', newQuantity);
   };
 
+  // Another till sold units first: lower the quantity or drop the product. The
+  // dialog stays open, with the same store and seller, to confirm again.
+  const handleStockRejection = (data: QuickSaleFormData, shortages: StockShortage[]) => {
+    const { cart, message } = adjustCartToStock({ lines: [data] }, shortages);
+    const [line] = cart.lines;
+    if (line) {
+      setSelectedProduct((product) => product && { ...product, stock: line.quantity });
+      form.setValue('quantity', line.quantity, { shouldValidate: true });
+    } else {
+      setSelectedProduct(null);
+      form.reset({ storeId: data.storeId, productId: '', quantity: 1, unitPrice: 0 });
+    }
+    toast.error(message, STOCK_REJECTION_NOTICE);
+  };
+
   // Handle form submission
   const onSubmit = async (data: QuickSaleFormData) => {
     try {
@@ -336,6 +353,11 @@ export function QuickSaleDialog({
       // 8. Call onSuccess callback
       onSuccess?.();
     } catch (error) {
+      if (error instanceof SaleStockError) {
+        handleStockRejection(data, error.shortages);
+        return;
+      }
+
       // Handle errors
       console.error('Error creating quick sale:', error);
 

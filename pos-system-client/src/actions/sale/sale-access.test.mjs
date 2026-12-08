@@ -183,6 +183,7 @@ const mocks = {
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
     export class StockMovementError extends Error {}
+    export class InsufficientStockError extends StockMovementError {}
     export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };
     export const recordStockMovements = async (tx, orgId, userId, movements) => { for (const data of movements) globalThis.__saleTest.stock.push({ orgId, userId, data }); };`,
 };

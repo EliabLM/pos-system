@@ -52,10 +52,11 @@ import { useStore } from '@/store';
 import { useStores } from '@/hooks/useStores';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
-import { useCreateSale } from '@/hooks/useSales';
+import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import { useActiveSellers } from '@/hooks/useSellers';
 import type { Product, UnitMeasure } from '@/generated/prisma';
-import type { Serialized } from '@/interfaces';
+import type { Serialized, StockShortage } from '@/interfaces';
+import { adjustCartToStock, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { isAdmin } from '@/lib/rbac';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { useMyOpenShift } from '@/hooks/useShifts';
@@ -363,6 +364,27 @@ export const NewSaleForm = () => {
     toast.success('Cliente seleccionado para esta venta');
   };
 
+  // Another till sold units first: only the short lines change, and nothing is
+  // charged until the person confirms again.
+  const handleStockRejection = (shortages: StockShortage[]) => {
+    const availableById = new Map(
+      shortages.map(({ productId, available }) => [productId, available])
+    );
+    const { message } = adjustCartToStock({ lines: selectedProducts }, shortages);
+
+    setSelectedProducts((lines) =>
+      adjustCartToStock({ lines }, shortages).cart.lines.map((line) => ({
+        ...line,
+        subtotal: line.quantity * line.unitPrice,
+        product: {
+          ...line.product,
+          currentStock: availableById.get(line.productId) ?? line.product.currentStock,
+        },
+      }))
+    );
+    toast.error(message, STOCK_REJECTION_NOTICE);
+  };
+
   // Submit del formulario
   const onSubmit = async (data: SaleFormData) => {
     if (selectedProducts.length === 0) {
@@ -430,6 +452,10 @@ export const NewSaleForm = () => {
       toast.success('Venta creada exitosamente');
       router.push('/dashboard/sales');
     } catch (error) {
+      if (error instanceof SaleStockError) {
+        handleStockRejection(error.shortages);
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : 'Error al crear la venta'
       );
