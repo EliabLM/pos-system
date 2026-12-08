@@ -63,7 +63,7 @@ pnpm db:deploy      # prisma migrate deploy
 
 ### pos-system-app (Expo)
 ```bash
-pnpm start          # expo start (also: web; android / ios build the development build locally)
+pnpm start          # expo start (also: android / ios build the development build locally; no web: expo-secure-store)
 pnpm typecheck      # tsc --noEmit (CI)
 pnpm lint           # expo lint (CI)
 pnpm test           # vitest: session logic (CI)
