@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { IconX, IconFilter } from '@tabler/icons-react';
 import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 import { useActiveUsers } from '@/hooks/useUsers';
-import { StockMovementType } from '@/generated/prisma';
+import { StockMovementType } from '@/generated/prisma/browser';
 import { Badge } from '@/components/ui/badge';
 
 interface MovementsFiltersProps {

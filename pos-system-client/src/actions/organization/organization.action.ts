@@ -7,7 +7,8 @@
  */
 
 import { z } from 'zod';
-import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma } from '@/generated/prisma';
+import { MembershipRole, MembershipStatus, Organization, PaymentMethod, Prisma } from '@/generated/prisma/client';
+import { violatedConstraint } from '@/lib/violated-constraint';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireOnboardingUser } from '@/lib/auth/actor';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
@@ -248,14 +249,6 @@ const createOrganizationSchema = z.object({
 
 export type CreateOrganizationInput = z.input<typeof createOrganizationSchema>;
 
-const isNitConflict = (meta: Record<string, unknown> | undefined): boolean => {
-  const target = meta?.target;
-  if (Array.isArray(target)) return target.includes('nit');
-  if (typeof target === 'string') return target.includes('nit');
-  const constraint = meta?.constraint as { index?: string; fields?: string[] } | undefined;
-  return Boolean(constraint?.index?.includes('nit') || constraint?.fields?.includes('nit'));
-};
-
 export const createOrganization = async (
   organizationData: CreateOrganizationInput,
   businessType?: BusinessType | null
@@ -357,7 +350,7 @@ export const createOrganization = async (
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       // El índice único parcial `organizations_nit_key` gana la carrera entre dos
       // altas simultáneas; según el adaptador, Prisma informa columnas o índice.
-      if (isNitConflict(error.meta)) {
+      if (violatedConstraint(error.meta).includes('nit')) {
         return { status: 409, message: NIT_DUPLICATE_MESSAGE, data: null };
       }
     }

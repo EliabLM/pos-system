@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { ADMIN, CONFLICT, loginUI } from './fixtures/auth';
 
 // #230: otra caja se lleva unidades mientras la venta está abierta. El cobro se
 // rechaza, el carrito se ajusta y solo se cobra cuando se confirma otra vez.
 // Cada prueba usa un producto propio; la «otra caja» es un cambio directo del stock.
-const db = new PrismaClient();
+const db = createPrismaClient();
 const productIds: string[] = [];
 test.afterAll(async () => {
   await db.product.updateMany({

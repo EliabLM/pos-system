@@ -7,7 +7,7 @@ import {
   IconEdit,
   IconBan,
 } from '@tabler/icons-react';
-import { Sale } from '@/generated/prisma';
+import { Sale } from '@/generated/prisma/browser';
 import type { Serialized } from '@/interfaces';
 import Swal from 'sweetalert2';
 import { toast } from 'sonner';

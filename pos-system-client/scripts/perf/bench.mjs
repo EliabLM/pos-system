@@ -22,7 +22,6 @@ if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) {
 }
 const runs = Number(process.argv[2] ?? 5);
 const root = resolve(import.meta.dirname, '../..');
-const prismaEntry = join(root, 'src/generated/prisma/index.js');
 
 const actorMock = `
   export class ActorError extends Error {
@@ -53,14 +52,13 @@ await build({
   outfile,
   logLevel: 'error',
   tsconfig: join(root, 'tsconfig.json'),
-  banner: { js: `import { createRequire as __cr } from 'node:module'; const require = __cr(${JSON.stringify(prismaEntry)});` },
+  banner: { js: `import { createRequire as __cr } from 'node:module'; const require = __cr(${JSON.stringify(join(root, 'package.json'))});` },
   plugins: [
     {
       name: 'bench-boundary',
       setup(plugin) {
         plugin.onResolve({ filter: /^@\/lib\/auth\/actor$/ }, () => ({ path: 'actor', namespace: 'mock' }));
         plugin.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: actorMock, loader: 'js' }));
-        plugin.onResolve({ filter: /^@\/generated\/prisma$/ }, () => ({ path: prismaEntry, external: true }));
         plugin.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'empty' }));
         plugin.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '', loader: 'js' }));
       },

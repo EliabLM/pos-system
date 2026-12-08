@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { IconDots, IconEye, IconCheck, IconX } from "@tabler/icons-react"
-import { Purchase } from "@/generated/prisma"
+import { Purchase } from "@/generated/prisma/browser"
 import type { Serialized } from "@/interfaces"
 import { useCancelPurchase } from "@/hooks/usePurchases"
 import PurchaseDetailDialog from "./purchase-detail-dialog"

@@ -8,15 +8,15 @@
 // declared here (its diff engine ignores them). See migration
 // 20260820130000_soft_delete_partial_uniques. Duplicates still surface as P2002.
 generator client {
-  provider      = "prisma-client-js"
-  output        = "../../pos-system-client/src/generated/prisma"
-  binaryTargets = ["native"]
+  provider     = "prisma-client"
+  output       = "../../pos-system-client/src/generated/prisma"
+  runtime      = "nodejs"
+  moduleFormat = "esm"
 }
 
+// The connection URLs live in prisma.config.ts (Prisma 7).
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 model Organization {

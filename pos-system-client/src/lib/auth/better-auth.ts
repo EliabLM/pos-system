@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
-import { MembershipStatus } from '@/generated/prisma';
+import { MembershipStatus } from '@/generated/prisma/client';
 import { systemDb } from '@/lib/db';
 import { createOwnSeller, ensureOwnSellers } from '@/actions/seller/own-seller';
 import { auditSafely, type AuditEvent } from '@/lib/audit';

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteCategory } from '@/hooks/useCategories';
-import { Category } from '@/generated/prisma';
+import { Category } from '@/generated/prisma/browser';
 
 export const ActionComponent = ({
   item,

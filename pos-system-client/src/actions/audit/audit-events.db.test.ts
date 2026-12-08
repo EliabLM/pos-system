@@ -1,3 +1,5 @@
+// First: replaces `next/headers` before the actions load.
+import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
@@ -21,11 +23,6 @@ const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
-
-let requestHeaders = new Headers();
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
-nextHeaders.headers = async () => requestHeaders;
 
 const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
@@ -88,7 +85,7 @@ before(async () => {
   storeId = store.id;
   owner = await createMember('owner', 'OWNER');
   ownerCookie = await signIn(owner.email);
-  requestHeaders = new Headers({ cookie: ownerCookie });
+  request.headers = new Headers({ cookie: ownerCookie });
   await openShift();
 });
 
@@ -341,11 +338,11 @@ test('el propietario consulta solo los eventos de su organización; el administr
   assert.equal(price?.targetName, `${TAG}-precio-2`);
 
   const admin = await createMember('consulta', 'ADMIN');
-  requestHeaders = new Headers({ cookie: await signIn(admin.email) });
+  request.headers = new Headers({ cookie: await signIn(admin.email) });
   try {
     assert.equal((await getAuditLogs()).status, 403);
   } finally {
-    requestHeaders = new Headers({ cookie: ownerCookie });
+    request.headers = new Headers({ cookie: ownerCookie });
     await db.auditLog.deleteMany({ where: { organizationId: foreignOrg.id } });
     await db.organization.delete({ where: { id: foreignOrg.id } });
   }

@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { businessDayCompact } from '../src/lib/time';
 import { OWNER, loginUI } from './fixtures/auth';
 
 // PostgreSQL real + Next server action real; no number is inserted by this test.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial', retries: 0 });
 

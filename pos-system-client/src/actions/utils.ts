@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma/client';
 import { Serialized } from '@/interfaces';
 import { prisma } from '@/lib/db';
 

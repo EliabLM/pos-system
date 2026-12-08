@@ -97,5 +97,6 @@ test('los documentos de despliegue vigentes no mencionan Vercel ni Supabase', ()
 test('el cliente Prisma no compila el engine de RHEL heredado de Vercel', () => {
   const schema = read('pos-system-server/prisma/schema.prisma');
   assert.doesNotMatch(schema, /rhel/, 'rhel-openssl-3.0.x solo servía al deploy de Vercel');
-  assert.match(schema, /binaryTargets\s*=\s*\[[^\]]*"native"/);
+  assert.match(schema, /provider\s*=\s*"prisma-client"\n/, 'el generador de Prisma 7 no compila engines');
+  assert.doesNotMatch(schema, /binaryTargets/);
 });

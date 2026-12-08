@@ -13,7 +13,7 @@ import {
   getTopCustomersByPurchases,
 } from '@/actions/customer';
 import { useStore } from '@/store';
-import { Customer } from '@/generated/prisma';
+import { Customer } from '@/generated/prisma/browser';
 
 // Tipos para los filtros de customers
 interface CustomerFilters {

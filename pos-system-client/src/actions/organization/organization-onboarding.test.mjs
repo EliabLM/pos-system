@@ -30,7 +30,7 @@ const prisma = {
 globalThis.__orgPrisma = prisma;
 
 const { createOrganization } = await loadWithMocks('src/actions/organization/organization.action.ts', {
-  '@/generated/prisma': `
+  '@/generated/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(m, o) { super(m); this.code = o.code; this.meta = o.meta; } } };
     globalThis.__PrismaKnownError = Prisma.PrismaClientKnownRequestError;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
@@ -159,7 +159,9 @@ test('NIT: dos negocios con 900.123.456-7 y 900123456-7 → el segundo recibe 40
 
 test('NIT: si el índice único gana la carrera (P2002) también responde 409 con el mensaje', async () => {
   const KnownError = globalThis.__PrismaKnownError;
-  for (const meta of [{ target: ['nit'] }, { modelName: 'Organization', constraint: { index: 'organizations_nit_key' } }]) {
+  // The shape of Prisma 7 with the driver adapter (#239): index name or fields.
+  const adapterMeta = (constraint) => ({ modelName: 'Organization', driverAdapterError: { cause: { constraint } } });
+  for (const meta of [adapterMeta({ index: 'organizations_nit_key' }), adapterMeta({ fields: ['nit'] })]) {
     reset({ userId: 'user-new' });
     state.createError = new KnownError('Unique constraint failed', { code: 'P2002', meta });
     const result = await createOrganization({ ...orgInput(), nit: '900.123.456-7' }, null);

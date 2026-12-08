@@ -2,16 +2,17 @@
   "name": "pos-system-client",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": "^26.0.0"
+    "node": "^24.0.0"
   },
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "prisma generate --schema=../pos-system-server/prisma/schema.prisma && next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
-    "postinstall": "prisma generate --schema=../pos-system-server/prisma/schema.prisma",
-    "db:generate": "prisma generate --schema=../pos-system-server/prisma/schema.prisma",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
@@ -27,16 +28,14 @@
     "test:images": "tsx --test src/lib/images/images.test.ts",
     "test:db": "tsx --test --test-concurrency=1 src/actions/*/*.db.test.ts src/lib/*.db.test.ts src/lib/auth/*.db.test.ts"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^7.0.10",
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@radix-ui/react-avatar": "^1.3.1",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-dialog": "^1.3.1",
@@ -85,16 +84,16 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.65.2",
-    "@prisma/nextjs-monorepo-workaround-plugin": "^6.19.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/bcrypt": "^6.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^24.19.4\n24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.29",
-    "prisma": "6.19.3",
+    "prisma": "7.10.1",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

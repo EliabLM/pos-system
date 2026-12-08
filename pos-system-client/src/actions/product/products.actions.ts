@@ -3,7 +3,8 @@
 import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/product-image-refs';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { audit } from '@/lib/audit';
-import { MembershipRole, Product, Prisma } from '@/generated/prisma';
+import { MembershipRole, Product, Prisma } from '@/generated/prisma/client';
+import { violatedConstraint } from '@/lib/violated-constraint';
 import {
   ActionResponse,
   CatalogProduct,
@@ -73,12 +74,11 @@ const handleError = (error: unknown, context: string) => {
 const productWriteError = (error: unknown) => {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null;
   if (error.code === 'P2002') {
-    const target = error.meta?.target;
-    const fields = Array.isArray(target) ? target.map(String) : [];
-    if (fields.includes('barcode')) {
+    const constraint = violatedConstraint(error.meta);
+    if (constraint.includes('barcode')) {
       return { status: 409, message: 'Ya existe un producto con ese código de barras', data: null };
     }
-    if (fields.includes('sku')) {
+    if (constraint.includes('sku')) {
       return { status: 409, message: 'Ya existe un producto con ese SKU', data: null };
     }
   }

@@ -49,7 +49,7 @@ import { useCreateOrganization } from '@/hooks/useOrganizations';
 import { GENERIC_ERROR_MESSAGE } from '@/constants';
 import { createSlug } from '@/utils/createSlug';
 import { getCurrentUser, logoutUser } from '@/actions/auth';
-import { User } from '@/generated/prisma';
+import { User } from '@/generated/prisma/browser';
 import { useStore } from '@/store';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';

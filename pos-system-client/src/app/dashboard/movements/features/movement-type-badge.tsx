@@ -6,7 +6,7 @@ import {
   IconAdjustments,
 } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
-import { StockMovementType } from '@/generated/prisma';
+import { StockMovementType } from '@/generated/prisma/browser';
 
 interface MovementTypeBadgeProps {
   type: StockMovementType;

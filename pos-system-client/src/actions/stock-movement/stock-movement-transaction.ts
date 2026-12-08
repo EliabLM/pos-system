@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@/generated/prisma';
+import { Prisma, PrismaClient } from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { idSchema, invalidInput } from '../common.schemas';

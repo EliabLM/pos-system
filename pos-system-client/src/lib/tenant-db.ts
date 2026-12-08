@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@/generated/prisma';
+import type { Prisma, PrismaClient } from '@/generated/prisma/client';
 
 /**
  * Runs every operation of a Prisma client with a transaction-local PostgreSQL

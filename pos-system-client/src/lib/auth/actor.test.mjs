@@ -7,7 +7,7 @@ globalThis.__actorTest = state;
 
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
   'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
-  '@/generated/prisma': 'export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
+  '@/generated/prisma/client': 'export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" }; export const MembershipStatus = { ACTIVE: "ACTIVE", REVOKED: "REVOKED" };',
   // Better Auth: getSession reads the session row by the cookie token (null if
   // missing, expired, signed out or revoked in the database).
   './better-auth': `export const auth = { api: { getSession: async ({ headers }) => {

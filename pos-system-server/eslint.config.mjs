@@ -26,6 +26,6 @@ export default [
     },
   },
   {
-    ignores: ['dist/', 'node_modules/', 'src/generated/', 'vitest.config.ts'],
+    ignores: ['dist/', 'node_modules/', 'src/generated/', 'vitest.config.ts', 'prisma.config.ts'],
   },
 ];

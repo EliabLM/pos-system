@@ -15,7 +15,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { IconFilter } from '@tabler/icons-react';
 
 import { useUsers } from '@/hooks/useUsers';
-import { MembershipRole } from '@/generated/prisma';
+import { MembershipRole } from '@/generated/prisma/browser';
 import type { UserWithTenancy } from '@/actions/user/user.actions';
 import { useStore } from '@/store';
 

@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, isSessionCookie, loginUI } from './fixtures/auth';
 
 // Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 // El servicio CI usa un owner; esto prueba autorización de la aplicación, NO FORCE RLS.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
 

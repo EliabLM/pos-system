@@ -8,7 +8,7 @@
 # replica el layout del monorepo en /app/pos-system-client + /app/pos-system-server
 # durante el build; en runtime solo queda el output standalone.
 #
-# Debian (bookworm-slim), no Alpine: Prisma necesita binarios y openssl con glibc.
+# Debian (bookworm-slim), no Alpine: bcrypt y sharp traen binarios para glibc.
 # Node y pnpm siguen la versión fijada en .nvmrc / package.json.
 #
 # La app NO aplica migraciones: las corre el servicio `migrate`
@@ -24,25 +24,20 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1
-# npm y no Corepack: Node 25+ ya no lo incluye.
+# npm y no Corepack: Node 25+ ya no lo incluye y así no cambia al subir de versión.
 RUN npm install --global pnpm@10.7.1
-# Prisma (query engine) y los certificados para las descargas de engines.
+# openssl y certificados raíz para las conexiones TLS.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Prisma resuelve @prisma/client junto al schema (pos-system-server/), no junto
-# al cliente: sin este enlace `prisma generate` intenta instalarlo y falla. Solo
-# se usa en las etapas de install/build, nunca en el runner.
-RUN mkdir -p /app/pos-system-server/node_modules/@prisma \
-    && ln -s /app/pos-system-client/node_modules/@prisma/client /app/pos-system-server/node_modules/@prisma/client
-
 # ---- stage 1: deps ----
 FROM base AS deps
 WORKDIR /app/pos-system-client
-# El schema debe existir antes del install: postinstall corre `prisma generate`.
+# El schema y prisma.config.ts deben existir antes del install: postinstall
+# corre `prisma generate`.
 COPY pos-system-server/prisma /app/pos-system-server/prisma
-COPY pos-system-client/package.json pos-system-client/pnpm-lock.yaml ./
+COPY pos-system-client/package.json pos-system-client/pnpm-lock.yaml pos-system-client/prisma.config.ts ./
 RUN pnpm install --frozen-lockfile
 
 # ---- stage 2: build ----
@@ -52,7 +47,7 @@ COPY --from=deps /app/pos-system-client/node_modules ./node_modules
 COPY --from=deps /app/pos-system-client/src/generated ./src/generated
 COPY --from=deps /app/pos-system-server/prisma /app/pos-system-server/prisma
 COPY pos-system-client/ ./
-# Regenera el cliente Prisma para la plataforma del contenedor y compila Next.
+# Regenera el cliente Prisma y compila Next.
 RUN pnpm build
 
 # ---- stage 3: runner (sin devDependencies, usuario no root) ----
@@ -61,9 +56,6 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-
-# El enlace de build de Prisma no tiene sentido en runtime.
-RUN rm -rf /app/pos-system-server
 
 # Volumen de imágenes de producto (UPLOADS_DIR=/app/uploads en compose): el
 # usuario node debe poder escribir.

@@ -1,19 +1,12 @@
-import { Prisma } from '@/generated/prisma';
+import { Prisma } from '@/generated/prisma/client';
 
 /**
  * Conflicto de escritura en PostgreSQL: deadlock o conflicto de serialización
  * (P2034) o fallo de la API de transacción, como un timeout (P2028). El
  * llamador los convierte en 409, nunca en 500.
- *
- * Prisma no siempre traduce el deadlock a P2034: desde una consulta del modelo
- * puede llegar como error desconocido con el código 40P01 de PostgreSQL.
  */
-export const isTransactionConflict = (error: unknown): boolean => {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    return error.code === 'P2034' || error.code === 'P2028';
-  }
-  return error instanceof Error && error.message.includes('code: "40P01"');
-};
+export const isTransactionConflict = (error: unknown): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2034' || error.code === 'P2028');
 
 export const transactionConflictResponse = () =>
   ({

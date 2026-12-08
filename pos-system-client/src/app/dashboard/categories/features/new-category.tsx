@@ -25,7 +25,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { useCreateCategory, useUpdateCategory } from '@/hooks/useCategories';
-import { Category } from '@/generated/prisma';
+import { Category } from '@/generated/prisma/browser';
 
 const schema = yup.object().shape({
   name: yup

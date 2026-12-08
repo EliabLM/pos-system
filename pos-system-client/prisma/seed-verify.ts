@@ -1,9 +1,10 @@
 /** Verify fixtures after migrating an empty DB and running db:seed. No writes. */
 import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
-import { Prisma, PrismaClient, MembershipRole } from '../src/generated/prisma';
+import { Prisma, MembershipRole } from '../src/generated/prisma/client';
+import { createPrismaClient } from '../src/lib/prisma-client';
 
-const client = new PrismaClient();
+const client = createPrismaClient();
 
 async function main() {
   assert.equal(await client.organization.count(), 2);

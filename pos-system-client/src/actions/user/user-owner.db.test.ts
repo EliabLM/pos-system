@@ -1,3 +1,5 @@
+// First: replaces `next/headers` before the actions load.
+import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { auth } from '@/lib/auth/better-auth';
@@ -20,11 +22,6 @@ const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
-
-let requestHeaders = new Headers();
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nextHeaders = require('next/headers') as { headers: () => Promise<Headers> };
-nextHeaders.headers = async () => requestHeaders;
 
 const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
@@ -63,7 +60,7 @@ const snapshot = async () => {
 
 /** A second owner of the demo organization. */
 before(async () => {
-  requestHeaders = new Headers({ cookie: await signIn('propietario@pos.test', 'Propietario123!') });
+  request.headers = new Headers({ cookie: await signIn('propietario@pos.test', 'Propietario123!') });
   const owner = await db.membership.findFirstOrThrow({
     where: { user: { email: 'propietario@pos.test' }, deletedAt: null },
   });

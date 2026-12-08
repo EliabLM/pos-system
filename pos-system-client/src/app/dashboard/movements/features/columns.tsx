@@ -3,7 +3,7 @@
 import { type AppColumnDef } from '@/lib/table-features';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { StockMovement } from '@/generated/prisma';
+import { StockMovement } from '@/generated/prisma/browser';
 import type { StockMovementWithRelations as QueriedStockMovement } from '@/actions/stock-movement/stock-movement.include';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MovementTypeBadge } from './movement-type-badge';

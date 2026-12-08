@@ -26,11 +26,12 @@
  *   trash@pos.test     → Trash123!   (isDeleted=true)
  */
 
-import { Prisma, PrismaClient, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '../src/generated/prisma';
+import { Prisma, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '../src/generated/prisma/client';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import bcrypt from 'bcrypt';
 import { assertSeedTarget, SeedTargetError } from './seed-guard';
 
-const client = new PrismaClient();
+const client = createPrismaClient();
 
 const SEED_ORG_NAME = 'Pos Demo Org';
 const SEED_STORE_CENTRAL = 'Store Central';

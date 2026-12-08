@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
 // #229: las pantallas se ponen al día solas. Dos navegadores, como en un negocio
 // real: la caja vende y el propietario lo ve en su panel sin recargar nada.
-const db = new PrismaClient();
+const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 
 const transactionsToday = (page: Page) =>

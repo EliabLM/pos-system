@@ -12,7 +12,7 @@ import {
 } from '@/actions/stock-movement';
 import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
-import { StockMovementType } from '@/generated/prisma';
+import { StockMovementType } from '@/generated/prisma/browser';
 
 // Tipos para los filtros y parámetros
 interface StockMovementFilters {

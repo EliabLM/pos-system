@@ -8,7 +8,7 @@ import {
   IconAlertCircleFilled,
   IconX,
 } from '@tabler/icons-react';
-import { SaleStatus } from '@/generated/prisma';
+import { SaleStatus } from '@/generated/prisma/browser';
 import { toast } from 'sonner';
 import { NumericFormat } from 'react-number-format';
 

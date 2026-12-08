@@ -1,4 +1,5 @@
-import { PrismaClient } from '@/generated/prisma';
+import type { PrismaClient } from '@/generated/prisma/client';
+import { createPrismaClient } from '@/lib/prisma-client';
 import { scopeClient, tenantSetting } from '@/lib/tenant-db';
 
 /**
@@ -6,8 +7,8 @@ import { scopeClient, tenantSetting } from '@/lib/tenant-db';
  * DIRECT_URL = owner/migrator role (#26). Fixtures and cleanup need the owner;
  * the code under test must go through the application role.
  */
-export const ownerDb = (): PrismaClient => new PrismaClient({ datasourceUrl: process.env.DIRECT_URL });
+export const ownerDb = (): PrismaClient => createPrismaClient(process.env.DIRECT_URL);
 
 /** Application-role client scoped to one organization, as an actor's request is. */
 export const appDb = (organizationId: () => string): PrismaClient =>
-  scopeClient(new PrismaClient(), () => tenantSetting(organizationId()));
+  scopeClient(createPrismaClient(), () => tenantSetting(organizationId()));

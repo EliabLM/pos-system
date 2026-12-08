@@ -1,4 +1,4 @@
-import type { Prisma, Seller } from '@/generated/prisma';
+import type { Prisma, Seller } from '@/generated/prisma/client';
 
 /**
  * Own seller (#75): every OWNER/ADMIN has a seller linked to its account,

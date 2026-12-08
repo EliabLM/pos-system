@@ -5,7 +5,7 @@ import {
   PaymentType,
   Prisma,
   PrismaClient,
-} from '@/generated/prisma';
+} from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { businessDayRange } from '@/lib/time';
 import type { Actor } from '@/lib/auth/actor';

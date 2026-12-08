@@ -1,6 +1,6 @@
 'use server';
 
-import { Prisma, UnitMeasure } from '@/generated/prisma';
+import { Prisma, UnitMeasure } from '@/generated/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';

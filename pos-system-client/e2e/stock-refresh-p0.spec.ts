@@ -1,10 +1,10 @@
 import { test, expect, type Browser } from '@playwright/test';
-import { PrismaClient } from '../src/generated/prisma';
+import { createPrismaClient } from '../src/lib/prisma-client';
 import { ADMIN, CONFLICT, OWNER, loginUI, type Credentials } from './fixtures/auth';
 
 // #231: el stock se mantiene al día solo donde se ve. Nadie recarga la página:
 // cada prueba cambia el stock desde otro sitio y espera a que la pantalla lo muestre.
-const db = new PrismaClient();
+const db = createPrismaClient();
 const productIds: string[] = [];
 test.afterAll(async () => {
   await db.product.updateMany({

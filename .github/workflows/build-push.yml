@@ -43,7 +43,7 @@ env:
 jobs:
   images:
     name: Imágenes linux/arm64 (GHCR)
-    # Runner arm64 nativo: bajo QEMU, Node 26 rompe `prisma generate`.
+    # Runner arm64 nativo: sin QEMU, el mismo hardware que producción.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     outputs:

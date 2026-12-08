@@ -23,7 +23,7 @@ import {
 import { IconX, IconSearch } from '@tabler/icons-react';
 
 import { useAllCustomers } from '@/hooks/useCustomers';
-import { Customer } from '@/generated/prisma';
+import { Customer } from '@/generated/prisma/browser';
 
 import CustomerForm from './customer-form';
 

@@ -41,7 +41,7 @@ const prisma = {
 };
 globalThis.__purchaseNumberTest = { state, prisma };
 const mocks = {
-  '@/generated/prisma': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" };',
+  '@/generated/prisma/client': 'export const Prisma = { Decimal: class Decimal {}, PrismaClientKnownRequestError: class PrismaClientKnownRequestError extends Error {} }; export const PurchaseStatus = {}; export const MembershipRole = { OWNER: "OWNER", ADMIN: "ADMIN" };',
   '../utils': 'export const prisma = globalThis.__purchaseNumberTest.prisma; export const serializeDecimals = x => x;',
   '@/lib/auth/actor': `
     class ActorError extends Error { constructor(status) { super('denied'); this.status = status; } }
@@ -57,7 +57,7 @@ const compiled = await build({
   ...(baseline ? { stdin: { contents: source, resolveDir: dirname(entry), sourcefile: entry, loader: 'ts' } } : { entryPoints: [entry] }),
   bundle: true, platform: 'node', format: 'esm', write: false,
   plugins: [{ name: 'mock-boundary', setup(plugin) {
-    plugin.onResolve({ filter: /^(?:@\/generated\/prisma|\.\.\/utils|@\/lib\/auth\/actor)$/ }, args => ({ path: args.path, namespace: 'mock' }));
+    plugin.onResolve({ filter: /^(?:@\/generated\/prisma\/client|\.\.\/utils|@\/lib\/auth\/actor)$/ }, args => ({ path: args.path, namespace: 'mock' }));
     plugin.onLoad({ filter: /.*/, namespace: 'mock' }, args => ({ contents: mocks[args.path], loader: 'js' }));
   } }],
 });
