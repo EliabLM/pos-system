@@ -10,14 +10,14 @@ El proyecto está en plena migración incremental (strangler-fig) desde un monol
 
 - **`pos-system-client/`** — Web POS (Next.js 15 App Router, React 19, Prisma, shadcn/ui, Zustand, TanStack Query). Contiene toda la lógica de negocio hoy.
 - **`pos-system-server/`** — API backend (Express 5 + TypeScript, Clean Architecture + SOLID). Scaffold listo, sin módulos de dominio todavía.
-- **`pos-system-app/`** — App móvil (Expo SDK 57 + React Native + expo-router). Scaffold listo, sin features de negocio todavía.
+- **`pos-system-app/`** — App móvil (Expo SDK 58 + React Native + expo-router). Scaffold listo, sin features de negocio todavía.
 - **`packages/`** — Paquetes compartidos: `core` (núcleo), `dto-types` y `api-client` (generados del contrato OpenAPI de la API), `design-tokens` (vacío).
 
 ## Stack
 
 - **Frontend**: Next.js 15, React 19, Tailwind CSS v4, shadcn/ui, TanStack Query + Table, Zustand, Recharts
 - **Backend**: Express 5, TypeScript, Vitest, Zod validation (Node 24 LTS)
-- **Mobile**: Expo SDK 57, expo-router
+- **Mobile**: Expo SDK 58, expo-router
 - **DB**: PostgreSQL 17 + Prisma ORM 6
 - **Auth**: Better Auth (sesiones en BD, límite de intentos de login), RBAC propietario/administrador
 - **Infra**: GitHub Actions (imágenes ARM64 en GHCR) + Coolify en Oracle Cloud (VPS ARM)

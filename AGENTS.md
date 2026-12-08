@@ -6,7 +6,7 @@ Workspace root — **monorepo git** (`https://github.com/EliabLM/pos-system`, br
 - `pnpm-workspace.yaml` active. Members: `pos-system-client`, `pos-system-server`, `pos-system-app`, `packages/*`, with a single `pnpm-lock.yaml` at the root (#240): one `pnpm install` installs everything. `overrides` and `onlyBuiltDependencies` live at the root; never add a lockfile, `pnpm-workspace.yaml` or `.npmrc` inside a member.
 - `pos-system-client/` — Next.js 15 POS app, pnpm 10.7.1. Still the only project with business logic.
 - `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors, OpenAPI contract (#243). A new endpoint is a `defineRoute()` listed in `src/contract/routes.ts`. Business rules go in `packages/core`.
-- `pos-system-app/` — Expo SDK 57 + expo-router, fresh scaffold (no business features yet — Fase 4).
+- `pos-system-app/` — Expo SDK 58 + expo-router, fresh scaffold (no business features yet — Fase 4).
 - `packages/core/` — shared core (#241, ADR 0002): Prisma client, data isolated by organization, Better Auth and the actor. No Next or Express dependency. Read its `README.md` before changing it.
 - `packages/dto-types/` — public types and `openapi.json`, generated from the API contract (#243): never edit them; run `pnpm --filter @pos/server contract:generate`. `packages/api-client/` — typed client over those types; its `src/` is written by hand. `design-tokens` is an empty scaffold.
 - **All project documentation lives in this root at `docs/`** — **read `docs/STATUS.md` first**: it is the single source of truth for project state and the next step. When you finish a task that changes project state, update `docs/STATUS.md` in the same change.

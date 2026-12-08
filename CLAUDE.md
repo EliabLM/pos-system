@@ -8,7 +8,7 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 - `pos-system-client/` — Next.js 15 App Router + Prisma/PostgreSQL + Better Auth (email and password). **The only project with business logic today.** Has its own `CLAUDE.md` (full pattern catalog) and `AGENTS.md` (short list of what agents get wrong) — read those before working there.
 - `pos-system-server/` — Express 5 + TypeScript, the HTTP layer of the API (#242): Better Auth on `/api/auth`, `GET /api/v1/me`, RFC 9457 errors, OpenAPI contract at `/api/v1/openapi.json` and `/api/v1/docs` (#243). Business rules go in `packages/core`, not here. See its `README.md`.
-- `pos-system-app/` — Expo SDK 57 + expo-router scaffold. No business features yet (Fase 4). Has its own `AGENTS.md`.
+- `pos-system-app/` — Expo SDK 58 + expo-router scaffold, run as a development build. No business features yet (Fase 4). Has its own `AGENTS.md`.
 - `packages/core/` — shared core (#241, ADR 0002): generated Prisma client, data access isolated by organization, Better Auth config and the actor. Compiled to `dist/`; no Next or Express. See its `README.md`.
 - `packages/dto-types/` — public types and `openapi.json`, generated from the API contract (#243): never edit them; run `pnpm --filter @pos/server contract:generate`. `packages/api-client/` — typed client over those types; its `src/` is written by hand. `design-tokens` is an empty scaffold.
 
@@ -63,12 +63,13 @@ pnpm db:deploy      # prisma migrate deploy
 
 ### pos-system-app (Expo)
 ```bash
-pnpm start          # expo start (also: android / ios / web)
-pnpm lint           # expo lint
+pnpm start          # expo start (also: web; android / ios build the development build locally)
+pnpm typecheck      # tsc --noEmit (CI)
+pnpm lint           # expo lint (CI)
 ```
 
 ### Local full stack
-`docker compose up --build` from the root starts Postgres 17 + a one-shot `migrate` service + server + client. **No app applies migrations**: the `migrate` service runs `prisma migrate deploy` with the migrator role and `server`/`client` wait for it to finish. Both images build with the repo root as docker context (the client needs `pos-system-server/prisma/`, the server the root lockfile), run as the non-root `node` user and ship health checks (`/api/health` + `/api/ready` on the client, `/api/v1/health` + `/api/v1/ready` on the server). See `docs/deployment/docker-produccion.md`. The Expo web app is behind the `app` profile: `docker compose up db migrate server client` omits it.
+`docker compose up --build` from the root starts Postgres 17 + a one-shot `migrate` service + server + client. **No app applies migrations**: the `migrate` service runs `prisma migrate deploy` with the migrator role and `server`/`client` wait for it to finish. Both images build with the repo root as docker context (the client needs `pos-system-server/prisma/`, the server the root lockfile), run as the non-root `node` user and ship health checks (`/api/health` + `/api/ready` on the client, `/api/v1/health` + `/api/v1/ready` on the server). See `docs/deployment/docker-produccion.md`. The mobile app has no image: it runs outside Docker (`pos-system-app/README.md`).
 
 ### Publicar y desplegar
 Only GitHub Actions builds images: merging into `main` makes `build-push.yml` publish `linux/arm64` images (client, server, migrate) to GHCR with the commit SHA and `latest`. Deploying is manual and approved: `gh workflow run build-push.yml -f deploy=true`, then approve the `production` environment (the job calls the Coolify webhook with repo secrets). Never build images or run `docker compose` in production. See `docs/deployment/estrategia-despliegue.md`.
