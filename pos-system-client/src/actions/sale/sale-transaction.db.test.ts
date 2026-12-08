@@ -166,6 +166,49 @@ test('con stock 3 y 8 ventas simultáneas de 1 unidad se confirman 3, el stock q
   assert.equal((await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber, 3);
 });
 
+test('#230: de varias ventas a la vez de la última unidad se guarda una y las demás dicen qué producto, cuánto pidieron y cuánto queda', async () => {
+  const productId = await newProduct(1);
+  const { name } = await db.product.findUniqueOrThrow({ where: { id: productId } });
+
+  const results = await Promise.all(Array.from({ length: 4 }, () => sellOne(productId)));
+
+  const outcome = results.map((r) => `${r.status} ${r.message}`).join(' | ');
+  assert.equal(results.filter((r) => r.status === 201).length, 1, outcome);
+  const rejected = results.filter((r) => r.status !== 201);
+  assert.equal(rejected.length, 3, outcome);
+  for (const result of rejected) {
+    assert.equal(result.status, 400, outcome);
+    assert.deepEqual(result.stockShortages, [{ productId, productName: name, requested: 1, available: 0 }]);
+  }
+  assert.equal(await stockOf(productId), 0);
+  assert.equal(await db.saleItem.count({ where: { productId } }), 1);
+});
+
+test('#230: el rechazo informa todos los productos sin stock, con lo pedido en total por producto', async () => {
+  const enough = await newProduct(5);
+  const short = await newProduct(2);
+  const empty = await newProduct(0);
+  const nameOf = async (id: string) => (await db.product.findUniqueOrThrow({ where: { id } })).name;
+
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId, sellerId, status: 'PAID' },
+    saleItems: [
+      { productId: enough, quantity: 1, unitPrice: 1000 },
+      { productId: short, quantity: 2, unitPrice: 1000 },
+      { productId: empty, quantity: 1, unitPrice: 1000 },
+      { productId: short, quantity: 1, unitPrice: 1000 },
+    ],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  const byProduct = [...(result.stockShortages ?? [])].sort((a, b) => a.requested - b.requested);
+  assert.deepEqual(byProduct, [
+    { productId: empty, productName: await nameOf(empty), requested: 1, available: 0 },
+    { productId: short, productName: await nameOf(short), requested: 3, available: 2 },
+  ]);
+  assert.deepEqual([await stockOf(enough), await stockOf(short), await stockOf(empty)], [5, 2, 0]);
+});
+
 test('#28: una venta de muchas líneas descuenta todo en lote; un producto repetido encadena el stock anterior y nuevo', async () => {
   const repeated = await newProduct(10);
   const others = await Promise.all(Array.from({ length: 8 }, () => newProduct(5)));

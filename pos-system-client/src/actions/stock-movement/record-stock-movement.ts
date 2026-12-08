@@ -1,4 +1,5 @@
 import { Prisma, StockMovement, StockMovementType } from '@/generated/prisma';
+import type { StockShortage } from '@/interfaces';
 import { audit, type AuditActor } from '@/lib/audit';
 import { stockMovementInclude } from './stock-movement.include';
 
@@ -18,6 +19,16 @@ export interface StockMovementRecord {
  */
 export class StockMovementError extends Error {
   readonly status = 400;
+}
+
+/** A batch asks for more units than there are: says it for every short product (#230). */
+export class InsufficientStockError extends StockMovementError {
+  constructor(
+    message: string,
+    readonly shortages: StockShortage[]
+  ) {
+    super(message);
+  }
 }
 
 const productNotFound = () =>
@@ -165,7 +176,8 @@ export interface RelativeStockMovementRecord extends StockMovementRecord {
  * previous/new stock chained when a product repeats.
  *
  * Throws `StockMovementError` like `recordStockMovement`, so the caller's
- * transaction rolls back whole.
+ * transaction rolls back whole. When stock is not enough it is an
+ * `InsufficientStockError` with every short product.
  */
 export const recordStockMovements = async (
   tx: Prisma.TransactionClient,
@@ -203,17 +215,31 @@ export const recordStockMovements = async (
   // Replays the lines in order, as one call per line would: an exit needs the
   // stock on hand at that point. The rows are locked, so nothing changes under us.
   const running = new Map(locked.map((row) => [row.id, row.current_stock]));
+  const shortIds = new Set<string>();
+  let shortMessage: string | null = null;
   const rows = movements.map((movement) => {
     const previousStock = running.get(movement.productId)!;
     const newStock = previousStock + signed(movement);
     if (newStock < 0) {
-      throw new StockMovementError(
-        `Stock insuficiente para ${stockById.get(movement.productId)!.name}. Disponible: ${previousStock}, Requerido: ${movement.quantity}`
-      );
+      shortIds.add(movement.productId);
+      shortMessage ??= `Stock insuficiente para ${stockById.get(movement.productId)!.name}. Disponible: ${previousStock}, Requerido: ${movement.quantity}`;
     }
     running.set(movement.productId, newStock);
     return { movement, previousStock, newStock };
   });
+  if (shortMessage) {
+    throw new InsufficientStockError(
+      shortMessage,
+      [...shortIds].map((productId) => ({
+        productId,
+        productName: stockById.get(productId)!.name,
+        requested: movements
+          .filter((movement) => movement.productId === productId && movement.type === 'OUT')
+          .reduce((total, movement) => total + movement.quantity, 0),
+        available: stockById.get(productId)!.current_stock,
+      }))
+    );
+  }
 
   const deltas = productIds.map((id) => netChange.get(id)!);
   await tx.$executeRaw`

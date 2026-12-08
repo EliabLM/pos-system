@@ -86,6 +86,20 @@ export interface ActionResponse<T = unknown> {
   data: T | null;
 }
 
+/** A product a sale asked more units of than there are (#230). */
+export interface StockShortage {
+  productId: string;
+  productName: string;
+  /** Units of the product in the whole sale. */
+  requested: number;
+  available: number;
+}
+
+/** What registering a sale answers: a rejection for stock also says what is short. */
+export type CreateSaleResponse<T> = ActionResponse<T> & {
+  stockShortages?: StockShortage[];
+};
+
 export type CreateProductInput = Omit<
   Product,
   'id' | 'organizationId' | 'createdAt' | 'updatedAt' | 'isDeleted' | 'deletedAt' | 'costPrice' | 'salePrice'

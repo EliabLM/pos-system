@@ -6,12 +6,13 @@ import {
   PrismaClient,
   Sale,
 } from '@/generated/prisma';
-import { ActionResponse } from '@/interfaces';
+import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@/lib/audit';
 import { businessDayKey } from '@/lib/time';
 import { auditSaleDiscount } from './sale-discount';
 import {
+  InsufficientStockError,
   recordStockMovement,
   recordStockMovements,
   StockMovementError,
@@ -62,7 +63,7 @@ export const createSaleForActor = async (
   db: PrismaClient,
   actor: Actor,
   input: CreateSaleInput
-): Promise<ActionResponse<Sale | null>> => {
+): Promise<CreateSaleResponse<Sale | null>> => {
   try {
     const parsed = createSaleInputSchema.safeParse(input);
     if (!parsed.success) {
@@ -301,6 +302,9 @@ export const createSaleForActor = async (
         message: 'No tienes un turno abierto en esta tienda. Abre un turno para vender',
         data: null,
       };
+    }
+    if (error instanceof InsufficientStockError) {
+      return { ...invalidInput(error.message), stockShortages: error.shortages };
     }
     if (error instanceof StockMovementError) return invalidInput(error.message);
     console.error('Error creating sale:', error);

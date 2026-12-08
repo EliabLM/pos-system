@@ -14,6 +14,17 @@ import {
 import { useStore } from '@/store';
 import { SaleStatus } from '@/generated/prisma';
 import type { CreateSaleInput, UpdateSaleInput } from '@/actions/sale/sale.schemas';
+import type { StockShortage } from '@/interfaces';
+
+/** The charge was rejected for stock: the screen adjusts its cart with `shortages`. */
+export class SaleStockError extends Error {
+  constructor(
+    message: string,
+    readonly shortages: StockShortage[]
+  ) {
+    super(message);
+  }
+}
 
 // Tipos para los filtros de ventas
 interface SaleFilters {
@@ -218,6 +229,9 @@ export const useCreateSale = () => {
 
       const response = await createSale({ saleData, saleItems, salePayments });
 
+      if (response.stockShortages) {
+        throw new SaleStockError(response.message, response.stockShortages);
+      }
       if (response.status !== 201) {
         throw new Error(response.message);
       }
@@ -251,6 +265,10 @@ export const useCreateSale = () => {
       }
     },
     onError: (error) => {
+      // The stock on screen was old: ask for it again.
+      if (error instanceof SaleStockError) {
+        queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
+      }
       console.error('Error creando la venta:', error);
     },
   });
