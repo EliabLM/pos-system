@@ -1,98 +1,77 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ApiClientError } from '@pos/api-client';
+import type { Me } from '@pos/dto-types';
+import { useState } from 'react';
+import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { signOut, useMe } from '@/features/session/app-session';
+import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { Button } from '@/ui/button';
+import { Card, Screen } from '@/ui/screen';
+import { useColors } from '@/ui/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+const ROLES: Record<Me['role'], string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
+
+export default function HomeScreen() {
+  const colors = useColors();
+  const { data: me, error, isFetching, refetch } = useMe();
+  const [leaving, setLeaving] = useState(false);
+
+  // When the API answered with an error (no organization, access suspended) the
+  // data of before is no longer shown; without connection it still is.
+  const failure =
+    error instanceof ApiClientError ? error.message : error && !me ? OFFLINE_MESSAGE : null;
+
+  async function leave() {
+    setLeaving(true);
+    await signOut();
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <Screen refreshControl={<RefreshControl refreshing={isFetching} onRefresh={() => void refetch()} />}>
+      <Card>
+        {failure ? (
+          <>
+            <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
+              {failure}
+            </Text>
+            <Button title="Reintentar" loading={isFetching} onPress={() => void refetch()} />
+          </>
+        ) : me ? (
+          <>
+            <View style={styles.heading}>
+              <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+                {me.user.name}
+              </Text>
+              <Text style={{ color: colors.textMuted }}>{me.user.email}</Text>
+            </View>
+            <Row label="Organización" value={me.organization.name} />
+            <Row label="Rol" value={ROLES[me.role]} />
+            {me.store && <Row label="Tienda" value={me.store.name} />}
+          </>
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
+      </Card>
+      <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => void leave()} />
+    </Screen>
   );
 }
 
-export default function HomeScreen() {
+function Row({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <View accessible style={[styles.row, { borderTopColor: colors.border }]}>
+      <Text style={[styles.rowLabel, { color: colors.textMuted }]}>{label}</Text>
+      <Text style={[styles.rowValue, { color: colors.text }]}>{value}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  heading: { gap: 4 },
+  name: { fontSize: 20, fontWeight: '600' },
+  row: { borderTopWidth: 1, paddingTop: 16, gap: 4 },
+  rowLabel: { fontSize: 13 },
+  rowValue: { fontSize: 16, fontWeight: '500' },
+  error: { fontSize: 14 },
 });

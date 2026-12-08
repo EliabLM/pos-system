@@ -1,18 +1,66 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, useColorScheme, View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { queryClient, useMe } from '@/features/session/app-session';
+import { useColors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+
+  // Coming back to the app asks again, so a revoked session is noticed.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <StatusBar style="auto" />
+        <SessionGate />
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
+
+function SessionGate() {
+  const colors = useColors();
+  const { data: me, isPending } = useMe();
+
+  useEffect(() => {
+    if (!isPending) SplashScreen.hide();
+  }, [isPending]);
+
+  if (isPending) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.page }]}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  // A stored session that could not be checked counts as signed in: the home
+  // screen says what failed and offers to retry or sign out.
+  const signedIn = me !== null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="index" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});
