@@ -3,7 +3,7 @@
 import { MembershipRole, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import type { AuditEvent } from '@/lib/audit';
+import type { AuditEvent } from '@pos/core/audit';
 import { internalError, invalidInput, pageArgs, type PaginationInput } from '../common.schemas';
 import { prisma } from '../utils';
 

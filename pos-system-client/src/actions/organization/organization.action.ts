@@ -15,7 +15,7 @@ import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
 import { systemDb } from '@pos/core/db';
 import { runAsTenant } from '@pos/core/tenant';
 import { prisma } from '../utils';
-import { createOwnSeller } from '../seller/own-seller';
+import { createOwnSeller } from '@pos/core/own-seller';
 import { BUSINESS_TYPE_KEY, BusinessType, businessTypeSchema } from '../system-config/system-config.schemas';
 
 

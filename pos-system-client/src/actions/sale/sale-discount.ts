@@ -1,5 +1,5 @@
 import type { Prisma } from '@pos/core/prisma/client';
-import { audit, type AuditActor } from '@/lib/audit';
+import { audit, type AuditActor } from '@pos/core/audit';
 
 /**
  * Audit row of the discounts of a sale (#27): lines sold below the list price.

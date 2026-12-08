@@ -8,7 +8,7 @@ import {
 } from '@pos/core/prisma/client';
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
-import { audit } from '@/lib/audit';
+import { audit } from '@pos/core/audit';
 import { businessDayKey } from '@/lib/time';
 import { auditSaleDiscount } from './sale-discount';
 import {

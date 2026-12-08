@@ -2,7 +2,7 @@ import { Prisma } from '@pos/core/prisma/client';
 import { Serialized } from '@/interfaces';
 import { prisma } from '@pos/core/db';
 
-// Instancia única de Prisma Client (singleton en globalThis, ver lib/db.ts)
+// Instancia única de Prisma Client (singleton en globalThis, ver @pos/core/db)
 export { prisma };
 
 /**
