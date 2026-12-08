@@ -170,6 +170,7 @@ const ProductsList = () => {
                 loading={products.isLoading}
                 data={filteredProducts}
                 filtered={hasActiveFilters}
+                filtersKey={JSON.stringify([apiFilters, stockFilter])}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}
               />

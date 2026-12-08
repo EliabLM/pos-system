@@ -180,7 +180,16 @@ export const NewSaleForm = () => {
   const [createCustomerDialogOpen, setCreateCustomerDialogOpen] =
     useState(false);
 
-  const products = useActiveProducts({ search: debouncedSearchTerm });
+  const products = useActiveProducts({ search: debouncedSearchTerm }, { screen: 'sale' });
+  // The cart reads the latest stock from the whole catalog: a search hides the
+  // rest. Without a search term both share one query.
+  const catalog = useActiveProducts({ search: '' }, { screen: 'sale' });
+  const latestStock = useMemo(
+    () => new Map(catalog.data?.map(({ id, currentStock }) => [id, currentStock])),
+    [catalog.data]
+  );
+  const stockOf = ({ productId, product }: SelectedProduct) =>
+    latestStock.get(productId) ?? product.currentStock;
 
   const { defaultStoreId } = useSaleStore();
 
@@ -271,7 +280,7 @@ export const NewSaleForm = () => {
         if (item.productId === productId) {
           const quantity = Math.max(
             1,
-            Math.min(newQuantity, item.product.currentStock)
+            Math.min(newQuantity, stockOf(item))
           );
           return {
             ...item,
@@ -367,19 +376,12 @@ export const NewSaleForm = () => {
   // Another till sold units first: only the short lines change, and nothing is
   // charged until the person confirms again.
   const handleStockRejection = (shortages: StockShortage[]) => {
-    const availableById = new Map(
-      shortages.map(({ productId, available }) => [productId, available])
-    );
     const { message } = adjustCartToStock({ lines: selectedProducts }, shortages);
 
     setSelectedProducts((lines) =>
       adjustCartToStock({ lines }, shortages).cart.lines.map((line) => ({
         ...line,
         subtotal: line.quantity * line.unitPrice,
-        product: {
-          ...line.product,
-          currentStock: availableById.get(line.productId) ?? line.product.currentStock,
-        },
       }))
     );
     toast.error(message, STOCK_REJECTION_NOTICE);
@@ -785,7 +787,7 @@ export const NewSaleForm = () => {
               </p>
 
               {/* Search Loading State */}
-              {products.isFetching && (
+              {products.isLoading && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground my-2">
                   <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   Buscando productos...
@@ -793,7 +795,7 @@ export const NewSaleForm = () => {
               )}
 
               {/* Search Results */}
-              {!products.isFetching &&
+              {!products.isLoading &&
                 products.data &&
                 products.data.length > 0 && (
                   <ScrollArea className="h-64 border rounded-lg mt-2 bg-muted/30">
@@ -883,7 +885,7 @@ export const NewSaleForm = () => {
                 )}
 
               {/* Empty State */}
-              {!products.isFetching &&
+              {!products.isLoading &&
                 searchTerm &&
                 products.data?.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">
@@ -960,7 +962,7 @@ export const NewSaleForm = () => {
                             </>
                           )}
                           {/* Stock */}
-                          • Stock disponible: {item.product.currentStock}
+                          • Stock disponible: {stockOf(item)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
@@ -975,7 +977,6 @@ export const NewSaleForm = () => {
                             id={`quantity-${index}`}
                             type="number"
                             min="1"
-                            max={item.product.currentStock}
                             value={item.quantity}
                             onChange={(e) =>
                               handleUpdateQuantity(

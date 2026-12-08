@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
+import { liveQuery } from '@/lib/refresh';
 import {
   getStockStatusReport,
   getStockMovementsReport,
@@ -50,8 +51,7 @@ export function useStockStatusReport(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: false,
+    ...liveQuery('inventory'),
   });
 }
 

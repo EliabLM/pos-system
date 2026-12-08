@@ -265,11 +265,11 @@ export const useCreateSale = () => {
       }
     },
     onError: (error) => {
-      // The stock on screen was old: ask for it again.
-      if (error instanceof SaleStockError) {
-        queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
-      }
       console.error('Error creando la venta:', error);
+      // The stock on screen was old: ask for it again before the cart is adjusted.
+      if (error instanceof SaleStockError) {
+        return queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
+      }
     },
   });
 };

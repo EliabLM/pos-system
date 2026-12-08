@@ -437,7 +437,7 @@ export default function NewPurchaseForm() {
               </p>
 
               {/* Search Loading State */}
-              {products.isFetching && (
+              {products.isLoading && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground my-2">
                   <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   Buscando productos...
@@ -445,7 +445,7 @@ export default function NewPurchaseForm() {
               )}
 
               {/* Search Results */}
-              {!products.isFetching &&
+              {!products.isLoading &&
                 products.data &&
                 products.data.length > 0 && (
                   <ScrollArea className="h-64 border rounded-lg mt-2 bg-muted/30">
@@ -514,7 +514,7 @@ export default function NewPurchaseForm() {
                 )}
 
               {/* Empty State */}
-              {!products.isFetching &&
+              {!products.isLoading &&
                 searchTerm &&
                 products.data?.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">

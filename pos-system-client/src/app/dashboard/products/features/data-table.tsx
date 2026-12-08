@@ -40,6 +40,7 @@ import {
   ColumnVisibilityState,
 } from '@tanstack/react-table';
 import { features, type AppColumnDef, type AppRow } from '@/lib/table-features';
+import { useStickyPagination } from '@/hooks/useStickyPagination';
 import { NumericFormat } from 'react-number-format';
 
 import { Badge } from '@/components/ui/badge';
@@ -400,12 +401,15 @@ export function DataTable({
   data,
   loading,
   filtered = false,
+  filtersKey,
   setSheetOpen,
   setItemSelected,
 }: {
   data: ProductWithIncludesNumberPrice[];
   loading: boolean;
   filtered?: boolean;
+  /** Changes when the filters do: the table goes back to its first page. */
+  filtersKey: string;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<
     React.SetStateAction<ProductWithIncludesNumberPrice | null>
@@ -418,10 +422,7 @@ export function DataTable({
     []
   );
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [pagination, setPagination] = React.useState({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const [pagination, setPagination] = useStickyPagination(filtersKey, data.length);
   const sortableId = React.useId();
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -434,10 +435,17 @@ export function DataTable({
     [data]
   );
 
+  // Stable column defs: a new cell function on every render remounts the row
+  // actions, which closes the detail dialog whenever the list refetches.
+  const columns = React.useMemo(
+    () => getColumns({ setItemSelected, setSheetOpen }),
+    [setItemSelected, setSheetOpen]
+  );
+
   const table = useTable({
     features,
     data,
-    columns: getColumns({ setItemSelected, setSheetOpen }),
+    columns,
     state: {
       sorting,
       columnVisibility,
@@ -452,6 +460,7 @@ export function DataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    autoResetPageIndex: false,
   });
 
   function handleDragEnd(event: DragEndEvent) {
