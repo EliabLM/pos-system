@@ -9,10 +9,7 @@
 
 'use client';
 
-import type {
-  ExcelGeneratorOptions,
-  ExcelSheetConfig,
-} from '@/interfaces/reports';
+import type { ExcelGeneratorOptions } from '@/interfaces/reports';
 
 type ExcelRow = Record<string, string | number | boolean | null>;
 type ExcelJSModule = typeof import('exceljs');
@@ -29,9 +26,9 @@ async function loadExcelJS(): Promise<ExcelJSModule> {
 }
 
 /**
- * Build the metadata rows ("Generado: <fecha>") placed before the data
+ * Build the metadata line ("Generado: <fecha>") placed above the table
  */
-function buildDateRows(firstKey: string | undefined): ExcelRow[] {
+function buildGeneratedLine(): string {
   const currentDate = new Date().toLocaleDateString('es-ES', {
     year: 'numeric',
     month: 'long',
@@ -39,59 +36,36 @@ function buildDateRows(firstKey: string | undefined): ExcelRow[] {
     hour: '2-digit',
     minute: '2-digit',
   });
-
-  const dateRow: ExcelRow = {};
-  if (firstKey !== undefined) {
-    dateRow[firstKey] = `Generado: ${currentDate}`;
-  }
-  return [{}, dateRow, {}];
+  return `Generado: ${currentDate}`;
 }
 
 /**
- * Collect column keys: explicit headers first, then any other key in order of
- * first appearance (same behaviour as SheetJS `json_to_sheet`).
+ * Readable header of a column; a technical key must never reach the file
  */
-function collectColumns(rows: ExcelRow[], headers: string[] = []): string[] {
-  const columns = [...headers];
-  const seen = new Set(columns);
-  rows.forEach((row) => {
-    Object.keys(row).forEach((key) => {
-      if (!seen.has(key)) {
-        seen.add(key);
-        columns.push(key);
-      }
-    });
-  });
-  return columns;
+function headerOf(columns: Record<string, string>, key: string): string {
+  const header = columns[key];
+  if (!header) {
+    throw new Error(`Falta el encabezado de la columna "${key}"`);
+  }
+  return header;
 }
 
 /**
- * Add a worksheet with the given rows to the workbook
+ * Calculate optimal column widths based on header and data content
  */
-function addSheet(
-  workbook: ExcelWorkbook,
-  sheetName: string,
-  rows: ExcelRow[],
-  options: { headers?: string[]; includeHeaders: boolean; widths?: number[] }
-): void {
-  const worksheet = workbook.addWorksheet(sheetName);
-  const columns = collectColumns(rows, options.headers);
-
-  if (options.includeHeaders) {
-    worksheet.addRow(columns);
-  }
-
-  rows.forEach((row) => {
-    worksheet.addRow(
-      columns.map((key) => {
-        const value = row[key];
-        return value === undefined ? null : value;
-      })
+function calculateColumnWidths(
+  data: ExcelRow[],
+  keys: string[],
+  headers: string[]
+): number[] {
+  return keys.map((key, index) => {
+    const maxWidth = data.reduce(
+      (width, row) => Math.max(width, String(row[key] ?? '').length),
+      headers[index].length
     );
-  });
 
-  options.widths?.forEach((width, index) => {
-    worksheet.getColumn(index + 1).width = width;
+    // Add padding and set max width
+    return Math.min(maxWidth + 2, 50);
   });
 }
 
@@ -119,6 +93,8 @@ async function downloadWorkbook(
 /**
  * Generate an Excel file from an array of data
  *
+ * Layout: generation date, blank row, header row and the data right below it.
+ *
  * @param data - Array of objects to export
  * @param options - Excel generation options
  * @throws Error if generation fails
@@ -129,6 +105,7 @@ export async function generateExcel<T extends ExcelRow>(
 ): Promise<void> {
   const {
     filename,
+    columns,
     sheetName = 'Datos',
     includeHeaders = true,
     autoWidth = true,
@@ -143,16 +120,29 @@ export async function generateExcel<T extends ExcelRow>(
       throw new Error('No hay datos para exportar');
     }
 
-    const rows: ExcelRow[] = [
-      ...(includeDate ? buildDateRows(Object.keys(data[0])[0]) : []),
-      ...data,
-    ];
+    // Column keys in order of first appearance
+    const keys = [...new Set(data.flatMap((row) => Object.keys(row)))];
+    const headers = keys.map((key) => headerOf(columns, key));
 
     const workbook = new ExcelJS.Workbook();
-    addSheet(workbook, sheetName, rows, {
-      includeHeaders,
-      widths: autoWidth ? calculateColumnWidths(data) : undefined,
+    const worksheet = workbook.addWorksheet(sheetName);
+
+    if (includeDate) {
+      worksheet.addRow([buildGeneratedLine()]);
+      worksheet.addRow([]);
+    }
+    if (includeHeaders) {
+      worksheet.addRow(headers);
+    }
+    data.forEach((row) => {
+      worksheet.addRow(keys.map((key) => row[key] ?? null));
     });
+
+    if (autoWidth) {
+      calculateColumnWidths(data, keys, headers).forEach((width, index) => {
+        worksheet.getColumn(index + 1).width = width;
+      });
+    }
 
     await downloadWorkbook(workbook, filename);
   } catch (error) {
@@ -163,90 +153,6 @@ export async function generateExcel<T extends ExcelRow>(
         : 'Error desconocido al generar Excel'
     );
   }
-}
-
-/**
- * Generate an Excel file with multiple sheets
- *
- * @param sheets - Array of sheet configurations
- * @param filename - Output filename (without extension)
- * @param includeDate - Whether to include generation date
- */
-export async function generateMultiSheetExcel(
-  sheets: ExcelSheetConfig[],
-  filename: string,
-  includeDate: boolean = true
-): Promise<void> {
-  try {
-    const ExcelJS = await loadExcelJS();
-
-    if (sheets.length === 0) {
-      throw new Error('No hay hojas para exportar');
-    }
-
-    const workbook = new ExcelJS.Workbook();
-
-    sheets.forEach((sheetConfig) => {
-      const { name, data, headers } = sheetConfig;
-
-      if (data.length === 0) {
-        console.warn(`La hoja "${name}" no tiene datos`);
-        return;
-      }
-
-      const rows: ExcelRow[] = [
-        ...(includeDate ? buildDateRows(Object.keys(data[0])[0]) : []),
-        ...data,
-      ];
-
-      addSheet(workbook, name, rows, {
-        headers,
-        includeHeaders: true,
-        widths: calculateColumnWidths(data),
-      });
-    });
-
-    await downloadWorkbook(workbook, filename);
-  } catch (error) {
-    console.error('Error generating multi-sheet Excel:', error);
-    throw new Error(
-      error instanceof Error
-        ? `Error al generar Excel: ${error.message}`
-        : 'Error desconocido al generar Excel'
-    );
-  }
-}
-
-/**
- * Calculate optimal column widths based on data content
- *
- * @param data - Array of data objects
- * @returns Array of column widths
- */
-function calculateColumnWidths<
-  T extends Record<string, string | number | boolean | null>
->(data: T[]): number[] {
-  if (data.length === 0) return [];
-
-  const keys = Object.keys(data[0]);
-  const widths: number[] = [];
-
-  keys.forEach((key) => {
-    // Start with header width
-    let maxWidth = key.length;
-
-    // Check each row for this column
-    data.forEach((row) => {
-      const value = row[key];
-      const valueStr = value !== null ? String(value) : '';
-      maxWidth = Math.max(maxWidth, valueStr.length);
-    });
-
-    // Add padding and set max width
-    widths.push(Math.min(maxWidth + 2, 50));
-  });
-
-  return widths;
 }
 
 /**

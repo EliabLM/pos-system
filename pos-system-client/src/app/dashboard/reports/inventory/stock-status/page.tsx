@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 /**
@@ -58,18 +59,7 @@ export default function StockStatusReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    producto: string;
-    sku: string | null;
-    unidad: string;
-    stock_actual: number;
-    stock_minimo: number;
-    costo: string;
-    valor_stock: string;
-    estado: string;
-    categoria: string;
-    marca: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -115,7 +105,7 @@ export default function StockStatusReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'inventoryStockStatus'> => ({
       producto: item.productName,
       sku: item.sku,
       unidad: item.unitMeasure || '-',
@@ -143,6 +133,7 @@ export default function StockStatusReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `estado-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Estado Inventario',
+      columns: REPORT_COLUMNS.inventoryStockStatus,
       includeHeaders: true,
     });
   };

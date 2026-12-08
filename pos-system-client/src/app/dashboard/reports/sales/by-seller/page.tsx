@@ -40,6 +40,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesBySeller } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 // Colores para el gráfico de barras - Solo HSL hardcodeados
@@ -69,13 +70,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    vendedor: string;
-    ventas: number;
-    ingresos: string;
-    ticketPromedio: string;
-    articulos: number;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesBySeller'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -117,7 +112,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!sellers) return [];
-    return sellers.map((seller) => ({
+    return sellers.map((seller): ReportRow<'salesBySeller'> => ({
       vendedor: seller.sellerName,
       ventas: seller.salesCount,
       ingresos: formatCurrency(seller.totalRevenue),
@@ -139,6 +134,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `ventas-por-vendedor-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Vendedor',
+      columns: REPORT_COLUMNS.salesBySeller,
     });
   };
 

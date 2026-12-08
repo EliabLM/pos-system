@@ -35,6 +35,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByPayment } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { paymentTypeLabel } from '@/lib/labels';
 
@@ -60,14 +61,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    metodo: string;
-    tipo: string;
-    transacciones: number;
-    monto: string;
-    ticketPromedio: string;
-    porcentaje: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesByPayment'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -108,7 +102,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!paymentMethods) return [];
-    return paymentMethods.map((pm) => ({
+    return paymentMethods.map((pm): ReportRow<'salesByPayment'> => ({
       metodo: pm.paymentMethodName,
       tipo: paymentTypeLabel(pm.paymentType),
       transacciones: pm.transactionCount,
@@ -131,6 +125,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `ventas-por-pago-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Método de Pago',
+      columns: REPORT_COLUMNS.salesByPayment,
     });
   };
 

@@ -43,6 +43,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByProduct } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS } from '@/lib/export/report-columns';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
@@ -170,6 +171,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `ventas-por-producto-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Producto',
+      columns: REPORT_COLUMNS.salesByProduct,
     });
   };
 

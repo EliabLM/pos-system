@@ -43,6 +43,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByCategory } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
@@ -69,14 +70,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    categoria: string;
-    ventas: number;
-    ingresos: string;
-    ganancia: string;
-    margen: string;
-    porcentaje: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesByCategory'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -121,7 +115,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!categories) return [];
-    return categories.map((cat) => ({
+    return categories.map((cat): ReportRow<'salesByCategory'> => ({
       categoria: cat.categoryName,
       ventas: cat.salesCount,
       ingresos: formatCurrency(cat.revenue),
@@ -144,6 +138,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `ventas-por-categoria-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Categoría',
+      columns: REPORT_COLUMNS.salesByCategory,
     });
   };
 

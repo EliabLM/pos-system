@@ -43,6 +43,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 /**
@@ -77,15 +78,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    producto: string;
-    sku: string | null;
-    stock_actual: number;
-    costo_unitario: string;
-    valor_total: string;
-    categoria: string;
-    marca: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
 
   // Format currency
   const formatCurrency = (value: number): string => {
@@ -125,7 +118,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'inventoryValuation'> => ({
       producto: item.productName,
       sku: item.sku,
       stock_actual: item.currentStock,
@@ -150,6 +143,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `valoracion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Valoración',
+      columns: REPORT_COLUMNS.inventoryValuation,
       includeHeaders: true,
     });
   };

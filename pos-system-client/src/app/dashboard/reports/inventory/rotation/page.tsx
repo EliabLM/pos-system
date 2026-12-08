@@ -45,6 +45,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useInventoryRotationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 /**
@@ -72,17 +73,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    producto: string;
-    sku: string | null;
-    stock_actual: number;
-    total_vendido: number;
-    tasa_rotacion: number;
-    dias_inventario: number;
-    clasificacion: string;
-    categoria: string;
-    marca: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryRotation'>>();
 
   // Get classification badge
   const getClassificationBadge = (classification: 'A' | 'B' | 'C'): React.ReactElement => {
@@ -143,7 +134,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'inventoryRotation'> => ({
       producto: item.productName,
       sku: item.sku,
       stock_actual: item.currentStock,
@@ -172,6 +163,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `rotacion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Rotación',
+      columns: REPORT_COLUMNS.inventoryRotation,
       includeHeaders: true,
     });
   };

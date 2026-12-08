@@ -51,6 +51,7 @@ import {
   useCustomerActivitySegments,
 } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const SEGMENT_COLORS = [
@@ -84,7 +85,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<Record<string, string | number>>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
 
   // Pie chart data for activity segments
   const activityPieData = useMemo(() => {
@@ -99,7 +100,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!activitySegments) return [];
-    return activitySegments.map((segment) => ({
+    return activitySegments.map((segment): ReportRow<'customersRetention'> => ({
       segmento: segment.segment,
       clientes: segment.customerCount,
       porcentaje: `${segment.percentage.toFixed(2)}%`,
@@ -121,6 +122,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `retencion-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Retención de Clientes',
+      columns: REPORT_COLUMNS.customersRetention,
     });
   };
 

@@ -41,6 +41,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useStockMovementsReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 /**
@@ -59,16 +60,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
   });
 
   // Export hooks
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    fecha: string;
-    producto: string;
-    tipo: string;
-    cantidad: number;
-    stock_anterior: number;
-    stock_nuevo: number;
-    razon: string;
-    usuario: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryMovements'>>();
 
   // Get movement type badge
   const getTypeBadge = (type: 'IN' | 'OUT' | 'ADJUSTMENT'): React.ReactElement => {
@@ -130,7 +122,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
   // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
-    return reportData.data.map((item) => ({
+    return reportData.data.map((item): ReportRow<'inventoryMovements'> => ({
       fecha: format(new Date(item.date), 'dd/MM/yyyy HH:mm', { locale: es }),
       producto: item.productName,
       tipo: item.type === 'IN' ? 'Entrada' : item.type === 'OUT' ? 'Salida' : 'Ajuste',
@@ -156,6 +148,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `movimientos-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Movimientos',
+      columns: REPORT_COLUMNS.inventoryMovements,
       includeHeaders: true,
     });
   };

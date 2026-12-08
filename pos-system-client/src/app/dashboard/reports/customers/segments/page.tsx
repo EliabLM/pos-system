@@ -42,6 +42,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useCustomerSegments, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
+import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
@@ -69,13 +70,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<{
-    segmento: string;
-    clientes: number;
-    ingresos: string;
-    promedio_gastado: string;
-    porcentaje: string;
-  }>();
+  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersSegments'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -117,7 +112,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
   // Excel data
   const excelData = useMemo(() => {
     if (!segments) return [];
-    return segments.map((segment) => ({
+    return segments.map((segment): ReportRow<'customersSegments'> => ({
       segmento: segment.segment,
       clientes: segment.customerCount,
       ingresos: formatCurrency(segment.totalRevenue),
@@ -139,6 +134,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     exportToExcel(excelData, {
       filename: `segmentos-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Segmentos de Clientes',
+      columns: REPORT_COLUMNS.customersSegments,
     });
   };
 
