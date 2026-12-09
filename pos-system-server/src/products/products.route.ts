@@ -45,6 +45,8 @@ const productQuery = z.object({
     .enum(['active', 'inactive', 'all'])
     .default('active')
     .describe('Qué productos traer según su estado. El administrador siempre recibe solo los activos'),
+  categoryId: z.uuid().optional().describe('Solo los productos de esta categoría'),
+  brandId: z.uuid().optional().describe('Solo los productos de esta marca. Con `categoryId`, los que cumplen las dos'),
 });
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);

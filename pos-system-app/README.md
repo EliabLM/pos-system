@@ -6,7 +6,7 @@ y tiene dos pestañas:
 - **Productos:** la lista de la organización (`GET /api/v1/products`), con búsqueda por
   nombre, SKU o código de barras, carga al deslizar y refresco deslizando hacia abajo. Cada
   producto muestra miniatura (o la inicial), precio, stock y las marcas «Stock bajo» (en el
-  mínimo o por debajo, en ámbar) y «Agotado» (0). Si falla un refresco o la página siguiente, la
+  mínimo o por debajo, en ámbar) y «Agotado» (0). Se filtra por categoría y por marca (`GET /api/v1/categories` y `/brands`, que se piden al abrir el selector); los filtros se combinan con la búsqueda y se quitan uno a uno o todos a la vez. Si falla un refresco o la página siguiente, la
   lista se queda y aparece el error con «Reintentar». Al tocar un producto se abre su detalle
   (`GET /api/v1/products/{id}`): precio de venta, stock, stock mínimo, categoría, marca, unidad,
   SKU, código de barras e imagen; el costo solo lo ve el propietario.

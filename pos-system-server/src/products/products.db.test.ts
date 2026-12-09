@@ -32,6 +32,8 @@ describe('GET /api/v1/products', () => {
       salePrice: number;
       currentStock: number;
       minStock: number;
+      categoryId: string;
+      brandId: string;
     }> = {},
   ) {
     return fixtures.db.product.create({
@@ -193,6 +195,113 @@ describe('GET /api/v1/products', () => {
         }),
       ]),
     );
+  });
+
+  describe('filtros por categoría y marca', () => {
+    let delta: Tenant;
+    let id: Record<'bebidas' | 'aseo' | 'alpina' | 'colanta' | 'ajena', string>;
+
+    beforeAll(async () => {
+      delta = await fixtures.createTenant('delta');
+      const { db } = fixtures;
+      const data = (name: string, tenant: Tenant = delta) => ({
+        data: { organizationId: tenant.organization.id, name },
+        select: { id: true },
+      });
+      id = {
+        bebidas: (await db.category.create(data('Bebidas'))).id,
+        aseo: (await db.category.create(data('Aseo'))).id,
+        alpina: (await db.brand.create(data('Alpina'))).id,
+        colanta: (await db.brand.create(data('Colanta'))).id,
+        ajena: (await db.category.create(data('Bebidas de beta', beta))).id,
+      };
+      await product(delta, 'Leche entera', { categoryId: id.bebidas, brandId: id.alpina });
+      await product(delta, 'Leche deslactosada', { categoryId: id.bebidas, brandId: id.colanta });
+      await product(delta, 'Jabón de leche', { categoryId: id.aseo, brandId: id.alpina });
+      await product(delta, 'Jugo', { categoryId: id.bebidas });
+      await product(delta, 'Leche vieja', { categoryId: id.bebidas, brandId: id.alpina, isActive: false });
+      await product(delta, 'Escoba');
+    });
+
+    it('filtra por categoría', async () => {
+      const res = await list(delta.admin.email, { categoryId: id.bebidas });
+
+      expect(names(res)).toEqual(['Jugo', 'Leche deslactosada', 'Leche entera']);
+    });
+
+    it('filtra por marca', async () => {
+      expect(names(await list(delta.admin.email, { brandId: id.alpina }))).toEqual(['Jabón de leche', 'Leche entera']);
+    });
+
+    it('filtra por las dos a la vez', async () => {
+      const res = await list(delta.admin.email, { categoryId: id.bebidas, brandId: id.alpina });
+
+      expect(names(res)).toEqual(['Leche entera']);
+    });
+
+    it('combina los filtros con la búsqueda y el estado', async () => {
+      expect(names(await list(delta.admin.email, { categoryId: id.bebidas, search: 'deslact' }))).toEqual([
+        'Leche deslactosada',
+      ]);
+      expect(names(await list(delta.admin.email, { brandId: id.alpina, search: 'leche' }))).toEqual([
+        'Jabón de leche',
+        'Leche entera',
+      ]);
+      expect(names(await list(delta.owner.email, { categoryId: id.bebidas, brandId: id.alpina, status: 'all' }))).toEqual([
+        'Leche entera',
+        'Leche vieja',
+      ]);
+    });
+
+    it('pagina por cursor con el filtro puesto', async () => {
+      const first = await list(delta.admin.email, { categoryId: id.bebidas, limit: 2 });
+      expect(names(first)).toEqual(['Jugo', 'Leche deslactosada']);
+
+      const second = await list(delta.admin.email, {
+        categoryId: id.bebidas,
+        limit: 2,
+        cursor: first.body.pageInfo.nextCursor,
+      });
+      expect(names(second)).toEqual(['Leche entera']);
+      expect(second.body.pageInfo).toEqual({ nextCursor: null });
+    });
+
+    it('una categoría de otra organización no trae nada, ni de la suya ni de la ajena', async () => {
+      expect(names(await list(delta.owner.email, { categoryId: id.ajena }))).toEqual([]);
+      expect(names(await list(beta.owner.email, { categoryId: id.bebidas }))).toEqual([]);
+      expect(names(await list(beta.owner.email, { brandId: id.alpina }))).toEqual([]);
+    });
+
+    it('un filtro que no es un id responde 422', async () => {
+      const category = await list(delta.admin.email, { categoryId: 'no-es-un-id' });
+      const brand = await list(delta.admin.email, { brandId: 'no-es-un-id' });
+
+      expect(category.status).toBe(422);
+      expect(category.body).toMatchObject({ errors: [{ field: 'categoryId' }] });
+      expect(brand.status).toBe(422);
+      expect(brand.body).toMatchObject({ errors: [{ field: 'brandId' }] });
+    });
+
+    it('el contrato documenta categoryId y brandId', () => {
+      expect(contract.paths[PATH]?.get?.parameters).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'categoryId', in: 'query', required: false }),
+          expect.objectContaining({ name: 'brandId', in: 'query', required: false }),
+        ]),
+      );
+    });
+
+    it('@pos/api-client acepta los filtros', async () => {
+      const cookie = await as(delta.admin.email);
+      const server = await listen(app);
+      const api = createApiClient({ baseUrl: server.url, getCookie: () => cookie });
+
+      const page = await unwrap(
+        api.GET(PATH, { params: { query: { categoryId: id.aseo, brandId: id.alpina } } }),
+      ).finally(server.close);
+
+      expect(page.data.map((item) => item.name)).toEqual(['Jabón de leche']);
+    });
   });
 
   it('@pos/api-client lee la lista con su búsqueda', async () => {

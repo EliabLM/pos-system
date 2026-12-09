@@ -1,5 +1,14 @@
 import type { Product, ProductDetail } from '@pos/dto-types';
 
+/** A category or a brand, as the API lists them. */
+export interface Taxon {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+export const taxon = (name: string): Taxon => ({ id: `t-${name}`, name, isActive: true });
+
 /** The part of pos-system-server the app talks to, with its cookie name. */
 export function fakeApi() {
   const sessions = new Set<string>();
@@ -19,8 +28,18 @@ export function fakeApi() {
     details: new Map<string, ProductDetail>(),
     /** Answers every `/products` request with a server error. */
     failProducts: false,
+    /** The categories and brands of the organization, in the API's order. */
+    categories: [] as Taxon[],
+    brands: [] as Taxon[],
+    /** Which category and brand each product (by id) belongs to. */
+    classification: {} as Record<string, { categoryId?: string; brandId?: string }>,
+    /** Query of every request received by categories and brands. */
+    taxonQueries: [] as URLSearchParams[],
     /** Most products per page, whatever `limit` asks: a page may bring fewer. */
     pageSize: 20,
+    /** What categories and brands answer. */
+    taxonStatus: 200,
+    taxonPageSize: 100,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -75,21 +94,38 @@ export function fakeApi() {
         const query = new URL(request.url).searchParams;
         api.productQueries.push(query);
         const search = query.get('search')?.toLowerCase() ?? '';
-        const found = api.products.filter((item) =>
-          [item.name, item.sku, item.barcode].some((field) => field?.toLowerCase().includes(search)),
+        const categoryId = query.get('categoryId');
+        const brandId = query.get('brandId');
+        const found = api.products.filter(
+          (item) =>
+            [item.name, item.sku, item.barcode].some((field) => field?.toLowerCase().includes(search)) &&
+            (!categoryId || api.classification[item.id]?.categoryId === categoryId) &&
+            (!brandId || api.classification[item.id]?.brandId === brandId),
         );
-        // The cursor of the fake is the position where the next page starts.
-        const start = Number(query.get('cursor') ?? 0);
-        const end = start + Math.min(Number(query.get('limit') ?? 20), api.pageSize);
-        return Response.json({
-          data: found.slice(start, end),
-          pageInfo: { nextCursor: end < found.length ? String(end) : null },
-        });
+        return page(found, query, api.pageSize);
+      }
+      if (pathname === '/api/v1/categories' || pathname === '/api/v1/brands') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        api.taxonQueries.push(query);
+        if (api.taxonStatus !== 200) return problem(api.taxonStatus, 'Error del servidor');
+        const all = pathname === '/api/v1/categories' ? api.categories : api.brands;
+        return page(all, query, api.taxonPageSize);
       }
       return problem(404, 'La ruta no existe');
     },
   };
   return api;
+}
+
+/** The cursor of the fake is the position where the next page starts. */
+function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
+  const start = Number(query.get('cursor') ?? 0);
+  const end = start + Math.min(Number(query.get('limit') ?? 20), pageSize);
+  return Response.json({
+    data: items.slice(start, end),
+    pageInfo: { nextCursor: end < items.length ? String(end) : null },
+  });
 }
 
 const problem = (status: number, detail: string) =>

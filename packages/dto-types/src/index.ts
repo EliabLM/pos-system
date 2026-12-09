@@ -191,6 +191,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categorías de la organización, por nombre */
+        get: operations["listCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marcas de la organización, por nombre */
+        get: operations["listBrands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -259,6 +293,16 @@ export interface components {
             name: string;
             storeId: string;
             storeName: string;
+            isActive: boolean;
+        };
+        Category: {
+            id: string;
+            name: string;
+            isActive: boolean;
+        };
+        Brand: {
+            id: string;
+            name: string;
             isActive: boolean;
         };
         Health: {
@@ -360,6 +404,14 @@ export interface components {
         };
         CashRegisterPage: {
             data: components["schemas"]["CashRegister"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        CategoryPage: {
+            data: components["schemas"]["Category"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        BrandPage: {
+            data: components["schemas"]["Brand"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
     };
@@ -610,6 +662,10 @@ export interface operations {
                 search?: string;
                 /** @description Qué productos traer según su estado. El administrador siempre recibe solo los activos */
                 status?: "active" | "inactive" | "all";
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca. Con `categoryId`, los que cumplen las dos */
+                brandId?: string;
             };
             header?: never;
             path?: never;
@@ -1048,11 +1104,163 @@ export interface operations {
             };
         };
     };
+    listCategories: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Busca en el nombre, sin distinguir mayúsculas */
+                search?: string;
+                /** @description Cuáles traer según su estado. El administrador siempre recibe solo los activos */
+                status?: "active" | "inactive" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de categorías */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listBrands: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Busca en el nombre, sin distinguir mayúsculas */
+                search?: string;
+                /** @description Cuáles traer según su estado. El administrador siempre recibe solo los activos */
+                status?: "active" | "inactive" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de marcas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
+export type Brand = components['schemas']['Brand'];
+export type BrandPage = components['schemas']['BrandPage'];
 export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
+export type Category = components['schemas']['Category'];
+export type CategoryPage = components['schemas']['CategoryPage'];
 export type Health = components['schemas']['Health'];
 export type InvalidField = components['schemas']['InvalidField'];
 export type Me = components['schemas']['Me'];
