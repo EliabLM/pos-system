@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
 import {
@@ -95,14 +95,10 @@ export const ShiftsClient = () => {
     [options, cashRegisterId]
   );
   const freeOptions = useMemo(() => options.filter((option) => !option.openShift), [options]);
-  const proposedBase = selectedOption?.proposedBase ?? null;
+  // Only a reference: the base starts empty so the person counts it (#305).
+  const lastCountedCash = selectedOption?.lastCountedCash ?? null;
   const baseDifference =
-    proposedBase !== null && base !== undefined ? base - proposedBase : null;
-
-  useEffect(() => {
-    if (!selectedOption) return;
-    setBase(selectedOption.proposedBase ?? 0);
-  }, [selectedOption]);
+    lastCountedCash !== null && base !== undefined ? base - lastCountedCash : null;
 
   const handleOpenShift = async () => {
     if (!cashRegisterId) {
@@ -337,7 +333,7 @@ export const ShiftsClient = () => {
                   Abrir turno
                 </CardTitle>
                 <CardDescription>
-                  Elige una caja libre y cuenta la base. POS propone lo contado en el último cierre de esa caja.
+                  Elige una caja libre y cuenta la base. Lo contado en el último cierre de esa caja se muestra solo como referencia.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -353,7 +349,10 @@ export const ShiftsClient = () => {
                         <Label htmlFor="shift-register">Caja</Label>
                         <Select
                           value={cashRegisterId}
-                          onValueChange={(value) => setCashRegisterId(value)}
+                          onValueChange={(value) => {
+                            setCashRegisterId(value);
+                            setBase(undefined);
+                          }}
                         >
                           <SelectTrigger id="shift-register" aria-label="Seleccionar caja">
                             <SelectValue placeholder="Selecciona una caja" />
@@ -384,9 +383,9 @@ export const ShiftsClient = () => {
                       </div>
                     </div>
 
-                    {selectedOption && proposedBase !== null && (
+                    {selectedOption && lastCountedCash !== null && (
                       <p className="text-muted-foreground text-sm">
-                        Base propuesta (último cierre): {money(proposedBase)}
+                        Último cierre de esta caja (referencia): {money(lastCountedCash)}
                         {baseDifference !== null && baseDifference !== 0 && (
                           <span className="ml-2 font-medium text-amber-600">
                             Diferencia: {money(baseDifference)}
@@ -414,7 +413,7 @@ export const ShiftsClient = () => {
                       .filter((option) => option.openShift)
                       .map((option) => (
                         <span key={option.id}>
-                          {option.name} · {option.store.name}: turno de {option.openShift?.openedByName}
+                          {option.name} · {option.store.name}: turno de {option.openShift?.openedBy.name}
                         </span>
                       ))}
                   </div>

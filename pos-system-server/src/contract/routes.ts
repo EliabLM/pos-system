@@ -4,6 +4,7 @@ import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductRoutes } from '../products/products.route.js';
+import { createShiftRoutes } from '../shifts/shifts.route.js';
 import type { ApiRoute } from './route.js';
 
 /** Every endpoint of `/api/v1`. A new one is added here. */
@@ -20,4 +21,5 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
   ...createProductRoutes(deps.actors, deps.webUrl),
   ...createCatalogRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
+  ...createShiftRoutes(deps.actors),
 ];

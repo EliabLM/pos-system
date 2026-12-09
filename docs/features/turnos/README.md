@@ -8,9 +8,16 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
 ## Alcance de esta entrega
 
 - Apertura: el administrador elige una caja libre de su tienda y cuenta la
-  base. POS propone lo contado en el último cierre de esa caja; si la base es
-  distinta, guarda `proposed_base` y `base_difference`. El propietario puede
+  base en un campo vacío (#305: antes POS proponía lo contado en el último
+  cierre y era fácil aceptarlo sin contar). Lo contado en el último cierre de
+  esa caja se muestra solo como referencia; si la base es distinta, guarda
+  `proposed_base` (ese último cierre) y `base_difference`. El propietario puede
   abrir en cualquier tienda.
+- Las reglas de la apertura (opciones de caja, turno actual y abrir) viven en
+  `@pos/core/shifts` (#305); la web y la API las llaman. En la API:
+  `GET /api/v1/shifts/current`, `GET /api/v1/shifts/options` y
+  `POST /api/v1/shifts`, este con `Idempotency-Key` obligatoria (ADR 0003). La
+  app las usa en la pestaña Turno.
 - Como máximo un turno abierto por caja y por persona. Dos aperturas
   simultáneas no pueden ganar las dos: lo garantizan índices únicos parciales
   en PostgreSQL.

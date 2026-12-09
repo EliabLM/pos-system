@@ -25,6 +25,8 @@ async function closeAnyOpenShift(page: Page): Promise<void> {
 async function openShift(page: Page, base: string): Promise<void> {
   await page.getByRole('combobox', { name: 'Seleccionar caja' }).click();
   await page.getByRole('option', { name: /Caja turnos/ }).click();
+  // The base starts empty: the last close is only a reference (#305).
+  await expect(page.getByLabel('Base inicial')).toHaveValue('');
   await page.getByLabel('Base inicial').fill(base);
   await page.getByRole('button', { name: 'Abrir turno' }).click();
   await expect(page.getByRole('main').getByText('Turno abierto', { exact: true })).toBeVisible();

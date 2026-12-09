@@ -15,6 +15,12 @@ y tiene tres pestañas:
   «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):
   identificación (tipo y número de documento) y contacto (teléfono, correo, dirección, ciudad y
   departamento). Sin saldo ni historial.
+- **Turno:** si tienes un turno abierto, su caja, tienda, hora de apertura y base
+  (`GET /api/v1/shifts/current`). Si no, las cajas a las que puedes entrar, libres o abiertas y por
+  quién (`GET /api/v1/shifts/options`), y abrir uno (`POST /api/v1/shifts`): eliges una caja libre
+  y escribes la base que contaste; lo contado en el último cierre de esa caja aparece solo como
+  referencia, con la diferencia de apertura. Sin red avisa y no guarda nada; «Reintentar» envía la
+  misma `Idempotency-Key`, así que un reintento no abre dos turnos.
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

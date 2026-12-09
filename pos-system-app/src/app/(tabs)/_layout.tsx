@@ -35,6 +35,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="shift"
+        options={{
+          title: 'Turno',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'banknote', android: 'point_of_sale' }} {...props} />,
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Perfil',

@@ -157,3 +157,8 @@ export type LegacyIdMap = Prisma.LegacyIdMapModel
  * 
  */
 export type CashMovement = Prisma.CashMovementModel
+/**
+ * Model IdempotencyKey
+ * 
+ */
+export type IdempotencyKey = Prisma.IdempotencyKeyModel

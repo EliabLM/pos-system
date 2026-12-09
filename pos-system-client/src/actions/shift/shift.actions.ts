@@ -2,7 +2,7 @@
 
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { idSchema, invalidInput, requireAssignedStore } from '../common.schemas';
+import { idSchema, invalidInput } from '../common.schemas';
 import { prisma, serializeDecimals } from '../utils';
 import {
   closeShiftForActor,
@@ -33,21 +33,15 @@ import { shiftsFilterSchema } from './shift.schemas';
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-/** Cajas the actor can open a shift in; an ADMIN only sees its assigned store. */
+/** Cajas the actor can open a shift in; an ADMIN only sees its assigned store (core rule). */
 export const getShiftOptions = async (
   storeId?: string
 ): Promise<ActionResponse<Serialized<ShiftOption>[] | null>> => {
   try {
     const actor = await requireActor();
-    let scope: string | undefined;
-    if (actor.role === 'ADMIN') {
-      scope = requireAssignedStore(actor);
-    } else if (storeId !== undefined) {
-      const parsed = idSchema.safeParse(storeId);
-      if (!parsed.success) return invalidInput('ID de tienda inválido');
-      scope = parsed.data;
-    }
-    const result = await getShiftOptionsForActor(prisma, actor, scope);
+    const parsed = idSchema.optional().safeParse(storeId);
+    if (!parsed.success) return invalidInput('ID de tienda inválido');
+    const result = await getShiftOptionsForActor(prisma, actor, parsed.data);
     return { ...result, data: result.data && (serializeDecimals(result.data) as Serialized<ShiftOption>[]) };
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();

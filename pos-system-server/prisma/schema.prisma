@@ -58,6 +58,7 @@ model Organization {
   cashRegisters  CashRegister[]
   cashShifts     CashShift[]
   cashMovements  CashMovement[]
+  idempotencyKeys IdempotencyKey[]
 
   @@map("organizations")
 }
@@ -200,6 +201,7 @@ model User {
   openedShifts   CashShift[] @relation("CashShiftOpenedBy")
   closedShifts   CashShift[] @relation("CashShiftClosedBy")
   cashMovements  CashMovement[] @relation("CashMovementCreatedBy")
+  idempotencyKeys IdempotencyKey[]
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -955,4 +957,25 @@ enum AuditAction {
   VIEW_SENSITIVE
 
   @@map("audit_action")
+}
+
+// Idempotency-Key of a write of the API (ADR 0003): the answer a retry with the
+// same key gets back, without running the write again. One per organization,
+// person and key; it only counts for 24 hours.
+model IdempotencyKey {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  key            String       @db.Uuid
+  // SHA-256 of the operation and its validated body: the same key with another request is rejected.
+  requestHash    String       @map("request_hash")
+  responseStatus Int?         @map("response_status")
+  responseBody   Json?        @map("response_body")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId, key])
+  @@index([userId])
+  @@map("idempotency_keys")
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "API de POS Ágil",
     "version": "1.0.0",
-    "description": "API de POS Ágil.\n\n**Autenticación:** inicia sesión en `/api/auth/sign-in/email` y envía la cookie que responde en cada petición.\nLa cookie de la web no sirve aquí.\n\n**Errores:** todo `/api/v1` responde `application/problem+json` (RFC 9457), también en rutas que no existen.\nLas rutas de `/api/auth` usan el formato de Better Auth (`AuthError`).\n\n**Listas:** paginadas por cursor, con los parámetros `cursor` y `limit`. La respuesta trae `data` y `pageInfo.nextCursor`.\n\nDentro de `v1` solo hay cambios compatibles: las respuestas pueden ganar campos."
+    "description": "API de POS Ágil.\n\n**Autenticación:** inicia sesión en `/api/auth/sign-in/email` y envía la cookie que responde en cada petición.\nLa cookie de la web no sirve aquí.\n\n**Errores:** todo `/api/v1` responde `application/problem+json` (RFC 9457), también en rutas que no existen.\nLas rutas de `/api/auth` usan el formato de Better Auth (`AuthError`).\n\n**Escrituras:** llevan el encabezado `Idempotency-Key` (un UUID por intento). Un reintento con la misma clave\ny el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.\n\n**Listas:** paginadas por cursor, con los parámetros `cursor` y `limit`. La respuesta trae `data` y `pageInfo.nextCursor`.\n\nDentro de `v1` solo hay cambios compatibles: las respuestas pueden ganar campos."
   },
   "servers": [
     {
@@ -22,6 +22,10 @@
     {
       "name": "Catálogo",
       "description": "Productos, medios de pago, vendedores, tiendas y cajas de la organización"
+    },
+    {
+      "name": "Turnos",
+      "description": "Turno actual, cajas para abrir y apertura"
     },
     {
       "name": "Estado",
@@ -1400,6 +1404,272 @@
           }
         }
       }
+    },
+    "/api/v1/shifts/current": {
+      "get": {
+        "operationId": "getCurrentShift",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "El turno abierto de quien pregunta",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El turno abierto, o `null`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentShift"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/options": {
+      "get": {
+        "operationId": "listShiftOptions",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Cajas activas para abrir un turno, libres u ocupadas: las de su tienda para el administrador, todas para el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las cajas de esta tienda. El administrador siempre recibe las de su tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las cajas, por tienda y nombre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftOptionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts": {
+      "post": {
+        "operationId": "openShift",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Abrir un turno en una caja libre con la base contada",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El turno abierto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2146,6 +2416,234 @@
           "unitMeasure"
         ]
       },
+      "Shift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ],
+            "description": "`OPEN` abierto, `CLOSED` cerrado"
+          },
+          "openedAt": {
+            "type": "string",
+            "description": "Fecha y hora de apertura (ISO 8601)"
+          },
+          "base": {
+            "type": "number",
+            "description": "Efectivo contado al abrir"
+          },
+          "lastCountedCash": {
+            "description": "Lo contado en el último cierre de la caja al abrir, solo como referencia; `null` si no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "baseDifference": {
+            "description": "Diferencia de apertura: base menos el último cierre; `null` si la caja no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cashRegister": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Responsable del turno"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "openedAt",
+          "base",
+          "lastCountedCash",
+          "baseDifference",
+          "cashRegister",
+          "store",
+          "openedBy"
+        ]
+      },
+      "CurrentShift": {
+        "type": "object",
+        "properties": {
+          "shift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shift"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El turno abierto de quien pregunta; `null` si no tiene"
+          }
+        },
+        "required": [
+          "shift"
+        ]
+      },
+      "ShiftOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "lastCountedCash": {
+            "description": "Lo contado en el último cierre de la caja: referencia para contar la base, nunca la base",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "openShift": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "openedAt": {
+                    "type": "string"
+                  },
+                  "openedBy": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "openedAt",
+                  "openedBy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El turno abierto en la caja; `null` si está libre"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "store",
+          "lastCountedCash",
+          "openShift"
+        ]
+      },
+      "ShiftOptionList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftOption"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "OpenShiftRequest": {
+        "type": "object",
+        "properties": {
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Caja libre donde abrir"
+          },
+          "base": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999.99,
+            "description": "Efectivo contado en la caja; no se propone"
+          }
+        },
+        "required": [
+          "cashRegisterId",
+          "base"
+        ]
+      },
       "ProductPage": {
         "type": "object",
         "properties": {
@@ -2312,6 +2810,16 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
         }
       }
     },

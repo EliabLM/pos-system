@@ -259,6 +259,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shifts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El turno abierto de quien pregunta */
+        get: operations["getCurrentShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cajas activas para abrir un turno, libres u ocupadas: las de su tienda para el administrador, todas para el propietario */
+        get: operations["listShiftOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abrir un turno en una caja libre con la base contada */
+        post: operations["openShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -447,6 +498,70 @@ export interface components {
                 abbreviation: string;
             } | null;
         };
+        Shift: {
+            id: string;
+            /**
+             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED";
+            /** @description Fecha y hora de apertura (ISO 8601) */
+            openedAt: string;
+            /** @description Efectivo contado al abrir */
+            base: number;
+            /** @description Lo contado en el último cierre de la caja al abrir, solo como referencia; `null` si no tenía cierres */
+            lastCountedCash: number | null;
+            /** @description Diferencia de apertura: base menos el último cierre; `null` si la caja no tenía cierres */
+            baseDifference: number | null;
+            cashRegister: {
+                id: string;
+                name: string;
+            };
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description Responsable del turno */
+            openedBy: {
+                id: string;
+                name: string;
+            };
+        };
+        CurrentShift: {
+            /** @description El turno abierto de quien pregunta; `null` si no tiene */
+            shift: components["schemas"]["Shift"] | null;
+        };
+        ShiftOption: {
+            id: string;
+            name: string;
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description Lo contado en el último cierre de la caja: referencia para contar la base, nunca la base */
+            lastCountedCash: number | null;
+            /** @description El turno abierto en la caja; `null` si está libre */
+            openShift: {
+                id: string;
+                openedAt: string;
+                openedBy: {
+                    id: string;
+                    name: string;
+                };
+            } | null;
+        };
+        ShiftOptionList: {
+            data: components["schemas"]["ShiftOption"][];
+        };
+        OpenShiftRequest: {
+            /**
+             * Format: uuid
+             * @description Caja libre donde abrir
+             */
+            cashRegisterId: string;
+            /** @description Efectivo contado en la caja; no se propone */
+            base: number;
+        };
         ProductPage: {
             data: components["schemas"]["Product"][];
             pageInfo: components["schemas"]["PageInfo"];
@@ -486,6 +601,8 @@ export interface components {
         Cursor: string;
         /** @description Cuántos elementos traer */
         Limit: number;
+        /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+        IdempotencyKey: string;
     };
     requestBodies: never;
     headers: never;
@@ -1468,6 +1585,220 @@ export interface operations {
             };
         };
     };
+    getCurrentShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El turno abierto, o `null` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentShift"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listShiftOptions: {
+        parameters: {
+            query?: {
+                /** @description Solo las cajas de esta tienda. El administrador siempre recibe las de su tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las cajas, por tienda y nombre */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOptionList"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description El turno abierto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -1477,12 +1808,14 @@ export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
 export type Category = components['schemas']['Category'];
 export type CategoryPage = components['schemas']['CategoryPage'];
+export type CurrentShift = components['schemas']['CurrentShift'];
 export type Customer = components['schemas']['Customer'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
 export type Health = components['schemas']['Health'];
 export type InvalidField = components['schemas']['InvalidField'];
 export type Me = components['schemas']['Me'];
+export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
@@ -1493,6 +1826,9 @@ export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
+export type Shift = components['schemas']['Shift'];
+export type ShiftOption = components['schemas']['ShiftOption'];
+export type ShiftOptionList = components['schemas']['ShiftOptionList'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];

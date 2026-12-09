@@ -23,6 +23,9 @@ El server importa `@pos/core` desde su `dist/`: después de editar el núcleo, c
 `pnpm --filter @pos/core build`. Las pruebas usan además `@pos/api-client`; compila todos los paquetes
 desde la raíz con `pnpm -r --filter './packages/*' build`.
 
+Una escritura se declara con `idempotent: true` (y `body`, `problems`) en `defineRoute()`, lee la clave con
+`idempotencyKeyOf()` y corre su caso de uso dentro de `runIdempotent()` de `@pos/core/idempotency` (ADR 0003).
+
 `test:db` necesita una base desechable en localhost, migrada y con los roles de
 `scripts/db/rls-roles.sql`: `NODE_ENV=test`, `DATABASE_URL` con `pos_app` (aplica RLS, como en
 producción), `DIRECT_URL` con el superusuario (fixtures) y `BETTER_AUTH_SECRET`. La CI la corre después
@@ -39,6 +42,9 @@ del seed.
 | `GET /api/v1/products/{id}` | Detalle de un producto de la organización: lo de la lista más descripción, categoría, marca y unidad. 404 si es de otra organización o fue borrado; el administrador tampoco ve los inactivos. 422 si el id no es un UUID. `costPrice` solo para el propietario. |
 | `GET /api/v1/customers` | Clientes de la organización por nombre y apellido, paginados como los productos. `search` (nombre, apellido, documento, teléfono y correo; cada palabra debe coincidir) y `status` (como en productos; el administrador siempre recibe solo los activos). Trae identificación y contacto, sin saldo ni historial. |
 | `GET /api/v1/customers/{id}` | Detalle de un cliente: lo de la lista más dirección, ciudad y departamento. 404 si es de otra organización o fue borrado; el administrador tampoco ve los inactivos. |
+| `GET /api/v1/shifts/current` | El turno abierto de quien pregunta (`{ shift }`, `null` si no tiene): caja, tienda, responsable, apertura, base, último cierre de la caja y diferencia de apertura. |
+| `GET /api/v1/shifts/options` | Cajas activas donde abrir un turno, por tienda y nombre, cada una libre o con su turno abierto y quién lo abrió, y lo contado en su último cierre (referencia). El administrador recibe las de su tienda (403 sin tienda asignada); el propietario todas, o las de `storeId`. |
+| `POST /api/v1/shifts` | Abre un turno con `{ cashRegisterId, base }` y `Idempotency-Key` obligatoria (ADR 0003). 201 con el turno; 404 si la caja no es de la organización o está inactiva, 403 si el administrador elige una caja de otra tienda, 409 si la caja ya tiene turno abierto o la persona ya tiene uno (también con dos aperturas a la vez). Misma clave y cuerpo: la misma respuesta sin abrir otro; otro cuerpo: 422. |
 | `GET /api/v1/health`, `/ready` | Liveness y readiness. |
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |

@@ -7,9 +7,9 @@ la web y la API de Express (`pos-system-server`, desde #242). No depende de Next
 
 | Carpeta | Qué hay |
 |---------|---------|
-| `domain/` | Actor y `ActorError`, reglas de correo y contraseña, mensajes de autenticación, paginación por cursor (`pagination.ts`). |
+| `domain/` | Actor y `ActorError`, `RuleError` (una regla de negocio dice que no; cada entrada la traduce), reglas de correo y contraseña, mensajes de autenticación, paginación por cursor (`pagination.ts`). |
 | `application/` | Resolución del actor (sobre puertos) y la organización de la petición (`tenant-context`). |
-| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26), la auditoría (#27), el vendedor propio (#75), el perfil del actor y las lecturas del catálogo (`products.ts`, #291) de los catálogos de venta, categorías y marcas (`catalogs.ts`, #295, #293) y de los clientes (`customers.ts`, #294). |
+| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26), la auditoría (#27), el vendedor propio (#75), el perfil del actor y las lecturas del catálogo (`products.ts`, #291) de los catálogos de venta, categorías y marcas (`catalogs.ts`, #295, #293) y de los clientes (`customers.ts`, #294), los turnos (`shifts.ts`, #305) y la idempotencia de las escrituras (`idempotency.ts`, ADR 0003). |
 | `adapters/auth/` | Configuración de Better Auth (`createAuth()`) y el actor sobre Better Auth y la base. |
 | `generated/prisma/` | Cliente generado desde `pos-system-server/prisma/schema.prisma`. Va en git. |
 

@@ -1,4 +1,4 @@
-import type { Customer, CustomerDetail, Product, ProductDetail } from '@pos/dto-types';
+import type { Customer, CustomerDetail, Product, ProductDetail, Shift, ShiftOption } from '@pos/dto-types';
 
 /** A category or a brand, as the API lists them. */
 export interface Taxon {
@@ -13,6 +13,8 @@ export const taxon = (name: string): Taxon => ({ id: `t-${name}`, name, isActive
 export function fakeApi() {
   const sessions = new Set<string>();
   const requests: string[] = [];
+  /** What each `Idempotency-Key` opened, to answer a retry the same. */
+  const replies = new Map<string, { body: string; shift: Shift }>();
   let next = 0;
   const api = {
     /** `METHOD /path` of every request received. */
@@ -48,6 +50,18 @@ export function fakeApi() {
     /** What categories and brands answer. */
     taxonStatus: 200,
     taxonPageSize: 100,
+    /** The cajas `/shifts/options` answers, in the API's order. */
+    shiftOptions: [] as ShiftOption[],
+    /** The open shift of the person signed in. */
+    currentShift: null as Shift | null,
+    /** `Idempotency-Key` and body of every `POST /shifts` received. */
+    openRequests: [] as { key: string | null; body: unknown }[],
+    /** Every `Idempotency-Key` sent, also the ones that never arrived (offline). */
+    sentKeys: [] as string[],
+    /** Shifts opened, once per key. */
+    openedShifts: [] as Shift[],
+    /** Saves the next opening and then the connection drops (`offline`) before the answer arrives. */
+    dropNextOpenAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -55,6 +69,8 @@ export function fakeApi() {
       const request = new Request(input, init);
       const { pathname } = new URL(request.url);
       requests.push(`${request.method} ${pathname}`);
+      const sentKey = request.headers.get('idempotency-key');
+      if (sentKey) api.sentKeys.push(sentKey);
       if (api.offline) throw new TypeError('Network request failed');
 
       const token = /pos-api\.session_token=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
@@ -88,6 +104,50 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json(ME);
+      }
+      if (pathname === '/api/v1/shifts/current') {
+        if (!valid) return problem(401, 'No autenticado');
+        return Response.json({ shift: api.currentShift });
+      }
+      if (pathname === '/api/v1/shifts/options') {
+        if (!valid) return problem(401, 'No autenticado');
+        return Response.json({ data: api.shiftOptions });
+      }
+      if (pathname === '/api/v1/shifts' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as { cashRegisterId: string; base: number };
+        api.openRequests.push({ key, body });
+        const replay = key ? replies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.shift, { status: 201 });
+        }
+        const option = api.shiftOptions.find((item) => item.id === body.cashRegisterId);
+        if (!option) return problem(404, 'Caja no encontrada');
+        if (option.openShift) return problem(409, 'La caja ya tiene un turno abierto');
+        if (api.currentShift) return problem(409, 'Ya tienes un turno abierto. Ciérralo antes de abrir otro');
+        const opened: Shift = {
+          id: `s-${api.openedShifts.length + 1}`,
+          status: 'OPEN',
+          openedAt: '2026-12-09T13:00:00.000Z',
+          base: body.base,
+          lastCountedCash: option.lastCountedCash,
+          baseDifference: option.lastCountedCash === null ? null : body.base - option.lastCountedCash,
+          cashRegister: { id: option.id, name: option.name },
+          store: option.store,
+          openedBy: { id: ME.user.id, name: ME.user.name },
+        };
+        api.openedShifts.push(opened);
+        api.currentShift = opened;
+        option.openShift = { id: opened.id, openedAt: opened.openedAt, openedBy: opened.openedBy };
+        if (key) replies.set(key, { body: JSON.stringify(body), shift: opened });
+        if (api.dropNextOpenAnswer) {
+          api.dropNextOpenAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        return Response.json(opened, { status: 201 });
       }
       const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
       if (customerId) {
@@ -228,3 +288,27 @@ export const customerDetail = (
   lastName: string,
   fields: Partial<CustomerDetail> = {},
 ): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
+
+/** A caja where a shift can be opened, free unless `openShift` says who holds it. */
+export const shiftOption = (name: string, fields: Partial<ShiftOption> = {}): ShiftOption => ({
+  id: `r-${name}`,
+  name,
+  store: { id: 'st1', name: 'Tienda Centro' },
+  lastCountedCash: null,
+  openShift: null,
+  ...fields,
+});
+
+/** An open shift of the person signed in. */
+export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Shift => ({
+  id: 's-abierto',
+  status: 'OPEN',
+  openedAt: '2026-12-09T13:00:00.000Z',
+  base: 50000,
+  lastCountedCash: null,
+  baseDifference: null,
+  cashRegister: { id: `r-${cashRegister}`, name: cashRegister },
+  store: { id: 'st1', name: 'Tienda Centro' },
+  openedBy: { id: ME.user.id, name: ME.user.name },
+  ...fields,
+});
