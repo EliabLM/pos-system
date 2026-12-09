@@ -80,13 +80,27 @@ function queryParameters(query: z.ZodObject): JsonSchema[] {
   });
 }
 
+/** The path parameters a route declares: always required. */
+function pathParameters(params: z.ZodObject): JsonSchema[] {
+  const schema = z.toJSONSchema(params, { io: 'input' });
+  return Object.entries(schema.properties ?? {}).map(([name, property]) => {
+    const { description, ...rest } = property as JsonSchema;
+    return { name, in: 'path', required: true, ...(description ? { description } : {}), schema: rest };
+  });
+}
+
+/** `/products/:id` as OpenAPI writes it: `/products/{id}`. */
+const openApiPath = (path: string) => path.replace(/:(\w+)/g, '{$1}');
+
 function operation(route: ApiRoute): Operation {
   const parameters = [
+    ...(route.params ? pathParameters(route.params) : []),
     ...(route.paginated ? Object.keys(PAGE_PARAMETERS).map((name) => ({ $ref: `#/components/parameters/${name}` })) : []),
     ...(route.query ? queryParameters(route.query) : []),
   ];
   const problems: ProblemStatus[] = [
     ...(route.access === 'session' ? ([401, 403] as const) : []),
+    ...(route.params ? ([404] as const) : []),
     ...(parameters.length > 0 ? ([422] as const) : []),
     ...(route.unlimited ? [] : ([429] as const)),
     500,
@@ -123,9 +137,12 @@ Dentro de \`v1\` solo hay cambios compatibles: las respuestas pueden ganar campo
 export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
   const paths: OpenApiDocument['paths'] = authPaths();
   for (const route of routes) {
-    // Express writes `:id`, OpenAPI `{id}` with its parameter: better to fail than to publish a wrong path.
-    if (route.path.includes(':')) throw new Error(`El contrato aún no sabe documentar parámetros de ruta: ${route.path}`);
-    paths[`/api/v1${route.path}`] = { ...paths[`/api/v1${route.path}`], [route.method]: operation(route) };
+    // Better to fail than to publish a path whose `:name` has no documented parameter.
+    if (route.path.includes(':') !== Boolean(route.params)) {
+      throw new Error(`Los parámetros de ruta de ${route.path} y su \`params\` no coinciden`);
+    }
+    const path = `/api/v1${openApiPath(route.path)}`;
+    paths[path] = { ...paths[path], [route.method]: operation(route) };
   }
   return {
     openapi: '3.1.0',

@@ -36,6 +36,7 @@ del seed.
 | `GET /api/v1/me` | `{ user, organization, role, store }` de la sesión. |
 | `GET /api/v1/products` | Productos de la organización por nombre, paginados. `search` (nombre, descripción, SKU, código de barras) y `status` (`active` por defecto, `inactive`, `all`; el administrador siempre recibe solo los activos). Cada uno trae precio, stock, stock mínimo e `imageUrl` absoluta (servida por la web, `WEB_URL`). `costPrice` solo para el propietario. |
 | `GET /api/v1/payment-methods`, `/sellers`, `/stores`, `/cash-registers` | Los catálogos de la venta (#295), por nombre y paginados con el mismo formato que productos. `search` (nombre) y `status` (como en productos; el administrador siempre recibe solo los activos). El administrador recibe solo su tienda y sus cajas (ninguna sin tienda asignada); el propietario, todas, y las cajas aceptan `storeId`. |
+| `GET /api/v1/products/{id}` | Detalle de un producto de la organización: lo de la lista más descripción, categoría, marca y unidad. 404 si es de otra organización o fue borrado; el administrador tampoco ve los inactivos. 422 si el id no es un UUID. `costPrice` solo para el propietario. |
 | `GET /api/v1/health`, `/ready` | Liveness y readiness. |
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |
@@ -87,8 +88,11 @@ devuelve `Page<T>` (`@pos/core/pagination`, por clave: un cursor ajeno responde 
 `src/products/products.route.ts` y su prueba `products.db.test.ts` (propietario y administrador en dos
 organizaciones).
 
-Los parámetros de ruta (`/:id`) y los cuerpos de petición aún no se saben documentar: los añade el primer
-endpoint que los necesite, en `src/contract/`.
+**Parámetros de ruta:** la ruta usa `/:id` y declara `params` (un `z.object`, cada campo queda documentado
+como parámetro de ruta y la operación gana el 404; el contrato escribe `{id}`). Léelos con
+`validate(schema, req.params)` y responde `NotFoundError` (404) si no existe en la organización. Modelo:
+`GET /products/:id`. Los cuerpos de petición aún no se saben documentar: los añade el primer endpoint que
+los necesite, en `src/contract/`.
 
 **Scalar** se carga desde jsDelivr con versión fija e integridad (`src/contract/docs.ts`); esa página
 tiene su propia política de contenido y solo puede llamar a la API.
@@ -107,6 +111,7 @@ src/
 │   └── infra/http/              # errorHandler, problem (RFC 9457), validate (Zod), clientIp
 ├── auth/auth.ts                 # Better Auth de la API (createAuth + expo)
 ├── me/me.route.ts               # GET /api/v1/me
+├── products/products.route.ts   # GET /api/v1/products y /products/:id (las reglas, en @pos/core/products)
 ├── health/health.route.ts       # /api/v1/health (liveness), /api/v1/ready (SELECT 1)
 ├── test/                        # fixtures, comprobación del contrato y servidor de prueba
 └── app.test.ts                  # pruebas del cableado con supertest

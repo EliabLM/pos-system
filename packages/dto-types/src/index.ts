@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de un producto de la organización */
+        get: operations["getProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payment-methods": {
         parameters: {
             query?: never;
@@ -293,6 +310,37 @@ export interface components {
             isActive: boolean;
             /** @description URL absoluta de la imagen, pública; `null` sin imagen */
             imageUrl: string | null;
+        };
+        ProductDetail: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+            description: string | null;
+            category: {
+                id: string;
+                name: string;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+            } | null;
+            unitMeasure: {
+                id: string;
+                name: string;
+                abbreviation: string;
+            } | null;
         };
         ProductPage: {
             data: components["schemas"]["Product"][];
@@ -589,6 +637,83 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del producto */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El producto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -936,6 +1061,7 @@ export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
 export type Problem = components['schemas']['Problem'];
 export type Product = components['schemas']['Product'];
+export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
 export type Seller = components['schemas']['Seller'];

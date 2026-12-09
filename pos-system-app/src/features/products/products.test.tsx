@@ -160,6 +160,45 @@ describe('lista de productos', () => {
   });
 });
 
+describe('un fallo con productos ya cargados', () => {
+  it('al refrescar muestra el error y un reintento, sin quitar la lista', async () => {
+    api.products = [product('Arroz')];
+    await openApp();
+    await screen.findByText('Arroz');
+
+    api.failProducts = true;
+    await fireEvent(screen.getByLabelText('Lista de productos'), 'refresh');
+
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    expect(screen.getByText('Arroz')).toBeTruthy();
+
+    api.failProducts = false;
+    api.products = [product('Arroz'), product('Café')];
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('Café')).toBeTruthy();
+    expect(screen.queryByText('Error interno')).toBeNull();
+  });
+
+  it('al cargar la página siguiente muestra el error y reintenta esa página', async () => {
+    api.pageSize = 2;
+    api.products = ['Arroz', 'Café', 'Leche'].map((name) => product(name));
+    await openApp();
+    await screen.findByText('Café');
+
+    api.failProducts = true;
+    await fireEvent(screen.getByLabelText('Lista de productos'), 'endReached');
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    expect(screen.queryByText('Leche')).toBeNull();
+
+    api.failProducts = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('Leche')).toBeTruthy();
+    expect(screen.queryByText('Error interno')).toBeNull();
+  });
+});
+
 describe('un 401 vuelve al inicio de sesión', () => {
   it('desde Productos', async () => {
     api.products = [product('Arroz')];

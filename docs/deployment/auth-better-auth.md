@@ -16,6 +16,7 @@ Sin `BETTER_AUTH_URL` o sin `BETTER_AUTH_SECRET`, el servidor no arranca en prod
 
 Monta el mismo Better Auth en `/api/auth`, sobre la misma base. Necesita `BETTER_AUTH_SECRET` (el **mismo** que el client) y `BETTER_AUTH_URL` (el origen público de la API); sin ellas no arranca en producción.
 
+- Necesita además `WEB_URL`: el origen público de la web (`https://pos.posagil.com`), que sirve las imágenes de producto. La API devuelve la URL absoluta de cada imagen a partir de él (#291). Es obligatoria en producción: sin ella no arranca. En local vale `http://localhost:3000`.
 - Su cookie se llama `pos-api.session_token` (`__Secure-pos-api.session_token` con https). `/api/v1` no acepta la cookie de la web.
 - Confía además en el esquema de la app móvil, `possystemapp://`.
 - Borrar la sesión en la base (cambio de contraseña desde la web, por ejemplo) la cierra también en la API.

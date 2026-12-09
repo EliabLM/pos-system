@@ -2,9 +2,10 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
-import { listProducts } from '@pos/core/products';
+import { getProductDetail, listProducts } from '@pos/core/products';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { NotFoundError } from '../shared/domain/errors.js';
 import { validate } from '../shared/infra/http/validate.js';
 
 const product = component(
@@ -23,6 +24,16 @@ const product = component(
   }),
 );
 
+const productDetail = component(
+  'ProductDetail',
+  product.extend({
+    description: z.string().nullable(),
+    category: z.object({ id: z.string(), name: z.string() }).nullable(),
+    brand: z.object({ id: z.string(), name: z.string() }).nullable(),
+    unitMeasure: z.object({ id: z.string(), name: z.string(), abbreviation: z.string() }).nullable(),
+  }),
+);
+
 const productQuery = z.object({
   search: z
     .string()
@@ -37,6 +48,11 @@ const productQuery = z.object({
 });
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);
+
+const absoluteImage = <Item extends { image: string | null }>({ image, ...item }: Item, webUrl: string) => ({
+  ...item,
+  imageUrl: image ? new URL(image, webUrl).href : null,
+});
 
 /** `webUrl`: public origin of the web, which serves the images (`/api/images/…`). */
 export const createProductRoutes = (actors: ActorResolver, webUrl: string) => [
@@ -58,9 +74,25 @@ export const createProductRoutes = (actors: ActorResolver, webUrl: string) => [
     return {
       status: 200,
       body: {
-        data: page.data.map(({ image, ...item }) => ({ ...item, imageUrl: image ? new URL(image, webUrl).href : null })),
+        data: page.data.map((item) => absoluteImage(item, webUrl)),
         pageInfo: { nextCursor: page.nextCursor },
       },
     };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/products/:id',
+    operationId: 'getProduct',
+    tag: 'Catálogo',
+    summary: 'Detalle de un producto de la organización',
+    access: 'session',
+    params: z.object({ id: z.uuid().describe('Identificador del producto') }),
+    responses: { 200: { description: 'El producto', schema: productDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(z.object({ id: z.uuid() }), req.params);
+    const found = await getProductDetail(prisma, actor, id);
+    if (!found) throw new NotFoundError('No existe ese producto');
+    return { status: 200, body: absoluteImage(found, webUrl) };
   }),
 ];

@@ -4,7 +4,7 @@ import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/produc
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { audit } from '@pos/core/audit';
 import { MembershipRole, Product, Prisma } from '@pos/core/prisma/client';
-import { findProducts } from '@pos/core/products';
+import { findProduct, findProducts } from '@pos/core/products';
 import { violatedConstraint } from '@pos/core/violated-constraint';
 import {
   ActionResponse,
@@ -210,16 +210,13 @@ export const getProductById = async (
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
-    const product = await prisma.product.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      include: productInclude,
-    });
+    const product = await findProduct(prisma, actor, id.data);
     if (!product) return productNotFound();
 
     return {
       status: 200,
       message: 'Producto obtenido exitosamente',
-      data: serializeDecimals(product),
+      data: serializeDecimals(product) as unknown as Serialized<Product>,
     };
   } catch (error) {
     return handleError(error, 'fetching product');
