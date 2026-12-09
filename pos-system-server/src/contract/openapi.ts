@@ -134,7 +134,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
     tags: [
       { name: 'Autenticación', description: 'Sesiones (Better Auth)' },
       { name: 'Cuenta', description: 'Quién está usando la API' },
-      { name: 'Catálogo', description: 'Productos de la organización' },
+      { name: 'Catálogo', description: 'Productos, medios de pago, vendedores, tiendas y cajas de la organización' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,

@@ -1,0 +1,130 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { listCashRegisters, listPaymentMethods, listSellers, listStores } from '@pos/core/catalogs';
+import { prisma } from '@pos/core/db';
+import { defineRoute } from '../contract/route.js';
+import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { validate } from '../shared/infra/http/validate.js';
+
+const paymentMethod = component(
+  'PaymentMethod',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+    isActive: z.boolean(),
+  }),
+);
+
+const seller = component('Seller', z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }));
+
+const store = component(
+  'Store',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    address: z.string(),
+    city: z.string().nullable(),
+    department: z.string().nullable(),
+    phone: z.string().nullable(),
+    isActive: z.boolean(),
+  }),
+);
+
+const cashRegister = component(
+  'CashRegister',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    storeId: z.string(),
+    storeName: z.string(),
+    isActive: z.boolean(),
+  }),
+);
+
+const catalogQuery = z.object({
+  search: z.string().trim().max(100).optional().describe('Busca en el nombre, sin distinguir mayúsculas'),
+  status: z
+    .enum(['active', 'inactive', 'all'])
+    .default('active')
+    .describe('Cuáles traer según su estado. El administrador siempre recibe solo los activos'),
+});
+
+const cashRegisterQuery = catalogQuery.extend({
+  storeId: z
+    .uuid()
+    .optional()
+    .describe('Solo las cajas de esta tienda. El administrador siempre recibe las de su tienda'),
+});
+
+const TAG = 'Catálogo';
+
+/** The catalogues a sale needs: read-only lists, paginated by cursor, ordered by name. */
+export const createCatalogRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/payment-methods',
+    operationId: 'listPaymentMethods',
+    tag: TAG,
+    summary: 'Medios de pago de la organización, por nombre',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de medios de pago', schema: pageOf('PaymentMethodPage', paymentMethod) } },
+  }).handle(async (req) => {
+    // First await of the handler: the tenant the actor opens reaches the query below (#26).
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listPaymentMethods(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/sellers',
+    operationId: 'listSellers',
+    tag: TAG,
+    summary: 'Vendedores de la organización, por nombre',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de vendedores', schema: pageOf('SellerPage', seller) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listSellers(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/stores',
+    operationId: 'listStores',
+    tag: TAG,
+    summary: 'Tiendas por nombre: todas las de la organización para el propietario, solo la suya para el administrador',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de tiendas', schema: pageOf('StorePage', store) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listStores(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/cash-registers',
+    operationId: 'listCashRegisters',
+    tag: TAG,
+    summary: 'Cajas por nombre: todas las de la organización para el propietario, solo las de su tienda para el administrador',
+    access: 'session',
+    paginated: true,
+    query: cashRegisterQuery,
+    responses: { 200: { description: 'Una página de cajas', schema: pageOf('CashRegisterPage', cashRegister) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(cashRegisterQuery.shape), req.query);
+    const page = await listCashRegisters(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+];

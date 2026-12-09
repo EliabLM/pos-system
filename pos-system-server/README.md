@@ -35,6 +35,7 @@ del seed.
 | `/api/auth/*` | Better Auth (inicio y cierre de sesión, sesión), con el plugin de Expo. Va antes del parser de JSON y conserva su propio formato de error. |
 | `GET /api/v1/me` | `{ user, organization, role, store }` de la sesión. |
 | `GET /api/v1/products` | Productos de la organización por nombre, paginados. `search` (nombre, descripción, SKU, código de barras) y `status` (`active` por defecto, `inactive`, `all`; el administrador siempre recibe solo los activos). Cada uno trae precio, stock, stock mínimo e `imageUrl` absoluta (servida por la web, `WEB_URL`). `costPrice` solo para el propietario. |
+| `GET /api/v1/payment-methods`, `/sellers`, `/stores`, `/cash-registers` | Los catálogos de la venta (#295), por nombre y paginados con el mismo formato que productos. `search` (nombre) y `status` (como en productos; el administrador siempre recibe solo los activos). El administrador recibe solo su tienda y sus cajas (ninguna sin tienda asignada); el propietario, todas, y las cajas aceptan `storeId`. |
 | `GET /api/v1/health`, `/ready` | Liveness y readiness. |
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |

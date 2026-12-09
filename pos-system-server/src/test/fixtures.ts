@@ -100,6 +100,9 @@ export function createTenantFixtures(app: Express) {
     await db.membership.deleteMany({ where: { userId: { in: userIds } } });
     await db.session.deleteMany({ where: { userId: { in: userIds } } });
     await db.user.deleteMany({ where: { id: { in: userIds } } });
+    await db.cashRegister.deleteMany({ where: { organizationId: { in: organizationIds } } });
+    await db.paymentMethod.deleteMany({ where: { organizationId: { in: organizationIds } } });
+    await db.seller.deleteMany({ where: { organizationId: { in: organizationIds } } });
     await db.product.deleteMany({ where: { organizationId: { in: organizationIds } } });
     await db.store.deleteMany({ where: { organizationId: { in: organizationIds } } });
     await db.organization.deleteMany({ where: { id: { in: organizationIds } } });
