@@ -1,5 +1,6 @@
 'use server';
 
+import { findBrands } from '@pos/core/catalogs';
 import { Brand, MembershipRole, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -56,17 +57,8 @@ export const getBrands = async (isActive?: boolean): Promise<ActionResponse<Bran
   try {
     const actor = await requireActor();
 
-    const whereClause: Prisma.BrandWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-    };
-    if (typeof isActive === 'boolean') whereClause.isActive = isActive;
-
-    const brands = await prisma.brand.findMany({
-      where: whereClause,
-      include: brandInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    const status = typeof isActive === 'boolean' ? (isActive ? 'active' : 'inactive') : 'all';
+    const brands = await findBrands(prisma, actor, { status });
 
     return { status: 200, message: 'Marcas obtenidas exitosamente', data: brands };
   } catch (error) {
