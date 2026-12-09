@@ -92,25 +92,39 @@ function pathParameters(params: z.ZodObject): JsonSchema[] {
 /** `/products/:id` as OpenAPI writes it: `/products/{id}`. */
 const openApiPath = (path: string) => path.replace(/:(\w+)/g, '{$1}');
 
+const IDEMPOTENCY_KEY = {
+  name: 'Idempotency-Key',
+  in: 'header',
+  required: true,
+  description:
+    'UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona',
+  schema: { type: 'string', format: 'uuid' },
+};
+
 function operation(route: ApiRoute): Operation {
   const parameters = [
+    ...(route.idempotent ? [{ $ref: '#/components/parameters/IdempotencyKey' }] : []),
     ...(route.params ? pathParameters(route.params) : []),
     ...(route.paginated ? Object.keys(PAGE_PARAMETERS).map((name) => ({ $ref: `#/components/parameters/${name}` })) : []),
     ...(route.query ? queryParameters(route.query) : []),
   ];
   const problems: ProblemStatus[] = [
-    ...(route.access === 'session' ? ([401, 403] as const) : []),
-    ...(route.params ? ([404] as const) : []),
-    ...(parameters.length > 0 ? ([422] as const) : []),
-    ...(route.unlimited ? [] : ([429] as const)),
-    500,
-  ];
+    ...new Set<ProblemStatus>([
+      ...(route.access === 'session' ? ([401, 403] as const) : []),
+      ...(route.params ? ([404] as const) : []),
+      ...(parameters.length > 0 || route.body ? ([422] as const) : []),
+      ...(route.problems ?? []),
+      ...(route.unlimited ? [] : ([429] as const)),
+      500,
+    ]),
+  ].sort((a, b) => a - b);
   return {
     operationId: route.operationId,
     tags: [route.tag],
     summary: route.summary,
     security: route.access === 'session' ? SESSION_SECURITY : [],
     ...(parameters.length > 0 ? { parameters } : {}),
+    ...(route.body ? { requestBody: { required: true as const, content: jsonContent(route.body) } } : {}),
     responses: Object.fromEntries([
       ...Object.entries(route.responses).map(([status, { description, schema }]) => [
         status,
@@ -128,6 +142,9 @@ La cookie de la web no sirve aquí.
 
 **Errores:** todo \`/api/v1\` responde \`application/problem+json\` (RFC 9457), también en rutas que no existen.
 Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
+
+**Escrituras:** llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
+y el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.
 
 **Listas:** paginadas por cursor, con los parámetros \`cursor\` y \`limit\`. La respuesta trae \`data\` y \`pageInfo.nextCursor\`.
 
@@ -152,12 +169,13 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
       { name: 'Autenticación', description: 'Sesiones (Better Auth)' },
       { name: 'Cuenta', description: 'Quién está usando la API' },
       { name: 'Catálogo', description: 'Productos, medios de pago, vendedores, tiendas y cajas de la organización' },
+      { name: 'Turnos', description: 'Turno actual, cajas para abrir y apertura' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,
     components: {
       schemas: schemaComponents(),
-      parameters: pageParameters(),
+      parameters: { ...pageParameters(), IdempotencyKey: IDEMPOTENCY_KEY },
       securitySchemes: {
         sessionCookie: {
           type: 'apiKey',

@@ -1,0 +1,154 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { prisma } from '@pos/core/db';
+import { runIdempotent } from '@pos/core/idempotency';
+import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
+import { defineRoute } from '../contract/route.js';
+import { component } from '../contract/schemas.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
+import { validate } from '../shared/infra/http/validate.js';
+
+const reference = z.object({ id: z.string(), name: z.string() });
+
+const shift = component(
+  'Shift',
+  z.object({
+    id: z.string(),
+    status: z.enum(['OPEN', 'CLOSED']).describe('`OPEN` abierto, `CLOSED` cerrado'),
+    openedAt: z.string().describe('Fecha y hora de apertura (ISO 8601)'),
+    base: z.number().describe('Efectivo contado al abrir'),
+    lastCountedCash: z
+      .number()
+      .nullable()
+      .describe('Lo contado en el último cierre de la caja al abrir, solo como referencia; `null` si no tenía cierres'),
+    baseDifference: z
+      .number()
+      .nullable()
+      .describe('Diferencia de apertura: base menos el último cierre; `null` si la caja no tenía cierres'),
+    cashRegister: reference,
+    store: reference,
+    openedBy: reference.describe('Responsable del turno'),
+  }),
+  'Turno de una caja',
+);
+
+const currentShift = component(
+  'CurrentShift',
+  z.object({ shift: shift.nullable().describe('El turno abierto de quien pregunta; `null` si no tiene') }),
+);
+
+const shiftOption = component(
+  'ShiftOption',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    store: reference,
+    lastCountedCash: z
+      .number()
+      .nullable()
+      .describe('Lo contado en el último cierre de la caja: referencia para contar la base, nunca la base'),
+    openShift: z
+      .object({ id: z.string(), openedAt: z.string(), openedBy: reference })
+      .nullable()
+      .describe('El turno abierto en la caja; `null` si está libre'),
+  }),
+  'Caja activa donde se puede abrir un turno, libre u ocupada',
+);
+
+const shiftOptionList = component('ShiftOptionList', z.object({ data: z.array(shiftOption) }));
+
+const optionsQuery = z.object({
+  storeId: z
+    .uuid()
+    .optional()
+    .describe('Solo las cajas de esta tienda. El administrador siempre recibe las de su tienda'),
+});
+
+const openShiftRequest = component(
+  'OpenShiftRequest',
+  z.object({
+    cashRegisterId: z.uuid().describe('Caja libre donde abrir'),
+    base: z.number().min(0).max(9_999_999_999.99).describe('Efectivo contado en la caja; no se propone'),
+  }),
+);
+
+const amount = (value: { toNumber(): number } | null) => (value === null ? null : value.toNumber());
+
+/** A shift as the API publishes it: amounts as numbers, dates as ISO text. */
+const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
+  id: found.id,
+  status: found.status,
+  openedAt: found.openedAt.toISOString(),
+  base: found.base.toNumber(),
+  lastCountedCash: amount(found.proposedBase),
+  baseDifference: amount(found.baseDifference),
+  cashRegister: { id: found.cashRegister.id, name: found.cashRegister.name },
+  store: found.cashRegister.store,
+  openedBy: found.openedBy,
+});
+
+const TAG = 'Turnos';
+
+/** The shift of the session and the opening (#305). Every write is idempotent (ADR 0003). */
+export const createShiftRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/shifts/current',
+    operationId: 'getCurrentShift',
+    tag: TAG,
+    summary: 'El turno abierto de quien pregunta',
+    access: 'session',
+    responses: { 200: { description: 'El turno abierto, o `null`', schema: currentShift } },
+  }).handle(async (req) => {
+    // First await of the handler: the tenant the actor opens reaches the query below (#26).
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const found = await findCurrentShift(prisma, actor);
+    return { status: 200, body: { shift: found && toShift(found) } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/shifts/options',
+    operationId: 'listShiftOptions',
+    tag: TAG,
+    summary:
+      'Cajas activas para abrir un turno, libres u ocupadas: las de su tienda para el administrador, todas para el propietario',
+    access: 'session',
+    query: optionsQuery,
+    responses: { 200: { description: 'Las cajas, por tienda y nombre', schema: shiftOptionList } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { storeId } = validate(optionsQuery, req.query);
+    const options = await getShiftOptions(prisma, actor, { storeId });
+    return {
+      status: 200,
+      body: {
+        data: options.map((option) => ({
+          ...option,
+          lastCountedCash: amount(option.lastCountedCash),
+          openShift: option.openShift && { ...option.openShift, openedAt: option.openShift.openedAt.toISOString() },
+        })),
+      },
+    };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/shifts',
+    operationId: 'openShift',
+    tag: TAG,
+    summary: 'Abrir un turno en una caja libre con la base contada',
+    access: 'session',
+    body: openShiftRequest,
+    idempotent: true,
+    problems: [404, 409],
+    responses: { 201: { description: 'El turno abierto', schema: shift } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const input = validate(openShiftRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'openShift', payload: input }, async (tx) => ({
+      status: 201 as const,
+      body: toShift(await openShift(tx, actor, input)),
+    }));
+  }),
+];

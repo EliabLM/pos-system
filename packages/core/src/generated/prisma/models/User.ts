@@ -249,6 +249,7 @@ export type UserWhereInput = {
   openedShifts?: Prisma.CashShiftListRelationFilter
   closedShifts?: Prisma.CashShiftListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
+  idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -275,6 +276,7 @@ export type UserOrderByWithRelationInput = {
   openedShifts?: Prisma.CashShiftOrderByRelationAggregateInput
   closedShifts?: Prisma.CashShiftOrderByRelationAggregateInput
   cashMovements?: Prisma.CashMovementOrderByRelationAggregateInput
+  idempotencyKeys?: Prisma.IdempotencyKeyOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -304,6 +306,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   openedShifts?: Prisma.CashShiftListRelationFilter
   closedShifts?: Prisma.CashShiftListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
+  idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
 }, "id">
 
 export type UserOrderByWithAggregationInput = {
@@ -366,6 +369,7 @@ export type UserCreateInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -392,6 +396,7 @@ export type UserUncheckedCreateInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -418,6 +423,7 @@ export type UserUpdateInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -444,6 +450,7 @@ export type UserUncheckedUpdateInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -708,6 +715,20 @@ export type UserUpdateOneRequiredWithoutCashMovementsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCashMovementsInput, Prisma.UserUpdateWithoutCashMovementsInput>, Prisma.UserUncheckedUpdateWithoutCashMovementsInput>
 }
 
+export type UserCreateNestedOneWithoutIdempotencyKeysInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdempotencyKeysInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutIdempotencyKeysNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdempotencyKeysInput
+  upsert?: Prisma.UserUpsertWithoutIdempotencyKeysInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutIdempotencyKeysInput, Prisma.UserUpdateWithoutIdempotencyKeysInput>, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
+}
+
 export type UserCreateWithoutOpenedShiftsInput = {
   id?: string
   email: string
@@ -731,6 +752,7 @@ export type UserCreateWithoutOpenedShiftsInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOpenedShiftsInput = {
@@ -756,6 +778,7 @@ export type UserUncheckedCreateWithoutOpenedShiftsInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOpenedShiftsInput = {
@@ -786,6 +809,7 @@ export type UserCreateWithoutClosedShiftsInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutClosedShiftsInput = {
@@ -811,6 +835,7 @@ export type UserUncheckedCreateWithoutClosedShiftsInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutClosedShiftsInput = {
@@ -852,6 +877,7 @@ export type UserUpdateWithoutOpenedShiftsInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
@@ -877,6 +903,7 @@ export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutClosedShiftsInput = {
@@ -913,6 +940,7 @@ export type UserUpdateWithoutClosedShiftsInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClosedShiftsInput = {
@@ -938,6 +966,7 @@ export type UserUncheckedUpdateWithoutClosedShiftsInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -963,6 +992,7 @@ export type UserCreateWithoutSessionsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -988,6 +1018,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1029,6 +1060,7 @@ export type UserUpdateWithoutSessionsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1054,6 +1086,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -1079,6 +1112,7 @@ export type UserCreateWithoutAuditLogsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -1104,6 +1138,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -1145,6 +1180,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -1170,6 +1206,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSellersInput = {
@@ -1195,6 +1232,7 @@ export type UserCreateWithoutSellersInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSellersInput = {
@@ -1220,6 +1258,7 @@ export type UserUncheckedCreateWithoutSellersInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSellersInput = {
@@ -1261,6 +1300,7 @@ export type UserUpdateWithoutSellersInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSellersInput = {
@@ -1286,6 +1326,7 @@ export type UserUncheckedUpdateWithoutSellersInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSalesInput = {
@@ -1311,6 +1352,7 @@ export type UserCreateWithoutSalesInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSalesInput = {
@@ -1336,6 +1378,7 @@ export type UserUncheckedCreateWithoutSalesInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSalesInput = {
@@ -1377,6 +1420,7 @@ export type UserUpdateWithoutSalesInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSalesInput = {
@@ -1402,6 +1446,7 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutStockMovementsInput = {
@@ -1427,6 +1472,7 @@ export type UserCreateWithoutStockMovementsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutStockMovementsInput = {
@@ -1452,6 +1498,7 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutStockMovementsInput = {
@@ -1493,6 +1540,7 @@ export type UserUpdateWithoutStockMovementsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStockMovementsInput = {
@@ -1518,6 +1566,7 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -1543,6 +1592,7 @@ export type UserCreateWithoutMembershipsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -1568,6 +1618,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -1609,6 +1660,7 @@ export type UserUpdateWithoutMembershipsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -1634,6 +1686,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInvitationsInput = {
@@ -1659,6 +1712,7 @@ export type UserCreateWithoutInvitationsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInvitationsInput = {
@@ -1684,6 +1738,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInvitationsInput = {
@@ -1725,6 +1780,7 @@ export type UserUpdateWithoutInvitationsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInvitationsInput = {
@@ -1750,6 +1806,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -1775,6 +1832,7 @@ export type UserCreateWithoutAccountsInput = {
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -1800,6 +1858,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -1841,6 +1900,7 @@ export type UserUpdateWithoutAccountsInput = {
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1866,6 +1926,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCashMovementsInput = {
@@ -1891,6 +1952,7 @@ export type UserCreateWithoutCashMovementsInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
   openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCashMovementsInput = {
@@ -1916,6 +1978,7 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
   openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
   closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCashMovementsInput = {
@@ -1957,6 +2020,7 @@ export type UserUpdateWithoutCashMovementsInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
   openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCashMovementsInput = {
@@ -1982,6 +2046,127 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
   openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
   closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutIdempotencyKeysInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutIdempotencyKeysInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+}
+
+export type UserUpsertWithoutIdempotencyKeysInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutIdempotencyKeysInput, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutIdempotencyKeysInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutIdempotencyKeysInput, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
+}
+
+export type UserUpdateWithoutIdempotencyKeysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 
@@ -2001,6 +2186,7 @@ export type UserCountOutputType = {
   openedShifts: number
   closedShifts: number
   cashMovements: number
+  idempotencyKeys: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2015,6 +2201,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   openedShifts?: boolean | UserCountOutputTypeCountOpenedShiftsArgs
   closedShifts?: boolean | UserCountOutputTypeCountClosedShiftsArgs
   cashMovements?: boolean | UserCountOutputTypeCountCashMovementsArgs
+  idempotencyKeys?: boolean | UserCountOutputTypeCountIdempotencyKeysArgs
 }
 
 /**
@@ -2104,6 +2291,13 @@ export type UserCountOutputTypeCountCashMovementsArgs<ExtArgs extends runtime.Ty
   where?: Prisma.CashMovementWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountIdempotencyKeysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IdempotencyKeyWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2129,6 +2323,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   openedShifts?: boolean | Prisma.User$openedShiftsArgs<ExtArgs>
   closedShifts?: boolean | Prisma.User$closedShiftsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.User$cashMovementsArgs<ExtArgs>
+  idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2190,6 +2385,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   openedShifts?: boolean | Prisma.User$openedShiftsArgs<ExtArgs>
   closedShifts?: boolean | Prisma.User$closedShiftsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.User$cashMovementsArgs<ExtArgs>
+  idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2209,6 +2405,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     openedShifts: Prisma.$CashShiftPayload<ExtArgs>[]
     closedShifts: Prisma.$CashShiftPayload<ExtArgs>[]
     cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
+    idempotencyKeys: Prisma.$IdempotencyKeyPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2628,6 +2825,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   openedShifts<T extends Prisma.User$openedShiftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$openedShiftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   closedShifts<T extends Prisma.User$closedShiftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$closedShiftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cashMovements<T extends Prisma.User$cashMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  idempotencyKeys<T extends Prisma.User$idempotencyKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$idempotencyKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdempotencyKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3323,6 +3521,30 @@ export type User$cashMovementsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.CashMovementScalarFieldEnum | Prisma.CashMovementScalarFieldEnum[]
+}
+
+/**
+ * User.idempotencyKeys
+ */
+export type User$idempotencyKeysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IdempotencyKey
+   */
+  select?: Prisma.IdempotencyKeySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IdempotencyKey
+   */
+  omit?: Prisma.IdempotencyKeyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IdempotencyKeyInclude<ExtArgs> | null
+  where?: Prisma.IdempotencyKeyWhereInput
+  orderBy?: Prisma.IdempotencyKeyOrderByWithRelationInput | Prisma.IdempotencyKeyOrderByWithRelationInput[]
+  cursor?: Prisma.IdempotencyKeyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IdempotencyKeyScalarFieldEnum | Prisma.IdempotencyKeyScalarFieldEnum[]
 }
 
 /**

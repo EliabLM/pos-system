@@ -70,3 +70,22 @@ export async function unwrap<Data>(
   if (!response.ok) throw new ApiClientError(toProblem(error, response.status));
   return data as Data;
 }
+
+/** The random source of the runtime; React Native may not have one. */
+const runtimeCrypto = (globalThis as { crypto?: Partial<Pick<Crypto, 'randomUUID' | 'getRandomValues'>> }).crypto;
+
+/**
+ * A new `Idempotency-Key` (UUID v4) for one attempt of a write (ADR 0003).
+ * Create it when the attempt starts and send the same one on every retry of it.
+ */
+export function newIdempotencyKey(): string {
+  if (runtimeCrypto?.randomUUID) return runtimeCrypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (runtimeCrypto?.getRandomValues) runtimeCrypto.getRandomValues(bytes);
+  // Without a secure source a key only has to be unique for one person in 24 hours.
+  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}

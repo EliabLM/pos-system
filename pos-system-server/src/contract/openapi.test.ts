@@ -48,4 +48,22 @@ describe('contrato OpenAPI', () => {
     ]);
     expect(contract.paths['/api/auth/sign-out']?.post?.security).toEqual([{ sessionCookie: [] }]);
   });
+
+  it('documenta una escritura con su cuerpo, su Idempotency-Key obligatoria y sus conflictos', async () => {
+    const contract = await readContract(app);
+    const open = contract.paths['/api/v1/shifts']?.post;
+
+    expect(open?.requestBody).toEqual({
+      required: true,
+      content: { 'application/json': { schema: { $ref: '#/components/schemas/OpenShiftRequest' } } },
+    });
+    expect(open?.parameters).toEqual([{ $ref: '#/components/parameters/IdempotencyKey' }]);
+    expect(contract.components.parameters.IdempotencyKey).toMatchObject({
+      name: 'Idempotency-Key',
+      in: 'header',
+      required: true,
+      schema: { type: 'string', format: 'uuid' },
+    });
+    expect(Object.keys(open?.responses ?? {})).toEqual(['201', '401', '403', '404', '409', '422', '429', '500']);
+  });
 });

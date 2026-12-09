@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import type { z } from 'zod';
+import type { ProblemStatus } from '../shared/infra/http/problem.js';
 
 export interface ResponseSpec {
   description: string;
@@ -15,7 +16,7 @@ type Reply<R extends Responses> = {
 }[keyof R & number];
 
 interface RouteBase {
-  method: 'get';
+  method: 'get' | 'post';
   /** Relative to `/api/v1`. */
   path: `/${string}`;
   operationId: string;
@@ -31,6 +32,12 @@ interface RouteBase {
   params?: z.ZodObject;
   /** Its own query parameters, each one documented; read them with `validate()`. */
   query?: z.ZodObject;
+  /** Its JSON body, registered with `component()`; read it with `validate()`. */
+  body?: z.ZodObject;
+  /** Takes an `Idempotency-Key` header (ADR 0003); read it with `idempotencyKeyOf()` and run the write with `runIdempotent()`. */
+  idempotent?: boolean;
+  /** Problems its rules answer besides the ones the contract adds by itself (such as 404 or 409). */
+  problems?: ProblemStatus[];
 }
 
 export interface ApiRoute extends RouteBase {

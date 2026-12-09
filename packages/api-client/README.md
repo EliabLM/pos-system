@@ -14,6 +14,8 @@ const me = await unwrap(api.GET('/api/v1/me'));
 
 - `unwrap()` devuelve los datos o lanza `ApiClientError` (`status` y `problem`, RFC 9457). Los errores de
   `/api/auth` y los de un proxy llegan con la misma forma, así que se manejan en un solo lugar.
+- Una escritura lleva `Idempotency-Key` (ADR 0003): crea la clave con `newIdempotencyKey()` al empezar el
+  intento y envía la misma en cada reintento (`params: { header: { 'Idempotency-Key': key } }`).
 - `getCookie` es para consumidores sin almacén de cookies, como la app móvil. En un navegador se omite.
 - Después de cambiar el contrato: `pnpm --filter @pos/server contract:generate` y
   `pnpm -r --filter './packages/*' build`.
