@@ -10,13 +10,18 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { price } from './format';
 import { STOCK_LABELS, stockLevel } from './stock';
+import { FilterPicker, type Choice } from './filter-picker';
 import { PAGE_SIZE, useProducts, useSettled } from './use-products';
+import type { TaxonomyKind } from './use-taxonomy';
 
 export function ProductsScreen() {
   const colors = useColors();
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim());
-  const products = useProducts(search);
+  const [category, setCategory] = useState<Choice | null>(null);
+  const [brand, setBrand] = useState<Choice | null>(null);
+  const [picking, setPicking] = useState<TaxonomyKind | null>(null);
+  const products = useProducts({ search, categoryId: category?.id, brandId: brand?.id });
   const items = products.data?.pages.flatMap((page) => page.data) ?? [];
 
   // An answer of the API says why; anything else is the connection.
@@ -38,6 +43,35 @@ export function ProductsScreen() {
           style={[styles.search, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
         />
       </View>
+
+      <View style={styles.filters}>
+        <FilterChip label="Categoría" noun="categoría" choice={category} onPress={() => setPicking('category')} />
+        <FilterChip label="Marca" noun="marca" choice={brand} onPress={() => setPicking('brand')} />
+        {(category || brand) && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quitar filtros"
+            onPress={() => {
+              setCategory(null);
+              setBrand(null);
+            }}
+            style={styles.clear}>
+            <Text style={[styles.clearText, { color: colors.primary }]}>Quitar filtros</Text>
+          </Pressable>
+        )}
+      </View>
+
+      {picking && (
+        <FilterPicker
+          kind={picking}
+          selected={picking === 'category' ? category : brand}
+          onSelect={(choice) => {
+            (picking === 'category' ? setCategory : setBrand)(choice);
+            setPicking(null);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
 
       {products.isError && items.length > 0 && (
         // The list stays: only what failed (a refresh or the next page) is offered again.
@@ -80,7 +114,11 @@ export function ProductsScreen() {
               <ActivityIndicator color={colors.primary} style={styles.loading} />
             ) : (
               <Text style={[styles.empty, { color: colors.textMuted }]}>
-                {search ? 'Sin resultados para la búsqueda' : 'No hay productos'}
+                {search
+                  ? 'Sin resultados para la búsqueda'
+                  : category || brand
+                    ? 'No hay productos con estos filtros'
+                    : 'No hay productos'}
               </Text>
             )
           }
@@ -90,6 +128,35 @@ export function ProductsScreen() {
         />
       )}
     </View>
+  );
+}
+
+function FilterChip({
+  label,
+  noun,
+  choice,
+  onPress,
+}: {
+  label: string;
+  noun: string;
+  choice: Choice | null;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={choice ? `Filtrar por ${noun}: ${choice.name}` : `Filtrar por ${noun}`}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        { borderColor: choice ? colors.primary : colors.border, backgroundColor: colors.card },
+      ]}>
+      <Text numberOfLines={1} style={[styles.chipText, { color: colors.text }]}>
+        {choice ? choice.name : label}
+      </Text>
+      <Text style={{ color: colors.textMuted }}>▾</Text>
+    </Pressable>
   );
 }
 
@@ -153,6 +220,20 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   searchBar: { padding: 16, paddingBottom: 8 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 180,
+    minHeight: 36,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    paddingHorizontal: 12,
+  },
+  chipText: { fontSize: 14, flexShrink: 1 },
+  clear: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 },
+  clearText: { fontSize: 14, fontWeight: '500' },
   list: { padding: 16, paddingTop: 8, gap: 8, flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radius.card, padding: 12 },
   thumbnail: { width: 48, height: 48, borderRadius: radius.control },

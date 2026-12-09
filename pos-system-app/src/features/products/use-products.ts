@@ -6,14 +6,28 @@ import { api } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
-/** The catalogue page by page, searched in the API. */
-export function useProducts(search: string) {
+export interface ProductFilters {
+  search: string;
+  categoryId?: string | undefined;
+  brandId?: string | undefined;
+}
+
+/** The catalogue page by page, searched and filtered in the API. */
+export function useProducts({ search, categoryId, brandId }: ProductFilters) {
   return useInfiniteQuery({
-    queryKey: ['products', search],
+    queryKey: ['products', search, categoryId ?? null, brandId ?? null],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/products', {
-          params: { query: { limit: PAGE_SIZE, ...(search ? { search } : {}), ...(pageParam ? { cursor: pageParam } : {}) } },
+          params: {
+            query: {
+              limit: PAGE_SIZE,
+              ...(search ? { search } : {}),
+              ...(categoryId ? { categoryId } : {}),
+              ...(brandId ? { brandId } : {}),
+              ...(pageParam ? { cursor: pageParam } : {}),
+            },
+          },
         }),
       ),
     initialPageParam: null as string | null,
