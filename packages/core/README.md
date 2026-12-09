@@ -7,9 +7,9 @@ la web y la API de Express (`pos-system-server`, desde #242). No depende de Next
 
 | Carpeta | Qué hay |
 |---------|---------|
-| `domain/` | Actor y `ActorError`, reglas de correo y contraseña, mensajes de autenticación. |
+| `domain/` | Actor y `ActorError`, reglas de correo y contraseña, mensajes de autenticación, paginación por cursor (`pagination.ts`). |
 | `application/` | Resolución del actor (sobre puertos) y la organización de la petición (`tenant-context`). |
-| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26), la auditoría (#27), el vendedor propio (#75) y el perfil del actor. |
+| `adapters/prisma/` | `createPrismaClient()`, `prisma` y `systemDb` con aislamiento por organización (#26), la auditoría (#27), el vendedor propio (#75), el perfil del actor y las lecturas del catálogo (`products.ts`, #291). |
 | `adapters/auth/` | Configuración de Better Auth (`createAuth()`) y el actor sobre Better Auth y la base. |
 | `generated/prisma/` | Cliente generado desde `pos-system-server/prisma/schema.prisma`. Va en git. |
 
@@ -30,6 +30,21 @@ const actor = await actors.requireActor(headers, { roles: ['OWNER'] });
   `nextCookies`; la API: `expo`), el `cookiePrefix` y los `trustedOrigins`. Las
   reglas del login y de las invitaciones (auditoría y vendedor propio incluidos)
   son las mismas en las dos.
+
+## Casos de uso de lectura
+
+Una lectura que comparten la web y la API vive aquí con sus reglas (organización, lo que
+ve cada rol, búsqueda). Recibe el cliente de Prisma de la entrada y el actor:
+
+```ts
+const actor = await actors.requireActor(headers);
+const page = await listProducts(prisma, actor, { search, status }, { cursor, limit }); // la API
+const all = await findProducts(prisma, actor, filters, { includeDeleted });           // la web
+```
+
+Las listas de la API devuelven `Page<T>` con `toPage()` de `@pos/core/pagination`: piden
+`limit + 1` filas ordenadas por una clave única (`[name, id]` en productos) y el cursor es esa
+clave codificada. Sus pruebas son las de la API (`pos-system-server`, `*.db.test.ts`).
 
 ## Comandos
 
