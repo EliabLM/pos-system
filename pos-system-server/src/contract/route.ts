@@ -27,6 +27,8 @@ interface RouteBase {
   unlimited?: boolean;
   /** Takes `cursor` and `limit`; read them with `validate(pageQuerySchema, req.query)`. */
   paginated?: boolean;
+  /** Its path parameters (`:name` in `path`), each one documented; read them with `validate()`. */
+  params?: z.ZodObject;
   /** Its own query parameters, each one documented; read them with `validate()`. */
   query?: z.ZodObject;
 }

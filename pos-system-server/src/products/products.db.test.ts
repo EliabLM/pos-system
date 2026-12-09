@@ -207,3 +207,170 @@ describe('GET /api/v1/products', () => {
     expect(page.data.map((item) => item.name)).toEqual(['Arroz']);
   });
 });
+
+describe('GET /api/v1/products/{id}', () => {
+  const app = createApp({ webUrl: WEB_URL });
+  const fixtures = createTenantFixtures(app);
+  const TEMPLATE = '/api/v1/products/{id}';
+  let alpha: Tenant;
+  let beta: Tenant;
+  let contract: OpenApiDocument;
+  let arroz: string;
+  let sinNada: string;
+  let inactivo: string;
+  let borrado: string;
+  let deBeta: string;
+  const cookies = new Map<string, string>();
+
+  const as = async (email: string) => {
+    const cached = cookies.get(email);
+    if (cached) return cached;
+    const cookie = await signIn(app, email);
+    cookies.set(email, cookie);
+    return cookie;
+  };
+
+  const detail = async (email: string, id: string) => {
+    const res = await request(app)
+      .get(`/api/v1/products/${id}`)
+      .set('cookie', await as(email));
+    assertMatchesContract(contract, res, 'get', TEMPLATE);
+    return res;
+  };
+
+  beforeAll(async () => {
+    contract = await readContract(app);
+    alpha = await fixtures.createTenant('alfa-detalle');
+    beta = await fixtures.createTenant('beta-detalle');
+    const org = alpha.organization.id;
+    const category = await fixtures.db.category.create({ data: { organizationId: org, name: 'Despensa' } });
+    const brand = await fixtures.db.brand.create({ data: { organizationId: org, name: 'La Granja' } });
+    const unit = await fixtures.db.unitMeasure.create({
+      data: { organizationId: org, name: 'Kilogramo', abbreviation: 'kg' },
+    });
+    const base = { costPrice: 1800, salePrice: 2400.5 };
+    arroz = (
+      await fixtures.db.product.create({
+        data: {
+          organizationId: org,
+          name: 'Arroz',
+          description: 'Arroz blanco de 500 g',
+          sku: 'ARZ-500',
+          barcode: '7701234000017',
+          image: '/api/images/org/products/arroz.webp',
+          categoryId: category.id,
+          brandId: brand.id,
+          unitMeasureId: unit.id,
+          currentStock: 3,
+          minStock: 5,
+          ...base,
+        },
+      })
+    ).id;
+    sinNada = (await fixtures.db.product.create({ data: { organizationId: org, name: 'Suelto', ...base } })).id;
+    inactivo = (await fixtures.db.product.create({ data: { organizationId: org, name: 'Leche', isActive: false, ...base } })).id;
+    borrado = (await fixtures.db.product.create({ data: { organizationId: org, name: 'Panela', isDeleted: true, ...base } })).id;
+    deBeta = (await fixtures.db.product.create({ data: { organizationId: beta.organization.id, name: 'Arroz de beta', ...base } })).id;
+  });
+  afterAll(() => fixtures.cleanUp());
+
+  it('el propietario recibe el detalle completo, con costo', async () => {
+    const res = await detail(alpha.owner.email, arroz);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      id: arroz,
+      name: 'Arroz',
+      description: 'Arroz blanco de 500 g',
+      sku: 'ARZ-500',
+      barcode: '7701234000017',
+      salePrice: 2400.5,
+      costPrice: 1800,
+      currentStock: 3,
+      minStock: 5,
+      isActive: true,
+      imageUrl: `${WEB_URL}/api/images/org/products/arroz.webp`,
+      category: { id: expect.any(String), name: 'Despensa' },
+      brand: { id: expect.any(String), name: 'La Granja' },
+      unitMeasure: { id: expect.any(String), name: 'Kilogramo', abbreviation: 'kg' },
+    });
+  });
+
+  it('el administrador recibe el detalle sin el costo', async () => {
+    const res = await detail(alpha.admin.email, arroz);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: arroz, name: 'Arroz', salePrice: 2400.5, category: { name: 'Despensa' } });
+    expect(res.body).not.toHaveProperty('costPrice');
+  });
+
+  it('un producto sin imagen, categoría, marca ni unidad los trae vacíos', async () => {
+    const res = await detail(alpha.owner.email, sinNada);
+
+    expect(res.body).toMatchObject({
+      sku: null,
+      barcode: null,
+      description: null,
+      imageUrl: null,
+      category: null,
+      brand: null,
+      unitMeasure: null,
+    });
+  });
+
+  it('un producto de otra organización responde 404, también al propietario', async () => {
+    for (const email of [alpha.owner.email, alpha.admin.email]) {
+      const res = await detail(email, deBeta);
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:not-found', status: 404 });
+    }
+    expect((await detail(beta.owner.email, arroz)).status).toBe(404);
+  });
+
+  it('un producto borrado responde 404', async () => {
+    expect((await detail(alpha.owner.email, borrado)).status).toBe(404);
+  });
+
+  it('un producto inactivo lo ve el propietario, no el administrador', async () => {
+    const owner = await detail(alpha.owner.email, inactivo);
+    expect(owner.status).toBe(200);
+    expect(owner.body).toMatchObject({ name: 'Leche', isActive: false });
+    expect((await detail(alpha.admin.email, inactivo)).status).toBe(404);
+  });
+
+  it('un identificador que no es un UUID responde 422', async () => {
+    const res = await detail(alpha.owner.email, 'no-es-un-uuid');
+
+    expect(res.status).toBe(422);
+    expect(res.body).toMatchObject({ errors: [{ field: 'id' }] });
+  });
+
+  it('sin sesión responde 401', async () => {
+    const res = await request(app).get(`/api/v1/products/${arroz}`);
+
+    expect(res.status).toBe(401);
+    assertMatchesContract(contract, res, 'get', TEMPLATE);
+  });
+
+  it('el contrato documenta el parámetro de ruta y el 404', () => {
+    const operation = contract.paths[TEMPLATE]?.get;
+
+    expect(operation?.operationId).toBe('getProduct');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'id', in: 'path', required: true }),
+    ]);
+    expect(Object.keys(operation?.responses ?? {})).toEqual(expect.arrayContaining(['200', '401', '404', '422']));
+  });
+
+  it('@pos/api-client lee el detalle', async () => {
+    const cookie = await as(alpha.owner.email);
+    const server = await listen(app);
+    const api = createApiClient({ baseUrl: server.url, getCookie: () => cookie });
+
+    const product = await unwrap(api.GET('/api/v1/products/{id}', { params: { path: { id: arroz } } })).finally(
+      server.close,
+    );
+
+    expect(product).toMatchObject({ name: 'Arroz', costPrice: 1800, unitMeasure: { abbreviation: 'kg' } });
+  });
+});

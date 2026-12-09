@@ -29,7 +29,10 @@ describe('el contrato y las rutas registradas', () => {
     const contract = await readContract(app);
     const documented = Object.entries(contract.paths)
       .filter(([path]) => path.startsWith('/api/v1/'))
-      .flatMap(([path, item]) => Object.keys(item).map((method) => `${method} ${path}`));
+      .flatMap(([path, item]) =>
+        // OpenAPI writes `{id}` where Express writes `:id`.
+        Object.keys(item).map((method) => `${method} ${path.replace(/\{(\w+)\}/g, ':$1')}`),
+      );
 
     expect(registered(app).v1.sort()).toEqual(documented.sort());
   });

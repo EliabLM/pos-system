@@ -180,3 +180,52 @@ export async function listProducts(
     }),
   );
 }
+
+/** The product of one organization the actor may read: an ADMIN only reads active ones. */
+function oneProductWhere(db: ProductDb, actor: Actor, id: string): Prisma.ProductWhereInput {
+  return { ...productWhere(db, actor, { status: 'all' }), id };
+}
+
+/**
+ * One product with everything the web detail shows: full for an OWNER,
+ * `adminProductSelect` for an ADMIN. `null` if it is not in the actor's
+ * organization (or not readable by the role).
+ */
+export async function findProduct(db: ProductDb, actor: Actor, id: string): Promise<unknown> {
+  const where = oneProductWhere(db, actor, id);
+  return isOwner(actor)
+    ? db.product.findFirst({ where, include: productInclude })
+    : db.product.findFirst({ where, select: adminProductSelect });
+}
+
+/** The detail of a product for the API: the list item plus what describes it. `costPrice` only exists for an OWNER. */
+export interface ProductDetail extends ProductListItem {
+  description: string | null;
+  category: { id: string; name: string } | null;
+  brand: { id: string; name: string } | null;
+  unitMeasure: { id: string; name: string; abbreviation: string } | null;
+}
+
+const detailSelect = {
+  ...listSelect,
+  description: true,
+  category: { select: { id: true, name: true } },
+  brand: { select: { id: true, name: true } },
+  unitMeasure: { select: { id: true, name: true, abbreviation: true } },
+} satisfies Prisma.ProductSelect;
+
+/** A product by id, or `null` when the actor's organization has no such readable product. */
+export async function getProductDetail(db: ProductDb, actor: Actor, id: string): Promise<ProductDetail | null> {
+  const owner = isOwner(actor);
+  const row = await db.product.findFirst({
+    where: oneProductWhere(db, actor, id),
+    select: { ...detailSelect, costPrice: owner },
+  });
+  if (!row) return null;
+  const { salePrice, costPrice, ...rest } = row;
+  return {
+    ...rest,
+    salePrice: Number(salePrice),
+    ...(owner && costPrice !== undefined ? { costPrice: Number(costPrice) } : {}),
+  };
+}
