@@ -254,8 +254,8 @@ Ver [`docker-local.md`](./docker-local.md). El compose es **solo local**:
 - `db` publica `127.0.0.1:5432` (solo loopback, no todas las interfaces).
 - `migrate` aplica `prisma migrate deploy` una vez; `server` y `client` esperan
   a que termine.
-- La app móvil no va en el compose ni se despliega con él (#247): en el spec 1 solo
-  hay development builds locales.
+- La app móvil no va en el compose ni se despliega con él (#247). Su APK de pruebas
+  sale en la Release `app-preview` (#290, ver `pos-system-app/README.md`).
 
 ## Fuera de alcance de este documento
 
