@@ -64,6 +64,17 @@ function SessionGate() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="customers/[id]"
+          options={{
+            headerShown: true,
+            title: 'Cliente',
+            headerBackTitle: 'Clientes',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
