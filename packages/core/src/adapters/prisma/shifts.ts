@@ -106,7 +106,7 @@ export async function getShiftOptions(
 }
 
 /** The OPEN shift of the actor, or null. */
-export function findCurrentShift(db: ShiftDb, actor: Actor): Promise<ShiftWithRelations | null> {
+export function findCurrentShift(db: Pick<ShiftDb, 'cashShift'>, actor: Actor): Promise<ShiftWithRelations | null> {
   return db.cashShift.findFirst({
     where: { organizationId: actor.organizationId, openedById: actor.userId, status: CashShiftStatus.OPEN },
     include: shiftInclude,
