@@ -3,11 +3,17 @@ import { useMutation, type UseMutationOptions } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 /**
+ * Whether the write may have been saved: the answer never arrived, or the server
+ * failed (a 5xx) after it may have stored it. Retrying is the thing to offer.
+ */
+export const isOutcomeUnknown = (error: Error) => !(error instanceof ApiClientError) || error.status >= 500;
+
+/**
  * A write of the API with its `Idempotency-Key` (ADR 0003). The key is created
- * when an attempt starts and kept while the API has not answered: retrying after
- * a dropped connection sends the same one, so the write is never saved twice.
- * Once the API answers (success or a rule that says no) the attempt is over, and
- * another input is always another attempt.
+ * when an attempt starts and kept while nobody knows whether the write was
+ * saved (no connection, or a 5xx): retrying sends the same one, so it is never
+ * saved twice. Once the API says (success or a rule that says no) the attempt is
+ * over, and another input is always another attempt.
  */
 export function useIdempotentMutation<Input, Data>(
   send: (input: Input, key: string) => Promise<Data>,
@@ -22,7 +28,7 @@ export function useIdempotentMutation<Input, Data>(
       return send(input, attempt.current.key);
     },
     onSettled: (data, error, input, result, context) => {
-      if (!error || error instanceof ApiClientError) attempt.current = null;
+      if (!error || !isOutcomeUnknown(error)) attempt.current = null;
       return options.onSettled?.(data, error, input, result, context);
     },
   });
