@@ -77,3 +77,32 @@ El SDK 58 trae `minimatch` 10.
 [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) piden
 11.0.8 o posterior; se fija 11.0.10, que el lockfile ya tenía. Solo se usa en
 desarrollo. Se quita cuando `@expo/fingerprint` pida la 11.
+
+### Herramientas de prueba y lint: `test-exclude`, `glob`, `minimatch` y `cross-spawn` (#302)
+
+Jest (#297) y eslint de `packages/core` trajeron avisos que `pnpm audit --prod` contaba
+porque `expo-router` declara `@testing-library/react-native` como peer. Ninguno corre
+en producción ni en el APK. Se eligieron overrides acotados por paquete y no subir
+Jest: no hay una versión de Jest que ya los traiga resueltos.
+
+- `test-exclude@6` → 7.0.2: `babel-plugin-istanbul` 6 (que usa `@jest/transform`)
+  trae `test-exclude` 6, que hace `promisify(require('glob'))` y se rompe con `glob`
+  14, que ya no es una función. La 7 usa `const { glob } = require('glob')`, que sí
+  existe en la 14. La API de `test-exclude` no cambia.
+- `test-exclude>glob` y `@jest/reporters>glob`, `jest-config>glob`,
+  `jest-runtime>glob` → 14.0.6
+  ([GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g),
+  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c),
+  [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)). Solo
+  usan `glob.sync`, que sigue en la 14. Están acotados a esos paquetes: un override
+  general de `glob` rompería a quien lo llama como función.
+- `test-exclude>minimatch` → 11.0.10
+  ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)), la
+  misma versión que el de `@expo/fingerprint`.
+- `cross-spawn@<7.1.1` → 7.1.2: `eslint` de `packages/core` resolvía la 7.0.6
+  (1 crítico y 2 altos, solo en Windows). El selector solo toca las versiones con
+  aviso y la 7.1.2 ya estaba en el lockfile.
+
+Se quitan cuando Jest, `babel-plugin-istanbul` y `eslint` pidan por sí mismos
+versiones sin avisos. Tras subir Jest, probar la app con `pnpm test`.
