@@ -1,0 +1,153 @@
+# Compila el APK de Android y lo publica en la Release `app-preview` (#290).
+#
+# - Gradle en GitHub Actions: sin EAS, sin secretos y nunca en el VPS.
+# - Variante release (lleva el JS dentro, no necesita Metro), firmada con la
+#   clave de depuración que trae la plantilla de `expo prebuild`.
+# - En un PR compila, comprueba el APK y lo arranca en un emulador; no publica.
+# - En main compila solo si la app cambió desde el APK publicado (el tag
+#   `app-preview`): así un run cancelado o fallido no deja un cambio sin salir.
+# - Solo `publish` puede escribir, y no ejecuta nada del repo.
+
+name: APK de la app
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Compila siempre; desde main, además publica.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-apk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: ¿Cambió la app?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.diff.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            # HEAD es la fusión del PR con su base: HEAD^1 es la base.
+            pull_request) base=HEAD^1 ;;
+            push) base=$(git rev-parse --verify --quiet 'refs/tags/app-preview^{commit}' || true) ;;
+            *) base= ;;
+          esac
+          if [ -z "$base" ]; then
+            echo 'build=true' | tee -a "$GITHUB_OUTPUT"
+          else
+            node scripts/ci/app-apk-changes.mjs "$base" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  apk:
+    name: Compilar el APK
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Queda escrita dentro del bundle.
+      EXPO_PUBLIC_API_URL: https://api.posagil.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Instalar la app y compilar sus paquetes
+        run: |
+          pnpm install --frozen-lockfile --filter 'pos-system-app...'
+          pnpm --filter 'pos-system-app^...' build
+      - name: Generar el proyecto Android
+        working-directory: pos-system-app
+        run: pnpm exec expo prebuild --platform android --no-install
+      # Después de prebuild: la caché de Gradle sale de los archivos generados.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Compilar con Gradle
+        working-directory: pos-system-app/android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Comprobar el APK (paquete, firma, bundle y API)
+        run: |
+          set -euo pipefail
+          apk=pos-system-app/android/app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -m1 '^package:' badging.txt
+          grep -q "^package: name='com.posagil.app'" badging.txt
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -q 'CN=Android Debug' certs.txt
+          unzip -p "$apk" assets/index.android.bundle > bundle.hbc
+          grep -a -q -F "$EXPO_PUBLIC_API_URL" bundle.hbc
+          cp "$apk" pos-agil.apk
+          {
+            echo "### APK"
+            echo "- Tamaño: $(du -h pos-agil.apk | cut -f1)"
+            echo "- El bundle va incluido y apunta a \`$EXPO_PUBLIC_API_URL\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pos-agil-apk
+          path: pos-agil.apk
+          if-no-files-found: error
+          compression-level: 0
+      # Sin Metro: si el bundle no carga, la pantalla de inicio de sesión no sale.
+      - name: Instalar y arrancar en un emulador
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 15
+        run: bash scripts/ci/apk-smoke.sh pos-agil.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with:
+          name: pantalla-del-emulador
+          path: smoke/
+          if-no-files-found: ignore
+
+  publish:
+    name: Publicar en la Release app-preview
+    needs: apk
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pos-agil-apk
+      - name: Reemplazar el APK de app-preview
+        run: |
+          set -euo pipefail
+          notes="APK de Android de la última versión de la app, para pruebas. Apunta a https://api.posagil.com.
+
+          Compilado desde ${GITHUB_SHA}."
+          if gh release view app-preview > /dev/null 2>&1; then
+            gh release upload app-preview pos-agil.apk --clobber
+            # El tag dice de qué commit salió el APK: se mueve solo tras subirlo.
+            gh api --method PATCH "repos/${GH_REPO}/git/refs/tags/app-preview" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release edit app-preview --notes "$notes"
+          else
+            gh release create app-preview pos-agil.apk --target "$GITHUB_SHA" --prerelease \
+              --title 'App móvil (vista previa)' --notes "$notes"
+          fi
