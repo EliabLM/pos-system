@@ -139,7 +139,7 @@ test('el CI de PR revisa los tipos, el lint y las pruebas de la app', () => {
     assert.match(checks, new RegExp(`^ +pnpm --filter pos-system-app ${command}$`, 'm'));
   }
   assert.equal(readJson('pos-system-app/package.json').scripts.typecheck, 'tsc --noEmit');
-  assert.equal(readJson('pos-system-app/package.json').scripts.test, 'vitest run');
+  assert.equal(readJson('pos-system-app/package.json').scripts.test, 'vitest run && jest');
 });
 
 // #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10

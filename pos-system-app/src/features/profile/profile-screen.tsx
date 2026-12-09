@@ -11,7 +11,7 @@ import { useColors } from '@/ui/theme';
 
 const ROLES: Record<Me['role'], string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
 
-export default function HomeScreen() {
+export function ProfileScreen() {
   const colors = useColors();
   const { data: me, error, isFetching, refetch } = useMe();
   const [leaving, setLeaving] = useState(false);

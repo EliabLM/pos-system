@@ -1,0 +1,162 @@
+import { ApiClientError } from '@pos/api-client';
+import type { Product } from '@pos/dto-types';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { Button } from '@/ui/button';
+import { radius, useColors } from '@/ui/theme';
+import { STOCK_LABELS, stockLevel } from './stock';
+import { PAGE_SIZE, useProducts, useSettled } from './use-products';
+
+const price = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+export function ProductsScreen() {
+  const colors = useColors();
+  const [typed, setTyped] = useState('');
+  const search = useSettled(typed.trim());
+  const products = useProducts(search);
+  const items = products.data?.pages.flatMap((page) => page.data) ?? [];
+
+  // An answer of the API says why; anything else is the connection.
+  const failure = products.error instanceof ApiClientError ? products.error.message : OFFLINE_MESSAGE;
+
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <View style={styles.searchBar}>
+        <TextInput
+          accessibilityLabel="Buscar productos"
+          autoCapitalize="none"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          placeholder="Buscar por nombre, SKU o código de barras"
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="search"
+          value={typed}
+          onChangeText={setTyped}
+          style={[styles.search, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
+        />
+      </View>
+
+      {products.isError && items.length === 0 ? (
+        <View style={styles.message}>
+          <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
+            {failure}
+          </Text>
+          <Button title="Reintentar" loading={products.isFetching} onPress={() => void products.refetch()} />
+        </View>
+      ) : (
+        <FlatList
+          accessibilityLabel="Lista de productos"
+          data={items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <ProductRow product={item} />}
+          contentContainerStyle={styles.list}
+          initialNumToRender={PAGE_SIZE}
+          keyboardShouldPersistTaps="handled"
+          onEndReachedThreshold={0.5}
+          onEndReached={() => {
+            if (products.hasNextPage && !products.isFetchingNextPage) void products.fetchNextPage();
+          }}
+          refreshing={products.isRefetching && !products.isFetchingNextPage}
+          onRefresh={() => void products.refetch()}
+          ListEmptyComponent={
+            products.isPending ? (
+              <ActivityIndicator color={colors.primary} style={styles.loading} />
+            ) : (
+              <Text style={[styles.empty, { color: colors.textMuted }]}>
+                {search ? 'Sin resultados para la búsqueda' : 'No hay productos'}
+              </Text>
+            )
+          }
+          ListFooterComponent={
+            products.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+function ProductRow({ product }: { product: Product }) {
+  const colors = useColors();
+  const level = stockLevel(product);
+  const mark = level === 'ok' ? null : STOCK_LABELS[level];
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={mark ? `${product.name}, ${mark}` : product.name}
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Thumbnail product={product} />
+      <View style={styles.details}>
+        <Text numberOfLines={2} style={[styles.name, { color: colors.text }]}>
+          {product.name}
+        </Text>
+        {product.sku && <Text numberOfLines={1} style={[styles.code, { color: colors.textMuted }]}>{product.sku}</Text>}
+        <View style={styles.stockLine}>
+          <Text style={[styles.stock, { color: colors.textMuted }]}>{`${product.currentStock} en stock`}</Text>
+          {mark && (
+            <Text
+              style={[
+                styles.badge,
+                level === 'out'
+                  ? { backgroundColor: colors.destructive, color: colors.destructiveText }
+                  : { backgroundColor: colors.warning, color: colors.warningText },
+              ]}>
+              {mark}
+            </Text>
+          )}
+        </View>
+      </View>
+      <Text style={[styles.price, { color: colors.text }]}>{price.format(product.salePrice)}</Text>
+    </View>
+  );
+}
+
+function Thumbnail({ product }: { product: Product }) {
+  const colors = useColors();
+  if (product.imageUrl) {
+    return (
+      <Image
+        accessibilityLabel={`Foto de ${product.name}`}
+        source={{ uri: product.imageUrl }}
+        contentFit="cover"
+        style={[styles.thumbnail, { backgroundColor: colors.page }]}
+      />
+    );
+  }
+  return (
+    <View accessibilityLabel={`${product.name} sin foto`} style={[styles.thumbnail, styles.placeholder, { backgroundColor: colors.page }]}>
+      <Text style={[styles.initial, { color: colors.textMuted }]}>{product.name.charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  searchBar: { padding: 16, paddingBottom: 8 },
+  search: { minHeight: 44, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
+  list: { padding: 16, paddingTop: 8, gap: 8, flexGrow: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radius.card, padding: 12 },
+  thumbnail: { width: 48, height: 48, borderRadius: radius.control },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 18, fontWeight: '600' },
+  details: { flex: 1, gap: 2 },
+  name: { fontSize: 15, fontWeight: '500' },
+  code: { fontSize: 12 },
+  stockLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  stock: { fontSize: 13 },
+  badge: { fontSize: 12, fontWeight: '500', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  price: { fontSize: 15, fontWeight: '600' },
+  loading: { padding: 24 },
+  empty: { textAlign: 'center', padding: 24, fontSize: 14 },
+  message: { padding: 24, gap: 16 },
+  messageText: { fontSize: 14 },
+});

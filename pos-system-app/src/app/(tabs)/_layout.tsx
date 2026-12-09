@@ -1,0 +1,39 @@
+import { Tabs } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { ColorValue } from 'react-native';
+
+import { useColors } from '@/ui/theme';
+
+function TabIcon({ name, color, size }: { name: SymbolViewProps['name']; color: ColorValue; size: number }) {
+  return <SymbolView name={name} tintColor={color} size={size} />;
+}
+
+export default function TabsLayout() {
+  const colors = useColors();
+  return (
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        headerStyle: { backgroundColor: colors.card },
+        headerTintColor: colors.text,
+        headerShadowVisible: false,
+      }}>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Productos',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'shippingbox', android: 'inventory_2' }} {...props} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Perfil',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'person.crop.circle', android: 'account_circle' }} {...props} />,
+        }}
+      />
+    </Tabs>
+  );
+}

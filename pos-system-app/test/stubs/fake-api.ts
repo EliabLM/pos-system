@@ -1,3 +1,5 @@
+import type { Product } from '@pos/dto-types';
+
 /** The part of pos-system-server the app talks to, with its cookie name. */
 export function fakeApi() {
   const sessions = new Set<string>();
@@ -6,9 +8,15 @@ export function fakeApi() {
   const api = {
     /** `METHOD /path` of every request received. */
     requests,
+    /** Query of every `/products` request received. */
+    productQueries: [] as URLSearchParams[],
     offline: false,
     /** What `/me` answers to a valid session. */
     meStatus: 200,
+    /** The catalogue of the organization, already in the API's order. */
+    products: [] as Product[],
+    /** Most products per page, whatever `limit` asks: a page may bring fewer. */
+    pageSize: 20,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -50,6 +58,22 @@ export function fakeApi() {
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json(ME);
       }
+      if (pathname === '/api/v1/products') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        api.productQueries.push(query);
+        const search = query.get('search')?.toLowerCase() ?? '';
+        const found = api.products.filter((item) =>
+          [item.name, item.sku, item.barcode].some((field) => field?.toLowerCase().includes(search)),
+        );
+        // The cursor of the fake is the position where the next page starts.
+        const start = Number(query.get('cursor') ?? 0);
+        const end = start + Math.min(Number(query.get('limit') ?? 20), api.pageSize);
+        return Response.json({
+          data: found.slice(start, end),
+          pageInfo: { nextCursor: end < found.length ? String(end) : null },
+        });
+      }
       return problem(404, 'La ruta no existe');
     },
   };
@@ -79,3 +103,17 @@ export function memoryStorage() {
     setItemAsync: async (key: string, value: string) => void items.set(key, value),
   };
 }
+
+/** A product as the API lists it, for an administrator (no cost). */
+export const product = (name: string, fields: Partial<Product> = {}): Product => ({
+  id: `p-${name}`,
+  name,
+  sku: null,
+  barcode: null,
+  salePrice: 2500,
+  currentStock: 10,
+  minStock: 2,
+  isActive: true,
+  imageUrl: null,
+  ...fields,
+});

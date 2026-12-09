@@ -45,6 +45,8 @@ export function createSession({ apiUrl, storage, onExpired }: SessionOptions) {
   });
 
   return {
+    /** The API client of the session: a 401 from any call signs out. */
+    api,
     signOut,
 
     /** The message to show when it could not sign in; `null` when it did. */
