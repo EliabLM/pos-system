@@ -8,6 +8,8 @@ image='system-images;android-35;google_apis;x86_64'
 sdk="$ANDROID_HOME"
 adb="$sdk/platform-tools/adb"
 mkdir -p smoke
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
   sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
@@ -17,13 +19,20 @@ sudo udevadm trigger --name-match=kvm
 # `yes` ends with SIGPIPE, which pipefail would report as a failure.
 (yes || true) | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator > /dev/null
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$image" --force
+"$sdk/emulator/emulator" -list-avds | grep -qx smoke
 
 "$sdk/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect > smoke/emulator.log 2>&1 &
 emulator_pid=$!
 trap '"$adb" logcat -d > smoke/logcat.txt 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
 
-timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+# Stop early if the emulator dies instead of waiting for a device that never comes.
+for attempt in $(seq 1 150); do
+  kill -0 "$emulator_pid" 2> /dev/null || { cat smoke/emulator.log; echo '::error::El emulador terminó'; exit 1; }
+  [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+  [ "$attempt" -eq 150 ] && { cat smoke/emulator.log; echo '::error::El emulador no arrancó en 5 minutos'; exit 1; }
+  sleep 2
+done
 "$adb" install "$apk"
 "$adb" shell am start -W -n com.posagil.app/.MainActivity
 
