@@ -15,6 +15,7 @@ export async function generateContractFiles(): Promise<[file: string, content: s
   const routes = createV1Routes({
     actors: {} as unknown as ActorResolver,
     checkDatabase: async () => undefined,
+    webUrl: 'https://pos.example',
   });
   const document = buildOpenApi(routes);
   const contract = `${JSON.stringify(document, null, 2)}\n`;

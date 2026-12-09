@@ -190,6 +190,7 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `DIRECT_URL` | Si está definida, también con `pos_app`; nunca con el migrador ni el superusuario |
 | `BETTER_AUTH_SECRET` | El **mismo** valor que el client: comparten las sesiones. Sin él no arranca |
 | `BETTER_AUTH_URL` | `https://api.posagil.com`, el origen público de la API. Sin él no arranca |
+| `WEB_URL` | `https://pos.posagil.com`, el origen público de la web, que sirve las imágenes de producto: la API devuelve su URL absoluta (#291). Sin él no arranca |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
 

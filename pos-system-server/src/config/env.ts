@@ -8,11 +8,21 @@ const envSchema = z.object({
   // them. The secret is the web's; the URL is the public origin of this API.
   BETTER_AUTH_SECRET: z.string().optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
+  // Public origin of the web: it serves the product images whose absolute URL
+  // the API returns. Required in production, where there is no sensible default.
+  WEB_URL: z.string().url().optional(),
   DATABASE_URL: z.string().url().optional(),
   DIRECT_URL: z.string().url().optional(),
+}).transform((value, ctx) => {
+  if (value.WEB_URL) return { ...value, WEB_URL: value.WEB_URL };
+  if (value.NODE_ENV === 'production') {
+    ctx.addIssue({ code: 'custom', path: ['WEB_URL'], message: 'es obligatoria en producción' });
+    return z.NEVER;
+  }
+  return { ...value, WEB_URL: 'http://localhost:3000' };
 });
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.output<typeof envSchema>;
 
 function loadEnv(): Env {
   const parsed = envSchema.safeParse(process.env);

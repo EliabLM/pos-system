@@ -264,7 +264,7 @@ jobs:
             -e BETTER_AUTH_URL=http://127.0.0.1:3000 pos-system-client:pr
           docker run -d --name server --network smoke -e DATABASE_URL="$url" \
             -e BETTER_AUTH_SECRET=synthetic-ci-auth-secret-not-for-any-real-deployment-123456 \
-            -e BETTER_AUTH_URL=http://127.0.0.1:3001 pos-system-server:pr
+            -e BETTER_AUTH_URL=http://127.0.0.1:3001 -e WEB_URL=http://127.0.0.1:3000 pos-system-server:pr
           ready() {
             local name="$1" address="$2"
             for attempt in $(seq 1 30); do

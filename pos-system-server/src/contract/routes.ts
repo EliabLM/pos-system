@@ -1,10 +1,19 @@
 import type { ActorResolver } from '@pos/core/actor';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createMeRoute } from '../me/me.route.js';
+import { createProductRoutes } from '../products/products.route.js';
 import type { ApiRoute } from './route.js';
 
 /** Every endpoint of `/api/v1`. A new one is added here. */
-export const createV1Routes = (deps: { actors: ActorResolver; checkDatabase: ReadinessCheck }): ApiRoute[] => [
+export interface V1Dependencies {
+  actors: ActorResolver;
+  checkDatabase: ReadinessCheck;
+  /** Public origin of the web, which serves the product images. */
+  webUrl: string;
+}
+
+export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
   ...createHealthRoutes(deps.checkDatabase),
   createMeRoute(deps.actors),
+  ...createProductRoutes(deps.actors, deps.webUrl),
 ];

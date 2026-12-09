@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Productos de la organización, por nombre */
+        get: operations["listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -163,6 +180,27 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+        };
+        Product: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+        };
+        ProductPage: {
+            data: components["schemas"]["Product"][];
+            pageInfo: components["schemas"]["PageInfo"];
         };
     };
     responses: never;
@@ -401,6 +439,80 @@ export interface operations {
             };
         };
     };
+    listProducts: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Busca en nombre, descripción, SKU y código de barras, sin distinguir mayúsculas */
+                search?: string;
+                /** @description Qué productos traer según su estado. El administrador siempre recibe solo los activos */
+                status?: "active" | "inactive" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de productos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -409,6 +521,8 @@ export type InvalidField = components['schemas']['InvalidField'];
 export type Me = components['schemas']['Me'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type Problem = components['schemas']['Problem'];
+export type Product = components['schemas']['Product'];
+export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
