@@ -2,16 +2,17 @@ import {
   CashMovementType,
   CashShiftStatus,
   MembershipRole,
-  PaymentType,
   Prisma,
   PrismaClient,
 } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
-import { businessDayRange } from '@/lib/time';
+import { toBusinessDayKey } from '@/lib/time';
 import { ActorError, type Actor } from '@/lib/auth/actor';
 import { RuleError, type RuleErrorKind } from '@pos/core/errors';
 import { ACTIVE_MEMBERSHIP_WHERE } from '@pos/core/membership-rules';
+import { InvalidCursorError } from '@pos/core/pagination';
 import { expectedCash, lockShift } from '@pos/core/shift-cash';
+import { buildShiftReport, getShiftReport, listShifts, type ShiftReport } from '@pos/core/shift-history';
 import { movementInclude, recordShiftMovement, type CashMovementWithCreator } from '@pos/core/shift-movements';
 import {
   findCurrentShift,
@@ -48,7 +49,7 @@ const conflict = (message: string) => ({ status: 409, message, data: null }) as 
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-export type { ShiftOption, ShiftWithRelations };
+export type { CashMovementWithCreator, ShiftOption, ShiftReport, ShiftWithRelations };
 
 /** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here. */
 const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
@@ -64,32 +65,6 @@ const ruleResponse = (error: unknown) => {
   if (error instanceof ActorError) return { status: error.status, message: error.message, data: null } as const;
   return null;
 };
-
-export type { CashMovementWithCreator };
-
-export interface ShiftReport {
-  shift: ShiftWithRelations;
-  paymentTotals: {
-    paymentMethodId: string;
-    name: string;
-    type: PaymentType;
-    total: Prisma.Decimal;
-  }[];
-  salesCount: number;
-  /**
-   * Sales of the shift that were cancelled. `afterClose` marks those cancelled
-   * once the shift was closed: the closed shift keeps counting them (ADR 0001)
-   * and the refund sits in the shift that handed the money back.
-   */
-  cancelledSales: {
-    id: string;
-    saleNumber: string;
-    total: Prisma.Decimal;
-    cancelledAt: Date | null;
-    afterClose: boolean;
-  }[];
-  movements: CashMovementWithCreator[];
-}
 
 export interface ShiftClosePreview {
   expectedCash: Prisma.Decimal;
@@ -139,69 +114,6 @@ const isActiveOwner = async (tx: Prisma.TransactionClient, actor: Actor) => {
     select: { id: true },
   });
   return membership !== null;
-};
-
-/**
- * Sales that still count in a closed shift's report: the ones never cancelled
- * and the ones cancelled after the close, because a closed shift does not
- * change (ADR 0001).
- */
-const countedSale = (closedAt: Date | null): Prisma.SaleWhereInput => ({
-  isDeleted: false,
-  OR: [
-    { status: { not: 'CANCELLED' } },
-    ...(closedAt ? [{ cancelledAt: { gt: closedAt } }] : []),
-  ],
-});
-
-const reportFor = async (
-  db: PrismaClient | Prisma.TransactionClient,
-  shift: ShiftWithRelations
-): Promise<ShiftReport> => {
-  const closedAt = isOpen(shift.status) ? null : shift.closedAt;
-  const [groupedPayments, salesCount, cancelled, movements] = await Promise.all([
-    db.salePayment.groupBy({
-      by: ['paymentMethodId'],
-      where: { shiftId: shift.id, isDeleted: false, sale: countedSale(closedAt) },
-      _sum: { amount: true },
-    }),
-    db.sale.count({ where: { shiftId: shift.id, ...countedSale(closedAt) } }),
-    db.sale.findMany({
-      where: { shiftId: shift.id, isDeleted: false, status: 'CANCELLED' },
-      select: { id: true, saleNumber: true, total: true, cancelledAt: true },
-      orderBy: [{ saleNumber: 'asc' }],
-    }),
-    db.cashMovement.findMany({
-      where: { shiftId: shift.id },
-      include: movementInclude,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    }),
-  ]);
-
-  const methods = await db.paymentMethod.findMany({
-    where: { id: { in: groupedPayments.map((payment) => payment.paymentMethodId) } },
-    select: { id: true, name: true, type: true },
-  });
-  const methodById = new Map(methods.map((method) => [method.id, method]));
-
-  const paymentTotals = groupedPayments
-    .map((payment) => {
-      const method = methodById.get(payment.paymentMethodId);
-      return {
-        paymentMethodId: payment.paymentMethodId,
-        name: method?.name ?? 'Método de pago',
-        type: method?.type ?? PaymentType.OTHER,
-        total: toMoney(payment._sum.amount ?? 0),
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  const cancelledSales = cancelled.map((sale) => ({
-    ...sale,
-    afterClose: closedAt !== null && sale.cancelledAt !== null && sale.cancelledAt > closedAt,
-  }));
-
-  return { shift, paymentTotals, salesCount, cancelledSales, movements };
 };
 
 /** Opens a shift with the counted base (core `openShift`); the base is never proposed. */
@@ -314,7 +226,7 @@ export const closeShiftForActor = async (
           where: { id: shift.id },
           include: shiftInclude,
         });
-        return reportFor(tx, closed);
+        return buildShiftReport(tx, closed);
       },
       { maxWait: 10000, timeout: 30000 }
     );
@@ -416,7 +328,7 @@ export interface ShiftsFilter {
   /** Business day (YYYY-MM-DD, America/Bogota) in which the shifts were opened. */
   date?: Date | string;
   cashRegisterId?: string;
-  /** Id of the last shift of the previous page (`nextCursor`). */
+  /** `nextCursor` of the previous page. */
   cursor?: string;
   /** Page size; defaults to `SHIFTS_PAGE_SIZE`. */
   limit?: number;
@@ -424,74 +336,52 @@ export interface ShiftsFilter {
 
 export interface ShiftsPage {
   items: ShiftWithRelations[];
-  /** Id to pass as `cursor` for the next page; `null` on the last page. */
+  /** Value to pass as `cursor` for the next page; `null` on the last page. */
   nextCursor: string | null;
 }
 
 export const SHIFTS_PAGE_SIZE = 50;
 
-/**
- * Shift history, newest first and paged by cursor: an ADMIN sees its own
- * shifts, the OWNER every shift of the org. With `date` and `cashRegisterId`
- * it lists the shifts of that day (open or closed, including the short ones).
- */
+/** Shift history, newest first and paged by cursor (core `listShifts`): an ADMIN sees its own. */
 export const getShiftsForActor = async (
   db: PrismaClient,
   actor: Actor,
   filter: ShiftsFilter = {}
 ): Promise<ActionResponse<ShiftsPage | null>> => {
   try {
-    const limit = filter.limit ?? SHIFTS_PAGE_SIZE;
-    const where = {
-      organizationId: actor.organizationId,
-      ...(actor.role === 'ADMIN' ? { openedById: actor.userId } : {}),
-      ...(filter.cashRegisterId ? { cashRegisterId: filter.cashRegisterId } : {}),
-      ...(filter.date ? { openedAt: businessDayRange(filter.date) } : {}),
-    };
-    if (filter.cursor) {
-      // The cursor must be a shift this actor could list; otherwise Prisma
-      // would throw (unknown id) or page from a row outside the scope.
-      const anchor = await db.cashShift.findFirst({ where: { ...where, id: filter.cursor }, select: { id: true } });
-      if (!anchor) return invalidInput('Cursor inválido');
-    }
-    const rows = await db.cashShift.findMany({
-      where,
-      include: shiftInclude,
-      orderBy: [{ openedAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-      ...(filter.cursor ? { cursor: { id: filter.cursor }, skip: 1 } : {}),
-    });
-    const hasMore = rows.length > limit;
-    const items = hasMore ? rows.slice(0, limit) : rows;
+    const page = await listShifts(
+      db,
+      actor,
+      {
+        date: filter.date ? toBusinessDayKey(filter.date) : undefined,
+        cashRegisterId: filter.cashRegisterId,
+      },
+      { cursor: filter.cursor, limit: filter.limit ?? SHIFTS_PAGE_SIZE }
+    );
     return {
       status: 200,
       message: 'Turnos obtenidos exitosamente',
-      data: { items, nextCursor: hasMore ? items[items.length - 1].id : null },
+      data: { items: page.data, nextCursor: page.nextCursor },
     };
   } catch (error) {
+    if (error instanceof InvalidCursorError) return invalidInput('Cursor inválido');
     console.error('Error fetching shifts:', error);
     return internalError();
   }
 };
 
-/** Basic close report: base, payment totals, expected, counted, difference and sales. */
+/** Close report of a closed shift (core `getShiftReport`). */
 export const getShiftReportForActor = async (
   db: PrismaClient,
   actor: Actor,
   shiftId: string
 ): Promise<ActionResponse<ShiftReport | null>> => {
   try {
-    const shift = await loadShift(db, actor.organizationId, shiftId);
-    if (!shift) return notFound();
-    if (actor.role === 'ADMIN' && shift.openedById !== actor.userId) {
-      return forbidden('Solo puedes ver los reportes de tus turnos');
-    }
-    if (isOpen(shift.status)) {
-      // An open shift has no arqueo yet; the screen must count before seeing it.
-      return conflict('El turno sigue abierto. Cierra el turno para ver el reporte');
-    }
-    return { status: 200, message: 'Reporte obtenido exitosamente', data: await reportFor(db, shift) };
+    const report = await getShiftReport(db, actor, shiftId);
+    return { status: 200, message: 'Reporte obtenido exitosamente', data: report };
   } catch (error) {
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error fetching shift report:', error);
     return internalError();
   }

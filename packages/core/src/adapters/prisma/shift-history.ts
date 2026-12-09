@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayBounds } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
+import { movementInclude, type CashMovementWithCreator } from './shift-movements.js';
 import { shiftInclude, type ShiftWithRelations } from './shifts.js';
 
 /**
@@ -66,12 +67,6 @@ export async function listShifts(
   const last = data.at(-1);
   return { data, nextCursor: rows.length > page.limit && last ? encodeCursor([last.id]) : null };
 }
-
-export const movementInclude = {
-  createdBy: { select: { id: true, name: true } },
-} satisfies Prisma.CashMovementInclude;
-
-export type CashMovementWithCreator = Prisma.CashMovementGetPayload<{ include: typeof movementInclude }>;
 
 export interface ShiftReport {
   shift: ShiftWithRelations;
