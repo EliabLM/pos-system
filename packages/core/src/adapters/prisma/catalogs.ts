@@ -4,8 +4,8 @@ import type { Actor } from '../../domain/actor.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 
 /**
- * Reads of the catalogues a sale needs (payment methods, sellers, stores and
- * cajas), shared by the web and the API (ADR 0002). The rules live here once:
+ * Reads of the catalogues a sale needs (payment methods, sellers, stores, cajas,
+ * and the categories and brands that filter the products), shared by the web and the API (ADR 0002). The rules live here once:
  * - only the actor's organization, never what was deleted;
  * - an ADMIN only sees what is active (what it can sell with); the OWNER picks
  *   the status;
@@ -15,7 +15,7 @@ import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest }
  * the same async chain so the tenant reaches it (#26). Lists are ordered by
  * name, then id, and paginate by cursor.
  */
-type CatalogDb = Pick<PrismaClient, 'paymentMethod' | 'seller' | 'store' | 'cashRegister'>;
+type CatalogDb = Pick<PrismaClient, 'paymentMethod' | 'seller' | 'store' | 'cashRegister' | 'category' | 'brand'>;
 
 /** `active` by default: nobody picks what was taken off. */
 export type CatalogStatus = 'active' | 'inactive' | 'all';
@@ -113,6 +113,70 @@ export async function listSellers(
   const rows = await db.seller.findMany({
     where: { AND: [baseWhere(actor, filters), afterCursor(page.cursor)] },
     select: sellerSelect,
+    orderBy: [...byName],
+    take: page.limit + 1,
+  });
+  return toPage(rows, page, nameKey, (row) => row);
+}
+
+// Categories and brands: what the product list is filtered by
+
+export interface TaxonomyListItem {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+const taxonomySelect = { id: true, name: true, isActive: true } satisfies Prisma.CategorySelect & Prisma.BrandSelect;
+
+const withProductCount = { _count: { select: { products: true } } } as const;
+
+/**
+ * Categories and brands as the web reads them: any member, active or not (the
+ * ADMIN too), with the number of products of each, newest first.
+ */
+export function findCategories(db: CatalogDb, actor: Actor, filters: Pick<CatalogFilters, 'status'> = {}) {
+  const { status = 'all' } = filters;
+  return db.category.findMany({
+    where: { organizationId: actor.organizationId, isDeleted: false, isActive: ACTIVE[status] },
+    include: withProductCount,
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export function findBrands(db: CatalogDb, actor: Actor, filters: Pick<CatalogFilters, 'status'> = {}) {
+  const { status = 'all' } = filters;
+  return db.brand.findMany({
+    where: { organizationId: actor.organizationId, isDeleted: false, isActive: ACTIVE[status] },
+    include: withProductCount,
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export async function listCategories(
+  db: CatalogDb,
+  actor: Actor,
+  filters: CatalogFilters,
+  page: PageRequest,
+): Promise<Page<TaxonomyListItem>> {
+  const rows = await db.category.findMany({
+    where: { AND: [baseWhere(actor, filters), afterCursor(page.cursor)] },
+    select: taxonomySelect,
+    orderBy: [...byName],
+    take: page.limit + 1,
+  });
+  return toPage(rows, page, nameKey, (row) => row);
+}
+
+export async function listBrands(
+  db: CatalogDb,
+  actor: Actor,
+  filters: CatalogFilters,
+  page: PageRequest,
+): Promise<Page<TaxonomyListItem>> {
+  const rows = await db.brand.findMany({
+    where: { AND: [baseWhere(actor, filters), afterCursor(page.cursor)] },
+    select: taxonomySelect,
     orderBy: [...byName],
     take: page.limit + 1,
   });

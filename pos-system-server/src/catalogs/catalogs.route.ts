@@ -1,7 +1,14 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
-import { listCashRegisters, listPaymentMethods, listSellers, listStores } from '@pos/core/catalogs';
+import {
+  listBrands,
+  listCashRegisters,
+  listCategories,
+  listPaymentMethods,
+  listSellers,
+  listStores,
+} from '@pos/core/catalogs';
 import { prisma } from '@pos/core/db';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
@@ -42,6 +49,13 @@ const cashRegister = component(
     isActive: z.boolean(),
   }),
 );
+
+const category = component(
+  'Category',
+  z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }),
+);
+
+const brand = component('Brand', z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }));
 
 const catalogQuery = z.object({
   search: z.string().trim().max(100).optional().describe('Busca en el nombre, sin distinguir mayúsculas'),
@@ -125,6 +139,38 @@ export const createCatalogRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(cashRegisterQuery.shape), req.query);
     const page = await listCashRegisters(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/categories',
+    operationId: 'listCategories',
+    tag: TAG,
+    summary: 'Categorías de la organización, por nombre',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de categorías', schema: pageOf('CategoryPage', category) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listCategories(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/brands',
+    operationId: 'listBrands',
+    tag: TAG,
+    summary: 'Marcas de la organización, por nombre',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de marcas', schema: pageOf('BrandPage', brand) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listBrands(prisma, actor, filters, { cursor, limit });
     return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
   }),
 ];
