@@ -19,6 +19,8 @@ import { createV1Routes } from './contract/routes.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;
+  /** Public origin of the web, which serves the product images. Defaults to WEB_URL. */
+  webUrl?: string;
   /** Where the request logs go. Defaults to stdout at LOG_LEVEL. */
   log?: { level: Level; stream: DestinationStream };
 }
@@ -48,7 +50,11 @@ export function createApp(deps: AppDependencies = {}) {
   const auth = createApiAuth();
   const app = express();
 
-  const routes = createV1Routes({ actors: createActorResolver(auth), checkDatabase });
+  const routes = createV1Routes({
+    actors: createActorResolver(auth),
+    checkDatabase,
+    webUrl: deps.webUrl ?? env.WEB_URL,
+  });
   const contract = buildOpenApi(routes);
 
   app.disable('x-powered-by');

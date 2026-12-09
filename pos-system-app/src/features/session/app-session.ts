@@ -22,6 +22,9 @@ function showSignedOut() {
 
 const session = createSession({ apiUrl: API_URL, storage: SecureStore, onExpired: showSignedOut });
 
+/** Every call to the API goes through here, so a 401 anywhere returns to sign-in. */
+export const api = session.api;
+
 /** `data` is `null` when nobody is signed in. */
 export const useMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe });
 

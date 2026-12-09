@@ -62,7 +62,8 @@ salida: el runner no lleva `packages/core`.
 el núcleo (`@pos/core`, compilado en `packages/core/dist`) para las sesiones y el
 actor, con Prisma como `pos_app`. `/api/v1/ready` sigue comprobando la base con su
 propio pool `pg` de una conexión (`SELECT 1`). En producción no arranca sin
-`BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`.
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `WEB_URL` (origen de la web, que sirve
+las imágenes de producto; #291).
 
 Sus instalaciones usan `--no-optional`. pnpm enlaza como dependencias opcionales
 los peers opcionales que otro miembro del workspace ya trae (Next, React Native);

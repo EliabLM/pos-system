@@ -11,6 +11,10 @@ const palettes = {
     primary: '#00c950',
     primaryText: '#f0fdf4',
     destructive: '#e7000b',
+    destructiveText: '#ffffff',
+    // amber-100 / amber-800 of Tailwind, as the web marks low stock.
+    warning: '#fef3c7',
+    warningText: '#92400e',
   },
   dark: {
     page: '#09090b',
@@ -21,6 +25,10 @@ const palettes = {
     primary: '#00bc7d',
     primaryText: '#0d542b',
     destructive: '#ff6467',
+    destructiveText: '#ffffff',
+    // amber-900 / amber-200 of Tailwind.
+    warning: '#78350f',
+    warningText: '#fde68a',
   },
 };
 

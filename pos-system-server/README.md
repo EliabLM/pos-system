@@ -34,6 +34,7 @@ del seed.
 |------|----------|
 | `/api/auth/*` | Better Auth (inicio y cierre de sesión, sesión), con el plugin de Expo. Va antes del parser de JSON y conserva su propio formato de error. |
 | `GET /api/v1/me` | `{ user, organization, role, store }` de la sesión. |
+| `GET /api/v1/products` | Productos de la organización por nombre, paginados. `search` (nombre, descripción, SKU, código de barras) y `status` (`active` por defecto, `inactive`, `all`; el administrador siempre recibe solo los activos). Cada uno trae precio, stock, stock mínimo e `imageUrl` absoluta (servida por la web, `WEB_URL`). `costPrice` solo para el propietario. |
 | `GET /api/v1/health`, `/ready` | Liveness y readiness. |
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |
@@ -78,7 +79,12 @@ generado está atrasado. Dentro de `v1` solo se hacen cambios compatibles.
 
 **Listas:** paginación por cursor. La ruta va con `paginated: true`, lee
 `validate(pageQuerySchema, req.query)` (`cursor`, `limit` de 1 a 100, 20 por defecto) y responde
-`pageOf('NombrePage', item)`: `{ data, pageInfo: { nextCursor } }`.
+`pageOf('NombrePage', item)`: `{ data, pageInfo: { nextCursor } }`. Sus filtros van en `query` (un
+`z.object`, cada campo queda documentado como parámetro) y se leen junto con la página:
+`validate(pageQuerySchema.extend(query.shape), req.query)`. La lectura es un caso de uso del núcleo que
+devuelve `Page<T>` (`@pos/core/pagination`, por clave: un cursor ajeno responde 422 en `cursor`). Modelo:
+`src/products/products.route.ts` y su prueba `products.db.test.ts` (propietario y administrador en dos
+organizaciones).
 
 Los parámetros de ruta (`/:id`) y los cuerpos de petición aún no se saben documentar: los añade el primer
 endpoint que los necesite, en `src/contract/`.

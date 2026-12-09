@@ -8,6 +8,7 @@ vi.hoisted(() => {
   process.env.TEST = '';
   process.env.BETTER_AUTH_SECRET = 'synthetic-test-secret-with-at-least-32-characters';
   process.env.BETTER_AUTH_URL = 'https://api.pos.test';
+  process.env.WEB_URL = 'https://pos.pos.test';
   delete process.env.BETTER_AUTH_TRUSTED_ORIGINS;
 });
 

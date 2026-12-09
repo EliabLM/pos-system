@@ -76,6 +76,9 @@ services:
       # origen público de la API.
       BETTER_AUTH_SECRET: ${CLIENT_AUTH_SECRET}
       BETTER_AUTH_URL: ${SERVER_AUTH_URL:-http://localhost:3001}
+      # Origen público de la web, que sirve las imágenes de producto: la API
+      # devuelve su URL absoluta (#291).
+      WEB_URL: ${CLIENT_AUTH_URL:-http://localhost:3000}
       HTTPS_ENABLED: "false"
       # Runtime: sesiones, /me y la readiness. Sin este URL /ready responde 503.
       DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"

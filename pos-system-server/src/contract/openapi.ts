@@ -15,7 +15,7 @@ export interface Operation {
   summary: string;
   description?: string;
   security: Record<string, string[]>[];
-  parameters?: { $ref: string }[];
+  parameters?: ({ $ref: string } | JsonSchema)[];
   requestBody?: { required: true; content: Content };
   responses: Record<string, { description: string; content: Content }>;
 }
@@ -70,10 +70,24 @@ function pageParameters(): Record<string, JsonSchema> {
   );
 }
 
+/** The query parameters a route declares, one by one. */
+function queryParameters(query: z.ZodObject): JsonSchema[] {
+  const schema = z.toJSONSchema(query, { io: 'input' });
+  const required = new Set(schema.required ?? []);
+  return Object.entries(schema.properties ?? {}).map(([name, property]) => {
+    const { description, ...rest } = property as JsonSchema;
+    return { name, in: 'query', required: required.has(name), ...(description ? { description } : {}), schema: rest };
+  });
+}
+
 function operation(route: ApiRoute): Operation {
+  const parameters = [
+    ...(route.paginated ? Object.keys(PAGE_PARAMETERS).map((name) => ({ $ref: `#/components/parameters/${name}` })) : []),
+    ...(route.query ? queryParameters(route.query) : []),
+  ];
   const problems: ProblemStatus[] = [
     ...(route.access === 'session' ? ([401, 403] as const) : []),
-    ...(route.paginated ? ([422] as const) : []),
+    ...(parameters.length > 0 ? ([422] as const) : []),
     ...(route.unlimited ? [] : ([429] as const)),
     500,
   ];
@@ -82,9 +96,7 @@ function operation(route: ApiRoute): Operation {
     tags: [route.tag],
     summary: route.summary,
     security: route.access === 'session' ? SESSION_SECURITY : [],
-    ...(route.paginated
-      ? { parameters: Object.keys(PAGE_PARAMETERS).map((name) => ({ $ref: `#/components/parameters/${name}` })) }
-      : {}),
+    ...(parameters.length > 0 ? { parameters } : {}),
     responses: Object.fromEntries([
       ...Object.entries(route.responses).map(([status, { description, schema }]) => [
         status,
@@ -122,6 +134,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
     tags: [
       { name: 'Autenticación', description: 'Sesiones (Better Auth)' },
       { name: 'Cuenta', description: 'Quién está usando la API' },
+      { name: 'Catálogo', description: 'Productos de la organización' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,

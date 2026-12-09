@@ -1,7 +1,13 @@
 # pos-system-app
 
-App móvil de POS Ágil: Expo SDK 58 con expo-router. Hoy tiene tres cosas: iniciar sesión
-con la cuenta de la web, ver quién eres (`GET /api/v1/me`) y cerrar sesión.
+App móvil de POS Ágil: Expo SDK 58 con expo-router. Se inicia sesión con la cuenta de la web
+y tiene dos pestañas:
+
+- **Productos:** la lista de la organización (`GET /api/v1/products`), con búsqueda por
+  nombre, SKU o código de barras, carga al deslizar y refresco deslizando hacia abajo. Cada
+  producto muestra miniatura (o la inicial), precio, stock y las marcas «Stock bajo» (en el
+  mínimo o por debajo, en ámbar) y «Agotado» (0).
+- **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android
 
@@ -33,7 +39,7 @@ Desde la raíz del repo, `pnpm install` instala todo (Node 24, ver `.nvmrc`) y
 ```bash
 pnpm typecheck   # tsc --noEmit (corre en la CI)
 pnpm lint        # expo lint (corre en la CI)
-pnpm test        # vitest: la lógica de la sesión (corre en la CI)
+pnpm test        # vitest (lógica de la sesión) y Jest (pantallas); corre en la CI
 pnpm start       # Metro para el development build ya instalado
 ```
 
@@ -55,6 +61,18 @@ con `pnpm start --clear`. Con una API local, el celular necesita la IP del compu
   Un 401 de cualquier llamada hecha con su cliente borra la sesión y vuelve al inicio.
 - Antes de pedir `/me` llama a `/api/auth/get-session`: así el celular recibe el nuevo
   vencimiento (7 días desde el último uso).
+
+## Pruebas
+
+- `*.test.ts` corren con vitest en Node: la lógica sin pantallas.
+- `*.test.tsx` corren con Jest (`jest-expo`) y React Native Testing Library sobre las rutas
+  reales (`renderRouter` de `expo-router/testing-library`). La API es la simulada de
+  `test/stubs/fake-api.ts`, la misma de las pruebas de sesión: cada prueba la instala con
+  `serveWith()` y `expo-secure-store` queda en memoria (`test/setup-screens.ts`).
+- En RNTL 14 `render`, `fireEvent` y `act` son asíncronos: siempre con `await`. El router
+  activa los temporizadores falsos de Jest; `findBy…` y `waitFor` los adelantan.
+- Una lista virtualizada solo dibuja las primeras filas: para probar la carga al deslizar,
+  `api.pageSize` acorta las páginas de la API simulada.
 
 ## Development build
 
