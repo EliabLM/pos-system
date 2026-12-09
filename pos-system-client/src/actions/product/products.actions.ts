@@ -4,6 +4,7 @@ import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/produc
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { audit } from '@pos/core/audit';
 import { MembershipRole, Product, Prisma } from '@pos/core/prisma/client';
+import { findProducts } from '@pos/core/products';
 import { violatedConstraint } from '@pos/core/violated-constraint';
 import {
   ActionResponse,
@@ -185,33 +186,10 @@ export const getProducts = async (
     const actor = await requireActor();
     const parsed = productFiltersSchema.safeParse(filters);
     if (!parsed.success) return invalidInput('Filtros inválidos');
-    const f = parsed.data;
-    const isOwner = actor.role === MembershipRole.OWNER;
-
-    const whereClause: Prisma.ProductWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: isOwner && includeDeleted === true ? undefined : false,
-    };
-
-    if (!isOwner) whereClause.isActive = true;
-    else if (typeof f?.isActive === 'boolean') whereClause.isActive = f.isActive;
-
-    if (f?.categoryId) whereClause.categoryId = f.categoryId;
-    if (f?.brandId) whereClause.brandId = f.brandId;
-    if (f?.lowStock) whereClause.currentStock = { lte: prisma.product.fields.minStock };
-    if (f?.search) {
-      whereClause.OR = [
-        { name: { contains: f.search, mode: 'insensitive' } },
-        { description: { contains: f.search, mode: 'insensitive' } },
-        { barcode: { contains: f.search, mode: 'insensitive' } },
-        { sku: { contains: f.search, mode: 'insensitive' } },
-      ];
-    }
-
-    // OWNER gets the full detail; any other member only what it needs to sell.
-    const products: unknown[] = isOwner
-      ? await prisma.product.findMany({ where: whereClause, include: productInclude, orderBy: { createdAt: 'desc' } })
-      : await prisma.product.findMany({ where: whereClause, select: adminProductSelect, orderBy: { createdAt: 'desc' } });
+    const { isActive, ...filtersRest } = parsed.data ?? {};
+    const status = isActive === undefined ? 'all' : isActive ? 'active' : 'inactive';
+    // The rules of the catalogue (tenant, what an ADMIN may see, search, cost) live in the core.
+    const products = await findProducts(prisma, actor, { ...filtersRest, status }, { includeDeleted });
 
     return {
       status: 200,
