@@ -93,6 +93,13 @@ test('los overrides viven en la raíz y no se pierde ninguno', () => {
     'exceljs>unzipper': '0.12.5',
     'archiver-utils>glob': '14.0.6',
     '@expo/fingerprint>minimatch': '11.0.10',
+    'test-exclude@6': '7.0.2',
+    'test-exclude>glob': '14.0.6',
+    'test-exclude>minimatch': '11.0.10',
+    '@jest/reporters>glob': '14.0.6',
+    'jest-config>glob': '14.0.6',
+    'jest-runtime>glob': '14.0.6',
+    'cross-spawn@<7.1.1': '7.1.2',
   });
   assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
 });
