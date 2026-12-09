@@ -1,5 +1,5 @@
 import { unwrap } from '@pos/api-client';
-import type { OpenShiftRequest } from '@pos/dto-types';
+import type { OpenShiftRequest, ShiftMovementRequest } from '@pos/dto-types';
 import { useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
@@ -27,5 +27,25 @@ export const useOpenShift = () =>
     (body: OpenShiftRequest, key: string) =>
       unwrap(api.POST('/api/v1/shifts', { params: { header: { 'Idempotency-Key': key } }, body })),
     // Not awaited: without connection the refetch retries, and the failure must show at once.
+    { onSettled: () => void queryClient.invalidateQueries({ queryKey: SHIFT }) },
+  );
+
+/** Ingresos, retiros and sales of the open shift; never its expected cash. */
+export const useShiftSummary = () =>
+  useQuery({
+    queryKey: [...SHIFT, 'summary'],
+    queryFn: async () => (await unwrap(api.GET('/api/v1/shifts/current/summary'))).summary,
+  });
+
+/** Records a retiro or ingreso; whatever the API answered, the shift is read again. */
+export const useRecordMovement = () =>
+  useIdempotentMutation(
+    ({ shiftId, ...body }: ShiftMovementRequest & { shiftId: string }, key: string) =>
+      unwrap(
+        api.POST('/api/v1/shifts/{id}/movements', {
+          params: { path: { id: shiftId }, header: { 'Idempotency-Key': key } },
+          body,
+        }),
+      ),
     { onSettled: () => void queryClient.invalidateQueries({ queryKey: SHIFT }) },
   );
