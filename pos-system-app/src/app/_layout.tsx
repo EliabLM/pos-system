@@ -75,6 +75,17 @@ function SessionGate() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="shifts/[id]"
+          options={{
+            headerShown: true,
+            title: 'Reporte de cierre',
+            headerBackTitle: 'Turno',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

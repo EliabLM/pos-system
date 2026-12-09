@@ -5,8 +5,10 @@ import type {
   Product,
   ProductDetail,
   Shift,
+  ShiftHistoryItem,
   ShiftMovementRequest,
   ShiftOption,
+  ShiftReport,
 } from '@pos/dto-types';
 
 /** A category or a brand, as the API lists them. */
@@ -33,6 +35,8 @@ export function fakeApi() {
     /** Query of every `/products` request received. */
     productQueries: [] as URLSearchParams[],
     offline: false,
+    /** Paths that cannot be reached while the rest answers. */
+    offlinePaths: new Set<string>(),
     /** What `/me` answers to a valid session. */
     meStatus: 200,
     /** The catalogue of the organization, already in the API's order. */
@@ -87,6 +91,12 @@ export function fakeApi() {
     failNextWriteAnswer: null as number | null,
     /** `/shifts/current` and `/options` answer as if no shift had been opened yet. */
     staleShiftReads: false,
+    /** The historial `GET /shifts` answers, newest first. */
+    shiftHistory: [] as ShiftHistoryItem[],
+    /** Query of every `GET /shifts` request received. */
+    historyQueries: [] as URLSearchParams[],
+    /** The close report of each shift by id; the API answers 409 for the rest. */
+    reports: new Map<string, ShiftReport>(),
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -96,7 +106,7 @@ export function fakeApi() {
       requests.push(`${request.method} ${pathname}`);
       const sentKey = request.headers.get('idempotency-key');
       if (sentKey) api.sentKeys.push(sentKey);
-      if (api.offline) throw new TypeError('Network request failed');
+      if (api.offline || api.offlinePaths.has(pathname)) throw new TypeError('Network request failed');
 
       const token = /pos-api\.session_token=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
       const valid = token !== undefined && sessions.has(token);
@@ -181,6 +191,26 @@ export function fakeApi() {
         return Response.json({
           data: api.staleShiftReads ? api.shiftOptions.map((option) => ({ ...option, openShift: null })) : api.shiftOptions,
         });
+      }
+      if (pathname === '/api/v1/shifts' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        api.historyQueries.push(query);
+        const date = query.get('date');
+        const cashRegisterId = query.get('cashRegisterId');
+        // Bogota is UTC-5: the business day of an instant.
+        const day = (instant: string) => new Date(Date.parse(instant) - 5 * 3_600_000).toISOString().slice(0, 10);
+        const found = api.shiftHistory.filter(
+          (item) =>
+            (!date || day(item.openedAt) === date) && (!cashRegisterId || item.cashRegister.id === cashRegisterId),
+        );
+        return page(found, query, api.pageSize);
+      }
+      const reportId = /^\/api\/v1\/shifts\/([^/]+)\/report$/.exec(pathname)?.[1];
+      if (reportId) {
+        if (!valid) return problem(401, 'No autenticado');
+        const found = api.reports.get(decodeURIComponent(reportId));
+        return found ? Response.json(found) : problem(409, 'El turno sigue abierto. Cierra el turno para ver el reporte');
       }
       if (pathname === '/api/v1/shifts' && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
@@ -385,5 +415,42 @@ export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Sh
   cashRegister: { id: `r-${cashRegister}`, name: cashRegister },
   store: { id: 'st1', name: 'Tienda Centro' },
   openedBy: { id: ME.user.id, name: ME.user.name },
+  ...fields,
+});
+
+/** A closed shift of the historial, in the morning of 9 December unless said otherwise. */
+export const pastShift = (cashRegister: string, fields: Partial<ShiftHistoryItem> = {}): ShiftHistoryItem => ({
+  id: `h-${cashRegister}`,
+  status: 'CLOSED',
+  openedAt: '2026-12-09T13:00:00.000Z',
+  closedAt: '2026-12-09T23:00:00.000Z',
+  forced: false,
+  cashRegister: { id: `r-${cashRegister}`, name: cashRegister },
+  store: { id: 'st1', name: 'Tienda Centro' },
+  openedBy: { id: 'u9', name: 'Carlos Ruiz' },
+  ...fields,
+});
+
+/** The close report of a shift of the historial that balanced and had nothing else. */
+export const closeReport = (
+  summary: ShiftHistoryItem,
+  { shift, ...fields }: Partial<Omit<ShiftReport, 'shift'>> & { shift?: Partial<ShiftReport['shift']> } = {},
+): ShiftReport => ({
+  shift: {
+    ...summary,
+    closedBy: summary.openedBy,
+    base: 50000,
+    lastCountedCash: null,
+    baseDifference: null,
+    expectedCash: 50000,
+    countedCash: 50000,
+    difference: 0,
+    closingNote: null,
+    ...shift,
+  },
+  salesCount: 0,
+  paymentTotals: [],
+  cancelledSales: [],
+  movements: [],
   ...fields,
 });
