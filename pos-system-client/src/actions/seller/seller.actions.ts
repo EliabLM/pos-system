@@ -3,6 +3,7 @@
 import { MembershipRole, Prisma, Seller } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
+import { findActiveSellers } from '@pos/core/catalogs';
 import { prisma } from '../utils';
 import {
   firstIssue,
@@ -115,10 +116,7 @@ export const getSellers = async (
 export const getActiveSellers = async (): Promise<ActionResponse<Seller[] | null>> => {
   try {
     const actor = await requireActor();
-    const sellers = await prisma.seller.findMany({
-      where: { organizationId: actor.organizationId, isActive: true, isDeleted: false },
-      orderBy: { name: 'asc' },
-    });
+    const sellers = await findActiveSellers(prisma, actor);
     return { status: 200, message: 'Vendedores activos obtenidos exitosamente', data: sellers };
   } catch (error) {
     return handleError(error, 'obteniendo vendedores activos');
