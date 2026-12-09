@@ -192,16 +192,17 @@ export async function listCashRegisters(
 ): Promise<Page<CashRegisterListItem>> {
   if (!isOwner(actor) && !actor.storeId) return emptyPage();
   const storeId = isOwner(actor) ? filters.storeId : (actor.storeId ?? undefined);
+  const { isActive, ...where } = baseWhere(actor, filters);
+  // A caja is only active while its store is: nobody picks one of a store that was taken off.
+  // The cajas of a store that was deleted are gone with it.
+  const status: Prisma.CashRegisterWhereInput =
+    isActive === true
+      ? { isActive: true, store: { isDeleted: false, isActive: true } }
+      : isActive === false
+        ? { store: { isDeleted: false }, OR: [{ isActive: false }, { store: { isActive: false } }] }
+        : { store: { isDeleted: false } };
   const rows = await db.cashRegister.findMany({
-    where: {
-      AND: [
-        baseWhere(actor, filters),
-        afterCursor(page.cursor),
-        // The cajas of a store that was deleted are gone with it.
-        { store: { isDeleted: false } },
-        storeId ? { storeId } : {},
-      ],
-    },
+    where: { AND: [where, status, afterCursor(page.cursor), storeId ? { storeId } : {}] },
     select: cashRegisterSelect,
     orderBy: [...byName],
     take: page.limit + 1,

@@ -244,14 +244,28 @@ describe('catálogos de venta por HTTP', () => {
     it('el propietario recibe las cajas activas de todas las tiendas', async () => {
       const res = await list(CASH_REGISTERS, alpha.owner.email);
 
-      expect(names(res)).toEqual(['Caja de la tienda 2', 'Caja de tienda inactiva', 'Caja principal']);
-      expect(res.body.data[2]).toEqual({
+      expect(names(res)).toEqual(['Caja de la tienda 2', 'Caja principal']);
+      expect(res.body.data[1]).toEqual({
         id: expect.any(String),
         name: 'Caja principal',
         storeId: alpha.store.id,
         storeName: 'Tienda alfa',
         isActive: true,
       });
+    });
+
+    it('las cajas de una tienda inactiva no cuentan como activas, ni para su administrador', async () => {
+      const zeta = await fixtures.createTenant('zeta');
+      await db.cashRegister.create({
+        data: { organizationId: zeta.organization.id, storeId: zeta.store.id, name: 'Caja zeta' },
+      });
+      await as(zeta.admin.email); // signing in is denied once the store is off
+      await db.store.update({ where: { id: zeta.store.id }, data: { isActive: false } });
+
+      expect(names(await list(CASH_REGISTERS, zeta.owner.email))).toEqual([]);
+      expect(names(await list(CASH_REGISTERS, zeta.admin.email, { status: 'all' }))).toEqual([]);
+      expect(names(await list(CASH_REGISTERS, zeta.owner.email, { status: 'inactive' }))).toEqual(['Caja zeta']);
+      expect(names(await list(CASH_REGISTERS, zeta.owner.email, { status: 'all' }))).toEqual(['Caja zeta']);
     });
 
     it('el administrador recibe solo las cajas activas de su tienda', async () => {
@@ -261,7 +275,10 @@ describe('catálogos de venta por HTTP', () => {
     });
 
     it('el filtro de estado del propietario trae las inactivas, nunca las borradas', async () => {
-      expect(names(await list(CASH_REGISTERS, alpha.owner.email, { status: 'inactive' }))).toEqual(['Caja vieja']);
+      expect(names(await list(CASH_REGISTERS, alpha.owner.email, { status: 'inactive' }))).toEqual([
+        'Caja de tienda inactiva',
+        'Caja vieja',
+      ]);
       expect(names(await list(CASH_REGISTERS, alpha.owner.email, { status: 'all' }))).toEqual([
         'Caja de la tienda 2',
         'Caja de tienda inactiva',
@@ -312,13 +329,13 @@ describe('catálogos de venta por HTTP', () => {
       let cursor: string | null = null;
       let pages = 0;
       do {
-        const res = await list(CASH_REGISTERS, alpha.owner.email, { limit: 2, ...(cursor ? { cursor } : {}) });
+        const res = await list(CASH_REGISTERS, alpha.owner.email, { status: 'all', limit: 2, ...(cursor ? { cursor } : {}) });
         seen.push(...names(res));
         cursor = res.body.pageInfo.nextCursor as string | null;
         pages += 1;
       } while (cursor);
       expect(pages).toBe(2);
-      expect(seen).toEqual(['Caja de la tienda 2', 'Caja de tienda inactiva', 'Caja principal']);
+      expect(seen).toEqual(['Caja de la tienda 2', 'Caja de tienda inactiva', 'Caja principal', 'Caja vieja']);
     });
 
     it('el contrato documenta storeId', () => {
