@@ -92,7 +92,7 @@ jobs:
           node scripts/ci/assert-tests.mjs server-tests.json vitest
           pnpm --filter @pos/server test
           pnpm --filter @pos/server lint
-      # #247: la app no se compila en CI; esto es lo que la protege.
+      # #247. El APK se compila aparte, en app-apk.yml.
       - name: Typecheck, lint y pruebas de la app
         run: |
           pnpm --filter pos-system-app typecheck

@@ -3,6 +3,27 @@
 App móvil de POS Ágil: Expo SDK 58 con expo-router. Hoy tiene tres cosas: iniciar sesión
 con la cuenta de la web, ver quién eres (`GET /api/v1/me`) y cerrar sesión.
 
+## Instalar el APK en un celular Android
+
+No hace falta cuenta de GitHub. Desde el navegador del celular:
+
+1. Abre <https://github.com/EliabLM/pos-system/releases/download/app-preview/pos-agil.apk> y
+   descarga el archivo.
+2. Abre la descarga. Si Android pide permiso para "instalar apps desconocidas", dáselo al
+   navegador y vuelve atrás.
+3. Toca **Instalar**. Si Play Protect avisa que no conoce la app, elige instalar de todas
+   formas: el APK va firmado con una clave de depuración.
+
+La app queda como `pos-system-app` y usa `https://api.posagil.com`: se entra con la cuenta de
+la web. Para actualizar, baja el archivo otra vez e instálalo encima.
+
+En un emulador: `adb install -r pos-agil.apk`.
+
+El APK sale de [`app-apk.yml`](../.github/workflows/app-apk.yml) cuando una fusión a `main`
+cambia la app, sus paquetes o sus dependencias. La
+[Release `app-preview`](https://github.com/EliabLM/pos-system/releases/tag/app-preview) dice
+de qué commit se compiló. Para volver a compilarlo: `gh workflow run app-apk.yml`.
+
 ## Comandos
 
 Desde la raíz del repo, `pnpm install` instala todo (Node 24, ver `.nvmrc`) y
@@ -37,8 +58,8 @@ con `pnpm start --clear`. Con una API local, el celular necesita la IP del compu
 
 ## Development build
 
-La app usa `expo-dev-client`, no Expo Go. El binario se compila **en tu computador**, no en
-el VPS ni en la CI.
+Para programar, la app usa `expo-dev-client`, no Expo Go. Ese binario se compila **en tu
+computador**; la CI solo compila el APK de `app-preview`, y en el VPS no se compila nada.
 
 Android (necesita Android Studio con su SDK y JDK, y un emulador o un celular con
 depuración USB):
