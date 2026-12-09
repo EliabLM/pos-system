@@ -8,9 +8,17 @@ import {
 } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { businessDayRange } from '@/lib/time';
-import type { Actor } from '@/lib/auth/actor';
+import { ActorError, type Actor } from '@/lib/auth/actor';
+import { RuleError, type RuleErrorKind } from '@pos/core/errors';
 import { ACTIVE_MEMBERSHIP_WHERE } from '@pos/core/membership-rules';
-import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
+import {
+  findCurrentShift,
+  getShiftOptions,
+  openShift,
+  shiftInclude,
+  type ShiftOption,
+  type ShiftWithRelations,
+} from '@pos/core/shifts';
 import { toMoney } from '../sale/sale-totals';
 import {
   closeShiftInputSchema,
@@ -38,13 +46,22 @@ const conflict = (message: string) => ({ status: 409, message, data: null }) as 
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-const shiftInclude = {
-  cashRegister: { include: { store: { select: { id: true, name: true } } } },
-  openedBy: { select: { id: true, name: true } },
-  closedBy: { select: { id: true, name: true } },
-} satisfies Prisma.CashShiftInclude;
+export type { ShiftOption, ShiftWithRelations };
 
-export type ShiftWithRelations = Prisma.CashShiftGetPayload<{ include: typeof shiftInclude }>;
+/** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here. */
+const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
+  NOT_FOUND: 404,
+  FORBIDDEN: 403,
+  CONFLICT: 409,
+  INVALID: 400,
+};
+
+/** The answer of a rule (or of a missing store) of the core; null for anything else. */
+const ruleResponse = (error: unknown) => {
+  if (error instanceof RuleError) return { status: RULE_STATUS[error.kind], message: error.message, data: null } as const;
+  if (error instanceof ActorError) return { status: error.status, message: error.message, data: null } as const;
+  return null;
+};
 
 const movementInclude = {
   createdBy: { select: { id: true, name: true } },
@@ -76,14 +93,6 @@ export interface ShiftReport {
     afterClose: boolean;
   }[];
   movements: CashMovementWithCreator[];
-}
-
-export interface ShiftOption {
-  id: string;
-  name: string;
-  store: { id: string; name: string };
-  proposedBase: Prisma.Decimal | null;
-  openShift: { id: string; openedById: string; openedByName: string } | null;
 }
 
 export interface ShiftClosePreview {
@@ -254,89 +263,20 @@ const reportFor = async (
   return { shift, paymentTotals, salesCount, cancelledSales, movements };
 };
 
+/** Opens a shift with the counted base (core `openShift`); the base is never proposed. */
 export const openShiftForActor = async (
   db: PrismaClient,
   actor: Actor,
   input: OpenShiftInput
 ): Promise<ActionResponse<ShiftWithRelations | null>> => {
-  let cashRegisterId: string | undefined;
+  const parsed = openShiftInputSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
   try {
-    const parsed = openShiftInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
-    cashRegisterId = parsed.data.cashRegisterId;
-
-    const register = await db.cashRegister.findFirst({
-      where: {
-        id: cashRegisterId,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        isActive: true,
-        store: { isDeleted: false, isActive: true },
-      },
-      select: { id: true, storeId: true },
-    });
-    if (!register) return notFound('Caja no encontrada');
-
-    if (actor.role === 'ADMIN') {
-      if (!actor.storeId) return forbidden(NO_ASSIGNED_STORE_MESSAGE);
-      if (register.storeId !== actor.storeId) {
-        return forbidden('Solo puedes abrir turnos en una caja de tu tienda asignada');
-      }
-    }
-
-    // The last closed shift of this caja proposes the base; a different base
-    // is recorded as a signed difference.
-    const lastClosed = await db.cashShift.findFirst({
-      where: {
-        organizationId: actor.organizationId,
-        cashRegisterId: register.id,
-        status: CashShiftStatus.CLOSED,
-      },
-      orderBy: { closedAt: 'desc' },
-      select: { countedCash: true },
-    });
-    const base = toMoney(parsed.data.base);
-    const proposedBase = lastClosed?.countedCash ?? null;
-    const baseDifference = proposedBase === null ? null : base.minus(proposedBase);
-
-    const shift = await db.cashShift.create({
-      data: {
-        organizationId: actor.organizationId,
-        cashRegisterId: register.id,
-        openedById: actor.userId,
-        base,
-        proposedBase,
-        baseDifference,
-      },
-      include: shiftInclude,
-    });
-
+    const shift = await openShift(db, actor, parsed.data);
     return { status: 201, message: 'Turno abierto exitosamente', data: shift };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      // Partial unique indexes: only one of two simultaneous openings wins.
-      const [openRegister, openUser] = await Promise.all([
-        db.cashShift.findFirst({
-          where: {
-            organizationId: actor.organizationId,
-            cashRegisterId,
-            status: CashShiftStatus.OPEN,
-          },
-          select: { id: true },
-        }),
-        db.cashShift.findFirst({
-          where: {
-            organizationId: actor.organizationId,
-            openedById: actor.userId,
-            status: CashShiftStatus.OPEN,
-          },
-          select: { id: true },
-        }),
-      ]);
-      if (openRegister) return conflict('La caja ya tiene un turno abierto');
-      if (openUser) return conflict('Ya tienes un turno abierto. Ciérralo antes de abrir otro');
-      return conflict('Ya hay un turno abierto');
-    }
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error opening shift:', error);
     return internalError();
   }
@@ -538,15 +478,7 @@ export const getMyOpenShiftForActor = async (
   actor: Actor
 ): Promise<ActionResponse<OpenShiftContext | null>> => {
   try {
-    const shift = await db.cashShift.findFirst({
-      where: {
-        organizationId: actor.organizationId,
-        openedById: actor.userId,
-        status: CashShiftStatus.OPEN,
-      },
-      include: shiftInclude,
-      orderBy: { openedAt: 'desc' },
-    });
+    const shift = await findCurrentShift(db, actor);
     if (!shift) return { status: 200, message: 'Sin turno abierto', data: null };
 
     const [lastSale, movements] = await Promise.all([
@@ -573,66 +505,18 @@ export const getMyOpenShiftForActor = async (
   }
 };
 
-/** Cajas available to open a shift; ADMIN only sees its assigned store. */
+/** Cajas available to open a shift (core `getShiftOptions`); ADMIN only sees its assigned store. */
 export const getShiftOptionsForActor = async (
   db: PrismaClient,
   actor: Actor,
   storeId?: string
 ): Promise<ActionResponse<ShiftOption[] | null>> => {
   try {
-    const registers = await db.cashRegister.findMany({
-      where: {
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        isActive: true,
-        store: {
-          isDeleted: false,
-          isActive: true,
-          ...(storeId ? { id: storeId } : {}),
-        },
-      },
-      include: {
-        store: { select: { id: true, name: true } },
-        shifts: {
-          where: { status: CashShiftStatus.OPEN },
-          select: { id: true, openedById: true, openedBy: { select: { name: true } } },
-          take: 1,
-        },
-      },
-      orderBy: [{ storeId: 'asc' }, { name: 'asc' }],
-    });
-
-    const lastClosed = await db.cashShift.findMany({
-      where: {
-        organizationId: actor.organizationId,
-        cashRegisterId: { in: registers.map((register) => register.id) },
-        status: CashShiftStatus.CLOSED,
-      },
-      orderBy: { closedAt: 'desc' },
-      select: { cashRegisterId: true, countedCash: true },
-    });
-    const proposedByRegister = new Map<string, Prisma.Decimal>();
-    for (const shift of lastClosed) {
-      if (!proposedByRegister.has(shift.cashRegisterId) && shift.countedCash !== null) {
-        proposedByRegister.set(shift.cashRegisterId, shift.countedCash);
-      }
-    }
-
-    const options = registers.map<ShiftOption>((register) => {
-      const open = register.shifts[0];
-      return {
-        id: register.id,
-        name: register.name,
-        store: register.store,
-        proposedBase: proposedByRegister.get(register.id) ?? null,
-        openShift: open
-          ? { id: open.id, openedById: open.openedById, openedByName: open.openedBy.name }
-          : null,
-      };
-    });
-
+    const options = await getShiftOptions(db, actor, { storeId });
     return { status: 200, message: 'Cajas obtenidas exitosamente', data: options };
   } catch (error) {
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error fetching shift options:', error);
     return internalError();
   }
