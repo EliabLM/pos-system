@@ -1,4 +1,4 @@
-import type { Product } from '@pos/dto-types';
+import type { Product, ProductDetail } from '@pos/dto-types';
 
 /** The part of pos-system-server the app talks to, with its cookie name. */
 export function fakeApi() {
@@ -15,6 +15,10 @@ export function fakeApi() {
     meStatus: 200,
     /** The catalogue of the organization, already in the API's order. */
     products: [] as Product[],
+    /** The detail of each product by id; the API answers 404 for the rest. */
+    details: new Map<string, ProductDetail>(),
+    /** Answers every `/products` request with a server error. */
+    failProducts: false,
     /** Most products per page, whatever `limit` asks: a page may bring fewer. */
     pageSize: 20,
     /** Deletes every session, as signing the user out from the web does. */
@@ -58,8 +62,16 @@ export function fakeApi() {
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json(ME);
       }
+      const detailId = /^\/api\/v1\/products\/([^/]+)$/.exec(pathname)?.[1];
+      if (detailId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.failProducts) return problem(500, 'Error interno');
+        const found = api.details.get(decodeURIComponent(detailId));
+        return found ? Response.json(found) : problem(404, 'No existe ese producto');
+      }
       if (pathname === '/api/v1/products') {
         if (!valid) return problem(401, 'No autenticado');
+        if (api.failProducts) return problem(500, 'Error interno');
         const query = new URL(request.url).searchParams;
         api.productQueries.push(query);
         const search = query.get('search')?.toLowerCase() ?? '';
@@ -115,5 +127,15 @@ export const product = (name: string, fields: Partial<Product> = {}): Product =>
   minStock: 2,
   isActive: true,
   imageUrl: null,
+  ...fields,
+});
+
+/** The detail of a product as the API gives it; `costPrice` only when given (an owner). */
+export const detail = (name: string, fields: Partial<ProductDetail> = {}): ProductDetail => ({
+  ...product(name),
+  description: null,
+  category: null,
+  brand: null,
+  unitMeasure: null,
   ...fields,
 });
