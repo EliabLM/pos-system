@@ -18,6 +18,11 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   `GET /api/v1/shifts/current`, `GET /api/v1/shifts/options` y
   `POST /api/v1/shifts`, este con `Idempotency-Key` obligatoria (ADR 0003). La
   app las usa en la pestaña Turno.
+- Las reglas de retiros, ingresos y efectivo esperado también viven en el núcleo
+  (#306: `@pos/core/shift-movements` y `@pos/core/shift-cash`). En la API:
+  `GET /api/v1/shifts/current/summary` (ingresos, retiros y número de ventas,
+  sin el efectivo esperado) y `POST /api/v1/shifts/{id}/movements`, este con
+  `Idempotency-Key`.
 - Como máximo un turno abierto por caja y por persona. Dos aperturas
   simultáneas no pueden ganar las dos: lo garantizan índices únicos parciales
   en PostgreSQL.
@@ -31,7 +36,9 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
 - Retiros e ingresos: el responsable del turno registra una salida o entrada de
   efectivo que no es una venta, con monto y motivo obligatorios. El retiro baja
   el efectivo esperado y el ingreso lo sube; un retiro que dejaría el esperado
-  en negativo se rechaza. Ambos aparecen en el reporte de cierre con su motivo.
+  en negativo se rechaza, sin decir cuánto se espera (el conteo del cierre es
+  ciego). Ambos aparecen en el reporte de cierre con su motivo. No se editan ni
+  se borran: un error se corrige con el movimiento contrario y su motivo.
 - Reporte básico: base, cobros por medio de pago (efectivo y los demás como
   informativos), retiros e ingresos con su motivo, esperado, contado, descuadre,
   nota y número de ventas. El administrador ve sus turnos; el propietario, todos

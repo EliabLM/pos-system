@@ -25,7 +25,7 @@
     },
     {
       "name": "Turnos",
-      "description": "Turno actual, cajas para abrir y apertura"
+      "description": "Turno actual, cajas para abrir, apertura, resumen, ingresos y retiros"
     },
     {
       "name": "Estado",
