@@ -1,0 +1,30 @@
+# Las escrituras de la API son idempotentes con Idempotency-Key
+
+> **Fecha:** 2026-12-09 · **Estado:** Aceptada. Implementada en #305 (abrir turno); la reutilizan los movimientos, el cierre y el cierre forzado (spec #304) y las ventas y abonos (spec 4).
+
+## Contexto
+
+La app móvil escribe por la red del celular, que se cae a mitad de una petición. Si el turno se abrió pero la respuesta no llegó, la app no sabe si quedó guardado y lo natural es reintentar. Sin protección, un reintento abre dos veces, registra dos retiros o cobra dos veces. La app no guarda nada sin conexión (#30 queda fuera), así que el único riesgo es el reintento.
+
+## Decisión
+
+- Toda operación de `/api/v1` que escribe exige el encabezado `Idempotency-Key`: un UUID nuevo por **intento**. La app lo crea al empezar el intento y lo reutiliza en cada reintento; cambiar los datos es otro intento, con otra clave.
+- Misma clave y mismo cuerpo: la API devuelve la respuesta guardada (mismo estado y mismo cuerpo) sin repetir la operación. Misma clave con otro cuerpo, u otra operación: 422.
+- Se guarda solo la respuesta de una operación que salió bien. Si la operación falla (409, 403, 422…), la clave no queda guardada y un reintento la vuelve a intentar.
+- Las claves son por organización y por persona (`idempotency_keys`, con RLS) y cuentan 24 horas. Las vencidas de una persona se borran al usar una clave nueva.
+- El cuerpo se compara por un hash SHA-256 de la operación y del cuerpo ya validado, con las claves ordenadas: el orden de los campos no cambia el hash.
+- Reclamar la clave, hacer la operación y guardar la respuesta van en **una sola transacción** (`runIdempotent` de `@pos/core/idempotency`). Dos peticiones con la misma clave a la vez se esperan en el índice único: la segunda repite la respuesta de la primera, o hace la operación si la primera falló.
+- En el núcleo vive el mecanismo; la entrada (Express) lee y valida el encabezado y declara la ruta `idempotent` para que el contrato OpenAPI lo documente. Las server actions de la web no lo usan: la web no reintenta sola.
+
+## Opciones consideradas
+
+- **Encabezado opcional**: descartada. Un cliente que lo olvida queda sin protección justo en el caso que la regla quiere cubrir; obligatorio, el error aparece en desarrollo.
+- **Guardar la clave como «en curso» y responder 409 a la segunda petición mientras tanto** (el modelo de Stripe): descartada. Pide un estado intermedio que puede quedar huérfano si el proceso muere, y el cliente tendría que reintentar otra vez. La transacción única evita los dos problemas a cambio de mantener la transacción abierta mientras dura la operación, que es corta.
+- **Guardar también las respuestas de error**: descartada. Un 409 por caja ocupada deja de ser cierto cuando la caja se libera, y repetirlo durante 24 horas bloquearía un reintento legítimo.
+- **Detectar duplicados por el contenido** (mismo monto y motivo en poco tiempo): descartada. Dos retiros iguales seguidos pueden ser reales; solo el cliente sabe si es el mismo intento.
+
+## Consecuencias
+
+- Toda ruta nueva que escribe se declara con `idempotent: true`, lee la clave con `idempotencyKeyOf()` y envuelve su caso de uso en `runIdempotent()`. El caso de uso recibe la transacción y no debe hacer consultas después de un error de PostgreSQL dentro de ella (la transacción ya quedó abortada); por eso `openShift` decide el mensaje de un choque de índices por el nombre del índice.
+- La tabla crece con una fila por escritura de la API; la limpieza por persona la mantiene acotada. Si llega a pesar, se puede añadir un borrado periódico sin cambiar el contrato.
+- `@pos/api-client` trae `newIdempotencyKey()` y la app usa `useIdempotentMutation()`, que conserva la clave mientras la API no haya respondido.
