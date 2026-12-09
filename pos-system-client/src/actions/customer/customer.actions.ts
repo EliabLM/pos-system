@@ -1,5 +1,6 @@
 'use server';
 
+import { customerWhere } from '@pos/core/customers';
 import { Customer, MembershipRole, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
@@ -110,25 +111,16 @@ export const getCustomers = async (
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
     const f = parsedFilters.data;
-    const isOwner = actor.role === MembershipRole.OWNER;
-
-    const whereClause: Prisma.CustomerWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: isOwner && includeDeleted === true ? undefined : false,
-    };
-    if (!isOwner) whereClause.isActive = true;
-    else if (f?.isActive !== undefined) whereClause.isActive = f.isActive;
-    if (f?.city) whereClause.city = f.city;
-    if (f?.department) whereClause.department = f.department;
-    if (f?.search) {
-      whereClause.OR = [
-        { firstName: { contains: f.search, mode: 'insensitive' } },
-        { lastName: { contains: f.search, mode: 'insensitive' } },
-        { email: { contains: f.search, mode: 'insensitive' } },
-        { phone: { contains: f.search, mode: 'insensitive' } },
-        { document: { contains: f.search, mode: 'insensitive' } },
-      ];
-    }
+    const whereClause = customerWhere(
+      actor,
+      {
+        status: f?.isActive === undefined ? 'all' : f.isActive ? 'active' : 'inactive',
+        search: f?.search,
+        city: f?.city,
+        department: f?.department,
+      },
+      { includeDeleted }
+    );
 
     const page = parsedPagination.data?.page ?? 1;
     const limit = parsedPagination.data?.limit ?? 50;
@@ -153,12 +145,7 @@ export const getCustomers = async (
 /** One live customer of the organization; the admin only finds active ones. */
 const findCustomer = async (actor: Actor, where: Prisma.CustomerWhereInput) => {
   const customer = await prisma.customer.findFirst({
-    where: {
-      ...where,
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
-    },
+    where: { ...customerWhere(actor, { status: 'all' }), ...where },
     include: includeFor(actor),
   });
   if (!customer) return customerNotFound();

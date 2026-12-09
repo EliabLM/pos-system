@@ -1,5 +1,6 @@
 import type { ActorResolver } from '@pos/core/actor';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
+import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductRoutes } from '../products/products.route.js';
@@ -18,4 +19,5 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
   createMeRoute(deps.actors),
   ...createProductRoutes(deps.actors, deps.webUrl),
   ...createCatalogRoutes(deps.actors),
+  ...createCustomerRoutes(deps.actors),
 ];

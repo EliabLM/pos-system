@@ -1,7 +1,7 @@
 # pos-system-app
 
 App móvil de POS Ágil: Expo SDK 58 con expo-router. Se inicia sesión con la cuenta de la web
-y tiene dos pestañas:
+y tiene tres pestañas:
 
 - **Productos:** la lista de la organización (`GET /api/v1/products`), con búsqueda por
   nombre, SKU o código de barras, carga al deslizar y refresco deslizando hacia abajo. Cada
@@ -10,6 +10,11 @@ y tiene dos pestañas:
   lista se queda y aparece el error con «Reintentar». Al tocar un producto se abre su detalle
   (`GET /api/v1/products/{id}`): precio de venta, stock, stock mínimo, categoría, marca, unidad,
   SKU, código de barras e imagen; el costo solo lo ve el propietario.
+- **Clientes:** la lista de la organización (`GET /api/v1/customers`), con búsqueda por nombre,
+  documento o teléfono, carga al deslizar, refresco deslizando hacia abajo y el error con
+  «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):
+  identificación (tipo y número de documento) y contacto (teléfono, correo, dirección, ciudad y
+  departamento). Sin saldo ni historial.
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

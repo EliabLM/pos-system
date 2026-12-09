@@ -1,4 +1,4 @@
-import type { Product, ProductDetail } from '@pos/dto-types';
+import type { Customer, CustomerDetail, Product, ProductDetail } from '@pos/dto-types';
 
 /** A category or a brand, as the API lists them. */
 export interface Taxon {
@@ -26,6 +26,14 @@ export function fakeApi() {
     products: [] as Product[],
     /** The detail of each product by id; the API answers 404 for the rest. */
     details: new Map<string, ProductDetail>(),
+    /** The customers of the organization, already in the API's order. */
+    customers: [] as Customer[],
+    /** The detail of each customer by id; the API answers 404 for the rest. */
+    customerDetails: new Map<string, CustomerDetail>(),
+    /** Query of every `/customers` request received. */
+    customerQueries: [] as URLSearchParams[],
+    /** Answers every `/customers` request with a server error. */
+    failCustomers: false,
     /** Answers every `/products` request with a server error. */
     failProducts: false,
     /** The categories and brands of the organization, in the API's order. */
@@ -80,6 +88,31 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json(ME);
+      }
+      const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
+      if (customerId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.failCustomers) return problem(500, 'Error interno');
+        const found = api.customerDetails.get(decodeURIComponent(customerId));
+        return found ? Response.json(found) : problem(404, 'No existe ese cliente');
+      }
+      if (pathname === '/api/v1/customers') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.failCustomers) return problem(500, 'Error interno');
+        const query = new URL(request.url).searchParams;
+        api.customerQueries.push(query);
+        const search = query.get('search')?.toLowerCase() ?? '';
+        const found = api.customers.filter((item) =>
+          [`${item.firstName} ${item.lastName}`, item.document, item.phone].some((field) =>
+            field?.toLowerCase().includes(search),
+          ),
+        );
+        const start = Number(query.get('cursor') ?? 0);
+        const end = start + Math.min(Number(query.get('limit') ?? 20), api.pageSize);
+        return Response.json({
+          data: found.slice(start, end),
+          pageInfo: { nextCursor: end < found.length ? String(end) : null },
+        });
       }
       const detailId = /^\/api\/v1\/products\/([^/]+)$/.exec(pathname)?.[1];
       if (detailId) {
@@ -175,3 +208,23 @@ export const detail = (name: string, fields: Partial<ProductDetail> = {}): Produ
   unitMeasure: null,
   ...fields,
 });
+
+/** A customer as the API lists it. */
+export const customer = (firstName: string, lastName: string, fields: Partial<Customer> = {}): Customer => ({
+  id: `c-${firstName}-${lastName}`,
+  firstName,
+  lastName,
+  email: null,
+  phone: null,
+  document: null,
+  documentType: null,
+  isActive: true,
+  ...fields,
+});
+
+/** The detail of a customer as the API gives it. */
+export const customerDetail = (
+  firstName: string,
+  lastName: string,
+  fields: Partial<CustomerDetail> = {},
+): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
