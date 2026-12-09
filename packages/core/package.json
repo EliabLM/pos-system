@@ -28,6 +28,7 @@
     "./prisma/client": "./dist/generated/prisma/client.js",
     "./products": "./dist/adapters/prisma/products.js",
     "./shift-cash": "./dist/adapters/prisma/shift-cash.js",
+    "./shift-history": "./dist/adapters/prisma/shift-history.js",
     "./shift-movements": "./dist/adapters/prisma/shift-movements.js",
     "./shifts": "./dist/adapters/prisma/shifts.js",
     "./tenant": "./dist/application/tenant-context.js",
