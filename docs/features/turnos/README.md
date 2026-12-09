@@ -43,6 +43,14 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   informativos), retiros e ingresos con su motivo, esperado, contado, descuadre,
   nota y número de ventas. El administrador ve sus turnos; el propietario, todos
   los de la organización.
+- Historial y reporte en la API y la app (#309): las reglas viven en
+  `@pos/core/shift-history`; la web y la API las llaman.
+  `GET /api/v1/shifts` lista los turnos del más reciente al más antiguo, por
+  cursor, con filtros `date` (día de apertura, hora de Colombia) y
+  `cashRegisterId`. `GET /api/v1/shifts/{id}/report` trae los mismos datos que
+  el reporte de la web: 409 si el turno no está cerrado, 403 si un
+  administrador pide el de otro y 404 si es de otra organización. La app los
+  muestra en la pestaña Turno, debajo del turno actual, con carga al deslizar.
 - Reporte completo (CC-POS-44, issue #82): suma al básico la diferencia entre
   la base de la apertura y lo contado en el cierre anterior, las devoluciones,
   las ventas anuladas y la marca de cierre forzado. En `/dashboard/shifts`, el
@@ -62,12 +70,30 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   con la marca "Anulada después del cierre". El reporte del turno donde se
   entrega el dinero lista la devolución con su motivo.
 
+## Reglas del spec 3 (#304)
+
+El spec que lleva los turnos a la API y la app fija estas reglas, para la web y
+la app. Cada una dice en qué issue se implementa.
+
+| Regla | Issue | Estado |
+| --- | --- | --- |
+| **Base vacía:** la apertura no propone la base; lo contado en el último cierre es solo referencia. | #305 | Implementada |
+| **Idempotencia:** toda escritura de la API (abrir, movimiento, contar, cerrar y cierre forzado) lleva `Idempotency-Key`, un UUID por intento. Misma clave y cuerpo repiten la respuesta sin repetir la operación; otro cuerpo, 422 (ADR 0003). | #305 y las siguientes | Implementada en la apertura y los movimientos |
+| **Conteo fijo:** lo contado en el primer paso del cierre se guarda y no se cambia; el segundo paso solo recibe la nota, obligatoria si hay descuadre. | #307 | Pendiente |
+| **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Pendiente |
+| **Cierre forzado de un turno en cierre:** el propietario usa el conteo ya guardado del responsable, sin recontar, y solo escribe la nota. Con el turno abierto exige su propio conteo. Siempre queda marcado como forzado. | #308 | Pendiente |
+| **Historial y reporte:** el administrador ve sus turnos y el propietario todos; solo un turno cerrado tiene reporte. | #309 | Implementada |
+
 ## Dónde está
 
 - Schema y migración: `pos-system-server/prisma/schema.prisma` y
   `pos-system-server/prisma/migrations/20261204000000_cash_shifts/`
   (turnos) y `20261204010000_cash_movements/` (retiros e ingresos).
+- Reglas compartidas, en `packages/core/src/adapters/prisma/`: `shifts.ts`
+  (apertura), `shift-movements.ts` y `shift-cash.ts` (retiros, ingresos y
+  efectivo esperado) y `shift-history.ts` (historial y reporte).
 - Servicio y acciones: `pos-system-client/src/actions/shift/`.
+- API: `pos-system-server/src/shifts/`. App: `pos-system-app/src/features/shift/`.
 - Pantalla: `/dashboard/shifts`.
 - Integración con la venta: `src/actions/sale/sale-transaction.ts`.
 
