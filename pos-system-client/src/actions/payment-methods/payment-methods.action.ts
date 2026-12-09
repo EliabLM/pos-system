@@ -3,6 +3,7 @@
 import { MembershipRole, PaymentMethod, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
+import { findPaymentMethods } from '@pos/core/catalogs';
 import { prisma } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
 import {
@@ -57,17 +58,8 @@ export const getPaymentMethods = async (isActive?: boolean): Promise<ActionRespo
   try {
     const actor = await requireActor();
 
-    const whereClause: Prisma.PaymentMethodWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-    };
-    if (actor.role !== MembershipRole.OWNER) whereClause.isActive = true;
-    else if (typeof isActive === 'boolean') whereClause.isActive = isActive;
-
-    const paymentMethods = await prisma.paymentMethod.findMany({
-      where: whereClause,
-      orderBy: { createdAt: 'desc' },
-    });
+    const status = typeof isActive === 'boolean' ? (isActive ? 'active' : 'inactive') : 'all';
+    const paymentMethods = await findPaymentMethods(prisma, actor, { status });
 
     return { status: 200, message: 'Métodos de pago obtenidos exitosamente', data: paymentMethods };
   } catch (error) {
