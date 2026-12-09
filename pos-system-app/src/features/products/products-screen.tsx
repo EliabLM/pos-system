@@ -1,21 +1,16 @@
 import { ApiClientError } from '@pos/api-client';
 import type { Product } from '@pos/dto-types';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { price } from './format';
 import { STOCK_LABELS, stockLevel } from './stock';
 import { PAGE_SIZE, useProducts, useSettled } from './use-products';
-
-const price = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
 
 export function ProductsScreen() {
   const colors = useColors();
@@ -44,6 +39,20 @@ export function ProductsScreen() {
         />
       </View>
 
+      {products.isError && items.length > 0 && (
+        // The list stays: only what failed (a refresh or the next page) is offered again.
+        <View style={styles.banner}>
+          <Text accessibilityRole="alert" style={[styles.bannerText, { color: colors.destructive }]}>
+            {failure}
+          </Text>
+          <Button
+            title="Reintentar"
+            loading={products.isFetching}
+            onPress={() => void (products.isFetchNextPageError ? products.fetchNextPage() : products.refetch())}
+          />
+        </View>
+      )}
+
       {products.isError && items.length === 0 ? (
         <View style={styles.message}>
           <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
@@ -62,7 +71,7 @@ export function ProductsScreen() {
           keyboardShouldPersistTaps="handled"
           onEndReachedThreshold={0.5}
           onEndReached={() => {
-            if (products.hasNextPage && !products.isFetchingNextPage) void products.fetchNextPage();
+            if (products.hasNextPage && !products.isFetchingNextPage && !products.isError) void products.fetchNextPage();
           }}
           refreshing={products.isRefetching && !products.isFetchingNextPage}
           onRefresh={() => void products.refetch()}
@@ -90,9 +99,10 @@ function ProductRow({ product }: { product: Product }) {
   const mark = level === 'ok' ? null : STOCK_LABELS[level];
 
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={mark ? `${product.name}, ${mark}` : product.name}
+      onPress={() => router.push({ pathname: '/products/[id]', params: { id: product.id } })}
       style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Thumbnail product={product} />
       <View style={styles.details}>
@@ -116,7 +126,7 @@ function ProductRow({ product }: { product: Product }) {
         </View>
       </View>
       <Text style={[styles.price, { color: colors.text }]}>{price.format(product.salePrice)}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -157,6 +167,8 @@ const styles = StyleSheet.create({
   price: { fontSize: 15, fontWeight: '600' },
   loading: { padding: 24 },
   empty: { textAlign: 'center', padding: 24, fontSize: 14 },
+  banner: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
+  bannerText: { fontSize: 14 },
   message: { padding: 24, gap: 16 },
   messageText: { fontSize: 14 },
 });
