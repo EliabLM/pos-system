@@ -75,6 +75,9 @@ const summaryFields = {
   dueDate: z.string().nullable().describe('AAAA-MM-DD; solo a crédito'),
   total: z.number(),
   balance: z.number().describe('Saldo por cobrar: total menos pagos'),
+  approvedWithoutStock: z
+    .boolean()
+    .describe('Aprobada sin stock: fue una venta pendiente que el propietario aprobó'),
   store: reference,
   seller: reference,
   customer: reference.nullable(),
@@ -134,6 +137,7 @@ export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof sale
   dueDate: sale.dueDate && businessDayKey(sale.dueDate),
   total: sale.total.toNumber(),
   balance: sale.balance.toNumber(),
+  approvedWithoutStock: sale.pendingSale !== null,
   store: sale.store,
   seller: sale.seller,
   customer: sale.customer && {

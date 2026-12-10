@@ -6,9 +6,12 @@ import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
 import {
+  approvePendingSale,
+  countPendingSales,
   findPendingSale,
   listPendingSales,
   PENDING_SALE_NOT_FOUND_MESSAGE,
+  rejectPendingSale,
   requestSaleApproval,
   withdrawPendingSale,
   type PendingSaleRecord,
@@ -83,6 +86,12 @@ const pendingSaleSchema = component(
 
 type PendingSaleBody = z.output<typeof pendingSaleSchema>;
 
+const pendingCount = component(
+  'PendingSaleCount',
+  z.object({ pending: z.int().describe('Ventas que esperan al propietario') }),
+  'El contador de «Ventas por aprobar»',
+);
+
 const money = (amount: Prisma.Decimal) => amount.toNumber();
 
 const toPendingSale = (sale: PendingSaleRecord): PendingSaleBody => ({
@@ -134,7 +143,7 @@ async function readBack(db: Prisma.TransactionClient, actor: Actor, id: string) 
 
 const TAG = 'Ventas pendientes de aprobación';
 
-/** Venta pendiente de aprobación (spec #318): send, read and withdraw (#326). */
+/** Venta pendiente de aprobación (spec #318): send, read and withdraw (#326); count, approve and reject (#327). */
 export const createPendingSaleRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -153,6 +162,20 @@ export const createPendingSaleRoutes = (actors: ActorResolver) => [
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listPendingSales(prisma, actor, filters, { cursor, limit });
     return { status: 200, body: { data: page.data.map(toPendingSale), pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  // Before `/:id`, which would otherwise take «count» as an id.
+  defineRoute({
+    method: 'get',
+    path: '/pending-sales/count',
+    operationId: 'countPendingSales',
+    tag: TAG,
+    summary: 'Cuántas ventas de la organización esperan aprobación; solo el propietario',
+    access: 'session',
+    problems: [403],
+    responses: { 200: { description: 'Cuántas esperan', schema: pendingCount } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    return { status: 200, body: { pending: await countPendingSales(prisma, actor) } };
   }),
   defineRoute({
     method: 'get',
@@ -217,6 +240,47 @@ export const createPendingSaleRoutes = (actors: ActorResolver) => [
     const { id } = validate(pendingParams, req.params);
     return runIdempotent(prisma, actor, { key, operation: 'withdrawPendingSale', payload: { id } }, async (tx) => {
       await withdrawPendingSale(tx, actor, id);
+      return { status: 200 as const, body: await readBack(tx, actor, id) };
+    });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/pending-sales/:id/approve',
+    operationId: 'approvePendingSale',
+    tag: TAG,
+    summary:
+      'El propietario aprueba: la venta se registra completa, con sus pagos, en el turno de quien la pidió, y por cada producto que falte en ese momento se crea una Entrada automática por venta sin stock. 409 si ya no está pendiente, si ese turno está en cierre o cerrado, o si un producto fue borrado',
+    access: 'session',
+    params: pendingParams,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 200: { description: 'La venta pendiente, aprobada; `saleId` es la venta', schema: pendingSaleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(pendingParams, req.params);
+    return runIdempotent(prisma, actor, { key, operation: 'approvePendingSale', payload: { id } }, async (tx) => {
+      await approvePendingSale(tx, actor, id);
+      return { status: 200 as const, body: await readBack(tx, actor, id) };
+    });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/pending-sales/:id/reject',
+    operationId: 'rejectPendingSale',
+    tag: TAG,
+    summary: 'El propietario rechaza: no se registra nada. 409 si ya no está pendiente',
+    access: 'session',
+    params: pendingParams,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 200: { description: 'La venta pendiente, rechazada', schema: pendingSaleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(pendingParams, req.params);
+    return runIdempotent(prisma, actor, { key, operation: 'rejectPendingSale', payload: { id } }, async (tx) => {
+      await rejectPendingSale(tx, actor, id);
       return { status: 200 as const, body: await readBack(tx, actor, id) };
     });
   }),

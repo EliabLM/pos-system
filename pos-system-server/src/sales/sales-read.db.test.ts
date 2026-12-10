@@ -141,6 +141,7 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
         dueDate: '2999-01-15',
         total: 5_000,
         balance: 4_000,
+        approvedWithoutStock: false,
         store: { id: alpha.store.id, name: alpha.store.name },
         seller: { id: main.sellerId, name: 'Vendedora alfa-lista-centro' },
         customer: { id: customerId, name: 'Ana Pérez' },

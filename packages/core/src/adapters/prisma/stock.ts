@@ -22,6 +22,13 @@ export class InsufficientStockError extends RuleError {
   }
 }
 
+/**
+ * Reason of the Entrada automática por venta sin stock (GLOSSARY.md): what the
+ * owner's approval adds so a sale short of stock leaves none negative. Its
+ * `reference` is the sale; it is never edited nor deleted.
+ */
+export const AUTOMATIC_ENTRY_REASON = 'Entrada automática por venta sin stock';
+
 /** Entry or exit of a sale or purchase line. */
 export interface StockLine {
   productId: string;

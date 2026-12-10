@@ -21,6 +21,8 @@ const EVENT_ACTIONS = {
   'sale.approval_requested': 'CREATE',
   'sale.approval_withdrawn': 'UPDATE',
   'sale.approval_cancelled': 'UPDATE',
+  'sale.approval_approved': 'UPDATE',
+  'sale.approval_rejected': 'UPDATE',
   'stock.adjusted': 'UPDATE',
   'product.price_changed': 'UPDATE',
 } as const satisfies Record<string, AuditAction>;

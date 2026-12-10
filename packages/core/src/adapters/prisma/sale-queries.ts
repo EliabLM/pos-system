@@ -99,6 +99,8 @@ export const listSelect = {
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
   salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+  // The venta pendiente it came from: only a sale Aprobada sin stock has one.
+  pendingSale: { select: { id: true } },
 } satisfies Prisma.SaleSelect;
 
 export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> & SaleBalance;
@@ -289,6 +291,7 @@ export const saleDetailInclude = {
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
   user: { select: { id: true, name: true } },
+  pendingSale: { select: { id: true } },
   saleItems: {
     where: { isDeleted: false },
     include: { product: { select: { id: true, name: true, sku: true } } },
