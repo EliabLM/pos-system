@@ -47,6 +47,9 @@ async function seed(prisma: Prisma.TransactionClient) {
   // ============================================================
   // 1. BORRAR (orden inverso a FKs)
   // ============================================================
+  await prisma.pendingSalePayment.deleteMany({});
+  await prisma.pendingSaleItem.deleteMany({});
+  await prisma.pendingSale.deleteMany({});
   await prisma.stockMovement.deleteMany({});
   await prisma.cashMovement.deleteMany({});
   await prisma.salePayment.deleteMany({});
