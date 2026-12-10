@@ -59,8 +59,8 @@ describe('asistentes conectados (#336)', () => {
   };
 
   /** The status `/mcp` answers to the assistant's next request. */
-  const mcpStatus = async (provider: TestAssistantProvider) => {
-    const res = await fetch(`${api.url}/mcp`, {
+  const mcpStatus = async (provider: TestAssistantProvider, url = api.url) => {
+    const res = await fetch(`${url}/mcp`, {
       method: 'POST',
       headers: {
         authorization: `Bearer ${(await provider.tokens())?.access_token}`,
@@ -142,6 +142,58 @@ describe('asistentes conectados (#336)', () => {
 
     const [connection] = await list(cookie);
     expect(Date.parse(connection!.lastUsedAt!)).toBeGreaterThanOrEqual(before - 1000);
+  });
+
+  /** Another instance of the API, with its own limits and logs. */
+  const withOwnApi = async (
+    options: Partial<Parameters<typeof createApp>[0]>,
+    work: (url: string, app: ReturnType<typeof createApp>) => Promise<void>,
+  ) => {
+    const other = await listenFirst();
+    const otherApp = createApp({ apiUrl: other.url, fetchClientMetadata: metadata.fetchClientMetadata, ...options });
+    other.serve(otherApp);
+    try {
+      await work(other.url, otherApp);
+    } finally {
+      await other.close();
+    }
+  };
+
+  it('si no se puede guardar el último uso, la petición se atiende y el error queda en el log', async () => {
+    const tenant = await fixtures.createTenant('conexiones-sin-ultimo-uso');
+    const lines: string[] = [];
+    await withOwnApi({ log: { level: 'error', stream: { write: (line) => void lines.push(line) } } }, async (url) => {
+      const { provider } = await connectAssistant(url, { email: tenant.owner.email, connect: false });
+      // The database refuses this one write, and nothing else.
+      await fixtures.db.$executeRawUnsafe(`
+        CREATE FUNCTION test_refuse_last_use() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'sin último uso'; END $$`);
+      await fixtures.db.$executeRawUnsafe(`
+        CREATE TRIGGER test_refuse_last_use BEFORE UPDATE OF last_used_at ON oauth_consents
+        FOR EACH ROW WHEN (OLD.user_id = '${tenant.owner.id}') EXECUTE FUNCTION test_refuse_last_use()`);
+      try {
+        expect(await mcpStatus(provider, url)).toBe(200);
+      } finally {
+        await fixtures.db.$executeRawUnsafe('DROP TRIGGER test_refuse_last_use ON oauth_consents');
+        await fixtures.db.$executeRawUnsafe('DROP FUNCTION test_refuse_last_use()');
+      }
+    });
+    expect(lines.join('')).toContain('sin último uso');
+  });
+
+  it('una petición rechazada por el límite de la organización no cuenta como uso', async () => {
+    const tenant = await fixtures.createTenant('conexiones-limite');
+    const assistantLimits = { perIp: 300, perConnection: 300, perOrganization: 1, windowMs: 60 * 1000 };
+    await withOwnApi({ assistantLimits }, async (url, otherApp) => {
+      const owner = await connectAssistant(url, { email: tenant.owner.email, connect: false });
+      const admin = await connectAssistant(url, { email: tenant.admin.email, connect: false });
+
+      expect(await mcpStatus(owner.provider, url)).toBe(200);
+      expect(await mcpStatus(admin.provider, url)).toBe(429);
+
+      const res = await request(otherApp).get(LIST).set('cookie', await signIn(otherApp, tenant.admin.email));
+      expect((res.body as { data: Connection[] }).data).toMatchObject([{ lastUsedAt: null }]);
+    });
   });
 
   it('al desconectar, la siguiente petición del asistente es 401 y no puede renovar el token', async () => {

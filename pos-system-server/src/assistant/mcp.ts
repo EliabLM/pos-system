@@ -77,6 +77,7 @@ const stringClaim = (claims: Claims, name: string) => (typeof claims[name] === '
  *    membership today; the connection (the consent) must still exist, and the
  *    scopes are the token's that the connection still accepts.
  * 5. Request limit per organization, only for connections that still exist.
+ *    What passes it is the connection's last use.
  *
  * What does not get past 1, 2 or 4 counts against the IP it comes from (the
  * `x-real-ip` that `forwardClientIp` writes) instead of the API's limit, which
@@ -139,12 +140,17 @@ export function createMcpEndpoint({
         if (error instanceof ActorError) return connectionGone(resource);
         throw error;
       }
-      // «Último uso» in Asistentes conectados (#336).
-      await recordAssistantUse(prisma, context.connection.id);
-
       withValidToken.add(request);
       const overOrganization = perOrganization.hit(context.actor.organizationId);
       if (overOrganization) return tooManyRequests(overOrganization);
+
+      // «Último uso» in Asistentes conectados (#336). It only informs: failing
+      // to write it is logged and the request goes on.
+      try {
+        await recordAssistantUse(prisma, context.connection.id);
+      } catch (error) {
+        onError?.(error instanceof Error ? error : new Error(String(error)));
+      }
 
       const authorization = request.headers.get('authorization') ?? '';
       return mcp.fetch(request, {
