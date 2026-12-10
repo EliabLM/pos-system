@@ -1,15 +1,9 @@
-import { getStorage, isOrgProductImageKey, type StorageProvider } from '@/lib/storage';
+import { getStorage, isOrgProductImageKey, keyFromProductImagePath, type ImageStorage } from '@/lib/storage';
 
 /** A product may only reference an image stored under its own organization. */
-export function isOrgProductImageUrl(
-  url: string | null | undefined,
-  organizationId: string,
-  storage?: StorageProvider
-): boolean {
+export function isOrgProductImageUrl(url: string | null | undefined, organizationId: string): boolean {
   if (!url) return true;
-  // Resolve the storage only when there is an image: getStorage() requires
-  // UPLOADS_DIR in production, and a product without image must not need it.
-  const key = (storage ?? getStorage()).keyFromUrl(url);
+  const key = keyFromProductImagePath(url);
   return key !== null && isOrgProductImageKey(key, organizationId);
 }
 
@@ -17,14 +11,13 @@ export function isOrgProductImageUrl(
 export async function deleteOrgProductImage(
   url: string | null | undefined,
   organizationId: string,
-  storage?: StorageProvider
+  storage?: ImageStorage
 ): Promise<void> {
-  if (!url) return;
-  const store = storage ?? getStorage();
-  const key = store.keyFromUrl(url);
+  const key = url ? keyFromProductImagePath(url) : null;
   if (!key || !isOrgProductImageKey(key, organizationId)) return;
   try {
-    await store.delete(key);
+    // Resolved only when there is an image to delete.
+    await (storage ?? getStorage()).delete(key);
   } catch (error) {
     // Do not block the main operation on a storage failure.
     console.error('Error deleting product image:', error);

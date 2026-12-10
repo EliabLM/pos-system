@@ -23,7 +23,7 @@ async function getAdminActor(): Promise<UploadAccess> {
 export async function POST(request: Request) {
   const result = await handleProductImageUpload(request, {
     getActor: getAdminActor,
-    storage: getStorage(),
+    storage: getStorage,
   });
   return NextResponse.json(result.body, { status: result.status });
 }
