@@ -465,6 +465,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si un turno implicado está en cierre */
+        post: operations["cancelSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -797,6 +814,10 @@ export interface components {
             }[];
             /** @description ISO 8601 */
             createdAt: string;
+        };
+        CancelSaleRequest: {
+            /** @description Por qué se anula; queda en las notas de la venta y en la auditoría */
+            reason: string;
         };
         CashMovement: {
             id: string;
@@ -3167,11 +3188,105 @@ export interface operations {
             };
         };
     };
+    cancelSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta, ya anulada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
 export type Brand = components['schemas']['Brand'];
 export type BrandPage = components['schemas']['BrandPage'];
+export type CancelSaleRequest = components['schemas']['CancelSaleRequest'];
 export type CashMovement = components['schemas']['CashMovement'];
 export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];

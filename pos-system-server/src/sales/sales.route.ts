@@ -5,6 +5,7 @@ import { businessDayKey, businessDayStart } from '@pos/core/business-day';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
+import { cancelSale } from '@pos/core/sale-cancel';
 import { findSale, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
 import { createSale } from '@pos/core/sales';
 import { defineRoute } from '../contract/route.js';
@@ -177,9 +178,21 @@ const listQuery = pageQuerySchema.extend(listFilters.shape);
 
 const saleParams = z.object({ id: z.uuid().describe('Identificador de la venta') });
 
+const cancelRequest = component(
+  'CancelSaleRequest',
+  z.object({
+    reason: z
+      .string('Escribe el motivo')
+      .trim()
+      .min(1, 'Escribe el motivo')
+      .max(500, 'No puede superar 500 caracteres')
+      .describe('Por qué se anula; queda en las notas de la venta y en la auditoría'),
+  }),
+);
+
 const TAG = 'Ventas';
 
-/** Ventas (spec #317): create, list and detail; abonos and anular follow. */
+/** Ventas (spec #317): create, list, detail and anular; abonos follow. */
 export const createSaleRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -245,6 +258,36 @@ export const createSaleRoutes = (actors: ActorResolver) => [
       const sale = await findSale(tx, actor, id);
       if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
       return { status: 201 as const, body: toSale(sale) };
+    });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/sales/:id/cancel',
+    operationId: 'cancelSale',
+    tag: TAG,
+    summary:
+      'Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si un turno implicado está en cierre',
+    access: 'session',
+    params: saleParams,
+    body: cancelRequest,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 200: { description: 'La venta, ya anulada', schema: saleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(saleParams, req.params);
+    const input = validate(cancelRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'cancelSale', payload: { id, ...input } }, async (tx) => {
+      const visible = async () => {
+        const sale = await findSale(tx, actor, id);
+        if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+        return sale;
+      };
+      // Nobody cancels what it cannot see: an ADMIN only sees the sales of its store.
+      await visible();
+      await cancelSale(tx, actor, id, input);
+      return { status: 200 as const, body: toSale(await visible()) };
     });
   }),
 ];
