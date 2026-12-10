@@ -9,7 +9,10 @@ y tiene tres pestañas:
   mínimo o por debajo, en ámbar) y «Agotado» (0). Se filtra por categoría y por marca (`GET /api/v1/categories` y `/brands`, que se piden al abrir el selector); los filtros se combinan con la búsqueda y se quitan uno a uno o todos a la vez. Si falla un refresco o la página siguiente, la
   lista se queda y aparece el error con «Reintentar». Al tocar un producto se abre su detalle
   (`GET /api/v1/products/{id}`): precio de venta, stock, stock mínimo, categoría, marca, unidad,
-  SKU, código de barras e imagen; el costo solo lo ve el propietario.
+  SKU, código de barras e imagen; el costo solo lo ve el propietario. El propietario puede
+  **Editar** el precio de venta (`PATCH /api/v1/products/{id}`) y **Cambiar foto**, con la cámara o
+  la galería: la foto se sube (`POST /api/v1/images`) y solo entonces se asocia al producto. Sin red
+  avisa y «Reintentar» envía lo que faltó. El administrador no ve estas opciones.
 - **Vender:** el carrito de una venta en tu turno abierto. Buscas productos por nombre, SKU o
   código, ajustas cantidades (nunca más que el stock; un producto agotado dice «Sin stock» y no
   se agrega) y ves el total. Eliges el vendedor y, si quieres, el cliente, y cobras con uno o

@@ -21,6 +21,7 @@ import type {
   ShiftMovementRequest,
   ShiftOption,
   ShiftReport,
+  UpdateProductRequest,
 } from '@pos/dto-types';
 
 /** A category or a brand, as the API lists them. */
@@ -78,6 +79,12 @@ export function fakeApi() {
     failCustomers: false,
     /** Answers every `/products` request with a server error. */
     failProducts: false,
+    /** Product and body of every `PATCH /products/{id}` received. */
+    productChanges: [] as { id: string; body: UpdateProductRequest }[],
+    /** The content of every image uploaded; the n-th gets the key `o1/products/foto-n.webp`. */
+    uploads: [] as string[],
+    /** Answers every upload with this rejection. */
+    rejectUploads: null as string | null,
     /** The categories and brands of the organization, in the API's order. */
     categories: [] as Taxon[],
     brands: [] as Taxon[],
@@ -710,12 +717,38 @@ export function fakeApi() {
           pageInfo: { nextCursor: end < found.length ? String(end) : null },
         });
       }
+      if (pathname === '/api/v1/images' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        // React Native's types of FormData have no `get`.
+        const form = (await request.formData()) as unknown as { get(name: string): Blob | null };
+        const file = form.get('file');
+        if (!file) return problem(400, 'Falta el archivo');
+        if (api.rejectUploads) return problem(413, api.rejectUploads);
+        api.uploads.push(await file.text());
+        const key = `o1/products/foto-${api.uploads.length}.webp`;
+        return Response.json({ key, url: `https://api.pos.test/api/v1/images/${key}` }, { status: 201 });
+      }
       const detailId = /^\/api\/v1\/products\/([^/]+)$/.exec(pathname)?.[1];
       if (detailId) {
         if (!valid) return problem(401, 'No autenticado');
         if (api.failProducts) return problem(500, 'Error interno');
         const found = api.details.get(decodeURIComponent(detailId));
-        return found ? Response.json(found) : problem(404, 'No existe ese producto');
+        if (!found) return problem(404, 'No existe ese producto');
+        if (request.method !== 'PATCH') return Response.json(found);
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const body = (await request.json()) as UpdateProductRequest;
+        api.productChanges.push({ id: found.id, body });
+        const saved: ProductDetail = {
+          ...found,
+          ...(body.salePrice !== undefined ? { salePrice: body.salePrice } : {}),
+          ...(body.imageKey ? { imageUrl: `https://api.pos.test/api/v1/images/${body.imageKey}` } : {}),
+        };
+        api.details.set(saved.id, saved);
+        api.products = api.products.map((item) =>
+          item.id === saved.id ? { ...item, salePrice: saved.salePrice, imageUrl: saved.imageUrl } : item,
+        );
+        return Response.json(saved);
       }
       if (pathname === '/api/v1/products') {
         if (!valid) return problem(401, 'No autenticado');

@@ -1,13 +1,15 @@
-import { ApiClientError } from '@pos/api-client';
 import type { ProductDetail } from '@pos/dto-types';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { useKnownRole } from '@/features/session/app-session';
+import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { price } from './format';
+import { PhotoEditor } from './photo-editor';
+import { PriceEditor } from './price-editor';
 import { STOCK_LABELS, stockLevel } from './stock';
 import { useProduct } from './use-product';
 
@@ -25,28 +27,33 @@ export function ProductDetailScreen() {
       </View>
     );
   }
-  if (product.isError) {
-    // An answer of the API says why; anything else is the connection.
-    const failure = product.error instanceof ApiClientError ? product.error.message : OFFLINE_MESSAGE;
-    return (
-      <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
-        <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
-          {failure}
-        </Text>
-        <Button title="Reintentar" loading={product.isFetching} onPress={() => void product.refetch()} />
-      </View>
-    );
+  const failure = product.isError && (
+    <>
+      <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
+        {failureOf(product.error)}
+      </Text>
+      <Button title="Reintentar" loading={product.isFetching} onPress={() => void product.refetch()} />
+    </>
+  );
+  if (!product.data) {
+    return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  return <Detail product={product.data} />;
+  // A failed refresh keeps what is on screen: unmounting would lose what the owner is editing.
+  return <Detail product={product.data} notice={failure} />;
 }
 
-function Detail({ product }: { product: ProductDetail }) {
+function Detail({ product, notice }: { product: ProductDetail; notice: React.ReactNode }) {
   const colors = useColors();
+  const owner = useKnownRole() === 'OWNER';
   const level = stockLevel(product);
   const mark = level === 'ok' ? null : STOCK_LABELS[level];
 
   return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.page }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled">
+      {notice}
       {product.imageUrl ? (
         <Image
           accessibilityLabel={`Foto de ${product.name}`}
@@ -61,6 +68,7 @@ function Detail({ product }: { product: ProductDetail }) {
           <Text style={[styles.initial, { color: colors.textMuted }]}>{product.name.charAt(0).toUpperCase()}</Text>
         </View>
       )}
+      {owner && <PhotoEditor product={product} />}
 
       <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
         {product.name}
@@ -85,6 +93,7 @@ function Detail({ product }: { product: ProductDetail }) {
         </Field>
         <Field label="Stock mínimo" value={String(product.minStock)} />
       </View>
+      {owner && <PriceEditor product={product} />}
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Field label="Categoría" value={product.category?.name ?? EMPTY} />
