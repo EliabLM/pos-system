@@ -8,6 +8,7 @@ import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { useColors } from '@/ui/theme';
+import { shrinkPhoto } from './shrink-photo';
 import { useChangePhoto } from './use-edit-product';
 
 /** Compressed on the phone: lighter to upload with a bad signal, and the server resizes anyway. */
@@ -20,6 +21,8 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
   const colors = useColors();
   const change = useChangePhoto(product.id);
   const [choosing, setChoosing] = useState(false);
+  /** Making the photo smaller, before it is uploaded. */
+  const [preparing, setPreparing] = useState(false);
   /** Why there is no photo to upload. */
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -32,13 +35,24 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
         return setProblem(NO_CAMERA_PERMISSION);
       }
       const launch = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-      const uri = (await launch(OPTIONS)).assets?.[0]?.uri;
+      const photo = (await launch(OPTIONS)).assets?.[0];
       // Closed without choosing.
-      if (!uri) return;
+      if (!photo) return;
       setChoosing(false);
-      change.mutate(uri);
+      await upload(photo);
     } catch {
       setProblem('No se pudo abrir la cámara o la galería');
+    }
+  }
+
+  async function upload(photo: ImagePicker.ImagePickerAsset) {
+    setPreparing(true);
+    try {
+      change.mutate(await shrinkPhoto(photo));
+    } catch {
+      setProblem('No se pudo preparar la foto. Intenta con otra');
+    } finally {
+      setPreparing(false);
     }
   }
 
@@ -47,6 +61,7 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
     setProblem(null);
   }
 
+  const busy = preparing || change.isPending;
   const failure = problem ?? (change.isError ? failureOf(change.error) : null);
   // Nobody knows if it was saved: the same photo can be sent again.
   const retry = change.isError && isOutcomeUnknown(change.error) ? change.variables : null;
@@ -67,9 +82,9 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
         </>
       ) : (
         <Button
-          title={change.isPending ? 'Subiendo la foto…' : 'Cambiar foto'}
+          title={busy ? 'Subiendo la foto…' : 'Cambiar foto'}
           variant="outline"
-          loading={change.isPending}
+          loading={busy}
           onPress={() => setChoosing(true)}
         />
       )}

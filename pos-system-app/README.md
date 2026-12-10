@@ -11,7 +11,8 @@ y tiene tres pestañas:
   (`GET /api/v1/products/{id}`): precio de venta, stock, stock mínimo, categoría, marca, unidad,
   SKU, código de barras e imagen; el costo solo lo ve el propietario. El propietario puede
   **Editar** el precio de venta (`PATCH /api/v1/products/{id}`) y **Cambiar foto**, con la cámara o
-  la galería: la foto se sube (`POST /api/v1/images`) y solo entonces se asocia al producto. Sin red
+  la galería: si pasa de 1600 px de lado mayor, la app la reduce (`expo-image-manipulator`, un módulo
+  nativo: hace falta un development build nuevo), la sube (`POST /api/v1/images`) y solo entonces se asocia al producto. Sin red
   avisa y «Reintentar» envía lo que faltó. El administrador no ve estas opciones.
 - **Vender:** el carrito de una venta en tu turno abierto. Buscas productos por nombre, SKU o
   código, ajustas cantidades (nunca más que el stock; un producto agotado dice «Sin stock» y no
