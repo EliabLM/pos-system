@@ -447,7 +447,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Giro y configuración del negocio. Cualquier miembro */
+        /** Giro y configuración del negocio. Cualquier miembro lee el giro; las demás claves, solo el propietario */
         get: operations["getBusinessConfig"];
         put?: never;
         post?: never;
@@ -1026,7 +1026,7 @@ export interface components {
         BusinessConfig: {
             /** @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Se fija en el alta y no cambia */
             businessType: ("liquor_store" | "shoe_store") | null;
-            /** @description Todas las claves de la configuración, por clave */
+            /** @description Las claves de la configuración, por clave. Quien no es propietario solo recibe `business_type` */
             settings: components["schemas"]["BusinessSetting"][];
         };
         CreateBusinessSettingRequest: {

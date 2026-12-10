@@ -54,21 +54,28 @@ describe('configuración del negocio por HTTP', () => {
   });
 
   describe('GET /business-config', () => {
-    it.each([
-      ['el propietario', () => owner],
-      ['el administrador', () => admin],
-    ])('%s lee el giro y las claves de su negocio', async (_who, cookie) => {
-      const res = await send('get', CONFIG, cookie());
+    const businessTypeSetting = { key: 'business_type', value: 'shoe_store', type: 'STRING', description: null };
+
+    it('el propietario lee el giro y todas las claves de su negocio, nunca las borradas', async () => {
+      await send('post', SETTINGS, owner, { key: 'margen_interno', value: '30' });
+
+      const res = await send('get', CONFIG, owner);
 
       expect(res.status).toBe(200);
       expect(res.body.businessType).toBe('shoe_store');
-      expect(res.body.settings).toContainEqual({
-        key: 'business_type',
-        value: 'shoe_store',
-        type: 'STRING',
-        description: null,
-      });
-      expect((res.body.settings as { key: string }[]).map((setting) => setting.key)).not.toContain('old');
+      expect(res.body.settings).toEqual([
+        businessTypeSetting,
+        { key: 'margen_interno', value: '30', type: 'STRING', description: null },
+      ]);
+    });
+
+    it('el administrador solo lee el giro, no las claves que crea el propietario', async () => {
+      await send('post', SETTINGS, owner, { key: 'nota_privada', value: 'solo del dueño' });
+
+      const res = await send('get', CONFIG, admin);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ businessType: 'shoe_store', settings: [businessTypeSetting] });
     });
 
     it('una organización sin giro lo recibe en null y no ve lo de otra', async () => {

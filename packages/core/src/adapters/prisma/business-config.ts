@@ -7,8 +7,8 @@ import { isUniqueViolation } from './unique-violation.js';
 
 /**
  * Configuration of the business, shared by the web and the API (ADR 0002):
- * - any member reads it: sales and products depend on the giro;
- * - only the OWNER creates and edits its keys;
+ * - any member reads the giro: sales and products depend on it;
+ * - only the OWNER reads the other keys, and creates and edits them;
  * - the giro (`business_type`) is set once, when the business is created: it is
  *   never created or changed afterwards.
  */
@@ -47,13 +47,17 @@ export async function getBusinessType(db: ConfigDb, actor: Actor): Promise<Busin
   return toBusinessType(config?.value);
 }
 
-/** The giro and every key of the configuration, by key. */
+/** The giro, and the configuration by key: all of it for the OWNER, only the giro for anyone else. */
 export async function getBusinessConfig(
   db: ConfigDb,
   actor: Actor,
 ): Promise<{ businessType: BusinessType | null; settings: BusinessSetting[] }> {
   const settings = await db.systemConfig.findMany({
-    where: { organizationId: actor.organizationId, isDeleted: false },
+    where: {
+      organizationId: actor.organizationId,
+      isDeleted: false,
+      ...(actor.role === 'OWNER' ? {} : { key: BUSINESS_TYPE_KEY }),
+    },
     select: settingSelect,
     orderBy: { key: 'asc' },
   });

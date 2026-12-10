@@ -24,7 +24,9 @@ const businessConfig = component(
       .enum(BUSINESS_TYPES)
       .nullable()
       .describe('Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Se fija en el alta y no cambia'),
-    settings: z.array(setting).describe('Todas las claves de la configuración, por clave'),
+    settings: z
+      .array(setting)
+      .describe('Las claves de la configuración, por clave. Quien no es propietario solo recibe `business_type`'),
   }),
 );
 
@@ -48,14 +50,14 @@ const settingParams = z.object({ key: keyField.describe('Clave de la configuraci
 const TAG = 'Configuración';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Configuration of the business (#349): any member reads it, only the owner changes it. */
+/** Configuration of the business (#349): any member reads the giro; the rest is the owner's. */
 export const createBusinessConfigRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
     path: '/business-config',
     operationId: 'getBusinessConfig',
     tag: TAG,
-    summary: 'Giro y configuración del negocio. Cualquier miembro',
+    summary: 'Giro y configuración del negocio. Cualquier miembro lee el giro; las demás claves, solo el propietario',
     access: 'session',
     responses: { 200: { description: 'La configuración', schema: businessConfig } },
   }).handle(async (req) => {

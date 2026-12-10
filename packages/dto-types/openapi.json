@@ -3698,7 +3698,7 @@
         "tags": [
           "Configuración"
         ],
-        "summary": "Giro y configuración del negocio. Cualquier miembro",
+        "summary": "Giro y configuración del negocio. Cualquier miembro lee el giro; las demás claves, solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -7380,7 +7380,7 @@
             "items": {
               "$ref": "#/components/schemas/BusinessSetting"
             },
-            "description": "Todas las claves de la configuración, por clave"
+            "description": "Las claves de la configuración, por clave. Quien no es propietario solo recibe `business_type`"
           }
         },
         "required": [
