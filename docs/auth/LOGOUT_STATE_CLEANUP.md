@@ -175,7 +175,6 @@ All cached queries are cleared, including:
 - **Customers** (`useCustomers` hook)
 - **Users** (`useUsers` hook)
 - **Sales** (`useSales` hook)
-- **Sale Items** (`useSaleItems` hook)
 - **Sale Payments** (`useSalePayments` hook)
 - **Stock Movements** (`useStockMovement` hook)
 - **Organizations** (`useOrganizations` hook)

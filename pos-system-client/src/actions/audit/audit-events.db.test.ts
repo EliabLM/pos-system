@@ -8,7 +8,6 @@ import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
 import { updateProduct, updateStock } from '../product/products.actions';
 import { cancelSale, createSale } from '../sale/sale.actions';
-import { addSaleItem, updateSaleItem } from '../sale-item/sale-item.actions';
 import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
 import { updateUser, updateUserRole } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
@@ -296,27 +295,6 @@ test('vender a precio de lista no registra descuento; por debajo sí, con lista 
     saleNumber: sale.saleNumber,
     items: [{ productId: product.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
   });
-});
-
-test('agregar o rebajar un ítem por debajo de lista registra el descuento', async () => {
-  const product = await createProductRow('item');
-  const other = await createProductRow('item-agregado');
-  const sale = await sell(product.id);
-
-  const added = await addSaleItem(sale.id, { productId: other.id, quantity: 1, unitPrice: 800 });
-  assert.equal(added.status, 201, added.message);
-  const first = await auditRow('sale.discount_applied', { targetId: sale.id });
-  assert.deepEqual(first.newValues, {
-    saleNumber: sale.saleNumber,
-    items: [{ productId: other.id, quantity: 1, listPrice: 1000, unitPrice: 800 }],
-  });
-
-  // Changing only the quantity of a discounted item is not a new discount.
-  assert.equal((await updateSaleItem(added.data!.id, { quantity: 2, unitPrice: 800 })).status, 200);
-  await auditRow('sale.discount_applied', { targetId: sale.id });
-
-  assert.equal((await updateSaleItem(added.data!.id, { unitPrice: 700 })).status, 200);
-  assert.equal(await db.auditLog.count({ where: { targetId: sale.id } }), 2);
 });
 
 test('el propietario consulta solo los eventos de su organización; el administrador no consulta', async () => {

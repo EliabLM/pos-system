@@ -16,7 +16,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `user.role_changed` | Cambia el rol de un miembro | rol anterior y nuevo |
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones) | número de sesiones cerradas; nunca la contraseña |
 | `sale.cancelled` | Se anula una venta | número, total, estado anterior, motivo |
-| `sale.discount_applied` | El propietario vende o edita un ítem por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
+| `sale.discount_applied` | El propietario vende por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
 | `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
 | `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
 

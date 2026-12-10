@@ -387,54 +387,6 @@ export const cancelSale = async (
   }
 };
 
-// SOFT DELETE SALE (solo OWNER)
-export const softDeleteSale = async (saleId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(saleId);
-    if (!id.success) return invalidInput('ID de venta es requerido');
-
-    const existingSale = await prisma.sale.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      select: { id: true, status: true },
-    });
-
-    if (!existingSale) return saleNotFound();
-
-    if (existingSale.status === 'PAID') {
-      return {
-        status: 400,
-        message:
-          'No se puede eliminar una venta pagada. Cancele la venta primero.',
-        data: null,
-      };
-    }
-
-    await prisma.sale.update({
-      where: { id: existingSale.id },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-
-    return {
-      status: 200,
-      message: 'Venta eliminada (soft) exitosamente',
-      data: null,
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    if (isShiftInClosingError(error)) {
-      return { status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null };
-    }
-    console.error('Error soft deleting sale:', error);
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
 // ===========================
 // ANALYTICS AND REPORTS
 // ===========================

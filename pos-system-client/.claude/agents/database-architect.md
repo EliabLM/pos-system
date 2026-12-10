@@ -93,7 +93,7 @@ organization   Organization @relation(fields: [organizationId], references: [id]
 
 **Available Server Action Modules**:
 - auth, user, organization, store, category, brand, product
-- payment-methods, customer, sale, sale-item, sale-payment
+- payment-methods, customer, sale, sale-payment
 - stock-movement, dashboard
 
 **All actions return `ActionResponse<T>` type**:

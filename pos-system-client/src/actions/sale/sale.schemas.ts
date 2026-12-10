@@ -87,11 +87,6 @@ export const analyticsInputSchema = z.object({
   storeId: id.optional(),
 });
 
-export const updateSaleItemInputSchema = z.object({
-  quantity: quantity.optional(),
-  unitPrice: money.optional(),
-});
-
 export const updateSalePaymentInputSchema = z.object({
   amount: money.positive().optional(),
   reference: shortText.nullish(),
@@ -103,7 +98,5 @@ export type CreateSaleInput = z.input<typeof createSaleInputSchema>;
 export type SaleFiltersInput = z.input<typeof saleFiltersSchema>;
 export type PaginationInput = z.input<typeof paginationSchema>;
 export type UpdateSaleInput = z.input<typeof updateSaleInputSchema>;
-export type SaleItemInput = z.input<typeof saleItemInputSchema>;
-export type UpdateSaleItemInput = z.input<typeof updateSaleItemInputSchema>;
 export type SalePaymentInput = z.input<typeof salePaymentInputSchema>;
 export type UpdateSalePaymentInput = z.input<typeof updateSalePaymentInputSchema>;

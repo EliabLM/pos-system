@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
 import { cancelSaleForActor, createSaleForActor } from '../sale/sale-transaction';
-import { addSaleItemForActor } from '../sale-item/sale-item-transaction';
 import {
   addSalePaymentForActor,
   deleteSalePaymentForActor,
@@ -187,14 +186,6 @@ test('en un turno en cierre no se vende ni queda nada a medias', async () => {
   assertInClosing(await sell(actor));
   assertInClosing(await sell(actor, cardId));
   assert.equal(await db.sale.count({ where: { organizationId } }), salesBefore);
-});
-
-test('a una venta de un turno en cierre no se le agregan artículos', async () => {
-  const { actor, shiftId } = await cashier();
-  const saleId = await sold(actor);
-  await count(actor, shiftId, 101_000);
-
-  assertInClosing(await addSaleItemForActor(app, owner, saleId, { productId, quantity: 1, unitPrice: 1000 }));
 });
 
 test('en un turno en cierre no se registran retiros ni ingresos', async () => {
