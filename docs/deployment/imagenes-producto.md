@@ -9,20 +9,21 @@ Desde #347 ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-ap
 | Pieza | Dónde |
 |-------|-------|
 | Claves y su ruta guardada (`isValidKey`, `productImageKey`, `productImagePath`) | `packages/core/src/domain/image-keys.ts` |
-| Puerto `ImageStorage` (`put`, `get`, `exists`, `delete`), memoria, disco y bucket con respaldo | `packages/core/src/adapters/images/storage.ts` |
+| Puerto `ImageStorage` (`put`, `get`, `exists`, `delete`, `wasDeleted`), memoria, disco y bucket con respaldo | `packages/core/src/adapters/images/storage.ts` |
 | Adaptador S3 para OCI (`S3ImageStorage`) y su configuración (`imageStorageFromEnv`) | `packages/core/src/adapters/images/s3-storage.ts`, `config.ts` |
 | Validación (magic bytes) y compresión con `sharp` | `packages/core/src/adapters/images/product-image.ts` |
 | Leer la subida y guardarla (`readUploadedImage`, `uploadProductImage`) | `packages/core/src/adapters/images/upload.ts` |
 | Copia del volumen al bucket | `packages/core/src/adapters/images/copy.ts` y `src/scripts/copy-images-to-bucket.ts` (va en la imagen de la API) |
+| Barrido de imágenes sin producto | `packages/core/src/adapters/images/sweep.ts` y `src/scripts/sweep-orphan-images.ts` (va en la imagen de la API) |
 | API: subir y servir | `POST /api/v1/images`, `GET /api/v1/images/<clave>` (`pos-system-server/src/images/`) |
 | Web: subir y servir | `POST /api/images`, `GET /api/images/<clave>` (`pos-system-client/src/app/api/images/`, `src/lib/storage/`) |
 
-- **Subida:** multipart con un campo `file`. Exige `Content-Length` (411 si falta) y corta la lectura del cuerpo al superar el límite. Solo un propietario activo. Tipos permitidos por contenido real: JPEG, PNG y WebP (SVG, GIF, HEIC… se rechazan con 415). Límite de entrada `MAX_IMAGE_UPLOAD_MB` (5 MB por defecto, 413 si se supera). Límite de 40 MP para evitar bombas de descompresión. La API responde los errores en RFC 9457 y `201 { key, url }`; la web, `{ message, url }` con la ruta `/api/images/<clave>`. La subida no lleva `Idempotency-Key` (ADR 0005).
-- **Procesado:** se aplica la orientación EXIF, se quitan metadatos, se redimensiona a un máximo de 1600 px y se guarda en **WebP** por debajo de 400 KB (baja la calidad 80→50 y luego el tamaño si hace falta).
+- **Subida:** multipart con un campo `file`. Exige `Content-Length` (411 si falta) y corta la lectura del cuerpo al superar el límite. Solo un propietario activo. Tipos permitidos por contenido real: JPEG, PNG y WebP (SVG, GIF, HEIC… se rechazan con 415). Límite de entrada `MAX_IMAGE_UPLOAD_MB` (5 MB por defecto, 413 si se supera). Límite de 24 MP (422), para que una bomba de descompresión o varias subidas a la vez no agoten la memoria del VPS. La API admite 60 subidas por hora y organización (429 con `Retry-After`; cuenta en memoria, así que un reinicio la pone en cero). La subida de la web no tiene ese tope. La API responde los errores en RFC 9457 y `201 { key, url }`; la web, `{ message, url }` con la ruta `/api/images/<clave>`. La subida no lleva `Idempotency-Key` (ADR 0005).
+- **Procesado:** la imagen se decodifica una sola vez; se aplica la orientación EXIF, se quitan metadatos, se redimensiona a un máximo de 1600 px y se guarda en **WebP** por debajo de 400 KB (baja la calidad 80→50 y luego el tamaño si hace falta).
 - **Claves:** las genera el servidor: `<organizationId>/products/<uuid>.webp`, y es la única forma válida (sin `..`, `/` inicial, `\`, otras carpetas ni otras extensiones). Una lectura pública no puede llegar a nada más del bucket.
 - **Lo que guarda un producto** en `image` sigue siendo `/api/images/<clave>`, la ruta de la web: los enlaces viejos siguen funcionando. La API convierte esa ruta en su propia URL (`https://api.posagil.com/api/v1/images/<clave>`).
-- **Aislamiento:** un producto solo puede referenciar imágenes de su organización, y el borrado solo actúa sobre claves de esa organización.
-- **Borrado:** al cambiar o quitar la imagen de un producto (después de guardar en BD) y al borrar el producto definitivamente, solo en el bucket. El borrado suave conserva la imagen. El volumen nunca se borra desde la app.
+- **Aislamiento:** un producto solo puede referenciar imágenes de su organización que estén en el almacenamiento (422 si la clave no existe), y el borrado solo actúa sobre claves de esa organización.
+- **Borrado:** al cambiar o quitar la imagen de un producto (después de guardar en BD) y al borrar el producto definitivamente, solo en el bucket. El borrado suave conserva la imagen. El volumen nunca se borra desde la app: al borrar queda en el bucket la marca `<clave>.deleted` (objeto vacío), y con ella la web no la sirve desde el volumen ni el script de copia la vuelve a subir. Las imágenes borradas antes de #384 no tienen marca.
 - **Lectura:** públicas por URL (UUID no adivinable), con `Cache-Control: public, max-age=31536000, immutable`, `ETag` (304 con `If-None-Match`), `nosniff` y CSP `default-src 'none'`; la API añade `Cross-Origin-Resource-Policy: cross-origin`. Una clave nunca se sobrescribe; cambiar la imagen crea una clave nueva. En la API la ruta está dentro del límite general de peticiones por IP.
   - En la web no piden sesión: el `matcher` de `src/middleware.ts` excluye las rutas que terminan en `.webp`, así el optimizador de `next/image` (`/_next/image`), que pide la imagen sin la cookie del usuario, la recibe. Si cambia el formato de las claves o ese `matcher`, hay que mantener pública esta ruta.
 
@@ -62,18 +63,43 @@ Las mismas en los dos recursos de Coolify. Los valores van **solo en Coolify** (
      node /app/packages/core/dist/scripts/copy-images-to-bucket.js /app/uploads
    ```
 
-   Solo descarga la imagen; no compila. Necesita salida a internet para llegar a OCI (la red por defecto de Docker basta). Copia cada imagen de `/app/uploads` con su misma clave. Es idempotente: lo que ya está en el bucket no se vuelve a escribir, así que se puede correr otra vez si algo falla. Nunca cambia ni borra el volumen. Termina con un resumen: `Copiadas: N. Ya existentes: N. Fallidas: N. Ignoradas (no son imágenes): N.` y sale con código 1 si alguna falló (se listan con su error).
+   Solo descarga la imagen; no compila. Necesita salida a internet para llegar a OCI (la red por defecto de Docker basta). Copia cada imagen de `/app/uploads` con su misma clave. Es idempotente: lo que ya está en el bucket no se vuelve a escribir, así que se puede correr otra vez si algo falla. Nunca cambia ni borra el volumen. Termina con un resumen: `Copiadas: N. Ya existentes: N. Borradas (no se vuelven a subir): N. Fallidas: N. Ignoradas (no son imágenes): N.` y sale con código 1 si alguna falló (se listan con su error).
 4. Qa verifica: las fotos viejas y nuevas en la web y en la app; `GET https://api.posagil.com/api/v1/images/<clave>` responde `image/webp`.
 5. **Pendiente de Eliab, irreversible:** cuando Qa lo confirme, retirar el volumen `pos-uploads` de la web y quitar `UPLOADS_DIR`. No es parte de #347.
 
 Para revisar el adaptador real contra el bucket (fuera de la CI, con las variables exportadas): `pnpm --filter @pos/server test:oci` sube, lee, comprueba y borra un objeto.
+
+## Barrido de imágenes sin producto (Ops)
+
+Cada subida guarda un objeto aunque el producto nunca se guarde. El script borra del bucket las imágenes que **ningún producto usa** y que se subieron **hace más de 24 horas**. El proyecto no tiene tareas programadas: lo corre Ops a mano, por ejemplo una vez por semana.
+
+Se corre dentro del contenedor de la API, que ya tiene `DATABASE_URL` y las `S3_*`:
+
+```bash
+API=<contenedor de la API>
+# 1. Solo lista lo que borraría. No cambia nada.
+docker exec "$API" node /app/packages/core/dist/scripts/sweep-orphan-images.js
+# 2. Revisada la lista, borra.
+docker exec "$API" node /app/packages/core/dist/scripts/sweep-orphan-images.js --delete
+```
+
+Resumen: `Sin producto: N. Borradas: N. En uso: N. Recientes: N. De organizaciones desconocidas: N. Fallidas: N.` Sale con código 1 si alguna falló; se puede repetir.
+
+**Lo que borra no se recupera.** Por eso:
+
+- Sin `--delete` no borra nada.
+- Cuenta como uso cualquier producto, también los desactivados y los borrados.
+- No toca las imágenes de una organización que la base no tenga. Si apunta a otra base, o a una conexión que no ve las filas, no borra nada.
+- Una base **restaurada a una copia vieja** sí tiene las organizaciones pero no los productos recientes: no correrlo contra una base así.
+
+Necesita que las claves del bucket permitan **listar** objetos, además de leer, escribir y borrar. Si la política de OCI no lo permite, la simulación falla sin tocar nada.
 
 ## Pruebas
 
 ```bash
 pnpm -C pos-system-client test:images          # subida, procesado, claves y almacenamiento de la web
 pnpm --filter @pos/server test                 # adaptador S3 contra un servidor local, configuración y copia
-pnpm --filter @pos/server test:db              # POST y GET /api/v1/images por HTTP (images.db.test.ts)
+pnpm --filter @pos/server test:db              # POST y GET /api/v1/images por HTTP y el barrido (images.db.test.ts, sweep-images.db.test.ts)
 ```
 
 Las pruebas de la CI usan el almacenamiento en memoria del núcleo detrás del mismo puerto.
