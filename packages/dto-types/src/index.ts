@@ -99,7 +99,8 @@ export interface paths {
         /** Productos de la organización, por nombre */
         get: operations["listProducts"];
         put?: never;
-        post?: never;
+        /** Crear un producto. Solo el propietario; 409 si el SKU o el código de barras ya existen */
+        post: operations["createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -120,7 +121,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Editar, desactivar o reactivar un producto. Solo el propietario; un cambio de precio queda en la auditoría; 409 si el SKU o el código de barras ya existen */
+        patch: operations["updateProduct"];
         trace?: never;
     };
     "/api/v1/images": {
@@ -1285,6 +1287,76 @@ export interface components {
                 abbreviation: string;
             } | null;
         };
+        ProductRequest: {
+            name: string;
+            description?: string | null;
+            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
+            imageKey?: string | null;
+            /** @description Único en la organización; vacío es sin SKU */
+            sku?: string | null;
+            /** @description Único en la organización; vacío es sin código de barras */
+            barcode?: string | null;
+            /** @description Identificador de la categoría de la organización */
+            categoryId?: string | null;
+            /** @description Identificador de la marca de la organización */
+            brandId?: string | null;
+            /** @description Identificador de la unidad de medida de la organización */
+            unitMeasureId?: string | null;
+            /** @description Costo, en pesos */
+            costPrice: number;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Stock mínimo; 0 si no se envía al crear */
+            minStock?: number;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade?: number | null;
+            /** @description Volumen (licoreras) */
+            volume?: number | null;
+            /** @description Talla (calzado) */
+            size?: string | null;
+            /** @description Color (calzado) */
+            color?: string | null;
+            /** @description Modelo (calzado) */
+            model?: string | null;
+            /** @description `false` lo desactiva y `true` lo reactiva */
+            isActive?: boolean;
+            /** @description Stock con que empieza; 0 si no se envía. Después solo cambia con movimientos de stock */
+            currentStock?: number;
+        };
+        UpdateProductRequest: {
+            name?: string;
+            description?: string | null;
+            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
+            imageKey?: string | null;
+            /** @description Único en la organización; vacío es sin SKU */
+            sku?: string | null;
+            /** @description Único en la organización; vacío es sin código de barras */
+            barcode?: string | null;
+            /** @description Identificador de la categoría de la organización */
+            categoryId?: string | null;
+            /** @description Identificador de la marca de la organización */
+            brandId?: string | null;
+            /** @description Identificador de la unidad de medida de la organización */
+            unitMeasureId?: string | null;
+            /** @description Costo, en pesos */
+            costPrice?: number;
+            /** @description Precio de venta, en pesos */
+            salePrice?: number;
+            /** @description Stock mínimo; 0 si no se envía al crear */
+            minStock?: number;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade?: number | null;
+            /** @description Volumen (licoreras) */
+            volume?: number | null;
+            /** @description Talla (calzado) */
+            size?: string | null;
+            /** @description Color (calzado) */
+            color?: string | null;
+            /** @description Modelo (calzado) */
+            model?: string | null;
+            /** @description `false` lo desactiva y `true` lo reactiva */
+            isActive?: boolean;
+        };
         CreatePendingSaleRequest: {
             /**
              * Format: uuid
@@ -2060,6 +2132,84 @@ export interface operations {
             };
         };
     };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description El producto creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getProduct: {
         parameters: {
             query?: never;
@@ -2101,6 +2251,96 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del producto */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description El producto como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6205,6 +6445,7 @@ export type Problem = components['schemas']['Problem'];
 export type Product = components['schemas']['Product'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
+export type ProductRequest = components['schemas']['ProductRequest'];
 export type Ready = components['schemas']['Ready'];
 export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
@@ -6237,6 +6478,7 @@ export type UnitMeasureRequest = components['schemas']['UnitMeasureRequest'];
 export type UpdateBrandRequest = components['schemas']['UpdateBrandRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
 export type UpdatePaymentMethodRequest = components['schemas']['UpdatePaymentMethodRequest'];
+export type UpdateProductRequest = components['schemas']['UpdateProductRequest'];
 export type UpdateSalePaymentRequest = components['schemas']['UpdateSalePaymentRequest'];
 export type UpdateSellerRequest = components['schemas']['UpdateSellerRequest'];
 export type UpdateUnitMeasureRequest = components['schemas']['UpdateUnitMeasureRequest'];

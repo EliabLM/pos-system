@@ -24,7 +24,7 @@ const product = component(
   }),
 );
 
-const productDetail = component(
+export const productDetail = component(
   'ProductDetail',
   product.extend({
     description: z.string().nullable(),
@@ -51,12 +51,17 @@ const productQuery = z.object({
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);
 
-/** `imageUrl`: the absolute URL of a stored image path (`/api/images/…`). */
-export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: string) => string) => {
-  const absoluteImage = <Item extends { image: string | null }>({ image, ...item }: Item) => ({
+/** A product as the API answers it: its stored image path (`/api/images/…`) becomes an absolute URL. */
+export const withImageUrl =
+  (imageUrl: (stored: string) => string) =>
+  <Item extends { image: string | null }>({ image, ...item }: Item) => ({
     ...item,
     imageUrl: image ? imageUrl(image) : null,
   });
+
+/** `imageUrl`: the absolute URL of a stored image path (`/api/images/…`). */
+export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: string) => string) => {
+  const absoluteImage = withImageUrl(imageUrl);
   return [
   defineRoute({
     method: 'get',
