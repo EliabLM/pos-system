@@ -80,8 +80,8 @@ Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
 | `POST /mcp` | Servidor MCP (revisión 2026-07-28, Streamable HTTP sin estado; el transporte antiguo se rechaza). Sin token o con uno inválido, 401 con `WWW-Authenticate` hacia los metadatos del recurso. Valida que Host sea el de `BETTER_AUTH_URL`. Herramientas: `estado_turno`. |
 | `GET /.well-known/oauth-protected-resource/mcp` | Metadatos del recurso protegido (RFC 9728): recurso, servidor de autorización y alcances (`pos:read` Consultar, `pos:write` Operar). |
 | `GET /.well-known/oauth-authorization-server/api/auth` | Metadatos del servidor de autorización (RFC 8414): PKCE S256, CIMD, sin registro dinámico. |
-| `/api/auth/oauth2/*` | Autorizar, token (`authorization_code`, `refresh_token`), consentimiento y continuar; Better Auth con `@better-auth/mcp`. |
-| `GET /api/oauth/login`, `/organization`, `/consent` | Páginas de la conexión, en español: iniciar sesión, elegir organización (solo con varias) y aceptar con Consultar u Operar, o rechazar. |
+| `/api/auth/oauth2/*` | Autorizar, token (`authorization_code`, `refresh_token`), consentimiento y continuar; Better Auth con `@better-auth/mcp`. Crear, editar, listar o borrar clientes, rotar secretos, editar consentimientos y `/api/auth/token` responden 404 (`ASSISTANT_DISABLED_PATHS`): los clientes existen solo por su documento CIMD. |
+| `GET /api/oauth/login`, `/organization`, `/consent` | Páginas de la conexión, en español: iniciar sesión, elegir organización (solo con varias) y aceptar con Consultar u Operar, o rechazar. El permiso muestra el dominio del `client_id` y el de la redirección, y avisa si son distintos. |
 
 - **Token:** JWT de 1 hora firmado con las claves de `jwks`, con audiencia `/mcp`, la persona (`sub`),
   la organización elegida (`org`) y el asistente (`azp`). Refresh de 30 días.
@@ -91,8 +91,10 @@ Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
 - **CIMD:** el `client_id` es la URL del documento de metadatos del asistente. Se descarga por HTTPS con
   el transporte de `@better-auth/cimd/node`: resuelve el DNS una vez, rechaza direcciones privadas,
   reservadas y de loopback, y no sigue redirecciones.
-- **Límite:** 300 peticiones por minuto por conexión y 300 por organización, en memoria; `/mcp` y
-  `/.well-known/*` van antes del límite por IP (los asistentes comparten IP).
+- **Alcances:** los del token que la conexión todavía acepta: reconectar con Consultar quita Operar
+  también a los tokens y refresh anteriores.
+- **Límite:** `/mcp` y `/.well-known/*` cuentan en el límite de la API (300 por minuto e IP) y `/mcp`
+  además en 300 por minuto por conexión y 300 por organización, en memoria.
 - **Nueva herramienta:** `defineTool()` en `src/assistant/tools/` y añadirla a `ASSISTANT_TOOLS`. Recibe
   el actor de la conexión; las de escritura exigen `pos:write` (Operar).
 
