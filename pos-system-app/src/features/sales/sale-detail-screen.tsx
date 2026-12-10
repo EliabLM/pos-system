@@ -8,11 +8,12 @@ import { Row } from '@/features/shift/row';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
+import { AbonoForm } from './abono-form';
 import { CancelSale } from './cancel-sale';
 import { day, statusLabel } from './format';
 import { useSale } from './use-sales';
 
-/** One sale, with anular at the bottom while it is not cancelled. */
+/** One sale: a venta a crédito takes abonos here, and anular sits at the bottom while it is not cancelled. */
 export function SaleDetailScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -101,6 +102,8 @@ function Detail({ sale }: { sale: Sale }) {
         <Row label="Pagado" value={money.format(sale.paid)} />
         <Row label="Saldo por cobrar" value={money.format(sale.balance)} />
       </Card>
+
+      <AbonoForm key={sale.id} sale={sale} />
 
       {sale.notes && (
         <Card>

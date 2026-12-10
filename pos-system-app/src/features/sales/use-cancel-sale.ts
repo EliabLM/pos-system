@@ -17,7 +17,7 @@ export const useCancelSale = (id: string) =>
     {
       onSuccess: (sale) => queryClient.setQueryData(['sales', 'detail', id], sale),
       onSettled: () => {
-        for (const key of ['sales', 'shift', 'products', 'customers']) {
+        for (const key of ['sales', 'shift', 'products', 'customers', 'customer']) {
           void queryClient.invalidateQueries({ queryKey: [key] });
         }
       },
