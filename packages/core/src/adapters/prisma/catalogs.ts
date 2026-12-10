@@ -103,7 +103,7 @@ const sellerSelect = { id: true, name: true, isActive: true } satisfies Prisma.S
 /** The active sellers, by name: the selector of the sale (any role). */
 export function findActiveSellers(db: CatalogDb, actor: Actor) {
   return db.seller.findMany({
-    where: { organizationId: actor.organizationId, isActive: true, isDeleted: false },
+    where: { organizationId: actor.organizationId, isActive: true, isDeleted: false, ...ofLiveAccount() },
     orderBy: { name: 'asc' },
   });
 }

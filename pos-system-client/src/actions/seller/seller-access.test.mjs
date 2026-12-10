@@ -132,6 +132,11 @@ test('getActiveSellers: the admin can read the active sellers of its organizatio
   assert.equal(call.where.organizationId, 'org-a');
   assert.equal(call.where.isActive, true);
   assert.equal(call.where.isDeleted, false);
+  assert.deepEqual(
+    call.where.OR,
+    [{ userId: null }, { user: { isDeleted: false } }],
+    'the seller of a removed account cannot be picked in a sale (#384)',
+  );
 
   reset(OWNER_A);
   assert.equal((await sellers.getActiveSellers()).status, 200);
