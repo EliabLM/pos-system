@@ -34,6 +34,7 @@ docs/
 | [0002-nucleo-unico-con-dos-entradas.md](./adr/0002-nucleo-unico-con-dos-entradas.md) | Núcleo único con dos entradas (Express y server actions) y borrado de las actions al final |
 | [0003-idempotencia-de-las-escrituras.md](./adr/0003-idempotencia-de-las-escrituras.md) | Las escrituras de la API son idempotentes con `Idempotency-Key` |
 | [0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md](./adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md) | MCP como tercera entrada al núcleo, con confirmación en dos pasos y clave firmada sin estado |
+| [0005-imagenes-en-object-storage-servidas-por-la-api.md](./adr/0005-imagenes-en-object-storage-servidas-por-la-api.md) | Imágenes de producto en OCI Object Storage, servidas por la API |
 
 ### Features
 
@@ -70,7 +71,7 @@ docs/
 | [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` (solo local) |
 | [docker-produccion.md](./deployment/docker-produccion.md) | Imágenes de producción (standalone, no root), health checks y servicio de migraciones |
 | [aislamiento-bd.md](./deployment/aislamiento-bd.md) | Aislamiento por organización en PostgreSQL (roles, RLS, FK compuestas): estado en producción, cómo verificarlo y vuelta atrás |
-| [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en volumen persistente (Coolify), `StorageProvider` y variables |
+| [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en OCI Object Storage (#347): variables `S3_*`, orden de despliegue, script de copia del volumen y qué pasa sin las variables |
 
 ### Mantenimiento
 

@@ -39,7 +39,7 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 - **Forms**: React Hook Form 7.62.0 + Yup 1.7.0 / Zod 4.0.17 validation
 - **Styling**: Tailwind CSS v4 with tw-animate-css
 - **Icons**: Tabler Icons React 3.34.1 (not Lucide)
-- **File Uploads**: `StorageProvider` (`src/lib/storage/`) on a persistent volume + `sharp` (WebP)
+- **File Uploads**: the core's `ImageStorage` port (`@pos/core/images`, OCI Object Storage over S3) through `src/lib/storage/`, + `sharp` (WebP) in the core
 - **Notifications**: Sonner 2.0.7 & SweetAlert2 11.22.4
 - **Tables**: TanStack Table 9 — `useTable` with the shared `features` of `src/lib/table-features.ts` (a feature or function not registered there does nothing, with no error); column types are `AppColumnDef<T>`
 - **Charts**: Recharts 3.11.3
@@ -455,9 +455,9 @@ categories/
 
 ## Image Uploads
 
-Product images live behind the `StorageProvider` interface (`src/lib/storage/`); today `LocalDiskStorage` writes to `UPLOADS_DIR` (a persistent volume). Business code never touches disk paths.
-- Upload: `POST /api/images` (multipart `file`, OWNER only) → `src/lib/images/upload-product-image.ts` (magic-byte check, size limit, `sharp` → WebP ≤1600 px). Keys are `<orgId>/products/<uuid>.webp`.
-- Serve: `GET /api/images/<key>` with immutable cache headers.
+Product images live behind the core's `ImageStorage` port (`@pos/core/images`, ADR 0005, #347); `getStorage()` in `src/lib/storage/` picks the bucket of the `S3_*` variables (reading from the old `UPLOADS_DIR` volume what is not copied yet) or, without them, the volume as before. Business code never touches disk paths or the bucket.
+- Upload: `POST /api/images` (multipart `file`, OWNER only) → `src/lib/images/upload-product-image.ts`, which runs the core's `readUploadedImage` + `uploadProductImage` (magic-byte check, size limit, `sharp` → WebP ≤1600 px). Keys are `<orgId>/products/<uuid>.webp`; a product stores `/api/images/<key>`.
+- Serve: `GET /api/images/<key>` with immutable cache headers, read through the core (old links keep working). The API serves the same images at `/api/v1/images/<key>`.
 - Product actions validate that `image` belongs to the org and delete the old file via `src/lib/images/product-image-refs.ts`.
 - Client helper: `src/lib/images/upload-client.ts`. See `../docs/deployment/imagenes-producto.md`.
 
@@ -746,7 +746,8 @@ Required in `.env`:
 - `DATABASE_URL` - Postgres runtime URL (role `pos_app`; no external pooler)
 - `DIRECT_URL` - Direct Postgres connection for migrations
 - `BETTER_AUTH_SECRET` - Better Auth secret (≥ 32 chars); `BETTER_AUTH_URL` - public origin of the app
-- `UPLOADS_DIR` - Directory for product images (persistent volume; required in production)
+- `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` - Product images' bucket (all five or none)
+- `UPLOADS_DIR` - The old images volume: read-only fallback with the bucket; the storage without it (required in production then)
 - `MAX_IMAGE_UPLOAD_MB` - Upload size limit in MB (default 5)
 
 **Deprecated** (Clerk migration - remove these if still present):
