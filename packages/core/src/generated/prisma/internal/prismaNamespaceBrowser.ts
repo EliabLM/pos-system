@@ -69,6 +69,9 @@ export const ModelName = {
   Sale: 'Sale',
   SaleItem: 'SaleItem',
   SalePayment: 'SalePayment',
+  PendingSale: 'PendingSale',
+  PendingSaleItem: 'PendingSaleItem',
+  PendingSalePayment: 'PendingSalePayment',
   Purchase: 'Purchase',
   PurchaseItem: 'PurchaseItem',
   StockMovement: 'StockMovement',
@@ -446,6 +449,59 @@ export const SalePaymentScalarFieldEnum = {
 } as const
 
 export type SalePaymentScalarFieldEnum = (typeof SalePaymentScalarFieldEnum)[keyof typeof SalePaymentScalarFieldEnum]
+
+
+export const PendingSaleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  storeId: 'storeId',
+  shiftId: 'shiftId',
+  requestedById: 'requestedById',
+  sellerId: 'sellerId',
+  customerId: 'customerId',
+  status: 'status',
+  saleStatus: 'saleStatus',
+  dueDate: 'dueDate',
+  notes: 'notes',
+  total: 'total',
+  resolvedById: 'resolvedById',
+  resolvedAt: 'resolvedAt',
+  reason: 'reason',
+  saleId: 'saleId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PendingSaleScalarFieldEnum = (typeof PendingSaleScalarFieldEnum)[keyof typeof PendingSaleScalarFieldEnum]
+
+
+export const PendingSaleItemScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  pendingSaleId: 'pendingSaleId',
+  productId: 'productId',
+  unitMeasureId: 'unitMeasureId',
+  quantity: 'quantity',
+  unitPrice: 'unitPrice',
+  subtotal: 'subtotal',
+  createdAt: 'createdAt'
+} as const
+
+export type PendingSaleItemScalarFieldEnum = (typeof PendingSaleItemScalarFieldEnum)[keyof typeof PendingSaleItemScalarFieldEnum]
+
+
+export const PendingSalePaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  pendingSaleId: 'pendingSaleId',
+  paymentMethodId: 'paymentMethodId',
+  amount: 'amount',
+  reference: 'reference',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type PendingSalePaymentScalarFieldEnum = (typeof PendingSalePaymentScalarFieldEnum)[keyof typeof PendingSalePaymentScalarFieldEnum]
 
 
 export const PurchaseScalarFieldEnum = {

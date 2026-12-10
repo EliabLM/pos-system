@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adjustCartToStock, shortLines } from './sale-cart';
+import { adjustCartToStock, missingLabel, shortLines } from './sale-cart';
 
 const soda = { productId: 'soda', quantity: 5 };
 const bread = { productId: 'bread', quantity: 1 };
@@ -65,4 +65,10 @@ test('marca un producto agotado y no marca el que no trae stock conocido', () =>
   const marked = shortLines([soda, bread], new Map([['soda', 0]]));
 
   assert.deepEqual([...marked], [['soda', 0]]);
+});
+
+// #326: an administrator sees what is missing before sending the sale for approval.
+test('dice cuántas unidades faltan de una línea y cuántas quedan', () => {
+  assert.equal(missingLabel(3, 1), 'Faltan 2 (quedan 1)');
+  assert.equal(missingLabel(1, 0), 'Falta 1 (quedan 0)');
 });

@@ -25,43 +25,43 @@ const saleStatus = z
 /** A due date is a business day (America/Bogota). */
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
-const saleRequest = component(
-  'CreateSaleRequest',
-  z.object({
-    sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
-    customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
-    status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial'),
-    saleDate: z.iso
-      .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
-      .optional()
-      .describe('Fecha de una venta registrada tarde; sin ella, ahora. La app vende solo con la fecha de hoy'),
-    dueDate: businessDay.nullish().describe('Vencimiento de la venta a crédito (AAAA-MM-DD)'),
-    notes: optionalText(2000),
-    items: z
-      .array(
-        z.object({
-          productId: z.uuid(),
-          quantity: z.int('La cantidad debe ser un número entero').min(1, 'La cantidad debe ser mayor a 0').max(1_000_000),
-          unitPrice: money
-            .nonnegative('El precio no puede ser negativo')
-            .optional()
-            .describe('Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403'),
-        }),
-      )
-      .min(1, 'La venta debe tener al menos un artículo')
-      .max(500),
-    payments: z
-      .array(
-        z.object({
-          paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
-          amount: money.positive('El monto del pago debe ser mayor a 0'),
-          reference: optionalText(255),
-        }),
-      )
-      .max(50)
-      .default([]),
-  }),
-);
+/** What a sale carries; a venta pendiente de aprobación carries the same but the date. */
+export const saleRequestFields = z.object({
+  sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
+  customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
+  status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial'),
+  saleDate: z.iso
+    .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
+    .optional()
+    .describe('Fecha de una venta registrada tarde; sin ella, ahora. La app vende solo con la fecha de hoy'),
+  dueDate: businessDay.nullish().describe('Vencimiento de la venta a crédito (AAAA-MM-DD)'),
+  notes: optionalText(2000),
+  items: z
+    .array(
+      z.object({
+        productId: z.uuid(),
+        quantity: z.int('La cantidad debe ser un número entero').min(1, 'La cantidad debe ser mayor a 0').max(1_000_000),
+        unitPrice: money
+          .nonnegative('El precio no puede ser negativo')
+          .optional()
+          .describe('Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403'),
+      }),
+    )
+    .min(1, 'La venta debe tener al menos un artículo')
+    .max(500),
+  payments: z
+    .array(
+      z.object({
+        paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
+        amount: money.positive('El monto del pago debe ser mayor a 0'),
+        reference: optionalText(255),
+      }),
+    )
+    .max(50)
+    .default([]),
+});
+
+const saleRequest = component('CreateSaleRequest', saleRequestFields);
 
 const reference = z.object({ id: z.string(), name: z.string() });
 

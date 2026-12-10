@@ -398,6 +398,7 @@ export type ProductWhereInput = {
   tenantSaleItems?: Prisma.SaleItemListRelationFilter
   tenantPurchaseItems?: Prisma.PurchaseItemListRelationFilter
   tenantStockMovements?: Prisma.StockMovementListRelationFilter
+  pendingSaleItems?: Prisma.PendingSaleItemListRelationFilter
 }
 
 export type ProductOrderByWithRelationInput = {
@@ -435,6 +436,7 @@ export type ProductOrderByWithRelationInput = {
   tenantSaleItems?: Prisma.SaleItemOrderByRelationAggregateInput
   tenantPurchaseItems?: Prisma.PurchaseItemOrderByRelationAggregateInput
   tenantStockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
+  pendingSaleItems?: Prisma.PendingSaleItemOrderByRelationAggregateInput
 }
 
 export type ProductWhereUniqueInput = Prisma.AtLeast<{
@@ -476,6 +478,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   tenantSaleItems?: Prisma.SaleItemListRelationFilter
   tenantPurchaseItems?: Prisma.PurchaseItemListRelationFilter
   tenantStockMovements?: Prisma.StockMovementListRelationFilter
+  pendingSaleItems?: Prisma.PendingSaleItemListRelationFilter
 }, "id" | "organizationId_id">
 
 export type ProductOrderByWithAggregationInput = {
@@ -571,6 +574,7 @@ export type ProductCreateInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateInput = {
@@ -604,6 +608,7 @@ export type ProductUncheckedCreateInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductUpdateInput = {
@@ -637,6 +642,7 @@ export type ProductUpdateInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateInput = {
@@ -670,6 +676,7 @@ export type ProductUncheckedUpdateInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateManyInput = {
@@ -1072,6 +1079,20 @@ export type ProductUpdateOneRequiredWithoutTenantSaleItemsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutTenantSaleItemsInput, Prisma.ProductUpdateWithoutTenantSaleItemsInput>, Prisma.ProductUncheckedUpdateWithoutTenantSaleItemsInput>
 }
 
+export type ProductCreateNestedOneWithoutPendingSaleItemsInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedCreateWithoutPendingSaleItemsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPendingSaleItemsInput
+  connect?: Prisma.ProductWhereUniqueInput
+}
+
+export type ProductUpdateOneRequiredWithoutPendingSaleItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedCreateWithoutPendingSaleItemsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPendingSaleItemsInput
+  upsert?: Prisma.ProductUpsertWithoutPendingSaleItemsInput
+  connect?: Prisma.ProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutPendingSaleItemsInput, Prisma.ProductUpdateWithoutPendingSaleItemsInput>, Prisma.ProductUncheckedUpdateWithoutPendingSaleItemsInput>
+}
+
 export type ProductCreateNestedOneWithoutPurchaseItemsInput = {
   create?: Prisma.XOR<Prisma.ProductCreateWithoutPurchaseItemsInput, Prisma.ProductUncheckedCreateWithoutPurchaseItemsInput>
   connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPurchaseItemsInput
@@ -1158,6 +1179,7 @@ export type ProductCreateWithoutOrganizationInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutOrganizationInput = {
@@ -1190,6 +1212,7 @@ export type ProductUncheckedCreateWithoutOrganizationInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutOrganizationInput = {
@@ -1278,6 +1301,7 @@ export type ProductCreateWithoutCategoryInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutCategoryInput = {
@@ -1310,6 +1334,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutCategoryInput = {
@@ -1368,6 +1393,7 @@ export type ProductCreateWithoutBrandInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutBrandInput = {
@@ -1400,6 +1426,7 @@ export type ProductUncheckedCreateWithoutBrandInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutBrandInput = {
@@ -1458,6 +1485,7 @@ export type ProductCreateWithoutUnitMeasureInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutUnitMeasureInput = {
@@ -1490,6 +1518,7 @@ export type ProductUncheckedCreateWithoutUnitMeasureInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutUnitMeasureInput = {
@@ -1548,6 +1577,7 @@ export type ProductCreateWithoutSaleItemsInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutSaleItemsInput = {
@@ -1580,6 +1610,7 @@ export type ProductUncheckedCreateWithoutSaleItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutSaleItemsInput = {
@@ -1617,6 +1648,7 @@ export type ProductCreateWithoutTenantSaleItemsInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutTenantSaleItemsInput = {
@@ -1649,6 +1681,7 @@ export type ProductUncheckedCreateWithoutTenantSaleItemsInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutTenantSaleItemsInput = {
@@ -1697,6 +1730,7 @@ export type ProductUpdateWithoutSaleItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutSaleItemsInput = {
@@ -1729,6 +1763,7 @@ export type ProductUncheckedUpdateWithoutSaleItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUpsertWithoutTenantSaleItemsInput = {
@@ -1772,6 +1807,7 @@ export type ProductUpdateWithoutTenantSaleItemsInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutTenantSaleItemsInput = {
@@ -1802,6 +1838,155 @@ export type ProductUncheckedUpdateWithoutTenantSaleItemsInput = {
   purchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutProductNestedInput
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutProductNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutProductNestedInput
+  tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
+  tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
+}
+
+export type ProductCreateWithoutPendingSaleItemsInput = {
+  id?: string
+  name: string
+  description?: string | null
+  image?: string | null
+  barcode?: string | null
+  sku?: string | null
+  costPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  salePrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  minStock?: number
+  currentStock?: number
+  alcoholGrade?: number | null
+  volume?: number | null
+  size?: string | null
+  color?: string | null
+  model?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brand?: Prisma.BrandCreateNestedOneWithoutProductsInput
+  category?: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  organization: Prisma.OrganizationCreateNestedOneWithoutProductsInput
+  unitMeasure?: Prisma.UnitMeasureCreateNestedOneWithoutProductsInput
+  purchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutProductInput
+  saleItems?: Prisma.SaleItemCreateNestedManyWithoutProductInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutProductInput
+  tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
+  tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
+  tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+}
+
+export type ProductUncheckedCreateWithoutPendingSaleItemsInput = {
+  id?: string
+  organizationId: string
+  name: string
+  description?: string | null
+  image?: string | null
+  barcode?: string | null
+  sku?: string | null
+  categoryId?: string | null
+  brandId?: string | null
+  unitMeasureId?: string | null
+  costPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  salePrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  minStock?: number
+  currentStock?: number
+  alcoholGrade?: number | null
+  volume?: number | null
+  size?: string | null
+  color?: string | null
+  model?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  purchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutProductInput
+  saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutProductInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutProductInput
+  tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
+  tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
+  tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+}
+
+export type ProductCreateOrConnectWithoutPendingSaleItemsInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedCreateWithoutPendingSaleItemsInput>
+}
+
+export type ProductUpsertWithoutPendingSaleItemsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedUpdateWithoutPendingSaleItemsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedCreateWithoutPendingSaleItemsInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutPendingSaleItemsInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutPendingSaleItemsInput, Prisma.ProductUncheckedUpdateWithoutPendingSaleItemsInput>
+}
+
+export type ProductUpdateWithoutPendingSaleItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  barcode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  costPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  salePrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  minStock?: Prisma.IntFieldUpdateOperationsInput | number
+  currentStock?: Prisma.IntFieldUpdateOperationsInput | number
+  alcoholGrade?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  volume?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  size?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brand?: Prisma.BrandUpdateOneWithoutProductsNestedInput
+  category?: Prisma.CategoryUpdateOneWithoutProductsNestedInput
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutProductsNestedInput
+  unitMeasure?: Prisma.UnitMeasureUpdateOneWithoutProductsNestedInput
+  purchaseItems?: Prisma.PurchaseItemUpdateManyWithoutProductNestedInput
+  saleItems?: Prisma.SaleItemUpdateManyWithoutProductNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutProductNestedInput
+  tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
+  tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
+  tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutPendingSaleItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  barcode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  brandId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  unitMeasureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  costPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  salePrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  minStock?: Prisma.IntFieldUpdateOperationsInput | number
+  currentStock?: Prisma.IntFieldUpdateOperationsInput | number
+  alcoholGrade?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  volume?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  size?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutProductNestedInput
+  saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutProductNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutProductNestedInput
+  tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
 }
@@ -1836,6 +2021,7 @@ export type ProductCreateWithoutPurchaseItemsInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutPurchaseItemsInput = {
@@ -1868,6 +2054,7 @@ export type ProductUncheckedCreateWithoutPurchaseItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutPurchaseItemsInput = {
@@ -1905,6 +2092,7 @@ export type ProductCreateWithoutTenantPurchaseItemsInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutProductInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutTenantPurchaseItemsInput = {
@@ -1937,6 +2125,7 @@ export type ProductUncheckedCreateWithoutTenantPurchaseItemsInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutProductInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutTenantPurchaseItemsInput = {
@@ -1985,6 +2174,7 @@ export type ProductUpdateWithoutPurchaseItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutPurchaseItemsInput = {
@@ -2017,6 +2207,7 @@ export type ProductUncheckedUpdateWithoutPurchaseItemsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUpsertWithoutTenantPurchaseItemsInput = {
@@ -2060,6 +2251,7 @@ export type ProductUpdateWithoutTenantPurchaseItemsInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutProductNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutTenantPurchaseItemsInput = {
@@ -2092,6 +2284,7 @@ export type ProductUncheckedUpdateWithoutTenantPurchaseItemsInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutProductNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateWithoutStockMovementsInput = {
@@ -2124,6 +2317,7 @@ export type ProductCreateWithoutStockMovementsInput = {
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutStockMovementsInput = {
@@ -2156,6 +2350,7 @@ export type ProductUncheckedCreateWithoutStockMovementsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantStockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutStockMovementsInput = {
@@ -2193,6 +2388,7 @@ export type ProductCreateWithoutTenantStockMovementsInput = {
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutProductInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutTenantStockMovementsInput = {
@@ -2225,6 +2421,7 @@ export type ProductUncheckedCreateWithoutTenantStockMovementsInput = {
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutProductInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantProductInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedCreateNestedManyWithoutTenantProductInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutTenantStockMovementsInput = {
@@ -2273,6 +2470,7 @@ export type ProductUpdateWithoutStockMovementsInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutStockMovementsInput = {
@@ -2305,6 +2503,7 @@ export type ProductUncheckedUpdateWithoutStockMovementsInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUpsertWithoutTenantStockMovementsInput = {
@@ -2348,6 +2547,7 @@ export type ProductUpdateWithoutTenantStockMovementsInput = {
   stockMovements?: Prisma.StockMovementUpdateManyWithoutProductNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutTenantStockMovementsInput = {
@@ -2380,6 +2580,7 @@ export type ProductUncheckedUpdateWithoutTenantStockMovementsInput = {
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutProductNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateManyOrganizationInput = {
@@ -2438,6 +2639,7 @@ export type ProductUpdateWithoutOrganizationInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutOrganizationInput = {
@@ -2470,6 +2672,7 @@ export type ProductUncheckedUpdateWithoutOrganizationInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutOrganizationInput = {
@@ -2554,6 +2757,7 @@ export type ProductUpdateWithoutCategoryInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutCategoryInput = {
@@ -2586,6 +2790,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutCategoryInput = {
@@ -2670,6 +2875,7 @@ export type ProductUpdateWithoutBrandInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutBrandInput = {
@@ -2702,6 +2908,7 @@ export type ProductUncheckedUpdateWithoutBrandInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutBrandInput = {
@@ -2786,6 +2993,7 @@ export type ProductUpdateWithoutUnitMeasureInput = {
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutUnitMeasureInput = {
@@ -2818,6 +3026,7 @@ export type ProductUncheckedUpdateWithoutUnitMeasureInput = {
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantPurchaseItems?: Prisma.PurchaseItemUncheckedUpdateManyWithoutTenantProductNestedInput
   tenantStockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutTenantProductNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutUnitMeasureInput = {
@@ -2858,6 +3067,7 @@ export type ProductCountOutputType = {
   tenantSaleItems: number
   tenantPurchaseItems: number
   tenantStockMovements: number
+  pendingSaleItems: number
 }
 
 export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2867,6 +3077,7 @@ export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   tenantSaleItems?: boolean | ProductCountOutputTypeCountTenantSaleItemsArgs
   tenantPurchaseItems?: boolean | ProductCountOutputTypeCountTenantPurchaseItemsArgs
   tenantStockMovements?: boolean | ProductCountOutputTypeCountTenantStockMovementsArgs
+  pendingSaleItems?: boolean | ProductCountOutputTypeCountPendingSaleItemsArgs
 }
 
 /**
@@ -2921,6 +3132,13 @@ export type ProductCountOutputTypeCountTenantStockMovementsArgs<ExtArgs extends 
   where?: Prisma.StockMovementWhereInput
 }
 
+/**
+ * ProductCountOutputType without action
+ */
+export type ProductCountOutputTypeCountPendingSaleItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PendingSaleItemWhereInput
+}
+
 
 export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2957,6 +3175,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   tenantSaleItems?: boolean | Prisma.Product$tenantSaleItemsArgs<ExtArgs>
   tenantPurchaseItems?: boolean | Prisma.Product$tenantPurchaseItemsArgs<ExtArgs>
   tenantStockMovements?: boolean | Prisma.Product$tenantStockMovementsArgs<ExtArgs>
+  pendingSaleItems?: boolean | Prisma.Product$pendingSaleItemsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
@@ -3061,6 +3280,7 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   tenantSaleItems?: boolean | Prisma.Product$tenantSaleItemsArgs<ExtArgs>
   tenantPurchaseItems?: boolean | Prisma.Product$tenantPurchaseItemsArgs<ExtArgs>
   tenantStockMovements?: boolean | Prisma.Product$tenantStockMovementsArgs<ExtArgs>
+  pendingSaleItems?: boolean | Prisma.Product$pendingSaleItemsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3089,6 +3309,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     tenantSaleItems: Prisma.$SaleItemPayload<ExtArgs>[]
     tenantPurchaseItems: Prisma.$PurchaseItemPayload<ExtArgs>[]
     tenantStockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
+    pendingSaleItems: Prisma.$PendingSaleItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3519,6 +3740,7 @@ export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.
   tenantSaleItems<T extends Prisma.Product$tenantSaleItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$tenantSaleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantPurchaseItems<T extends Prisma.Product$tenantPurchaseItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$tenantPurchaseItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantStockMovements<T extends Prisma.Product$tenantStockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$tenantStockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pendingSaleItems<T extends Prisma.Product$pendingSaleItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$pendingSaleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4171,6 +4393,30 @@ export type Product$tenantStockMovementsArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.StockMovementScalarFieldEnum | Prisma.StockMovementScalarFieldEnum[]
+}
+
+/**
+ * Product.pendingSaleItems
+ */
+export type Product$pendingSaleItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PendingSaleItem
+   */
+  select?: Prisma.PendingSaleItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PendingSaleItem
+   */
+  omit?: Prisma.PendingSaleItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PendingSaleItemInclude<ExtArgs> | null
+  where?: Prisma.PendingSaleItemWhereInput
+  orderBy?: Prisma.PendingSaleItemOrderByWithRelationInput | Prisma.PendingSaleItemOrderByWithRelationInput[]
+  cursor?: Prisma.PendingSaleItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PendingSaleItemScalarFieldEnum | Prisma.PendingSaleItemScalarFieldEnum[]
 }
 
 /**

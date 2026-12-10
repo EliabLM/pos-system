@@ -6,15 +6,19 @@ export interface CartLine {
   name: string;
   unitPrice: number;
   quantity: number;
-  /** Units on hand when it was added: the cart never asks for more. */
+  /** Units on hand when it was added: the cart asks for more only when the sale may go for approval. */
   available: number;
 }
 
 export type Cart = CartLine[];
 
-/** Adds one unit of `product`; an out-of-stock product, or one already at its stock, stays as it is. */
-export function addOne(cart: Cart, product: Product): Cart {
-  if (product.currentStock <= 0) return cart;
+/**
+ * Adds one unit of `product`. Without `beyondStock` an out-of-stock product, or
+ * one already at its stock, stays as it is; with it (an administrator, who may
+ * send the sale for approval) the cart asks for more than there is.
+ */
+export function addOne(cart: Cart, product: Product, beyondStock = false): Cart {
+  if (product.currentStock <= 0 && !beyondStock) return cart;
   const line = cart.find((item) => item.productId === product.id);
   if (!line) {
     return [
@@ -22,14 +26,14 @@ export function addOne(cart: Cart, product: Product): Cart {
       { productId: product.id, name: product.name, unitPrice: product.salePrice, quantity: 1, available: product.currentStock },
     ];
   }
-  return changeQuantity(cart, product.id, 1);
+  return changeQuantity(cart, product.id, 1, beyondStock);
 }
 
-/** One unit more or less; at zero the line leaves the cart. */
-export function changeQuantity(cart: Cart, productId: string, delta: 1 | -1): Cart {
+/** One unit more or less; at zero the line leaves the cart. Past the stock only with `beyondStock`. */
+export function changeQuantity(cart: Cart, productId: string, delta: 1 | -1, beyondStock = false): Cart {
   return cart.flatMap((line) => {
     if (line.productId !== productId) return [line];
-    const quantity = Math.min(line.quantity + delta, line.available);
+    const quantity = beyondStock ? line.quantity + delta : Math.min(line.quantity + delta, line.available);
     return quantity > 0 ? [{ ...line, quantity }] : [];
   });
 }

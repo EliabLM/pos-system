@@ -13,7 +13,7 @@ RLS rige en producción **desde el 7-dic-2026**. La web (`pos-client`) y la API
 
 Ops lo verificó el 8-dic-2026 (#245): con la organización de pruebas no se ve
 ninguna fila de otra en las 22 tablas con `organization_id` que había entonces.
-Desde #305 son 23, con `idempotency_keys`.
+Desde #305 son 23, con `idempotency_keys`; desde #326, 26, con `pending_sales`, `pending_sale_items` y `pending_sale_payments`.
 
 ## Cómo funciona
 

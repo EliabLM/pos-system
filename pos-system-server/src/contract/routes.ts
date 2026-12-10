@@ -4,6 +4,7 @@ import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductRoutes } from '../products/products.route.js';
+import { createPendingSaleRoutes } from '../sales/pending-sales.route.js';
 import { createSalePaymentRoutes } from '../sales/sale-payments.route.js';
 import { createSaleRoutes } from '../sales/sales.route.js';
 import { createShiftMovementRoutes } from '../shifts/movements.route.js';
@@ -30,4 +31,5 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
   ...createShiftHistoryRoutes(deps.actors),
   ...createSaleRoutes(deps.actors),
   ...createSalePaymentRoutes(deps.actors),
+  ...createPendingSaleRoutes(deps.actors),
 ];

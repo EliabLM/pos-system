@@ -18,6 +18,13 @@ y tiene tres pestañas:
   el número de la venta. Sin turno abierto dice «Abre un turno para vender» y lleva a Turno; con el
   turno en cierre no vende. Si al confirmar ya no alcanza el stock, dice lo que falta por producto.
   Sin red avisa y «Reintentar» envía la misma `Idempotency-Key`. La app vende con la fecha de hoy.
+  Si eres administrador puedes agregar productos sin stock y pasar del stock: cada línea dice lo que
+  falta y el botón pasa a **Enviar para aprobación** (`POST /api/v1/pending-sales`); no se cobra ni
+  se descuenta nada mientras el propietario decide. También lo ofrece si al cobrar ya no alcanza.
+- **Ventas pendientes de aprobación** (administrador): arriba de la lista de ventas, las que
+  enviaste con su estado (pendiente, aprobada, rechazada por el propietario, cancelada). Su detalle
+  (`GET /api/v1/pending-sales/{id}`) dice lo que falta y, mientras espera, **Retirar solicitud**
+  (`POST /api/v1/pending-sales/{id}/withdraw`).
 - **Ventas** (botón «Ver ventas» en Vender, con o sin turno): la lista (`GET /api/v1/sales`) de
   tu tienda si eres administrador, de todas si eres propietario, con filtros por estado (pagadas,
   a crédito, vencidas, anuladas), por fechas y, para el propietario con varias tiendas, por tienda;

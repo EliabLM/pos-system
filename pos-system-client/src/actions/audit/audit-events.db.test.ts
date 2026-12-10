@@ -7,6 +7,7 @@ import { auth } from '@/lib/auth/better-auth';
 import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
 import { updateProduct, updateStock } from '../product/products.actions';
+import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
 import { cancelSale, createSale } from '../sale/sale.actions';
 import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
 import { updateUser, updateUserRole } from '../user/user.actions';
@@ -119,6 +120,9 @@ async function sell(productId: string, unitPrice?: number) {
 after(async () => {
   const inOrg = { organizationId };
   await db.auditLog.deleteMany({ where: inOrg });
+  await db.pendingSalePayment.deleteMany({ where: inOrg });
+  await db.pendingSaleItem.deleteMany({ where: inOrg });
+  await db.pendingSale.deleteMany({ where: inOrg });
   await db.stockMovement.deleteMany({ where: inOrg });
   await db.saleItem.deleteMany({ where: { sale: inOrg } });
   await db.sale.deleteMany({ where: inOrg });
@@ -295,6 +299,39 @@ test('vender a precio de lista no registra descuento; por debajo sí, con lista 
     saleNumber: sale.saleNumber,
     items: [{ productId: product.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
   });
+});
+
+test('enviar una venta para aprobación y retirarla dejan quién la pidió y quién la retiró', async () => {
+  const admin = await createMember('pide', 'ADMIN');
+  const register = await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja-pide` } });
+  await db.cashShift.create({ data: { organizationId, cashRegisterId: register.id, openedById: admin.id, base: 0 } });
+  const product = await db.product.create({
+    data: { organizationId, name: `${TAG}-sin-stock`, costPrice: 600, salePrice: 1000, currentStock: 1 },
+  });
+  request.headers = new Headers({ cookie: await signIn(admin.email) });
+  try {
+    const sent = await requestSaleApproval({
+      saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+      saleItems: [{ productId: product.id, quantity: 3 }],
+    });
+    assert.equal(sent.status, 201, sent.message);
+    const requested = await auditRow('sale.approval_requested', { targetId: sent.data!.id });
+    assert.equal(requested.actorUserId, admin.id);
+    assert.equal(requested.storeId, storeId);
+    assert.deepEqual(requested.newValues, {
+      total: 3000,
+      shortages: [{ productId: product.id, requested: 3, available: 1 }],
+    });
+
+    const withdrawn = await withdrawPendingSale(sent.data!.id);
+    assert.equal(withdrawn.status, 200, withdrawn.message);
+    const row = await auditRow('sale.approval_withdrawn', { targetId: sent.data!.id });
+    assert.equal(row.actorUserId, admin.id);
+    assert.deepEqual(row.oldValues, { status: 'PENDING' });
+    assert.deepEqual(row.newValues, { status: 'CANCELLED', reason: 'Retirada por quien la pidió' });
+  } finally {
+    request.headers = new Headers({ cookie: ownerCookie });
+  }
 });
 
 test('el propietario consulta solo los eventos de su organización; el administrador no consulta', async () => {

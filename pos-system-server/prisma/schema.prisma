@@ -61,6 +61,7 @@ model Organization {
   idempotencyKeys IdempotencyKey[]
 
   @@map("organizations")
+  pendingSales PendingSale[]
 }
 
 model Store {
@@ -86,6 +87,7 @@ model Store {
   invitations      Invitation[]
   // Back side of the composite FKs (#26).
   tenantSales Sale[] @relation("sales_org_store_fkey")
+  pendingSales PendingSale[] @relation("pending_sales_org_store_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -150,6 +152,7 @@ model CashShift {
   movements        CashMovement[]
   // Back side of the composite FKs (#26).
   tenantSales Sale[] @relation("sales_org_shift_fkey")
+  pendingSales PendingSale[] @relation("pending_sales_org_shift_fkey")
   tenantSalePayments SalePayment[] @relation("sale_payments_org_shift_fkey")
 
   // One shift not CLOSED per caja and per person — partial unique indexes in SQL.
@@ -191,6 +194,8 @@ model User {
 
   // Relaciones
   sales          Sale[]
+  requestedPendingSales PendingSale[] @relation("pending_sales_requested_by")
+  resolvedPendingSales  PendingSale[] @relation("pending_sales_resolved_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -339,6 +344,7 @@ model UnitMeasure {
   organization   Organization @relation(fields: [organizationId], references: [id])
   // Back side of the composite FKs (#26).
   tenantSaleItems SaleItem[] @relation("sale_items_org_unit_measure_fkey")
+  pendingSaleItems PendingSaleItem[] @relation("pending_sale_items_org_unit_measure_fkey")
 
   // unique (organization_id, name) / (organization_id, abbreviation)
   // WHERE deleted_at IS NULL — partial indexes in SQL
@@ -383,6 +389,7 @@ model Product {
   tenantSaleItems SaleItem[] @relation("sale_items_org_product_fkey")
   tenantPurchaseItems PurchaseItem[] @relation("purchase_items_org_product_fkey")
   tenantStockMovements StockMovement[] @relation("stock_movements_org_product_fkey")
+  pendingSaleItems PendingSaleItem[] @relation("pending_sale_items_org_product_fkey")
 
   // unique (organization_id, barcode) / (organization_id, sku)
   // WHERE deleted_at IS NULL — partial indexes in SQL
@@ -415,6 +422,7 @@ model Customer {
   sales          Sale[]
   // Back side of the composite FKs (#26).
   tenantSales Sale[] @relation("sales_org_customer_fkey")
+  pendingSales PendingSale[] @relation("pending_sales_org_customer_fkey")
 
   // unique (organization_id, email) / (organization_id, document)
   // WHERE deleted_at IS NULL — partial indexes in SQL
@@ -472,6 +480,7 @@ model Seller {
   user           User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
   // Back side of the composite FKs (#26).
   tenantSales Sale[] @relation("sales_org_seller_fkey")
+  pendingSales PendingSale[] @relation("pending_sales_org_seller_fkey")
 
   // unique (organization_id, user_id) WHERE user_id IS NOT NULL
   // unique (organization_id, name) WHERE deleted_at IS NULL AND user_id IS NULL
@@ -496,6 +505,7 @@ model PaymentMethod {
   salePayments   SalePayment[]
   // Back side of the composite FKs (#26).
   tenantSalePayments SalePayment[] @relation("sale_payments_org_payment_method_fkey")
+  pendingSalePayments PendingSalePayment[] @relation("pending_sale_payments_org_payment_method_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -541,6 +551,8 @@ model Sale {
   // Back side of the composite FKs (#26).
   tenantItems SaleItem[] @relation("sale_items_org_sale_fkey")
   tenantPayments SalePayment[] @relation("sale_payments_org_sale_fkey")
+  // The venta pendiente de aprobación it comes from, once approved.
+  pendingSale PendingSale? @relation("pending_sales_org_sale_fkey")
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
@@ -611,6 +623,100 @@ model SalePayment {
   @@index([paymentMethodId])
   @@index([shiftId])
   @@map("sale_payments")
+}
+
+// Venta pendiente de aprobación (GLOSSARY.md, spec #318): a sale an
+// administrator sends when stock is short. Its lines and proposed payments wait
+// here, with no sale number, stock movement or collected payment, until the
+// owner approves it (then `saleId` is the sale it became), rejects it, or it is
+// cancelled (withdrawn by whoever asked for it, or its shift closed).
+enum PendingSaleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+
+  @@map("pending_sale_status")
+}
+
+model PendingSale {
+  id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  storeId        String               @map("store_id") @db.Uuid
+  // Shift of whoever asked: approving registers the sale in it.
+  shiftId        String               @map("shift_id") @db.Uuid
+  requestedById  String               @map("requested_by_id") @db.Uuid
+  sellerId       String               @map("seller_id") @db.Uuid
+  customerId     String?              @map("customer_id") @db.Uuid
+  status         PendingSaleStatus    @default(PENDING)
+  // What the sale will be: PAID, or PENDING for a venta a crédito.
+  saleStatus     SaleStatus           @map("sale_status")
+  dueDate        DateTime?            @map("due_date") @db.Timestamptz
+  notes          String?
+  total          Decimal              @db.Decimal(12, 2)
+  // Who approved, rejected or cancelled it, when and why.
+  resolvedById   String?              @map("resolved_by_id") @db.Uuid
+  resolvedAt     DateTime?            @map("resolved_at") @db.Timestamptz
+  reason         String?
+  saleId         String?              @map("sale_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  requestedBy    User                 @relation("pending_sales_requested_by", fields: [requestedById], references: [id])
+  resolvedBy     User?                @relation("pending_sales_resolved_by", fields: [resolvedById], references: [id])
+  // Same-organization guarantee (#26): composite FKs.
+  store          Store                @relation("pending_sales_org_store_fkey", fields: [organizationId, storeId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sales_org_store_fkey")
+  shift          CashShift            @relation("pending_sales_org_shift_fkey", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sales_org_shift_fkey")
+  seller         Seller               @relation("pending_sales_org_seller_fkey", fields: [organizationId, sellerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sales_org_seller_fkey")
+  customer       Customer?            @relation("pending_sales_org_customer_fkey", fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sales_org_customer_fkey")
+  sale           Sale?                @relation("pending_sales_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sales_org_sale_fkey")
+  items          PendingSaleItem[]    @relation("pending_sale_items_org_pending_sale_fkey")
+  payments       PendingSalePayment[] @relation("pending_sale_payments_org_pending_sale_fkey")
+
+  @@unique([organizationId, id], map: "pending_sales_organization_id_id_key")
+  // A sale comes from one pending sale at most.
+  @@unique([organizationId, saleId], map: "pending_sales_organization_id_sale_id_key")
+  /// Bandeja del propietario y ventas pendientes de quien pidió (#326, #327)
+  @@index([organizationId, status, createdAt])
+  @@index([requestedById, createdAt])
+  @@index([shiftId, status])
+  @@map("pending_sales")
+}
+
+model PendingSaleItem {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  pendingSaleId  String       @map("pending_sale_id") @db.Uuid
+  productId      String       @map("product_id") @db.Uuid
+  unitMeasureId  String?      @map("unit_measure_id") @db.Uuid
+  quantity       Int
+  unitPrice      Decimal      @map("unit_price") @db.Decimal(12, 2)
+  subtotal       Decimal      @db.Decimal(12, 2)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  pendingSale    PendingSale  @relation("pending_sale_items_org_pending_sale_fkey", fields: [organizationId, pendingSaleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sale_items_org_pending_sale_fkey")
+  product        Product      @relation("pending_sale_items_org_product_fkey", fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sale_items_org_product_fkey")
+  unitMeasure    UnitMeasure? @relation("pending_sale_items_org_unit_measure_fkey", fields: [organizationId, unitMeasureId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sale_items_org_unit_measure_fkey")
+
+  @@index([pendingSaleId])
+  @@index([productId])
+  @@map("pending_sale_items")
+}
+
+model PendingSalePayment {
+  id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  pendingSaleId   String        @map("pending_sale_id") @db.Uuid
+  paymentMethodId String        @map("payment_method_id") @db.Uuid
+  amount          Decimal       @db.Decimal(12, 2)
+  reference       String?
+  notes           String?
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  pendingSale     PendingSale   @relation("pending_sale_payments_org_pending_sale_fkey", fields: [organizationId, pendingSaleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sale_payments_org_pending_sale_fkey")
+  paymentMethod   PaymentMethod @relation("pending_sale_payments_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "pending_sale_payments_org_payment_method_fkey")
+
+  @@index([pendingSaleId])
+  @@index([paymentMethodId])
+  @@map("pending_sale_payments")
 }
 
 model Purchase {
