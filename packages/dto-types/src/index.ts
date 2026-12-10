@@ -474,7 +474,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si un turno implicado está en cierre */
+        /** Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si el turno de la venta o el de un cobro está en cierre */
         post: operations["cancelSale"];
         delete?: never;
         options?: never;
@@ -784,6 +784,8 @@ export interface components {
             /** @description Lo que suman sus pagos */
             paid: number;
             shiftId: string;
+            /** @description Efectivo cobrado en turnos ya cerrados: lo que saldría como devolución al anularla; 0 si está anulada */
+            cashInClosedShifts: number;
             /** @description Quién la registró */
             createdBy: {
                 id: string;

@@ -89,6 +89,9 @@ const saleSchema = component(
     notes: z.string().nullable(),
     paid: z.number().describe('Lo que suman sus pagos'),
     shiftId: z.string(),
+    cashInClosedShifts: z
+      .number()
+      .describe('Efectivo cobrado en turnos ya cerrados: lo que saldría como devolución al anularla; 0 si está anulada'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
     items: z.array(
       z.object({
@@ -144,6 +147,7 @@ const toSale = (sale: SaleDetail): SaleBody => ({
   notes: sale.notes,
   paid: sale.paid.toNumber(),
   shiftId: sale.shiftId,
+  cashInClosedShifts: sale.cashInClosedShifts.toNumber(),
   createdBy: sale.user,
   items: sale.saleItems.map((item) => ({
     id: item.id,
@@ -266,7 +270,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     operationId: 'cancelSale',
     tag: TAG,
     summary:
-      'Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si un turno implicado está en cierre',
+      'Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si el turno de la venta o el de un cobro está en cierre',
     access: 'session',
     params: saleParams,
     body: cancelRequest,
@@ -279,15 +283,10 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     const { id } = validate(saleParams, req.params);
     const input = validate(cancelRequest, req.body);
     return runIdempotent(prisma, actor, { key, operation: 'cancelSale', payload: { id, ...input } }, async (tx) => {
-      const visible = async () => {
-        const sale = await findSale(tx, actor, id);
-        if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
-        return sale;
-      };
-      // Nobody cancels what it cannot see: an ADMIN only sees the sales of its store.
-      await visible();
       await cancelSale(tx, actor, id, input);
-      return { status: 200 as const, body: toSale(await visible()) };
+      const sale = await findSale(tx, actor, id);
+      if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+      return { status: 200 as const, body: toSale(sale) };
     });
   }),
 ];

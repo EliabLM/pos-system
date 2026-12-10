@@ -243,14 +243,14 @@ test('tampoco si el efectivo en el turno en cierre es un abono de una venta de o
   assertInClosing(await cancelSaleForActor(app, owner, saleId, 'x'));
 });
 
-test('el propietario sí anula una venta con tarjeta de un turno en cierre: no mueve efectivo', async () => {
+test('nadie anula una venta de un turno en cierre, aunque sea con tarjeta (#324)', async () => {
   const { actor, shiftId } = await cashier();
   const saleId = await sold(actor, cardId);
   await count(actor, shiftId, 100_000);
 
   assertInClosing(await cancelSaleForActor(app, actor, saleId, 'x'));
-  const result = await cancelSaleForActor(app, owner, saleId, 'cobro repetido');
-  assert.equal(result.status, 200, result.message);
+  assertInClosing(await cancelSaleForActor(app, owner, saleId, 'cobro repetido'));
+  assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PAID');
 });
 
 test('la devolución no entra en el turno en cierre de quien anula', async () => {

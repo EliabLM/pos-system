@@ -2844,7 +2844,7 @@
         "tags": [
           "Ventas"
         ],
-        "summary": "Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si un turno implicado está en cierre",
+        "summary": "Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si el turno de la venta o el de un cobro está en cierre",
         "security": [
           {
             "sessionCookie": []
@@ -4089,6 +4089,10 @@
           "shiftId": {
             "type": "string"
           },
+          "cashInClosedShifts": {
+            "type": "number",
+            "description": "Efectivo cobrado en turnos ya cerrados: lo que saldría como devolución al anularla; 0 si está anulada"
+          },
           "createdBy": {
             "type": "object",
             "properties": {
@@ -4224,6 +4228,7 @@
           "notes",
           "paid",
           "shiftId",
+          "cashInClosedShifts",
           "createdBy",
           "items",
           "payments",

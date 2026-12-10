@@ -112,6 +112,30 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     return res.body as { id: string; saleNumber: string };
   };
 
+  /** A venta a crédito of `total` pesos with nothing paid yet. */
+  const sellOnCredit = async (member: Member, shop: Shop, total: number) => {
+    const res = await write(member, SALES, {
+      sellerId: shop.seller,
+      status: 'CREDIT',
+      dueDate: '2027-01-15',
+      items: [{ productId: shop.productId, quantity: total / 1_000 }],
+      payments: [],
+    });
+    if (res.status !== 201) throw new Error(`sell ${res.status}: ${res.text}`);
+    return res.body as { id: string };
+  };
+
+  /** An abono collected in `shiftId`, written as it is stored: its endpoint is #323. */
+  const abono = async (saleId: string, shiftId: string, paymentMethodId: string, amount: number) => {
+    await db.salePayment.create({ data: { saleId, shiftId, paymentMethodId, amount } });
+  };
+
+  const detail = async (member: Member, saleId: string) => {
+    const res = await request(app).get(`${SALES}/${saleId}`).set('cookie', await as(member));
+    assertMatchesContract(contract, res, 'get', `${SALES}/{id}`);
+    return res.body as { cashInClosedShifts: number };
+  };
+
   const cancel = async (member: Member, saleId: string, body: object = { reason: 'Error al cobrar' }, key?: string) => {
     const res = await write(member, `${SALES}/${saleId}/cancel`, body, key);
     assertMatchesContract(contract, res, 'post', CANCEL);
@@ -129,8 +153,8 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
       shiftId: m.shiftId,
     }));
   /** Nothing of an annulment that was refused stays. */
-  const expectUntouched = async (saleId: string, stock: number) => {
-    expect(await statusOf(saleId)).toBe('PAID');
+  const expectUntouched = async (saleId: string, stock: number, status: 'PAID' | 'PENDING' = 'PAID') => {
+    expect(await statusOf(saleId)).toBe(status);
     expect(await stockOf(alphaShop.productId)).toBe(stock);
     expect(await refundsOf(saleId)).toEqual([]);
   };
@@ -191,7 +215,8 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     expect(closed.expectedCash?.toNumber()).toBe(110_000);
   });
 
-  it('el propietario anula la venta de un turno ajeno abierto: ese turno deja de esperar el efectivo', async () => {
+  it('el propietario sin turno abierto anula una venta de un turno abierto, sin devolución', async () => {
+    expect(await db.cashShift.count({ where: { openedById: alpha.owner.id, status: { not: 'CLOSED' } } })).toBe(0);
     const cashier = await withShift(alpha);
     const sale = await sell(cashier.member, alphaShop, 3_000);
 
@@ -200,6 +225,54 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     expect(res.status).toBe(200);
     expect(await refundsOf(sale.id)).toEqual([]);
     expect(await expectedCashOf(cashier.member, cashier.shiftId)).toBe(100_000);
+  });
+
+  describe('con abonos en efectivo', () => {
+    /** A venta a crédito of one administrator and an abono of 3,000 collected by another. */
+    const creditWithAbono = async () => {
+      const seller = await withShift(alpha);
+      const collector = await withShift(alpha);
+      const sale = await sellOnCredit(seller.member, alphaShop, 5_000);
+      await abono(sale.id, collector.shiftId, alphaShop.cash, 3_000);
+      return { sale, seller, collector };
+    };
+
+    it('el de un turno cerrado sale como devolución del turno abierto del propietario', async () => {
+      const { sale, collector } = await creditWithAbono();
+      await close(collector.member, collector.shiftId, 103_000);
+      const owner = await withShift(alpha, 'OWNER', 20_000);
+      expect((await detail(owner.member, sale.id)).cashInClosedShifts).toBe(3_000);
+
+      const res = await cancel(owner.member, sale.id);
+
+      expect(res.status).toBe(200);
+      expect(res.body.cashInClosedShifts).toBe(0);
+      expect(await refundsOf(sale.id)).toEqual([{ type: 'REFUND', amount: 3_000, shiftId: owner.shiftId }]);
+      expect(await expectedCashOf(owner.member, owner.shiftId)).toBe(17_000);
+    });
+
+    it('el de un turno ajeno abierto deja de contar en su efectivo esperado', async () => {
+      const { sale, collector } = await creditWithAbono();
+      expect((await detail(alpha.owner, sale.id)).cashInClosedShifts).toBe(0);
+
+      const res = await cancel(alpha.owner, sale.id);
+
+      expect(res.status).toBe(200);
+      expect(await refundsOf(sale.id)).toEqual([]);
+      expect(await expectedCashOf(collector.member, collector.shiftId)).toBe(100_000);
+    });
+
+    it.each(['ADMIN', 'OWNER'] as const)('el de un turno en cierre impide anular (409, %s)', async (role) => {
+      const { sale, seller, collector } = await creditWithAbono();
+      await count(collector.member, collector.shiftId, 103_000);
+      const stock = await stockOf(alphaShop.productId);
+
+      const res = await cancel(role === 'ADMIN' ? seller.member : alpha.owner, sale.id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('Este turno está en cierre');
+      await expectUntouched(sale.id, stock, 'PENDING');
+    });
   });
 
   describe('permisos del administrador', () => {
@@ -274,6 +347,35 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
       expect(res.status).toBe(409);
       expect(res.body.detail).toBe('Este turno está en cierre');
       await expectUntouched(sale.id, stock);
+    });
+
+    it.each(['ADMIN', 'OWNER'] as const)(
+      'no anula una venta sin efectivo de un turno en cierre: cambiaría lo que se está contando (%s)',
+      async (role) => {
+        const cashier = await withShift(alpha);
+        const sale = await sellOnCredit(cashier.member, alphaShop, 2_000);
+        await count(cashier.member, cashier.shiftId, 100_000);
+        const stock = await stockOf(alphaShop.productId);
+
+        const res = await cancel(role === 'ADMIN' ? cashier.member : alpha.owner, sale.id);
+
+        expect(res.status).toBe(409);
+        expect(res.body.detail).toBe('Este turno está en cierre');
+        await expectUntouched(sale.id, stock, 'PENDING');
+      },
+    );
+
+    it('no anula si un cobro que no fue en efectivo entró en un turno en cierre', async () => {
+      const cashier = await withShift(alpha);
+      const collector = await withShift(alpha);
+      const sale = await sellOnCredit(cashier.member, alphaShop, 2_000);
+      await abono(sale.id, collector.shiftId, alphaShop.transfer, 1_000);
+      await count(collector.member, collector.shiftId, 100_000);
+
+      const res = await cancel(alpha.owner, sale.id);
+
+      expect(res.status).toBe(409);
+      expect(await statusOf(sale.id)).toBe('PENDING');
     });
 
     it('no anula si el turno donde saldría la devolución está en cierre', async () => {

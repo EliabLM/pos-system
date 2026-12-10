@@ -2,19 +2,21 @@ import { CashMovementType, CashShiftStatus, PaymentType, Prisma } from '../../ge
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { audit } from './audit.js';
-import { SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
+import { SALE_NOT_FOUND_MESSAGE, saleScope } from './sale-queries.js';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
 import { recordStockLines } from './stock.js';
 
 /**
  * Anular una venta (GLOSSARY.md), shared by the web and the API (ADR 0002). It
  * is always the whole sale:
- * - the OWNER cancels any sale; an ADMIN only one of its own shift, not yet closed;
+ * - the OWNER cancels any sale; an ADMIN only one of its store and of its own
+ *   shift, not yet closed;
  * - every product goes back to stock;
  * - cash collected in open shifts leaves their efectivo esperado; cash collected
  *   in closed ones, which do not change (ADR 0001), goes out as a devolución of
- *   the open shift of whoever cancels;
- * - a shift in closing keeps its count: nothing that would move its cash.
+ *   the open shift of whoever cancels. Abonos count like any other payment;
+ * - a shift in closing is being counted: if the sale or any of its payments is
+ *   of one, nobody cancels it.
  */
 export const SALE_ALREADY_CANCELLED_MESSAGE = 'La venta ya está anulada';
 export const CANCEL_CLOSED_SHIFT_MESSAGE = 'No puedes anular una venta de un turno cerrado. Pídeselo al propietario';
@@ -45,6 +47,9 @@ export async function cancelSale(
     WHERE "id" = ${saleId}::uuid AND "organization_id" = ${orgId}::uuid AND "is_deleted" = false
     FOR UPDATE`;
   if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+  // The same sales the actor reads: an ADMIN only those of its store.
+  const { storeId } = saleScope(actor);
+  if (storeId && sale.storeId !== storeId) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
   if (sale.status === 'CANCELLED') throw new RuleError('CONFLICT', SALE_ALREADY_CANCELLED_MESSAGE);
 
   // Lock, FOR SHARE and in one fixed order, every shift this reads: the sale's,
@@ -76,13 +81,12 @@ export async function cancelSale(
   if (actor.role === 'ADMIN') {
     if (saleShift.status === CashShiftStatus.CLOSED) throw new RuleError('FORBIDDEN', CANCEL_CLOSED_SHIFT_MESSAGE);
     if (saleShift.openedById !== actor.userId) throw new RuleError('FORBIDDEN', CANCEL_OTHER_SHIFT_MESSAGE);
-    if (saleShift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
+  }
+  if ([sale.shiftId, ...payments.map((payment) => payment.shiftId)].some((id) => statusOf(id) === CashShiftStatus.CLOSING)) {
+    throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
   }
 
   const cash = payments.filter((payment) => payment.paymentMethod.type === PaymentType.CASH);
-  if (cash.some((payment) => statusOf(payment.shiftId) === CashShiftStatus.CLOSING)) {
-    throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
-  }
   const refund = cash
     .filter((payment) => statusOf(payment.shiftId) === CashShiftStatus.CLOSED)
     .reduce((sum, payment) => sum.plus(payment.amount), new Prisma.Decimal(0));
