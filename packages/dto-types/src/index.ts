@@ -205,7 +205,8 @@ export interface paths {
         /** Tiendas por nombre: todas las de la organización para el propietario, solo la suya para el administrador */
         get: operations["listStores"];
         put?: never;
-        post?: never;
+        /** Crear una tienda con su «Caja principal», en la misma operación. Solo el propietario */
+        post: operations["createStore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -222,7 +223,8 @@ export interface paths {
         /** Cajas por nombre: todas las de la organización para el propietario, solo las de su tienda para el administrador */
         get: operations["listCashRegisters"];
         put?: never;
-        post?: never;
+        /** Crear una caja en una tienda. Solo el propietario */
+        post: operations["createCashRegister"];
         delete?: never;
         options?: never;
         head?: never;
@@ -367,6 +369,126 @@ export interface paths {
         head?: never;
         /** Editar, desactivar o reactivar una unidad de medida. Solo el propietario; 409 si el nombre o la abreviación ya existen */
         patch: operations["updateUnitMeasure"];
+        trace?: never;
+    };
+    "/api/v1/stores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Editar, desactivar o reactivar una tienda. Solo el propietario */
+        patch: operations["updateStore"];
+        trace?: never;
+    };
+    "/api/v1/cash-registers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Renombrar, desactivar o reactivar una caja; nunca se borra. Solo el propietario */
+        patch: operations["updateCashRegister"];
+        trace?: never;
+    };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proveedores de la organización, por nombre. Solo el propietario */
+        get: operations["listSuppliers"];
+        put?: never;
+        /** Crear un proveedor. Solo el propietario */
+        post: operations["createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Editar, desactivar o reactivar un proveedor. Solo el propietario */
+        patch: operations["updateSupplier"];
+        trace?: never;
+    };
+    "/api/v1/business-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giro y configuración del negocio. Cualquier miembro */
+        get: operations["getBusinessConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-config/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir una clave a la configuración. Solo el propietario; el giro (`business_type`) responde 403 */
+        post: operations["createBusinessSetting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-config/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar el valor de una clave. Solo el propietario; el giro (`business_type`) no se cambia (403) */
+        patch: operations["updateBusinessSetting"];
         trace?: never;
     };
     "/api/v1/customers": {
@@ -894,6 +1016,29 @@ export interface components {
         };
         AssistantConnectionRemoved: {
             id: string;
+        };
+        BusinessSetting: {
+            key: string;
+            value: string;
+            type: string;
+            description: string | null;
+        };
+        BusinessConfig: {
+            /** @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Se fija en el alta y no cambia */
+            businessType: ("liquor_store" | "shoe_store") | null;
+            /** @description Todas las claves de la configuración, por clave */
+            settings: components["schemas"]["BusinessSetting"][];
+        };
+        CreateBusinessSettingRequest: {
+            /** @description `business_type` se rechaza */
+            key: string;
+            value: string;
+            /** @description `STRING` si no se envía */
+            type?: string;
+            description?: string | null;
+        };
+        UpdateBusinessSettingRequest: {
+            value: string;
         };
         PaymentMethod: {
             id: string;
@@ -1767,6 +1912,112 @@ export interface components {
             /** @description Obligatoria si el descuadre no es cero */
             note?: string | null;
         };
+        CreateCashRegisterRequest: {
+            /**
+             * Format: uuid
+             * @description Tienda de la caja; después no cambia
+             */
+            storeId: string;
+            name: string;
+        };
+        UpdateCashRegisterRequest: {
+            name?: string;
+            /** @description `false` la desactiva, `true` la reactiva */
+            isActive?: boolean;
+        };
+        StoreDetail: {
+            id: string;
+            name: string;
+            address: string;
+            city: string | null;
+            department: string | null;
+            phone: string | null;
+            isActive: boolean;
+            description: string | null;
+            /** @description Prefijo de los números de venta; no cambia después de crear la tienda */
+            saleNumberPrefix: string;
+        };
+        CreateStoreRequest: {
+            name: string;
+            address: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            description?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description Prefijo de los números de venta */
+            saleNumberPrefix?: string;
+            /** @description Activa si no se envía */
+            isActive?: boolean;
+        };
+        UpdateStoreRequest: {
+            name?: string;
+            address?: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            description?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description `false` la desactiva, `true` la reactiva */
+            isActive?: boolean;
+        };
+        Supplier: {
+            id: string;
+            name: string;
+            contactName: string | null;
+            email: string | null;
+            phone: string | null;
+            address: string | null;
+            city: string | null;
+            department: string | null;
+            /** @description NIT o RUC */
+            taxId: string | null;
+            isActive: boolean;
+        };
+        CreateSupplierRequest: {
+            name: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            contactName?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            email?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            address?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            taxId?: string | null;
+            /** @description Activo si no se envía */
+            isActive?: boolean;
+        };
+        UpdateSupplierRequest: {
+            name?: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            contactName?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            email?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            address?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            taxId?: string | null;
+            /** @description `false` lo desactiva, `true` lo reactiva */
+            isActive?: boolean;
+        };
         ProductPage: {
             data: components["schemas"]["Product"][];
             pageInfo: components["schemas"]["PageInfo"];
@@ -1797,6 +2048,10 @@ export interface components {
         };
         UnitMeasurePage: {
             data: components["schemas"]["UnitMeasure"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        SupplierPage: {
+            data: components["schemas"]["Supplier"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPage: {
@@ -2950,6 +3205,84 @@ export interface operations {
             };
         };
     };
+    createStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoreRequest"];
+            };
+        };
+        responses: {
+            /** @description La tienda creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listCashRegisters: {
         parameters: {
             query?: {
@@ -2990,6 +3323,93 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCashRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCashRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description La caja creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegister"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3982,6 +4402,643 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la tienda */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStoreRequest"];
+            };
+        };
+        responses: {
+            /** @description La tienda como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCashRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la caja */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCashRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description La caja como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegister"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSuppliers: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Busca en nombre, contacto, correo, teléfono y NIT, sin distinguir mayúsculas */
+                search?: string;
+                /** @description Cuáles traer según su estado */
+                status?: "active" | "inactive" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de proveedores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description El proveedor creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description El proveedor como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getBusinessConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La configuración */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessConfig"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createBusinessSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBusinessSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description La clave creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessSetting"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateBusinessSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Clave de la configuración; `business_type` se rechaza */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description La clave como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessSetting"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6410,6 +7467,8 @@ export type AuthError = components['schemas']['AuthError'];
 export type Brand = components['schemas']['Brand'];
 export type BrandPage = components['schemas']['BrandPage'];
 export type BrandRequest = components['schemas']['BrandRequest'];
+export type BusinessConfig = components['schemas']['BusinessConfig'];
+export type BusinessSetting = components['schemas']['BusinessSetting'];
 export type CancelSaleRequest = components['schemas']['CancelSaleRequest'];
 export type CashMovement = components['schemas']['CashMovement'];
 export type CashRegister = components['schemas']['CashRegister'];
@@ -6420,8 +7479,12 @@ export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
 export type ClosedShift = components['schemas']['ClosedShift'];
 export type CountShiftRequest = components['schemas']['CountShiftRequest'];
+export type CreateBusinessSettingRequest = components['schemas']['CreateBusinessSettingRequest'];
+export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];
 export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
 export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
+export type CreateStoreRequest = components['schemas']['CreateStoreRequest'];
+export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
@@ -6468,7 +7531,10 @@ export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];
 export type StockShortage = components['schemas']['StockShortage'];
 export type Store = components['schemas']['Store'];
+export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
+export type Supplier = components['schemas']['Supplier'];
+export type SupplierPage = components['schemas']['SupplierPage'];
 export type Unavailable = components['schemas']['Unavailable'];
 export type UnclosedShiftList = components['schemas']['UnclosedShiftList'];
 export type UnitMeasure = components['schemas']['UnitMeasure'];
@@ -6476,9 +7542,13 @@ export type UnitMeasurePage = components['schemas']['UnitMeasurePage'];
 export type UnitMeasureRemoved = components['schemas']['UnitMeasureRemoved'];
 export type UnitMeasureRequest = components['schemas']['UnitMeasureRequest'];
 export type UpdateBrandRequest = components['schemas']['UpdateBrandRequest'];
+export type UpdateBusinessSettingRequest = components['schemas']['UpdateBusinessSettingRequest'];
+export type UpdateCashRegisterRequest = components['schemas']['UpdateCashRegisterRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
 export type UpdatePaymentMethodRequest = components['schemas']['UpdatePaymentMethodRequest'];
 export type UpdateProductRequest = components['schemas']['UpdateProductRequest'];
 export type UpdateSalePaymentRequest = components['schemas']['UpdateSalePaymentRequest'];
 export type UpdateSellerRequest = components['schemas']['UpdateSellerRequest'];
+export type UpdateStoreRequest = components['schemas']['UpdateStoreRequest'];
+export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];
 export type UpdateUnitMeasureRequest = components['schemas']['UpdateUnitMeasureRequest'];

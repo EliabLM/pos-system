@@ -1,6 +1,7 @@
 import type { ActorResolver } from '@pos/core/actor';
 import { keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
 import { createAssistantConnectionRoutes } from '../assistant/connections.route.js';
+import { createBusinessConfigRoutes } from '../business-config/business-config.route.js';
 import { createCatalogWriteRoutes } from '../catalogs/catalog-writes.route.js';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
@@ -15,6 +16,9 @@ import { createSaleRoutes } from '../sales/sales.route.js';
 import { createShiftMovementRoutes } from '../shifts/movements.route.js';
 import { createShiftHistoryRoutes } from '../shifts/shift-history.route.js';
 import { createShiftRoutes } from '../shifts/shifts.route.js';
+import { createCashRegisterRoutes } from '../stores/cash-registers.route.js';
+import { createStoreRoutes } from '../stores/stores.route.js';
+import { createSupplierRoutes } from '../suppliers/suppliers.route.js';
 import type { ApiRoute } from './route.js';
 
 /** Every endpoint of `/api/v1`. A new one is added here. */
@@ -50,6 +54,10 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   }),
   ...createCatalogRoutes(deps.actors),
   ...createCatalogWriteRoutes(deps.actors),
+  ...createStoreRoutes(deps.actors),
+  ...createCashRegisterRoutes(deps.actors),
+  ...createSupplierRoutes(deps.actors),
+  ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),
   ...createShiftMovementRoutes(deps.actors),

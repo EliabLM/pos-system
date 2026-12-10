@@ -1,0 +1,101 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { prisma } from '@pos/core/db';
+import { createStore, updateStore } from '@pos/core/stores';
+import { store } from '../catalogs/catalogs.route.js';
+import { defineRoute } from '../contract/route.js';
+import { component } from '../contract/schemas.js';
+import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
+import { validate } from '../shared/infra/http/validate.js';
+
+const storeDetail = component(
+  'StoreDetail',
+  store.extend({
+    description: z.string().nullable(),
+    saleNumberPrefix: z.string().describe('Prefijo de los números de venta; no cambia después de crear la tienda'),
+  }),
+);
+
+const editableFields = {
+  name: nameField,
+  address: z.string().trim().min(1, 'La dirección es requerida').max(255, 'No puede superar 255 caracteres'),
+  description: optionalField,
+  city: optionalField,
+  department: optionalField,
+  phone: optionalField,
+};
+
+const createRequest = component(
+  'CreateStoreRequest',
+  z.object({
+    ...editableFields,
+    saleNumberPrefix: z.string().trim().max(255).optional().describe('Prefijo de los números de venta'),
+    isActive: z.boolean().optional().describe('Activa si no se envía'),
+  }),
+);
+
+const updateRequest = component(
+  'UpdateStoreRequest',
+  z
+    .object({ ...editableFields, isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva') })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de una tienda; lo que no se envía se queda como está',
+);
+
+const storeParams = z.object({ id: z.uuid().describe('Identificador de la tienda') });
+
+type StoreRow = Awaited<ReturnType<typeof createStore>>;
+
+const toStore = (row: StoreRow): z.output<typeof storeDetail> => ({
+  id: row.id,
+  name: row.name,
+  address: row.address,
+  description: row.description,
+  city: row.city,
+  department: row.department,
+  phone: row.phone,
+  saleNumberPrefix: row.saleNumberPrefix,
+  isActive: row.isActive,
+});
+
+const TAG = 'Catálogo';
+const OWNER = { roles: ['OWNER'] } as const;
+
+/** Administration of the stores (#349). No `Idempotency-Key`: a repeated name answers 409 (spec #340). */
+export const createStoreRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'post',
+    path: '/stores',
+    operationId: 'createStore',
+    tag: TAG,
+    summary: 'Crear una tienda con su «Caja principal», en la misma operación. Solo el propietario',
+    access: 'session',
+    body: createRequest,
+    problems: [409],
+    responses: { 201: { description: 'La tienda creada', schema: storeDetail } },
+  }).handle(async (req) => {
+    // First await of the handler: the tenant the actor opens reaches the queries below (#26).
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const input = validate(createRequest, req.body);
+    return { status: 201, body: toStore(await createStore(prisma, actor, input)) };
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/stores/:id',
+    operationId: 'updateStore',
+    tag: TAG,
+    summary: 'Editar, desactivar o reactivar una tienda. Solo el propietario',
+    access: 'session',
+    params: storeParams,
+    body: updateRequest,
+    problems: [409],
+    responses: { 200: { description: 'La tienda como quedó', schema: storeDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(storeParams, req.params);
+    const changes = validate(updateRequest, req.body);
+    return { status: 200, body: toStore(await updateStore(prisma, actor, id, changes)) };
+  }),
+];

@@ -215,8 +215,9 @@ Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
 
 **Escrituras:** llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
 y el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.
-Las excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos
-y administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago y vendedores).
+Las excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos,
+administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago, vendedores, tiendas, cajas y
+proveedores) y la configuración del negocio.
 
 **Listas:** paginadas por cursor, con los parámetros \`cursor\` y \`limit\`. La respuesta trae \`data\` y \`pageInfo.nextCursor\`.
 
@@ -252,6 +253,8 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
       },
       { name: 'Turnos', description: 'Turno actual, cajas para abrir, apertura, resumen, ingresos, retiros, cierre, historial y reporte de cierre' },
       { name: 'Ventas', description: 'Crear venta, pagada o a crédito; lista, detalle y abonos' },
+      { name: 'Proveedores', description: 'Proveedores de la organización, solo para el propietario' },
+      { name: 'Configuración', description: 'Giro y configuración del negocio' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,
