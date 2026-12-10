@@ -152,6 +152,16 @@ describe('escrituras de productos en /api/v1', () => {
       expect(await countNamed(input.name)).toBe(0);
     });
 
+    it('rechaza una clave de la organización que no está en el almacenamiento y no crea nada', async () => {
+      const input = body({ imageKey: keyOf(alpha) });
+
+      const res = await create(alpha.owner.email, input);
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('La imagen no existe: súbela de nuevo');
+      expect(await countNamed(input.name)).toBe(0);
+    });
+
     it.each(['https://otra.example/foto.webp', '../products/x.webp'])('rechaza la clave %s', async (imageKey) => {
       expect((await create(alpha.owner.email, body({ imageKey }))).status).toBe(422);
     });
@@ -308,6 +318,17 @@ describe('escrituras de productos en /api/v1', () => {
 
       expect((await update(alpha.owner.email, product.id, { imageKey: await storedImage(beta) })).status).toBe(422);
       expect((await update(alpha.owner.email, product.id, { categoryId: category.id })).status).toBe(422);
+    });
+
+    it('rechaza una imagen que no está en el almacenamiento y conserva la que tenía', async () => {
+      const imageKey = await storedImage(alpha);
+      const product = await existing(alpha, { imageKey });
+
+      const res = await update(alpha.owner.email, product.id, { imageKey: keyOf(alpha) });
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('La imagen no existe: súbela de nuevo');
+      expect(await storage.exists(imageKey)).toBe(true);
     });
 
     it('al cambiar o quitar la imagen borra la anterior del almacenamiento si nadie más la usa', async () => {

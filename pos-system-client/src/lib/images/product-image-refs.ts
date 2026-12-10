@@ -1,7 +1,8 @@
 import type { ProductImages } from '@pos/core/product-writes';
 import { getStorage } from '@/lib/storage';
 
-/** Where the web deletes product images from. Resolved only when there is one to delete. */
+/** The web's product images. The storage is resolved only when there is one to look up or delete. */
 export const webProductImages: ProductImages = {
+  exists: (key) => getStorage().exists(key),
   delete: (key) => getStorage().delete(key),
 };

@@ -13,6 +13,7 @@ import { violatedConstraint } from './violated-constraint.js';
  * - only live products of the actor's organization: anything else does not exist;
  * - no two live products of an organization share a SKU or a barcode;
  * - the category, brand, unit measure and image are of the same organization;
+ * - a new image is one that is in the storage: no product points at nothing;
  * - the stock is only set when the product is created: afterwards it moves with
  *   stock operations;
  * - a change of price is audited, with the old and the new one, in the same
@@ -26,8 +27,9 @@ import { violatedConstraint } from './violated-constraint.js';
  */
 type ProductWriteDb = Pick<PrismaClient, 'product' | 'category' | 'brand' | 'unitMeasure' | '$transaction'>;
 
-/** What the entry can delete images with: its `ImageStorage`. */
+/** What the entry looks up and deletes images with: its `ImageStorage`. */
 export interface ProductImages {
+  exists(key: string): Promise<boolean>;
   delete(key: string): Promise<void>;
 }
 
@@ -64,6 +66,7 @@ export interface NewProduct extends ProductChanges {
 export const DUPLICATE_BARCODE_MESSAGE = 'Ya existe un producto con ese código de barras en la organización';
 export const DUPLICATE_SKU_MESSAGE = 'Ya existe un producto con ese SKU en la organización';
 export const INVALID_IMAGE_MESSAGE = 'La imagen no es válida: sube una imagen de tu organización';
+export const MISSING_IMAGE_MESSAGE = 'La imagen no existe: súbela de nuevo';
 export const PRODUCT_NOT_FOUND_MESSAGE = 'Producto no encontrado';
 
 const EDITABLE = [
@@ -114,9 +117,19 @@ function orgImageKey(image: string, organizationId: string): string | null {
 export const isOrgProductImage = (image: string, organizationId: string): boolean =>
   orgImageKey(image, organizationId) !== null;
 
-/** A product may only reference an image stored under its own organization. */
-function assertOwnImage(actor: Actor, image: string | null | undefined): void {
-  if (image && !isOrgProductImage(image, actor.organizationId)) throw new RuleError('INVALID', INVALID_IMAGE_MESSAGE);
+/**
+ * A product may only reference an image stored under its own organization, and
+ * one that is there. Without a storage (`null`) there is nowhere to look.
+ */
+async function assertUsableImage(
+  actor: Actor,
+  image: string | null | undefined,
+  images: ProductImages | null,
+): Promise<void> {
+  if (!image) return;
+  const key = orgImageKey(image, actor.organizationId);
+  if (!key) throw new RuleError('INVALID', INVALID_IMAGE_MESSAGE);
+  if (images && !(await images.exists(key))) throw new RuleError('INVALID', MISSING_IMAGE_MESSAGE);
 }
 
 /**
@@ -128,7 +141,7 @@ export async function discardUnusedProductImage(
   db: Pick<ProductWriteDb, 'product'>,
   actor: Actor,
   image: string | null | undefined,
-  images: ProductImages,
+  images: Pick<ProductImages, 'delete'>,
 ): Promise<void> {
   assertOwner(actor);
   const key = image ? orgImageKey(image, actor.organizationId) : null;
@@ -203,11 +216,19 @@ async function asRule<Row>(write: () => PromiseLike<Row>): Promise<Row> {
   }
 }
 
-/** Creates a product with everything its web detail shows. */
-export async function createProduct(db: ProductWriteDb, actor: Actor, input: NewProduct): Promise<Product> {
+/**
+ * Creates a product with everything its web detail shows. `images` is where its
+ * image must be; `null` when the entry has no storage.
+ */
+export async function createProduct(
+  db: ProductWriteDb,
+  actor: Actor,
+  input: NewProduct,
+  images: ProductImages | null,
+): Promise<Product> {
   assertOwner(actor);
   const data = editableData(input) as NewProduct;
-  assertOwnImage(actor, data.image);
+  await assertUsableImage(actor, data.image, images);
   await assertUniqueCodes(db, actor, data);
   await assertReferences(db, actor, data);
   return asRule(() =>
@@ -225,8 +246,9 @@ export async function createProduct(db: ProductWriteDb, actor: Actor, input: New
 }
 
 /**
- * Edits a product: only the fields that come. `images` is where a replaced image
- * is deleted from; `null` when the entry has no storage.
+ * Edits a product: only the fields that come. `images` is where a new image must
+ * be and where a replaced one is deleted from; `null` when the entry has no
+ * storage.
  */
 export async function updateProduct(
   db: ProductWriteDb,
@@ -246,7 +268,7 @@ export async function updateProduct(
     field: Field,
   ) => (data[field] !== existing[field] ? data[field] : undefined);
   const imageChanged = data.image !== undefined && data.image !== existing.image;
-  assertOwnImage(actor, changed('image'));
+  await assertUsableImage(actor, changed('image'), images);
   await assertUniqueCodes(db, actor, { barcode: changed('barcode'), sku: changed('sku') }, existing.id);
   await assertReferences(db, actor, {
     categoryId: changed('categoryId'),

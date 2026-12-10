@@ -134,7 +134,8 @@ describe('imágenes de producto en la API', () => {
       type: 'urn:pos-agil:problem:validation',
       detail: 'La imagen supera el máximo de 24 megapíxeles',
     });
-  });
+    // Encoding 24 megapixels takes seconds on a small machine.
+  }, 30_000);
 
   it('respeta la orientación de la cámara y la transparencia', async () => {
     const turned = await sharp({ create: { width: 80, height: 40, channels: 3, background: '#c33' } })
