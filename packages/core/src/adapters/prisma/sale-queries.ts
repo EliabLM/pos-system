@@ -1,0 +1,265 @@
+import type { Prisma, PrismaClient, SaleStatus } from '../../generated/prisma/client.js';
+import type { Actor } from '../../domain/actor.js';
+import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
+import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
+import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
+
+/**
+ * Reads of the ventas (GLOSSARY.md), shared by the web and the API (ADR 0002).
+ * The rules live here once:
+ * - only the actor's organization, never what was deleted (an OWNER may ask for it on the web);
+ * - an ADMIN only reads the sales of its assigned store; without one, none;
+ * - the saldo por cobrar is the total minus the payments (0 for a cancelled sale);
+ * - vencida is computed: a venta a crédito with something to collect whose due
+ *   date is a past business day.
+ *
+ * They take the Prisma client of the entry (or a transaction of it), called
+ * after `requireActor()` in the same async chain so the tenant reaches it (#26).
+ * Only types are imported from Prisma: the unit tests of the web bundle this module.
+ */
+type SaleDb = Pick<PrismaClient, 'sale'>;
+type ListDb = SaleDb & Pick<PrismaClient, '$queryRaw'>;
+
+export const SALE_NOT_FOUND_MESSAGE = 'Venta no encontrada';
+export const OTHER_STORE_SALES_MESSAGE = 'Solo puedes ver las ventas de tu tienda asignada';
+
+/** Whose sales the actor reads; the OWNER may narrow them to one store. */
+export function saleScope(actor: Actor, storeId?: string): { organizationId: string; storeId?: string } {
+  if (actor.role === 'ADMIN') {
+    if (!actor.storeId) throw new RuleError('FORBIDDEN', NO_ASSIGNED_STORE_MESSAGE);
+    return { organizationId: actor.organizationId, storeId: actor.storeId };
+  }
+  return { organizationId: actor.organizationId, ...(storeId ? { storeId } : {}) };
+}
+
+interface MoneyOfSale {
+  status: SaleStatus;
+  total: Prisma.Decimal;
+  dueDate: Date | null;
+  /** The ones not deleted. */
+  salePayments: { amount: Prisma.Decimal }[];
+}
+
+export interface SaleBalance {
+  /** What its payments add up to. */
+  paid: Prisma.Decimal;
+  /** Saldo por cobrar: total minus payments; 0 for a cancelled sale. */
+  balance: Prisma.Decimal;
+  /** A venta a crédito past its due date with something still to collect. */
+  overdue: boolean;
+}
+
+function balanceOf(sale: MoneyOfSale): SaleBalance {
+  const zero = sale.total.minus(sale.total);
+  const paid = sale.salePayments.reduce((sum, payment) => sum.plus(payment.amount), zero);
+  const owed = sale.total.minus(paid);
+  const balance = sale.status === 'CANCELLED' || owed.lessThan(zero) ? zero : owed;
+  const overdue =
+    (sale.status === 'PENDING' || sale.status === 'OVERDUE') &&
+    balance.greaterThan(zero) &&
+    sale.dueDate !== null &&
+    businessDayKey(sale.dueDate) < businessDayKey(new Date());
+  return { paid, balance, overdue };
+}
+
+const listSelect = {
+  id: true,
+  saleNumber: true,
+  status: true,
+  saleDate: true,
+  dueDate: true,
+  total: true,
+  store: { select: { id: true, name: true } },
+  seller: { select: { id: true, name: true } },
+  customer: { select: { id: true, firstName: true, lastName: true } },
+  salePayments: { where: { isDeleted: false }, select: { amount: true } },
+} satisfies Prisma.SaleSelect;
+
+export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> & SaleBalance;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `CREDIT` is every venta a crédito; `OVERDUE`, the ones of them that are vencidas. */
+export type SaleListStatus = 'PAID' | 'CREDIT' | 'OVERDUE' | 'CANCELLED';
+
+export interface SaleListFilters {
+  /** First and last business day (`YYYY-MM-DD`, America/Bogota) of `saleDate`, both included. */
+  from?: string | undefined;
+  to?: string | undefined;
+  status?: SaleListStatus | undefined;
+  /** An ADMIN may only ask for its own. */
+  storeId?: string | undefined;
+}
+
+/** How a venta a crédito is stored: OVERDUE is an old status nobody has to set. */
+const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
+
+async function statusWhere(db: ListDb, actor: Actor, status: SaleListStatus): Promise<Prisma.SaleWhereInput> {
+  if (status === 'PAID' || status === 'CANCELLED') return { status };
+  if (status === 'CREDIT') return { status: { in: AS_CREDIT } };
+  const today = businessDayStart(businessDayKey(new Date()));
+  // Prisma cannot compare a total with a sum: the ones past due with nothing left to collect.
+  const settled = await db.$queryRaw<{ id: string }[]>`
+    SELECT s.id FROM sales s
+    WHERE s.organization_id = ${actor.organizationId}::uuid
+      AND s.status IN ('PENDING', 'OVERDUE')
+      AND s.due_date < ${today}
+      AND s.total <= (
+        SELECT COALESCE(SUM(p.amount), 0) FROM sale_payments p WHERE p.sale_id = s.id AND p.is_deleted = false
+      )`;
+  return { status: { in: AS_CREDIT }, dueDate: { lt: today }, id: { notIn: settled.map((sale) => sale.id) } };
+}
+
+const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
+  from || to
+    ? {
+        saleDate: {
+          ...(from ? { gte: businessDayStart(from) } : {}),
+          ...(to ? { lt: businessDayBounds(to).lt } : {}),
+        },
+      }
+    : {};
+
+/**
+ * One page of the sales, newest first. The cursor carries the id of the last
+ * sale seen, and PostgreSQL compares its date with all its precision. That sale
+ * may no longer match the filters (it was paid meanwhile), so it is dropped only
+ * if it comes back.
+ */
+export async function listSales(
+  db: ListDb,
+  actor: Actor,
+  filters: SaleListFilters,
+  page: PageRequest,
+): Promise<Page<SaleListItem>> {
+  if (actor.role === 'ADMIN' && actor.storeId && filters.storeId && filters.storeId !== actor.storeId) {
+    throw new RuleError('FORBIDDEN', OTHER_STORE_SALES_MESSAGE);
+  }
+  const scope = { ...saleScope(actor, filters.storeId), isDeleted: false };
+  let after: string | undefined;
+  if (page.cursor) {
+    const [id = ''] = decodeCursor(page.cursor, 1);
+    // It must be a sale the actor may read: otherwise it would page from a row outside the scope.
+    const anchor = UUID.test(id) ? await db.sale.findFirst({ where: { ...scope, id }, select: { id: true } }) : null;
+    if (!anchor) throw new InvalidCursorError();
+    after = anchor.id;
+  }
+  const rows = await db.sale.findMany({
+    where: {
+      ...scope,
+      AND: [dateWhere(filters), filters.status ? await statusWhere(db, actor, filters.status) : {}],
+    },
+    select: listSelect,
+    orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
+    // One more says there is a next page; another one, the cursor's own row.
+    take: page.limit + (after ? 2 : 1),
+    ...(after ? { cursor: { id: after } } : {}),
+  });
+  const next = rows[0]?.id === after ? rows.slice(1) : rows;
+  const data = next.slice(0, page.limit).map((sale) => ({ ...sale, ...balanceOf(sale) }));
+  const last = data.at(-1);
+  return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
+}
+
+/** The filters of the web's table, which pages by number. Dates are instants and the status, the stored one. */
+export interface SaleSearchFilters {
+  storeId?: string | undefined;
+  customerId?: string | undefined;
+  userId?: string | undefined;
+  status?: SaleStatus | undefined;
+  dateFrom?: Date | undefined;
+  dateTo?: Date | undefined;
+  /** Sale number, notes, or the customer's name or email. */
+  search?: string | undefined;
+  minAmount?: number | undefined;
+  maxAmount?: number | undefined;
+}
+
+function searchWhere(actor: Actor, filters: SaleSearchFilters, includeDeleted: boolean): Prisma.SaleWhereInput {
+  const { customerId, userId, status, dateFrom, dateTo, search, minAmount, maxAmount } = filters;
+  const where: Prisma.SaleWhereInput = {
+    ...saleScope(actor, filters.storeId),
+    // Only the OWNER sees deleted sales.
+    isDeleted: includeDeleted && actor.role === 'OWNER' ? undefined : false,
+  };
+  if (customerId) where.customerId = customerId;
+  if (userId) where.userId = userId;
+  if (status) where.status = status;
+  if (dateFrom || dateTo) {
+    where.saleDate = { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) };
+  }
+  if (minAmount !== undefined || maxAmount !== undefined) {
+    where.total = {
+      ...(minAmount !== undefined ? { gte: minAmount } : {}),
+      ...(maxAmount !== undefined ? { lte: maxAmount } : {}),
+    };
+  }
+  if (search) {
+    const contains = { contains: search, mode: 'insensitive' as const };
+    where.OR = [
+      { saleNumber: contains },
+      { notes: contains },
+      { customer: { OR: [{ firstName: contains }, { lastName: contains }, { email: contains }] } },
+    ];
+  }
+  return where;
+}
+
+/** A page of the web's table and how many sales match, with the relations the web asks for. */
+export async function findSales<Include extends Prisma.SaleInclude>(
+  db: SaleDb,
+  actor: Actor,
+  filters: SaleSearchFilters,
+  { include, includeDeleted = false, skip, take }: { include: Include; includeDeleted?: boolean; skip: number; take: number },
+): Promise<{ total: number; sales: Prisma.SaleGetPayload<{ include: Include }>[] }> {
+  const where = searchWhere(actor, filters, includeDeleted);
+  const [total, sales] = await Promise.all([
+    db.sale.count({ where }),
+    db.sale.findMany({ where, include, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take }),
+  ]);
+  return { total, sales: sales as unknown as Prisma.SaleGetPayload<{ include: Include }>[] };
+}
+
+/**
+ * The sale of an id, or of a number in a store, with the relations the caller
+ * asks for; null when the actor may not read it.
+ */
+export async function findSaleRecord<Include extends Prisma.SaleInclude>(
+  db: SaleDb,
+  actor: Actor,
+  by: { id: string } | { storeId: string; saleNumber: string },
+  include: Include,
+): Promise<Prisma.SaleGetPayload<{ include: Include }> | null> {
+  const scope = saleScope(actor);
+  // Another store than the ADMIN's: nothing to look up (its own may have the same number).
+  if ('storeId' in by && scope.storeId && by.storeId !== scope.storeId) return null;
+  const sale = await db.sale.findFirst({ where: { ...by, ...scope, isDeleted: false }, include });
+  return sale as unknown as Prisma.SaleGetPayload<{ include: Include }> | null;
+}
+
+export const saleDetailInclude = {
+  store: { select: { id: true, name: true } },
+  seller: { select: { id: true, name: true } },
+  customer: { select: { id: true, firstName: true, lastName: true } },
+  user: { select: { id: true, name: true } },
+  saleItems: {
+    where: { isDeleted: false },
+    include: { product: { select: { id: true, name: true, sku: true } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+  salePayments: {
+    where: { isDeleted: false },
+    include: { paymentMethod: { select: { id: true, name: true, type: true } } },
+    orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.SaleInclude;
+
+export type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleDetailInclude }>;
+
+export type SaleDetail = SaleWithRelations & SaleBalance;
+
+/** A sale the actor may read with its products, payments and balance, or null. */
+export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<SaleDetail | null> {
+  const sale = await findSaleRecord(db, actor, { id }, saleDetailInclude);
+  return sale && { ...sale, ...balanceOf(sale) };
+}

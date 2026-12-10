@@ -29,7 +29,7 @@
     },
     {
       "name": "Ventas",
-      "description": "Crear venta, pagada o a crédito"
+      "description": "Crear venta, pagada o a crédito; lista y detalle"
     },
     {
       "name": "Estado",
@@ -2509,6 +2509,136 @@
       }
     },
     "/api/v1/sales": {
+      "get": {
+        "operationId": "listSales",
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Ventas de la más reciente a la más antigua: las de su tienda para el administrador, las de todas para el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "`PAID` pagadas, `CREDIT` a crédito (incluye las vencidas), `OVERDUE` vencidas, `CANCELLED` anuladas",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PAID",
+                "CREDIT",
+                "OVERDUE",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las de esta tienda; el administrador solo puede pedir la suya",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página de ventas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "createSale",
         "tags": [
@@ -2568,6 +2698,105 @@
           },
           "409": {
             "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/{id}": {
+      "get": {
+        "operationId": "getSale",
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Una venta con sus productos, pagos y saldo por cobrar; 404 si no es de una tienda que pueda ver",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la venta",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La venta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3524,7 +3753,7 @@
           "payments"
         ]
       },
-      "Sale": {
+      "SaleSummary": {
         "type": "object",
         "properties": {
           "id": {
@@ -3545,7 +3774,7 @@
           },
           "overdue": {
             "type": "boolean",
-            "description": "A crédito, con saldo por cobrar y la fecha de vencimiento ya pasada"
+            "description": "Vencida: a crédito, con saldo por cobrar y la fecha de vencimiento ya pasada"
           },
           "saleDate": {
             "type": "string",
@@ -3558,25 +3787,12 @@
               "null"
             ]
           },
-          "notes": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "total": {
             "type": "number"
-          },
-          "paid": {
-            "type": "number",
-            "description": "Lo que suman sus pagos"
           },
           "balance": {
             "type": "number",
             "description": "Saldo por cobrar: total menos pagos"
-          },
-          "shiftId": {
-            "type": "string"
           },
           "store": {
             "type": "object",
@@ -3629,6 +3845,127 @@
                 "type": "null"
               }
             ]
+          }
+        },
+        "required": [
+          "id",
+          "saleNumber",
+          "status",
+          "overdue",
+          "saleDate",
+          "dueDate",
+          "total",
+          "balance",
+          "store",
+          "seller",
+          "customer"
+        ]
+      },
+      "Sale": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "saleNumber": {
+            "type": "string",
+            "description": "Consecutivo de la tienda, como `A-000123`"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "CREDIT",
+              "CANCELLED"
+            ],
+            "description": "`PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Vencida: a crédito, con saldo por cobrar y la fecha de vencimiento ya pasada"
+          },
+          "saleDate": {
+            "type": "string",
+            "description": "ISO 8601"
+          },
+          "dueDate": {
+            "description": "AAAA-MM-DD; solo a crédito",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "number"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por cobrar: total menos pagos"
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "seller": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid": {
+            "type": "number",
+            "description": "Lo que suman sus pagos"
+          },
+          "shiftId": {
+            "type": "string"
           },
           "createdBy": {
             "type": "object",
@@ -3757,14 +4094,14 @@
           "overdue",
           "saleDate",
           "dueDate",
-          "notes",
           "total",
-          "paid",
           "balance",
-          "shiftId",
           "store",
           "seller",
           "customer",
+          "notes",
+          "paid",
+          "shiftId",
           "createdBy",
           "items",
           "payments",
@@ -4768,6 +5105,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ShiftHistoryItem"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ]
+      },
+      "SalePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleSummary"
             }
           },
           "pageInfo": {

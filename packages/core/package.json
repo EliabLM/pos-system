@@ -28,6 +28,7 @@
     "./prisma/browser": "./dist/generated/prisma/browser.js",
     "./prisma/client": "./dist/generated/prisma/client.js",
     "./products": "./dist/adapters/prisma/products.js",
+    "./sale-queries": "./dist/adapters/prisma/sale-queries.js",
     "./sales": "./dist/adapters/prisma/sales.js",
     "./shift-cash": "./dist/adapters/prisma/shift-cash.js",
     "./shift-close": "./dist/adapters/prisma/shift-close.js",

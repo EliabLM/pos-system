@@ -23,3 +23,6 @@ export const RULE_ERROR_STATUS = {
   CONFLICT: 409,
   INVALID: 422,
 } as const satisfies Record<RuleErrorKind, number>;
+
+/** An ADMIN (administrador) works only in its assigned store: without one it neither sells nor reads sales. */
+export const NO_ASSIGNED_STORE_MESSAGE = 'No tienes una tienda asignada. Pide al propietario que te asigne una';

@@ -5,9 +5,10 @@ import { businessDayKey, businessDayStart } from '@pos/core/business-day';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
-import { createSale, findSale, SALE_NOT_FOUND_MESSAGE, type SaleDetail } from '@pos/core/sales';
+import { findSale, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
+import { createSale } from '@pos/core/sales';
 import { defineRoute } from '../contract/route.js';
-import { component } from '../contract/schemas.js';
+import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
@@ -61,23 +62,32 @@ const saleRequest = component(
   }),
 );
 
+const reference = z.object({ id: z.string(), name: z.string() });
+
+/** What the list and the detail say of a sale. */
+const summaryFields = {
+  id: z.string(),
+  saleNumber: z.string().describe('Consecutivo de la tienda, como `A-000123`'),
+  status: saleStatus,
+  overdue: z.boolean().describe('Vencida: a crédito, con saldo por cobrar y la fecha de vencimiento ya pasada'),
+  saleDate: z.string().describe('ISO 8601'),
+  dueDate: z.string().nullable().describe('AAAA-MM-DD; solo a crédito'),
+  total: z.number(),
+  balance: z.number().describe('Saldo por cobrar: total menos pagos'),
+  store: reference,
+  seller: reference,
+  customer: reference.nullable(),
+};
+
+const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
+
 const saleSchema = component(
   'Sale',
   z.object({
-    id: z.string(),
-    saleNumber: z.string().describe('Consecutivo de la tienda, como `A-000123`'),
-    status: saleStatus,
-    overdue: z.boolean().describe('A crédito, con saldo por cobrar y la fecha de vencimiento ya pasada'),
-    saleDate: z.string().describe('ISO 8601'),
-    dueDate: z.string().nullable().describe('AAAA-MM-DD; solo a crédito'),
+    ...summaryFields,
     notes: z.string().nullable(),
-    total: z.number(),
     paid: z.number().describe('Lo que suman sus pagos'),
-    balance: z.number().describe('Saldo por cobrar: total menos pagos'),
     shiftId: z.string(),
-    store: z.object({ id: z.string(), name: z.string() }),
-    seller: z.object({ id: z.string(), name: z.string() }),
-    customer: z.object({ id: z.string(), name: z.string() }).nullable(),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
     items: z.array(
       z.object({
@@ -110,7 +120,7 @@ const saleSchema = component(
 
 type SaleBody = z.output<typeof saleSchema>;
 
-const toSale = (sale: SaleDetail): SaleBody => ({
+const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary> => ({
   id: sale.id,
   saleNumber: sale.saleNumber,
   // OVERDUE is an old stored status: «vencida» is computed from the due date.
@@ -118,17 +128,21 @@ const toSale = (sale: SaleDetail): SaleBody => ({
   overdue: sale.overdue,
   saleDate: sale.saleDate.toISOString(),
   dueDate: sale.dueDate && businessDayKey(sale.dueDate),
-  notes: sale.notes,
   total: sale.total.toNumber(),
-  paid: sale.paid.toNumber(),
   balance: sale.balance.toNumber(),
-  shiftId: sale.shiftId,
   store: sale.store,
   seller: sale.seller,
   customer: sale.customer && {
     id: sale.customer.id,
     name: `${sale.customer.firstName} ${sale.customer.lastName}`.trim(),
   },
+});
+
+const toSale = (sale: SaleDetail): SaleBody => ({
+  ...toSummary(sale),
+  notes: sale.notes,
+  paid: sale.paid.toNumber(),
+  shiftId: sale.shiftId,
   createdBy: sale.user,
   items: sale.saleItems.map((item) => ({
     id: item.id,
@@ -149,10 +163,58 @@ const toSale = (sale: SaleDetail): SaleBody => ({
   createdAt: sale.createdAt.toISOString(),
 });
 
+const listFilters = z.object({
+  from: businessDay.optional().describe('Desde este día, incluido (AAAA-MM-DD, hora de Colombia)'),
+  to: businessDay.optional().describe('Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)'),
+  status: z
+    .enum(['PAID', 'CREDIT', 'OVERDUE', 'CANCELLED'])
+    .optional()
+    .describe('`PAID` pagadas, `CREDIT` a crédito (incluye las vencidas), `OVERDUE` vencidas, `CANCELLED` anuladas'),
+  storeId: z.uuid().optional().describe('Solo las de esta tienda; el administrador solo puede pedir la suya'),
+});
+
+const listQuery = pageQuerySchema.extend(listFilters.shape);
+
+const saleParams = z.object({ id: z.uuid().describe('Identificador de la venta') });
+
 const TAG = 'Ventas';
 
-/** Ventas (spec #317). Creating one is the first; list, detail, abonos and anular follow it. */
+/** Ventas (spec #317): create, list and detail; abonos and anular follow. */
 export const createSaleRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/sales',
+    operationId: 'listSales',
+    tag: TAG,
+    summary:
+      'Ventas de la más reciente a la más antigua: las de su tienda para el administrador, las de todas para el propietario',
+    access: 'session',
+    paginated: true,
+    query: listFilters,
+    responses: { 200: { description: 'Una página de ventas', schema: pageOf('SalePage', saleSummary) } },
+  }).handle(async (req) => {
+    // First await of the handler: the tenant the actor opens reaches the query below (#26).
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(listQuery, req.query);
+    const page = await listSales(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data.map(toSummary), pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/sales/:id',
+    operationId: 'getSale',
+    tag: TAG,
+    summary: 'Una venta con sus productos, pagos y saldo por cobrar; 404 si no es de una tienda que pueda ver',
+    access: 'session',
+    params: saleParams,
+    responses: { 200: { description: 'La venta', schema: saleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(saleParams, req.params);
+    const sale = await findSale(prisma, actor, id);
+    if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toSale(sale) };
+  }),
   defineRoute({
     method: 'post',
     path: '/sales',
