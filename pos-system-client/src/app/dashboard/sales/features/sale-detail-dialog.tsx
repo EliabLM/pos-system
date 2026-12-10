@@ -190,8 +190,8 @@ export function SaleDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-4xl lg:max-w-xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        {/* Header */}
-        <DialogHeader className="p-3 sm:p-6 pb-3 sm:pb-4 shrink-0">
+        {/* Header: the right padding leaves room for the dialog's X. */}
+        <DialogHeader className="p-3 pr-12 sm:p-6 sm:pr-12 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
               <DialogTitle className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-2xl">
