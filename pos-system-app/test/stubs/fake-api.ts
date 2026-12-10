@@ -84,7 +84,7 @@ export function fakeApi() {
     /** The content of every image uploaded; the n-th gets the key `o1/products/foto-n.webp`. */
     uploads: [] as string[],
     /** Answers every upload with this rejection. */
-    rejectUploads: null as string | null,
+    rejectUploads: null as { status: number; detail: string } | null,
     /** The categories and brands of the organization, in the API's order. */
     categories: [] as Taxon[],
     brands: [] as Taxon[],
@@ -724,7 +724,7 @@ export function fakeApi() {
         const form = (await request.formData()) as unknown as { get(name: string): Blob | null };
         const file = form.get('file');
         if (!file) return problem(400, 'Falta el archivo');
-        if (api.rejectUploads) return problem(413, api.rejectUploads);
+        if (api.rejectUploads) return problem(api.rejectUploads.status, api.rejectUploads.detail);
         api.uploads.push(await file.text());
         const key = `o1/products/foto-${api.uploads.length}.webp`;
         return Response.json({ key, url: `https://api.pos.test/api/v1/images/${key}` }, { status: 201 });

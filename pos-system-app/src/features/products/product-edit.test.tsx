@@ -248,12 +248,17 @@ describe('subida que falla', () => {
     expect(api.productChanges).toEqual([{ id: ARROZ.id, body: { imageKey: 'o1/products/foto-1.webp' } }]);
   });
 
-  it('si la API no acepta la foto dice por qué, sin ofrecer reintentar', async () => {
-    api.rejectUploads = 'La imagen supera 5 MB';
+  it.each([
+    [403, 'Acción no autorizada'],
+    [413, 'La imagen supera el máximo de 5 MB'],
+    [415, 'Formato no permitido. Usa JPG, PNG o WebP'],
+    [422, 'La imagen supera el máximo de 24 megapíxeles'],
+  ])('si la API no acepta la foto (%i) dice por qué, sin ofrecer reintentar', async (status, detail) => {
+    api.rejectUploads = { status, detail };
     await openArroz();
     await choosePhoto();
 
-    expect(await screen.findByText('La imagen supera 5 MB')).toBeTruthy();
+    expect(await screen.findByText(detail)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
     expect(api.productChanges).toEqual([]);
