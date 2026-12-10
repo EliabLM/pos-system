@@ -1,23 +1,49 @@
 import path from 'node:path';
-import { LocalDiskStorage } from './local-disk-storage';
-import type { StorageProvider } from './storage-provider';
+import {
+  DiskImageStorage,
+  FallbackImageStorage,
+  S3_VARIABLES,
+  imageStorageFromEnv,
+  type ImageStorage,
+} from '@pos/core/images';
 
-export * from './storage-provider';
+export {
+  isOrgProductImageKey,
+  isValidKey,
+  keyFromProductImagePath,
+  productImageKey,
+  productImagePath,
+  type ImageStorage,
+} from '@pos/core/images';
 
-let instance: StorageProvider | null = null;
+type Env = Partial<Record<string, string | undefined>>;
 
 /**
- * Storage selected by environment. Only `local` exists today; an OCI Object
- * Storage provider would be added here behind `STORAGE_DRIVER=oci`.
+ * The images' storage of the web (ADR 0005), through the core:
+ * - with the S3_* variables, the bucket, the same one the API uses. While the
+ *   volume is still mounted (`UPLOADS_DIR`), images not yet copied are read
+ *   from it; nothing is written to it or deleted from it any more.
+ * - without them, the volume as before the bucket, with a warning in
+ *   production: deploying without the variables breaks nothing.
  */
-export function getStorage(): StorageProvider {
-  if (instance) return instance;
-  const driver = process.env.STORAGE_DRIVER ?? 'local';
-  if (driver !== 'local') throw new Error(`Unsupported STORAGE_DRIVER: ${driver}`);
-  const dir = process.env.UPLOADS_DIR;
-  if (!dir && process.env.NODE_ENV === 'production') {
-    throw new Error('UPLOADS_DIR is required in production');
+export function createStorageFromEnv(env: Env = process.env): ImageStorage {
+  const bucket = imageStorageFromEnv(env);
+  const production = env.NODE_ENV === 'production';
+  const dir = env.UPLOADS_DIR || (production ? undefined : path.join(process.cwd(), '.uploads'));
+  if (bucket) return dir ? new FallbackImageStorage(bucket, new DiskImageStorage(dir)) : bucket;
+  if (!dir) {
+    throw new Error(`Image storage is not configured: set ${S3_VARIABLES.join(', ')} (or UPLOADS_DIR)`);
   }
-  instance = new LocalDiskStorage(dir || path.join(process.cwd(), '.uploads'));
+  if (production) {
+    console.warn(`Imágenes en el disco (${dir}): faltan las variables ${S3_VARIABLES.join(', ')} del bucket.`);
+  }
+  return new DiskImageStorage(dir);
+}
+
+let instance: ImageStorage | null = null;
+
+/** The storage of this process, built on first use. */
+export function getStorage(): ImageStorage {
+  instance ??= createStorageFromEnv();
   return instance;
 }

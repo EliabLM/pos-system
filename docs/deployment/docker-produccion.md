@@ -46,9 +46,11 @@ El runner copia `.next/standalone/` a `/app` y arranca `node server.js` desde
 `/app/pos-system-client`, con `.next/static` y `public` copiados aparte (Next no
 los incluye).
 
-`UPLOADS_DIR=/app/uploads` (imágenes de producto): el Dockerfile crea el
-directorio con dueño `node`, y el volumen de compose/Coolify hereda ese dueño
-en su primera inicialización.
+`UPLOADS_DIR=/app/uploads` (el volumen de imágenes de antes del bucket, #347): el
+Dockerfile crea el directorio con dueño `node`, y el volumen de compose/Coolify
+hereda ese dueño en su primera inicialización. Desde #347 la web lee y escribe
+en el bucket; el volumen queda para leer lo que no se copió
+([`imagenes-producto.md`](./imagenes-producto.md)).
 
 El `postinstall` de `@pos/core` y el `build` del client regeneran el cliente
 Prisma en `packages/core` y compilan el núcleo (#241). El schema es del server
@@ -62,15 +64,20 @@ salida: el runner no lleva `packages/core`.
 el núcleo (`@pos/core`, compilado en `packages/core/dist`) para las sesiones y el
 actor, con Prisma como `pos_app`. `/api/v1/ready` sigue comprobando la base con su
 propio pool `pg` de una conexión (`SELECT 1`). En producción no arranca sin
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `WEB_URL` (origen de la web, que sirve
-las imágenes de producto; #291).
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `WEB_URL` (origen de la web; sin bucket,
+las URL de imagen de producto apuntan a ella, #291). Con las variables `S3_*` sube
+y sirve las imágenes desde el bucket (#347). Su imagen trae también el script que
+copia el volumen de la web al bucket (`/app/packages/core/dist/scripts/copy-images-to-bucket.js`).
 
 Sus instalaciones usan `--no-optional`. pnpm enlaza como dependencias opcionales
 los peers opcionales que otro miembro del workspace ya trae (Next, React Native);
 sin la bandera, el `node_modules` de producción pasa de 107 MB a 1,3 GB. Una
 dependencia nueva del server que necesite un binario opcional por plataforma
-(`@esbuild/*`, `sharp`) no se instalaría: la prueba de la imagen en la CI lo
-detecta.
+(`@esbuild/*`) no se instalaría: la prueba de la imagen en la CI lo detecta.
+`sharp` (imágenes, #347) es el caso: el Dockerfile instala aparte su binario de
+la plataforma, en la versión que pide el `sharp` instalado
+(`scripts/docker/sharp-binary.mjs`), y la CI comprueba en la imagen arm64 que
+convierte una imagen a WebP.
 
 ## Health checks
 

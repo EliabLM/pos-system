@@ -25,6 +25,7 @@
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",
+    "./images": "./dist/adapters/images/index.js",
     "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
     "./own-seller": "./dist/adapters/prisma/own-seller.js",
     "./pagination": "./dist/domain/pagination.js",
@@ -59,11 +60,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
     "@opentelemetry/api": "~1.9.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "bcrypt": "^6.0.0",
-    "better-auth": "1.7.30"
+    "better-auth": "1.7.30",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

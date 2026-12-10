@@ -16,6 +16,9 @@ export async function generateContractFiles(): Promise<[file: string, content: s
     actors: {} as unknown as ActorResolver,
     checkDatabase: async () => undefined,
     webUrl: 'https://pos.example',
+    apiUrl: 'https://api.pos.example',
+    imageStorage: null,
+    maxImageUploadBytes: 0,
   });
   const document = buildOpenApi(routes);
   const contract = `${JSON.stringify(document, null, 2)}\n`;

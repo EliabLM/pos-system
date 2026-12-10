@@ -7,7 +7,7 @@ export interface InvalidField {
 export class DomainError extends Error {
   constructor(
     message: string,
-    public readonly statusCode: 401 | 403 | 404 | 409 | 422,
+    public readonly statusCode: 401 | 403 | 404 | 409 | 422 | 503,
   ) {
     super(message);
     this.name = this.constructor.name;
@@ -30,5 +30,12 @@ export class NotFoundError extends DomainError {
 export class ConflictError extends DomainError {
   constructor(message: string) {
     super(message, 409);
+  }
+}
+
+/** A part of the service this deployment does not have, such as the images' bucket. */
+export class UnavailableError extends DomainError {
+  constructor(message: string) {
+    super(message, 503);
   }
 }

@@ -1,63 +1,79 @@
-# Imágenes de producto (volumen persistente)
+# Imágenes de producto (Object Storage)
 
-Decisión del usuario 9 (issue #23): las imágenes de producto se guardan en el disco del VPS, en un **volumen persistente de Coolify**, con compresión y límite de tamaño. UploadThing queda retirado. Todo pasa por la interfaz `StorageProvider` para poder cambiar a OCI Object Storage más adelante sin tocar el código de negocio.
+Desde #347 ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-api.md)) las imágenes de producto viven en un **bucket privado de OCI Object Storage**, al que la web y la API llegan por su API compatible con S3. La API las sube y las sirve; la web sube y sirve contra el mismo bucket, a través del núcleo. Antes vivían en un volumen de Coolify de la web (decisión 9 de #23); ese volumen queda solo para leer lo que aún no se copió, hasta que se retire.
+
+**Solo el propietario sube imágenes**, en la web y en la API. El administrador no puede (403).
 
 ## Cómo funciona
 
-| Pieza | Archivo |
-|-------|---------|
-| Interfaz `StorageProvider` (`put`, `get`, `delete`, `url`, `keyFromUrl`) y reglas de claves | `pos-system-client/src/lib/storage/storage-provider.ts` |
-| Implementación en disco (`LocalDiskStorage`) | `pos-system-client/src/lib/storage/local-disk-storage.ts` |
-| Selección por entorno (`getStorage()`) | `pos-system-client/src/lib/storage/index.ts` |
-| Validación (magic bytes) y compresión con `sharp` | `pos-system-client/src/lib/images/product-image.ts` |
-| Subida (solo ADMIN) | `POST /api/images` → `src/lib/images/upload-product-image.ts` |
-| Servir imágenes | `GET /api/images/<orgId>/products/<uuid>.webp` |
+| Pieza | Dónde |
+|-------|-------|
+| Claves y su ruta guardada (`isValidKey`, `productImageKey`, `productImagePath`) | `packages/core/src/domain/image-keys.ts` |
+| Puerto `ImageStorage` (`put`, `get`, `exists`, `delete`), memoria, disco y bucket con respaldo | `packages/core/src/adapters/images/storage.ts` |
+| Adaptador S3 para OCI (`S3ImageStorage`) y su configuración (`imageStorageFromEnv`) | `packages/core/src/adapters/images/s3-storage.ts`, `config.ts` |
+| Validación (magic bytes) y compresión con `sharp` | `packages/core/src/adapters/images/product-image.ts` |
+| Leer la subida y guardarla (`readUploadedImage`, `uploadProductImage`) | `packages/core/src/adapters/images/upload.ts` |
+| Copia del volumen al bucket | `packages/core/src/adapters/images/copy.ts` y `src/scripts/copy-images-to-bucket.ts` (va en la imagen de la API) |
+| API: subir y servir | `POST /api/v1/images`, `GET /api/v1/images/<clave>` (`pos-system-server/src/images/`) |
+| Web: subir y servir | `POST /api/images`, `GET /api/images/<clave>` (`pos-system-client/src/app/api/images/`, `src/lib/storage/`) |
 
-- **Subida:** multipart con un campo `file`. Exige `Content-Length` (411 si falta) y corta la lectura del cuerpo al superar el límite. Solo un miembro ADMIN activo (cookie + sesión persistida + membresía). Tipos permitidos por contenido real: JPEG, PNG y WebP (SVG, GIF, HEIC… se rechazan con 415). Límite de entrada `MAX_IMAGE_UPLOAD_MB` (5 MB por defecto, 413 si se supera). Límite de 40 MP para evitar bombas de descompresión.
-- **Procesado:** se aplica la orientación EXIF, se quitan metadatos, se redimensiona a un máximo de 1600 px y se guarda en **WebP** por debajo de 400 KB (baja la calidad 80→50 si hace falta).
-- **Claves:** las genera el servidor: `<organizationId>/products/<uuid>.webp`. El cliente nunca elige la ruta; las claves se validan con una lista blanca de caracteres (sin `..`, `/` inicial ni `\`) y la implementación de disco comprueba además que la ruta final queda dentro de `UPLOADS_DIR`.
+- **Subida:** multipart con un campo `file`. Exige `Content-Length` (411 si falta) y corta la lectura del cuerpo al superar el límite. Solo un propietario activo. Tipos permitidos por contenido real: JPEG, PNG y WebP (SVG, GIF, HEIC… se rechazan con 415). Límite de entrada `MAX_IMAGE_UPLOAD_MB` (5 MB por defecto, 413 si se supera). Límite de 40 MP para evitar bombas de descompresión. La API responde los errores en RFC 9457 y `201 { key, url }`; la web, `{ message, url }` con la ruta `/api/images/<clave>`. La subida no lleva `Idempotency-Key` (ADR 0005).
+- **Procesado:** se aplica la orientación EXIF, se quitan metadatos, se redimensiona a un máximo de 1600 px y se guarda en **WebP** por debajo de 400 KB (baja la calidad 80→50 y luego el tamaño si hace falta).
+- **Claves:** las genera el servidor: `<organizationId>/products/<uuid>.webp`, y es la única forma válida (sin `..`, `/` inicial, `\`, otras carpetas ni otras extensiones). Una lectura pública no puede llegar a nada más del bucket.
+- **Lo que guarda un producto** en `image` sigue siendo `/api/images/<clave>`, la ruta de la web: los enlaces viejos siguen funcionando. La API convierte esa ruta en su propia URL (`https://api.posagil.com/api/v1/images/<clave>`).
 - **Aislamiento:** un producto solo puede referenciar imágenes de su organización, y el borrado solo actúa sobre claves de esa organización.
-- **Borrado:** al cambiar o quitar la imagen de un producto (después de guardar en BD) y al borrar el producto definitivamente. El borrado suave conserva la imagen.
-- **Lectura:** las imágenes son públicas por URL (UUID no adivinable), con `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `nosniff` y CSP `default-src 'none'`. Una clave nunca se sobrescribe; cambiar la imagen crea una clave nueva.
-  - Por qué no piden sesión: el `matcher` de `src/middleware.ts` excluye las rutas que terminan en `.webp` (y demás extensiones de imagen), así que `GET /api/images/<clave>.webp` no pasa por el middleware. Así el optimizador de `next/image` (`/_next/image`), que pide la imagen sin la cookie del usuario, la recibe. Si cambia el formato de las claves o ese `matcher`, hay que mantener pública esta ruta.
-  - `POST /api/images` sí exige sesión: el middleware redirige al login sin cookie y el handler comprueba ADMIN con `requireActor`.
+- **Borrado:** al cambiar o quitar la imagen de un producto (después de guardar en BD) y al borrar el producto definitivamente, solo en el bucket. El borrado suave conserva la imagen. El volumen nunca se borra desde la app.
+- **Lectura:** públicas por URL (UUID no adivinable), con `Cache-Control: public, max-age=31536000, immutable`, `ETag` (304 con `If-None-Match`), `nosniff` y CSP `default-src 'none'`; la API añade `Cross-Origin-Resource-Policy: cross-origin`. Una clave nunca se sobrescribe; cambiar la imagen crea una clave nueva. En la API la ruta está dentro del límite general de peticiones por IP.
+  - En la web no piden sesión: el `matcher` de `src/middleware.ts` excluye las rutas que terminan en `.webp`, así el optimizador de `next/image` (`/_next/image`), que pide la imagen sin la cookie del usuario, la recibe. Si cambia el formato de las claves o ese `matcher`, hay que mantener pública esta ruta.
 
-## Variables de entorno (client)
+## Variables de entorno (web y API)
 
-| Variable | Valor en Coolify | Notas |
-|----------|------------------|-------|
-| `UPLOADS_DIR` | `/app/uploads` | **Obligatoria en producción.** En local, si está vacía, se usa `pos-system-client/.uploads` (ignorado por git). |
-| `MAX_IMAGE_UPLOAD_MB` | `5` | Opcional. |
-| `STORAGE_DRIVER` | (vacío) | Opcional; solo existe `local`. |
+Las mismas en los dos recursos de Coolify. Los valores van **solo en Coolify** (#346), nunca en el repo.
 
-`UPLOADTHING_TOKEN` ya no se usa: bórrala de Coolify si existe.
+| Variable | Ejemplo (no secreto) | Notas |
+|----------|----------------------|-------|
+| `S3_ENDPOINT` | `https://<namespace>.compat.objectstorage.<región>.oraclecloud.com` | Endpoint S3 de OCI. El cliente usa path-style. |
+| `S3_REGION` | `sa-bogota-1` | Región del bucket. |
+| `S3_BUCKET` | — | Nombre del bucket privado. |
+| `S3_ACCESS_KEY_ID` | — | Customer Secret Key: el id. |
+| `S3_SECRET_ACCESS_KEY` | — | Customer Secret Key: el secreto. |
+| `MAX_IMAGE_UPLOAD_MB` | `5` | Opcional, en las dos. |
+| `UPLOADS_DIR` | `/app/uploads` | Solo la web, mientras el volumen siga montado: lee de él lo que no está en el bucket. Se quita al retirar el volumen. |
 
-## Volumen en Coolify
+**Las cinco `S3_*` o ninguna.** Con algunas pero no todas, la web y la API no arrancan y el log nombra las que faltan.
 
-En el recurso del client: **Persistent Storage → Add → Volume Mount**
+**Sin las variables:** nada se rompe. La web sigue guardando y leyendo en el volumen (`UPLOADS_DIR`, como antes de #347) y avisa en el log `Imágenes en el disco (...): faltan las variables ...`. La API arranca, avisa en el log `Imágenes: faltan las variables S3_*`, responde 503 a `POST` y `GET /api/v1/images` y sigue dando las URL de imagen de la web (`WEB_URL`), como antes.
 
-- Nombre: `pos-uploads` (cualquiera).
-- Destination path (en el contenedor): `/app/uploads`.
+`STORAGE_DRIVER` ya no existe: bórrala de Coolify si está.
 
-El contenedor corre como `node` (uid 1000) y el Dockerfile crea `/app/uploads`
-con ese dueño antes del `USER`; el volumen hereda ese dueño en su primera
-inicialización. Si el volumen ya existía con otra imagen, revisa el dueño
-(`docker run --rm -v <volumen>:/app/uploads … chown -R 1000:1000 /app/uploads`).
-Con `docker compose` local el volumen `uploads` ya está declarado en
-`docker-compose.yml`.
+## Despliegue (orden)
 
-Espacio: cada imagen ocupa ≤ 400 KB; 1.000 productos con imagen son ≤ 400 MB. Vigilar el disco del VPS. Sin backups del volumen por ahora (decisión: sin backups mientras sea demo/MVP).
+1. Ops (#346): el bucket privado, las claves y las cinco variables cargadas en la web y en la API.
+2. Desplegar migrador, API y web con el mismo SHA, como siempre ([`estrategia-despliegue.md`](./estrategia-despliegue.md)). La web conserva el volumen montado y `UPLOADS_DIR`: las imágenes viejas siguen saliendo del volumen y las nuevas van al bucket.
+3. Copiar el volumen al bucket. El script va en la **imagen de la API** (la de la web empaqueta el núcleo y no lo trae). En el VPS, un contenedor de un solo uso de esa imagen, con el mismo SHA desplegado, monta el volumen de la web **en solo lectura** y toma las variables `S3_*` del contenedor de la API, sin escribirlas en la línea de comandos ni en disco:
 
-## Pasar a OCI Object Storage (futuro)
+   ```bash
+   WEB=<contenedor de la web>    # docker ps --format '{{.Names}}' | grep …
+   API=<contenedor de la API>
+   docker run --rm --user node \
+     --volumes-from "$WEB:ro" \
+     --env-file <(docker exec "$API" printenv | grep '^S3_') \
+     ghcr.io/eliablm/pos-system-server:<sha> \
+     node /app/packages/core/dist/scripts/copy-images-to-bucket.js /app/uploads
+   ```
 
-1. Crear `OciObjectStorage implements StorageProvider` en `src/lib/storage/`.
-2. Seleccionarla en `getStorage()` con `STORAGE_DRIVER=oci`.
-3. `url()` puede seguir devolviendo `/api/images/<key>` (proxy con caché) o una URL pública/PAR del bucket; en ese caso, añadir el host a `images.remotePatterns` de `next.config.ts`.
-4. Copiar los archivos del volumen al bucket con la misma clave.
+   Solo descarga la imagen; no compila. Necesita salida a internet para llegar a OCI (la red por defecto de Docker basta). Copia cada imagen de `/app/uploads` con su misma clave. Es idempotente: lo que ya está en el bucket no se vuelve a escribir, así que se puede correr otra vez si algo falla. Nunca cambia ni borra el volumen. Termina con un resumen: `Copiadas: N. Ya existentes: N. Fallidas: N. Ignoradas (no son imágenes): N.` y sale con código 1 si alguna falló (se listan con su error).
+4. Qa verifica: las fotos viejas y nuevas en la web y en la app; `GET https://api.posagil.com/api/v1/images/<clave>` responde `image/webp`.
+5. **Pendiente de Eliab, irreversible:** cuando Qa lo confirme, retirar el volumen `pos-uploads` de la web y quitar `UPLOADS_DIR`. No es parte de #347.
+
+Para revisar el adaptador real contra el bucket (fuera de la CI, con las variables exportadas): `pnpm --filter @pos/server test:oci` sube, lee, comprueba y borra un objeto.
 
 ## Pruebas
 
 ```bash
-cd pos-system-client
-pnpm test:images
+pnpm -C pos-system-client test:images          # subida, procesado, claves y almacenamiento de la web
+pnpm --filter @pos/server test                 # adaptador S3 contra un servidor local, configuración y copia
+pnpm --filter @pos/server test:db              # POST y GET /api/v1/images por HTTP (images.db.test.ts)
 ```
+
+Las pruebas de la CI usan el almacenamiento en memoria del núcleo detrás del mismo puerto.

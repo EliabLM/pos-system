@@ -63,6 +63,15 @@ FROM manifests AS prod-deps
 # --ignore-scripts: sin CLI de Prisma no hay postinstall que ejecutar; el motor
 # de migraciones vive en la imagen `migrate`, no en el runtime.
 RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter @pos/server...
+# sharp (las imágenes del núcleo, #347) trae su binario nativo como dependencia
+# opcional por plataforma, que --no-optional deja fuera: se instala aparte, solo
+# el de esta plataforma y en la versión que pide el sharp instalado. Node lo
+# encuentra en /app/node_modules al subir desde el sharp del almacén de pnpm.
+COPY pos-system-server/scripts/docker/sharp-binary.mjs /tmp/sharp-binary.mjs
+RUN npm install --prefix /tmp/sharp --no-save --no-package-lock --ignore-scripts --no-audit --no-fund \
+        $(node /tmp/sharp-binary.mjs /app/packages/core/node_modules/sharp/package.json) \
+    && mv /tmp/sharp/node_modules/@img /app/node_modules/@img \
+    && rm -rf /tmp/sharp /tmp/sharp-binary.mjs
 
 # ---- stage 4: migraciones (one-shot, rol migrador) ----
 FROM builder AS migrate

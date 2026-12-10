@@ -2,18 +2,33 @@ import { Router, type Request } from 'express';
 import type { z } from 'zod';
 import type { ProblemStatus } from '../shared/infra/http/problem.js';
 
-export interface ResponseSpec {
-  description: string;
-  /** Must be registered with `component()`. */
-  schema: z.ZodType;
-}
+export type ResponseSpec =
+  /** JSON. The schema must be registered with `component()`. */
+  | { description: string; schema: z.ZodType }
+  /** Raw bytes of this media type, such as an image. */
+  | { description: string; mediaType: string }
+  /** No body, such as a 304. */
+  | { description: string; empty: true };
 
 type Responses = Record<number, ResponseSpec>;
 
-/** Only a status and body the route declares. */
+type BodyOf<Spec> = Spec extends { schema: infer Schema extends z.ZodType }
+  ? z.output<Schema>
+  : Spec extends { mediaType: string }
+    ? Buffer
+    : undefined;
+
+/** Only a status and body the route declares; `headers` go out with it. */
 type Reply<R extends Responses> = {
-  [Status in keyof R & number]: { status: Status; body: z.output<R[Status]['schema']> };
+  [Status in keyof R & number]: { status: Status; body: BodyOf<R[Status]>; headers?: Record<string, string> };
 }[keyof R & number];
+
+/** A multipart upload of one file. */
+export interface UploadSpec {
+  /** The form field that carries the file. */
+  field: string;
+  description: string;
+}
 
 export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
 
@@ -36,6 +51,8 @@ interface RouteBase {
   query?: z.ZodObject;
   /** Its JSON body, registered with `component()`; read it with `validate()`. */
   body?: z.ZodObject;
+  /** A multipart body with one file, read by the handler itself (the JSON parser does not touch it). */
+  upload?: UploadSpec;
   /** Takes an `Idempotency-Key` header (ADR 0003); read it with `idempotencyKeyOf()` and run the write with `runIdempotent()`. */
   idempotent?: boolean;
   /** Problems its rules answer besides the ones the contract adds by itself (such as 404 or 409). */
@@ -45,7 +62,7 @@ interface RouteBase {
 export interface ApiRoute extends RouteBase {
   /** Success and non-problem responses. The problem responses are added by the contract. */
   responses: Responses;
-  handle: (req: Request) => Promise<{ status: number; body: unknown }>;
+  handle: (req: Request) => Promise<{ status: number; body: unknown; headers?: Record<string, string> }>;
 }
 
 /**
@@ -62,8 +79,12 @@ export function createContractRouter(routes: readonly ApiRoute[]) {
     router[route.method](route.path, async (req, res) => {
       if (route.access === 'session') res.set('cache-control', 'no-store');
       // No await before `handle`: the tenant its actor opens must reach its queries (#26).
-      const { status, body } = await route.handle(req);
-      res.status(status).json(body);
+      const { status, body, headers } = await route.handle(req);
+      if (headers) res.set(headers);
+      res.status(status);
+      if (Buffer.isBuffer(body)) res.send(body);
+      else if (body === undefined) res.end();
+      else res.json(body);
     });
   }
   return router;

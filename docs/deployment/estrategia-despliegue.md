@@ -176,7 +176,8 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `DIRECT_URL` | Misma conexión para Prisma (sin pooler) |
 | `BETTER_AUTH_SECRET` | Firma de cookies de sesión (≥ 32 caracteres) |
 | `BETTER_AUTH_URL` | Origen público real (`https://…`); sin él no arranca en producción |
-| `UPLOADS_DIR` | `/app/uploads` (volumen persistente de imágenes) |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas sigue con el volumen, como antes ([`imagenes-producto.md`](./imagenes-producto.md)) |
+| `UPLOADS_DIR` | `/app/uploads` (volumen de imágenes de antes de #347): con el bucket, solo para leer lo que no se copió. Se quita al retirar el volumen |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida (por defecto 5) |
 | `NEXT_PUBLIC_API_URL` | Todavía sin uso: la web no llama a la API |
 | `HTTPS_ENABLED` | Sin definir en producción (Better Auth marca la cookie `Secure`) |
@@ -190,7 +191,9 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `DIRECT_URL` | Si está definida, también con `pos_app`; nunca con el migrador ni el superusuario |
 | `BETTER_AUTH_SECRET` | El **mismo** valor que el client: comparten las sesiones. Sin él no arranca |
 | `BETTER_AUTH_URL` | `https://api.posagil.com`, el origen público de la API. Sin él no arranca |
-| `WEB_URL` | `https://pos.posagil.com`, el origen público de la web, que sirve las imágenes de producto: la API devuelve su URL absoluta (#291). Sin él no arranca |
+| `WEB_URL` | `https://pos.posagil.com`, el origen público de la web: sin bucket, la API arma con él las URL de imagen de producto (#291). Sin él no arranca |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas responde 503 a subir y servir imágenes y avisa en el log ([`imagenes-producto.md`](./imagenes-producto.md)) |
+| `MAX_IMAGE_UPLOAD_MB` | Límite de subida de imágenes (por defecto 5) |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
 
@@ -236,12 +239,13 @@ docker run --rm \
 - Las migraciones se mantienen **aditivas y compatibles hacia atrás** para que
   volver a la imagen anterior de las apps no rompa la base.
 
-### Volumen de imágenes de producto (#23)
+### Imágenes de producto (#347)
 
-Ver [`imagenes-producto.md`](./imagenes-producto.md). En el recurso del client:
-*Persistent Storage* → volumen `pos-uploads` montado en `/app/uploads`, con
-`UPLOADS_DIR=/app/uploads`. Sin backups del volumen por ahora (decisión: sin
-datos reales mientras sea demo/MVP).
+Viven en un bucket de OCI Object Storage ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-api.md)).
+Orden del paso desde el volumen, el script de copia y qué pasa sin las variables:
+[`imagenes-producto.md`](./imagenes-producto.md). El volumen `pos-uploads` del
+client (montado en `/app/uploads`) se conserva hasta que Qa verifique las
+imágenes; retirarlo es irreversible y lo decide Eliab.
 
 ### Rollback
 

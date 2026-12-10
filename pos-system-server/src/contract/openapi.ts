@@ -4,7 +4,7 @@ import { API_COOKIE_PREFIX } from '../auth/auth.js';
 import { PROBLEM_TITLES, type ProblemStatus } from '../shared/infra/http/problem.js';
 import { assistantDescription } from './assistant.js';
 import { authPaths } from './auth.js';
-import type { ApiRoute, HttpMethod } from './route.js';
+import type { ApiRoute, HttpMethod, UploadSpec } from './route.js';
 import { components, pageQuerySchema, problemSchema } from './schemas.js';
 
 export type JsonSchema = Record<string, unknown>;
@@ -19,7 +19,7 @@ export interface Operation {
   security: Record<string, string[]>[];
   parameters?: ({ $ref: string } | JsonSchema)[];
   requestBody?: { required: true; content: Content };
-  responses: Record<string, { description: string; content: Content }>;
+  responses: Record<string, { description: string; content?: Content }>;
 }
 
 export interface OpenApiDocument {
@@ -89,7 +89,7 @@ function assertOneDefinitionPerName(paths: OpenApiDocument['paths']): void {
   for (const [path, methods] of Object.entries(paths)) {
     for (const [method, { requestBody, responses }] of Object.entries(methods)) {
       const operation = `${method.toUpperCase()} ${path}`;
-      const contents = [requestBody?.content ?? {}, ...Object.values(responses).map(({ content }) => content)];
+      const contents = [requestBody?.content ?? {}, ...Object.values(responses).map(({ content }) => content ?? {})];
       for (const { schema } of contents.flatMap((content) => Object.values(content))) {
         const source = referenced.get(schema);
         if (!source) continue;
@@ -138,8 +138,28 @@ function pathParameters(params: z.ZodObject): JsonSchema[] {
   });
 }
 
-/** `/products/:id` as OpenAPI writes it: `/products/{id}`. */
-const openApiPath = (path: string) => path.replace(/:(\w+)/g, '{$1}');
+/** `/products/:id` as OpenAPI writes it: `/products/{id}`. A wildcard (`/images/*key`) too. */
+const openApiPath = (path: string) => path.replace(/[:*](\w+)/g, '{$1}');
+
+/** The body of a response as the contract describes it. */
+function responseContent(spec: ApiRoute['responses'][number]): { content?: Content } {
+  if ('schema' in spec) return { content: jsonContent(spec.schema) };
+  if ('mediaType' in spec) return { content: { [spec.mediaType]: { schema: { type: 'string', contentMediaType: spec.mediaType } } } };
+  return {};
+}
+
+/** A multipart body with one required file. */
+function uploadContent({ field, description }: UploadSpec): Content {
+  return {
+    'multipart/form-data': {
+      schema: {
+        type: 'object',
+        required: [field],
+        properties: { [field]: { type: 'string', format: 'binary', description } },
+      },
+    },
+  };
+}
 
 const IDEMPOTENCY_KEY = {
   name: 'Idempotency-Key',
@@ -161,7 +181,7 @@ function operation(route: ApiRoute): Operation {
     ...new Set<ProblemStatus>([
       ...(route.access === 'session' ? ([401, 403] as const) : []),
       ...(route.params ? ([404] as const) : []),
-      ...(parameters.length > 0 || route.body ? ([422] as const) : []),
+      ...(parameters.length > 0 || route.body || route.upload ? ([422] as const) : []),
       ...(route.problems ?? []),
       ...(route.unlimited ? [] : ([429] as const)),
       500,
@@ -174,10 +194,11 @@ function operation(route: ApiRoute): Operation {
     security: route.access === 'session' ? SESSION_SECURITY : [],
     ...(parameters.length > 0 ? { parameters } : {}),
     ...(route.body ? { requestBody: { required: true as const, content: jsonContent(route.body) } } : {}),
+    ...(route.upload ? { requestBody: { required: true as const, content: uploadContent(route.upload) } } : {}),
     responses: Object.fromEntries([
-      ...Object.entries(route.responses).map(([status, { description, schema }]) => [
+      ...Object.entries(route.responses).map(([status, spec]) => [
         status,
-        { description, content: jsonContent(schema) },
+        { description: spec.description, ...responseContent(spec) },
       ]),
       ...problems.map((status) => [status, { description: PROBLEM_TITLES[status], content: problemContent() }]),
     ]),
@@ -204,7 +225,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
   const paths: OpenApiDocument['paths'] = authPaths();
   for (const route of routes) {
     // Better to fail than to publish a path whose `:name` has no documented parameter.
-    if (route.path.includes(':') !== Boolean(route.params)) {
+    if (/[:*]/.test(route.path) !== Boolean(route.params)) {
       throw new Error(`Los parámetros de ruta de ${route.path} y su \`params\` no coinciden`);
     }
     const path = `/api/v1${openApiPath(route.path)}`;

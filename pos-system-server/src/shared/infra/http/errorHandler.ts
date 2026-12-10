@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ActorError } from '@pos/core/actor-error';
 import { RULE_ERROR_STATUS, RuleError } from '@pos/core/errors';
+import { ImageUploadError } from '@pos/core/images';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { InsufficientStockError } from '@pos/core/stock';
 import { DomainError, ValidationError } from '../../domain/errors.js';
@@ -28,6 +29,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
   if (err instanceof InsufficientStockError) {
     sendProblem(res, RULE_ERROR_STATUS[err.kind], err.message, undefined, { shortages: err.shortages });
+    return;
+  }
+  if (err instanceof ImageUploadError) {
+    sendProblem(res, err.status, err.message);
     return;
   }
   if (err instanceof RuleError) {

@@ -32,9 +32,18 @@ export function assertMatchesContract(
   const operation = `${method.toUpperCase()} ${path}`;
   const documented = contract.paths[path]?.[method]?.responses[String(res.status)];
   if (!documented) throw new Error(`El contrato no documenta ${operation} → ${res.status}`);
+  if (!documented.content) {
+    // A response without a body (such as a 304) must not carry one.
+    if (res.headers['content-type'] !== undefined && Number(res.headers['content-length'] ?? 0) > 0) {
+      throw new Error(`El contrato no documenta un cuerpo para ${operation} → ${res.status}`);
+    }
+    return;
+  }
   const type = String(res.headers['content-type']).split(';')[0] ?? '';
   const content = documented.content[type];
   if (!content) throw new Error(`El contrato no documenta ${operation} → ${res.status} como ${type}`);
+  // Bytes (an image) have no JSON schema to check: the media type is the contract.
+  if (!type.includes('json')) return;
 
   // Better Auth owns the bodies of /api/auth: the contract describes what a consumer reads.
   const schemas = path.startsWith('/api/v1/') ? closed(contract.components.schemas) : contract.components.schemas;

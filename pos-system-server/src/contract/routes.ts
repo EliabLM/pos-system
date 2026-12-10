@@ -1,8 +1,10 @@
 import type { ActorResolver } from '@pos/core/actor';
+import { keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
 import { createAssistantConnectionRoutes } from '../assistant/connections.route.js';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
+import { createImageRoutes } from '../images/images.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createPendingSaleRoutes } from '../sales/pending-sales.route.js';
@@ -17,14 +19,32 @@ import type { ApiRoute } from './route.js';
 export interface V1Dependencies {
   actors: ActorResolver;
   checkDatabase: ReadinessCheck;
-  /** Public origin of the web, which serves the product images. */
+  /** Public origin of the web, which served the product images before the bucket. */
   webUrl: string;
+  /** Public origin of the API, which serves the product images from the bucket. */
+  apiUrl: string;
+  /** The images' bucket; `null` when this deployment has none (the web keeps serving them). */
+  imageStorage: ImageStorage | null;
+  /** Largest image upload, in bytes. */
+  maxImageUploadBytes: number;
 }
 
-export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
+export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
+  const apiImageUrl = (key: string) => new URL(`/api/v1/images/${key}`, deps.apiUrl).href;
+  /** What a product stores (`/api/images/<key>`) as the URL a client loads. */
+  const productImageUrl = (stored: string) => {
+    const key = deps.imageStorage ? keyFromProductImagePath(stored) : null;
+    return key ? apiImageUrl(key) : new URL(stored, deps.webUrl).href;
+  };
+  return [
   ...createHealthRoutes(deps.checkDatabase),
   createMeRoute(deps.actors),
-  ...createProductRoutes(deps.actors, deps.webUrl),
+  ...createProductRoutes(deps.actors, productImageUrl),
+  ...createImageRoutes(deps.actors, {
+    storage: deps.imageStorage,
+    maxBytes: deps.maxImageUploadBytes,
+    imageUrl: apiImageUrl,
+  }),
   ...createCatalogRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),
@@ -34,4 +54,5 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => [
   ...createSalePaymentRoutes(deps.actors),
   ...createPendingSaleRoutes(deps.actors),
   ...createAssistantConnectionRoutes(deps.actors),
-];
+  ];
+};
