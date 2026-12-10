@@ -56,3 +56,9 @@ export const adjustCartToStock = <Line extends CartLine, Cart extends object>(
 
   return { cart: { ...cart, lines }, message: shortages.map(shortageSentence).join('. ') };
 };
+
+/** What is missing of a line asking for more than there is: «Faltan 2 (quedan 1)» (#326). */
+export const missingLabel = (requested: number, available: number) => {
+  const missing = requested - available;
+  return `${missing === 1 ? 'Falta' : 'Faltan'} ${missing} (quedan ${available})`;
+};

@@ -57,7 +57,8 @@ import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import { useActiveSellers } from '@/hooks/useSellers';
 import type { Product, UnitMeasure } from '@pos/core/prisma/browser';
 import type { Serialized, StockShortage } from '@/interfaces';
-import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { adjustCartToStock, missingLabel, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { useRequestSaleApproval } from '@/hooks/usePendingSales';
 import { StockLeftBadge } from '@/components/stock-left-badge';
 import { cn } from '@/lib/utils';
 import { isAdmin } from '@/lib/rbac';
@@ -171,6 +172,9 @@ export const NewSaleForm = () => {
   );
   const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
+  const requestApproval = useRequestSaleApproval();
+  // An administrator short of stock sends the sale for the owner's approval (#326).
+  const mayAsk = isAdmin(userRole);
   const openShift = useMyOpenShift();
   const { data: businessType } = useBusinessType();
 
@@ -200,6 +204,8 @@ export const NewSaleForm = () => {
   const stockOf = ({ productId, product }: SelectedProduct) =>
     latestStock.get(productId) ?? product.currentStock;
   const leftOfShortLines = shortLines(selectedProducts, latestStock);
+  const needsApproval = mayAsk && leftOfShortLines.size > 0;
+  const submitting = createSaleMutation.isPending || requestApproval.isPending;
 
   const { defaultStoreId } = useSaleStore();
 
@@ -258,7 +264,7 @@ export const NewSaleForm = () => {
       return;
     }
 
-    if (product.currentStock <= 0) {
+    if (product.currentStock <= 0 && !mayAsk) {
       toast.error(`${product.name} no tiene stock disponible`);
       return;
     }
@@ -282,9 +288,10 @@ export const NewSaleForm = () => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
         if (item.productId === productId) {
+          // Past the stock only when the sale may go for approval.
           const quantity = Math.max(
             1,
-            Math.min(newQuantity, stockOf(item))
+            mayAsk ? newQuantity : Math.min(newQuantity, stockOf(item))
           );
           return {
             ...item,
@@ -380,6 +387,13 @@ export const NewSaleForm = () => {
   // Another till sold units first: only the short lines change, and nothing is
   // charged until the person confirms again.
   const handleStockRejection = (shortages: StockShortage[]) => {
+    // The administrator keeps the cart: with the stock read again, it may send it for approval.
+    if (mayAsk) {
+      toast.error('No hay stock suficiente: revisa lo que falta y envía la venta para aprobación', {
+        duration: 10_000,
+      });
+      return;
+    }
     const { message } = adjustCartToStock({ lines: selectedProducts }, shortages);
 
     setSelectedProducts((lines) =>
@@ -437,6 +451,29 @@ export const NewSaleForm = () => {
         notes: null,
         paymentDate: new Date(),
       }));
+
+      if (needsApproval) {
+        await requestApproval.mutateAsync({
+          saleData: {
+            storeId: data.store,
+            sellerId: data.seller,
+            customerId: selectedCustomerId,
+            status: data.status as 'PAID' | 'PENDING',
+            dueDate:
+              data.status === 'PENDING' && data.dueDate
+                ? parseLocalDateTime(data.dueDate + 'T00:00')
+                : null,
+            notes: data.notes || null,
+          },
+          saleItems,
+          salePayments: salePayments.length > 0 ? salePayments : undefined,
+        });
+        toast.success('Venta enviada para aprobación', {
+          description: 'No cobres ni entregues los productos hasta que el propietario la apruebe.',
+        });
+        router.push('/dashboard/sales');
+        return;
+      }
 
       await createSaleMutation.mutateAsync({
         saleData: {
@@ -946,6 +983,11 @@ export const NewSaleForm = () => {
                             {item.product.name}
                           </p>
                           {left !== undefined && <StockLeftBadge left={left} />}
+                          {mayAsk && left !== undefined && (
+                            <p className="text-xs font-medium text-destructive">
+                              {missingLabel(item.quantity, left)}
+                            </p>
+                          )}
                           <p className="text-xs text-muted-foreground">
                             {/* Unidad de medida */}
                             {item.product.unitMeasure && (
@@ -1285,26 +1327,33 @@ export const NewSaleForm = () => {
                   </div>
                 )}
 
+                {needsApproval && (
+                  <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-sm">
+                    <IconAlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                    <p>
+                      No hay stock suficiente: el propietario debe aprobar esta venta. No se cobra ni se
+                      entrega nada mientras espera.
+                    </p>
+                  </div>
+                )}
+
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   <Button
                     type="submit"
-                    disabled={
-                      createSaleMutation.isPending ||
-                      selectedProducts.length === 0
-                    }
+                    disabled={submitting || selectedProducts.length === 0}
                     className="flex-1 h-11"
                     size="lg"
                   >
-                    {createSaleMutation.isPending ? (
+                    {submitting ? (
                       <>
                         <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                        Creando Venta...
+                        {needsApproval ? 'Enviando...' : 'Creando Venta...'}
                       </>
                     ) : (
                       <>
                         <IconCheck className="h-5 w-5 mr-2" />
-                        Crear Factura
+                        {needsApproval ? 'Enviar para aprobación' : 'Crear Factura'}
                       </>
                     )}
                   </Button>
@@ -1314,7 +1363,7 @@ export const NewSaleForm = () => {
                     onClick={() => {
                       router.push('/dashboard/sales');
                     }}
-                    disabled={createSaleMutation.isPending}
+                    disabled={submitting}
                     className="flex-1 sm:flex-none h-11"
                     size="lg"
                   >
