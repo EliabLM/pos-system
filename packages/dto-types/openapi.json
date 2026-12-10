@@ -25,7 +25,7 @@
     },
     {
       "name": "Turnos",
-      "description": "Turno actual, cajas para abrir, apertura, resumen, ingresos y retiros"
+      "description": "Turno actual, cajas para abrir, apertura, resumen, ingresos y retiros, historial y reporte de cierre"
     },
     {
       "name": "Estado",
@@ -1669,6 +1669,110 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "listShifts",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Historial de turnos, del más reciente al más antiguo: los suyos para el administrador, todos para el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Solo los turnos abiertos ese día (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "cashRegisterId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los turnos de esta caja",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página de turnos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/shifts/current/summary": {
@@ -1782,6 +1886,115 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CashMovement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{id}/report": {
+      "get": {
+        "operationId": "getShiftReport",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Reporte de cierre de un turno cerrado",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del turno",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftReport"
                 }
               }
             }
@@ -2733,6 +2946,393 @@
           "summary"
         ]
       },
+      "ShiftHistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ],
+            "description": "`OPEN` abierto, `CLOSED` cerrado"
+          },
+          "openedAt": {
+            "type": "string",
+            "description": "Fecha y hora de apertura (ISO 8601)"
+          },
+          "closedAt": {
+            "description": "Fecha y hora del cierre; `null` si no se ha cerrado",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "forced": {
+            "type": "boolean",
+            "description": "Cierre forzado: lo cerró el propietario"
+          },
+          "cashRegister": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Responsable del turno"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "openedAt",
+          "closedAt",
+          "forced",
+          "cashRegister",
+          "store",
+          "openedBy"
+        ]
+      },
+      "ClosedShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ],
+            "description": "`OPEN` abierto, `CLOSED` cerrado"
+          },
+          "openedAt": {
+            "type": "string",
+            "description": "Fecha y hora de apertura (ISO 8601)"
+          },
+          "closedAt": {
+            "description": "Fecha y hora del cierre; `null` si no se ha cerrado",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "forced": {
+            "type": "boolean",
+            "description": "Cierre forzado: lo cerró el propietario"
+          },
+          "cashRegister": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Responsable del turno"
+          },
+          "closedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién lo cerró: en un cierre forzado, el propietario"
+          },
+          "base": {
+            "type": "number",
+            "description": "Efectivo contado al abrir"
+          },
+          "lastCountedCash": {
+            "description": "Lo contado en el cierre anterior de la caja; `null` si no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "baseDifference": {
+            "description": "Diferencia de apertura: base menos el cierre anterior; `null` si la caja no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "expectedCash": {
+            "type": "number",
+            "description": "Base, más cobros en efectivo e ingresos, menos retiros y devoluciones"
+          },
+          "countedCash": {
+            "type": "number",
+            "description": "Efectivo contado al cerrar"
+          },
+          "difference": {
+            "type": "number",
+            "description": "Descuadre: contado menos esperado; positivo es sobrante y negativo faltante"
+          },
+          "closingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "openedAt",
+          "closedAt",
+          "forced",
+          "cashRegister",
+          "store",
+          "openedBy",
+          "closedBy",
+          "base",
+          "lastCountedCash",
+          "baseDifference",
+          "expectedCash",
+          "countedCash",
+          "difference",
+          "closingNote"
+        ]
+      },
+      "ShiftReport": {
+        "type": "object",
+        "properties": {
+          "shift": {
+            "$ref": "#/components/schemas/ClosedShift"
+          },
+          "salesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Número de ventas del turno, contando las anuladas después del cierre"
+          },
+          "paymentTotals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paymentMethodId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "CASH",
+                    "CARD",
+                    "TRANSFER",
+                    "CREDIT",
+                    "CHECK",
+                    "OTHER"
+                  ],
+                  "description": "Solo `CASH` entra en el arqueo; los demás son informativos"
+                },
+                "total": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "paymentMethodId",
+                "name",
+                "type",
+                "total"
+              ]
+            },
+            "description": "Cobros por medio de pago, por nombre"
+          },
+          "cancelledSales": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "saleNumber": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "cancelledAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "afterClose": {
+                  "type": "boolean",
+                  "description": "Anulada después del cierre: el turno la sigue contando"
+                }
+              },
+              "required": [
+                "id",
+                "saleNumber",
+                "total",
+                "cancelledAt",
+                "afterClose"
+              ]
+            },
+            "description": "Ventas anuladas del turno"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "WITHDRAWAL",
+                    "DEPOSIT",
+                    "REFUND"
+                  ],
+                  "description": "`WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "Siempre positivo; el tipo dice si entra o sale"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "amount",
+                "reason",
+                "createdAt",
+                "createdBy"
+              ]
+            },
+            "description": "Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "shift",
+          "salesCount",
+          "paymentTotals",
+          "cancelledSales",
+          "movements"
+        ]
+      },
       "Shift": {
         "type": "object",
         "properties": {
@@ -3094,6 +3694,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ]
+      },
+      "ShiftPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftHistoryItem"
             }
           },
           "pageInfo": {

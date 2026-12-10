@@ -23,7 +23,10 @@ y tiene tres pestañas:
   quién (`GET /api/v1/shifts/options`), y abrir uno (`POST /api/v1/shifts`): eliges una caja libre
   y escribes la base que contaste; lo contado en el último cierre de esa caja aparece solo como
   referencia, con la diferencia de apertura. Sin red o con un error del servidor avisa;
-  «Reintentar» envía la misma `Idempotency-Key`, así que un reintento no guarda dos veces.
+  «Reintentar» envía la misma `Idempotency-Key`, así que un reintento no guarda dos veces. Debajo
+  está el historial (`GET /api/v1/shifts`): tus turnos, o todos si eres propietario, con filtros
+  por día (`DD/MM/AAAA`) y por caja, y carga al deslizar. Tocar un turno cerrado abre su reporte de
+  cierre (`GET /api/v1/shifts/{id}/report`).
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

@@ -1,14 +1,15 @@
 import type { Shift, ShiftOption } from '@pos/dto-types';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { Button } from '@/ui/button';
-import { Card, Screen } from '@/ui/screen';
+import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { failureOf } from './failure';
 import { dateTime, money, parseAmount } from './format';
 import { MovementForm } from './movement-form';
+import { ShiftHistory } from './shift-history';
 import { useCurrentShift, useOpenShift, useShiftOptions, useShiftSummary } from './use-shift';
 
 export function ShiftScreen() {
@@ -31,7 +32,7 @@ export function ShiftScreen() {
   }
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} />}>
+    <ShiftHistory enabled={current.data !== undefined} refreshing={refreshing} onRefresh={refetch}>
       {/* A failed refresh keeps what is on screen: a form halfway keeps its Idempotency-Key. */}
       {current.isError && current.data !== undefined && (
         <Text style={{ color: colors.warningText }}>
@@ -39,7 +40,7 @@ export function ShiftScreen() {
         </Text>
       )}
       {content}
-    </Screen>
+    </ShiftHistory>
   );
 }
 

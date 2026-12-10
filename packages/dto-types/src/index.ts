@@ -300,7 +300,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Historial de turnos, del más reciente al más antiguo: los suyos para el administrador, todos para el propietario */
+        get: operations["listShifts"];
         put?: never;
         /** Abrir un turno en una caja libre con la base contada */
         post: operations["openShift"];
@@ -338,6 +339,23 @@ export interface paths {
         put?: never;
         /** Registrar un retiro o un ingreso en el turno propio. No se edita ni se borra: un error se corrige con el movimiento contrario */
         post: operations["recordShiftMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reporte de cierre de un turno cerrado */
+        get: operations["getShiftReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -572,6 +590,120 @@ export interface components {
             /** @description El del turno abierto de quien pregunta; `null` si no tiene */
             summary: components["schemas"]["ShiftSummary"] | null;
         };
+        ShiftHistoryItem: {
+            id: string;
+            /**
+             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED";
+            /** @description Fecha y hora de apertura (ISO 8601) */
+            openedAt: string;
+            /** @description Fecha y hora del cierre; `null` si no se ha cerrado */
+            closedAt: string | null;
+            /** @description Cierre forzado: lo cerró el propietario */
+            forced: boolean;
+            cashRegister: {
+                id: string;
+                name: string;
+            };
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description Responsable del turno */
+            openedBy: {
+                id: string;
+                name: string;
+            };
+        };
+        ClosedShift: {
+            id: string;
+            /**
+             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED";
+            /** @description Fecha y hora de apertura (ISO 8601) */
+            openedAt: string;
+            /** @description Fecha y hora del cierre; `null` si no se ha cerrado */
+            closedAt: string | null;
+            /** @description Cierre forzado: lo cerró el propietario */
+            forced: boolean;
+            cashRegister: {
+                id: string;
+                name: string;
+            };
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description Responsable del turno */
+            openedBy: {
+                id: string;
+                name: string;
+            };
+            /** @description Quién lo cerró: en un cierre forzado, el propietario */
+            closedBy: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Efectivo contado al abrir */
+            base: number;
+            /** @description Lo contado en el cierre anterior de la caja; `null` si no tenía cierres */
+            lastCountedCash: number | null;
+            /** @description Diferencia de apertura: base menos el cierre anterior; `null` si la caja no tenía cierres */
+            baseDifference: number | null;
+            /** @description Base, más cobros en efectivo e ingresos, menos retiros y devoluciones */
+            expectedCash: number;
+            /** @description Efectivo contado al cerrar */
+            countedCash: number;
+            /** @description Descuadre: contado menos esperado; positivo es sobrante y negativo faltante */
+            difference: number;
+            closingNote: string | null;
+        };
+        ShiftReport: {
+            shift: components["schemas"]["ClosedShift"];
+            /** @description Número de ventas del turno, contando las anuladas después del cierre */
+            salesCount: number;
+            /** @description Cobros por medio de pago, por nombre */
+            paymentTotals: {
+                paymentMethodId: string;
+                name: string;
+                /**
+                 * @description Solo `CASH` entra en el arqueo; los demás son informativos
+                 * @enum {string}
+                 */
+                type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                total: number;
+            }[];
+            /** @description Ventas anuladas del turno */
+            cancelledSales: {
+                id: string;
+                saleNumber: string;
+                total: number;
+                cancelledAt: string | null;
+                /** @description Anulada después del cierre: el turno la sigue contando */
+                afterClose: boolean;
+            }[];
+            /** @description Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente */
+            movements: {
+                id: string;
+                /**
+                 * @description `WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución
+                 * @enum {string}
+                 */
+                type: "WITHDRAWAL" | "DEPOSIT" | "REFUND";
+                /** @description Siempre positivo; el tipo dice si entra o sale */
+                amount: number;
+                reason: string;
+                createdAt: string;
+                createdBy: {
+                    id: string;
+                    name: string;
+                };
+            }[];
+        };
         Shift: {
             id: string;
             /**
@@ -666,6 +798,10 @@ export interface components {
         };
         CustomerPage: {
             data: components["schemas"]["Customer"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        ShiftPage: {
+            data: components["schemas"]["ShiftHistoryItem"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
     };
@@ -1783,6 +1919,80 @@ export interface operations {
             };
         };
     };
+    listShifts: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Solo los turnos abiertos ese día (AAAA-MM-DD, hora de Colombia) */
+                date?: string;
+                /** @description Solo los turnos de esta caja */
+                cashRegisterId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de turnos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     openShift: {
         parameters: {
             query?: never;
@@ -2022,6 +2232,92 @@ export interface operations {
             };
         };
     };
+    getShiftReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del turno */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -2032,6 +2328,7 @@ export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
 export type Category = components['schemas']['Category'];
 export type CategoryPage = components['schemas']['CategoryPage'];
+export type ClosedShift = components['schemas']['ClosedShift'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
@@ -2052,9 +2349,12 @@ export type Ready = components['schemas']['Ready'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type Shift = components['schemas']['Shift'];
+export type ShiftHistoryItem = components['schemas']['ShiftHistoryItem'];
 export type ShiftMovementRequest = components['schemas']['ShiftMovementRequest'];
 export type ShiftOption = components['schemas']['ShiftOption'];
 export type ShiftOptionList = components['schemas']['ShiftOptionList'];
+export type ShiftPage = components['schemas']['ShiftPage'];
+export type ShiftReport = components['schemas']['ShiftReport'];
 export type ShiftSummary = components['schemas']['ShiftSummary'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
