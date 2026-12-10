@@ -83,6 +83,30 @@ describe('barrido de imágenes huérfanas del bucket', () => {
     expect(await sweep()).toMatchObject({ deleted: 0, referenced: 2 });
   });
 
+  it('no borra la que un producto toma mientras el barrido la revisa', async () => {
+    const key = await uploaded(alpha.organization.id);
+    let taken = false;
+    // The product is saved right after the first look found nobody using the image.
+    const db = {
+      organization: systemDb.organization,
+      product: {
+        findFirst: async (args: Parameters<typeof systemDb.product.findFirst>[0]) => {
+          const found = await systemDb.product.findFirst(args);
+          if (!taken) {
+            taken = true;
+            await product(alpha, `/api/images/${key}`);
+          }
+          return found;
+        },
+      },
+    } as unknown as Parameters<typeof sweepOrphanImages>[0];
+
+    const summary = await sweepOrphanImages(db, bucket, { apply: true });
+
+    expect(summary).toMatchObject({ deleted: 0, referenced: 1, orphans: [] });
+    expect(await bucket.exists(key)).toBe(true);
+  });
+
   it('deja las de menos de 24 horas: su producto puede estar por guardarse', async () => {
     const key = await uploaded(alpha.organization.id, 23);
 

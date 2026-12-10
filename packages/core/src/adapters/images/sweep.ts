@@ -30,8 +30,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *   or at one that hides the rows (RLS), it deletes nothing;
  * - without `apply` it only says what it would delete.
  *
- * `db` must see every organization. The products are asked image by
- * image, right before deleting it.
+ * `db` must see every organization. The products are asked image by image, and
+ * once more right before deleting it: a product may take it in between.
  */
 export async function sweepOrphanImages(
   db: Pick<PrismaClient, 'product' | 'organization'>,
@@ -61,7 +61,9 @@ export async function sweepOrphanImages(
         summary.unknownOrganization += 1;
         continue;
       }
-      if (await db.product.findFirst({ where: { image: { contains: fileName } }, select: { id: true } })) {
+      const inUse = async () =>
+        (await db.product.findFirst({ where: { image: { contains: fileName } }, select: { id: true } })) !== null;
+      if ((await inUse()) || (apply && (await inUse()))) {
         summary.referenced += 1;
         continue;
       }
