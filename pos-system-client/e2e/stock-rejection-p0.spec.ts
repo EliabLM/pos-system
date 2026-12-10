@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, CONFLICT, OWNER, loginUI } from './fixtures/auth';
 
-// #230: otra caja se lleva unidades mientras la venta está abierta. El cobro se
-// rechaza, el carrito se ajusta y solo se cobra cuando se confirma otra vez.
+// #230: otra caja se lleva unidades mientras la venta está abierta y el cobro se
+// rechaza. Al propietario se le ofrece aprobarla (#328), al administrador enviarla
+// para aprobación (#326) y su venta rápida ajusta la cantidad.
 // Cada prueba usa un producto propio; la «otra caja» es un cambio directo del stock.
 const db = createPrismaClient();
 const productIds: string[] = [];
@@ -39,13 +40,12 @@ const sellStockElsewhere = (id: string, left: number) =>
 const soldQuantities = async (productId: string) =>
   (await db.saleItem.findMany({ where: { productId } })).map((item) => item.quantity);
 
-test('P0 stock: el cobro rechazado ajusta el carrito, conserva la venta y se cobra al confirmar otra vez', async ({ page }) => {
+test('P0 stock: al propietario sin stock un popup le dice lo que falta; rechazar vuelve al carrito y aprobar registra la venta', async ({ page }) => {
   const soda = await newProduct('Gaseosa E2E', 5);
   const other = await db.product.findFirstOrThrow({
     where: { organizationId: soda.organizationId, sku: 'SKU001', isDeleted: false },
   });
 
-  // Vende el propietario: el administrador sin stock pide aprobación (prueba siguiente).
   await loginUI(page, OWNER);
   await page.goto('/dashboard/sales/new');
   await page.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
@@ -59,28 +59,56 @@ test('P0 stock: el cobro rechazado ajusta el carrito, conserva la venta y se cob
     await page.getByRole('listitem', { name: `Agregar ${name} a la venta` }).click();
   }
   const sodaQuantity = page.getByRole('spinbutton', { name: `Cantidad de ${soda.name}` });
-  const payment = page.getByRole('textbox', { name: 'Monto para Efectivo' });
   const charge = page.getByRole('button', { name: 'Crear Factura' });
   await sodaQuantity.fill('4');
-  await payment.fill(String(4 * 2000 + other.salePrice.toNumber()));
+  await page.getByRole('textbox', { name: 'Monto para Efectivo' }).fill(String(4 * 2000 + other.salePrice.toNumber()));
 
   await sellStockElsewhere(soda.id, 2);
   await charge.click();
 
-  await expect(page.getByText(`Solo quedan 2 de ${soda.name}; ajustamos la cantidad`)).toBeVisible();
-  await expect(sodaQuantity).toHaveValue('2');
-  await expect(page.getByRole('spinbutton', { name: `Cantidad de ${other.name}` })).toHaveValue('1');
+  const popup = page.getByRole('dialog', { name: 'Falta stock para esta venta' });
+  await expect(popup.getByText(soda.name)).toBeVisible();
+  await expect(popup.getByText('Faltan 2 (quedan 2)')).toBeVisible();
+  await expect(popup.getByText('Se creará una entrada automática de 2 unidades para poder venderlo')).toBeVisible();
+  await expect(popup.getByText(other.name)).toBeHidden();
+
+  await popup.getByRole('button', { name: 'Rechazar' }).click();
+
+  // Vuelve al carrito como estaba, sin registrar nada.
+  await expect(popup).toBeHidden();
+  await expect(sodaQuantity).toHaveValue('4');
   await expect(page.getByRole('combobox', { name: 'Seleccionar vendedor' })).toHaveText('Vendedor Demo');
   await expect(page.getByText('Juan Pérez')).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard\/sales\/new/);
   expect(await soldQuantities(soda.id)).toEqual([]);
   expect(await stockOf(soda.id)).toBe(2);
 
-  await payment.fill(String(2 * 2000 + other.salePrice.toNumber()));
   await charge.click();
+  await popup.getByRole('button', { name: 'Aprobar' }).click();
 
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
-  expect(await soldQuantities(soda.id)).toEqual([2]);
+  expect(await soldQuantities(soda.id)).toEqual([4]);
+  expect(await stockOf(soda.id)).toBe(0);
+  const entries = await db.stockMovement.findMany({ where: { productId: soda.id, type: 'IN' } });
+  expect(entries.map((entry) => [entry.quantity, entry.reason])).toEqual([[2, 'Entrada automática por venta sin stock']]);
+});
+
+test('P0 stock: el propietario vende un producto agotado desde la venta rápida al aprobar el popup', async ({ page }) => {
+  const soda = await newProduct('Gaseosa agotada E2E', 0);
+
+  await loginUI(page, OWNER);
+  await page.getByRole('button', { name: 'Venta Rápida' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Venta Rápida' });
+  await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(soda.name);
+  await page.getByRole('option', { name: new RegExp(soda.name) }).click();
+  await dialog.getByRole('button', { name: 'Registrar Venta' }).click();
+
+  const popup = page.getByRole('dialog', { name: 'Falta stock para esta venta' });
+  await expect(popup.getByText('Se creará una entrada automática de 1 unidad para poder venderlo')).toBeVisible();
+  await popup.getByRole('button', { name: 'Aprobar' }).click();
+
+  await expect(dialog).toBeHidden();
+  expect(await soldQuantities(soda.id)).toEqual([1]);
   expect(await stockOf(soda.id)).toBe(0);
 });
 

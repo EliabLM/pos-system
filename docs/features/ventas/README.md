@@ -6,8 +6,8 @@ una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 **Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322),
 anular (#324) y abonos con el saldo por cobrar del cliente (#323) implementados.
 Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326), la bandeja del
-propietario con aprobar y rechazar (#327) y cancelar al cerrar el turno (#329)
-implementados; el popup del propietario (#328) sigue.
+propietario con aprobar y rechazar (#327), cancelar al cerrar el turno (#329) y el
+popup del propietario (#328) implementados.
 
 ## Crear venta
 
@@ -188,7 +188,7 @@ bloqueado: envía la venta al propietario. Vive en `@pos/core/pending-sales`.
   stock; cada línea dice lo que falta («Faltan 2 (quedan 1)») y el botón pasa a
   «Enviar para aprobación». Sobre la lista de ventas, la tarjeta «Ventas
   pendientes de aprobación» muestra las suyas con su estado, el detalle y
-  «Retirar solicitud». El propietario sigue sin poder vender sin stock hasta #328.
+  «Retirar solicitud».
 - **App:** lo mismo en la pestaña Vender y en «Ver ventas», con el detalle en
   `src/app/pending-sales/[id].tsx`.
 
@@ -221,6 +221,27 @@ administrador) y viven en `@pos/core/pending-sales`.
   propietario. **App:** botón «Ventas por aprobar» en la pestaña Vender y contador en
   esa pestaña; cada venta se aprueba o rechaza desde su detalle. Las dos preguntan
   cada 15 s.
+
+## El propietario vende sin stock (#328)
+
+Su venta no espera a nadie: la aprueba en el momento.
+
+- `POST /api/v1/sales` sin aprobación explícita responde 409 con `shortages`, como
+  siempre. Con `approveWithoutStock: true`, y su propia `Idempotency-Key`, la
+  registra. Un administrador que envía ese campo recibe 403.
+- El caso de uso es `createSaleApprovingShortages` de `@pos/core/pending-sales`: las
+  reglas de crear venta, la **Entrada automática por venta sin stock** por lo que
+  falte en ese momento y un registro en `pending_sales` ya aprobado, con el
+  propietario como quien pidió y quien aprobó. Por eso la venta queda **Aprobada
+  sin stock** y la auditoría guarda `sale.approval_approved`, como desde la bandeja.
+  Si el stock ya alcanza, es una venta normal: sin entrada, registro ni marca.
+- **Web** (Nueva venta y Venta rápida) y **app** (Vender): el propietario agrega
+  productos sin stock y al cobrar ve el popup «Falta stock para esta venta», con
+  cada producto, lo que falta y «Se creará una entrada automática de N unidades
+  para poder venderlo». **Aprobar** registra la venta; **Rechazar** vuelve al
+  carrito sin registrar nada.
+- La Venta rápida del administrador sigue igual: no pasa del stock y, si otra caja
+  se lo llevó, baja la cantidad.
 
 ## En la app
 

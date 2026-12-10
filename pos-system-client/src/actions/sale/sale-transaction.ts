@@ -2,6 +2,7 @@ import { Prisma, PrismaClient, Sale } from '@pos/core/prisma/client';
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { RuleError } from '@pos/core/errors';
+import { createSaleApprovingShortages } from '@pos/core/pending-sales';
 import { cancelSale } from '@pos/core/sale-cancel';
 import { createSale } from '@pos/core/sales';
 import { InsufficientStockError } from '@pos/core/stock';
@@ -31,10 +32,11 @@ export const createSaleForActor = async (
   if (!parsed.success) {
     return invalidInput(parsed.error.issues[0]?.message ?? 'Datos de venta inválidos');
   }
-  const { saleData, saleItems, salePayments } = parsed.data;
+  const { saleData, saleItems, salePayments, approveWithoutStock } = parsed.data;
+  const create = approveWithoutStock ? createSaleApprovingShortages : createSale;
   try {
     const newSale = await db.$transaction(async (tx) => {
-      const { id } = await createSale(tx, actor, {
+      const { id } = await create(tx, actor, {
         storeId: saleData.storeId,
         sellerId: saleData.sellerId,
         customerId: saleData.customerId,

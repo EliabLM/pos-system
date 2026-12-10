@@ -54,6 +54,8 @@ import { useStore } from '@/store';
 import { isAdmin } from '@/lib/rbac';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import type { StockShortage } from '@/interfaces';
+import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import { StockApprovalDialog } from '@/components/stock-approval-dialog';
 import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { StockLeftBadge } from '@/components/stock-left-badge';
 import { formatCurrency } from '@/app/dashboard/features/sales-chart-tooltip';
@@ -118,6 +120,12 @@ export function QuickSaleDialog({
   const user = useStore((state) => state.user);
   // Admins sell at the list price; the server enforces it
   const priceLocked = isAdmin(user?.role ?? '');
+  // Only the owner sells past the stock: it approves it on the spot (#328).
+  const stockCapped = isAdmin(user?.role ?? '');
+  // The sale the server rejected for stock, while the owner decides.
+  const [toApprove, setToApprove] = useState<{ sale: CreateSaleInput; shortages: StockShortage[] } | null>(
+    null
+  );
 
   // Fetch data with hooks
   const { data: products } = useActiveProducts(undefined, { screen: 'sale', enabled: open });
@@ -234,7 +242,7 @@ export function QuickSaleDialog({
     }
 
     // Check if product has stock
-    if (product.currentStock <= 0) {
+    if (product.currentStock <= 0 && stockCapped) {
       toast.error('Producto sin stock disponible');
       return;
     }
@@ -267,8 +275,8 @@ export function QuickSaleDialog({
   // Handle quantity increment
   const handleIncrement = () => {
     const currentQuantity = form.getValues('quantity');
-    const newQuantity = Math.min(currentQuantity + 1, availableStock ?? 999);
-    form.setValue('quantity', newQuantity);
+    const next = currentQuantity + 1;
+    form.setValue('quantity', stockCapped ? Math.min(next, availableStock ?? 999) : next);
   };
 
   // Handle quantity decrement
@@ -278,8 +286,8 @@ export function QuickSaleDialog({
     form.setValue('quantity', newQuantity);
   };
 
-  // Another till sold units first: lower the quantity or drop the product. The
-  // dialog stays open, with the same store and seller, to confirm again.
+  // An administrator, after another till sold units first: lower the quantity or
+  // drop the product. The dialog stays open, with the same store and seller.
   const handleStockRejection = (data: QuickSaleFormData, shortages: StockShortage[]) => {
     const { cart, message } = adjustCartToStock({ lines: [data] }, shortages);
     const [line] = cart.lines;
@@ -290,6 +298,32 @@ export function QuickSaleDialog({
       form.reset({ storeId: data.storeId, productId: '', quantity: 1, unitPrice: 0 });
     }
     toast.error(message, STOCK_REJECTION_NOTICE);
+  };
+
+  const createAndClose = async (sale: CreateSaleInput) => {
+    await createSaleMutation.mutateAsync(sale);
+    toast.success('Venta registrada exitosamente');
+    onOpenChange(false);
+    onSuccess?.();
+  };
+
+  const showSaleError = (error: unknown) => {
+    console.error('Error creating quick sale:', error);
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : 'Error al registrar la venta. Por favor, intente nuevamente.'
+    );
+  };
+
+  const approveShortSale = async () => {
+    if (!toApprove) return;
+    try {
+      await createAndClose({ ...toApprove.sale, approveWithoutStock: true });
+    } catch (error) {
+      showSaleError(error);
+    }
+    setToApprove(null);
   };
 
   // Handle form submission
@@ -347,32 +381,19 @@ export function QuickSaleDialog({
         ],
       };
 
-      // 4. Call createSale mutation
-      await createSaleMutation.mutateAsync(payload);
-
-      // 5. Show success toast
-      toast.success('Venta registrada exitosamente');
-
-      // 6. Close modal
-      onOpenChange(false);
-
-      // 7. Call onSuccess callback
-      onSuccess?.();
-    } catch (error) {
-      if (error instanceof SaleStockError) {
-        handleStockRejection(data, error.shortages);
-        return;
+      // 4. Create the sale; short of stock, the owner decides in the popup
+      try {
+        await createAndClose(payload);
+      } catch (error) {
+        if (!(error instanceof SaleStockError)) throw error;
+        if (stockCapped) {
+          handleStockRejection(data, error.shortages);
+        } else {
+          setToApprove({ sale: payload, shortages: error.shortages });
+        }
       }
-
-      // Handle errors
-      console.error('Error creating quick sale:', error);
-
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : 'Error al registrar la venta. Por favor, intente nuevamente.';
-
-      toast.error(errorMessage);
+    } catch (error) {
+      showSaleError(error);
     }
   };
 
@@ -660,7 +681,7 @@ export function QuickSaleDialog({
                     size="icon"
                     onClick={handleIncrement}
                     disabled={
-                      availableStock !== null ? quantity >= availableStock : false
+                      stockCapped && availableStock !== null && quantity >= availableStock
                     }
                     className="h-9 w-9 shrink-0"
                     aria-label="Aumentar cantidad"
@@ -827,6 +848,13 @@ export function QuickSaleDialog({
             </Button>
           </DialogFooter>
         </form>
+
+        <StockApprovalDialog
+          shortages={toApprove?.shortages ?? null}
+          approving={createSaleMutation.isPending}
+          onApprove={() => void approveShortSale()}
+          onReject={() => setToApprove(null)}
+        />
       </DialogContent>
     </Dialog>
   );

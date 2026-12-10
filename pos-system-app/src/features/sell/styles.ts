@@ -19,7 +19,6 @@ export const styles = StyleSheet.create({
   result: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.control, padding: 12, gap: 8 },
   add: { fontSize: 22, fontWeight: '600' },
   badge: { fontSize: 12, fontWeight: '500', borderRadius: radius.control, paddingHorizontal: 8, paddingVertical: 2 },
-  disabled: { opacity: 0.5 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, paddingVertical: 10 },
   payment: { borderWidth: 1, borderRadius: radius.control, padding: 12, gap: 8 },

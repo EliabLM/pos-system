@@ -10,17 +10,8 @@ import type { addOne } from './cart';
 import { styles } from './styles';
 import { useCustomerSearch, useProductSearch } from './use-sell';
 
-/**
- * Searches the catalogue; a product out of stock shows «Sin stock» and cannot be
- * added, unless `beyondStock` (the sale may go for approval).
- */
-export function ProductPicker({
-  onAdd,
-  beyondStock = false,
-}: {
-  onAdd: (product: Parameters<typeof addOne>[1]) => void;
-  beyondStock?: boolean;
-}) {
+/** Searches the catalogue; a product out of stock shows «Sin stock» and can still be added. */
+export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof addOne>[1]) => void }) {
   const colors = useColors();
   const [text, setText] = useState('');
   const search = useSettled(text.trim());
@@ -41,16 +32,13 @@ export function ProductPicker({
       {search.length > 0 &&
         found.data?.map((product) => {
           const out = product.currentStock <= 0;
-          const blocked = out && !beyondStock;
           return (
             <Pressable
               key={product.id}
               accessibilityRole="button"
               accessibilityLabel={`Agregar ${product.name}`}
-              accessibilityState={{ disabled: blocked }}
-              disabled={blocked}
               onPress={() => onAdd(product)}
-              style={[styles.result, { borderColor: colors.border }, blocked && styles.disabled]}>
+              style={[styles.result, { borderColor: colors.border }]}>
               <View style={styles.lineText}>
                 <Text style={[styles.name, { color: colors.text }]}>{product.name}</Text>
                 <Text style={{ color: colors.textMuted }}>

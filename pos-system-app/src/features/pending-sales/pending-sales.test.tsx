@@ -90,12 +90,13 @@ describe('enviar para aprobación', () => {
     expect(api.pendingRequests).toHaveLength(1);
   });
 
-  it('el propietario no envía para aprobación: un producto agotado no se agrega', async () => {
+  it('al propietario no se le ofrece enviar para aprobación: cobra y decide en el popup', async () => {
     api.role = 'OWNER';
     await openTab(/^Vender, tab/);
-    await fireEvent.changeText(await screen.findByLabelText('Buscar producto'), 'sal');
-    const sal = await screen.findByRole('button', { name: 'Agregar Sal' });
-    expect(sal.props.accessibilityState).toMatchObject({ disabled: true });
+    await add('sal', 'Sal');
+
+    expect(screen.getByRole('button', { name: 'Cobrar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enviar para aprobación' })).toBeNull();
   });
 });
 

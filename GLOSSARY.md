@@ -85,10 +85,10 @@ _Evitar_: venta pendiente (a secas), venta en espera, solicitud de venta
 La bandeja del propietario con las ventas pendientes de aprobación de toda la organización. Desde ella las aprueba o las rechaza; solo él puede hacerlo.
 
 **Aprobada sin stock**:
-Marca de una venta que nació como venta pendiente de aprobación y el propietario aprobó. La venta queda registrada en el turno de quien la pidió, que debe seguir abierto. La marca queda aunque al aprobar el stock ya alcanzara.
+Marca de una venta sin stock que el propietario aprobó: una venta pendiente de aprobación, que queda registrada en el turno de quien la pidió (debe seguir abierto) y conserva la marca aunque al aprobar el stock ya alcanzara; o una venta propia a la que le faltaba stock y aprobó en el momento.
 
 **Entrada automática por venta sin stock**:
-Entrada de inventario que se crea al aprobar una venta pendiente, por cada producto, solo por las unidades que falten con el stock de ese momento; si alcanza, no se crea. Tiene ese motivo fijo, está ligada a su venta y no se edita ni se elimina.
+Entrada de inventario que se crea al aprobar una venta sin stock (pendiente o del propio propietario), por cada producto, solo por las unidades que falten con el stock de ese momento; si alcanza, no se crea. Tiene ese motivo fijo, está ligada a su venta y no se edita ni se elimina.
 _Evitar_: ingreso (es de efectivo), ajuste de stock
 
 **Saldo por cobrar**:

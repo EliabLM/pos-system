@@ -54,10 +54,12 @@ import { useStores } from '@/hooks/useStores';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
+import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
 import { useActiveSellers } from '@/hooks/useSellers';
 import type { Product, UnitMeasure } from '@pos/core/prisma/browser';
 import type { Serialized, StockShortage } from '@/interfaces';
-import { adjustCartToStock, missingLabel, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
+import { missingLabel, shortLines } from '@/lib/sale-cart';
+import { StockApprovalDialog } from '@/components/stock-approval-dialog';
 import { useRequestSaleApproval } from '@/hooks/usePendingSales';
 import { StockLeftBadge } from '@/components/stock-left-badge';
 import { cn } from '@/lib/utils';
@@ -173,8 +175,13 @@ export const NewSaleForm = () => {
   const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
   const requestApproval = useRequestSaleApproval();
-  // An administrator short of stock sends the sale for the owner's approval (#326).
+  // Short of stock, an administrator sends the sale for approval (#326) and the
+  // owner approves it on the spot (#328).
   const mayAsk = isAdmin(userRole);
+  // The sale the server rejected for stock, while the owner decides.
+  const [toApprove, setToApprove] = useState<{ sale: CreateSaleInput; shortages: StockShortage[] } | null>(
+    null
+  );
   const openShift = useMyOpenShift();
   const { data: businessType } = useBusinessType();
 
@@ -264,11 +271,6 @@ export const NewSaleForm = () => {
       return;
     }
 
-    if (product.currentStock <= 0 && !mayAsk) {
-      toast.error(`${product.name} no tiene stock disponible`);
-      return;
-    }
-
     const newProduct: SelectedProduct = {
       productId: product.id,
       product,
@@ -288,11 +290,7 @@ export const NewSaleForm = () => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
         if (item.productId === productId) {
-          // Past the stock only when the sale may go for approval.
-          const quantity = Math.max(
-            1,
-            mayAsk ? newQuantity : Math.min(newQuantity, stockOf(item))
-          );
+          const quantity = Math.max(1, newQuantity);
           return {
             ...item,
             quantity,
@@ -384,25 +382,20 @@ export const NewSaleForm = () => {
     toast.success('Cliente seleccionado para esta venta');
   };
 
-  // Another till sold units first: only the short lines change, and nothing is
-  // charged until the person confirms again.
-  const handleStockRejection = (shortages: StockShortage[]) => {
-    // The administrator keeps the cart: with the stock read again, it may send it for approval.
-    if (mayAsk) {
-      toast.error('No hay stock suficiente: revisa lo que falta y envía la venta para aprobación', {
-        duration: 10_000,
-      });
-      return;
-    }
-    const { message } = adjustCartToStock({ lines: selectedProducts }, shortages);
+  const createAndLeave = async (sale: CreateSaleInput) => {
+    await createSaleMutation.mutateAsync(sale);
+    toast.success('Venta creada exitosamente');
+    router.push('/dashboard/sales');
+  };
 
-    setSelectedProducts((lines) =>
-      adjustCartToStock({ lines }, shortages).cart.lines.map((line) => ({
-        ...line,
-        subtotal: line.quantity * line.unitPrice,
-      }))
-    );
-    toast.error(message, STOCK_REJECTION_NOTICE);
+  const approveShortSale = async () => {
+    if (!toApprove) return;
+    try {
+      await createAndLeave({ ...toApprove.sale, approveWithoutStock: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error al crear la venta');
+    }
+    setToApprove(null);
   };
 
   // Submit del formulario
@@ -475,7 +468,7 @@ export const NewSaleForm = () => {
         return;
       }
 
-      await createSaleMutation.mutateAsync({
+      const sale: CreateSaleInput = {
         saleData: {
           storeId: data.store,
           sellerId: data.seller,
@@ -490,15 +483,23 @@ export const NewSaleForm = () => {
         },
         saleItems,
         salePayments: salePayments.length > 0 ? salePayments : undefined,
-      });
+      };
 
-      toast.success('Venta creada exitosamente');
-      router.push('/dashboard/sales');
-    } catch (error) {
-      if (error instanceof SaleStockError) {
-        handleStockRejection(error.shortages);
-        return;
+      try {
+        await createAndLeave(sale);
+      } catch (error) {
+        if (!(error instanceof SaleStockError)) throw error;
+        // The cart stays as it is: the administrator, with the stock read again,
+        // may send it for approval; the owner decides in the popup.
+        if (mayAsk) {
+          toast.error('No hay stock suficiente: revisa lo que falta y envía la venta para aprobación', {
+            duration: 10_000,
+          });
+        } else {
+          setToApprove({ sale, shortages: error.shortages });
+        }
       }
+    } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Error al crear la venta'
       );
@@ -983,7 +984,7 @@ export const NewSaleForm = () => {
                             {item.product.name}
                           </p>
                           {left !== undefined && <StockLeftBadge left={left} />}
-                          {mayAsk && left !== undefined && (
+                          {left !== undefined && (
                             <p className="text-xs font-medium text-destructive">
                               {missingLabel(item.quantity, left)}
                             </p>
@@ -1374,6 +1375,13 @@ export const NewSaleForm = () => {
             </div>
           </CardContent>
         </Card>
+
+        <StockApprovalDialog
+          shortages={toApprove?.shortages ?? null}
+          approving={createSaleMutation.isPending}
+          onApprove={() => void approveShortSale()}
+          onReject={() => setToApprove(null)}
+        />
 
         {/* Create Customer Dialog */}
         <CreateCustomerDialog

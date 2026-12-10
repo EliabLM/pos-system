@@ -35,8 +35,8 @@ const shortageSentence = ({ productName, available }: StockShortage) => {
 };
 
 /**
- * The cart of a sale, with no React or network (spec #227). After a charge
- * rejected for stock it lowers each short line to what is left, drops the ones
+ * The cart of a sale, with no React or network (spec #227). After an
+ * administrator's quick sale is rejected for stock it lowers each short line to what is left, drops the ones
  * with nothing left and keeps everything else. It never charges: the person
  * confirms again.
  */
@@ -62,3 +62,7 @@ export const missingLabel = (requested: number, available: number) => {
   const missing = requested - available;
   return `${missing === 1 ? 'Falta' : 'Faltan'} ${missing} (quedan ${available})`;
 };
+
+/** What approving a sale short of `missing` units of a product does (#328). */
+export const automaticEntryLabel = (missing: number) =>
+  `Se creará una entrada automática de ${missing} ${missing === 1 ? 'unidad' : 'unidades'} para poder venderlo`;

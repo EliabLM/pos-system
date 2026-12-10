@@ -46,7 +46,6 @@ test('P0 dos cajas: la caja 1 vende y la caja 2 ve el stock nuevo en menos de 15
   const soda = await newProduct('Gaseosa dos cajas', 5);
 
   // Caja 2: venta abierta, con el producto en el carrito y a la vista en la búsqueda.
-  // Vende el propietario: a un administrador sin stock se le ofrece pedir aprobación (#326).
   const second = await openAs(browser, OWNER);
   await second.goto('/dashboard/sales/new');
   await second.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
@@ -78,11 +77,13 @@ test('P0 dos cajas: la caja 1 vende y la caja 2 ve el stock nuevo en menos de 15
   // El carrito no cambia solo: decide quien vende.
   await expect(quantity).toHaveValue('4');
 
-  // Si cobra igual, responde el servidor: se rechaza y el carrito se ajusta.
+  // Si cobra igual, responde el servidor: no cobra y dice lo que falta (#328).
   await second.getByRole('textbox', { name: 'Monto para Efectivo' }).fill('8000');
   await second.getByRole('button', { name: 'Crear Factura' }).click();
-  await expect(second.getByText(`Solo quedan 2 de ${soda.name}; ajustamos la cantidad`)).toBeVisible();
-  await expect(quantity).toHaveValue('2');
+  const popup = second.getByRole('dialog', { name: 'Falta stock para esta venta' });
+  await expect(popup.getByText('Faltan 2 (quedan 2)')).toBeVisible();
+  await popup.getByRole('button', { name: 'Rechazar' }).click();
+  await expect(quantity).toHaveValue('4');
 
   await first.context().close();
   await second.context().close();

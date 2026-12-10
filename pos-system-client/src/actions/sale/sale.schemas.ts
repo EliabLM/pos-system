@@ -50,6 +50,8 @@ export const createSaleInputSchema = z.object({
   }),
   saleItems: z.array(saleItemInputSchema).min(1, 'La venta debe tener al menos un artículo').max(500),
   salePayments: z.array(salePaymentInputSchema).max(50).optional(),
+  /** Solo el propietario: aprueba vender lo que falte (#328). */
+  approveWithoutStock: z.boolean().optional(),
 });
 
 export const saleFiltersSchema = z

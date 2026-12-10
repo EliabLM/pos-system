@@ -457,7 +457,7 @@ export interface paths {
         /** Ventas de la más reciente a la más antigua: las de su tienda para el administrador, las de todas para el propietario */
         get: operations["listSales"];
         put?: never;
-        /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`); 403 si el administrador cambia el precio */
+        /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock` */
         post: operations["createSale"];
         delete?: never;
         options?: never;
@@ -765,6 +765,8 @@ export interface components {
                 amount: number;
                 reference?: string | null;
             }[];
+            /** @description Solo el propietario: aprueba vender lo que falte. Se crea una Entrada automática por venta sin stock y la venta queda «Aprobada sin stock». Sin ella, un faltante es 409 con `shortages` */
+            approveWithoutStock?: boolean;
         };
         SaleSummary: {
             id: string;

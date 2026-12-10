@@ -3,7 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
-import { checkSale, recordSale, type CreateSaleInput } from './sales.js';
+import { checkSale, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
 import { AUTOMATIC_ENTRY_REASON, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
 /**
@@ -22,6 +22,10 @@ import { AUTOMATIC_ENTRY_REASON, recordStockLines, stockShortages, type StockSho
  *   aprobar», #327). Approving records the sale in the shift of whoever asked,
  *   which must still be open, after an Entrada automática por venta sin stock
  *   for what is missing at that moment; rejecting records nothing.
+ * - the OWNER does not wait: short of stock in their own sale, they approve it
+ *   on the spot (`createSaleApprovingShortages`, #328). The sale, its entry and
+ *   an already approved record, with the OWNER as who asked and who approved,
+ *   are written together.
  *
  * The status says where it is: pending, approved (`saleId` is the sale it
  * became), rejected or cancelled (`reason` says why). `resolvedBy` and
@@ -37,6 +41,7 @@ export const ONLY_OWNER_DECIDES_MESSAGE = 'Solo el propietario decide sobre las 
 export const SHIFT_CLOSING_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió está en cierre';
 export const SHIFT_CLOSED_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió ya se cerró';
 export const PRODUCT_GONE_MESSAGE = 'Un producto de esta venta ya no existe: recházala';
+export const ONLY_OWNER_APPROVES_STOCK_MESSAGE = 'Solo el propietario aprueba una venta sin stock';
 
 const NOT_PENDING_MESSAGES: Record<Exclude<PendingSaleStatus, 'PENDING'>, string> = {
   APPROVED: 'Esta venta ya fue aprobada',
@@ -46,6 +51,41 @@ const NOT_PENDING_MESSAGES: Record<Exclude<PendingSaleStatus, 'PENDING'>, string
 
 /** What an ADMIN sends: a sale, always dated when the owner approves it. */
 export type PendingSaleInput = Omit<CreateSaleInput, 'saleDate'>;
+
+/** The record of a sale short of stock: what was asked, by whom, with its lines and proposed payments. */
+const pendingSaleData = (
+  actor: Actor,
+  sale: CheckedSale,
+  input: Pick<CreateSaleInput, 'status' | 'dueDate' | 'notes'>,
+) => ({
+  organizationId: actor.organizationId,
+  storeId: sale.storeId,
+  shiftId: sale.shiftId,
+  requestedById: actor.userId,
+  sellerId: sale.sellerId,
+  customerId: sale.customerId,
+  saleStatus: input.status,
+  dueDate: input.status === 'PENDING' ? (input.dueDate ?? null) : null,
+  notes: input.notes ?? null,
+  total: sale.total,
+  items: {
+    create: sale.lines.map((line) => ({
+      productId: line.productId,
+      unitMeasureId: line.unitMeasureId ?? null,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      subtotal: line.subtotal,
+    })),
+  },
+  payments: {
+    create: sale.payments.map((payment) => ({
+      paymentMethodId: payment.paymentMethodId,
+      amount: payment.amount,
+      reference: payment.reference ?? null,
+      notes: payment.notes ?? null,
+    })),
+  },
+});
 
 /**
  * Keeps the sale as pending inside the caller's transaction and returns its id.
@@ -61,38 +101,7 @@ export async function requestSaleApproval(
   const shortages = await stockShortages(tx, actor.organizationId, sale.lines);
   if (shortages.length === 0) throw new RuleError('CONFLICT', STOCK_IS_ENOUGH_MESSAGE);
 
-  const pending = await tx.pendingSale.create({
-    data: {
-      organizationId: actor.organizationId,
-      storeId: sale.storeId,
-      shiftId: sale.shiftId,
-      requestedById: actor.userId,
-      sellerId: sale.sellerId,
-      customerId: sale.customerId,
-      saleStatus: input.status,
-      dueDate: input.status === 'PENDING' ? (input.dueDate ?? null) : null,
-      notes: input.notes ?? null,
-      total: sale.total,
-      items: {
-        create: sale.lines.map((line) => ({
-          productId: line.productId,
-          unitMeasureId: line.unitMeasureId ?? null,
-          quantity: line.quantity,
-          unitPrice: line.unitPrice,
-          subtotal: line.subtotal,
-        })),
-      },
-      payments: {
-        create: sale.payments.map((payment) => ({
-          paymentMethodId: payment.paymentMethodId,
-          amount: payment.amount,
-          reference: payment.reference ?? null,
-          notes: payment.notes ?? null,
-        })),
-      },
-    },
-    select: { id: true },
-  });
+  const pending = await tx.pendingSale.create({ data: pendingSaleData(actor, sale, input), select: { id: true } });
 
   await audit(tx, actor, 'sale.approval_requested', {
     targetType: 'pending_sale',
@@ -348,20 +357,67 @@ export async function approvePendingSale(
     where,
     data: { status: 'APPROVED', saleId: sale.id, resolvedById: actor.userId, resolvedAt: new Date() },
   });
-  await audit(tx, actor, 'sale.approval_approved', {
+  await auditApproval(tx, actor, { id, storeId: pending.storeId, total: pending.total, sale, entries });
+  return { saleId: sale.id };
+}
+
+/** Who approved the sale short of stock, the sale it became and what entered for it. */
+const auditApproval = (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  approval: {
+    id: string;
+    storeId: string;
+    total: Prisma.Decimal;
+    sale: { id: string; saleNumber: string };
+    entries: { productId: string; quantity: number }[];
+  },
+) =>
+  audit(tx, actor, 'sale.approval_approved', {
     targetType: 'pending_sale',
-    targetId: id,
-    storeId: pending.storeId,
+    targetId: approval.id,
+    storeId: approval.storeId,
     oldValues: { status: 'PENDING' },
     newValues: {
       status: 'APPROVED',
-      saleId: sale.id,
-      saleNumber: sale.saleNumber,
-      total: Number(pending.total),
-      entries,
+      saleId: approval.sale.id,
+      saleNumber: approval.sale.saleNumber,
+      total: Number(approval.total),
+      entries: approval.entries,
     },
   });
-  return { saleId: sale.id };
+
+/**
+ * The OWNER sells and approves, on the spot, whatever is short: `createSale`
+ * plus the Entrada automática por venta sin stock for what the stock of this
+ * moment does not cover, with the same record and audit as an approval from the
+ * bandeja. If by now the stock is enough, it is an ordinary sale.
+ */
+export async function createSaleApprovingShortages(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  input: CreateSaleInput,
+): Promise<{ id: string; saleNumber: string }> {
+  if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_APPROVES_STOCK_MESSAGE);
+  const checked = await checkSale(tx, actor, input);
+  let entries: { productId: string; quantity: number }[] = [];
+  const sale = await recordSale(tx, actor, checked, input, async ({ id: saleId }) => {
+    entries = await recordMissingEntries(tx, actor, { storeId: checked.storeId, saleId, lines: checked.lines });
+  });
+  if (entries.length === 0) return sale;
+
+  const { id } = await tx.pendingSale.create({
+    data: {
+      ...pendingSaleData(actor, checked, input),
+      status: 'APPROVED',
+      saleId: sale.id,
+      resolvedById: actor.userId,
+      resolvedAt: new Date(),
+    },
+    select: { id: true },
+  });
+  await auditApproval(tx, actor, { id, storeId: checked.storeId, total: checked.total, sale, entries });
+  return sale;
 }
 
 /**

@@ -194,6 +194,8 @@ const mocks = {
       if (!sale) throw new RuleError('NOT_FOUND', 'Venta no encontrada');
     };`,
   '@pos/core/stock': 'export class InsufficientStockError extends Error {}',
+  // The owner's approval of a sale short of stock (#328), tested over HTTP and against PostgreSQL.
+  '@pos/core/pending-sales': 'export const createSaleApprovingShortages = async () => ({ id: "new-sale" });',
   // The abonos too (#323): their rules (organization, store, shift, balance) are
   // tested over HTTP in the API and against PostgreSQL in the abono db test. The
   // double finds nothing, as the core does with what is of another organization.

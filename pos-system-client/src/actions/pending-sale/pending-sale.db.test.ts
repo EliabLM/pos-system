@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
+import { createSaleForActor } from '../sale/sale-transaction';
 import { deleteStockMovementForActor, updateStockMovementForActor } from '../stock-movement/stock-movement-transaction';
 import {
   approvePendingSaleForActor,
@@ -72,8 +73,8 @@ after(async () => {
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
   await db.stockMovement.deleteMany({ where: { productId: scarceId } });
-  await db.cashShift.deleteMany({ where: { cashRegisterId } });
-  await db.cashRegister.deleteMany({ where: { id: cashRegisterId } });
+  await db.cashShift.deleteMany({ where: { cashRegister: { storeId } } });
+  await db.cashRegister.deleteMany({ where: { storeId } });
   await db.seller.deleteMany({ where: { id: sellerId } });
   await db.product.deleteMany({ where: { id: scarceId } });
   await db.user.deleteMany({ where: { id: { in: userIds } } });
@@ -179,4 +180,44 @@ test('el propietario aprueba: se registra la venta y la entrada automática no s
   const deleted = await deleteStockMovementForActor(app, owner, entry.id);
   assert.deepEqual([deleted.status, deleted.message], [409, message]);
   assert.equal((await db.stockMovement.findUniqueOrThrow({ where: { id: entry.id } })).reason, entry.reason);
+});
+
+// #328: the owner approves on the spot, from the popup of the sale screen.
+
+test('el propietario vende sin stock: se le dice lo que falta y, si aprueba, se registra con su entrada', async () => {
+  const register = await db.cashRegister.create({
+    data: { organizationId: owner.organizationId, storeId, name: `${TAG}-caja-propietario` },
+  });
+  await db.cashShift.create({
+    data: { organizationId: owner.organizationId, cashRegisterId: register.id, openedById: owner.userId, base: 0 },
+  });
+  await db.product.update({ where: { id: scarceId }, data: { currentStock: 1 } });
+  const sales = await db.sale.count({ where: { storeId } });
+
+  const asked = await createSaleForActor(app, owner, shortSale());
+
+  assert.equal(asked.status, 400);
+  assert.deepEqual(
+    asked.stockShortages?.map(({ requested, available }) => ({ requested, available })),
+    [{ requested: 3, available: 1 }]
+  );
+  assert.equal(await db.sale.count({ where: { storeId } }), sales);
+
+  const res = await createSaleForActor(app, owner, { ...shortSale(), approveWithoutStock: true });
+
+  assert.equal(res.status, 201);
+  assert.ok(res.data);
+  const entry = await db.stockMovement.findFirstOrThrow({ where: { reference: res.data.id, type: 'IN' } });
+  assert.equal(entry.quantity, 2);
+  const record = await db.pendingSale.findFirstOrThrow({ where: { saleId: res.data.id } });
+  assert.deepEqual(
+    [record.status, record.requestedById, record.resolvedById],
+    ['APPROVED', owner.userId, owner.userId]
+  );
+});
+
+test('el administrador no aprueba su propia venta sin stock', async () => {
+  const res = await createSaleForActor(app, admin, { ...shortSale(), approveWithoutStock: true });
+
+  assert.deepEqual([res.status, res.message], [403, 'Solo el propietario aprueba una venta sin stock']);
 });

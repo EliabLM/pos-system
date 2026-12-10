@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adjustCartToStock, missingLabel, shortLines } from './sale-cart';
+import { adjustCartToStock, automaticEntryLabel, missingLabel, shortLines } from './sale-cart';
 
 const soda = { productId: 'soda', quantity: 5 };
 const bread = { productId: 'bread', quantity: 1 };
@@ -71,4 +71,10 @@ test('marca un producto agotado y no marca el que no trae stock conocido', () =>
 test('dice cuántas unidades faltan de una línea y cuántas quedan', () => {
   assert.equal(missingLabel(3, 1), 'Faltan 2 (quedan 1)');
   assert.equal(missingLabel(1, 0), 'Falta 1 (quedan 0)');
+});
+
+// #328: the popup the owner approves a sale short of stock with.
+test('dice la entrada automática que se creará para vender lo que falta', () => {
+  assert.equal(automaticEntryLabel(2), 'Se creará una entrada automática de 2 unidades para poder venderlo');
+  assert.equal(automaticEntryLabel(1), 'Se creará una entrada automática de 1 unidad para poder venderlo');
 });

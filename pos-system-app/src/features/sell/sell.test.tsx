@@ -96,24 +96,25 @@ describe('carrito', () => {
     expect(screen.getByLabelText(/^Total: \$\s?7\.500$/)).toBeTruthy();
   });
 
-  it('un producto agotado se marca «Sin stock» y no se agrega', async () => {
+  it('un producto agotado se marca «Sin stock», se puede agregar y dice lo que falta', async () => {
     await openSell();
 
     await fireEvent.changeText(await screen.findByLabelText('Buscar producto'), 'pan');
     const panela = await screen.findByRole('button', { name: 'Agregar Panela' });
     expect(screen.getByText('Sin stock')).toBeTruthy();
-    expect(panela.props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(panela);
 
-    expect(screen.queryByLabelText(/^Cantidad de Panela/)).toBeNull();
+    expect(screen.getByLabelText('Cantidad de Panela: 1')).toBeTruthy();
+    expect(screen.getByText('Falta 1 (quedan 0)')).toBeTruthy();
   });
 
-  it('no deja pasar de las unidades disponibles', async () => {
+  it('deja pedir más de las unidades disponibles y dice cuántas faltan', async () => {
     await openSell();
     await add('ace', 'Aceite');
     for (let index = 0; index < 5; index++) await press('Sumar uno de Aceite');
 
-    expect(screen.getByLabelText('Cantidad de Aceite: 4')).toBeTruthy();
+    expect(screen.getByLabelText('Cantidad de Aceite: 6')).toBeTruthy();
+    expect(screen.getByText('Faltan 2 (quedan 4)')).toBeTruthy();
   });
 });
 
@@ -215,20 +216,6 @@ describe('cobrar', () => {
     expect(api.saleRequests).toEqual([]);
   });
 
-  it('si al confirmar ya no alcanza el stock, dice lo que falta por producto', async () => {
-    await openSell();
-    await add('arr', 'Arroz');
-    await press('Sumar uno de Arroz');
-    await chooseSeller('Laura');
-    // Someone else sold meanwhile.
-    const rice = api.products.find((item) => item.name === 'Arroz');
-    if (rice) rice.currentStock = 1;
-    await press('Cobrar');
-
-    expect(await screen.findByText('Arroz: pides 2, quedan 1')).toBeTruthy();
-    expect(screen.getByLabelText('Cantidad de Arroz: 2')).toBeTruthy();
-  });
-
   it('con el turno en cierre al confirmar, lo dice', async () => {
     await openSell();
     await add('arr', 'Arroz');
@@ -237,6 +224,82 @@ describe('cobrar', () => {
     await press('Cobrar');
 
     expect((await screen.findAllByText('Este turno está en cierre')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('el propietario vende sin stock', () => {
+  /** Three Panela, with none left, ready to charge. */
+  async function chargeWithoutStock() {
+    await openSell();
+    await add('pan', 'Panela');
+    await press('Sumar uno de Panela');
+    await press('Sumar uno de Panela');
+    await chooseSeller('Laura');
+    await press('Cobrar');
+    await screen.findByRole('header', { name: 'Falta stock para esta venta' });
+  }
+
+  it('un popup lista cada producto sin stock, lo que falta y la entrada que se creará', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await press('Sumar uno de Arroz');
+    await add('pan', 'Panela');
+    await add('ace', 'Aceite');
+    await chooseSeller('Laura');
+    // Someone else sold meanwhile.
+    const rice = api.products.find((item) => item.name === 'Arroz');
+    if (rice) rice.currentStock = 0;
+
+    await press('Cobrar');
+
+    expect(await screen.findByRole('header', { name: 'Falta stock para esta venta' })).toBeTruthy();
+    expect(screen.getByLabelText('Arroz: faltan 2 (quedan 0)')).toBeTruthy();
+    expect(screen.getByText('Se creará una entrada automática de 2 unidades para poder venderlo')).toBeTruthy();
+    expect(screen.getByLabelText('Panela: falta 1 (quedan 0)')).toBeTruthy();
+    expect(screen.getByText('Se creará una entrada automática de 1 unidad para poder venderlo')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Aceite: falta/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rechazar' })).toBeTruthy();
+    expect(api.sales).toEqual([]);
+  });
+
+  it('«Rechazar» vuelve al carrito sin registrar nada', async () => {
+    await chargeWithoutStock();
+
+    await press('Rechazar');
+
+    expect(screen.queryByRole('header', { name: 'Falta stock para esta venta' })).toBeNull();
+    expect(screen.getByLabelText('Cantidad de Panela: 3')).toBeTruthy();
+    expect(screen.getByText('Faltan 3 (quedan 0)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cobrar' })).toBeTruthy();
+    expect(api.saleRequests).toHaveLength(1);
+    expect(api.sales).toEqual([]);
+  });
+
+  it('«Aprobar» registra la venta con la aprobación y otra Idempotency-Key', async () => {
+    await chargeWithoutStock();
+
+    await press('Aprobar');
+
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(api.saleRequests.map((request) => request.body.approveWithoutStock)).toEqual([undefined, true]);
+    expect(api.saleRequests[1]?.key).not.toBe(api.saleRequests[0]?.key);
+    expect(api.sales).toMatchObject([{ approvedWithoutStock: true }]);
+  });
+
+  it('sin red al aprobar, el reintento repite la aprobación con la misma clave', async () => {
+    await chargeWithoutStock();
+    api.dropNextSaleAnswer = true;
+    await press('Aprobar');
+
+    expect(await screen.findByText(OFFLINE)).toBeTruthy();
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(api.saleRequests).toHaveLength(3);
+    expect(api.saleRequests[2]).toEqual(api.saleRequests[1]);
+    expect(api.sales).toHaveLength(1);
   });
 });
 
