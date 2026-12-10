@@ -1,6 +1,7 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
+import { businessDayKey, businessDayStart } from '@pos/core/business-day';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
@@ -21,7 +22,6 @@ const saleStatus = z
 
 /** A due date is a business day (America/Bogota). */
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
-const dayOf = (date: Date) => new Date(date.getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
 
 const saleRequest = component(
   'CreateSaleRequest',
@@ -117,7 +117,7 @@ const toSale = (sale: SaleDetail): SaleBody => ({
   status: sale.status === 'PAID' || sale.status === 'CANCELLED' ? sale.status : 'CREDIT',
   overdue: sale.overdue,
   saleDate: sale.saleDate.toISOString(),
-  dueDate: sale.dueDate && dayOf(sale.dueDate),
+  dueDate: sale.dueDate && businessDayKey(sale.dueDate),
   notes: sale.notes,
   total: sale.total.toNumber(),
   paid: sale.paid.toNumber(),
@@ -175,7 +175,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
         customerId: input.customerId,
         status: input.status === 'CREDIT' ? 'PENDING' : 'PAID',
         saleDate: input.saleDate === undefined ? undefined : new Date(input.saleDate),
-        dueDate: input.dueDate ? new Date(`${input.dueDate}T00:00:00-05:00`) : null,
+        dueDate: input.dueDate ? businessDayStart(input.dueDate) : null,
         notes: input.notes,
         items: input.items,
         payments: input.payments,
