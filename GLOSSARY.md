@@ -25,7 +25,7 @@ Punto de cobro físico dentro de una tienda. Una tienda puede tener varias.
 _Evitar_: registradora, terminal, POS (para el punto de cobro)
 
 **Turno**:
-Periodo en que un solo administrador responde por una caja, desde la apertura hasta el cierre. Una caja tiene como máximo un turno abierto a la vez, y toda venta pertenece a un turno.
+Periodo en que un solo administrador responde por una caja, desde la apertura hasta el cierre. Está **abierto**, **en cierre** o **cerrado**. Una caja tiene como máximo un turno sin cerrar a la vez, y toda venta pertenece a un turno.
 _Evitar_: sesión de caja, jornada
 
 **Apertura**:
@@ -36,7 +36,11 @@ Efectivo con que arranca un turno, contado por el responsable en la apertura. Si
 _Evitar_: fondo, sencillo, caja menor
 
 **Cierre**:
-Fin de un turno: el responsable cuenta el efectivo sin ver el efectivo esperado (conteo ciego) y se hace el arqueo. Un turno cerrado no se reabre ni se modifica.
+Fin de un turno: el responsable cuenta el efectivo sin ver el efectivo esperado (conteo ciego) y se hace el arqueo. El conteo queda fijo al registrarse: el turno pasa a «En cierre» y para terminar solo se agrega la nota. Un turno cerrado no se reabre ni se modifica.
+
+**En cierre**:
+Estado de un turno cuyo efectivo ya se contó y todavía no se ha cerrado. No admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue ocupando su caja y a su responsable.
+_Evitar_: pendiente de cierre, precierre, bloqueado
 
 **Cierre forzado**:
 Cierre que hace el propietario, con su propio conteo, de un turno que el responsable dejó abierto. Queda marcado como forzado.

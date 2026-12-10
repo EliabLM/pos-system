@@ -33,6 +33,19 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
 - Cierre ciego en dos pasos: primero se registra el efectivo contado y solo
   después POS muestra el esperado y el descuadre. La nota es obligatoria si el
   descuadre no es cero; el descuadre no bloquea el cierre.
+- Conteo fijo y turno **En cierre** (#307): registrar el conteo lo guarda y pasa
+  el turno de abierto a en cierre (`CLOSING`); ya no se puede cambiar. Cerrar
+  recibe solo la nota y rechaza otro monto. Si el responsable se va tras contar,
+  al volver (en la web o en la app) retoma el cierre agregando la nota. Un turno
+  en cierre sigue ocupando su caja y a su responsable, y rechaza con 409 «Este
+  turno está en cierre» ventas, abonos (registrarlos, editarlos o borrarlos),
+  retiros, ingresos y las anulaciones que le sacarían efectivo, también la
+  devolución que iría a él. El propietario sí puede anular una venta suya sin
+  efectivo, y un abono cobrado en otro turno puede saldar una venta de él.
+- Las reglas del cierre viven en `@pos/core/shift-close` (`countShift`,
+  `closeShift`); la web y la API las llaman. En la API:
+  `POST /api/v1/shifts/{id}/count` con `{ countedCash }` y
+  `POST /api/v1/shifts/{id}/close` con `{ note }`, ambos con `Idempotency-Key`.
 - Retiros e ingresos: el responsable del turno registra una salida o entrada de
   efectivo que no es una venta, con monto y motivo obligatorios. El retiro baja
   el efectivo esperado y el ingreso lo sube; un retiro que dejaría el esperado
@@ -80,7 +93,7 @@ la app. Cada una dice en qué issue se implementa.
 | **Base vacía:** la apertura no propone la base; lo contado en el último cierre es solo referencia. | #305 | Implementada |
 | **Idempotencia:** toda escritura de la API (abrir, movimiento, contar, cerrar y cierre forzado) lleva `Idempotency-Key`, un UUID por intento. Misma clave y cuerpo repiten la respuesta sin repetir la operación; otro cuerpo, 422 (ADR 0003). | #305 y las siguientes | Implementada en la apertura y los movimientos |
 | **Conteo fijo:** lo contado en el primer paso del cierre se guarda y no se cambia; el segundo paso solo recibe la nota, obligatoria si hay descuadre. | #307 | Pendiente |
-| **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Pendiente |
+| **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Implementada |
 | **Cierre forzado de un turno en cierre:** el propietario usa el conteo ya guardado del responsable, sin recontar, y solo escribe la nota. Con el turno abierto exige su propio conteo. Siempre queda marcado como forzado. | #308 | Pendiente |
 | **Historial y reporte:** el administrador ve sus turnos y el propietario todos; solo un turno cerrado tiene reporte. | #309 | Implementada |
 
@@ -125,15 +138,22 @@ POS_SEED_ALLOW_RESET=1 pnpm exec playwright test e2e/shift-p0.spec.ts
 
 ## Reglas en la base
 
-- `cash_shifts`: `UNIQUE (cash_register_id) WHERE status = 'OPEN'` y
-  `UNIQUE (opened_by_id) WHERE status = 'OPEN'`.
+- `cash_shifts`: `UNIQUE (cash_register_id) WHERE status <> 'CLOSED'` y
+  `UNIQUE (opened_by_id) WHERE status <> 'CLOSED'`. Un turno `CLOSING` exige
+  conteo, esperado y descuadre (`CHECK`).
 - `cash_movements`: `amount > 0` y `reason` no vacío; el turno debe existir, ser
   de la misma organización y estar abierto (trigger `BEFORE INSERT/UPDATE`).
-- Un trigger rechaza cualquier `UPDATE` de un turno ya cerrado.
+- Un trigger rechaza cualquier `UPDATE` de un turno ya cerrado, y en uno en
+  cierre solo deja pasarlo a cerrado sin tocar la base ni el conteo.
 - Triggers en `sales`, `sale_payments` y `sale_items` rechazan inserciones y
-  actualizaciones cuando el turno asociado está cerrado. La única excepción en
-  `sales` es saldar o reabrir una venta a crédito (abonos) y pasarla a
-  `CANCELLED` con `cancelled_at` y sus notas.
+  actualizaciones cuando el turno asociado no está abierto. La única excepción
+  en `sales` es saldar o reabrir una venta a crédito (abonos) y pasarla a
+  `CANCELLED` con `cancelled_at` y sus notas, salvo que tenga efectivo cobrado
+  en un turno en cierre.
+- Esos triggers leen el turno con `FOR SHARE`: una escritura simultánea con el
+  conteo espera y ve el estado nuevo.
+- Migraciones del estado en cierre: `20261209010000_cash_shift_closing_status` y
+  `20261209020000_cash_shift_closing_rules` (solo añaden).
 - `cash_movements`: `REFUND` exige `sale_id` y los demás tipos no lo llevan; una
   venta tiene como máximo una devolución (índice único parcial).
 - RLS por organización, igual que el resto de tablas de tenant.
