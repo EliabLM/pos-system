@@ -14,6 +14,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.approval_requested': 'Venta enviada para aprobación',
   'sale.approval_withdrawn': 'Venta pendiente retirada',
   'sale.approval_cancelled': 'Venta pendiente cancelada por cierre de turno',
+  'sale.approval_approved': 'Venta sin stock aprobada',
+  'sale.approval_rejected': 'Venta pendiente rechazada',
   'stock.adjusted': 'Ajuste de stock',
   'product.price_changed': 'Cambio de precio',
 };
@@ -69,6 +71,13 @@ export const describeAuditEntry = (entry: AuditEntry): string => {
     case 'sale.approval_withdrawn':
     case 'sale.approval_cancelled':
       return text(after.reason);
+    case 'sale.approval_approved': {
+      const entries = Array.isArray(after.entries) ? after.entries.map(asValues) : [];
+      const units = entries.reduce((sum, entry) => sum + (typeof entry.quantity === 'number' ? entry.quantity : 0), 0);
+      return `${text(after.saleNumber)} por ${amount(after.total)} · entrada automática: ${units} ${units === 1 ? 'unidad' : 'unidades'}`;
+    }
+    case 'sale.approval_rejected':
+      return 'Rechazada por el propietario';
     case 'stock.adjusted':
       return [
         `${target}: ${text(before.stock)} → ${text(after.stock)}`,

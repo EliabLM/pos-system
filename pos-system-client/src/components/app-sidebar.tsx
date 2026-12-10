@@ -19,6 +19,7 @@ import {
   IconTruck,
   IconUsersGroup,
   IconHistory,
+  IconClockHour4,
 } from '@tabler/icons-react';
 
 import { NavParametrization } from '@/components/nav-parametrization';
@@ -34,6 +35,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useSalesToApproveCount } from '@/hooks/usePendingSales';
 import { useStore } from '@/store';
 import Link from 'next/link';
 
@@ -53,6 +55,11 @@ const data = {
       title: 'Ventas',
       url: '/dashboard/sales',
       icon: IconShoppingCart,
+    },
+    {
+      title: 'Ventas por aprobar',
+      url: '/dashboard/pending-sales',
+      icon: IconClockHour4,
     },
     {
       title: 'Clientes',
@@ -157,13 +164,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // Filter navigation items based on user role
   const isAdmin = user?.role === 'ADMIN';
 
+  // The counter of the bandeja; it asks only for the owner.
+  const toApprove = useSalesToApproveCount().data ?? 0;
+
   // For ADMIN role: show only Dashboard, Sales and the read-only cajas
   // ADMIN CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
   const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
         ['/dashboard', '/dashboard/sales', '/dashboard/shifts', '/dashboard/cash-registers'].includes(item.url)
       )
-    : data.navMain;
+    : data.navMain.map((item) =>
+        item.url === '/dashboard/pending-sales' ? { ...item, badge: toApprove } : item
+      );
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>

@@ -1,9 +1,12 @@
-import { Prisma, PrismaClient } from '@pos/core/prisma/client';
+import { Prisma, PrismaClient, StockMovement } from '@pos/core/prisma/client';
+import { AUTOMATIC_ENTRY_REASON } from '@pos/core/stock';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { idSchema, invalidInput } from '../common.schemas';
 import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { auditStockAdjustment, lockProductStock, setProductStock, StockMovementError } from './record-stock-movement';
+import { stockMovementInclude } from './stock-movement.include';
+import type { UpdateStockMovementInput } from './stock-movement.schemas';
 
 /**
  * Borrado de movimientos de stock para un actor ya autorizado. La acción
@@ -18,6 +21,31 @@ import { auditStockAdjustment, lockProductStock, setProductStock, StockMovementE
 
 class MovementNotFoundError extends Error {}
 class NotLastMovementError extends Error {}
+class AutomaticEntryError extends Error {}
+
+/** #327: the Entrada automática por venta sin stock has a fixed reason and stays as the approval left it. */
+const automaticEntry = {
+  status: 409,
+  message: 'La entrada automática por venta sin stock no se puede cambiar ni eliminar',
+  data: null,
+} as const;
+
+const notFound = { status: 404, message: 'Movimiento de stock no encontrado', data: null } as const;
+
+/** Edits the descriptive fields of a movement; quantity and type never change. */
+export const updateStockMovementForActor = async (
+  db: PrismaClient,
+  actor: Actor,
+  movementId: string,
+  updates: UpdateStockMovementInput
+): Promise<ActionResponse<StockMovement | null>> => {
+  const where = { id: movementId, organizationId: actor.organizationId };
+  const existing = await db.stockMovement.findFirst({ where, select: { reason: true } });
+  if (!existing) return notFound;
+  if (existing.reason === AUTOMATIC_ENTRY_REASON) return automaticEntry;
+  const data = await db.stockMovement.update({ where, data: updates, include: stockMovementInclude });
+  return { status: 200, message: 'Movimiento de stock actualizado exitosamente', data };
+};
 
 const deleteMovement = async (
   tx: Prisma.TransactionClient,
@@ -37,9 +65,10 @@ const deleteMovement = async (
   // Bajo el bloqueo: otro borrado pudo eliminar el movimiento mientras esperábamos.
   const movement = await tx.stockMovement.findFirst({
     where: { id: movementId, organizationId },
-    select: { id: true, productId: true, previousStock: true, storeId: true, type: true },
+    select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true },
   });
   if (!movement) throw new MovementNotFoundError();
+  if (movement.reason === AUTOMATIC_ENTRY_REASON) throw new AutomaticEntryError();
 
   const last = await tx.stockMovement.findFirst({
     where: { organizationId, productId: movement.productId },
@@ -72,9 +101,8 @@ export const deleteStockMovementForActor = async (
     await db.$transaction((tx) => deleteMovement(tx, actor, id.data), TRANSACTION_OPTIONS);
     return { status: 200, message: 'Movimiento de stock eliminado exitosamente', data: null };
   } catch (error) {
-    if (error instanceof MovementNotFoundError) {
-      return { status: 404, message: 'Movimiento de stock no encontrado', data: null };
-    }
+    if (error instanceof MovementNotFoundError) return notFound;
+    if (error instanceof AutomaticEntryError) return automaticEntry;
     if (error instanceof NotLastMovementError) {
       return {
         status: 409,

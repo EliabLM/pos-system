@@ -204,6 +204,9 @@ export function SaleDetailDialog({
               <DialogDescription className="text-sm sm:text-base line-clamp-2">
                 Detalles completos de la transacción de venta
               </DialogDescription>
+              {sale.pendingSale && (
+                <Badge variant="outline">Aprobada sin stock</Badge>
+              )}
             </div>
             <Badge
               className={`${statusBadge.className} gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 shrink-0 text-xs sm:text-sm`}

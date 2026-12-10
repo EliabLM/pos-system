@@ -19,6 +19,8 @@ export const saleInclude: Prisma.SaleInclude = {
   customer: true, // Include complete customer data for detail view
   user: { select: saleUserSelect }, // Quién registró la venta
   seller: { select: saleSellerSelect }, // A quién se atribuye
+  // The venta pendiente it came from: only a sale Aprobada sin stock has one (#327).
+  pendingSale: { select: { id: true } },
   saleItems: {
     where: {
       isDeleted: false,

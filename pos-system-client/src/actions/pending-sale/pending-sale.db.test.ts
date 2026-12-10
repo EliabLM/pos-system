@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
+import { deleteStockMovementForActor, updateStockMovementForActor } from '../stock-movement/stock-movement-transaction';
 import {
+  approvePendingSaleForActor,
+  countPendingSalesForActor,
   listPendingSalesForActor,
+  rejectPendingSaleForActor,
   requestApprovalForActor,
   withdrawPendingSaleForActor,
 } from './pending-sale-transaction';
@@ -64,6 +68,10 @@ after(async () => {
   await db.pendingSalePayment.deleteMany({ where: { pendingSale: { storeId } } });
   await db.pendingSaleItem.deleteMany({ where: { pendingSale: { storeId } } });
   await db.pendingSale.deleteMany({ where: { storeId } });
+  await db.salePayment.deleteMany({ where: { sale: { storeId } } });
+  await db.saleItem.deleteMany({ where: { sale: { storeId } } });
+  await db.sale.deleteMany({ where: { storeId } });
+  await db.stockMovement.deleteMany({ where: { productId: scarceId } });
   await db.cashShift.deleteMany({ where: { cashRegisterId } });
   await db.cashRegister.deleteMany({ where: { id: cashRegisterId } });
   await db.seller.deleteMany({ where: { id: sellerId } });
@@ -132,4 +140,43 @@ test('otra organización no ve ni retira la pendiente', async () => {
   } finally {
     tenant = previous;
   }
+});
+
+// #327: the owner's bandeja. These go last: approving records a sale.
+
+test('el propietario cuenta las que esperan y rechaza una: no se registra nada', async () => {
+  const sent = await requestApprovalForActor(app, admin, shortSale());
+  assert.ok(sent.data);
+  const before = (await countPendingSalesForActor(app, owner)).data ?? 0;
+
+  assert.equal((await rejectPendingSaleForActor(app, admin, sent.data.id)).status, 403);
+  const res = await rejectPendingSaleForActor(app, owner, sent.data.id);
+
+  assert.equal(res.status, 200);
+  assert.equal(res.data?.status, 'REJECTED');
+  assert.equal((await countPendingSalesForActor(app, owner)).data, before - 1);
+  assert.equal(await db.sale.count({ where: { storeId } }), 0);
+});
+
+test('el propietario aprueba: se registra la venta y la entrada automática no se edita ni se borra', async () => {
+  const sent = await requestApprovalForActor(app, admin, shortSale());
+  assert.ok(sent.data);
+
+  assert.equal((await approvePendingSaleForActor(app, admin, sent.data.id)).status, 403);
+  const res = await approvePendingSaleForActor(app, owner, sent.data.id);
+
+  assert.equal(res.status, 200);
+  assert.equal(res.data?.status, 'APPROVED');
+  assert.ok(res.data?.saleId);
+  assert.equal((await approvePendingSaleForActor(app, owner, sent.data.id)).status, 409);
+  assert.equal(await db.sale.count({ where: { storeId } }), 1);
+
+  const entry = await db.stockMovement.findFirstOrThrow({ where: { reference: res.data.saleId, type: 'IN' } });
+  assert.equal(entry.quantity, 2);
+  const message = 'La entrada automática por venta sin stock no se puede cambiar ni eliminar';
+  const edited = await updateStockMovementForActor(app, owner, entry.id, { reason: 'Otro motivo' });
+  assert.deepEqual([edited.status, edited.message], [409, message]);
+  const deleted = await deleteStockMovementForActor(app, owner, entry.id);
+  assert.deepEqual([deleted.status, deleted.message], [409, message]);
+  assert.equal((await db.stockMovement.findUniqueOrThrow({ where: { id: entry.id } })).reason, entry.reason);
 });

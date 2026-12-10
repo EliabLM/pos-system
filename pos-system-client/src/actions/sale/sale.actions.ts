@@ -100,6 +100,7 @@ const saleIncludeForType = {
   customer: true,
   user: { select: saleUserSelect },
   seller: { select: saleSellerSelect },
+  pendingSale: { select: { id: true } },
   saleItems: {
     include: {
       product: { select: saleProductSelect },
