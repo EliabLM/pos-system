@@ -51,7 +51,19 @@ const STYLE = `
   button[type=submit] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
   button:disabled { opacity: 0.6; cursor: progress; }
   .error { color: var(--destructive); font-size: 0.875rem; min-height: 1.25rem; margin: 0.75rem 0 0; }
+  .origin { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; font-size: 0.875rem; margin: 0 0 1.25rem; }
+  .origin dt { color: var(--muted); }
+  .origin dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .warning { color: var(--destructive); border: 1px solid var(--destructive); border-radius: calc(var(--radius) - 2px);
+    padding: 0.75rem; }
 `;
+
+/** Host of an absolute https or http URL, or null. */
+function hostOf(value: string): string | null {
+  if (!URL.canParse(value)) return null;
+  const url = new URL(value);
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url.host : null;
+}
 
 function page(title: string, body: string): string {
   return `<!doctype html>
@@ -167,7 +179,15 @@ export function createConnectPages(auth: ApiAuth): Router {
     const organization = organizations.find((candidate) => candidate.id === session.session.activeOrganizationId);
     if (!client || !organization) return notice(res, 400, 'Enlace no válido', EXPIRED);
 
-    const assistant = client.name ?? new URL(client.clientId).hostname;
+    // The name is whatever the client's metadata document says: the domains are what identify it.
+    const clientHost = hostOf(client.clientId);
+    const redirectHost = hostOf(String(req.query.redirect_uri ?? ''));
+    if (!clientHost || !redirectHost) return notice(res, 400, 'Enlace no válido', EXPIRED);
+    const assistant = client.name ?? clientHost;
+    const otherDomain =
+      redirectHost === clientHost
+        ? ''
+        : `<p class="warning">Atención: el asistente se identifica con <strong>${escapeHtml(clientHost)}</strong>, pero te devolverá a <strong>${escapeHtml(redirectHost)}</strong>, otro dominio. Rechaza si no lo reconoces.</p>`;
     const canOperate = String(req.query.scope ?? '').split(' ').includes(WRITE_SCOPE);
     const operate = canOperate
       ? `<label class="option"><input type="radio" name="access" value="operate" checked>
@@ -179,6 +199,9 @@ export function createConnectPages(auth: ApiAuth): Router {
       page(
         'Permiso del asistente',
         `<h1>${escapeHtml(assistant)} quiere acceder a POS Ágil</h1>
+<dl class="origin"><dt>Asistente</dt><dd data-client-host>${escapeHtml(clientHost)}</dd>
+<dt>Al terminar vuelves a</dt><dd data-redirect-host>${escapeHtml(redirectHost)}</dd></dl>
+${otherDomain}
 <p>Conectado a <strong>${escapeHtml(organization.name)}</strong> como ${escapeHtml(session.user.email)}.
 El asistente nunca podrá más que lo que tu rol permite${organization.role === 'ADMIN' ? ', y solo en tu tienda' : ''}.</p>
 <form data-step="consent"><fieldset><legend>¿Qué podrá hacer?</legend>
