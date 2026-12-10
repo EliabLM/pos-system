@@ -5,9 +5,9 @@ una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
 **Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322),
 anular (#324) y abonos con el saldo por cobrar del cliente (#323) implementados.
-Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326) implementados;
-la bandeja del propietario con aprobar y rechazar (#327), su popup (#328) y la
-cancelación al cerrar el turno (#329) siguen.
+Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326) y cancelar al
+cerrar el turno (#329) implementados; la bandeja del propietario con aprobar y rechazar
+(#327) y su popup (#328) siguen.
 
 ## Crear venta
 
@@ -172,8 +172,14 @@ bloqueado: envía la venta al propietario. Vive en `@pos/core/pending-sales`.
 - **Retirar** (`withdrawPendingSale`): solo quien la pidió (403 para el
   propietario, 404 para otro administrador) y mientras está pendiente (409 si
   no). Queda cancelada con el motivo «Retirada por quien la pidió».
-- **Auditoría:** `sale.approval_requested` (quién pidió, total y lo que faltaba) y
-  `sale.approval_withdrawn`.
+- **Cierre del turno** (#329, `cancelShiftPendingSales`): cerrar el turno, con el
+  cierre normal o el forzado, cancela sus pendientes con el motivo «Turno cerrado
+  sin aprobación», en la misma transacción; quien cierra queda en `resolvedBy`.
+  Registrar el conteo (turno en cierre) todavía no las cancela. La respuesta del
+  cierre dice cuántas (`cancelledPendingSales`) y la web y la app lo avisan:
+  «Se cancelaron N ventas pendientes de aprobación».
+- **Auditoría:** `sale.approval_requested` (quién pidió, total y lo que faltaba),
+  `sale.approval_withdrawn` y `sale.approval_cancelled` (por el cierre).
 - **API:** `POST /api/v1/pending-sales` (el mismo cuerpo que `POST /sales`, sin
   `saleDate`), `GET /api/v1/pending-sales` (paginada, filtro `status`),
   `GET /api/v1/pending-sales/{id}` y `POST /api/v1/pending-sales/{id}/withdraw`,
