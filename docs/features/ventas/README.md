@@ -5,6 +5,9 @@ una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
 **Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322),
 anular (#324) y abonos con el saldo por cobrar del cliente (#323) implementados.
+Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326) implementados;
+la bandeja del propietario con aprobar y rechazar (#327), su popup (#328) y la
+cancelación al cerrar el turno (#329) siguen.
 
 ## Crear venta
 
@@ -144,6 +147,44 @@ transacción. La anulación es siempre de la venta completa.
 - Queda en la auditoría (`sale.cancelled`) y el motivo se añade a las notas de la
   venta como `CANCELADO: …`. La API lo exige (hasta 500 caracteres); la web lo
   sigue dejando opcional.
+
+## Venta pendiente de aprobación (#326, spec #318)
+
+Un administrador que vende más unidades de las que hay en stock ya no queda
+bloqueado: envía la venta al propietario. Vive en `@pos/core/pending-sales`.
+
+- **Modelo** (`pending_sales`, `pending_sale_items`, `pending_sale_payments`,
+  migración `20261211000000_pending_sales`, solo aditiva): la venta, sus líneas y
+  sus pagos propuestos, en el turno de quien la pidió. Estado `PENDING`,
+  `APPROVED`, `REJECTED` o `CANCELLED`; `resolvedBy`, `resolvedAt` y `reason`
+  dicen quién la cerró, cuándo y por qué; `saleId` es la venta que se registra al
+  aprobarla (#327). FK compuestas por organización y RLS en las tres tablas.
+- **Enviar** (`requestSaleApproval`): solo un administrador (403 para el
+  propietario, que aprueba en el momento, #328), con las mismas reglas de crear
+  venta (`checkSale` de `sales.ts`: tienda, cliente, productos, precio de lista,
+  pagos, vendedor y turno abierto, no en cierre) y solo si algo falta: con stock
+  suficiente responde 409 «Hay stock suficiente: registra la venta sin pedir
+  aprobación». No numera, no descuenta stock, no registra cobros. Sin fecha: la
+  venta toma la de su aprobación.
+- **Ver**: el administrador, solo las que pidió; el propietario, todas las de su
+  organización. Cada una trae lo que falta ahora por producto (`shortages`)
+  mientras sigue pendiente.
+- **Retirar** (`withdrawPendingSale`): solo quien la pidió (403 para el
+  propietario, 404 para otro administrador) y mientras está pendiente (409 si
+  no). Queda cancelada con el motivo «Retirada por quien la pidió».
+- **Auditoría:** `sale.approval_requested` (quién pidió, total y lo que faltaba) y
+  `sale.approval_withdrawn`.
+- **API:** `POST /api/v1/pending-sales` (el mismo cuerpo que `POST /sales`, sin
+  `saleDate`), `GET /api/v1/pending-sales` (paginada, filtro `status`),
+  `GET /api/v1/pending-sales/{id}` y `POST /api/v1/pending-sales/{id}/withdraw`,
+  con `Idempotency-Key` en las escrituras.
+- **Web:** en Nueva venta el administrador agrega productos sin stock y pasa del
+  stock; cada línea dice lo que falta («Faltan 2 (quedan 1)») y el botón pasa a
+  «Enviar para aprobación». Sobre la lista de ventas, la tarjeta «Ventas
+  pendientes de aprobación» muestra las suyas con su estado, el detalle y
+  «Retirar solicitud». El propietario sigue sin poder vender sin stock hasta #328.
+- **App:** lo mismo en la pestaña Vender y en «Ver ventas», con el detalle en
+  `src/app/pending-sales/[id].tsx`.
 
 ## En la app
 

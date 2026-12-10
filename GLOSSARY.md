@@ -77,6 +77,10 @@ _Evitar_: diferencia de caja, desfase
 Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige fecha de vencimiento y puede llevar un pago inicial. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
 _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fiado
 
+**Venta pendiente de aprobación**:
+Venta que un administrador envía al propietario porque pide más unidades de las que hay en stock. Guarda sus productos y sus pagos propuestos, pero mientras espera no tiene número, no descuenta stock, no cobra nada ni cuenta en el efectivo del turno. Está **pendiente**, **aprobada** (se registra completa en el turno de quien la pidió), **rechazada** por el propietario o **cancelada** (la retira quien la pidió mientras espera, o su turno se cierra). No se edita: se retira y se envía otra.
+_Evitar_: venta pendiente (a secas), venta en espera, solicitud de venta
+
 **Saldo por cobrar**:
 Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.
 _Evitar_: deuda, cartera (para una sola venta), pendiente
