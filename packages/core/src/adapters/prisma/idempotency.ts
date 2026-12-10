@@ -100,20 +100,23 @@ export async function runIdempotent<Response extends IdempotentResponse>(
 }
 
 /**
- * The answer already stored for a key of the actor that has not expired, or
- * null. For an entry that must refuse a stale request but still owes the answer
- * of one that went through (the assistant's expired confirmation key, #334).
+ * The answer already stored for this request (same key, operation and payload)
+ * of the actor that has not expired, or null: the same key used for another
+ * request has no answer here. For an entry that must refuse a stale request but
+ * still owes the answer of one that went through (the assistant's expired
+ * confirmation key, #334).
  */
 export async function findStoredResponse(
   db: Pick<PrismaClient, 'idempotencyKey'>,
   actor: Actor,
-  key: string,
+  request: IdempotentRequest,
 ): Promise<IdempotentResponse | null> {
   const stored = await db.idempotencyKey.findFirst({
     where: {
       organizationId: actor.organizationId,
       userId: actor.userId,
-      key,
+      key: request.key,
+      requestHash: hashOf(request),
       createdAt: { gte: new Date(Date.now() - IDEMPOTENCY_TTL_HOURS * 3_600_000) },
       responseStatus: { not: null },
     },

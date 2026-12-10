@@ -2,12 +2,14 @@ import { z } from 'zod';
 import { findAssistantClient } from '@pos/core/assistant';
 import {
   confirmAssistantOperation,
+  prepareDecision,
   prepareMovement,
   prepareOpening,
   preparePayment,
   prepareSale,
   type AssistantOperation,
   type ConfirmedOperation,
+  type DecisionPreview,
   type SalePreview,
 } from '@pos/core/assistant-operations';
 import { prisma } from '@pos/core/db';
@@ -322,13 +324,84 @@ export const prepareDepositTool = movementTool('DEPOSIT');
 export const prepareWithdrawalTool = movementTool('WITHDRAWAL');
 
 // ---------------------------------------------------------------------------
+// preparar_aprobacion
+// ---------------------------------------------------------------------------
+
+function decisionText(preview: DecisionPreview, footer: string): string {
+  const approve = preview.decision === 'APPROVE';
+  const payments = preview.payments.map((payment) => `${payment.method} ${cop(payment.amount)}`).join(', ');
+  const lines = [
+    `Vista previa para ${approve ? 'aprobar' : 'rechazar'} la venta que pidió ${preview.requestedBy} en ${preview.store}. ` +
+      `Vendedor: ${preview.seller}.` +
+      (preview.customer ? ` Cliente: ${preview.customer}.` : ' Sin cliente.'),
+    ...preview.lines.map((line) => `- ${line.quantity} × ${line.product} a ${cop(line.unitPrice)}`),
+    `Total: ${cop(preview.total)}.`,
+    preview.credit
+      ? `A crédito, vence el ${preview.dueDate}. ${payments ? `Pago inicial: ${payments}.` : 'Sin pago inicial.'}`
+      : `Pago: ${payments}.`,
+  ];
+  if (!approve) {
+    lines.push('Al confirmar queda rechazada: no se registra la venta, no se cobra y no sale nada del inventario.');
+  } else if (preview.shortages.length > 0) {
+    lines.push(
+      'Al confirmar se registra la venta con esos pagos, en el turno de quien la pidió, y se crea una Entrada ' +
+        `automática por venta sin stock: ${preview.shortages.map((item) => `${item.missing} de ${item.product}`).join('; ')}.`,
+    );
+  } else {
+    lines.push('Ya hay stock suficiente: al confirmar se registra la venta con esos pagos, en el turno de quien la pidió.');
+  }
+  lines.push(footer);
+  return lines.join('\n');
+}
+
+export const prepareDecisionTool = defineTool({
+  name: 'preparar_aprobacion',
+  title: 'Preparar aprobación o rechazo',
+  description:
+    'Solo para el propietario: prepara la aprobación o el rechazo de una venta pendiente de aprobación, sin ' +
+    'decidir nada todavía. Toma el id de `ventas_por_aprobar`. Devuelve el resumen (al aprobar, con la Entrada ' +
+    'automática por venta sin stock de cada producto) y una clave para `confirmar`. La decisión es de la persona: ' +
+    'nunca apruebes ni rechaces sin que te lo pida.',
+  access: 'prepare',
+  input: z.object({
+    pendingSale: text(100).min(1, 'Dime cuál venta pendiente').describe('Id de la venta pendiente, de `ventas_por_aprobar`'),
+    decision: z.enum(['APPROVE', 'REJECT']).describe('`APPROVE` aprobar, `REJECT` rechazar'),
+  }),
+  output: prepared(
+    z.object({
+      decision: z.enum(['APPROVE', 'REJECT']),
+      pendingSaleId: z.string(),
+      requestedBy: z.string().describe('Quién pidió la aprobación'),
+      store: z.string(),
+      seller: z.string(),
+      customer: z.string().nullable(),
+      credit: z.boolean(),
+      dueDate: z.string().nullable(),
+      lines: z.array(z.object({ product: z.string(), quantity: z.int(), unitPrice: z.number() })),
+      total: z.number().describe('COP'),
+      payments: z.array(z.object({ method: z.string(), amount: z.number() })),
+      shortages: saleSummary.shape.shortages.describe('Al aprobar: lo que entra por Entrada automática, por producto'),
+    }),
+  ),
+  run: async (context, input) => {
+    const { operation, preview } = await prepareDecision(prisma, context.actor, input);
+    const { key, expiresAt, footer } = sign(context, operation);
+    return { text: decisionText(preview, footer), data: { key, expiresAt, summary: preview } };
+  },
+});
+
+// ---------------------------------------------------------------------------
 // confirmar
 // ---------------------------------------------------------------------------
 
 const confirmedSchema = z.object({
   kind: z
-    .enum(['sale', 'approval', 'payment', 'opening', 'movement'])
-    .describe('`sale` venta, `approval` venta pendiente de aprobación, `payment` abono, `opening` apertura, `movement` ingreso o retiro'),
+    .enum(['sale', 'approval', 'payment', 'opening', 'movement', 'approved', 'rejected'])
+    .describe(
+      '`sale` venta, `approval` venta pendiente de aprobación, `payment` abono, `opening` apertura, ' +
+        '`movement` ingreso o retiro, `approved` venta pendiente aprobada y registrada, `rejected` venta pendiente rechazada',
+    ),
+  requestedBy: z.string().optional().describe('Quién pidió la venta que se aprobó o rechazó'),
   saleId: z.string().optional(),
   saleNumber: z.string().optional().describe('Número de la venta'),
   pendingSaleId: z.string().optional(),
@@ -376,6 +449,21 @@ function confirmedText(done: ConfirmedOperation): string {
       );
     case 'opening':
       return `Turno abierto en ${done.cashRegister} (${done.store}) con base de ${cop(done.base)}.`;
+    case 'approved':
+      return [
+        `Venta ${done.saleNumber} aprobada y registrada en ${done.store} por ${cop(done.total)}; la pidió ${done.requestedBy}.`,
+        done.credit
+          ? `A crédito, vence el ${done.dueDate}. Pagado: ${cop(done.paid)}. Saldo por cobrar: ${cop(done.balance)}.`
+          : `Pagado: ${cop(done.paid)}.`,
+        ...(done.entries.length > 0
+          ? [`Entrada automática por venta sin stock: ${done.entries.map((entry) => `${entry.units} de ${entry.product}`).join('; ')}.`]
+          : []),
+      ].join('\n');
+    case 'rejected':
+      return (
+        `Venta pendiente de ${cop(done.total)} rechazada: la había pedido ${done.requestedBy} en ${done.store}. ` +
+        'No se registró ni se cobró nada.'
+      );
     case 'movement':
       return `${done.type === 'DEPOSIT' ? 'Ingreso' : 'Retiro'} de ${cop(done.amount)} registrado en ${done.cashRegister}. Motivo: ${done.reason}.`;
   }
@@ -388,7 +476,7 @@ export const confirmTool = defineTool({
   title: 'Confirmar',
   description:
     'Registra una operación preparada con `preparar_venta`, `preparar_abono`, `preparar_apertura`, ' +
-    '`preparar_ingreso` o `preparar_retiro`, solo después de mostrar el resumen y de que la persona lo acepte. ' +
+    '`preparar_ingreso`, `preparar_retiro` o `preparar_aprobacion`, solo después de mostrar el resumen y de que la persona lo acepte. ' +
     'Recibe únicamente la clave de la vista previa (vence a los 10 minutos). Si el precio o el stock cambiaron, no ' +
     'registra y pide preparar de nuevo. Reintentar con la misma clave no duplica nada: devuelve lo ya registrado.',
   access: 'write',
@@ -402,9 +490,10 @@ export const confirmTool = defineTool({
     }
     if (claims.connectionId !== connection.id) throw new RuleError('FORBIDDEN', KEY_OTHER_CONNECTION_MESSAGE);
 
+    const request = { key: claims.key, operation: CONFIRM_OPERATION, payload: claims.operation };
     if (keys.expired(claims)) {
       // A retry of a confirmation that went through still gets its answer.
-      const stored = await findStoredResponse(prisma, actor, claims.key);
+      const stored = await findStoredResponse(prisma, actor, request);
       if (stored) return answerOf(stored.body as unknown as ConfirmedOperation);
       throw new RuleError('CONFLICT', KEY_EXPIRED_MESSAGE);
     }
@@ -414,12 +503,10 @@ export const confirmTool = defineTool({
       ...actor,
       channel: { kind: 'ASSISTANT' as const, clientId: connection.clientId, clientName: client?.name ?? null },
     };
-    const { body } = await runIdempotent(
-      prisma,
-      actor,
-      { key: claims.key, operation: CONFIRM_OPERATION, payload: claims.operation },
-      async (tx) => ({ status: 200, body: await confirmAssistantOperation(tx, assistantActor, claims.operation) }),
-    );
+    const { body } = await runIdempotent(prisma, actor, request, async (tx) => ({
+      status: 200,
+      body: await confirmAssistantOperation(tx, assistantActor, claims.operation),
+    }));
     // What `runIdempotent` stored is the JSON of a `ConfirmedOperation` this tool wrote.
     return answerOf(body as unknown as ConfirmedOperation);
   },

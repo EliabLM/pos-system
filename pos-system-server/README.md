@@ -117,7 +117,8 @@ catálogo de `ASSISTANT_TOOLS`: al cambiar una herramienta, `pnpm contract:gener
   `runIdempotent` con la clave como `Idempotency-Key`. Venta por defecto: el vendedor propio, la tienda y la
   caja del turno abierto y efectivo por el total; a crédito exige vencimiento; solo el propietario cambia el
   precio. Sin stock, el administrador la envía a aprobación y el propietario la aprueba con su Entrada
-  automática. La auditoría guarda `metadata.channel = ASSISTANT` y el asistente en cada fila.
+  automática; las que esperan se leen con `ventas_por_aprobar` y el propietario las decide con
+  `preparar_aprobacion` (#335). La auditoría guarda `metadata.channel = ASSISTANT` y el asistente en cada fila.
 
 ### Herramientas de consulta (#332, #333)
 
@@ -132,6 +133,7 @@ estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mis
 | `buscar_clientes` | `search`; `limit` (10, máx. 20), `cursor` | Clientes activos por nombre, documento, teléfono o correo, con su `id`. |
 | `detalle_cliente` | `customerId` | Saldo por cobrar y cuánto está vencido, hasta 20 ventas a crédito con saldo (la que vence primero, primero) y los últimos 10 abonos. El administrador, solo lo de su tienda. |
 | `ventas_de_hoy` | `store` (nombre, opcional); `limit` (20, máx. 50), `cursor` | Total del día sin anuladas, lo cobrado por medio de pago, lo que quedó a crédito y la lista de ventas. El administrador, solo su tienda; el propietario, todas o la que nombre. |
+| `ventas_por_aprobar` | `status` (opcional: `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `ALL`), `store`; `limit` (10, máx. 20), `cursor` | Ventas sin stock enviadas a aprobación (#335), con productos, pagos propuestos y lo que falta. El propietario, por defecto las pendientes de todas las tiendas; el administrador, en qué quedaron las que envió desde su tienda. |
 
 ### Herramientas que escriben (#334)
 
@@ -144,6 +146,7 @@ escriben (anotadas de solo lectura) y devuelven el resumen y una clave; solo `co
 | `preparar_abono` | `sale` (número o id), `amount`, `method`, `reference` | Abono con el saldo por cobrar antes y después. |
 | `preparar_apertura` | `cashRegister` (opcional: la única libre), `base` | Apertura con el último cierre de la caja como referencia. |
 | `preparar_ingreso`, `preparar_retiro` | `amount`, `reason` | Movimiento de caja del turno abierto. |
+| `preparar_aprobacion` | `pendingSale` (id de `ventas_por_aprobar`), `decision` (`APPROVE` o `REJECT`) | Solo el propietario (#335): aprobar (con la Entrada automática por producto) o rechazar una venta pendiente. |
 | `confirmar` | `key` | Registra lo preparado; misma clave, mismo resultado sin escribir de nuevo. |
 
 - **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que

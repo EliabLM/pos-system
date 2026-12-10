@@ -19,6 +19,7 @@ const EVENT_ACTIONS = {
   'user.password_changed': 'PASSWORD_CHANGE',
   'sale.cancelled': 'UPDATE',
   'sale.discount_applied': 'UPDATE',
+  'sale.price_raised': 'UPDATE',
   'sale.approval_requested': 'CREATE',
   'sale.approval_withdrawn': 'UPDATE',
   'sale.approval_cancelled': 'UPDATE',

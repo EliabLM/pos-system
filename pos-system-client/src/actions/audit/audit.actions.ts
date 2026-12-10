@@ -18,6 +18,11 @@ export interface AuditEntry {
   newValues: Prisma.JsonValue;
   /** Name of the assistant that acted for the user (channel «Asistente», #334); null in the web or the app. */
   assistant: string | null;
+  /**
+   * Domain of the assistant's `client_id` (#335). The name is whatever the
+   * assistant says it is; the domain is where its metadata really comes from.
+   */
+  assistantDomain: string | null;
 }
 
 const eventOf = (metadata: Prisma.JsonValue): AuditEvent | null => {
@@ -25,16 +30,25 @@ const eventOf = (metadata: Prisma.JsonValue): AuditEvent | null => {
   return typeof metadata.event === 'string' ? (metadata.event as AuditEvent) : null;
 };
 
+const hostOf = (url: string): string | null => {
+  try {
+    return new URL(url).host || null;
+  } catch {
+    return null;
+  }
+};
+
 /** The assistant of an entry written through the MCP: `metadata.channel` is `ASSISTANT`. */
-const assistantOf = (metadata: Prisma.JsonValue): string | null => {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
-  if (metadata.channel !== 'ASSISTANT') return null;
+const assistantOf = (metadata: Prisma.JsonValue): Pick<AuditEntry, 'assistant' | 'assistantDomain'> => {
+  const none = { assistant: null, assistantDomain: null };
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return none;
+  if (metadata.channel !== 'ASSISTANT') return none;
   const assistant = metadata.assistant;
-  const name =
-    assistant && typeof assistant === 'object' && !Array.isArray(assistant) && typeof assistant.name === 'string'
-      ? assistant.name
-      : null;
-  return name ?? 'Asistente';
+  const known = assistant && typeof assistant === 'object' && !Array.isArray(assistant) ? assistant : {};
+  return {
+    assistant: typeof known.name === 'string' ? known.name : 'Asistente',
+    assistantDomain: typeof known.clientId === 'string' ? hostOf(known.clientId) : null,
+  };
 };
 
 /**
@@ -88,7 +102,7 @@ export const getAuditLogs = async (
           targetName: (row.targetId && names.get(row.targetId)) || null,
           oldValues: row.oldValues,
           newValues: row.newValues,
-          assistant: assistantOf(row.metadata),
+          ...assistantOf(row.metadata),
         })),
       },
     };

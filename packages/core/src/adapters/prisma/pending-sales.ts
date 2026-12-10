@@ -119,6 +119,7 @@ export const pendingSaleInclude = {
   store: { select: { id: true, name: true } },
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
+  sale: { select: { saleNumber: true } },
   requestedBy: { select: { id: true, name: true } },
   resolvedBy: { select: { id: true, name: true } },
   items: {
@@ -185,11 +186,11 @@ export async function findPendingSale(db: PendingSaleDb, actor: Actor, id: strin
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One page of the pending sales the actor reads, newest first; `status` narrows them. */
+/** One page of the pending sales the actor reads, newest first; `status` and `storeId` narrow them. */
 export async function listPendingSales(
   db: PendingSaleDb,
   actor: Actor,
-  filters: { status?: PendingSaleStatus | undefined },
+  filters: { status?: PendingSaleStatus | undefined; storeId?: string | undefined },
   page: PageRequest,
 ): Promise<Page<PendingSaleRecord>> {
   const scope = visibleTo(actor);
@@ -201,7 +202,11 @@ export async function listPendingSales(
     after = anchor.id;
   }
   const rows = await db.pendingSale.findMany({
-    where: { ...scope, ...(filters.status ? { status: filters.status } : {}) },
+    where: {
+      ...scope,
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.storeId ? { storeId: filters.storeId } : {}),
+    },
     include: pendingSaleInclude,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: page.limit + (after ? 2 : 1),
@@ -303,7 +308,7 @@ export async function approvePendingSale(
   tx: Prisma.TransactionClient,
   actor: Actor,
   id: string,
-): Promise<{ saleId: string }> {
+): Promise<{ saleId: string; entries: { productId: string; quantity: number }[] }> {
   requireOwner(actor);
   const where = { id, organizationId: actor.organizationId };
   const pending = await tx.pendingSale.findFirst({ where, include: { items: true, payments: true } });
@@ -358,7 +363,7 @@ export async function approvePendingSale(
     data: { status: 'APPROVED', saleId: sale.id, resolvedById: actor.userId, resolvedAt: new Date() },
   });
   await auditApproval(tx, actor, { id, storeId: pending.storeId, total: pending.total, sale, entries });
-  return { saleId: sale.id };
+  return { saleId: sale.id, entries };
 }
 
 /** Who approved the sale short of stock, the sale it became and what entered for it. */
@@ -391,20 +396,21 @@ const auditApproval = (
  * The OWNER sells and approves, on the spot, whatever is short: `createSale`
  * plus the Entrada automática por venta sin stock for what the stock of this
  * moment does not cover, with the same record and audit as an approval from the
- * bandeja. If by now the stock is enough, it is an ordinary sale.
+ * bandeja. If by now the stock is enough, it is an ordinary sale. Returns the
+ * entries it recorded.
  */
 export async function createSaleApprovingShortages(
   tx: Prisma.TransactionClient,
   actor: Actor,
   input: CreateSaleInput,
-): Promise<{ id: string; saleNumber: string }> {
+): Promise<{ id: string; saleNumber: string; entries: { productId: string; quantity: number }[] }> {
   if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_APPROVES_STOCK_MESSAGE);
   const checked = await checkSale(tx, actor, input);
   let entries: { productId: string; quantity: number }[] = [];
   const sale = await recordSale(tx, actor, checked, input, async ({ id: saleId }) => {
     entries = await recordMissingEntries(tx, actor, { storeId: checked.storeId, saleId, lines: checked.lines });
   });
-  if (entries.length === 0) return sale;
+  if (entries.length === 0) return { ...sale, entries };
 
   const { id } = await tx.pendingSale.create({
     data: {
@@ -417,7 +423,7 @@ export async function createSaleApprovingShortages(
     select: { id: true },
   });
   await auditApproval(tx, actor, { id, storeId: checked.storeId, total: checked.total, sale, entries });
-  return sale;
+  return { ...sale, entries };
 }
 
 /**

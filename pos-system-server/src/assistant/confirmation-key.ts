@@ -45,6 +45,12 @@ const operationSchema = z.discriminatedUnion('kind', [
     amount: money,
     reason: z.string(),
   }),
+  z.object({
+    kind: z.literal('decision'),
+    pendingSaleId: id,
+    decision: z.enum(['APPROVE', 'REJECT']),
+    missing: z.array(z.object({ productId: id, units: z.int() })),
+  }),
 ]) satisfies z.ZodType<AssistantOperation>;
 
 const claimsSchema = z.object({

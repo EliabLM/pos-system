@@ -82,7 +82,8 @@ const AuditList = () => {
                           {entry.actorName ?? 'Usuario eliminado'}
                           {entry.assistant && (
                             <span className='block text-xs text-muted-foreground'>
-                              Canal: Asistente ({entry.assistant})
+                              Canal: Asistente ({entry.assistant}
+                              {entry.assistantDomain && ` · ${entry.assistantDomain}`})
                             </span>
                           )}
                         </TableCell>

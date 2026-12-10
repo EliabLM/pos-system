@@ -13,7 +13,8 @@ import { recordStockLines } from './stock.js';
  *   0001); a shift in closing sells nothing;
  * - an ADMIN sells only in its store and at the list price: another price means
  *   it changed while the sale was being put together. The OWNER sets the price
- *   of a line, and a price below the list one is audited;
+ *   of a line, and a price other than the list one is audited, below it or
+ *   above it;
  * - products, units of measure, payment methods, seller and customer are of the
  *   organization and active;
  * - a paid sale carries payments that add up exactly to its total; a venta a
@@ -302,16 +303,20 @@ export async function recordSale(
     })),
   });
 
-  // #27: lines sold below the list price.
-  const discounted = lines.filter((line) => line.unitPrice.lessThan(line.listPrice));
-  if (discounted.length > 0) {
-    await audit(tx, actor, 'sale.discount_applied', {
+  // #27, #335: lines sold below or above the list price, one row for each case.
+  const repriced = [
+    ['sale.discount_applied', lines.filter((line) => line.unitPrice.lessThan(line.listPrice))],
+    ['sale.price_raised', lines.filter((line) => line.unitPrice.greaterThan(line.listPrice))],
+  ] as const;
+  for (const [event, changed] of repriced) {
+    if (changed.length === 0) continue;
+    await audit(tx, actor, event, {
       targetType: 'sale',
       targetId: sale.id,
       storeId,
       newValues: {
         saleNumber,
-        items: discounted.map((line) => ({
+        items: changed.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
           listPrice: Number(line.listPrice),

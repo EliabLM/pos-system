@@ -11,6 +11,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'user.password_changed': 'Cambio de contraseña',
   'sale.cancelled': 'Venta anulada',
   'sale.discount_applied': 'Descuento en venta',
+  'sale.price_raised': 'Precio por encima del de lista',
   'sale.approval_requested': 'Venta enviada para aprobación',
   'sale.approval_withdrawn': 'Venta pendiente retirada',
   'sale.approval_cancelled': 'Venta pendiente cancelada por cierre de turno',
@@ -63,7 +64,8 @@ export const describeAuditEntry = (entry: AuditEntry): string => {
         `${text(after.saleNumber)} por ${amount(after.total)}`,
         ...(typeof after.reason === 'string' ? [after.reason] : []),
       ].join(' · ');
-    case 'sale.discount_applied': {
+    case 'sale.discount_applied':
+    case 'sale.price_raised': {
       const items = Array.isArray(after.items) ? after.items.map(asValues) : [];
       const lines = items.map((item) => `${text(item.quantity)} × ${amount(item.listPrice)} → ${amount(item.unitPrice)}`);
       return `${text(after.saleNumber)}: ${lines.join(', ')}`;

@@ -25,7 +25,8 @@ Reglas que no cambian:
 - El administrador vende solo en su tienda (sin tienda asignada, 403) y a precio de
   lista: si envía otro precio es porque cambió mientras armaba la venta, 403 «El
   precio de … cambió. Recarga la venta». El propietario cambia el precio de una
-  línea y una rebaja queda auditada (`sale.discount_applied`).
+  línea y el cambio queda auditado: la rebaja como `sale.discount_applied` y el
+  alza como `sale.price_raised`.
 - Productos, unidades de medida, medios de pago, vendedor y cliente son de la
   organización y están activos.
 - El stock se comprueba y se descuenta dentro de la transacción, con los productos

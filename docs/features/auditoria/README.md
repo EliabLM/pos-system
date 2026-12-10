@@ -17,10 +17,13 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones) | número de sesiones cerradas; nunca la contraseña |
 | `sale.cancelled` | Se anula una venta | número, total, estado anterior, motivo |
 | `sale.discount_applied` | El propietario vende por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
+| `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | precio de lista, precio aplicado, cantidad |
 | `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
 | `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
+
+Lo que hace un asistente por MCP lleva además `metadata.channel = ASSISTANT` y `metadata.assistant` (`clientId` y nombre). La pantalla muestra **Canal: Asistente** con el nombre y el dominio del `clientId`: el nombre lo elige el asistente; el dominio dice de dónde viene (#335).
 
 ## Cómo se escribe
 
