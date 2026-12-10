@@ -1,11 +1,12 @@
 'use server';
 
+import { updateCategory as updateCategoryInCore } from '@pos/core/catalog-writes';
 import { Category, MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
-import { categoryInclude, categoryNotFound } from './category.include';
+import { ruleResponse } from '../transaction-errors';
 import { updateCategoryInputSchema, type UpdateCategoryInput } from './category.schemas';
 
 export const updateCategory = async (
@@ -19,20 +20,12 @@ export const updateCategory = async (
     const parsed = updateCategoryInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.category.findFirst({ where, select: { id: true } });
-    if (!existing) return categoryNotFound();
-
-    const updatedCategory = await prisma.category.update({
-      where,
-      data: { ...parsed.data, updatedAt: new Date() },
-      include: categoryInclude,
-    });
+    const updatedCategory = await updateCategoryInCore(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Categoría actualizada exitosamente', data: updatedCategory };
   } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
+    const refused = actorErrorResponse(error) ?? ruleResponse(error);
+    if (refused) return refused;
     console.error('Error updating category:', error);
     return internalError();
   }

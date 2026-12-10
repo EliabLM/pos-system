@@ -36,7 +36,8 @@ test('unitMeasure.createUnitMeasure: ignora organizationId/userId y revisa dupli
 test('unitMeasure: control positivo, el admin de B ve el duplicado en su organización', async () => {
   reset(OWNER_B);
   const result = await unit.createUnitMeasure({ name: 'Unidad', abbreviation: 'un' });
-  assert.equal(result.status, 400);
+  assert.equal(result.status, 409);
+  assert.equal(result.message, 'Ya existe una unidad de medida con este nombre');
   assert.deepEqual(state.writes, []);
 });
 

@@ -1,11 +1,12 @@
 'use server';
 
+import { deleteCategory } from '@pos/core/catalog-writes';
 import { MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { idSchema, internalError, invalidInput } from '../common.schemas';
-import { categoryNotFound } from './category.include';
+import { ruleResponse } from '../transaction-errors';
 
 export const softDeleteCategory = async (categoryId: string): Promise<ActionResponse> => {
   try {
@@ -13,19 +14,12 @@ export const softDeleteCategory = async (categoryId: string): Promise<ActionResp
     const id = idSchema.safeParse(categoryId);
     if (!id.success) return invalidInput('ID de la categoría es requerido');
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.category.findFirst({ where, select: { id: true } });
-    if (!existing) return categoryNotFound();
-
-    await prisma.category.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), isActive: false },
-    });
+    await deleteCategory(prisma, actor, id.data);
 
     return { status: 200, message: 'Categoría eliminada (soft) exitosamente', data: null };
   } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
+    const refused = actorErrorResponse(error) ?? ruleResponse(error);
+    if (refused) return refused;
     console.error('Error deleting category:', error);
     return internalError();
   }
