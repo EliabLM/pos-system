@@ -29,6 +29,7 @@
     "./prisma/browser": "./dist/generated/prisma/browser.js",
     "./prisma/client": "./dist/generated/prisma/client.js",
     "./products": "./dist/adapters/prisma/products.js",
+    "./sale-access": "./dist/domain/sale-access.js",
     "./sale-cancel": "./dist/adapters/prisma/sale-cancel.js",
     "./sale-payments": "./dist/adapters/prisma/sale-payments.js",
     "./sale-queries": "./dist/adapters/prisma/sale-queries.js",

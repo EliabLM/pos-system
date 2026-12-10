@@ -30,7 +30,7 @@ const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', sto
 const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
-const state = { actor: null, calls: [], writes: [], stock: [], created: [] };
+const state = { actor: null, calls: [], writes: [], stock: [], created: [], abonos: [] };
 globalThis.__saleTest = state;
 
 const saleB = () => ({
@@ -194,6 +194,20 @@ const mocks = {
       if (!sale) throw new RuleError('NOT_FOUND', 'Venta no encontrada');
     };`,
   '@pos/core/stock': 'export class InsufficientStockError extends Error {}',
+  // The abonos too (#323): their rules (organization, store, shift, balance) are
+  // tested over HTTP in the API and against PostgreSQL in the abono db test. The
+  // double finds nothing, as the core does with what is of another organization.
+  '@pos/core/sale-payments': `
+    import { RuleError } from '@pos/core/errors';
+    const notFound = async (tx, actor, target, change) => {
+      globalThis.__saleTest.abonos.push({ actor, target, change });
+      throw new RuleError('NOT_FOUND', 'No encontrado');
+    };
+    export const addSalePayment = notFound;
+    export const updateSalePayment = notFound;
+    export const deleteSalePayment = notFound;
+    export const lockSale = async () => true;
+    export const manualStatusDenial = async () => null;`,
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
     export class StockMovementError extends Error {}
@@ -209,6 +223,7 @@ function reset(actor) {
   state.writes = [];
   state.stock = [];
   state.created = [];
+  state.abonos = [];
 }
 
 // Payload hostil: IDs ajenos mezclados en todos los argumentos posibles.

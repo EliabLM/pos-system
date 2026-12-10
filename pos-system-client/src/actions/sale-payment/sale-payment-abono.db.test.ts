@@ -239,7 +239,7 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   assert.equal(asAbono.status, 400, asAbono.message);
   const over = await abono('admin1', pending, 10_000.01);
   assert.equal(over.status, 400, over.message);
-  assert.match(over.message, /saldo pendiente/i);
+  assert.match(over.message, /saldo por cobrar/i);
   assert.equal(await expected(shiftId), 8_000);
   await close('admin1', shiftId, 8_000);
 });

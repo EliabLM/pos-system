@@ -1,6 +1,7 @@
 import { CashShiftStatus, PaymentType, type Prisma, type SaleStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
-import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
+import { RuleError } from '../../domain/errors.js';
+import { assertPaymentStore } from '../../domain/sale-access.js';
 import { COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
@@ -18,7 +19,6 @@ import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
  * They run inside the caller's transaction (`runIdempotent()` in the API) and
  * read everything before their first write (ADR 0003).
  */
-export const PAYMENT_OTHER_STORE_MESSAGE = 'Solo puedes gestionar los abonos de las ventas de tu tienda asignada';
 export const INVALID_METHOD_MESSAGE = 'Método de pago no válido';
 export const CREDIT_ABONO_MESSAGE = 'El medio de pago Crédito ya no se usa: elige con qué pagó el cliente';
 export const CANCELLED_SALE_ABONO_MESSAGE = 'No se puede abonar a una venta anulada';
@@ -57,12 +57,6 @@ export interface AbonoChange {
 export interface AbonoRef {
   paymentId: string;
   saleId?: string | undefined;
-}
-
-export function assertPaymentStore(actor: Actor, saleStoreId: string): void {
-  if (actor.role !== 'ADMIN') return;
-  if (!actor.storeId) throw new RuleError('FORBIDDEN', NO_ASSIGNED_STORE_MESSAGE);
-  if (saleStoreId !== actor.storeId) throw new RuleError('FORBIDDEN', PAYMENT_OTHER_STORE_MESSAGE);
 }
 
 /** Locks the sale row for the rest of the transaction: whoever collects or cancels it takes it first. */
@@ -111,7 +105,7 @@ export async function manualStatusDenial(
   // Its stock and money were already returned: bringing it back would not take them again.
   if (sale.status === 'CANCELLED') return 'Una venta anulada no puede cambiar de estado';
   const settled = (await collectedAmount(tx, sale.id)).greaterThanOrEqualTo(sale.total);
-  if (next === 'PAID' && !settled) return 'La venta tiene saldo por cobrar. Registra el abono y quedará pagada';
+  if (next === 'PAID' && !settled) return 'La venta tiene saldo pendiente. Registra el abono y quedará pagada';
   if (next !== 'PAID' && settled) return 'La venta ya está cobrada. Corrige o elimina el pago para dejarla pendiente';
   return null;
 }
