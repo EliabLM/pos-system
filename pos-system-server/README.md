@@ -71,6 +71,31 @@ del seed.
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |
 
+## Asistente por MCP (#332)
+
+Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
+
+| Ruta | Qué hace |
+|------|----------|
+| `POST /mcp` | Servidor MCP (revisión 2026-07-28, Streamable HTTP sin estado; el transporte antiguo se rechaza). Sin token o con uno inválido, 401 con `WWW-Authenticate` hacia los metadatos del recurso. Valida que Host sea el de `BETTER_AUTH_URL`. Herramientas: `estado_turno`. |
+| `GET /.well-known/oauth-protected-resource/mcp` | Metadatos del recurso protegido (RFC 9728): recurso, servidor de autorización y alcances (`pos:read` Consultar, `pos:write` Operar). |
+| `GET /.well-known/oauth-authorization-server/api/auth` | Metadatos del servidor de autorización (RFC 8414): PKCE S256, CIMD, sin registro dinámico. |
+| `/api/auth/oauth2/*` | Autorizar, token (`authorization_code`, `refresh_token`), consentimiento y continuar; Better Auth con `@better-auth/mcp`. |
+| `GET /api/oauth/login`, `/organization`, `/consent` | Páginas de la conexión, en español: iniciar sesión, elegir organización (solo con varias) y aceptar con Consultar u Operar, o rechazar. |
+
+- **Token:** JWT de 1 hora firmado con las claves de `jwks`, con audiencia `/mcp`, la persona (`sub`),
+  la organización elegida (`org`) y el asistente (`azp`). Refresh de 30 días.
+- **Conexión:** el consentimiento guardado (`oauth_consents`, por persona, asistente y organización).
+  Cada petición a `/mcp` la busca y resuelve el actor con la membresía de ese momento: borrarla o dar de
+  baja la membresía corta el acceso aunque el token no haya vencido.
+- **CIMD:** el `client_id` es la URL del documento de metadatos del asistente. Se descarga por HTTPS con
+  el transporte de `@better-auth/cimd/node`: resuelve el DNS una vez, rechaza direcciones privadas,
+  reservadas y de loopback, y no sigue redirecciones.
+- **Límite:** 300 peticiones por minuto por conexión y 300 por organización, en memoria; `/mcp` y
+  `/.well-known/*` van antes del límite por IP (los asistentes comparten IP).
+- **Nueva herramienta:** `defineTool()` en `src/assistant/tools/` y añadirla a `ASSISTANT_TOOLS`. Recibe
+  el actor de la conexión; las de escritura exigen `pos:write` (Operar).
+
 - **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que
   `@better-auth/expo` guarda y envía. La cookie de la web tiene otro nombre y se rechaza. Las sesiones
   viven en la misma tabla: borrar una desde la web también la cierra aquí. La app debe llamar
@@ -140,7 +165,8 @@ src/
 │   ├── domain/errors.ts         # jerarquía DomainError → la traduce errorHandler
 │   ├── infra/db/pg.ts           # pool perezoso para readiness (`SELECT 1`)
 │   └── infra/http/              # errorHandler, problem (RFC 9457), validate (Zod), clientIp
-├── auth/auth.ts                 # Better Auth de la API (createAuth + expo)
+├── auth/auth.ts                 # Better Auth de la API (createAuth + expo + servidor OAuth del asistente)
+├── assistant/                   # asistente por MCP (#332): autorización, páginas, /mcp y herramientas
 ├── me/me.route.ts               # GET /api/v1/me
 ├── products/products.route.ts   # GET /api/v1/products y /products/:id (las reglas, en @pos/core/products)
 ├── health/health.route.ts       # /api/v1/health (liveness), /api/v1/ready (SELECT 1)
