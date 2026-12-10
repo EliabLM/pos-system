@@ -10,6 +10,8 @@ import {
   type StoredOAuthTokens,
 } from '@modelcontextprotocol/client';
 import type { Express } from 'express';
+import { z } from 'zod';
+import { defineTool, type AnyAssistantTool } from '../assistant/tool.js';
 import { nextIp, PASSWORD } from './fixtures.js';
 
 /**
@@ -33,7 +35,24 @@ const METADATA_DOCUMENT = {
 };
 
 /**
- * Stands in for the network: the metadata document of the test assistant, and
+ * A client whose document names a well-known assistant but sends the person
+ * back to another domain: what a phishing client looks like.
+ */
+export const OTHER_DOMAIN_CLIENT_ID = 'https://assistant.example.com/oauth/other-domain.json';
+export const OTHER_DOMAIN_REDIRECT_URI = 'https://otro.example.net/callback';
+
+const DOCUMENTS: Record<string, unknown> = {
+  [ASSISTANT_CLIENT_ID]: METADATA_DOCUMENT,
+  [OTHER_DOMAIN_CLIENT_ID]: {
+    ...METADATA_DOCUMENT,
+    client_id: OTHER_DOMAIN_CLIENT_ID,
+    client_name: 'Claude',
+    redirect_uris: [OTHER_DOMAIN_REDIRECT_URI],
+  },
+};
+
+/**
+ * Stands in for the network: the metadata documents of the test clients, and
  * nothing else. Records every URL the API asked for.
  */
 export function fakeMetadataTransport() {
@@ -41,8 +60,9 @@ export function fakeMetadataTransport() {
   const fetchClientMetadata = async (input: string | URL | Request) => {
     const url = input instanceof Request ? input.url : String(input);
     requested.push(url);
-    if (url !== ASSISTANT_CLIENT_ID) return new Response('not found', { status: 404 });
-    return new Response(JSON.stringify(METADATA_DOCUMENT), {
+    const document = DOCUMENTS[url];
+    if (!document) return new Response('not found', { status: 404 });
+    return new Response(JSON.stringify(document), {
       status: 200,
       headers: { 'content-type': 'application/json', 'cache-control': 'max-age=60' },
     });
@@ -164,7 +184,8 @@ export async function authorizeInBrowser(apiUrl: string, start: URL, choices: Ch
 
   let next = start;
   for (let step = 0; step < 10; step += 1) {
-    if (next.href.startsWith(ASSISTANT_REDIRECT_URI)) return { pages, callback: next };
+    // Leaving the API is the redirect back to the client: the walk ends there.
+    if (next.origin !== new URL(apiUrl).origin) return { pages, callback: next };
     const res = await navigate(next, cookie);
     keepCookies(res.setCookies);
     if (res.status >= 300 && res.status < 400 && res.location) {
@@ -268,3 +289,17 @@ export async function connectAssistant(apiUrl: string, { connect = true, ...choi
   await client.connect(new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider }));
   return { provider, trail, client };
 }
+
+/**
+ * A tool that writes, only for the tests: #332 ships none yet, and Consultar
+ * must already stop them.
+ */
+export const writeProbeTool = defineTool({
+  name: 'probar_escritura',
+  title: 'Probar escritura',
+  description: 'Solo para pruebas.',
+  access: 'write',
+  input: z.object({}),
+  output: z.object({ written: z.boolean() }),
+  run: async () => ({ text: 'Escrito', data: { written: true } }),
+}) as unknown as AnyAssistantTool;

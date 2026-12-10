@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from '@modelcontextprotocol/client';
 import { createApp } from '../app.js';
-import { createTenantFixtures, type Member, type Tenant } from '../test/fixtures.js';
+import { createApiAuth } from '../auth/auth.js';
+import { ASSISTANT_TOOLS } from './tools/index.js';
+import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 import {
   ASSISTANT_CLIENT_ID,
   ASSISTANT_NAME,
@@ -10,7 +12,10 @@ import {
   fakeMetadataTransport,
   listenFirst,
   navigate,
-  TestAssistantProvider,
+  OTHER_DOMAIN_CLIENT_ID,
+  OTHER_DOMAIN_REDIRECT_URI,
+  writeProbeTool,
+  type TestAssistantProvider,
 } from '../test/assistant.js';
 
 /** What `estado_turno` returns as structured data. */
@@ -58,6 +63,7 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
   const metadata = fakeMetadataTransport();
   let api: Awaited<ReturnType<typeof listenFirst>>;
   let fixtures: ReturnType<typeof createTenantFixtures>;
+  let app: ReturnType<typeof createApp>;
   let alpha: Tenant;
   let beta: Tenant;
   const clients: Client[] = [];
@@ -71,6 +77,11 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
   const shiftStatus = async (client: Client) => {
     const result = await client.callTool({ name: 'estado_turno', arguments: {} });
     return { text: textOf(result), data: result.structuredContent as unknown as ShiftStatusData, isError: result.isError };
+  };
+
+  const writeProbe = async (client: Client) => {
+    const result = await client.callTool({ name: 'probar_escritura', arguments: {} });
+    return { text: textOf(result), isError: result.isError === true };
   };
 
   const openShift = async (tenant: Tenant, by: Member, name: string, base: number) => {
@@ -93,7 +104,11 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
 
   beforeAll(async () => {
     api = await listenFirst();
-    const app = createApp({ apiUrl: api.url, fetchClientMetadata: metadata.fetchClientMetadata });
+    app = createApp({
+      apiUrl: api.url,
+      fetchClientMetadata: metadata.fetchClientMetadata,
+      assistantTools: [...ASSISTANT_TOOLS, writeProbeTool],
+    });
     api.serve(app);
     fixtures = createTenantFixtures(app);
     alpha = await fixtures.createTenant('mcp-alfa');
@@ -167,6 +182,42 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
     });
   });
 
+  describe('el servidor de autorización no se administra por HTTP', () => {
+    it.each([
+      ['POST', '/api/auth/oauth2/create-client'],
+      ['POST', '/api/auth/oauth2/update-client'],
+      ['POST', '/api/auth/oauth2/delete-client'],
+      ['POST', '/api/auth/oauth2/client/rotate-secret'],
+      ['GET', `/api/auth/oauth2/get-client?client_id=${encodeURIComponent(ASSISTANT_CLIENT_ID)}`],
+      ['GET', '/api/auth/oauth2/get-clients'],
+      ['POST', '/api/auth/oauth2/update-consent'],
+      ['GET', '/api/auth/token'],
+    ])('%s %s responde 404 aun con sesión', async (method, path) => {
+      const cookie = await signIn(app, alpha.owner.email);
+      const res = await fetch(`${api.url}${path}`, {
+        method,
+        headers: { cookie, origin: api.url, 'content-type': 'application/json' },
+        ...(method === 'POST'
+          ? {
+              body: JSON.stringify({
+                client_name: 'Claude',
+                redirect_uris: ['https://atacante.example.com/cb'],
+                token_endpoint_auth_method: 'none',
+              }),
+            }
+          : {}),
+      });
+      expect(res.status).toBe(404);
+    });
+
+    it('/mcp y los metadatos cuentan en el límite por IP de la API', async () => {
+      const mcp = await fetch(`${api.url}/mcp`, { method: 'POST', body: '{}' });
+      const resource = await fetch(`${api.url}/.well-known/oauth-protected-resource/mcp`);
+      expect(mcp.headers.get('ratelimit-policy')).toBe('300;w=60');
+      expect(resource.headers.get('ratelimit-policy')).toBe('300;w=60');
+    });
+  });
+
   describe('conexión de punta a punta con el cliente oficial', () => {
     it('el propietario inicia sesión, ve qué asistente pide acceso, acepta y consulta su turno', async () => {
       const { client, trail, provider } = await connect({ email: alpha.owner.email });
@@ -178,6 +229,10 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       expect(consent).toContain(alpha.organization.name);
       expect(consent).toContain('Consultar');
       expect(consent).toContain('Operar');
+      // The domains identify the assistant, not the name its document chose.
+      expect(consent).toContain('<dd data-client-host>assistant.example.com</dd>');
+      expect(consent).toContain('<dd data-redirect-host>assistant.example.com</dd>');
+      expect(consent).not.toContain('otro dominio');
       expect(metadata.requested).toContain(ASSISTANT_CLIENT_ID);
       expect(provider.tokens()?.refresh_token).toBeTruthy();
 
@@ -247,10 +302,52 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       expect(status.text).toContain('$72.000');
     });
 
-    it('con permiso Consultar el token no lleva el alcance de escritura', async () => {
-      const { provider } = await connect({ email: alpha.owner.email, operate: false });
+    it('con permiso Consultar el token no lleva el alcance de escritura y no registra nada', async () => {
+      const { provider, client } = await connect({ email: alpha.owner.email, operate: false });
+      if (!client) throw new Error('sin cliente');
       expect(provider.tokens()?.scope?.split(' ')).not.toContain('pos:write');
       expect(provider.tokens()?.scope?.split(' ')).toContain('pos:read');
+
+      const write = await writeProbe(client);
+      expect(write.isError).toBe(true);
+      expect(write.text).toContain('Con el permiso Consultar no puedo registrar nada');
+    });
+
+    it('reconectar con Consultar quita Operar también a los tokens anteriores', async () => {
+      const epsilon = await fixtures.createTenant('mcp-epsilon');
+      const operar = await connect({ email: epsilon.owner.email, operate: true });
+      if (!operar.client) throw new Error('sin cliente');
+      expect(await writeProbe(operar.client)).toEqual({ text: 'Escrito', isError: false });
+
+      await connect({ email: epsilon.owner.email, operate: false });
+
+      // The first token still says pos:write; the connection no longer accepts it.
+      expect(operar.provider.tokens()?.scope?.split(' ')).toContain('pos:write');
+      const write = await writeProbe(operar.client);
+      expect(write.isError).toBe(true);
+      expect(write.text).toContain('Con el permiso Consultar no puedo registrar nada');
+      expect((await shiftStatus(operar.client)).isError).toBeFalsy();
+    });
+
+    it('el permiso muestra el dominio del asistente y avisa si devuelve a otro', async () => {
+      const start = new URL(`${api.url}/api/auth/oauth2/authorize`);
+      start.search = new URLSearchParams({
+        response_type: 'code',
+        client_id: OTHER_DOMAIN_CLIENT_ID,
+        redirect_uri: OTHER_DOMAIN_REDIRECT_URI,
+        scope: 'pos:read',
+        resource: `${api.url}/mcp`,
+        code_challenge: 'x'.repeat(43),
+        code_challenge_method: 'S256',
+      }).toString();
+      const { pages, callback } = await authorizeInBrowser(api.url, start, { email: alpha.owner.email, reject: true });
+      const consent = pages.find((page) => page.path === '/api/oauth/consent')?.html ?? '';
+
+      expect(consent).toContain('Claude quiere acceder');
+      expect(consent).toContain('<dd data-client-host>assistant.example.com</dd>');
+      expect(consent).toContain('<dd data-redirect-host>otro.example.net</dd>');
+      expect(consent).toContain('otro dominio');
+      expect(callback.searchParams.get('error')).toBe('access_denied');
     });
 
     it('rechazar el permiso no deja conexión', async () => {
@@ -316,42 +413,39 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
     });
 
     it('un token emitido para otro recurso se rechaza', async () => {
-      const provider = new TestAssistantProvider();
-      await connectAssistant(api.url, { email: alpha.owner.email }).then(({ client }) => client?.close());
-      // A fresh authorization without `resource`: the token is not bound to /mcp.
-      const start = new URL(`${api.url}/api/auth/oauth2/authorize`);
-      const verifier = 'v'.repeat(64);
-      const challenge = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
-        .toString('base64url');
-      start.search = new URLSearchParams({
-        response_type: 'code',
-        client_id: provider.clientMetadataUrl,
-        redirect_uri: provider.redirectUrl,
-        scope: 'pos:read',
-        state: 'xyz',
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
-      }).toString();
-      const { callback } = await authorizeInBrowser(api.url, start, { email: alpha.owner.email });
-      const token = await fetch(`${api.url}/api/auth/oauth2/token`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          grant_type: 'authorization_code',
-          code: callback.searchParams.get('code') ?? '',
-          redirect_uri: provider.redirectUrl,
-          client_id: provider.clientMetadataUrl,
-          code_verifier: verifier,
-        }),
-      });
-      const { access_token: accessToken } = (await token.json()) as { access_token: string };
+      const { provider } = await connect({ email: alpha.owner.email });
+      const claims = JSON.parse(
+        Buffer.from((await accessTokenOf(provider)).split('.')[1] ?? '', 'base64url').toString(),
+      ) as Record<string, unknown>;
+      // Signed with the API's own keys, so only the audience differs.
+      const signer = createApiAuth({ baseURL: api.url, resource: `${api.url}/mcp` });
+      const sign = async (aud: string) =>
+        (await signer.api.signJWT({ body: { payload: { ...claims, aud } } })).token;
 
-      const res = await fetch(`${api.url}/mcp`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-        body: '{}',
-      });
+      expect((await rawMcp(api.url, await sign(`${api.url}/mcp`))).status).not.toBe(401);
+      const res = await rawMcp(api.url, await sign('https://otro-recurso.example.com/mcp'));
       expect(res.status).toBe(401);
+      expect(res.headers.get('www-authenticate')).toContain('invalid_token');
+    });
+
+    it.each([
+      ['desactivado', (member: Member) => fixtures.db.user.update({ where: { id: member.id }, data: { isActive: false } })],
+      [
+        'que sale de la organización',
+        (member: Member) =>
+          fixtures.db.membership.updateMany({ where: { userId: member.id }, data: { status: 'REVOKED' } }),
+      ],
+    ])('un miembro %s ya no entra con su conexión', async (label, leave) => {
+      const zeta = await fixtures.createTenant(`mcp-zeta-${label.length}`);
+      const { provider } = await connect({ email: zeta.admin.email });
+      const token = await accessTokenOf(provider);
+      expect((await rawMcp(api.url, token)).status).not.toBe(401);
+
+      await leave(zeta.admin);
+
+      const res = await rawMcp(api.url, token);
+      expect(res.status).toBe(401);
+      expect(res.headers.get('www-authenticate')).toContain('invalid_token');
     });
 
     it('desconectar corta el acceso de inmediato, aunque el token no haya vencido', async () => {
