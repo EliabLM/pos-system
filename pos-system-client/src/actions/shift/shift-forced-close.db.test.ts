@@ -79,6 +79,13 @@ after(async () => {
   await db.$disconnect();
 });
 
+/** The two steps of a close that matches. */
+async function countAndClose(actor: Actor, shiftId: string, countedCash: number) {
+  const counted = await countShiftCloseForActor(app, actor, shiftId, { countedCash });
+  assert.equal(counted.status, 200, counted.message);
+  return closeShiftForActor(app, actor, shiftId, {});
+}
+
 /** Opens a fresh shift for the actor so each test does not rely on the previous one. */
 async function openFresh(actor: Actor, cashRegisterId: string, base: number) {
   await db.cashShift.deleteMany({ where: { organizationId, status: 'OPEN', openedById: actor.userId } });
@@ -97,10 +104,10 @@ test('el propietario cierra el turno abierto de un administrador y queda forzado
   assert.equal(Number(preview.data!.expectedCash), 100_000);
   assert.equal(Number(preview.data!.difference), -10_000);
 
-  const noNote = await closeShiftForActor(app, owner, shiftId, { countedCash: 90_000 });
+  const noNote = await closeShiftForActor(app, owner, shiftId, {});
   assert.equal(noNote.status, 400, 'el descuadre exige nota también en el cierre forzado');
 
-  const closed = await closeShiftForActor(app, owner, shiftId, { countedCash: 90_000, note: 'Faltaba el retiro' });
+  const closed = await closeShiftForActor(app, owner, shiftId, { note: 'Faltaba el retiro' });
   assert.equal(closed.status, 200, closed.message);
   const shift = closed.data!.shift;
   assert.equal(shift.status, 'CLOSED');
@@ -117,7 +124,7 @@ test('el propietario cierra el turno abierto de un administrador y queda forzado
 test('el cierre normal del responsable no queda forzado', async () => {
   const opened = await openShiftForActor(app, adminB, { cashRegisterId: registerIds[1], base: 50_000 });
   assert.equal(opened.status, 201, opened.message);
-  const closed = await closeShiftForActor(app, adminB, opened.data!.id, { countedCash: 50_000 });
+  const closed = await countAndClose(adminB, opened.data!.id, 50_000);
   assert.equal(closed.status, 200, closed.message);
   assert.equal(closed.data!.shift.forced, false);
   assert.equal(closed.data!.shift.closedById, adminB.userId);
@@ -130,7 +137,7 @@ test('un administrador no puede contar ni cerrar el turno de otro', async () => 
 
   const count = await countShiftCloseForActor(app, adminB, shiftId, { countedCash: 10_000 });
   assert.equal(count.status, 403, count.message);
-  const close = await closeShiftForActor(app, adminB, shiftId, { countedCash: 10_000 });
+  const close = await closeShiftForActor(app, adminB, shiftId, {});
   assert.equal(close.status, 403, close.message);
 
   const still = await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } });
@@ -140,14 +147,14 @@ test('un administrador no puede contar ni cerrar el turno de otro', async () => 
 
 test('un rol de sesión desactualizado no fuerza el cierre: se recomprueba en la transacción', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const result = await closeShiftForActor(app, demotedOwner, shift.id, { countedCash: 10_000 });
+  const result = await countShiftCloseForActor(app, demotedOwner, shift.id, { countedCash: 10_000 });
   assert.equal(result.status, 403, result.message);
   assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shift.id } })).status, 'OPEN');
 });
 
 test('tras el cierre forzado la caja y el responsable abren un turno nuevo', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const forced = await closeShiftForActor(app, owner, shift.id, { countedCash: 10_000 });
+  const forced = await countAndClose(owner, shift.id, 10_000);
   assert.equal(forced.status, 200, forced.message);
 
   const again = await openShiftForActor(app, adminA, { cashRegisterId: shift.cashRegisterId, base: 10_000 });
@@ -158,8 +165,8 @@ test('tras el cierre forzado la caja y el responsable abren un turno nuevo', asy
 
 test('un turno ya cerrado no se vuelve a cerrar a la fuerza', async () => {
   const shift = await openFresh(adminA, registerIds[2], 10_000);
-  const first = await closeShiftForActor(app, owner, shift.id, { countedCash: 10_000 });
+  const first = await countAndClose(owner, shift.id, 10_000);
   assert.equal(first.status, 200, first.message);
-  const result = await closeShiftForActor(app, owner, shift.id, { countedCash: 1, note: 'x' });
+  const result = await closeShiftForActor(app, owner, shift.id, { note: 'x' });
   assert.equal(result.status, 409, result.message);
 });

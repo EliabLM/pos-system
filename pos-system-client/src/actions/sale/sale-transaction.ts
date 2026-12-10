@@ -9,6 +9,8 @@ import {
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@pos/core/audit';
+import { lockOwnShift } from '@pos/core/shift-close';
+import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { businessDayKey } from '@/lib/time';
 import { auditSaleDiscount } from './sale-discount';
 import {
@@ -43,6 +45,9 @@ class SellerNotAvailableError extends Error {}
 
 /** No OPEN shift for this actor in the sale's store (ADR 0001 aborts the transaction). */
 class ShiftNotOpenError extends Error {}
+/** The shift that would take or give back the cash is in closing: its count is fixed. */
+class ShiftInClosingError extends Error {}
+const inClosing = () => ({ status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null }) as const;
 
 /** A simultaneous cancellation got there first. */
 class SaleAlreadyCancelledError extends Error {}
@@ -189,16 +194,10 @@ export const createSaleForActor = async (
         // ADR 0001: every sale belongs to an OPEN shift of the actor in the
         // sale's store. Checked in the same transaction: without one, no sale,
         // no number and no stock change.
-        const shift = await tx.cashShift.findFirst({
-          where: {
-            organizationId: orgId,
-            openedById: actor.userId,
-            status: CashShiftStatus.OPEN,
-            cashRegister: { storeId: saleData.storeId, isDeleted: false },
-          },
-          select: { id: true },
-        });
+        // Locked: a count waits for this sale, or this sale sees the count.
+        const shift = await lockOwnShift(tx, actor, { storeId: saleData.storeId });
         if (!shift) throw new ShiftNotOpenError();
+        if (shift.status === CashShiftStatus.CLOSING) throw new ShiftInClosingError();
 
         // Consecutivo con incremento atómico (UPDATE ... RETURNING). Bloquea la
         // fila de la tienda hasta el commit: las ventas de una tienda se
@@ -296,6 +295,7 @@ export const createSaleForActor = async (
     if (error instanceof SellerNotAvailableError) {
       return invalidInput('El vendedor no existe o está inactivo');
     }
+    if (error instanceof ShiftInClosingError) return inClosing();
     if (error instanceof ShiftNotOpenError) {
       return {
         status: 409,
@@ -370,7 +370,7 @@ export const cancelSaleForActor = async (
           where: {
             organizationId: actor.organizationId,
             openedById: actor.userId,
-            status: CashShiftStatus.OPEN,
+            status: NOT_CLOSED,
           },
           select: { id: true },
         });
@@ -401,10 +401,11 @@ export const cancelSaleForActor = async (
         // An ADMIN corrects only its own open shift; a closed one is the owner's (ADR 0001).
         // Checked here, with the shift locked, because it may have closed since the first read.
         if (actor.role === 'ADMIN') {
-          if (saleShift.status !== CashShiftStatus.OPEN) throw new AdminShiftClosedError();
+          if (saleShift.status === CashShiftStatus.CLOSED) throw new AdminShiftClosedError();
           if (saleShift.openedById !== actor.userId) throw new AdminNotOwnShiftError();
+          if (saleShift.status === CashShiftStatus.CLOSING) throw new ShiftInClosingError();
         }
-        const saleShiftClosed = saleShift.status !== CashShiftStatus.OPEN;
+        const saleShiftClosed = saleShift.status === CashShiftStatus.CLOSED;
 
         const refundShift =
           actorOpenShift && shiftById.get(actorOpenShift.id)?.status === CashShiftStatus.OPEN
@@ -412,17 +413,24 @@ export const cancelSaleForActor = async (
             : null;
 
         // Cash already collected in closed shifts has to be handed back from an
-        // open one; cash collected in open shifts just leaves their expected.
+        // open one; cash collected in open shifts just leaves their expected,
+        // which a shift in closing no longer admits.
         const payments = await tx.salePayment.findMany({
           where: { saleId: existingSale.id, isDeleted: false, paymentMethod: { type: PaymentType.CASH } },
           select: { amount: true, shiftId: true },
         });
+        if (payments.some((payment) => shiftById.get(payment.shiftId)?.status === CashShiftStatus.CLOSING)) {
+          throw new ShiftInClosingError();
+        }
         const refund = sumAmounts(
           payments
-            .filter((payment) => shiftById.get(payment.shiftId)?.status !== CashShiftStatus.OPEN)
+            .filter((payment) => shiftById.get(payment.shiftId)?.status === CashShiftStatus.CLOSED)
             .map((payment) => payment.amount)
         );
-        if ((saleShiftClosed || refund.gt(0)) && !refundShift) throw new RefundShiftNotOpenError();
+        if ((saleShiftClosed || refund.gt(0)) && !refundShift) {
+          const own = actorOpenShift && shiftById.get(actorOpenShift.id);
+          throw own?.status === CashShiftStatus.CLOSING ? new ShiftInClosingError() : new RefundShiftNotOpenError();
+        }
 
         // One single UPDATE: a closed shift's sale accepts only the move to
         // CANCELLED (trigger).
@@ -495,6 +503,7 @@ export const cancelSaleForActor = async (
     if (error instanceof AdminNotOwnShiftError) {
       return { status: 403, message: 'Solo puedes anular ventas de tu turno abierto', data: null };
     }
+    if (error instanceof ShiftInClosingError) return inClosing();
     if (error instanceof RefundShiftNotOpenError) {
       return {
         status: 409,

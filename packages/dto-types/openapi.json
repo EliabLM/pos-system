@@ -25,7 +25,7 @@
     },
     {
       "name": "Turnos",
-      "description": "Turno actual, cajas para abrir, apertura, resumen, ingresos y retiros, historial y reporte de cierre"
+      "description": "Turno actual, cajas para abrir, apertura, resumen, ingresos, retiros, cierre, historial y reporte de cierre"
     },
     {
       "name": "Estado",
@@ -1411,7 +1411,7 @@
         "tags": [
           "Turnos"
         ],
-        "summary": "El turno abierto de quien pregunta",
+        "summary": "El turno abierto o en cierre de quien pregunta",
         "security": [
           {
             "sessionCookie": []
@@ -1419,7 +1419,7 @@
         ],
         "responses": {
           "200": {
-            "description": "El turno abierto, o `null`",
+            "description": "El turno sin cerrar, o `null`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1734,6 +1734,250 @@
           },
           "403": {
             "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{id}/count": {
+      "post": {
+        "operationId": "countShift",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Primer paso del cierre: registrar el conteo, que queda fijo, y ver el esperado y el descuadre",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del turno",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El turno en cierre, con su arqueo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{id}/close": {
+      "post": {
+        "operationId": "closeShift",
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Segundo paso del cierre: cerrar un turno en cierre con su nota",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del turno",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El turno cerrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2956,9 +3200,10 @@
             "type": "string",
             "enum": [
               "OPEN",
+              "CLOSING",
               "CLOSED"
             ],
-            "description": "`OPEN` abierto, `CLOSED` cerrado"
+            "description": "`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado"
           },
           "openedAt": {
             "type": "string",
@@ -3043,9 +3288,10 @@
             "type": "string",
             "enum": [
               "OPEN",
+              "CLOSING",
               "CLOSED"
             ],
-            "description": "`OPEN` abierto, `CLOSED` cerrado"
+            "description": "`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado"
           },
           "openedAt": {
             "type": "string",
@@ -3343,9 +3589,10 @@
             "type": "string",
             "enum": [
               "OPEN",
+              "CLOSING",
               "CLOSED"
             ],
-            "description": "`OPEN` abierto, `CLOSED` cerrado"
+            "description": "`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado"
           },
           "openedAt": {
             "type": "string",
@@ -3414,6 +3661,36 @@
               "name"
             ],
             "description": "Responsable del turno"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countedCash": {
+                    "type": "number",
+                    "description": "Efectivo contado: fijo desde que se registra"
+                  },
+                  "expectedCash": {
+                    "type": "number",
+                    "description": "Efectivo que debería haber en la caja"
+                  },
+                  "difference": {
+                    "type": "number",
+                    "description": "Descuadre: contado menos esperado"
+                  }
+                },
+                "required": [
+                  "countedCash",
+                  "expectedCash",
+                  "difference"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar"
           }
         },
         "required": [
@@ -3425,7 +3702,8 @@
           "baseDifference",
           "cashRegister",
           "store",
-          "openedBy"
+          "openedBy",
+          "count"
         ]
       },
       "CurrentShift": {
@@ -3440,7 +3718,7 @@
                 "type": "null"
               }
             ],
-            "description": "El turno abierto de quien pregunta; `null` si no tiene"
+            "description": "El turno abierto o en cierre de quien pregunta; `null` si no tiene"
           }
         },
         "required": [
@@ -3515,7 +3793,7 @@
                 "type": "null"
               }
             ],
-            "description": "El turno abierto en la caja; `null` si está libre"
+            "description": "El turno abierto o en cierre de la caja; `null` si está libre"
           }
         },
         "required": [
@@ -3560,6 +3838,37 @@
           "cashRegisterId",
           "base"
         ]
+      },
+      "CountShiftRequest": {
+        "type": "object",
+        "properties": {
+          "countedCash": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999.99,
+            "description": "Efectivo contado en la caja, sin ver el esperado"
+          }
+        },
+        "required": [
+          "countedCash"
+        ]
+      },
+      "CloseShiftRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "description": "Obligatoria si el descuadre no es cero",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "ProductPage": {
         "type": "object",

@@ -7,16 +7,19 @@ export const openShiftInputSchema = z.object({
   base: money,
 });
 
-/** First close step: count the cash without seeing the expected amount. */
+/** First close step: count the cash without seeing the expected amount. The count is final. */
 export const countShiftInputSchema = z.object({
   countedCash: money,
 });
 
-/** Second close step: the note is mandatory when the arqueo does not match. */
-export const closeShiftInputSchema = z.object({
-  countedCash: money,
-  note: longText.nullish(),
-});
+/**
+ * Second close step: only the note, mandatory when the arqueo does not match.
+ * Strict, so another counted amount is refused instead of ignored.
+ */
+export const closeShiftInputSchema = z.strictObject(
+  { note: longText.nullish() },
+  { error: 'Para cerrar solo se envía la nota: el conteo ya quedó registrado' }
+);
 
 /** A retiro (WITHDRAWAL) or ingreso (DEPOSIT) needs an amount and a reason. */
 export const recordShiftMovementInputSchema = z.object({

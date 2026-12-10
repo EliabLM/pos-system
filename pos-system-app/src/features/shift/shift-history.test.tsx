@@ -49,6 +49,15 @@ describe('historial de turnos', () => {
     expect(screen.queryByRole('button', { name: /^Ver reporte, Caja 3/ })).toBeNull();
   });
 
+  it('un turno en cierre se ve como tal y todavía no tiene reporte', async () => {
+    api.shiftHistory = [pastShift('Caja 4', { status: 'CLOSING', closedAt: null })];
+
+    await openShiftTab();
+
+    expect(await screen.findByText('En cierre')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Ver reporte, Caja 4/ })).toBeNull();
+  });
+
   it('sin turnos lo dice', async () => {
     await openShiftTab();
 

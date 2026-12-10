@@ -156,7 +156,7 @@ test('un retiro baja y un ingreso sube el efectivo esperado, y el reporte los li
   assert.equal(Number(preview.data!.expectedCash), 85_000);
   assert.equal(Number(preview.data!.difference), 0);
 
-  const closed = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 85_000 });
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, {});
   assert.equal(closed.status, 200, closed.message);
   assert.equal(Number(closed.data!.shift.expectedCash), 85_000);
 
@@ -189,7 +189,7 @@ test('un retiro mayor que el efectivo esperado del momento falla y no se guarda'
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 0);
 
-  const closed = await closeShiftForActor(app, actor('u2'), shiftId, { countedCash: 0 });
+  const closed = await closeShiftForActor(app, actor('u2'), shiftId, {});
   assert.equal(closed.status, 200, closed.message);
 });
 
@@ -206,7 +206,8 @@ test('sin motivo, en un turno ajeno o en un turno cerrado el movimiento falla', 
   assert.equal(otherUser.status, 403, otherUser.message);
   assert.match(otherUser.message, /responsable/i);
 
-  const closed = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 5_000 });
+  await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 5_000 });
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, {});
   assert.equal(closed.status, 200, closed.message);
 
   const afterClose = await movement('u1', shiftId, 'DEPOSIT', 100, 'Tarde');
@@ -233,7 +234,7 @@ test('dos retiros simultáneos no pueden dejar el efectivo esperado en negativo'
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 400);
 
-  const closed = await closeShiftForActor(app, actor('u2'), shiftId, { countedCash: 400 });
+  const closed = await closeShiftForActor(app, actor('u2'), shiftId, {});
   assert.equal(closed.status, 200, closed.message);
 });
 
@@ -287,6 +288,7 @@ test('la base rechaza movimientos de un turno cerrado, sin monto o sin motivo', 
     /cash_movements_reason_check/i
   );
 
-  const closedAgain = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 100 });
+  await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 100 });
+  const closedAgain = await closeShiftForActor(app, actor('u1'), shiftId, {});
   assert.equal(closedAgain.status, 200, closedAgain.message);
 });

@@ -27,6 +27,10 @@ y tiene tres pestañas:
   está el historial (`GET /api/v1/shifts`): tus turnos, o todos si eres propietario, con filtros
   por día (`DD/MM/AAAA`) y por caja, y carga al deslizar. Tocar un turno cerrado abre su reporte de
   cierre (`GET /api/v1/shifts/{id}/report`).
+  Con turno abierto, **Cerrar turno** hace el cierre ciego en dos pasos: escribes el efectivo
+  contado (queda fijo, `POST /api/v1/shifts/{id}/count`) y solo entonces ves el esperado y el
+  descuadre; cierras con la nota (`POST /api/v1/shifts/{id}/close`), obligatoria si hay descuadre.
+  Si sales antes de cerrar, al volver el turno está **en cierre** y solo pide la nota.
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

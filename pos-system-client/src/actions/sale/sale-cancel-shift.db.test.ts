@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PrismaClient } from '@pos/core/prisma/client';
+import { expectedCash } from '@pos/core/shift-cash';
 import type { Actor } from '@/lib/auth/actor';
 import {
   closeShiftForActor,
@@ -100,7 +101,9 @@ const open = async (actor: Actor, registerIndex: number, base = 100_000) => {
 };
 
 const close = async (actor: Actor, shiftId: string, countedCash: number) => {
-  const result = await closeShiftForActor(app, actor, shiftId, { countedCash, note: 'prueba' });
+  const counted = await countShiftCloseForActor(app, actor, shiftId, { countedCash });
+  assert.equal(counted.status, 200, counted.message);
+  const result = await closeShiftForActor(app, actor, shiftId, { note: 'prueba' });
   assert.equal(result.status, 200, result.message);
   return result.data!;
 };
@@ -120,22 +123,20 @@ const sell = async (actor: Actor, cash: number, card = 0) => {
 };
 
 const stock = async () => (await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock;
-const expectedOf = async (actor: Actor, shiftId: string) => {
-  const preview = await countShiftCloseForActor(app, actor, shiftId, { countedCash: 0 });
-  assert.equal(preview.status, 200, preview.message);
-  return Number(preview.data!.expectedCash);
-};
+/** Expected cash of an open shift, without counting it (a count is final). */
+const expectedOf = async (shiftId: string) =>
+  Number(await expectedCash(db, await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })));
 
 test('el administrador anula una venta de su turno abierto: el efectivo sale del esperado y el stock vuelve', async () => {
   const shiftId = await open(admin, 0, 100_000);
   const stockBefore = await stock();
   const saleId = await sell(admin, 10_000);
-  assert.equal(await expectedOf(admin, shiftId), 110_000);
+  assert.equal(await expectedOf(shiftId), 110_000);
 
   const result = await cancelSaleForActor(app, admin, saleId, 'error de digitación');
   assert.equal(result.status, 200, result.message);
   assert.equal(result.data!.status, 'CANCELLED');
-  assert.equal(await expectedOf(admin, shiftId), 100_000);
+  assert.equal(await expectedOf(shiftId), 100_000);
   assert.equal(await stock(), stockBefore);
   assert.equal(await db.cashMovement.count({ where: { shiftId } }), 0, 'no hay devolución en el mismo turno');
 
@@ -191,7 +192,7 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
     refunds.map((m) => [m.type, Number(m.amount), m.shiftId, m.createdById]),
     [['REFUND', 10_000, ownerShift, owner.userId]]
   );
-  assert.equal(await expectedOf(owner, ownerShift), 10_000);
+  assert.equal(await expectedOf(ownerShift), 10_000);
 
   // El turno cerrado no cambia: mismos números y la venta anulada se informa aparte.
   const after = await getShiftReportForActor(app, owner, closedShift);

@@ -266,7 +266,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** El turno abierto de quien pregunta */
+        /** El turno abierto o en cierre de quien pregunta */
         get: operations["getCurrentShift"];
         put?: never;
         post?: never;
@@ -305,6 +305,40 @@ export interface paths {
         put?: never;
         /** Abrir un turno en una caja libre con la base contada */
         post: operations["openShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Primer paso del cierre: registrar el conteo, que queda fijo, y ver el esperado y el descuadre */
+        post: operations["countShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Segundo paso del cierre: cerrar un turno en cierre con su nota */
+        post: operations["closeShift"];
         delete?: never;
         options?: never;
         head?: never;
@@ -593,10 +627,10 @@ export interface components {
         ShiftHistoryItem: {
             id: string;
             /**
-             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @description `OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado
              * @enum {string}
              */
-            status: "OPEN" | "CLOSED";
+            status: "OPEN" | "CLOSING" | "CLOSED";
             /** @description Fecha y hora de apertura (ISO 8601) */
             openedAt: string;
             /** @description Fecha y hora del cierre; `null` si no se ha cerrado */
@@ -620,10 +654,10 @@ export interface components {
         ClosedShift: {
             id: string;
             /**
-             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @description `OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado
              * @enum {string}
              */
-            status: "OPEN" | "CLOSED";
+            status: "OPEN" | "CLOSING" | "CLOSED";
             /** @description Fecha y hora de apertura (ISO 8601) */
             openedAt: string;
             /** @description Fecha y hora del cierre; `null` si no se ha cerrado */
@@ -707,10 +741,10 @@ export interface components {
         Shift: {
             id: string;
             /**
-             * @description `OPEN` abierto, `CLOSED` cerrado
+             * @description `OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado
              * @enum {string}
              */
-            status: "OPEN" | "CLOSED";
+            status: "OPEN" | "CLOSING" | "CLOSED";
             /** @description Fecha y hora de apertura (ISO 8601) */
             openedAt: string;
             /** @description Efectivo contado al abrir */
@@ -732,9 +766,18 @@ export interface components {
                 id: string;
                 name: string;
             };
+            /** @description El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar */
+            count: {
+                /** @description Efectivo contado: fijo desde que se registra */
+                countedCash: number;
+                /** @description Efectivo que debería haber en la caja */
+                expectedCash: number;
+                /** @description Descuadre: contado menos esperado */
+                difference: number;
+            } | null;
         };
         CurrentShift: {
-            /** @description El turno abierto de quien pregunta; `null` si no tiene */
+            /** @description El turno abierto o en cierre de quien pregunta; `null` si no tiene */
             shift: components["schemas"]["Shift"] | null;
         };
         ShiftOption: {
@@ -746,7 +789,7 @@ export interface components {
             };
             /** @description Lo contado en el último cierre de la caja: referencia para contar la base, nunca la base */
             lastCountedCash: number | null;
-            /** @description El turno abierto en la caja; `null` si está libre */
+            /** @description El turno abierto o en cierre de la caja; `null` si está libre */
             openShift: {
                 id: string;
                 openedAt: string;
@@ -767,6 +810,14 @@ export interface components {
             cashRegisterId: string;
             /** @description Efectivo contado en la caja; no se propone */
             base: number;
+        };
+        CountShiftRequest: {
+            /** @description Efectivo contado en la caja, sin ver el esperado */
+            countedCash: number;
+        };
+        CloseShiftRequest: {
+            /** @description Obligatoria si el descuadre no es cero */
+            note?: string | null;
         };
         ProductPage: {
             data: components["schemas"]["Product"][];
@@ -1804,7 +1855,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description El turno abierto, o `null` */
+            /** @description El turno sin cerrar, o `null` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2011,6 +2062,192 @@ export interface operations {
         responses: {
             /** @description El turno abierto */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador del turno */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description El turno en cierre, con su arqueo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    closeShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador del turno */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description El turno cerrado */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2328,7 +2565,9 @@ export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
 export type Category = components['schemas']['Category'];
 export type CategoryPage = components['schemas']['CategoryPage'];
+export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
 export type ClosedShift = components['schemas']['ClosedShift'];
+export type CountShiftRequest = components['schemas']['CountShiftRequest'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { expectedCash } from '@pos/core/shift-cash';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import {
@@ -143,15 +144,15 @@ const open = async (key: string, registerId: string, base: number) => {
 };
 
 const close = async (key: string, shiftId: string, countedCash: number) => {
-  const closed = await closeShiftForActor(app, actor(key), shiftId, { countedCash, note: 'arqueo' });
+  const counted = await countShiftCloseForActor(app, actor(key), shiftId, { countedCash });
+  assert.equal(counted.status, 200, counted.message);
+  const closed = await closeShiftForActor(app, actor(key), shiftId, { note: 'arqueo' });
   assert.equal(closed.status, 200, closed.message);
 };
 
-const expected = async (key: string, shiftId: string) => {
-  const preview = await countShiftCloseForActor(app, actor(key), shiftId, { countedCash: 0 });
-  assert.equal(preview.status, 200, preview.message);
-  return Number(preview.data!.expectedCash);
-};
+/** Expected cash of an open shift, without counting it (a count is final). */
+const expected = async (shiftId: string) =>
+  Number(await expectedCash(db, await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })));
 
 /** Venta fiada (a crédito) de 10.000, sin pagos. */
 const creditSale = async (key: string, saleDate?: Date, targetStoreId = storeId) => {
@@ -178,7 +179,7 @@ test('un abono en efectivo hoy a una venta de la semana pasada suma al esperado 
   assert.equal(result.status, 201, result.message);
   assert.equal(result.data!.shiftId, todayShiftId);
 
-  assert.equal(await expected('admin1', todayShiftId), 54_000);
+  assert.equal(await expected(todayShiftId), 54_000);
   const oldShift = await db.cashShift.findUniqueOrThrow({ where: { id: oldShiftId } });
   assert.equal(Number(oldShift.expectedCash), 50_000, 'el turno de la venta no cambia');
 
@@ -189,7 +190,7 @@ test('un abono en efectivo hoy a una venta de la semana pasada suma al esperado 
   assert.equal(sale.status, 'PAID');
   assert.equal(sale.shiftId, oldShiftId);
   assert.ok(sale.paidDate);
-  assert.equal(await expected('admin1', todayShiftId), 60_000);
+  assert.equal(await expected(todayShiftId), 60_000);
   await close('admin1', todayShiftId, 60_000);
 });
 
@@ -215,14 +216,14 @@ test('un abono con otro medio queda en el turno abierto pero no suma al efectivo
   const result = await abono('admin1', saleId, 3_000, cardId);
   assert.equal(result.status, 201, result.message);
   assert.equal(result.data!.shiftId, shiftId);
-  assert.equal(await expected('admin1', shiftId), 2_000);
+  assert.equal(await expected(shiftId), 2_000);
   await close('admin1', shiftId, 2_000);
 });
 
 test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve como abono', async () => {
   const shiftId = await open('admin1', registerIds[3], 8_000);
   const pending = await creditSale('admin1');
-  assert.equal(await expected('admin1', shiftId), 8_000);
+  assert.equal(await expected(shiftId), 8_000);
 
   const creditMethodSale = await createSaleForActor(app, actor('admin1'), {
     saleData: { storeId, sellerId, status: 'PENDING' },
@@ -230,14 +231,14 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
     salePayments: [{ paymentMethodId: creditId, amount: 2_000 }],
   });
   assert.equal(creditMethodSale.status, 201, creditMethodSale.message);
-  assert.equal(await expected('admin1', shiftId), 8_000);
+  assert.equal(await expected(shiftId), 8_000);
 
   const asAbono = await abono('admin1', pending, 1_000, creditId);
   assert.equal(asAbono.status, 400, asAbono.message);
   const over = await abono('admin1', pending, 10_000.01);
   assert.equal(over.status, 400, over.message);
   assert.match(over.message, /saldo pendiente/i);
-  assert.equal(await expected('admin1', shiftId), 8_000);
+  assert.equal(await expected(shiftId), 8_000);
   await close('admin1', shiftId, 8_000);
 });
 
@@ -268,7 +269,7 @@ test('modificar o borrar un pago de un turno cerrado falla con un mensaje claro'
 
   const edited = await updateSalePaymentForActor(app, actor('admin1'), paymentId, { amount: 4_000 });
   assert.equal(edited.status, 200, edited.message);
-  assert.equal(await expected('admin1', shiftId), 4_000);
+  assert.equal(await expected(shiftId), 4_000);
 
   await close('admin1', shiftId, 4_000);
 
@@ -294,7 +295,7 @@ test('borrar un abono del turno abierto reabre la deuda de una venta ya saldada'
   const remove = await deleteSalePaymentForActor(app, actor('admin1'), payment.data!.id);
   assert.equal(remove.status, 200, remove.message);
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PENDING');
-  assert.equal(await expected('admin1', shiftId), 0);
+  assert.equal(await expected(shiftId), 0);
   await close('admin1', shiftId, 0);
 });
 
@@ -342,13 +343,13 @@ test('el administrador solo edita o borra pagos de su propio turno abierto; el p
   assert.equal(edit.status, 403, edit.message);
   const remove = await deleteSalePaymentForActor(app, actor('admin1'), paymentId);
   assert.equal(remove.status, 403, remove.message);
-  assert.equal(await expected('admin2', shift2), 5_000, 'el arqueo del otro turno no cambia');
+  assert.equal(await expected(shift2), 5_000, 'el arqueo del otro turno no cambia');
 
   const own = await updateSalePaymentForActor(app, actor('admin2'), paymentId, { amount: 4_000 });
   assert.equal(own.status, 200, own.message);
   const byOwner = await updateSalePaymentForActor(app, actor('owner'), paymentId, { amount: 3_000 });
   assert.equal(byOwner.status, 200, byOwner.message);
-  assert.equal(await expected('admin2', shift2), 3_000);
+  assert.equal(await expected(shift2), 3_000);
   const ownerDelete = await deleteSalePaymentForActor(app, actor('owner'), paymentId);
   assert.equal(ownerDelete.status, 200, ownerDelete.message);
 

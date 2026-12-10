@@ -113,6 +113,12 @@ export function ShiftHistory({ children, enabled, refreshing, onRefresh }: Shift
   );
 }
 
+const STATUS_LABEL: Record<ShiftHistoryItem['status'], string> = {
+  OPEN: 'Abierto',
+  CLOSING: 'En cierre',
+  CLOSED: 'Cerrado',
+};
+
 function ShiftRow({ shift }: { shift: ShiftHistoryItem }) {
   const colors = useColors();
   const closed = shift.status === 'CLOSED';
@@ -134,7 +140,7 @@ function ShiftRow({ shift }: { shift: ShiftHistoryItem }) {
       </Text>
       <View style={styles.badges}>
         <Text style={[styles.badge, { color: closed ? colors.textMuted : colors.primary }]}>
-          {closed ? 'Cerrado' : 'Abierto'}
+          {STATUS_LABEL[shift.status]}
         </Text>
         {shift.forced && <Text style={[styles.badge, { color: colors.destructive }]}>Cierre forzado</Text>}
         {closed && <Text style={[styles.badge, styles.action, { color: colors.primary }]}>Ver reporte ›</Text>}

@@ -12,7 +12,9 @@ const reference = z.object({ id: z.string(), name: z.string() });
 
 const summaryFields = {
   id: z.string(),
-  status: z.enum(['OPEN', 'CLOSED']).describe('`OPEN` abierto, `CLOSED` cerrado'),
+  status: z
+    .enum(['OPEN', 'CLOSING', 'CLOSED'])
+    .describe('`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado'),
   openedAt: z.string().describe('Fecha y hora de apertura (ISO 8601)'),
   closedAt: z.string().nullable().describe('Fecha y hora del cierre; `null` si no se ha cerrado'),
   forced: z.boolean().describe('Cierre forzado: lo cerró el propietario'),

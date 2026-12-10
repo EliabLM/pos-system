@@ -4,7 +4,7 @@ import { businessDayBounds } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { movementInclude, type CashMovementWithCreator } from './shift-movements.js';
-import { shiftInclude, type ShiftWithRelations } from './shifts.js';
+import { SHIFT_IN_CLOSING_MESSAGE, shiftInclude, type ShiftWithRelations } from './shifts.js';
 
 /**
  * Historial and close report of the turnos (GLOSSARY.md), shared by the web and
@@ -37,7 +37,7 @@ const historyWhere = (actor: Actor, { date, cashRegisterId }: ShiftHistoryFilter
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * One page of the shifts, newest first (open or closed, also the short ones).
+ * One page of the shifts, newest first (in any status, also the short ones).
  * The cursor carries the id of the last shift: shifts are never deleted, and
  * PostgreSQL compares its `openedAt` with all its precision.
  */
@@ -155,7 +155,12 @@ export async function getShiftReport(db: HistoryDb & ReportDb, actor: Actor, shi
   }
   if (shift.status !== CashShiftStatus.CLOSED) {
     // Without a close there is no arqueo, and showing the expected cash would break the blind count.
-    throw new RuleError('CONFLICT', 'El turno sigue abierto. Cierra el turno para ver el reporte');
+    throw new RuleError(
+      'CONFLICT',
+      shift.status === CashShiftStatus.CLOSING
+        ? `${SHIFT_IN_CLOSING_MESSAGE}. Ciérralo para ver el reporte`
+        : 'El turno sigue abierto. Cierra el turno para ver el reporte',
+    );
   }
   return buildShiftReport(db, shift);
 }
