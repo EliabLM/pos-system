@@ -35,7 +35,15 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "POS Ágil usa la cámara para tomar la foto de un producto.",
+          "photosPermission": "POS Ágil usa tus fotos para ponerle imagen a un producto.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
