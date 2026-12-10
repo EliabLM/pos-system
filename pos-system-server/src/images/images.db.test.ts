@@ -119,6 +119,40 @@ describe('imágenes de producto en la API', () => {
     expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:unsupported-media-type', detail: 'Formato no permitido. Usa JPG, PNG o WebP' });
   });
 
+  it('una imagen de 24 megapíxeles se procesa; una de más responde 422', async () => {
+    // WebP: a PNG of this size would not fit under the upload limit of the test.
+    const solid = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 3, background: '#c33' } }).webp().toBuffer();
+
+    const atLimit = await upload(alpha.owner.email, await solid(6000, 4000), 'foto.webp');
+    const over = await upload(alpha.owner.email, await solid(6001, 4000), 'foto.webp');
+
+    expect(atLimit.status).toBe(201);
+    expect(over.status).toBe(422);
+    expect(over.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(over.body).toMatchObject({
+      type: 'urn:pos-agil:problem:validation',
+      detail: 'La imagen supera el máximo de 24 megapíxeles',
+    });
+  });
+
+  it('respeta la orientación de la cámara y la transparencia', async () => {
+    const turned = await sharp({ create: { width: 80, height: 40, channels: 3, background: '#c33' } })
+      .jpeg()
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    const clear = await sharp({ create: { width: 40, height: 40, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .png()
+      .toBuffer();
+    const stored = async (file: Buffer) => {
+      const { key } = (await upload(alpha.owner.email, file)).body as { key: string };
+      return sharp((await storage.get(key))?.data).metadata();
+    };
+
+    expect(await stored(turned)).toMatchObject({ width: 40, height: 80 });
+    expect(await stored(clear)).toMatchObject({ hasAlpha: true });
+  });
+
   it('un archivo sobre el límite responde 413', async () => {
     const big = await noisyPng(400, 400);
     expect(big.length).toBeGreaterThan(MAX_BYTES);

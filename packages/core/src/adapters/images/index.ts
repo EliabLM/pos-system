@@ -14,6 +14,7 @@ export { S3ImageStorage, type S3Config } from './s3-storage.js';
 export { S3_VARIABLES, imageStorageFromEnv, s3ConfigFromEnv } from './config.js';
 export {
   MAX_IMAGE_DIMENSION,
+  MAX_INPUT_MEGAPIXELS,
   TARGET_OUTPUT_BYTES,
   detectImageType,
   maxUploadBytes,

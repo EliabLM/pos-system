@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { productImageKey } from '../../domain/image-keys.js';
-import { detectImageType, processProductImage } from './product-image.js';
+import {
+  ImageTooManyPixelsError,
+  MAX_INPUT_MEGAPIXELS,
+  detectImageType,
+  processProductImage,
+} from './product-image.js';
 import { WEBP, type ImageStorage } from './storage.js';
 
 export type ImageUploadStatus = 400 | 411 | 413 | 415 | 422;
@@ -101,7 +106,10 @@ export async function uploadProductImage(
   let output: Buffer;
   try {
     output = await processProductImage(input);
-  } catch {
+  } catch (error) {
+    if (error instanceof ImageTooManyPixelsError) {
+      throw new ImageUploadError(422, `La imagen supera el máximo de ${MAX_INPUT_MEGAPIXELS} megapíxeles`);
+    }
     throw new ImageUploadError(422, 'No se pudo procesar la imagen');
   }
 

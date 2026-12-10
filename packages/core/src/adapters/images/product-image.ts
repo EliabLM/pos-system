@@ -9,8 +9,12 @@ export type DetectedImageType = 'jpeg' | 'png' | 'webp';
 export const MAX_IMAGE_DIMENSION = 1600;
 /** Upper bound for the stored WebP; quality is lowered until it fits. */
 export const TARGET_OUTPUT_BYTES = 400 * 1024;
-/** Reject decompression bombs before decoding (~40 megapixels). */
-const MAX_INPUT_PIXELS = 40_000_000;
+/**
+ * Largest picture decoded (about 96 MB in memory): decompression bombs and
+ * several uploads at once must not exhaust the small VPS.
+ */
+export const MAX_INPUT_MEGAPIXELS = 24;
+const MAX_INPUT_PIXELS = MAX_INPUT_MEGAPIXELS * 1_000_000;
 // (max dimension, quality) attempts, from best to smallest output.
 const ENCODE_STEPS: ReadonlyArray<readonly [number, number]> = [
   [MAX_IMAGE_DIMENSION, 80],
@@ -46,18 +50,37 @@ export function detectImageType(buf: Uint8Array): DetectedImageType | null {
   return null;
 }
 
+/** The picture has more pixels than `MAX_INPUT_MEGAPIXELS`. */
+export class ImageTooManyPixelsError extends Error {
+  constructor() {
+    super('IMAGE_TOO_MANY_PIXELS');
+    this.name = 'ImageTooManyPixelsError';
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
 /**
  * Normalizes an uploaded image: applies EXIF orientation, strips metadata,
  * fits it within MAX_IMAGE_DIMENSION and re-encodes to WebP under
  * TARGET_OUTPUT_BYTES (lowering quality, then size, if needed). Throws if the
- * bytes are not a decodable image.
+ * bytes are not a decodable image, or `ImageTooManyPixelsError`.
  */
 export async function processProductImage(input: Buffer): Promise<Buffer> {
-  // Decode, orient and strip metadata once; re-encode until under target.
-  const base = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' }).rotate();
+  // Only the header: says how big the picture is without decoding it.
+  const { width = 0, height = 0 } = await sharp(input, { limitInputPixels: false }).metadata();
+  if (width * height > MAX_INPUT_PIXELS) throw new ImageTooManyPixelsError();
+
+  // Decoded once, already oriented and at its largest stored size (at most
+  // about 10 MB); every attempt encodes from these pixels, never from the file.
+  const { data, info } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize({ width: MAX_IMAGE_DIMENSION, height: MAX_IMAGE_DIMENSION, fit: 'inside', withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const decoded = { raw: { width: info.width, height: info.height, channels: info.channels } };
+
   for (const [dimension, quality] of ENCODE_STEPS) {
-    const output = await base
-      .clone()
+    const output = await sharp(data, decoded)
       .resize({ width: dimension, height: dimension, fit: 'inside', withoutEnlargement: true })
       .webp({ quality, effort: 4 })
       .toBuffer();
