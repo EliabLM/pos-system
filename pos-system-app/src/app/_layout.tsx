@@ -86,6 +86,28 @@ function SessionGate() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="sales/index"
+          options={{
+            headerShown: true,
+            title: 'Ventas',
+            headerBackTitle: 'Vender',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="sales/[id]"
+          options={{
+            headerShown: true,
+            title: 'Venta',
+            headerBackTitle: 'Ventas',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

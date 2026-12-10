@@ -7,6 +7,7 @@ import type {
   Product,
   ProductDetail,
   Sale,
+  SaleSummary,
   Seller,
   Shift,
   ShiftHistoryItem,
@@ -121,8 +122,12 @@ export function fakeApi() {
     paymentMethods: [] as PaymentMethod[],
     /** `Idempotency-Key` and body of every `POST /sales` received. */
     saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
-    /** Sales saved, once per key. */
+    /** Sales saved, once per key; the list answers them in this order. */
     sales: [] as Sale[],
+    /** Query of every `GET /sales` request received. */
+    saleQueries: [] as URLSearchParams[],
+    /** The active stores of the organization. */
+    stores: [] as { id: string; name: string }[],
     /** Like `dropNextOpenAnswer`, for a sale. */
     dropNextSaleAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
@@ -225,6 +230,32 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         const query = new URL(request.url).searchParams;
         return page<Seller | PaymentMethod>(pathname === '/api/v1/sellers' ? api.sellers : api.paymentMethods, query, 100);
+      }
+      if (pathname === '/api/v1/stores') {
+        if (!valid) return problem(401, 'No autenticado');
+        return page(api.stores, new URL(request.url).searchParams, 100);
+      }
+      if (pathname === '/api/v1/sales' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        api.saleQueries.push(query);
+        const [status, from, to, storeId] = ['status', 'from', 'to', 'storeId'].map((name) => query.get(name));
+        // The business day of the sale: Colombia is UTC-5 all year.
+        const dayOf = (item: Sale) => new Date(Date.parse(item.saleDate) - 5 * 3_600_000).toISOString().slice(0, 10);
+        const found = api.sales.filter(
+          (item) =>
+            (!status || (status === 'OVERDUE' ? item.overdue : item.status === status)) &&
+            (!from || dayOf(item) >= from) &&
+            (!to || dayOf(item) <= to) &&
+            (!storeId || item.store.id === storeId),
+        );
+        return page<SaleSummary>(found.map(toSummary), query, api.pageSize);
+      }
+      const saleId = /^\/api\/v1\/sales\/([^/]+)$/.exec(pathname)?.[1];
+      if (saleId) {
+        if (!valid) return problem(401, 'No autenticado');
+        const found = api.sales.find((item) => item.id === decodeURIComponent(saleId));
+        return found ? Response.json(found) : problem(404, 'Venta no encontrada');
       }
       if (pathname === '/api/v1/sales' && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
@@ -638,3 +669,38 @@ export const closeReport = (
 /** A shift of the person signed in already counted, waiting only for its close. */
 export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
   openShift(cashRegister, { status: 'CLOSING', count });
+
+const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, store, seller, customer }: Sale): SaleSummary =>
+  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, store, seller, customer });
+
+/** A sale as the API gives it: paid in cash unless it says otherwise. */
+export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
+  id: `v-${saleNumber}`,
+  saleNumber,
+  status: 'PAID',
+  overdue: false,
+  saleDate: '2026-12-09T15:00:00.000Z',
+  dueDate: null,
+  notes: null,
+  total: 5000,
+  paid: 5000,
+  balance: 0,
+  shiftId: 't1',
+  store: { id: 's1', name: 'Centro' },
+  seller: { id: 'v1', name: 'Marta Vendedora' },
+  customer: null,
+  createdBy: { id: ME.user.id, name: ME.user.name },
+  items: [{ id: 'i1', productId: 'p1', productName: 'Arroz', quantity: 2, unitPrice: 2500, subtotal: 5000 }],
+  payments: [
+    {
+      id: 'pg1',
+      amount: 5000,
+      reference: null,
+      paymentDate: '2026-12-09T15:00:00.000Z',
+      shiftId: 't1',
+      paymentMethod: { id: 'm1', name: 'Efectivo', type: 'CASH' },
+    },
+  ],
+  createdAt: '2026-12-09T15:00:00.000Z',
+  ...fields,
+});
