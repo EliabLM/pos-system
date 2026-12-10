@@ -111,12 +111,36 @@ async function checkPayments(tx: Prisma.TransactionClient, actor: Actor, payment
   return payments.map((payment) => ({ ...payment, amount: toMoney(payment.amount) }));
 }
 
-/** Creates the sale and returns its id. Takes the transaction of the entry. */
-export async function createSale(
-  tx: Prisma.TransactionClient,
-  actor: Actor,
-  input: CreateSaleInput,
-): Promise<{ id: string; saleNumber: string }> {
+/** A line of a sale already checked: its price, list price and subtotal. */
+export interface CheckedLine {
+  productId: string;
+  unitMeasureId?: string | null | undefined;
+  quantity: number;
+  listPrice: Prisma.Decimal;
+  unitPrice: Prisma.Decimal;
+  subtotal: Prisma.Decimal;
+}
+
+/** A sale that passed every rule, ready to be recorded (or to wait for approval). */
+export interface CheckedSale {
+  storeId: string;
+  sellerId: string;
+  customerId: string | null;
+  /** The open shift of the actor, locked until the commit (ADR 0001). */
+  shiftId: string;
+  /** In product order. */
+  lines: CheckedLine[];
+  total: Prisma.Decimal;
+  payments: (Omit<SalePaymentInput, 'amount'> & { amount: Prisma.Decimal })[];
+  paid: Prisma.Decimal;
+}
+
+/**
+ * Every rule of creating a sale but the stock, with reads only: store, customer,
+ * products, units, price, payments, seller and the actor's open shift (locked).
+ * `createSale` records what it returns; a venta pendiente de aprobación keeps it.
+ */
+export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, input: CreateSaleInput): Promise<CheckedSale> {
   const orgId = actor.organizationId;
   if (input.items.length === 0) throw new RuleError('INVALID', 'La venta debe tener al menos un artículo');
   if (input.status === 'PENDING' && !input.dueDate) throw new RuleError('INVALID', DUE_DATE_REQUIRED_MESSAGE);
@@ -165,7 +189,14 @@ export async function createSale(
     .map((item) => {
       const listPrice = productOf(item.productId).salePrice;
       const unitPrice = item.unitPrice === undefined ? listPrice : toMoney(item.unitPrice);
-      return { ...item, listPrice, unitPrice, subtotal: unitPrice.times(item.quantity) };
+      return {
+        productId: item.productId,
+        unitMeasureId: item.unitMeasureId,
+        quantity: item.quantity,
+        listPrice,
+        unitPrice,
+        subtotal: unitPrice.times(item.quantity),
+      };
     })
     .sort((a, b) => a.productId.localeCompare(b.productId));
   const total = sumOf(lines.map((line) => line.subtotal));
@@ -185,6 +216,27 @@ export async function createSale(
   const shift = await lockOwnShift(tx, actor, { storeId });
   if (!shift) throw new RuleError('CONFLICT', NO_OPEN_SHIFT_MESSAGE);
   if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
+
+  return {
+    storeId,
+    sellerId: seller.id,
+    customerId: input.customerId ?? null,
+    shiftId: shift.id,
+    lines,
+    total,
+    payments,
+    paid,
+  };
+}
+
+/** Creates the sale and returns its id. Takes the transaction of the entry. */
+export async function createSale(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  input: CreateSaleInput,
+): Promise<{ id: string; saleNumber: string }> {
+  const orgId = actor.organizationId;
+  const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = await checkSale(tx, actor, input);
 
   // Atomic counter (UPDATE … RETURNING): locks the store row until the commit,
   // so its sales are numbered in order and a rollback consumes no number.
@@ -208,9 +260,9 @@ export async function createSale(
       organizationId: orgId,
       storeId,
       userId: actor.userId,
-      sellerId: seller.id,
-      shiftId: shift.id,
-      customerId: input.customerId ?? null,
+      sellerId,
+      shiftId,
+      customerId,
       status: settled ? 'PAID' : input.status,
       saleDate,
       dueDate: input.status === 'PENDING' ? (input.dueDate ?? null) : null,
@@ -270,7 +322,7 @@ export async function createSale(
     await tx.salePayment.createMany({
       data: payments.map((payment) => ({
         saleId: sale.id,
-        shiftId: shift.id,
+        shiftId,
         paymentMethodId: payment.paymentMethodId,
         amount: payment.amount,
         reference: payment.reference ?? null,
