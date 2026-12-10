@@ -6,6 +6,7 @@ import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
 import { cancelSale } from '@pos/core/sale-cancel';
+import { createSaleApprovingShortages } from '@pos/core/pending-sales';
 import { findSale, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
 import { createSale } from '@pos/core/sales';
 import { defineRoute } from '../contract/route.js';
@@ -61,7 +62,17 @@ export const saleRequestFields = z.object({
     .default([]),
 });
 
-const saleRequest = component('CreateSaleRequest', saleRequestFields);
+const saleRequest = component(
+  'CreateSaleRequest',
+  saleRequestFields.extend({
+    approveWithoutStock: z
+      .boolean()
+      .optional()
+      .describe(
+        'Solo el propietario: aprueba vender lo que falte. Se crea una Entrada automática por venta sin stock y la venta queda «Aprobada sin stock». Sin ella, un faltante es 409 con `shortages`',
+      ),
+  }),
+);
 
 const reference = z.object({ id: z.string(), name: z.string() });
 
@@ -242,7 +253,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     operationId: 'createSale',
     tag: TAG,
     summary:
-      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`); 403 si el administrador cambia el precio',
+      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock`',
     access: 'session',
     body: saleRequest,
     idempotent: true,
@@ -253,7 +264,8 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     const key = idempotencyKeyOf(req);
     const input = validate(saleRequest, req.body);
     return runIdempotent(prisma, actor, { key, operation: 'createSale', payload: input }, async (tx) => {
-      const { id } = await createSale(tx, actor, {
+      const create = input.approveWithoutStock ? createSaleApprovingShortages : createSale;
+      const { id } = await create(tx, actor, {
         sellerId: input.sellerId,
         customerId: input.customerId,
         status: input.status === 'CREDIT' ? 'PENDING' : 'PAID',
