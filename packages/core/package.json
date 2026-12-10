@@ -15,6 +15,7 @@
     "./auth/env": "./dist/adapters/auth/env.js",
     "./auth/messages": "./dist/domain/auth-messages.js",
     "./auth/options": "./dist/adapters/auth/options.js",
+    "./business-day": "./dist/domain/business-day.js",
     "./catalogs": "./dist/adapters/prisma/catalogs.js",
     "./customers": "./dist/adapters/prisma/customers.js",
     "./db": "./dist/adapters/prisma/db.js",
