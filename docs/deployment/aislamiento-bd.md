@@ -12,7 +12,8 @@ RLS rige en producción **desde el 7-dic-2026**. La web (`pos-client`) y la API
 (`pos-server`) conectan como `pos_app`, sin `SUPERUSER` ni `BYPASSRLS`.
 
 Ops lo verificó el 8-dic-2026 (#245): con la organización de pruebas no se ve
-ninguna fila de otra en las 22 tablas con `organization_id`.
+ninguna fila de otra en las 22 tablas con `organization_id` que había entonces.
+Desde #305 son 23, con `idempotency_keys`.
 
 ## Cómo funciona
 
@@ -78,7 +79,7 @@ inyectado, que podría fijar las mismas variables de sesión.
      -f verificar-rls.sql
    ```
 
-   **Esperado:** 22 tablas, `ajenas = 0` en todas y `propias > 0` en las que el
+   **Esperado:** 23 tablas, `ajenas = 0` en todas y `propias > 0` en las que el
    negocio de pruebas tiene datos. El número de tablas sube cuando se agrega una
    con `organization_id`.
 

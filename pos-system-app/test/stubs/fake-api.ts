@@ -1,4 +1,13 @@
-import type { Customer, CustomerDetail, Product, ProductDetail, Shift, ShiftOption } from '@pos/dto-types';
+import type {
+  CashMovement,
+  Customer,
+  CustomerDetail,
+  Product,
+  ProductDetail,
+  Shift,
+  ShiftMovementRequest,
+  ShiftOption,
+} from '@pos/dto-types';
 
 /** A category or a brand, as the API lists them. */
 export interface Taxon {
@@ -15,6 +24,8 @@ export function fakeApi() {
   const requests: string[] = [];
   /** What each `Idempotency-Key` opened, to answer a retry the same. */
   const replies = new Map<string, { body: string; shift: Shift }>();
+  /** The same for each retiro or ingreso. */
+  const movementReplies = new Map<string, { body: string; movement: CashMovement }>();
   let next = 0;
   const api = {
     /** `METHOD /path` of every request received. */
@@ -62,6 +73,20 @@ export function fakeApi() {
     openedShifts: [] as Shift[],
     /** Saves the next opening and then the connection drops (`offline`) before the answer arrives. */
     dropNextOpenAnswer: false,
+    /** `Idempotency-Key` and body of every movement received. */
+    movementRequests: [] as { key: string | null; body: ShiftMovementRequest }[],
+    /** Retiros e ingresos saved in the open shift, once per key. */
+    movements: [] as CashMovement[],
+    /** Sales of the open shift, as its summary counts them. */
+    salesCount: 0,
+    /** Answers every retiro with this rejection. */
+    rejectWithdrawals: null as string | null,
+    /** Like `dropNextOpenAnswer`, for a movement. */
+    dropNextMovementAnswer: false,
+    /** Saves the next write and then answers this server error. */
+    failNextWriteAnswer: null as number | null,
+    /** `/shifts/current` and `/options` answer as if no shift had been opened yet. */
+    staleShiftReads: false,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -107,11 +132,55 @@ export function fakeApi() {
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');
-        return Response.json({ shift: api.currentShift });
+        return Response.json({ shift: api.staleShiftReads ? null : api.currentShift });
+      }
+      if (pathname === '/api/v1/shifts/current/summary') {
+        if (!valid) return problem(401, 'No autenticado');
+        const total = (type: CashMovement['type']) =>
+          api.movements.reduce((sum, item) => (item.type === type ? sum + item.amount : sum), 0);
+        return Response.json({
+          summary: api.currentShift && {
+            shiftId: api.currentShift.id,
+            deposits: total('DEPOSIT'),
+            withdrawals: total('WITHDRAWAL'),
+            salesCount: api.salesCount,
+          },
+        });
+      }
+      const movementsOf = /^\/api\/v1\/shifts\/([^/]+)\/movements$/.exec(pathname)?.[1];
+      if (movementsOf && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as ShiftMovementRequest;
+        api.movementRequests.push({ key, body });
+        const replay = key ? movementReplies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.movement, { status: 201 });
+        }
+        if (body.type === 'WITHDRAWAL' && api.rejectWithdrawals) return problem(422, api.rejectWithdrawals);
+        const movement: CashMovement = {
+          id: `m-${api.movements.length + 1}`,
+          shiftId: movementsOf,
+          ...body,
+          createdAt: '2026-12-09T14:00:00.000Z',
+          createdBy: { id: ME.user.id, name: ME.user.name },
+        };
+        api.movements.push(movement);
+        if (key) movementReplies.set(key, { body: JSON.stringify(body), movement });
+        if (api.dropNextMovementAnswer) {
+          api.dropNextMovementAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(movement, { status: 201 });
       }
       if (pathname === '/api/v1/shifts/options') {
         if (!valid) return problem(401, 'No autenticado');
-        return Response.json({ data: api.shiftOptions });
+        return Response.json({
+          data: api.staleShiftReads ? api.shiftOptions.map((option) => ({ ...option, openShift: null })) : api.shiftOptions,
+        });
       }
       if (pathname === '/api/v1/shifts' && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
@@ -147,6 +216,7 @@ export function fakeApi() {
           api.offline = true;
           throw new TypeError('Network request failed');
         }
+        if (api.failNextWriteAnswer) return failWrite();
         return Response.json(opened, { status: 201 });
       }
       const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
@@ -208,6 +278,11 @@ export function fakeApi() {
       return problem(404, 'La ruta no existe');
     },
   };
+  function failWrite() {
+    const status = api.failNextWriteAnswer ?? 500;
+    api.failNextWriteAnswer = null;
+    return problem(status, 'Ocurrió un error inesperado');
+  }
   return api;
 }
 

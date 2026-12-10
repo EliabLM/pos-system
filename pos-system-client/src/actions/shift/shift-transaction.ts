@@ -11,6 +11,8 @@ import { businessDayRange } from '@/lib/time';
 import { ActorError, type Actor } from '@/lib/auth/actor';
 import { RuleError, type RuleErrorKind } from '@pos/core/errors';
 import { ACTIVE_MEMBERSHIP_WHERE } from '@pos/core/membership-rules';
+import { expectedCash, lockShift } from '@pos/core/shift-cash';
+import { movementInclude, recordShiftMovement, type CashMovementWithCreator } from '@pos/core/shift-movements';
 import {
   findCurrentShift,
   getShiftOptions,
@@ -63,13 +65,7 @@ const ruleResponse = (error: unknown) => {
   return null;
 };
 
-const movementInclude = {
-  createdBy: { select: { id: true, name: true } },
-} satisfies Prisma.CashMovementInclude;
-
-export type CashMovementWithCreator = Prisma.CashMovementGetPayload<{
-  include: typeof movementInclude;
-}>;
+export type { CashMovementWithCreator };
 
 export interface ShiftReport {
   shift: ShiftWithRelations;
@@ -114,66 +110,11 @@ class ShiftAlreadyClosedError extends Error {}
 
 const isOpen = (status: CashShiftStatus) => status === CashShiftStatus.OPEN;
 
-/**
- * Cash expected in the caja: base + CASH payments collected in the shift,
- * minus retiros and devoluciones and plus ingresos (GLOSSARY.md, "Efectivo
- * esperado").
- */
-const expectedCash = async (
-  db: PrismaClient | Prisma.TransactionClient,
-  shift: { id: string; base: Prisma.Decimal }
-) => {
-  const [cashPayments, movementTotals] = await Promise.all([
-    db.salePayment.findMany({
-      where: {
-        shiftId: shift.id,
-        isDeleted: false,
-        paymentMethod: { type: PaymentType.CASH },
-        sale: { isDeleted: false, status: { not: 'CANCELLED' } },
-      },
-      select: { amount: true },
-    }),
-    db.cashMovement.groupBy({
-      by: ['type'],
-      where: { shiftId: shift.id },
-      _sum: { amount: true },
-    }),
-  ]);
-  const netMovements = movementTotals.reduce(
-    (sum, movement) =>
-      movement.type === CashMovementType.DEPOSIT
-        ? sum.plus(movement._sum.amount ?? 0)
-        : sum.minus(movement._sum.amount ?? 0),
-    toMoney(0)
-  );
-  return cashPayments
-    .reduce((sum, payment) => sum.plus(payment.amount), toMoney(shift.base))
-    .plus(netMovements);
-};
-
 const loadShift = (db: PrismaClient, organizationId: string, shiftId: string) =>
   db.cashShift.findFirst({
     where: { id: shiftId, organizationId },
     include: shiftInclude,
   });
-
-/**
- * Lock the shift row for the rest of the transaction. Serializes a retiro or
- * ingreso with the close (and with other movements), so the expected cash is
- * never computed from a stale state. Returns false when the shift is not of
- * the actor's organization.
- */
-const lockShift = async (
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  shiftId: string
-) => {
-  const locked = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "cash_shifts"
-    WHERE "id" = ${shiftId}::uuid AND "organization_id" = ${organizationId}::uuid
-    FOR UPDATE`;
-  return locked.length > 0;
-};
 
 /**
  * Who may close a shift: its responsible, or the OWNER (cierre forzado, spec
@@ -393,20 +334,7 @@ export const closeShiftForActor = async (
 
 class ShiftNotFoundError extends Error {}
 class ShiftForbiddenError extends Error {}
-class ShiftMovementNotFoundError extends Error {}
-class ShiftMovementForbiddenError extends Error {}
-class ShiftMovementClosedError extends Error {}
-class ShiftMovementLimitError extends Error {
-  constructor(readonly expected: Prisma.Decimal) {
-    super();
-  }
-}
-
-/**
- * Retiro or ingreso in an OPEN shift of the responsible administrator. Locks
- * the shift row so two movements (or a movement and the close) cannot compute
- * the expected cash from the same stale state.
- */
+/** Retiro or ingreso in an open shift of the actor (core `recordShiftMovement`). */
 export const recordShiftMovementForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -415,58 +343,20 @@ export const recordShiftMovementForActor = async (
 ): Promise<ActionResponse<CashMovementWithCreator | null>> => {
   const parsed = recordShiftMovementInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
-  const amount = toMoney(parsed.data.amount);
-  const isWithdrawal = parsed.data.type === CashMovementType.WITHDRAWAL;
 
   try {
     const saved = await db.$transaction(
-      async (tx) => {
-        const locked = await lockShift(tx, actor.organizationId, shiftId);
-        if (!locked) throw new ShiftMovementNotFoundError();
-
-        const shift = await tx.cashShift.findFirstOrThrow({
-          where: { id: shiftId, organizationId: actor.organizationId },
-          include: shiftInclude,
-        });
-        if (shift.openedById !== actor.userId) throw new ShiftMovementForbiddenError();
-        if (!isOpen(shift.status)) throw new ShiftMovementClosedError();
-
-        if (isWithdrawal) {
-          const expected = await expectedCash(tx, shift);
-          if (amount.gt(expected)) throw new ShiftMovementLimitError(expected);
-        }
-
-        return tx.cashMovement.create({
-          data: {
-            organizationId: actor.organizationId,
-            shiftId: shift.id,
-            type: parsed.data.type,
-            amount,
-            reason: parsed.data.reason,
-            createdById: actor.userId,
-          },
-          include: movementInclude,
-        });
-      },
+      (tx) => recordShiftMovement(tx, actor, shiftId, parsed.data),
       { maxWait: 10000, timeout: 30000 }
     );
-
     return {
       status: 201,
-      message: isWithdrawal ? 'Retiro registrado exitosamente' : 'Ingreso registrado exitosamente',
+      message: saved.type === CashMovementType.WITHDRAWAL ? 'Retiro registrado exitosamente' : 'Ingreso registrado exitosamente',
       data: saved,
     };
   } catch (error) {
-    if (error instanceof ShiftMovementNotFoundError) return notFound();
-    if (error instanceof ShiftMovementForbiddenError) {
-      return forbidden('Solo el responsable del turno puede registrar retiros e ingresos');
-    }
-    if (error instanceof ShiftMovementClosedError) return conflict('El turno ya está cerrado');
-    if (error instanceof ShiftMovementLimitError) {
-      return invalidInput(
-        `El retiro supera el efectivo esperado del turno (${error.expected.toFixed(2)})`
-      );
-    }
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error recording shift movement:', error);
     return internalError();
   }

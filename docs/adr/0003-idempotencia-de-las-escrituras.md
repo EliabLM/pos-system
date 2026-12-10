@@ -27,4 +27,4 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 
 - Toda ruta nueva que escribe se declara con `idempotent: true`, lee la clave con `idempotencyKeyOf()` y envuelve su caso de uso en `runIdempotent()`. El caso de uso recibe la transacción y no debe hacer consultas después de un error de PostgreSQL dentro de ella (la transacción ya quedó abortada); por eso `openShift` decide el mensaje de un choque de índices por el nombre del índice.
 - La tabla crece con una fila por escritura de la API; la limpieza por persona la mantiene acotada. Si llega a pesar, se puede añadir un borrado periódico sin cambiar el contrato.
-- `@pos/api-client` trae `newIdempotencyKey()` y la app usa `useIdempotentMutation()`, que conserva la clave mientras la API no haya respondido.
+- `@pos/api-client` trae `newIdempotencyKey()` y la app usa `useIdempotentMutation()`, que conserva la clave mientras no se sepa si la escritura quedó guardada: sin respuesta o con un 5xx (#306).

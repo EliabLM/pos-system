@@ -1,38 +1,45 @@
-import { ApiClientError } from '@pos/api-client';
 import type { Shift, ShiftOption } from '@pos/dto-types';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { Button } from '@/ui/button';
 import { Card, Screen } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
+import { failureOf } from './failure';
 import { dateTime, money, parseAmount } from './format';
-import { useCurrentShift, useOpenShift, useShiftOptions } from './use-shift';
-
-/** An answer of the API says why; anything else is the connection. */
-const failureOf = (error: Error) => (error instanceof ApiClientError ? error.message : OFFLINE_MESSAGE);
+import { MovementForm } from './movement-form';
+import { useCurrentShift, useOpenShift, useShiftOptions, useShiftSummary } from './use-shift';
 
 export function ShiftScreen() {
   const colors = useColors();
   const current = useCurrentShift();
   const options = useShiftOptions();
-  const refetch = () => void Promise.all([current.refetch(), options.refetch()]);
+  const summary = useShiftSummary();
+  const refetch = () => void Promise.all([current.refetch(), options.refetch(), summary.refetch()]);
   const refreshing = (current.isFetching || options.isFetching) && !current.isPending;
 
   let content;
   if (current.isPending) {
     content = <ActivityIndicator color={colors.primary} />;
-  } else if (current.isError) {
+  } else if (current.data === undefined) {
     content = <Failure message={failureOf(current.error)} loading={current.isFetching} onRetry={refetch} />;
   } else if (current.data) {
-    content = <OpenShift shift={current.data} />;
+    content = <OpenShift shift={current.data} summary={summary} />;
   } else {
     content = <Opening options={options} onRetry={refetch} />;
   }
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} />}>{content}</Screen>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} />}>
+      {/* A failed refresh keeps what is on screen: a form halfway keeps its Idempotency-Key. */}
+      {current.isError && current.data !== undefined && (
+        <Text style={{ color: colors.warningText }}>
+          No se pudo actualizar el turno. Desliza hacia abajo para intentarlo de nuevo
+        </Text>
+      )}
+      {content}
+    </Screen>
   );
 }
 
@@ -48,19 +55,36 @@ function Failure({ message, loading, onRetry }: { message: string; loading: bool
   );
 }
 
-function OpenShift({ shift }: { shift: Shift }) {
+function OpenShift({ shift, summary }: { shift: Shift; summary: ReturnType<typeof useShiftSummary> }) {
   const colors = useColors();
   return (
-    <Card>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        Turno abierto
-      </Text>
-      <Text style={[styles.subtitle, { color: colors.text }]}>
-        {shift.cashRegister.name} · {shift.store.name}
-      </Text>
-      <Row label="Desde" value={dateTime.format(new Date(shift.openedAt))} />
-      <Row label="Base" value={money.format(shift.base)} />
-    </Card>
+    <>
+      <Card>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          Turno abierto
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.text }]}>
+          {shift.cashRegister.name} · {shift.store.name}
+        </Text>
+        <Row label="Desde" value={dateTime.format(new Date(shift.openedAt))} />
+        <Row label="Base" value={money.format(shift.base)} />
+        {summary.data ? (
+          <>
+            <Row label="Ingresos" value={money.format(summary.data.deposits)} />
+            <Row label="Retiros" value={money.format(summary.data.withdrawals)} />
+            <Row label="Ventas" value={String(summary.data.salesCount)} />
+          </>
+        ) : summary.isError ? (
+          <>
+            <Text style={[styles.error, { color: colors.destructive }]}>{failureOf(summary.error)}</Text>
+            <Button title="Cargar el resumen" variant="outline" onPress={() => void summary.refetch()} />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
+      </Card>
+      <MovementForm shiftId={shift.id} />
+    </>
   );
 }
 
@@ -88,7 +112,7 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
     open.mutate({ cashRegisterId: selected.id, base });
   }
 
-  const offline = open.isError && !(open.error instanceof ApiClientError);
+  const retry = open.isError && isOutcomeUnknown(open.error);
   const failure = invalid ?? (open.isError ? failureOf(open.error) : null);
 
   return (
@@ -151,7 +175,7 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
           {failure}
         </Text>
       )}
-      {offline && !invalid ? (
+      {retry && !invalid ? (
         <Button title="Reintentar" loading={open.isPending} onPress={submit} />
       ) : (
         <Button title="Abrir turno" loading={open.isPending} onPress={submit} />
@@ -188,7 +212,7 @@ function RegisterOption({ option, checked, onPress }: { option: ShiftOption; che
 function Row({ label, value }: { label: string; value: string }) {
   const colors = useColors();
   return (
-    <View style={styles.row}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.row}>
       <Text style={{ color: colors.textMuted }}>{label}</Text>
       <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
     </View>
