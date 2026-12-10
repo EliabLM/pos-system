@@ -1,32 +1,40 @@
 'use server';
 
 import { MembershipRole, Store, Prisma } from '@pos/core/prisma/client';
+import { RuleError } from '@pos/core/errors';
+import {
+  createStore as createStoreRecord,
+  deleteStore,
+  findStores,
+  getStore,
+  updateStore as updateStoreRecord,
+  STORE_NOT_FOUND_MESSAGE,
+  DUPLICATE_STORE_NAME_MESSAGE,
+} from '@pos/core/stores';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
+import { ruleErrorResponse } from '../transaction-errors';
 import {
   createStoreInputSchema,
   updateStoreInputSchema,
   type CreateStoreInput,
   type UpdateStoreInput,
 } from './store.schemas';
-import { createStoreWithDefaultCashRegister } from './store-create';
 import { prisma } from '../utils';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const invalidStoreId = () => invalidInput('ID de la tienda es requerido');
-const duplicateName = () =>
-  ({ status: 409, message: 'Ya existe una tienda con ese nombre en la organización', data: null }) as const;
-const storeNotFound = () => ({ status: 404, message: 'Tienda no encontrada', data: null }) as const;
 
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${context}:`, error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2002') return duplicateName();
-    if (error.code === 'P2025') return storeNotFound();
+    if (error.code === 'P2002') return { status: 409, message: DUPLICATE_STORE_NAME_MESSAGE, data: null } as const;
+    if (error.code === 'P2025') return { status: 404, message: STORE_NOT_FOUND_MESSAGE, data: null } as const;
     if (error.code === 'P2003') {
       return { status: 409, message: 'No se puede eliminar la tienda debido a relaciones existentes', data: null } as const;
     }
@@ -34,25 +42,14 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE (OWNER)
+// CREATE (OWNER): the store and its "Caja principal" are created together or not at all.
 export const createStore = async (input: CreateStoreInput): Promise<ActionResponse<Store | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const parsed = createStoreInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const existingStore = await prisma.store.findFirst({
-      where: { organizationId: actor.organizationId, name: parsed.data.name, isDeleted: false },
-      select: { id: true },
-    });
-    if (existingStore) return duplicateName();
-
-    // Store and its "Caja principal" are created together or not at all.
-    const newStore = await createStoreWithDefaultCashRegister(prisma, {
-      ...parsed.data,
-      organizationId: actor.organizationId,
-      lastSaleNumber: 0,
-    });
+    const newStore = await createStoreRecord(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Tienda creada exitosamente', data: newStore };
   } catch (error) {
@@ -67,19 +64,7 @@ export const getStores = async (
 ): Promise<ActionResponse<Store[] | null>> => {
   try {
     const actor = await requireActor();
-    const isOwner = actor.role === MembershipRole.OWNER;
-
-    const whereClause: Prisma.StoreWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: isOwner && includeDeleted === true ? undefined : false,
-    };
-    if (!isOwner) whereClause.isActive = true;
-    else if (typeof isActive === 'boolean') whereClause.isActive = isActive;
-
-    const stores = await prisma.store.findMany({
-      where: whereClause,
-      orderBy: { createdAt: 'desc' },
-    });
+    const stores = await findStores(prisma, actor, { isActive, includeDeleted: includeDeleted === true });
 
     return { status: 200, message: 'Tiendas obtenidas exitosamente', data: stores };
   } catch (error) {
@@ -94,15 +79,7 @@ export const getStoreById = async (storeId: string): Promise<ActionResponse<Stor
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 
-    const store = await prisma.store.findFirst({
-      where: {
-        id: id.data,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
-      },
-    });
-    if (!store) return storeNotFound();
+    const store = await getStore(prisma, actor, id.data);
 
     return { status: 200, message: 'Tienda obtenida exitosamente', data: store };
   } catch (error) {
@@ -122,22 +99,7 @@ export const updateStore = async (
     const parsed = updateStoreInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.store.findFirst({ where, select: { id: true, name: true } });
-    if (!existing) return storeNotFound();
-
-    if (parsed.data.name && parsed.data.name !== existing.name) {
-      const duplicate = await prisma.store.findFirst({
-        where: { organizationId: actor.organizationId, name: parsed.data.name, isDeleted: false, id: { not: id.data } },
-        select: { id: true },
-      });
-      if (duplicate) return duplicateName();
-    }
-
-    const updatedStore = await prisma.store.update({
-      where,
-      data: { ...parsed.data, updatedAt: new Date() },
-    });
+    const updatedStore = await updateStoreRecord(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Tienda actualizada exitosamente', data: updatedStore };
   } catch (error) {
@@ -152,25 +114,7 @@ export const softDeleteStore = async (storeId: string): Promise<ActionResponse> 
     const id = idSchema.safeParse(storeId);
     if (!id.success) return invalidStoreId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.store.findFirst({ where, select: { id: true } });
-    if (!existing) return storeNotFound();
-
-    const salesCount = await prisma.sale.count({
-      where: { storeId: id.data, organizationId: actor.organizationId },
-    });
-    if (salesCount > 0) {
-      return {
-        status: 409,
-        message: `No se puede eliminar la tienda. Tiene ${salesCount} venta(s) asociada(s)`,
-        data: null,
-      };
-    }
-
-    await prisma.store.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },
-    });
+    await deleteStore(prisma, actor, id.data);
 
     return { status: 200, message: 'Tienda eliminada (soft) exitosamente', data: null };
   } catch (error) {

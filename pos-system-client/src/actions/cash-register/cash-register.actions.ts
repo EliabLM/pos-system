@@ -2,9 +2,18 @@
 
 import { MembershipRole, Prisma } from '@pos/core/prisma/client';
 import type { CashRegister, Store } from '@pos/core/prisma/client';
+import {
+  createCashRegister as createCashRegisterRecord,
+  findCashRegisters,
+  updateCashRegister as updateCashRegisterRecord,
+  CASH_REGISTER_NOT_FOUND_MESSAGE,
+  DUPLICATE_CASH_REGISTER_NAME_MESSAGE,
+} from '@pos/core/cash-registers';
+import { RuleError } from '@pos/core/errors';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { firstIssue, idSchema, internalError, invalidInput, requireAssignedStore } from '../common.schemas';
+import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
+import { ruleErrorResponse } from '../transaction-errors';
 import {
   createCashRegisterInputSchema,
   updateCashRegisterInputSchema,
@@ -16,6 +25,7 @@ import { prisma } from '../utils';
 /**
  * Cajas (GLOSSARY.md): the owner manages every caja of the organization; an
  * ADMIN only reads the cajas of its assigned store and cannot change them.
+ * The rules live in `@pos/core/cash-registers`.
  */
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -24,23 +34,18 @@ const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 export type CashRegisterWithStore = CashRegister & { store: Pick<Store, 'id' | 'name'> };
 
 const invalidCashRegisterId = () => invalidInput('ID de la caja es requerido');
-const duplicateName = () =>
-  ({ status: 409, message: 'Ya existe una caja con ese nombre en esta tienda', data: null }) as const;
-const cashRegisterNotFound = () => ({ status: 404, message: 'Caja no encontrada', data: null }) as const;
-const storeNotFound = () => ({ status: 404, message: 'Tienda no encontrada', data: null }) as const;
 
 const handleError = (error: unknown, context: string): ActionResponse<null> => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${context}:`, error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2002') return duplicateName();
-    if (error.code === 'P2025') return cashRegisterNotFound();
+    if (error.code === 'P2002') return { status: 409, message: DUPLICATE_CASH_REGISTER_NAME_MESSAGE, data: null };
+    if (error.code === 'P2025') return { status: 404, message: CASH_REGISTER_NOT_FOUND_MESSAGE, data: null };
   }
   return internalError();
 };
-
-const withStore = { store: { select: { id: true, name: true } } } satisfies Prisma.CashRegisterInclude;
 
 // GET MANY (any member: the owner filters by store, the admin sees only its own store)
 export const getCashRegisters = async (
@@ -49,27 +54,14 @@ export const getCashRegisters = async (
   try {
     const actor = await requireActor();
 
-    // The admin never chooses the store: it is the one assigned to its membership.
-    let scope: string | undefined;
-    if (actor.role === MembershipRole.ADMIN) {
-      scope = requireAssignedStore(actor);
-    } else if (storeId !== undefined) {
+    let requested: string | undefined;
+    if (actor.role === MembershipRole.OWNER && storeId !== undefined) {
       const parsed = idSchema.safeParse(storeId);
       if (!parsed.success) return invalidInput('ID de la tienda es requerido');
-      scope = parsed.data;
+      requested = parsed.data;
     }
 
-    const registers = await prisma.cashRegister.findMany({
-      where: {
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        // Registers of a soft-deleted store are gone with it from every screen.
-        store: { isDeleted: false },
-        ...(scope ? { storeId: scope } : {}),
-      },
-      include: withStore,
-      orderBy: [{ storeId: 'asc' }, { name: 'asc' }],
-    });
+    const registers = await findCashRegisters(prisma, actor, requested);
 
     return { status: 200, message: 'Cajas obtenidas exitosamente', data: registers };
   } catch (error) {
@@ -86,21 +78,7 @@ export const createCashRegister = async (
     const parsed = createCashRegisterInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const store = await prisma.store.findFirst({
-      where: { id: parsed.data.storeId, organizationId: actor.organizationId, isDeleted: false },
-      select: { id: true },
-    });
-    if (!store) return storeNotFound();
-
-    const duplicate = await prisma.cashRegister.findFirst({
-      where: { storeId: store.id, organizationId: actor.organizationId, name: parsed.data.name, isDeleted: false },
-      select: { id: true },
-    });
-    if (duplicate) return duplicateName();
-
-    const register = await prisma.cashRegister.create({
-      data: { organizationId: actor.organizationId, storeId: store.id, name: parsed.data.name },
-    });
+    const register = await createCashRegisterRecord(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Caja creada exitosamente', data: register };
   } catch (error) {
@@ -120,25 +98,7 @@ export const updateCashRegister = async (
     const parsed = updateCashRegisterInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.cashRegister.findFirst({ where, select: { id: true, storeId: true, name: true } });
-    if (!existing) return cashRegisterNotFound();
-
-    if (parsed.data.name && parsed.data.name !== existing.name) {
-      const duplicate = await prisma.cashRegister.findFirst({
-        where: {
-          storeId: existing.storeId,
-          organizationId: actor.organizationId,
-          name: parsed.data.name,
-          isDeleted: false,
-          id: { not: id.data },
-        },
-        select: { id: true },
-      });
-      if (duplicate) return duplicateName();
-    }
-
-    const register = await prisma.cashRegister.update({ where, data: { ...parsed.data } });
+    const register = await updateCashRegisterRecord(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Caja actualizada exitosamente', data: register };
   } catch (error) {

@@ -1,10 +1,20 @@
 'use server';
 
 import { MembershipRole, Prisma, Supplier } from '@pos/core/prisma/client';
+import { RuleError } from '@pos/core/errors';
+import {
+  createSupplier as createSupplierRecord,
+  deleteSupplier,
+  findSuppliers,
+  toggleSupplierActive,
+  updateSupplier as updateSupplierRecord,
+  SUPPLIER_NOT_FOUND_MESSAGE,
+} from '@pos/core/suppliers';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, type PaginationInput } from '../common.schemas';
+import { ruleErrorResponse } from '../transaction-errors';
 import {
   createSupplierInputSchema,
   supplierFiltersSchema,
@@ -14,31 +24,17 @@ import {
   type UpdateSupplierInput,
 } from './supplier.schemas';
 
-// Suppliers and purchases are administration only (lib/rbac.ts).
+// Suppliers and purchases are administration only (lib/rbac.ts). The rules of
+// the suppliers live in `@pos/core/suppliers`.
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-const supplierInclude = {
-  purchases: {
-    where: { isDeleted: false },
-    select: {
-      id: true,
-      purchaseNumber: true,
-      total: true,
-      status: true,
-      purchaseDate: true,
-    },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: 10,
-  },
-  _count: { select: { purchases: true } },
-} satisfies Prisma.SupplierInclude;
-
-const supplierNotFound = () => ({ status: 404, message: 'Proveedor no encontrado', data: null }) as const;
+const supplierNotFound = () => ({ status: 404, message: SUPPLIER_NOT_FOUND_MESSAGE, data: null }) as const;
 const invalidSupplierId = () => invalidInput('ID de proveedor es requerido');
 
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${context}:`, error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') {
@@ -47,25 +43,6 @@ const handleError = (error: unknown, context: string) => {
     if (error.code === 'P2025') return supplierNotFound();
   }
   return internalError();
-};
-
-/** Checks email/tax id uniqueness among the organization's live suppliers. */
-const checkUniqueFields = async (
-  organizationId: string,
-  fields: { email?: string | null; taxId?: string | null },
-  excludeId?: string
-) => {
-  const who = excludeId ? 'otro proveedor' : 'un proveedor';
-  const scope = { organizationId, isDeleted: false, ...(excludeId ? { id: { not: excludeId } } : {}) };
-  if (fields.email) {
-    const duplicate = await prisma.supplier.findFirst({ where: { ...scope, email: fields.email }, select: { id: true } });
-    if (duplicate) return { status: 409, message: `Ya existe ${who} con ese email`, data: null } as const;
-  }
-  if (fields.taxId) {
-    const duplicate = await prisma.supplier.findFirst({ where: { ...scope, taxId: fields.taxId }, select: { id: true } });
-    if (duplicate) return { status: 409, message: `Ya existe ${who} con ese NIT/RUC`, data: null } as const;
-  }
-  return null;
 };
 
 // ===========================
@@ -78,15 +55,8 @@ export const createSupplier = async (input: CreateSupplierInput): Promise<Action
     const actor = await requireActor(OWNER_ONLY);
     const parsed = createSupplierInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-    const data = parsed.data;
 
-    const conflict = await checkUniqueFields(actor.organizationId, data);
-    if (conflict) return conflict;
-
-    const newSupplier = await prisma.supplier.create({
-      data: { ...data, organizationId: actor.organizationId },
-      include: supplierInclude,
-    });
+    const newSupplier = await createSupplierRecord(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Proveedor creado exitosamente', data: serializeDecimals(newSupplier) };
   } catch (error) {
@@ -105,38 +75,12 @@ export const getSuppliers = async (
     const parsedFilters = supplierFiltersSchema.safeParse(filters);
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
-    const f = parsedFilters.data;
 
-    const whereClause: Prisma.SupplierWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: includeDeleted === true ? undefined : false,
-    };
-    if (f?.isActive !== undefined) whereClause.isActive = f.isActive;
-    if (f?.city) whereClause.city = f.city;
-    if (f?.department) whereClause.department = f.department;
-    if (f?.search) {
-      whereClause.OR = [
-        { name: { contains: f.search, mode: 'insensitive' } },
-        { contactName: { contains: f.search, mode: 'insensitive' } },
-        { email: { contains: f.search, mode: 'insensitive' } },
-        { phone: { contains: f.search, mode: 'insensitive' } },
-        { taxId: { contains: f.search, mode: 'insensitive' } },
-      ];
-    }
-
-    const page = parsedPagination.data?.page ?? 1;
-    const limit = parsedPagination.data?.limit ?? 50;
-
-    const [total, suppliers] = await Promise.all([
-      prisma.supplier.count({ where: whereClause }),
-      prisma.supplier.findMany({
-        where: whereClause,
-        include: supplierInclude,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
+    const { suppliers, total } = await findSuppliers(prisma, actor, parsedFilters.data ?? {}, {
+      page: parsedPagination.data?.page ?? 1,
+      limit: parsedPagination.data?.limit ?? 50,
+      includeDeleted: includeDeleted === true,
+    });
 
     return {
       status: 200,
@@ -159,27 +103,8 @@ export const updateSupplier = async (
     if (!id.success) return invalidSupplierId();
     const parsed = updateSupplierInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-    const data = parsed.data;
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.supplier.findFirst({ where });
-    if (!existing) return supplierNotFound();
-
-    const conflict = await checkUniqueFields(
-      actor.organizationId,
-      {
-        email: data.email !== existing.email ? data.email : undefined,
-        taxId: data.taxId !== existing.taxId ? data.taxId : undefined,
-      },
-      existing.id
-    );
-    if (conflict) return conflict;
-
-    const updatedSupplier = await prisma.supplier.update({
-      where,
-      data: { ...data, updatedAt: new Date() },
-      include: supplierInclude,
-    });
+    const updatedSupplier = await updateSupplierRecord(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Proveedor actualizado exitosamente', data: serializeDecimals(updatedSupplier) };
   } catch (error) {
@@ -194,25 +119,7 @@ export const softDeleteSupplier = async (supplierId: string): Promise<ActionResp
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.supplier.findFirst({
-      where,
-      include: { _count: { select: { purchases: true } } },
-    });
-    if (!existing) return supplierNotFound();
-
-    if (existing._count.purchases > 0) {
-      return {
-        status: 400,
-        message: `No se puede eliminar el proveedor porque tiene ${existing._count.purchases} compra(s) asociada(s). Desactívelo en su lugar.`,
-        data: null,
-      };
-    }
-
-    await prisma.supplier.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() },
-    });
+    await deleteSupplier(prisma, actor, id.data);
 
     return { status: 200, message: 'Proveedor eliminado exitosamente', data: null };
   } catch (error) {
@@ -227,15 +134,7 @@ export const toggleSupplierActiveStatus = async (supplierId: string): Promise<Ac
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.supplier.findFirst({ where, select: { isActive: true } });
-    if (!existing) return supplierNotFound();
-
-    const updatedSupplier = await prisma.supplier.update({
-      where,
-      data: { isActive: !existing.isActive, updatedAt: new Date() },
-      include: supplierInclude,
-    });
+    const updatedSupplier = await toggleSupplierActive(prisma, actor, id.data);
 
     return {
       status: 200,

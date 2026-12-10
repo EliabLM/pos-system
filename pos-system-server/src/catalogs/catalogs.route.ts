@@ -16,7 +16,7 @@ import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { brand, category, paymentMethod, seller, unitMeasure } from './catalogs.schemas.js';
 
-const store = component(
+export const store = component(
   'Store',
   z.object({
     id: z.string(),
@@ -29,7 +29,7 @@ const store = component(
   }),
 );
 
-const cashRegister = component(
+export const cashRegister = component(
   'CashRegister',
   z.object({
     id: z.string(),

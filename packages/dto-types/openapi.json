@@ -3,7 +3,7 @@
   "info": {
     "title": "API de POS Ágil",
     "version": "1.0.0",
-    "description": "API de POS Ágil.\n\n**Autenticación:** inicia sesión en `/api/auth/sign-in/email` y envía la cookie que responde en cada petición.\nLa cookie de la web no sirve aquí.\n\n**Errores:** todo `/api/v1` responde `application/problem+json` (RFC 9457), también en rutas que no existen.\nLas rutas de `/api/auth` usan el formato de Better Auth (`AuthError`).\n\n**Escrituras:** llevan el encabezado `Idempotency-Key` (un UUID por intento). Un reintento con la misma clave\ny el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.\nLas excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos\ny administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago y vendedores).\n\n**Listas:** paginadas por cursor, con los parámetros `cursor` y `limit`. La respuesta trae `data` y `pageInfo.nextCursor`.\n\nDentro de `v1` solo hay cambios compatibles: las respuestas pueden ganar campos.\n\n## Asistente (MCP)\n\nUn asistente de IA, como Claude, consulta y opera una organización por MCP en `/mcp`, en nombre de una persona y\ncon su rol. Habla la revisión 2026-07-28 (Streamable HTTP sin estado; el transporte antiguo se rechaza).\nPara quien lo usa: [Conecta Claude a POS Ágil](https://github.com/EliabLM/pos-system/blob/main/docs/features/asistente/conecta-claude.md).\n\n### Autorización\n\nOAuth 2.1. La cookie de sesión de `/api/v1` no sirve en `/mcp`.\n\n1. `POST /mcp` sin token responde 401 con `WWW-Authenticate`, que apunta a los metadatos del recurso.\n2. `GET /.well-known/oauth-protected-resource/mcp` (RFC 9728) da el recurso, el servidor de autorización y los alcances.\n3. `GET /.well-known/oauth-authorization-server/api/auth` (RFC 8414) da los metadatos del servidor de autorización.\n4. El `client_id` es la URL HTTPS del Client ID Metadata Document del asistente. No hay registro dinámico.\n5. `GET /api/auth/oauth2/authorize` con PKCE (`S256`), `resource` igual a la URL de `/mcp` y los alcances\n   `pos:read` (Consultar), `pos:write` (Operar) y `offline_access` (para recibir un refresh token).\n6. La persona inicia sesión, elige la organización si tiene varias y acepta con Consultar u Operar, o rechaza.\n7. `POST /api/auth/oauth2/token` entrega un access token de 1 hora y un refresh token de 30 días que rota.\n8. Cada petición a `/mcp` lleva `Authorization: Bearer <token>`.\n\nLa conexión vale para una organización. Si se borra, o la persona pierde su membresía, la siguiente petición es 401\naunque el token no haya vencido. Con un token válido se admiten 300 peticiones por minuto por conexión y 300 por\norganización; después, 429 con `Retry-After`.\n\n### Herramientas de Consultar\n\nPiden `pos:read` y no escriben. Cada respuesta trae texto y datos estructurados, en pesos colombianos y hora\nde Bogotá; los parámetros de cada una están en `tools/list`. Una regla que dice que no llega como resultado con\n`isError` y el motivo en español.\n\n- `estado_turno`: Dice si la persona tiene un turno abierto, en cierre o ninguno, con su caja, tienda, base y cómo va (ingresos, retiros y número de ventas). En cierre trae el arqueo con el efectivo esperado. Al propietario le dice además qué turnos de otras personas siguen abiertos o en cierre. Úsala antes de vender o registrar movimientos de caja, y cuando pregunten por el turno o quién está trabajando.\n- `buscar_productos`: Busca productos a la venta por nombre, descripción, SKU o código de barras y devuelve su precio y stock (y el costo, solo si quien pregunta es el propietario). Úsala cuando pregunten por un precio, si hay existencias o cuál producto es. Si hay varios parecidos, muestra hasta 3 y pregunta cuál.\n- `productos_por_agotarse`: Lista los productos a la venta cuyo stock está en el mínimo o por debajo, incluidos los agotados, por nombre. Úsala cuando pregunten qué se está acabando o qué hay que pedir.\n- `buscar_clientes`: Busca clientes por nombre, documento o teléfono (también por correo). Úsala para saber cuál es el cliente antes de pedir su detalle o su saldo. Si hay varios parecidos, muestra hasta 3 y pregunta cuál.\n- `detalle_cliente`: Dice cuánto debe un cliente (saldo por cobrar), sus ventas a crédito con saldo, marcando las vencidas, y sus últimos abonos. Para el administrador cuenta solo lo de su tienda; para el propietario, todas. Necesita el `id` del cliente: búscalo antes con `buscar_clientes`.\n- `ventas_de_hoy`: Dice cuánto se ha vendido hoy: el total, cuánto entró por cada medio de pago, cuánto quedó a crédito y la lista de ventas, de la más reciente a la más antigua. Úsala cuando pregunten cuánto llevan hoy. El administrador ve solo su tienda; el propietario ve todas, o la que nombre en `store`. Los abonos a ventas de días anteriores no están aquí.\n- `ventas_por_aprobar`: Ventas sin stock suficiente que un administrador envió para que el propietario las apruebe. Al propietario le muestra las que esperan su decisión (de todas las tiendas, o la que nombre en `store`); úsala antes de `preparar_aprobacion` para tomar el id. Al administrador le muestra en qué quedaron las que él envió: mientras no estén aprobadas no se entrega nada. De la más reciente a la más antigua.\n\n### Herramientas de Operar\n\nPiden además `pos:write`. Toda escritura va en dos pasos: `preparar_*` valida sin escribir y devuelve el\nresumen y una clave; `confirmar` recibe solo esa clave, que vence a los 10 minutos, y registra. Confirmar dos veces\nla misma clave no duplica nada ([ADR 0004](https://github.com/EliabLM/pos-system/blob/main/docs/adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md)).\n\n- `preparar_venta`: Prepara una venta en el turno abierto de la persona, sin registrarla: valida productos, precios, stock y pagos y devuelve el resumen y una clave. Muestra el resumen y, solo si la persona acepta, llama a `confirmar` con la clave. Por defecto: el vendedor propio de la persona, la tienda y la caja de su turno, y pago en efectivo por el total. Cada producto se dice por nombre, SKU, código de barras o id; si hay varios parecidos devuelve hasta 3 para preguntar cuál: nunca elijas uno por tu cuenta. A crédito exige `dueDate`: si la persona no la dijo, pregúntala. Solo el propietario cambia el precio de una línea. Sin turno abierto, ofrece `preparar_apertura`.\n- `preparar_abono`: Prepara un abono de un cliente a una venta a crédito, en el turno abierto de la persona, sin registrarlo: devuelve el saldo por cobrar antes y después y una clave para `confirmar`. La venta se dice por su número (como A-000123); el pago es en efectivo si no se dice otro medio.\n- `preparar_apertura`: Prepara la apertura del turno de la persona en una caja libre con la base que contó, sin abrirlo: devuelve el resumen con lo contado en el último cierre de la caja (solo como referencia) y una clave para `confirmar`. La base la dice la persona: nunca la propongas. Sin caja, usa la única libre o pregunta cuál.\n- `preparar_ingreso`: Prepara un ingreso de efectivo en el turno abierto de la persona, con su monto y motivo, sin registrarlo: devuelve el resumen y una clave para `confirmar`. Si falta el monto o el motivo, pregúntalos.\n- `preparar_retiro`: Prepara un retiro de efectivo en el turno abierto de la persona, con su monto y motivo, sin registrarlo: devuelve el resumen y una clave para `confirmar`. Si falta el monto o el motivo, pregúntalos. Un retiro no puede dejar la caja en negativo.\n- `preparar_aprobacion`: Solo para el propietario: prepara la aprobación o el rechazo de una venta pendiente de aprobación, sin decidir nada todavía. Toma el id de `ventas_por_aprobar`. Devuelve el resumen (al aprobar, con la Entrada automática por venta sin stock de cada producto) y una clave para `confirmar`. La decisión es de la persona: nunca apruebes ni rechaces sin que te lo pida.\n- `confirmar`: Registra una operación preparada con `preparar_venta`, `preparar_abono`, `preparar_apertura`, `preparar_ingreso`, `preparar_retiro` o `preparar_aprobacion`, solo después de mostrar el resumen y de que la persona lo acepte. Recibe únicamente la clave de la vista previa (vence a los 10 minutos). Si el precio o el stock cambiaron, no registra y pide preparar de nuevo. Reintentar con la misma clave no duplica nada: devuelve lo ya registrado."
+    "description": "API de POS Ágil.\n\n**Autenticación:** inicia sesión en `/api/auth/sign-in/email` y envía la cookie que responde en cada petición.\nLa cookie de la web no sirve aquí.\n\n**Errores:** todo `/api/v1` responde `application/problem+json` (RFC 9457), también en rutas que no existen.\nLas rutas de `/api/auth` usan el formato de Better Auth (`AuthError`).\n\n**Escrituras:** llevan el encabezado `Idempotency-Key` (un UUID por intento). Un reintento con la misma clave\ny el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.\nLas excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos,\nadministrar los catálogos (categorías, marcas, unidades de medida, métodos de pago, vendedores, tiendas, cajas y\nproveedores) y la configuración del negocio.\n\n**Listas:** paginadas por cursor, con los parámetros `cursor` y `limit`. La respuesta trae `data` y `pageInfo.nextCursor`.\n\nDentro de `v1` solo hay cambios compatibles: las respuestas pueden ganar campos.\n\n## Asistente (MCP)\n\nUn asistente de IA, como Claude, consulta y opera una organización por MCP en `/mcp`, en nombre de una persona y\ncon su rol. Habla la revisión 2026-07-28 (Streamable HTTP sin estado; el transporte antiguo se rechaza).\nPara quien lo usa: [Conecta Claude a POS Ágil](https://github.com/EliabLM/pos-system/blob/main/docs/features/asistente/conecta-claude.md).\n\n### Autorización\n\nOAuth 2.1. La cookie de sesión de `/api/v1` no sirve en `/mcp`.\n\n1. `POST /mcp` sin token responde 401 con `WWW-Authenticate`, que apunta a los metadatos del recurso.\n2. `GET /.well-known/oauth-protected-resource/mcp` (RFC 9728) da el recurso, el servidor de autorización y los alcances.\n3. `GET /.well-known/oauth-authorization-server/api/auth` (RFC 8414) da los metadatos del servidor de autorización.\n4. El `client_id` es la URL HTTPS del Client ID Metadata Document del asistente. No hay registro dinámico.\n5. `GET /api/auth/oauth2/authorize` con PKCE (`S256`), `resource` igual a la URL de `/mcp` y los alcances\n   `pos:read` (Consultar), `pos:write` (Operar) y `offline_access` (para recibir un refresh token).\n6. La persona inicia sesión, elige la organización si tiene varias y acepta con Consultar u Operar, o rechaza.\n7. `POST /api/auth/oauth2/token` entrega un access token de 1 hora y un refresh token de 30 días que rota.\n8. Cada petición a `/mcp` lleva `Authorization: Bearer <token>`.\n\nLa conexión vale para una organización. Si se borra, o la persona pierde su membresía, la siguiente petición es 401\naunque el token no haya vencido. Con un token válido se admiten 300 peticiones por minuto por conexión y 300 por\norganización; después, 429 con `Retry-After`.\n\n### Herramientas de Consultar\n\nPiden `pos:read` y no escriben. Cada respuesta trae texto y datos estructurados, en pesos colombianos y hora\nde Bogotá; los parámetros de cada una están en `tools/list`. Una regla que dice que no llega como resultado con\n`isError` y el motivo en español.\n\n- `estado_turno`: Dice si la persona tiene un turno abierto, en cierre o ninguno, con su caja, tienda, base y cómo va (ingresos, retiros y número de ventas). En cierre trae el arqueo con el efectivo esperado. Al propietario le dice además qué turnos de otras personas siguen abiertos o en cierre. Úsala antes de vender o registrar movimientos de caja, y cuando pregunten por el turno o quién está trabajando.\n- `buscar_productos`: Busca productos a la venta por nombre, descripción, SKU o código de barras y devuelve su precio y stock (y el costo, solo si quien pregunta es el propietario). Úsala cuando pregunten por un precio, si hay existencias o cuál producto es. Si hay varios parecidos, muestra hasta 3 y pregunta cuál.\n- `productos_por_agotarse`: Lista los productos a la venta cuyo stock está en el mínimo o por debajo, incluidos los agotados, por nombre. Úsala cuando pregunten qué se está acabando o qué hay que pedir.\n- `buscar_clientes`: Busca clientes por nombre, documento o teléfono (también por correo). Úsala para saber cuál es el cliente antes de pedir su detalle o su saldo. Si hay varios parecidos, muestra hasta 3 y pregunta cuál.\n- `detalle_cliente`: Dice cuánto debe un cliente (saldo por cobrar), sus ventas a crédito con saldo, marcando las vencidas, y sus últimos abonos. Para el administrador cuenta solo lo de su tienda; para el propietario, todas. Necesita el `id` del cliente: búscalo antes con `buscar_clientes`.\n- `ventas_de_hoy`: Dice cuánto se ha vendido hoy: el total, cuánto entró por cada medio de pago, cuánto quedó a crédito y la lista de ventas, de la más reciente a la más antigua. Úsala cuando pregunten cuánto llevan hoy. El administrador ve solo su tienda; el propietario ve todas, o la que nombre en `store`. Los abonos a ventas de días anteriores no están aquí.\n- `ventas_por_aprobar`: Ventas sin stock suficiente que un administrador envió para que el propietario las apruebe. Al propietario le muestra las que esperan su decisión (de todas las tiendas, o la que nombre en `store`); úsala antes de `preparar_aprobacion` para tomar el id. Al administrador le muestra en qué quedaron las que él envió: mientras no estén aprobadas no se entrega nada. De la más reciente a la más antigua.\n\n### Herramientas de Operar\n\nPiden además `pos:write`. Toda escritura va en dos pasos: `preparar_*` valida sin escribir y devuelve el\nresumen y una clave; `confirmar` recibe solo esa clave, que vence a los 10 minutos, y registra. Confirmar dos veces\nla misma clave no duplica nada ([ADR 0004](https://github.com/EliabLM/pos-system/blob/main/docs/adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md)).\n\n- `preparar_venta`: Prepara una venta en el turno abierto de la persona, sin registrarla: valida productos, precios, stock y pagos y devuelve el resumen y una clave. Muestra el resumen y, solo si la persona acepta, llama a `confirmar` con la clave. Por defecto: el vendedor propio de la persona, la tienda y la caja de su turno, y pago en efectivo por el total. Cada producto se dice por nombre, SKU, código de barras o id; si hay varios parecidos devuelve hasta 3 para preguntar cuál: nunca elijas uno por tu cuenta. A crédito exige `dueDate`: si la persona no la dijo, pregúntala. Solo el propietario cambia el precio de una línea. Sin turno abierto, ofrece `preparar_apertura`.\n- `preparar_abono`: Prepara un abono de un cliente a una venta a crédito, en el turno abierto de la persona, sin registrarlo: devuelve el saldo por cobrar antes y después y una clave para `confirmar`. La venta se dice por su número (como A-000123); el pago es en efectivo si no se dice otro medio.\n- `preparar_apertura`: Prepara la apertura del turno de la persona en una caja libre con la base que contó, sin abrirlo: devuelve el resumen con lo contado en el último cierre de la caja (solo como referencia) y una clave para `confirmar`. La base la dice la persona: nunca la propongas. Sin caja, usa la única libre o pregunta cuál.\n- `preparar_ingreso`: Prepara un ingreso de efectivo en el turno abierto de la persona, con su monto y motivo, sin registrarlo: devuelve el resumen y una clave para `confirmar`. Si falta el monto o el motivo, pregúntalos.\n- `preparar_retiro`: Prepara un retiro de efectivo en el turno abierto de la persona, con su monto y motivo, sin registrarlo: devuelve el resumen y una clave para `confirmar`. Si falta el monto o el motivo, pregúntalos. Un retiro no puede dejar la caja en negativo.\n- `preparar_aprobacion`: Solo para el propietario: prepara la aprobación o el rechazo de una venta pendiente de aprobación, sin decidir nada todavía. Toma el id de `ventas_por_aprobar`. Devuelve el resumen (al aprobar, con la Entrada automática por venta sin stock de cada producto) y una clave para `confirmar`. La decisión es de la persona: nunca apruebes ni rechaces sin que te lo pida.\n- `confirmar`: Registra una operación preparada con `preparar_venta`, `preparar_abono`, `preparar_apertura`, `preparar_ingreso`, `preparar_retiro` o `preparar_aprobacion`, solo después de mostrar el resumen y de que la persona lo acepte. Recibe únicamente la clave de la vista previa (vence a los 10 minutos). Si el precio o el stock cambiaron, no registra y pide preparar de nuevo. Reintentar con la misma clave no duplica nada: devuelve lo ya registrado."
   },
   "servers": [
     {
@@ -30,6 +30,14 @@
     {
       "name": "Ventas",
       "description": "Crear venta, pagada o a crédito; lista, detalle y abonos"
+    },
+    {
+      "name": "Proveedores",
+      "description": "Proveedores de la organización, solo para el propietario"
+    },
+    {
+      "name": "Configuración",
+      "description": "Giro y configuración del negocio"
     },
     {
       "name": "Estado",
@@ -1493,6 +1501,100 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "createStore",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "Crear una tienda con su «Caja principal», en la misma operación. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La tienda creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/cash-registers": {
@@ -1574,6 +1676,110 @@
           },
           "403": {
             "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCashRegister",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "Crear una caja en una tienda. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCashRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La caja creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegister"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2885,6 +3091,837 @@
           },
           "409": {
             "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{id}": {
+      "patch": {
+        "operationId": "updateStore",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "Editar, desactivar o reactivar una tienda. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La tienda como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cash-registers/{id}": {
+      "patch": {
+        "operationId": "updateCashRegister",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "Renombrar, desactivar o reactivar una caja; nunca se borra. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la caja",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCashRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La caja como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegister"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers": {
+      "get": {
+        "operationId": "listSuppliers",
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Proveedores de la organización, por nombre. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Busca en nombre, contacto, correo, teléfono y NIT, sin distinguir mayúsculas",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Cuáles traer según su estado",
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página de proveedores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSupplier",
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Crear un proveedor. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El proveedor creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supplier"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}": {
+      "patch": {
+        "operationId": "updateSupplier",
+        "tags": [
+          "Proveedores"
+        ],
+        "summary": "Editar, desactivar o reactivar un proveedor. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del proveedor",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El proveedor como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supplier"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-config": {
+      "get": {
+        "operationId": "getBusinessConfig",
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Giro y configuración del negocio. Cualquier miembro lee el giro; las demás claves, solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La configuración",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessConfig"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-config/settings": {
+      "post": {
+        "operationId": "createBusinessSetting",
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Añadir una clave a la configuración. Solo el propietario; el giro (`business_type`) responde 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBusinessSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La clave creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-config/settings/{key}": {
+      "patch": {
+        "operationId": "updateBusinessSetting",
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Cambiar el valor de una clave. Solo el propietario; el giro (`business_type`) no se cambia (403)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "Clave de la configuración; `business_type` se rechaza",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBusinessSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La clave como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6294,6 +7331,111 @@
           "id"
         ]
       },
+      "BusinessSetting": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "type",
+          "description"
+        ]
+      },
+      "BusinessConfig": {
+        "type": "object",
+        "properties": {
+          "businessType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "liquor_store",
+                  "shoe_store"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Se fija en el alta y no cambia"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessSetting"
+            },
+            "description": "Las claves de la configuración, por clave. Quien no es propietario solo recibe `business_type`"
+          }
+        },
+        "required": [
+          "businessType",
+          "settings"
+        ]
+      },
+      "CreateBusinessSettingRequest": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "`business_type` se rechaza"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "type": {
+            "description": "`STRING` si no se envía",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ]
+      },
+      "UpdateBusinessSettingRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
       "PaymentMethod": {
         "type": "object",
         "properties": {
@@ -9663,6 +10805,507 @@
           }
         }
       },
+      "CreateCashRegisterRequest": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Tienda de la caja; después no cambia"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "storeId",
+          "name"
+        ]
+      },
+      "UpdateCashRegisterRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "`false` la desactiva, `true` la reactiva"
+          }
+        }
+      },
+      "StoreDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saleNumberPrefix": {
+            "type": "string",
+            "description": "Prefijo de los números de venta; no cambia después de crear la tienda"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "city",
+          "department",
+          "phone",
+          "isActive",
+          "description",
+          "saleNumberPrefix"
+        ]
+      },
+      "CreateStoreRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saleNumberPrefix": {
+            "description": "Prefijo de los números de venta",
+            "type": "string",
+            "maxLength": 255
+          },
+          "isActive": {
+            "description": "Activa si no se envía",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "UpdateStoreRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "`false` la desactiva, `true` la reactiva"
+          }
+        }
+      },
+      "Supplier": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxId": {
+            "description": "NIT o RUC",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contactName",
+          "email",
+          "phone",
+          "address",
+          "city",
+          "department",
+          "taxId",
+          "isActive"
+        ]
+      },
+      "CreateSupplierRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "contactName": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taxId": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "description": "Activo si no se envía",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateSupplierRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "contactName": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taxId": {
+            "description": "Opcional; vacío o `null` lo borra",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "`false` lo desactiva, `true` lo reactiva"
+          }
+        }
+      },
       "ProductPage": {
         "type": "object",
         "properties": {
@@ -9796,6 +11439,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnitMeasure"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ]
+      },
+      "SupplierPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Supplier"
             }
           },
           "pageInfo": {
