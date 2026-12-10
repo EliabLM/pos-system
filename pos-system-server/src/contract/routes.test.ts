@@ -49,11 +49,12 @@ describe('el contrato y las rutas registradas', () => {
     // their own protocols, not the API's REST contract.
     expect(direct).toEqual([
       '/api/auth/*splat',
+      // Above the API's limit: /mcp has its own (#333).
+      '/mcp',
       '/.well-known/oauth-protected-resource',
       '/.well-known/oauth-protected-resource/*splat',
       '/.well-known/oauth-authorization-server',
       '/.well-known/oauth-authorization-server/*splat',
-      '/mcp',
       '/api/v1/openapi.json',
       '/api/v1/docs',
     ]);
