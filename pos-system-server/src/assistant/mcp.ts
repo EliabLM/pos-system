@@ -8,10 +8,10 @@ import { ActorError } from '@pos/core/actor-error';
 import { findAssistantConnection } from '@pos/core/assistant';
 import { recordAssistantUse } from '@pos/core/assistant-connections';
 import { prisma } from '@pos/core/db';
+import { createWindowLimiter } from '@pos/core/rate-limit';
 import type { ApiAuth } from '../auth/auth.js';
 import { ORGANIZATION_CLAIM, READ_SCOPE, WRITE_SCOPE } from './authorization.js';
 import type { ConfirmationKeys } from './confirmation-key.js';
-import { createWindowLimiter } from '../shared/infra/http/windowLimiter.js';
 import { buildAssistantServer } from './server.js';
 import type { AnyAssistantTool, AssistantContext } from './tool.js';
 

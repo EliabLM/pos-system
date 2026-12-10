@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { createActorResolver } from '@pos/core/actor';
-import { imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
+import { IMAGE_UPLOADS_PER_HOUR, imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
@@ -24,7 +24,6 @@ import { docsPage } from './contract/docs.js';
 import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
 import { createV1Routes } from './contract/routes.js';
-import { IMAGE_UPLOADS_PER_HOUR } from './images/images.route.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;

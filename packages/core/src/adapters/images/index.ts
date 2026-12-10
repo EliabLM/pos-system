@@ -34,3 +34,4 @@ export { ImageUploadError, readUploadedImage, uploadProductImage, type ImageUplo
 export { IMAGE_CACHE_CONTROL, imageEtag } from './serve.js';
 export { copyImagesToStorage, type CopySummary } from './copy.js';
 export { ORPHAN_AGE_MS, sweepOrphanImages, type SweepSummary } from './sweep.js';
+export { IMAGE_UPLOADS_PER_HOUR, createImageUploadQuota, type ImageUploadQuota } from './quota.js';

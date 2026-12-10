@@ -4,7 +4,7 @@ import { RULE_ERROR_STATUS, RuleError } from '@pos/core/errors';
 import { ImageUploadError } from '@pos/core/images';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { InsufficientStockError } from '@pos/core/stock';
-import { DomainError, TooManyRequestsError, ValidationError } from '../../domain/errors.js';
+import { DomainError, ValidationError } from '../../domain/errors.js';
 import { isProblemStatus, sendProblem } from './problem.js';
 
 /** Client errors of Express and its body parser carry their own 4xx status. */
@@ -32,6 +32,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     return;
   }
   if (err instanceof ImageUploadError) {
+    if (err.retryAfterSeconds !== undefined) res.set('retry-after', String(err.retryAfterSeconds));
     sendProblem(res, err.status, err.message);
     return;
   }
@@ -40,7 +41,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     return;
   }
   if (err instanceof DomainError) {
-    if (err instanceof TooManyRequestsError) res.set('retry-after', String(err.retryAfterSeconds));
     sendProblem(res, err.statusCode, err.message, err instanceof ValidationError ? err.fields : undefined);
     return;
   }

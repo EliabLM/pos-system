@@ -9,13 +9,15 @@ import {
 } from './product-image.js';
 import { WEBP, type ImageStorage } from './storage.js';
 
-export type ImageUploadStatus = 400 | 411 | 413 | 415 | 422;
+export type ImageUploadStatus = 400 | 411 | 413 | 415 | 422 | 429;
 
 /** An upload that cannot be stored. Each entry turns it into its own answer; the message is for the person. */
 export class ImageUploadError extends Error {
   constructor(
     readonly status: ImageUploadStatus,
     message: string,
+    /** With a 429: when the quota frees up. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ImageUploadError';
