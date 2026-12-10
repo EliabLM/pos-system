@@ -102,6 +102,21 @@ export function createApp(deps: AppDependencies = {}) {
   app.all('/api/auth/*splat', express.text({ type: () => true, limit: BODY_LIMIT }), dropEmptyBody, toNodeHandler(auth));
   app.use('/api/auth', authBodyError);
 
+  // The assistant's endpoint sits above the API's limit: it has its own, per IP
+  // only for what arrives without a valid token, and per connection and
+  // organization for the rest.
+  app.all(
+    '/mcp',
+    createMcpEndpoint({
+      auth,
+      actors,
+      resource,
+      tools: deps.assistantTools ?? ASSISTANT_TOOLS,
+      ...(deps.assistantLimits ? { limits: deps.assistantLimits } : {}),
+      onError: (error) => httpLogger.logger.error({ err: error }, 'mcp error'),
+    }),
+  );
+
   // Health and readiness answer even with the API's limit full.
   const unlimited = new Set(routes.filter((route) => route.unlimited).map((route) => `/api/v1${route.path}`));
   app.use(
@@ -116,23 +131,11 @@ export function createApp(deps: AppDependencies = {}) {
   );
   // The assistant (#332). Metadata of the protected resource and of the
   // authorization server (RFC 9728, RFC 8414), answered by Better Auth's
-  // plugins, and /mcp. Behind the API's limit per IP, like everything else;
-  // /mcp also counts per connection and organization.
+  // plugins. Behind the API's limit per IP.
   app.get(
     ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/*splat',
       '/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/*splat'],
     toNodeHandler(auth),
-  );
-  app.all(
-    '/mcp',
-    createMcpEndpoint({
-      auth,
-      actors,
-      resource,
-      tools: deps.assistantTools ?? ASSISTANT_TOOLS,
-      ...(deps.assistantLimits ? { limits: deps.assistantLimits } : {}),
-      onError: (error) => httpLogger.logger.error({ err: error }, 'mcp error'),
-    }),
   );
   app.use(createConnectPages(auth));
   app.use(express.json({ limit: BODY_LIMIT }));

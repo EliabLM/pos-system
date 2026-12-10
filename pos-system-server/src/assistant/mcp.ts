@@ -2,6 +2,7 @@ import { requireMcpAuth } from '@better-auth/mcp';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler, hostHeaderValidationResponse } from '@modelcontextprotocol/server';
 import type { RequestHandler } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 import type { ActorResolver } from '@pos/core/actor';
 import { ActorError } from '@pos/core/actor-error';
 import { findAssistantConnection } from '@pos/core/assistant';
@@ -12,8 +13,12 @@ import { createWindowLimiter } from './rate-limit.js';
 import { buildAssistantServer } from './server.js';
 import type { AnyAssistantTool, AssistantContext } from './tool.js';
 
-/** Requests per minute, like the rest of the API (300 per minute and IP). */
-export const ASSISTANT_RATE_LIMIT = { perConnection: 300, perOrganization: 300, windowMs: 60 * 1000 };
+/**
+ * Requests per minute, like the rest of the API (300). `perIp` counts only what
+ * arrives without a valid token: one assistant serves many organizations from
+ * the same IPs, so with a token the count is per connection and organization.
+ */
+export const ASSISTANT_RATE_LIMIT = { perIp: 300, perConnection: 300, perOrganization: 300, windowMs: 60 * 1000 };
 
 /** The body of an MCP request is small; the same limit as the rest of the API. */
 const BODY_LIMIT_BYTES = 100 * 1024;
@@ -41,6 +46,9 @@ function jsonRpcError(status: number, message: string, headers: Record<string, s
   });
 }
 
+const tooManyRequests = ({ retryAfterSeconds }: { retryAfterSeconds: number }) =>
+  jsonRpcError(429, 'Espera un momento antes de volver a intentar', { 'retry-after': String(retryAfterSeconds) });
+
 /** The token is valid but its connection is gone: the assistant must connect again. */
 const connectionGone = (resource: string) =>
   jsonRpcError(401, 'La conexión del asistente ya no existe. Conéctalo de nuevo.', {
@@ -60,10 +68,15 @@ const stringClaim = (claims: Claims, name: string) => (typeof claims[name] === '
  * 2. `requireMcpAuth` checks the bearer JWT (signature, issuer, the `/mcp`
  *    audience, expiry, `pos:read`); without a valid one, 401 with
  *    `WWW-Authenticate` pointing to the protected resource metadata.
- * 3. The actor comes from the token's person and organization, with their
+ * 3. Request limit per connection, before reading the database.
+ * 4. The actor comes from the token's person and organization, with their
  *    membership today; the connection (the consent) must still exist, and the
  *    scopes are the token's that the connection still accepts.
- * 4. Request limit per connection and per organization.
+ * 5. Request limit per organization, only for connections that still exist.
+ *
+ * What does not get past 1, 2 or 4 counts against the IP it comes from (the
+ * `x-real-ip` that `forwardClientIp` writes) instead of the API's limit, which
+ * does not see `/mcp`: a valid token enters even with its IP's budget spent.
  */
 export function createMcpEndpoint({
   auth,
@@ -74,6 +87,9 @@ export function createMcpEndpoint({
   onError,
 }: McpEndpointOptions): RequestHandler {
   const allowedHosts = [new URL(resource).hostname];
+  const perIp = createWindowLimiter(limits.perIp, limits.windowMs);
+  /** Requests that arrived with a valid token of a connection: they do not count against their IP. */
+  const withValidToken = new WeakSet<Request>();
   const perConnection = createWindowLimiter(limits.perConnection, limits.windowMs);
   const perOrganization = createWindowLimiter(limits.perOrganization, limits.windowMs);
 
@@ -94,6 +110,13 @@ export function createMcpEndpoint({
       const clientId = stringClaim(claims, 'azp');
       if (!userId || !organizationId || !clientId) return connectionGone(resource);
 
+      // The claims are signed: they say which connection this is before asking the database.
+      const overConnection = perConnection.hit(`${organizationId}:${userId}:${clientId}`);
+      if (overConnection) {
+        withValidToken.add(request);
+        return tooManyRequests(overConnection);
+      }
+
       let context: AssistantContext;
       try {
         // Opens the tenant of the request: what follows (and the tools) sees only this organization.
@@ -112,12 +135,9 @@ export function createMcpEndpoint({
         throw error;
       }
 
-      const limited = perConnection.hit(context.connection.id) ?? perOrganization.hit(context.actor.organizationId);
-      if (limited) {
-        return jsonRpcError(429, 'Espera un momento antes de volver a intentar', {
-          'retry-after': String(limited.retryAfterSeconds),
-        });
-      }
+      withValidToken.add(request);
+      const overOrganization = perOrganization.hit(context.actor.organizationId);
+      if (overOrganization) return tooManyRequests(overOrganization);
 
       const authorization = request.headers.get('authorization') ?? '';
       return mcp.fetch(request, {
@@ -133,8 +153,15 @@ export function createMcpEndpoint({
     { resource, requiredScopes: [READ_SCOPE], challengeScopes: [READ_SCOPE, WRITE_SCOPE] },
   );
 
+  const limited = async (request: Request) => {
+    const response = hostHeaderValidationResponse(request, allowedHosts) ?? (await authorized(request));
+    if (withValidToken.has(request)) return response;
+    const overIp = perIp.hit(ipKeyGenerator(request.headers.get('x-real-ip') ?? ''));
+    return overIp ? tooManyRequests(overIp) : response;
+  };
+
   const node = toNodeHandler(
-    { fetch: async (request) => hostHeaderValidationResponse(request, allowedHosts) ?? authorized(request) },
+    { fetch: limited },
     { maxRequestBodySize: BODY_LIMIT_BYTES, ...(onError ? { onerror: onError } : {}) },
   );
   return (req, res) => node(req, res);

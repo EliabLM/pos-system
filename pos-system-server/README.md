@@ -77,7 +77,7 @@ Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
 
 | Ruta | Qué hace |
 |------|----------|
-| `POST /mcp` | Servidor MCP (revisión 2026-07-28, Streamable HTTP sin estado; el transporte antiguo se rechaza). Sin token o con uno inválido, 401 con `WWW-Authenticate` hacia los metadatos del recurso. Valida que Host sea el de `BETTER_AUTH_URL`. Herramientas: `estado_turno`. |
+| `POST /mcp` | Servidor MCP (revisión 2026-07-28, Streamable HTTP sin estado; el transporte antiguo se rechaza). Sin token o con uno inválido, 401 con `WWW-Authenticate` hacia los metadatos del recurso. Valida que Host sea el de `BETTER_AUTH_URL`. Sus herramientas, abajo. |
 | `GET /.well-known/oauth-protected-resource/mcp` | Metadatos del recurso protegido (RFC 9728): recurso, servidor de autorización y alcances (`pos:read` Consultar, `pos:write` Operar). |
 | `GET /.well-known/oauth-authorization-server/api/auth` | Metadatos del servidor de autorización (RFC 8414): PKCE S256, CIMD, sin registro dinámico. |
 | `/api/auth/oauth2/*` | Autorizar, token (`authorization_code`, `refresh_token`), consentimiento y continuar; Better Auth con `@better-auth/mcp`. Crear, editar, listar o borrar clientes, rotar secretos, editar consentimientos y `/api/auth/token` responden 404 (`ASSISTANT_DISABLED_PATHS`): los clientes existen solo por su documento CIMD. |
@@ -93,10 +93,26 @@ Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
   reservadas y de loopback, y no sigue redirecciones.
 - **Alcances:** los del token que la conexión todavía acepta: reconectar con Consultar quita Operar
   también a los tokens y refresh anteriores.
-- **Límite:** `/mcp` y `/.well-known/*` cuentan en el límite de la API (300 por minuto e IP) y `/mcp`
-  además en 300 por minuto por conexión y 300 por organización, en memoria.
+- **Límite:** en memoria, por minuto. En `/mcp`, con un token válido cuentan 300 por conexión y 300
+  por organización; lo que llega sin token válido (o de una conexión que ya no existe) cuenta 300 por IP,
+  aparte del límite del resto de la API. Así los asistentes de varias organizaciones que salen por las
+  mismas IP no se gastan el cupo entre sí. `/.well-known/*` cuenta en el límite de la API.
 - **Nueva herramienta:** `defineTool()` en `src/assistant/tools/` y añadirla a `ASSISTANT_TOOLS`. Recibe
   el actor de la conexión; las de escritura exigen `pos:write` (Operar).
+
+### Herramientas de consulta (#332, #333)
+
+Todas son de solo lectura (`readOnlyHint`), sirven con Consultar y responden texto y datos
+estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mismas de `/api/v1`.
+
+| Herramienta | Entrada | Qué devuelve |
+|-------------|---------|--------------|
+| `estado_turno` | — | El turno propio (abierto, en cierre o ninguno); al propietario, además los otros sin cerrar. |
+| `buscar_productos` | `search`; `limit` (10, máx. 20), `cursor` | Productos a la venta por nombre, descripción, SKU o código de barras, con precio y stock. El costo, solo al propietario. |
+| `productos_por_agotarse` | `limit` (20, máx. 50), `cursor` | Los que están en el mínimo o por debajo, con los agotados marcados. |
+| `buscar_clientes` | `search`; `limit` (10, máx. 20), `cursor` | Clientes activos por nombre, documento, teléfono o correo, con su `id`. |
+| `detalle_cliente` | `customerId` | Saldo por cobrar y cuánto está vencido, hasta 20 ventas a crédito con saldo (la que vence primero, primero) y los últimos 10 abonos. El administrador, solo lo de su tienda. |
+| `ventas_de_hoy` | `store` (nombre, opcional); `limit` (20, máx. 50), `cursor` | Total del día sin anuladas, lo cobrado por medio de pago, lo que quedó a crédito y la lista de ventas. El administrador, solo su tienda; el propietario, todas o la que nombre. |
 
 - **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que
   `@better-auth/expo` guarda y envía. La cookie de la web tiene otro nombre y se rechaza. Las sesiones

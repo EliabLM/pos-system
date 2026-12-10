@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from '@modelcontextprotocol/client';
 import { createApp } from '../app.js';
 import { createApiAuth } from '../auth/auth.js';
+import { ASSISTANT_RATE_LIMIT } from './mcp.js';
 import { ASSISTANT_TOOLS } from './tools/index.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 import {
@@ -188,6 +189,7 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       ['POST', '/api/auth/oauth2/update-client'],
       ['POST', '/api/auth/oauth2/delete-client'],
       ['POST', '/api/auth/oauth2/client/rotate-secret'],
+      ['POST', '/api/auth/oauth2/client/rotate-keys'],
       ['GET', `/api/auth/oauth2/get-client?client_id=${encodeURIComponent(ASSISTANT_CLIENT_ID)}`],
       ['GET', '/api/auth/oauth2/get-clients'],
       ['POST', '/api/auth/oauth2/update-consent'],
@@ -210,10 +212,8 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       expect(res.status).toBe(404);
     });
 
-    it('/mcp y los metadatos cuentan en el límite por IP de la API', async () => {
-      const mcp = await fetch(`${api.url}/mcp`, { method: 'POST', body: '{}' });
+    it('los metadatos cuentan en el límite por IP de la API', async () => {
       const resource = await fetch(`${api.url}/.well-known/oauth-protected-resource/mcp`);
-      expect(mcp.headers.get('ratelimit-policy')).toBe('300;w=60');
       expect(resource.headers.get('ratelimit-policy')).toBe('300;w=60');
     });
   });
@@ -485,7 +485,7 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
         createApp({
           apiUrl: limitedApi.url,
           fetchClientMetadata: fakeMetadataTransport().fetchClientMetadata,
-          assistantLimits: { perConnection: 2, perOrganization: 3, windowMs: 60 * 1000 },
+          assistantLimits: { perIp: 300, perConnection: 2, perOrganization: 3, windowMs: 60 * 1000 },
         }),
       );
       try {
@@ -507,6 +507,90 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
         expect((await rawMcp(limitedApi.url, adminToken)).status).toBe(429);
       } finally {
         await limitedApi.close();
+      }
+    });
+  });
+
+  describe('límite por IP de /mcp: solo para lo que llega sin token válido', () => {
+    const limitedByIp = async (limits: Partial<typeof ASSISTANT_RATE_LIMIT>) => {
+      const limited = await listenFirst();
+      limited.serve(
+        createApp({
+          apiUrl: limited.url,
+          fetchClientMetadata: fakeMetadataTransport().fetchClientMetadata,
+          assistantLimits: { ...ASSISTANT_RATE_LIMIT, ...limits },
+        }),
+      );
+      return limited;
+    };
+    /** `rawMcp` from one client IP (Traefik adds it last to `x-forwarded-for`). */
+    const from = (url: string, ip: string, accessToken?: string) =>
+      fetch(`${url}/mcp`, {
+        method: 'POST',
+        headers: {
+          ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2026-07-28',
+          'x-forwarded-for': ip,
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/list',
+          params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } },
+        }),
+      });
+
+    /** Past the authorization and the limits: whatever the protocol then answers. */
+    const entered = async (response: Promise<Response>) => ![401, 403, 429].includes((await response).status);
+
+    it('sin token o con uno inválido, la IP se agota; un token válido desde esa IP sigue entrando', async () => {
+      const limited = await limitedByIp({ perIp: 2 });
+      try {
+        const eta = await fixtures.createTenant('mcp-eta');
+        const { provider } = await connectAssistant(limited.url, { email: eta.owner.email, connect: false });
+        const token = await accessTokenOf(provider);
+        // The IP the assistant shares with every other organization it serves.
+        const shared = '203.0.113.7';
+
+        // Requests with a valid token never spend the IP's budget.
+        for (let i = 0; i < 3; i += 1) expect(await entered(from(limited.url, shared, token))).toBe(true);
+
+        expect((await from(limited.url, shared)).status).toBe(401);
+        expect((await from(limited.url, shared, 'no-es-un-token')).status).toBe(401);
+        const third = await from(limited.url, shared);
+        expect(third.status).toBe(429);
+        expect(Number(third.headers.get('retry-after'))).toBeGreaterThan(0);
+        expect((await from(limited.url, shared, 'no-es-un-token')).status).toBe(429);
+
+        expect(await entered(from(limited.url, shared, token))).toBe(true);
+        // Another IP has its own budget.
+        expect((await from(limited.url, '203.0.113.8')).status).toBe(401);
+      } finally {
+        await limited.close();
+      }
+    });
+
+    it('un token cuya conexión ya no existe cuenta en la IP y no gasta el límite de la organización', async () => {
+      // Each connection below starts with a request without token, from the local IP.
+      const limited = await limitedByIp({ perIp: 2, perOrganization: 2 });
+      try {
+        const theta = await fixtures.createTenant('mcp-theta');
+        const owner = await connectAssistant(limited.url, { email: theta.owner.email, connect: false });
+        const admin = await connectAssistant(limited.url, { email: theta.admin.email, connect: false });
+        const gone = await accessTokenOf(admin.provider);
+        await fixtures.db.oauthConsent.deleteMany({ where: { userId: theta.admin.id } });
+
+        expect((await from(limited.url, '203.0.113.9', gone)).status).toBe(401);
+        expect((await from(limited.url, '203.0.113.9', gone)).status).toBe(401);
+        expect((await from(limited.url, '203.0.113.9', gone)).status).toBe(429);
+        // The organization still has its two requests.
+        const token = await accessTokenOf(owner.provider);
+        expect(await entered(from(limited.url, '203.0.113.9', token))).toBe(true);
+        expect(await entered(from(limited.url, '203.0.113.9', token))).toBe(true);
+      } finally {
+        await limited.close();
       }
     });
   });
