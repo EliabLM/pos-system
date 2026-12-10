@@ -1,0 +1,188 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { businessDayKey, businessDayStart } from '@pos/core/business-day';
+import { prisma } from '@pos/core/db';
+import { RuleError } from '@pos/core/errors';
+import { runIdempotent } from '@pos/core/idempotency';
+import { createSale, findSale, SALE_NOT_FOUND_MESSAGE, type SaleDetail } from '@pos/core/sales';
+import { defineRoute } from '../contract/route.js';
+import { component } from '../contract/schemas.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
+import { validate } from '../shared/infra/http/validate.js';
+
+const money = z.number().max(9_999_999_999.99, 'El monto es demasiado grande');
+const optionalText = (max: number) =>
+  z.string().trim().max(max, `No puede superar ${max} caracteres`).nullish();
+
+/** `CREDIT` is a venta a crédito: what is not paid stays as saldo por cobrar. */
+const saleStatus = z
+  .enum(['PAID', 'CREDIT', 'CANCELLED'])
+  .describe('`PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada');
+
+/** A due date is a business day (America/Bogota). */
+const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
+
+const saleRequest = component(
+  'CreateSaleRequest',
+  z.object({
+    sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
+    customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
+    status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial'),
+    saleDate: z.iso
+      .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
+      .optional()
+      .describe('Fecha de una venta registrada tarde; sin ella, ahora. La app vende solo con la fecha de hoy'),
+    dueDate: businessDay.nullish().describe('Vencimiento de la venta a crédito (AAAA-MM-DD)'),
+    notes: optionalText(2000),
+    items: z
+      .array(
+        z.object({
+          productId: z.uuid(),
+          quantity: z.int('La cantidad debe ser un número entero').min(1, 'La cantidad debe ser mayor a 0').max(1_000_000),
+          unitPrice: money
+            .nonnegative('El precio no puede ser negativo')
+            .optional()
+            .describe('Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403'),
+        }),
+      )
+      .min(1, 'La venta debe tener al menos un artículo')
+      .max(500),
+    payments: z
+      .array(
+        z.object({
+          paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
+          amount: money.positive('El monto del pago debe ser mayor a 0'),
+          reference: optionalText(255),
+        }),
+      )
+      .max(50)
+      .default([]),
+  }),
+);
+
+const saleSchema = component(
+  'Sale',
+  z.object({
+    id: z.string(),
+    saleNumber: z.string().describe('Consecutivo de la tienda, como `A-000123`'),
+    status: saleStatus,
+    overdue: z.boolean().describe('A crédito, con saldo por cobrar y la fecha de vencimiento ya pasada'),
+    saleDate: z.string().describe('ISO 8601'),
+    dueDate: z.string().nullable().describe('AAAA-MM-DD; solo a crédito'),
+    notes: z.string().nullable(),
+    total: z.number(),
+    paid: z.number().describe('Lo que suman sus pagos'),
+    balance: z.number().describe('Saldo por cobrar: total menos pagos'),
+    shiftId: z.string(),
+    store: z.object({ id: z.string(), name: z.string() }),
+    seller: z.object({ id: z.string(), name: z.string() }),
+    customer: z.object({ id: z.string(), name: z.string() }).nullable(),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        productId: z.string(),
+        productName: z.string(),
+        quantity: z.int(),
+        unitPrice: z.number(),
+        subtotal: z.number(),
+      }),
+    ),
+    payments: z.array(
+      z.object({
+        id: z.string(),
+        amount: z.number(),
+        reference: z.string().nullable(),
+        paymentDate: z.string().describe('ISO 8601'),
+        shiftId: z.string().describe('Turno donde entró el dinero'),
+        paymentMethod: z.object({
+          id: z.string(),
+          name: z.string(),
+          type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+        }),
+      }),
+    ),
+    createdAt: z.string().describe('ISO 8601'),
+  }),
+  'Una venta con sus productos y pagos',
+);
+
+type SaleBody = z.output<typeof saleSchema>;
+
+const toSale = (sale: SaleDetail): SaleBody => ({
+  id: sale.id,
+  saleNumber: sale.saleNumber,
+  // OVERDUE is an old stored status: «vencida» is computed from the due date.
+  status: sale.status === 'PAID' || sale.status === 'CANCELLED' ? sale.status : 'CREDIT',
+  overdue: sale.overdue,
+  saleDate: sale.saleDate.toISOString(),
+  dueDate: sale.dueDate && businessDayKey(sale.dueDate),
+  notes: sale.notes,
+  total: sale.total.toNumber(),
+  paid: sale.paid.toNumber(),
+  balance: sale.balance.toNumber(),
+  shiftId: sale.shiftId,
+  store: sale.store,
+  seller: sale.seller,
+  customer: sale.customer && {
+    id: sale.customer.id,
+    name: `${sale.customer.firstName} ${sale.customer.lastName}`.trim(),
+  },
+  createdBy: sale.user,
+  items: sale.saleItems.map((item) => ({
+    id: item.id,
+    productId: item.productId,
+    productName: item.product.name,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice.toNumber(),
+    subtotal: item.subtotal.toNumber(),
+  })),
+  payments: sale.salePayments.map((payment) => ({
+    id: payment.id,
+    amount: payment.amount.toNumber(),
+    reference: payment.reference,
+    paymentDate: payment.paymentDate.toISOString(),
+    shiftId: payment.shiftId,
+    paymentMethod: payment.paymentMethod,
+  })),
+  createdAt: sale.createdAt.toISOString(),
+});
+
+const TAG = 'Ventas';
+
+/** Ventas (spec #317). Creating one is the first; list, detail, abonos and anular follow it. */
+export const createSaleRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'post',
+    path: '/sales',
+    operationId: 'createSale',
+    tag: TAG,
+    summary:
+      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`); 403 si el administrador cambia el precio',
+    access: 'session',
+    body: saleRequest,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 201: { description: 'La venta registrada, con su número', schema: saleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const input = validate(saleRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'createSale', payload: input }, async (tx) => {
+      const { id } = await createSale(tx, actor, {
+        sellerId: input.sellerId,
+        customerId: input.customerId,
+        status: input.status === 'CREDIT' ? 'PENDING' : 'PAID',
+        saleDate: input.saleDate === undefined ? undefined : new Date(input.saleDate),
+        dueDate: input.dueDate ? businessDayStart(input.dueDate) : null,
+        notes: input.notes,
+        items: input.items,
+        payments: input.payments,
+      });
+      const sale = await findSale(tx, actor, id);
+      if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+      return { status: 201 as const, body: toSale(sale) };
+    });
+  }),
+];

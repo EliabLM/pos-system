@@ -17,6 +17,17 @@ export const invalidFieldSchema = component(
   z.object({ field: z.string().describe('Ruta del campo, como `items.0.quantity`'), message: z.string() }),
 );
 
+export const stockShortageSchema = component(
+  'StockShortage',
+  z.object({
+    productId: z.string(),
+    productName: z.string(),
+    requested: z.int().describe('Unidades que pide la venta'),
+    available: z.int().describe('Unidades disponibles'),
+  }),
+  'Producto sin stock suficiente para la venta',
+);
+
 export const problemSchema = component(
   'Problem',
   z.object({
@@ -25,6 +36,7 @@ export const problemSchema = component(
     status: z.int(),
     detail: z.string().describe('Mensaje para mostrar a la persona'),
     errors: z.array(invalidFieldSchema).optional().describe('Campos inválidos (solo en 422)'),
+    shortages: z.array(stockShortageSchema).optional().describe('Lo que falta por producto (solo en el 409 de stock insuficiente)'),
   }) satisfies z.ZodType<Problem>,
   'Formato único de error de /api/v1 (RFC 9457)',
 );

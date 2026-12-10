@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { ActorError } from '@pos/core/actor-error';
 import { RULE_ERROR_STATUS, RuleError } from '@pos/core/errors';
 import { InvalidCursorError } from '@pos/core/pagination';
+import { InsufficientStockError } from '@pos/core/stock';
 import { DomainError, ValidationError } from '../../domain/errors.js';
 import { isProblemStatus, sendProblem } from './problem.js';
 
@@ -23,6 +24,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
   if (err instanceof InvalidCursorError) {
     sendProblem(res, 422, 'Revisa los campos indicados', [{ field: 'cursor', message: err.message }]);
+    return;
+  }
+  if (err instanceof InsufficientStockError) {
+    sendProblem(res, RULE_ERROR_STATUS[err.kind], err.message, undefined, { shortages: err.shortages });
     return;
   }
   if (err instanceof RuleError) {

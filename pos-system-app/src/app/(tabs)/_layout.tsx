@@ -28,6 +28,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="sell"
+        options={{
+          title: 'Vender',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'cart', android: 'shopping_cart' }} {...props} />,
+        }}
+      />
+      <Tabs.Screen
         name="customers"
         options={{
           title: 'Clientes',

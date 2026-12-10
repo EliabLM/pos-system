@@ -219,6 +219,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
       { name: 'Cuenta', description: 'Quién está usando la API' },
       { name: 'Catálogo', description: 'Productos, medios de pago, vendedores, tiendas y cajas de la organización' },
       { name: 'Turnos', description: 'Turno actual, cajas para abrir, apertura, resumen, ingresos, retiros, cierre, historial y reporte de cierre' },
+      { name: 'Ventas', description: 'Crear venta, pagada o a crédito' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,

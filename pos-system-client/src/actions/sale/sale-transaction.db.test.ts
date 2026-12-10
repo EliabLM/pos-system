@@ -114,6 +114,9 @@ after(async () => {
   await db.$disconnect();
 });
 
+/** Due date of a venta a crédito (#325: required). */
+const nextWeek = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
 const newProduct = async (stock: number, salePrice = 1000) => {
   const product = await db.product.create({
     data: {
@@ -147,6 +150,7 @@ const sellOne = (productId: string) =>
   createSaleForActor(app, actor, {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
 test('con stock 3 y 8 ventas simultáneas de 1 unidad se confirman 3, el stock queda en 0 y los consecutivos no se repiten', async () => {
@@ -198,6 +202,7 @@ test('#230: el rechazo informa todos los productos sin stock, con lo pedido en t
       { productId: empty, quantity: 1, unitPrice: 1000 },
       { productId: short, quantity: 1, unitPrice: 1000 },
     ],
+    salePayments: [{ paymentMethodId: cashId, amount: 5000 }],
   });
 
   assert.equal(result.status, 400, result.message);
@@ -251,6 +256,7 @@ test('#28: si una línea del lote no tiene stock, la venta se rechaza con 400 y 
       { productId: short, quantity: 2, unitPrice: 1000 },
       { productId: short, quantity: 1, unitPrice: 1000 },
     ],
+    salePayments: [{ paymentMethodId: cashId, amount: 4000 }],
   });
   assert.equal(result.status, 400);
   assert.match(result.message, /Stock insuficiente para .*Disponible: 0, Requerido: 1/);
@@ -299,6 +305,7 @@ test('vender sin vendedor falla sin dejar nada guardado', async () => {
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   } as unknown as CreateSaleInput);
 
   assert.equal(result.status, 400, result.message);
@@ -313,6 +320,7 @@ test('vender con un vendedor inactivo falla sin dejar nada guardado', async () =
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId: inactiveSellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
   assert.equal(result.status, 400, result.message);
@@ -330,6 +338,7 @@ test('vender con un vendedor eliminado falla sin dejar nada guardado y las venta
   const before = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId: doomed.id, status: 'PAID' },
     saleItems: [{ productId: pastProductId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
   assert.equal(before.status, 201, before.message);
   const pastSaleId = before.data!.id;
@@ -341,6 +350,7 @@ test('vender con un vendedor eliminado falla sin dejar nada guardado y las venta
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId: doomed.id, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
   assert.equal(result.status, 400, result.message);
@@ -360,9 +370,56 @@ test('vender con un vendedor de otra organización falla sin dejar nada guardado
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId: foreignSellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
   assert.equal(result.status, 400, result.message);
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('vender con una unidad de medida de otra organización falla sin dejar nada guardado', async () => {
+  const foreignUnit = await db.unitMeasure.create({
+    data: { organizationId: foreignOrgId, name: `${TAG}-unidad`, abbreviation: `${TAG}-u` },
+  });
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  try {
+    const result = await createSaleForActor(app, actor, {
+      saleData: { storeId, sellerId, status: 'PAID' },
+      saleItems: [{ productId, unitMeasureId: foreignUnit.id, quantity: 1, unitPrice: 1000 }],
+      salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+    });
+
+    assert.equal(result.status, 400, result.message);
+    assert.match(result.message, /unidades de medida/);
+    await intactAfter(productId, salesBefore, counterBefore);
+  } finally {
+    await db.unitMeasure.delete({ where: { id: foreignUnit.id } });
+  }
+});
+
+test('vender en una tienda de otra organización falla sin dejar nada guardado', async () => {
+  const foreignStore = await db.store.findFirstOrThrow({ where: { organizationId: foreignOrgId, isDeleted: false } });
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+  const foreignBefore = await db.store.findUniqueOrThrow({ where: { id: foreignStore.id } });
+  const foreignSales = await db.sale.count({ where: { storeId: foreignStore.id } });
+
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId: foreignStore.id, sellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  assert.equal(await db.sale.count({ where: { storeId: foreignStore.id } }), foreignSales);
+  assert.equal(
+    (await db.store.findUniqueOrThrow({ where: { id: foreignStore.id } })).lastSaleNumber,
+    foreignBefore.lastSaleNumber
+  );
   await intactAfter(productId, salesBefore, counterBefore);
 });
 
@@ -372,6 +429,7 @@ test('la venta rápida se atribuye al vendedor propio del que registra y guarda 
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId: ownSellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
   assert.equal(result.status, 201, result.message);
@@ -386,6 +444,7 @@ test('cambiar de vendedor atribuye la venta al elegido', async () => {
   const result = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
 
   assert.equal(result.status, 201, result.message);
@@ -429,6 +488,7 @@ test('anular una venta devuelve el stock en la misma transacción', async () => 
   const sale = await createSaleForActor(app, actor, {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 3, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 3000 }],
   });
   assert.equal(sale.status, 201, sale.message);
   const saleId = sale.data!.id;
@@ -469,6 +529,7 @@ test('un administrador que envía un precio distinto al del producto recibe erro
   const result = await createSaleForActor(app, await sellerActor(), {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 1, unitPrice: 1 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1 }],
   });
 
   assert.equal(result.status, 403, result.message);
@@ -477,12 +538,35 @@ test('un administrador que envía un precio distinto al del producto recibe erro
   assert.equal(await stockOf(productId), 5);
 });
 
+test('un administrador no vende en otra tienda de su organización (403) y no se guarda nada', async () => {
+  const otherStore = await db.store.create({
+    data: { organizationId: actor.organizationId, name: `${TAG}-otra`, address: 'Prueba CI', saleNumberPrefix: 'T17B' },
+  });
+  const productId = await newProduct(5);
+  try {
+    const result = await createSaleForActor(app, await sellerActor(), {
+      saleData: { storeId: otherStore.id, sellerId, status: 'PAID' },
+      saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+      salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+    });
+
+    assert.equal(result.status, 403, result.message);
+    assert.equal(result.message, 'Solo puedes registrar ventas en tu tienda asignada');
+    assert.equal(await db.sale.count({ where: { storeId: otherStore.id } }), 0);
+    assert.equal((await db.store.findUniqueOrThrow({ where: { id: otherStore.id } })).lastSaleNumber, 0);
+    assert.equal(await stockOf(productId), 5);
+  } finally {
+    await db.store.delete({ where: { id: otherStore.id } });
+  }
+});
+
 test('la venta de un administrador guarda el precio del producto aunque no lo envíe', async () => {
   const productId = await newProduct(5);
 
   const result = await createSaleForActor(app, await sellerActor(), {
     saleData: { storeId, sellerId, status: 'PAID' },
     saleItems: [{ productId, quantity: 2 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 2000 }],
   });
 
   assert.equal(result.status, 201, result.message);
@@ -516,7 +600,7 @@ test('3 × 33,33 da un total de 99,99 igual a la suma de la base y exige pagar e
 test('#120: una venta pendiente acepta un pago parcial y el saldo es el total menos los pagos', async () => {
   const productId = await newProduct(10, 1000);
   const result = await createSaleForActor(app, actor, {
-    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: nextWeek() },
     saleItems: [{ productId, quantity: 3 }],
     salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
   });
@@ -533,7 +617,7 @@ test('#120: una venta pendiente sin ningún pago se guarda con el total por cobr
   const productId = await newProduct(10, 1000);
   for (const salePayments of [undefined, []]) {
     const result = await createSaleForActor(app, actor, {
-      saleData: { storeId, sellerId, status: 'PENDING' },
+      saleData: { storeId, sellerId, status: 'PENDING', dueDate: nextWeek() },
       saleItems: [{ productId, quantity: 2 }],
       salePayments,
     });
@@ -547,7 +631,7 @@ test('#120: una venta pendiente sin ningún pago se guarda con el total por cobr
 test('#120: una venta pendiente no admite pagos que superen el total', async () => {
   const productId = await newProduct(10, 1000);
   const result = await createSaleForActor(app, actor, {
-    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: nextWeek() },
     saleItems: [{ productId, quantity: 1 }],
     salePayments: [{ paymentMethodId: cashId, amount: 1000.01 }],
   });
@@ -584,21 +668,44 @@ test('#120: una venta pagada sigue exigiendo que los pagos sumen el total, aunqu
   assert.equal(await stockOf(productId), 10);
 });
 
-test('#120: el pago con método Crédito no es dinero cobrado: la venta queda sin pagos', async () => {
+test('#325: una venta pagada sin pagos se rechaza', async () => {
+  const productId = await newProduct(10, 1000);
+  for (const salePayments of [undefined, []]) {
+    const result = await createSaleForActor(app, actor, {
+      saleData: { storeId, sellerId, status: 'PAID' },
+      saleItems: [{ productId, quantity: 1 }],
+      salePayments,
+    });
+    assert.equal(result.status, 400);
+    assert.equal(result.message, 'Una venta pagada necesita sus pagos: registra con qué pagó el cliente');
+  }
+  assert.equal(await stockOf(productId), 10);
+});
+
+test('#325: una venta a crédito sin fecha de vencimiento se rechaza', async () => {
+  const productId = await newProduct(10, 1000);
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleItems: [{ productId, quantity: 1 }],
+  });
+  assert.equal(result.status, 400);
+  assert.equal(result.message, 'La venta a crédito necesita la fecha de vencimiento');
+  assert.equal(await stockOf(productId), 10);
+});
+
+test('#325: el medio de pago Crédito se rechaza: el crédito es el estado de la venta', async () => {
   const productId = await newProduct(10, 1000);
   const credit = await db.paymentMethod.create({
     data: { organizationId: actor.organizationId, name: `${TAG}-credito`, type: 'CREDIT' },
   });
   try {
     const result = await createSaleForActor(app, actor, {
-      saleData: { storeId, sellerId, status: 'PENDING' },
+      saleData: { storeId, sellerId, status: 'PENDING', dueDate: nextWeek() },
       saleItems: [{ productId, quantity: 3 }],
       salePayments: [{ paymentMethodId: credit.id, amount: 3000 }],
     });
-    assert.equal(result.status, 201, result.message);
-    const saved = await db.sale.findUniqueOrThrow({ where: { id: result.data!.id }, include: { salePayments: true } });
-    assert.equal(saved.salePayments.length, 0);
-    assert.equal(saved.status, 'PENDING');
+    assert.equal(result.status, 400, result.message);
+    assert.match(result.message, /Crédito ya no se usa/);
 
     const paidWithCredit = await createSaleForActor(app, actor, {
       saleData: { storeId, sellerId, status: 'PAID' },
@@ -606,6 +713,8 @@ test('#120: el pago con método Crédito no es dinero cobrado: la venta queda si
       salePayments: [{ paymentMethodId: credit.id, amount: 1000 }],
     });
     assert.equal(paidWithCredit.status, 400, 'pagada solo a crédito no cuadra');
+    assert.match(paidWithCredit.message, /Crédito ya no se usa/);
+    assert.equal(await stockOf(productId), 10);
   } finally {
     await db.paymentMethod.deleteMany({ where: { id: credit.id } });
   }
@@ -647,7 +756,7 @@ test('un precio del propietario con más de 2 decimales se guarda redondeado y e
 const sellDated = async (saleDate: Date, status: 'PAID' | 'PENDING' = 'PAID', amount = 1000) => {
   const registeredAt = new Date();
   const result = await createSaleForActor(app, actor, {
-    saleData: { storeId, sellerId, status, saleDate },
+    saleData: { storeId, sellerId, status, saleDate, ...(status === 'PENDING' ? { dueDate: nextWeek() } : {}) },
     saleItems: [{ productId: await newProduct(1), quantity: 1, unitPrice: 1000 }],
     salePayments: [{ paymentMethodId: cashId, amount, paymentDate: registeredAt }],
   });

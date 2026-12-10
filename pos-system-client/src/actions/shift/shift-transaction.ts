@@ -6,7 +6,8 @@ import {
 import { ActionResponse } from '@/interfaces';
 import { toBusinessDayKey } from '@/lib/time';
 import { ActorError, type Actor } from '@/lib/auth/actor';
-import { RuleError, type RuleErrorKind } from '@pos/core/errors';
+import { RuleError } from '@pos/core/errors';
+import { ruleErrorResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { closeShift, countShift } from '@pos/core/shift-close';
 import { buildShiftReport, getShiftReport, listShifts, type ShiftReport } from '@pos/core/shift-history';
@@ -42,17 +43,9 @@ const internalError = () =>
 
 export type { CashMovementWithCreator, ShiftOption, ShiftReport, ShiftWithRelations };
 
-/** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here. */
-const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
-  NOT_FOUND: 404,
-  FORBIDDEN: 403,
-  CONFLICT: 409,
-  INVALID: 400,
-};
-
 /** The answer of a rule (or of a missing store) of the core; null for anything else. */
 const ruleResponse = (error: unknown) => {
-  if (error instanceof RuleError) return { status: RULE_STATUS[error.kind], message: error.message, data: null } as const;
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   if (error instanceof ActorError) return { status: error.status, message: error.message, data: null } as const;
   return null;
 };
@@ -70,8 +63,6 @@ export interface OpenShiftContext {
   /** Retiros e ingresos registered in the open shift. */
   movements: CashMovementWithCreator[];
 }
-
-const TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 30000 };
 
 /** Opens a shift with the counted base (core `openShift`); the base is never proposed. */
 export const openShiftForActor = async (

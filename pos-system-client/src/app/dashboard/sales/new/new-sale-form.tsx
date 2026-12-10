@@ -162,7 +162,13 @@ export const NewSaleForm = () => {
   const stores = useStores();
   const user = useStore((state) => state.user);
   const userRole = user?.role || '';
-  const paymentMethods = useActivePaymentMethods();
+  const activePaymentMethods = useActivePaymentMethods();
+  // «Crédito» is not a payment: the server rejects it, so it is not offered.
+  // A venta a crédito is said with its status.
+  const selectableMethods = useMemo(
+    () => activePaymentMethods.data?.filter((method) => method.type !== 'CREDIT'),
+    [activePaymentMethods.data]
+  );
   const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
   const openShift = useMyOpenShift();
@@ -220,16 +226,10 @@ export const NewSaleForm = () => {
     }
   }, [openShift.data?.lastSellerId, form]);
 
-  // Solo cuenta el dinero cobrado: un pago en 0 o con método Crédito queda como saldo por cobrar
+  // Solo cuenta el dinero cobrado: un pago en 0 no se envía
   const collectedPayments = useMemo(
-    () =>
-      payments.filter((payment) => {
-        const method = paymentMethods.data?.find(
-          (m) => m.id === payment.paymentMethodId
-        );
-        return payment.amount > 0 && method?.type !== 'CREDIT';
-      }),
-    [payments, paymentMethods.data]
+    () => payments.filter((payment) => payment.amount > 0),
+    [payments]
   );
 
   // Cálculo de totales
@@ -323,12 +323,12 @@ export const NewSaleForm = () => {
 
   // Agregar pago
   const handleAddPayment = () => {
-    if (!paymentMethods.data || paymentMethods.data.length === 0) {
+    if (!selectableMethods || selectableMethods.length === 0) {
       toast.error('No hay métodos de pago disponibles');
       return;
     }
 
-    const firstPaymentMethod = paymentMethods.data[0];
+    const firstPaymentMethod = selectableMethods[0];
     const newPayment: PaymentEntry = {
       paymentMethodId: firstPaymentMethod.id,
       paymentMethodName: firstPaymentMethod.name,
@@ -348,7 +348,7 @@ export const NewSaleForm = () => {
       prev.map((payment, i) => {
         if (i === index) {
           if (field === 'paymentMethodId') {
-            const method = paymentMethods.data?.find((m) => m.id === value);
+            const method = selectableMethods?.find((m) => m.id === value);
             return {
               ...payment,
               paymentMethodId: value as string,
@@ -487,17 +487,17 @@ export const NewSaleForm = () => {
   // Agregar método de pago "Efectivo" por defecto cuando se carguen los métodos de pago
   useEffect(() => {
     if (
-      paymentMethods.data &&
-      paymentMethods.data.length > 0 &&
+      selectableMethods &&
+      selectableMethods.length > 0 &&
       payments.length === 0
     ) {
       // Buscar método de pago "Efectivo"
-      const efectivo = paymentMethods.data.find(
+      const efectivo = selectableMethods.find(
         (method) => method.name.toLowerCase() === 'efectivo'
       );
 
       // Si existe "Efectivo", usarlo; si no, usar el primer método disponible
-      const defaultPaymentMethod = efectivo || paymentMethods.data[0];
+      const defaultPaymentMethod = efectivo || selectableMethods[0];
 
       setPayments([
         {
@@ -507,7 +507,7 @@ export const NewSaleForm = () => {
         },
       ]);
     }
-  }, [paymentMethods.data, payments.length]);
+  }, [selectableMethods, payments.length]);
 
   return (
     <Form {...form}>
@@ -1101,7 +1101,7 @@ export const NewSaleForm = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {paymentMethods.data?.map((method) => (
+                        {selectableMethods?.map((method) => (
                           <SelectItem key={method.id} value={method.id}>
                             {method.name}
                           </SelectItem>
@@ -1155,7 +1155,7 @@ export const NewSaleForm = () => {
               variant="outline"
               onClick={handleAddPayment}
               disabled={
-                !paymentMethods.data || paymentMethods.data.length === 0
+                !selectableMethods || selectableMethods.length === 0
               }
               className="w-full sm:w-auto"
             >

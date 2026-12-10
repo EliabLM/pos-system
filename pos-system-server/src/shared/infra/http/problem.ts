@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import type { StockShortage } from '@pos/core/stock';
 import type { InvalidField } from '../../domain/errors.js';
 
 /** RFC 9457: the only error format of the API (`/api/auth` keeps Better Auth's). */
@@ -8,6 +9,8 @@ export interface Problem {
   status: number;
   detail: string;
   errors?: InvalidField[] | undefined;
+  /** What is missing per product, in the 409 of a sale without enough stock. */
+  shortages?: StockShortage[] | undefined;
 }
 
 const KINDS = {
@@ -38,13 +41,20 @@ export type ProblemStatus = keyof typeof KINDS;
 
 export const isProblemStatus = (status: number): status is ProblemStatus => status in KINDS;
 
-export function sendProblem(res: Response, status: ProblemStatus, detail: string, errors?: InvalidField[]): void {
+export function sendProblem(
+  res: Response,
+  status: ProblemStatus,
+  detail: string,
+  errors?: InvalidField[],
+  extensions: Pick<Problem, 'shortages'> = {},
+): void {
   const problem: Problem = {
     type: `urn:pos-agil:problem:${KINDS[status]}`,
     title: PROBLEM_TITLES[status],
     status,
     detail,
     ...(errors ? { errors } : {}),
+    ...extensions,
   };
   res.status(status).type('application/problem+json').send(JSON.stringify(problem));
 }

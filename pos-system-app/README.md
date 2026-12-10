@@ -10,6 +10,14 @@ y tiene tres pestañas:
   lista se queda y aparece el error con «Reintentar». Al tocar un producto se abre su detalle
   (`GET /api/v1/products/{id}`): precio de venta, stock, stock mínimo, categoría, marca, unidad,
   SKU, código de barras e imagen; el costo solo lo ve el propietario.
+- **Vender:** el carrito de una venta en tu turno abierto. Buscas productos por nombre, SKU o
+  código, ajustas cantidades (nunca más que el stock; un producto agotado dice «Sin stock» y no
+  se agrega) y ves el total. Eliges el vendedor y, si quieres, el cliente, y cobras con uno o
+  varios medios de pago (con uno solo y el monto vacío, cobra el total) o la dejas **a crédito**
+  con su fecha de vencimiento y, si hay, el pago inicial (`POST /api/v1/sales`). Al confirmar ves
+  el número de la venta. Sin turno abierto dice «Abre un turno para vender» y lleva a Turno; con el
+  turno en cierre no vende. Si al confirmar ya no alcanza el stock, dice lo que falta por producto.
+  Sin red avisa y «Reintentar» envía la misma `Idempotency-Key`. La app vende con la fecha de hoy.
 - **Clientes:** la lista de la organización (`GET /api/v1/customers`), con búsqueda por nombre,
   documento o teléfono, carga al deslizar, refresco deslizando hacia abajo y el error con
   «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):

@@ -109,7 +109,7 @@ async function openShift() {
 
 async function sell(productId: string, unitPrice?: number) {
   const result = await createSale({
-    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     saleItems: [{ productId, quantity: 2, unitPrice }],
   });
   assert.equal(result.status, 201, result.message);

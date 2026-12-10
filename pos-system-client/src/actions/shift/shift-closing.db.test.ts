@@ -133,7 +133,7 @@ const sold = async (actor: Actor, paymentMethodId = cashId) => {
 
 const creditSale = async (actor: Actor) => {
   const result = await createSaleForActor(app, actor, {
-    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     saleItems: [{ productId, quantity: 10, unitPrice: 1000 }],
   });
   assert.equal(result.status, 201, result.message);

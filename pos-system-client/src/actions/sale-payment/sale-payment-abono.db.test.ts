@@ -157,7 +157,7 @@ const expected = async (shiftId: string) =>
 /** Venta fiada (a crédito) de 10.000, sin pagos. */
 const creditSale = async (key: string, saleDate?: Date, targetStoreId = storeId) => {
   const sale = await createSaleForActor(app, actor(key), {
-    saleData: { storeId: targetStoreId, sellerId, status: 'PENDING', saleDate },
+    saleData: { storeId: targetStoreId, sellerId, status: 'PENDING', saleDate, dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     saleItems: [{ productId, quantity: 10, unitPrice: 1000 }],
   });
   assert.equal(sale.status, 201, sale.message);
@@ -225,12 +225,14 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   const pending = await creditSale('admin1');
   assert.equal(await expected(shiftId), 8_000);
 
+  // #325: the «Crédito» method is rejected; credit is the status of the sale.
   const creditMethodSale = await createSaleForActor(app, actor('admin1'), {
-    saleData: { storeId, sellerId, status: 'PENDING' },
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     saleItems: [{ productId, quantity: 2, unitPrice: 1000 }],
     salePayments: [{ paymentMethodId: creditId, amount: 2_000 }],
   });
-  assert.equal(creditMethodSale.status, 201, creditMethodSale.message);
+  assert.equal(creditMethodSale.status, 400, creditMethodSale.message);
+  assert.match(creditMethodSale.message, /Crédito ya no se usa/);
   assert.equal(await expected(shiftId), 8_000);
 
   const asAbono = await abono('admin1', pending, 1_000, creditId);

@@ -83,8 +83,9 @@ async function sell(status: 'PAID' | 'PENDING') {
     data: { organizationId, name: `${TAG}-${crypto.randomUUID()}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
   });
   const result = await createSale({
-    saleData: { storeId, sellerId, status },
+    saleData: { storeId, sellerId, status, ...(status === 'PENDING' ? { dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) } : {}) },
     saleItems: [{ productId: product.id, quantity: 2 }],
+    salePayments: status === 'PAID' ? [{ paymentMethodId: cashId, amount: 2000 }] : [],
   });
   assert.equal(result.status, 201, result.message);
   return { id: result.data!.id, productId: product.id };
@@ -138,6 +139,8 @@ test('no se marca pendiente ni vencida una venta ya cobrada completa', async () 
 
 test('una venta rápida sin abonos puede pasar a pendiente y pierde la fecha de pago', async () => {
   const sale = await sell('PAID');
+  // Legacy row: before #325 a paid sale could be saved without payments.
+  await db.salePayment.deleteMany({ where: { saleId: sale.id } });
   const result = await updateSale(sale.id, { status: 'PENDING' });
   assert.equal(result.status, 200, result.message);
   assert.equal((await saleRow(sale.id)).paidDate, null);
