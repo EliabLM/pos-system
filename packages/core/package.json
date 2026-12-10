@@ -10,6 +10,7 @@
     "./actor": "./dist/adapters/auth/actor.js",
     "./actor-error": "./dist/domain/actor.js",
     "./actor-profile": "./dist/adapters/prisma/actor-profile.js",
+    "./assistant": "./dist/adapters/auth/assistant.js",
     "./audit": "./dist/adapters/prisma/audit.js",
     "./auth": "./dist/adapters/auth/auth.js",
     "./auth/env": "./dist/adapters/auth/env.js",
@@ -39,6 +40,7 @@
     "./shift-close": "./dist/adapters/prisma/shift-close.js",
     "./shift-history": "./dist/adapters/prisma/shift-history.js",
     "./shift-movements": "./dist/adapters/prisma/shift-movements.js",
+    "./shift-status": "./dist/adapters/prisma/shift-status.js",
     "./shifts": "./dist/adapters/prisma/shifts.js",
     "./stock": "./dist/adapters/prisma/stock.js",
     "./tenant": "./dist/application/tenant-context.js",
@@ -54,6 +56,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@opentelemetry/api": "~1.9.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "bcrypt": "^6.0.0",

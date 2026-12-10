@@ -96,7 +96,27 @@ export function buildActorResolver(ports: ActorPorts) {
     // Before any await, so the scope reaches the caller (see openTenantScope).
     const tenant = openTenantScope();
     const { userId, activeOrganizationId } = await requireActiveSession(headers);
+    return actorOf(tenant, userId, activeOrganizationId);
+  }
 
+  /**
+   * The actor of an assistant connection (#332): the person and the
+   * organization an access token names, never what the assistant sends. Same
+   * rules as `getActor()`: an inactive user is UNAUTHENTICATED; without an
+   * ACTIVE membership in exactly that organization, FORBIDDEN. Role and store
+   * come from the membership now, so a change applies on the next call.
+   */
+  async function getConnectionActor(identity: { userId: string; organizationId: string }): Promise<Actor> {
+    const tenant = openTenantScope();
+    if (!(await ports.isActiveUser(identity.userId))) throw new ActorError('UNAUTHENTICATED');
+    return actorOf(tenant, identity.userId, identity.organizationId);
+  }
+
+  async function actorOf(
+    tenant: { tenantId: string | null },
+    userId: string,
+    activeOrganizationId: string | null,
+  ): Promise<Actor> {
     // No membership = no role at all (onboarding only, see requireOnboardingUser).
     const membership = await ports.findActiveMembership(userId, activeOrganizationId);
     if (!membership || !ALLOWED_ROLES.includes(membership.role)) {
@@ -123,7 +143,7 @@ export function buildActorResolver(ports: ActorPorts) {
     return actor;
   }
 
-  return { getActor, requireActor, requireSessionUserId, requireOnboardingUser, blockedMembershipReason };
+  return { getActor, getConnectionActor, requireActor, requireSessionUserId, requireOnboardingUser, blockedMembershipReason };
 }
 
 export type ActorResolver = ReturnType<typeof buildActorResolver>;
