@@ -28,7 +28,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Customer } from '@pos/core/prisma/browser';
+import { Customer, type SaleStatus } from '@pos/core/prisma/browser';
+import { shownSaleStatus } from '../../sales/features/sale-status';
 import {
   useCustomerStatistics,
   useCustomerPurchaseHistory,
@@ -389,7 +390,12 @@ export default function CustomerDetailSheet({
                 </div>
               ) : purchaseHistory.length > 0 ? (
                 <div className="space-y-2">
-                  {(purchaseHistory as Record<string, unknown>[]).slice(0, 5).map((sale) => (
+                  {(purchaseHistory as Record<string, unknown>[]).slice(0, 5).map((sale) => {
+                    const status = shownSaleStatus({
+                      status: sale.status as SaleStatus,
+                      overdue: sale.overdue === true,
+                    });
+                    return (
                     <div
                       key={sale.id as string}
                       className="p-3 sm:p-4 bg-muted/50 rounded-lg"
@@ -412,22 +418,23 @@ export default function CustomerDetailSheet({
                           </p>
                           <Badge
                             variant={
-                              sale.status === 'PAID' ? 'default' : 'secondary'
+                              status === 'PAID' ? 'default' : 'secondary'
                             }
                             className="text-xs"
                           >
-                            {sale.status === 'PAID'
+                            {status === 'PAID'
                               ? 'Pagado'
-                              : sale.status === 'PENDING'
+                              : status === 'PENDING'
                                 ? 'Pendiente'
-                                : sale.status === 'OVERDUE'
+                                : status === 'OVERDUE'
                                   ? 'Vencido'
                                   : 'Cancelado'}
                           </Badge>
                         </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="p-3 sm:p-4 bg-muted/50 rounded-lg text-center">

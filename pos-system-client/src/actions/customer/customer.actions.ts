@@ -5,6 +5,7 @@ import { Customer, MembershipRole, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
+import { isOverdue } from '@pos/core/sale-queries';
 import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, topLimitSchema, type PaginationInput } from '../common.schemas';
 import {
   createCustomerInputSchema,
@@ -334,7 +335,8 @@ export const getCustomerPurchaseHistory = async (
       }),
     ]);
 
-    return { status: 200, message: 'Historial de compras obtenido exitosamente', data: { sales: serializeDecimals(sales), total } };
+    const history = sales.map((sale) => ({ ...sale, overdue: isOverdue(sale) }));
+    return { status: 200, message: 'Historial de compras obtenido exitosamente', data: { sales: serializeDecimals(history), total } };
   } catch (error) {
     return handleError(error, 'fetching customer purchase history');
   }

@@ -40,7 +40,8 @@ Reglas nuevas (#325), en la web y en la API:
   pagada sin pagos, que antes se aceptaba (la venta rápida ya envía su pago en
   efectivo).
 - Una venta a crédito (`PENDING` en la base, `CREDIT` en la API) exige fecha de
-  vencimiento. Puede llevar un pago inicial, nunca más que el total.
+  vencimiento. Puede llevar un pago inicial, nunca más que el total. Si el pago
+  cubre el total, se guarda pagada: una venta a crédito siempre tiene saldo (#366).
 - El medio de pago «Crédito» se rechaza con 422: el crédito se expresa con el estado
   de la venta. La nueva venta de la web ya no lo ofrece. Las ventas antiguas con ese
   medio no se tocan.
@@ -61,8 +62,7 @@ con el turno donde entró cada uno. Detalle de errores en
 ## Lista y detalle (#322)
 
 Las consultas viven en `@pos/core/sale-queries`. La web las usa para su tabla y su
-detalle (`findSales`, `findSaleRecord`), sin cambios visibles; la API, `listSales`
-y `findSale`.
+detalle (`findSales`, `findSaleRecord`); la API, `listSales` y `findSale`.
 
 - El administrador solo ve las ventas de su tienda (sin tienda asignada, 403); el
   propietario, las de todas. Ninguna organización ve las de otra.
@@ -74,6 +74,13 @@ y `findSale`.
 - **Vencida** no es un estado que alguien ponga: es una venta a crédito con saldo
   por cobrar cuya fecha de vencimiento es un día ya pasado. La que vence hoy no está
   vencida.
+- La regla está una sola vez en el núcleo (`overdueWhere` para filtrar e
+  `isOverdue` para marcar) y la usan la web, la API y la app (#366). En la web, el
+  filtro Pendiente trae todas las ventas a crédito, incluidas las vencidas, y la
+  insignia Vencida sale de ese cálculo, no del estado guardado.
+- El filtro no compara pagos: se apoya en que el estado a crédito implica saldo. La
+  migración `20261210000000_credit_collected_is_paid` dejó pagadas las ventas
+  antiguas ya cobradas completas.
 - `GET /api/v1/sales/{id}`: productos, pagos, saldo por cobrar, vendedor, cliente y
   quién la registró. Una venta de otra tienda (para el administrador) o de otra
   organización es 404.

@@ -2,7 +2,7 @@
 
 import { RuleError } from '@pos/core/errors';
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
-import { findSaleRecord, findSales } from '@pos/core/sale-queries';
+import { findSaleRecord, findSales, overdueWhere } from '@pos/core/sale-queries';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
@@ -59,7 +59,7 @@ export const getSales = async (
   includeDeleted: boolean = false,
   paginationInput?: PaginationInput
 ): Promise<
-  ActionResponse<{ sales: Serialized<Sale>[]; total: number } | null>
+  ActionResponse<{ sales: Serialized<Sale & { overdue: boolean }>[]; total: number } | null>
 > => {
   try {
     const actor = await requireActor();
@@ -124,7 +124,7 @@ const saleIncludeForType = {
 // Tipo para venta con todas las relaciones incluidas
 export type SaleWithRelations = Prisma.SaleGetPayload<{
   include: typeof saleIncludeForType;
-}>;
+}> & { overdue: boolean };
 
 // GET SALE BY ID
 export const getSaleById = async (
@@ -470,8 +470,7 @@ const listPendingSales = async (
     const whereClause: Prisma.SaleWhereInput = {
       organizationId: actor.organizationId,
       isDeleted: false,
-      status: 'PENDING',
-      ...(overdueOnly ? { dueDate: { lt: new Date() } } : {}),
+      ...(overdueOnly ? overdueWhere() : { status: 'PENDING' }),
       ...(scopedStore ? { storeId: scopedStore } : {}),
     };
 

@@ -11,14 +11,14 @@ import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageReq
  * - an ADMIN only reads the sales of its assigned store; without one, none;
  * - the saldo por cobrar is the total minus the payments (0 for a cancelled sale);
  * - vencida is computed: a venta a crédito with something to collect whose due
- *   date is a past business day.
+ *   date is a past business day. A venta a crédito always has something to
+ *   collect: the one collected in full is stored PAID.
  *
  * They take the Prisma client of the entry (or a transaction of it), called
  * after `requireActor()` in the same async chain so the tenant reaches it (#26).
  * Only types are imported from Prisma: the unit tests of the web bundle this module.
  */
 type SaleDb = Pick<PrismaClient, 'sale'>;
-type ListDb = SaleDb & Pick<PrismaClient, '$queryRaw'>;
 
 export const SALE_NOT_FOUND_MESSAGE = 'Venta no encontrada';
 export const OTHER_STORE_SALES_MESSAGE = 'Solo puedes ver las ventas de tu tienda asignada';
@@ -30,6 +30,32 @@ export function saleScope(actor: Actor, storeId?: string): { organizationId: str
     return { organizationId: actor.organizationId, storeId: actor.storeId };
   }
   return { organizationId: actor.organizationId, ...(storeId ? { storeId } : {}) };
+}
+
+/** How a venta a crédito is stored: OVERDUE is an old status nobody has to set. */
+const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
+
+/**
+ * Vencida, as a filter of the database. `isOverdue` is the same rule over a sale
+ * already read: change them together. The status says there is something left to
+ * collect (Prisma cannot compare a total with a sum of payments).
+ */
+export function overdueWhere() {
+  return {
+    status: { in: AS_CREDIT },
+    dueDate: { lt: businessDayStart(businessDayKey(new Date())) },
+    total: { gt: 0 },
+  } satisfies Prisma.SaleWhereInput;
+}
+
+/** A venta a crédito whose due date is a past business day. */
+export function isOverdue(sale: { status: SaleStatus; total: Prisma.Decimal; dueDate: Date | null }): boolean {
+  return (
+    AS_CREDIT.includes(sale.status) &&
+    Number(sale.total) > 0 &&
+    !!sale.dueDate &&
+    businessDayKey(sale.dueDate) < businessDayKey(new Date())
+  );
 }
 
 interface MoneyOfSale {
@@ -54,12 +80,7 @@ function balanceOf(sale: MoneyOfSale): SaleBalance {
   const paid = sale.salePayments.reduce((sum, payment) => sum.plus(payment.amount), zero);
   const owed = sale.total.minus(paid);
   const balance = sale.status === 'CANCELLED' || owed.lessThan(zero) ? zero : owed;
-  const overdue =
-    (sale.status === 'PENDING' || sale.status === 'OVERDUE') &&
-    balance.greaterThan(zero) &&
-    sale.dueDate !== null &&
-    businessDayKey(sale.dueDate) < businessDayKey(new Date());
-  return { paid, balance, overdue };
+  return { paid, balance, overdue: isOverdue(sale) };
 }
 
 const listSelect = {
@@ -91,23 +112,10 @@ export interface SaleListFilters {
   storeId?: string | undefined;
 }
 
-/** How a venta a crédito is stored: OVERDUE is an old status nobody has to set. */
-const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
-
-async function statusWhere(db: ListDb, actor: Actor, status: SaleListStatus): Promise<Prisma.SaleWhereInput> {
+function statusWhere(status: SaleListStatus): Prisma.SaleWhereInput {
   if (status === 'PAID' || status === 'CANCELLED') return { status };
   if (status === 'CREDIT') return { status: { in: AS_CREDIT } };
-  const today = businessDayStart(businessDayKey(new Date()));
-  // Prisma cannot compare a total with a sum: the ones past due with nothing left to collect.
-  const settled = await db.$queryRaw<{ id: string }[]>`
-    SELECT s.id FROM sales s
-    WHERE s.organization_id = ${actor.organizationId}::uuid
-      AND s.status IN ('PENDING', 'OVERDUE')
-      AND s.due_date < ${today}
-      AND s.total <= (
-        SELECT COALESCE(SUM(p.amount), 0) FROM sale_payments p WHERE p.sale_id = s.id AND p.is_deleted = false
-      )`;
-  return { status: { in: AS_CREDIT }, dueDate: { lt: today }, id: { notIn: settled.map((sale) => sale.id) } };
+  return overdueWhere();
 }
 
 const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
@@ -127,7 +135,7 @@ const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
  * if it comes back.
  */
 export async function listSales(
-  db: ListDb,
+  db: SaleDb,
   actor: Actor,
   filters: SaleListFilters,
   page: PageRequest,
@@ -147,7 +155,7 @@ export async function listSales(
   const rows = await db.sale.findMany({
     where: {
       ...scope,
-      AND: [dateWhere(filters), filters.status ? await statusWhere(db, actor, filters.status) : {}],
+      AND: [dateWhere(filters), filters.status ? statusWhere(filters.status) : {}],
     },
     select: listSelect,
     orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
@@ -161,7 +169,11 @@ export async function listSales(
   return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
 }
 
-/** The filters of the web's table, which pages by number. Dates are instants and the status, the stored one. */
+/**
+ * The filters of the web's table, which pages by number. Dates are instants.
+ * Of the statuses, `PENDING` is every venta a crédito and `OVERDUE` the vencidas,
+ * as `CREDIT` and `OVERDUE` of the API.
+ */
 export interface SaleSearchFilters {
   storeId?: string | undefined;
   customerId?: string | undefined;
@@ -184,7 +196,7 @@ function searchWhere(actor: Actor, filters: SaleSearchFilters, includeDeleted: b
   };
   if (customerId) where.customerId = customerId;
   if (userId) where.userId = userId;
-  if (status) where.status = status;
+  if (status) where.AND = statusWhere(status === 'PENDING' ? 'CREDIT' : status);
   if (dateFrom || dateTo) {
     where.saleDate = { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) };
   }
@@ -205,19 +217,28 @@ function searchWhere(actor: Actor, filters: SaleSearchFilters, includeDeleted: b
   return where;
 }
 
+/** A sale with the relations the caller asked for, and whether it is vencida. */
+export type SaleRecord<Include extends Prisma.SaleInclude> = Prisma.SaleGetPayload<{ include: Include }> & {
+  overdue: boolean;
+};
+
+function withOverdue<Include extends Prisma.SaleInclude>(sale: Parameters<typeof isOverdue>[0]): SaleRecord<Include> {
+  return { ...sale, overdue: isOverdue(sale) } as unknown as SaleRecord<Include>;
+}
+
 /** A page of the web's table and how many sales match, with the relations the web asks for. */
 export async function findSales<Include extends Prisma.SaleInclude>(
   db: SaleDb,
   actor: Actor,
   filters: SaleSearchFilters,
   { include, includeDeleted = false, skip, take }: { include: Include; includeDeleted?: boolean; skip: number; take: number },
-): Promise<{ total: number; sales: Prisma.SaleGetPayload<{ include: Include }>[] }> {
+): Promise<{ total: number; sales: SaleRecord<Include>[] }> {
   const where = searchWhere(actor, filters, includeDeleted);
   const [total, sales] = await Promise.all([
     db.sale.count({ where }),
     db.sale.findMany({ where, include, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take }),
   ]);
-  return { total, sales: sales as unknown as Prisma.SaleGetPayload<{ include: Include }>[] };
+  return { total, sales: sales.map((sale) => withOverdue<Include>(sale)) };
 }
 
 /**
@@ -229,12 +250,12 @@ export async function findSaleRecord<Include extends Prisma.SaleInclude>(
   actor: Actor,
   by: { id: string } | { storeId: string; saleNumber: string },
   include: Include,
-): Promise<Prisma.SaleGetPayload<{ include: Include }> | null> {
+): Promise<SaleRecord<Include> | null> {
   const scope = saleScope(actor);
   // Another store than the ADMIN's: nothing to look up (its own may have the same number).
   if ('storeId' in by && scope.storeId && by.storeId !== scope.storeId) return null;
   const sale = await db.sale.findFirst({ where: { ...by, ...scope, isDeleted: false }, include });
-  return sale as unknown as Prisma.SaleGetPayload<{ include: Include }> | null;
+  return sale && withOverdue<Include>(sale);
 }
 
 export const saleDetailInclude = {
