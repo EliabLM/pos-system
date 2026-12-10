@@ -2072,7 +2072,7 @@
         "tags": [
           "Turnos"
         ],
-        "summary": "Segundo paso del cierre: cerrar un turno en cierre con su nota",
+        "summary": "Segundo paso del cierre: cerrar un turno en cierre con su nota; cancela sus ventas pendientes de aprobación",
         "security": [
           {
             "sessionCookie": []
@@ -2110,7 +2110,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Shift"
+                  "$ref": "#/components/schemas/ShiftCloseResult"
                 }
               }
             }
@@ -2194,7 +2194,7 @@
         "tags": [
           "Turnos"
         ],
-        "summary": "Cierre forzado: el propietario cierra el turno de otra persona",
+        "summary": "Cierre forzado: el propietario cierra el turno de otra persona; cancela sus ventas pendientes de aprobación",
         "security": [
           {
             "sessionCookie": []
@@ -2232,7 +2232,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Shift"
+                  "$ref": "#/components/schemas/ShiftCloseResult"
                 }
               }
             }
@@ -6356,6 +6356,140 @@
           "store",
           "openedBy",
           "count"
+        ]
+      },
+      "ShiftCloseResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSING",
+              "CLOSED"
+            ],
+            "description": "`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado"
+          },
+          "openedAt": {
+            "type": "string",
+            "description": "Fecha y hora de apertura (ISO 8601)"
+          },
+          "base": {
+            "type": "number",
+            "description": "Efectivo contado al abrir"
+          },
+          "lastCountedCash": {
+            "description": "Lo contado en el último cierre de la caja al abrir, solo como referencia; `null` si no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "baseDifference": {
+            "description": "Diferencia de apertura: base menos el último cierre; `null` si la caja no tenía cierres",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cashRegister": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Responsable del turno"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countedCash": {
+                    "type": "number",
+                    "description": "Efectivo contado: fijo desde que se registra"
+                  },
+                  "expectedCash": {
+                    "type": "number",
+                    "description": "Efectivo que debería haber en la caja"
+                  },
+                  "difference": {
+                    "type": "number",
+                    "description": "Descuadre: contado menos esperado"
+                  }
+                },
+                "required": [
+                  "countedCash",
+                  "expectedCash",
+                  "difference"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar"
+          },
+          "cancelledPendingSales": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Ventas pendientes de aprobación del turno que el cierre canceló («Turno cerrado sin aprobación»)"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "openedAt",
+          "base",
+          "lastCountedCash",
+          "baseDifference",
+          "cashRegister",
+          "store",
+          "openedBy",
+          "count",
+          "cancelledPendingSales"
         ]
       },
       "CurrentShift": {

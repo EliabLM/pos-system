@@ -3,7 +3,13 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
-import { closeShift, countShift, forceCloseShift, listUnclosedShifts } from '@pos/core/shift-close';
+import {
+  closeShift,
+  countShift,
+  forceCloseShift,
+  listUnclosedShifts,
+  type ClosedShift,
+} from '@pos/core/shift-close';
 import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
@@ -43,6 +49,17 @@ const shift = component(
       .describe('El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar'),
   }),
   'Turno de una caja',
+);
+
+const shiftCloseResult = component(
+  'ShiftCloseResult',
+  shift.extend({
+    cancelledPendingSales: z
+      .number()
+      .int()
+      .describe('Ventas pendientes de aprobación del turno que el cierre canceló («Turno cerrado sin aprobación»)'),
+  }),
+  'Turno recién cerrado',
 );
 
 const currentShift = component(
@@ -144,6 +161,11 @@ const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
   store: found.cashRegister.store,
   openedBy: found.openedBy,
   count: countOf(found),
+});
+
+const toCloseResult = (found: ClosedShift): z.output<typeof shiftCloseResult> => ({
+  ...toShift(found),
+  cancelledPendingSales: found.cancelledPendingSales,
 });
 
 const TAG = 'Turnos';
@@ -251,13 +273,14 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     path: '/shifts/:id/close',
     operationId: 'closeShift',
     tag: TAG,
-    summary: 'Segundo paso del cierre: cerrar un turno en cierre con su nota',
+    summary:
+      'Segundo paso del cierre: cerrar un turno en cierre con su nota; cancela sus ventas pendientes de aprobación',
     access: 'session',
     params: shiftParams,
     body: closeShiftRequest,
     idempotent: true,
     problems: [404, 409],
-    responses: { 200: { description: 'El turno cerrado', schema: shift } },
+    responses: { 200: { description: 'El turno cerrado', schema: shiftCloseResult } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const key = idempotencyKeyOf(req);
@@ -265,7 +288,7 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     const input = validate(closeShiftRequest, req.body);
     return runIdempotent(prisma, actor, { key, operation: 'closeShift', payload: { id, ...input } }, async (tx) => ({
       status: 200 as const,
-      body: toShift(await closeShift(tx, actor, id, input)),
+      body: toCloseResult(await closeShift(tx, actor, id, input)),
     }));
   }),
   defineRoute({
@@ -273,13 +296,14 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     path: '/shifts/:id/force-close',
     operationId: 'forceCloseShift',
     tag: TAG,
-    summary: 'Cierre forzado: el propietario cierra el turno de otra persona',
+    summary:
+      'Cierre forzado: el propietario cierra el turno de otra persona; cancela sus ventas pendientes de aprobación',
     access: 'session',
     params: shiftParams,
     body: forceCloseShiftRequest,
     idempotent: true,
     problems: [404, 409],
-    responses: { 200: { description: 'El turno cerrado, marcado como forzado', schema: shift } },
+    responses: { 200: { description: 'El turno cerrado, marcado como forzado', schema: shiftCloseResult } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const key = idempotencyKeyOf(req);
@@ -287,7 +311,7 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     const input = validate(forceCloseShiftRequest, req.body);
     return runIdempotent(prisma, actor, { key, operation: 'forceCloseShift', payload: { id, ...input } }, async (tx) => ({
       status: 200 as const,
-      body: toShift(await forceCloseShift(tx, actor, id, input)),
+      body: toCloseResult(await forceCloseShift(tx, actor, id, input)),
     }));
   }),
 ];
