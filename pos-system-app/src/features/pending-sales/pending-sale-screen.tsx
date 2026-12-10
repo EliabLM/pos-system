@@ -13,7 +13,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { missingText, pendingStatusLabel } from './format';
-import { usePendingSale, useWithdrawPendingSale } from './use-pending-sales';
+import { useDecidePendingSale, usePendingSale, useWithdrawPendingSale } from './use-pending-sales';
 
 /** One venta pendiente de aprobación: what it asks for, what is missing and, while it waits, withdraw it. */
 export function PendingSaleScreen() {
@@ -66,7 +66,9 @@ function Detail({ pending }: { pending: PendingSale }) {
 
       {pending.status === 'PENDING' && (
         <Text style={{ color: colors.textMuted }}>
-          No se cobra ni se entrega nada hasta que el propietario la apruebe.
+          {me?.role === 'OWNER'
+            ? 'Al aprobar, la venta se registra en el turno de quien la pidió y se crea una entrada automática por lo que falte de stock.'
+            : 'No se cobra ni se entrega nada hasta que el propietario la apruebe.'}
         </Text>
       )}
 
@@ -114,7 +116,62 @@ function Detail({ pending }: { pending: PendingSale }) {
       )}
 
       {pending.status === 'PENDING' && mine && <Withdraw id={pending.id} />}
+      {me?.role === 'OWNER' && <Decide pending={pending} />}
     </ScrollView>
+  );
+}
+
+/** The owner approves or rejects it, after confirming. A refusal stays on screen. */
+function Decide({ pending }: { pending: PendingSale }) {
+  const colors = useColors();
+  const decide = useDecidePendingSale();
+  const [confirming, setConfirming] = useState<'approve' | 'reject' | null>(null);
+  const failed = decide.isError && (
+    <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+      {failureOf(decide.error)}
+    </Text>
+  );
+
+  // Someone else may have decided meanwhile: only the refusal is left to read.
+  if (pending.status !== 'PENDING') return failed || null;
+
+  if (!confirming) {
+    return (
+      <View style={styles.actions}>
+        {failed}
+        <Button title="Aprobar" onPress={() => setConfirming('approve')} />
+        <Button title="Rechazar" variant="outline" onPress={() => setConfirming('reject')} />
+      </View>
+    );
+  }
+
+  const approving = confirming === 'approve';
+  const retry = decide.isError && isOutcomeUnknown(decide.error);
+  return (
+    <Card>
+      <Text accessibilityRole="header" style={[styles.subtitle, { color: colors.text }]}>
+        {approving ? '¿Aprobar la venta?' : '¿Rechazar la venta?'}
+      </Text>
+      <Text style={{ color: colors.textMuted }}>
+        {approving ? 'Se registra la venta con sus pagos.' : 'No se registra nada.'}
+      </Text>
+      {failed}
+      <Button
+        title={retry ? 'Reintentar' : approving ? 'Sí, aprobar' : 'Sí, rechazar'}
+        loading={decide.isPending}
+        onPress={() => decide.mutate({ id: pending.id, decision: confirming })}
+      />
+      {!decide.isPending && (
+        <Button
+          title="Volver"
+          variant="outline"
+          onPress={() => {
+            decide.reset();
+            setConfirming(null);
+          }}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -156,6 +213,7 @@ function Withdraw({ id }: { id: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
+  actions: { gap: 12 },
   message: { padding: 24, gap: 16 },
   content: { padding: 16, gap: 12, width: '100%', maxWidth: 432, alignSelf: 'center' },
   title: { fontSize: 20, fontWeight: '600' },

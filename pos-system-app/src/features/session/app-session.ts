@@ -28,6 +28,13 @@ export const api = session.api;
 /** `data` is `null` when nobody is signed in. */
 export const useMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe });
 
+/**
+ * The role already known, without asking for it. For what wraps the screens (the
+ * tabs): asking again there after a failure would put the app back on loading,
+ * unmount the tabs and mount them to ask once more, forever.
+ */
+export const useKnownRole = () => useQuery({ queryKey: ME, queryFn: session.loadMe, enabled: false }).data?.role;
+
 export async function signIn(email: string, password: string): Promise<string | null> {
   const error = await session.signIn(email, password);
   if (!error) void queryClient.resetQueries({ queryKey: ME });

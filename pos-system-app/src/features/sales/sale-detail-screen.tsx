@@ -52,6 +52,7 @@ function Detail({ sale }: { sale: Sale }) {
 
       <Card>
         <Row label="Estado" value={statusLabel(sale)} />
+        {sale.approvedWithoutStock && <Text style={{ color: colors.primary }}>Aprobada sin stock</Text>}
         <Row label="Fecha" value={dateTime.format(new Date(sale.saleDate))} />
         {sale.status === 'CREDIT' && sale.dueDate && (
           <Row label={sale.overdue ? 'Venció' : 'Vence'} value={day(sale.dueDate)} />
