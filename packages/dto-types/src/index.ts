@@ -534,6 +534,58 @@ export interface paths {
         patch: operations["updateSalePayment"];
         trace?: never;
     };
+    "/api/v1/pending-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas pendientes de aprobación, de la más reciente a la más antigua: las que pidió el administrador; todas las de la organización para el propietario */
+        get: operations["listPendingSales"];
+        put?: never;
+        /** El administrador envía para aprobación una venta sin stock suficiente, en su turno abierto: no descuenta stock ni cobra nada hasta que el propietario la apruebe. 409 si el stock alcanza (se registra con `POST /sales`), sin turno abierto o con el turno en cierre; 403 para el propietario */
+        post: operations["createPendingSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pending-sales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una venta pendiente con sus productos, pagos propuestos y lo que falta; 404 si no es de quien pregunta (salvo el propietario) */
+        get: operations["getPendingSale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pending-sales/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quien pidió la aprobación la retira mientras espera: queda cancelada y no registra nada. 403 si la retira otra persona (el propietario), 409 si ya no está pendiente */
+        post: operations["withdrawPendingSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -897,6 +949,111 @@ export interface components {
                 abbreviation: string;
             } | null;
         };
+        CreatePendingSaleRequest: {
+            /**
+             * Format: uuid
+             * @description Vendedor activo a quien se atribuye la venta
+             */
+            sellerId: string;
+            /** @description Cliente de la venta, si se quiere */
+            customerId?: string | null;
+            /**
+             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial
+             * @enum {string}
+             */
+            status: "PAID" | "CREDIT";
+            /** @description Vencimiento de la venta a crédito (AAAA-MM-DD) */
+            dueDate?: string | null;
+            notes?: string | null;
+            items: {
+                /** Format: uuid */
+                productId: string;
+                quantity: number;
+                /** @description Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403 */
+                unitPrice?: number;
+            }[];
+            /** @default [] */
+            payments: {
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo; «Crédito» se rechaza
+                 */
+                paymentMethodId: string;
+                amount: number;
+                reference?: string | null;
+            }[];
+        };
+        PendingSale: {
+            id: string;
+            /**
+             * @description `PENDING` espera al propietario, `APPROVED` aprobada (`saleId` es la venta), `REJECTED` rechazada por el propietario, `CANCELLED` cancelada (`reason` dice por qué)
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /**
+             * @description Cómo quedará la venta al aprobarla: pagada o a crédito
+             * @enum {string}
+             */
+            saleStatus: "PAID" | "CREDIT";
+            /** @description AAAA-MM-DD; solo a crédito */
+            dueDate: string | null;
+            notes: string | null;
+            total: number;
+            /** @description Turno de quien la pidió: al aprobarla, la venta se registra en él */
+            shiftId: string;
+            store: {
+                id: string;
+                name: string;
+            };
+            seller: {
+                id: string;
+                name: string;
+            };
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Quién la pidió */
+            requestedBy: {
+                id: string;
+                name: string;
+            };
+            /** @description ISO 8601 */
+            requestedAt: string;
+            /** @description Quién la aprobó, la rechazó o la canceló */
+            resolvedBy: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description ISO 8601 */
+            resolvedAt: string | null;
+            /** @description Motivo del rechazo o de la cancelación */
+            reason: string | null;
+            /** @description La venta registrada al aprobarla */
+            saleId: string | null;
+            items: {
+                id: string;
+                productId: string;
+                productName: string;
+                quantity: number;
+                unitPrice: number;
+                subtotal: number;
+            }[];
+            /** @description Pagos propuestos: no se cobran mientras espera */
+            payments: {
+                id: string;
+                amount: number;
+                reference: string | null;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+            }[];
+            /** @description Lo que falta ahora por producto; vacío si ya no está pendiente */
+            shortages: components["schemas"]["StockShortage"][];
+        };
         SalePaymentRequest: {
             /**
              * Format: uuid
@@ -1196,6 +1353,10 @@ export interface components {
         };
         SalePage: {
             data: components["schemas"]["SaleSummary"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        PendingSalePage: {
+            data: components["schemas"]["PendingSale"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
     };
@@ -3732,6 +3893,325 @@ export interface operations {
             };
         };
     };
+    listPendingSales: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Solo las de este estado */
+                status?: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de ventas pendientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSalePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPendingSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePendingSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta pendiente, con lo que falta */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPendingSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la venta pendiente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La venta pendiente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    withdrawPendingSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta pendiente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La venta pendiente, ya cancelada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -3746,6 +4226,7 @@ export type CategoryPage = components['schemas']['CategoryPage'];
 export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
 export type ClosedShift = components['schemas']['ClosedShift'];
 export type CountShiftRequest = components['schemas']['CountShiftRequest'];
+export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
 export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
@@ -3761,6 +4242,8 @@ export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
+export type PendingSale = components['schemas']['PendingSale'];
+export type PendingSalePage = components['schemas']['PendingSalePage'];
 export type Problem = components['schemas']['Problem'];
 export type Product = components['schemas']['Product'];
 export type ProductDetail = components['schemas']['ProductDetail'];
