@@ -2,6 +2,7 @@ import { CashShiftStatus, MembershipRole, type Prisma } from '../../generated/pr
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { ACTIVE_MEMBERSHIP_WHERE } from './membership-rules.js';
+import { cancelShiftPendingSales } from './pending-sales.js';
 import { expectedCash, lockShift } from './shift-cash.js';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE, shiftInclude, toMoney, type ShiftWithRelations } from './shifts.js';
 
@@ -10,7 +11,8 @@ import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE, shiftInclude, toMoney, type Shift
  * API:
  * 1. `countShift` stores the counted cash, which never changes again, moves the
  *    shift to `CLOSING` and only then reveals expected cash and difference;
- * 2. `closeShift` takes the note alone, mandatory when the difference is not 0.
+ * 2. `closeShift` takes the note alone, mandatory when the difference is not 0,
+ *    and cancels the ventas pendientes de aprobación of the shift (#329).
  *
  * Only the responsible closes a shift, or an active OWNER (cierre forzado), who
  * has `forceCloseShift` for it: both steps in one, without counting again a
@@ -26,6 +28,9 @@ export const ONLY_OWNER_MESSAGE = 'Solo el propietario puede hacer un cierre for
 export const OWN_SHIFT_MESSAGE = 'Este turno es tuyo: ciérralo desde tu turno';
 export const COUNT_REQUIRED_MESSAGE = 'Cuenta el efectivo de la caja para forzar el cierre';
 export const ALREADY_COUNTED_MESSAGE = 'El turno ya tiene su conteo: no se vuelve a contar';
+
+/** A shift just closed, with how many ventas pendientes de aprobación the close cancelled. */
+export type ClosedShift = ShiftWithRelations & { cancelledPendingSales: number };
 
 /**
  * The actor's shift that is not closed (of a store, if given), locked FOR SHARE
@@ -129,14 +134,15 @@ export async function closeShift(
   actor: Actor,
   shiftId: string,
   input: { note?: string | null | undefined },
-): Promise<ShiftWithRelations> {
+): Promise<ClosedShift> {
   const { shift, forced } = await lockForClose(tx, actor, shiftId);
   if (shift.status !== CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', NOT_COUNTED_MESSAGE);
 
   const note = input.note?.trim() || null;
   if (!shift.difference?.isZero() && !note) throw new RuleError('INVALID', NOTE_REQUIRED_MESSAGE);
 
-  return tx.cashShift.update({
+  const cancelledPendingSales = await cancelShiftPendingSales(tx, actor, shift.id);
+  const closed = await tx.cashShift.update({
     where: { id: shift.id },
     data: {
       status: CashShiftStatus.CLOSED,
@@ -148,6 +154,7 @@ export async function closeShift(
     },
     include: shiftInclude,
   });
+  return { ...closed, cancelledPendingSales };
 }
 
 /**
@@ -161,7 +168,7 @@ export async function forceCloseShift(
   actor: Actor,
   shiftId: string,
   input: { countedCash?: number | undefined; note?: string | null | undefined },
-): Promise<ShiftWithRelations> {
+): Promise<ClosedShift> {
   // Before looking for the shift: an ADMIN gets the same answer for any of them.
   if (!(await isActiveOwner(tx, actor))) throw new RuleError('FORBIDDEN', ONLY_OWNER_MESSAGE);
   const { shift, forced } = await lockForClose(tx, actor, shiftId);
