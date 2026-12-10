@@ -55,9 +55,10 @@ export type Checked = { ok: true; payments: CreateSaleRequest['payments'] } | { 
  * The payments to send, or what is wrong with them. A paid sale with a single
  * payment left empty pays the total; otherwise every amount is typed, and a
  * paid sale's payments add up exactly to the total. A venta a crédito may carry
- * a first payment, never more than the total.
+ * a first payment, never more than the total; its empty rows are left out.
  */
-export function checkPayments(mode: SaleMode, total: number, drafts: PaymentDraft[], format: (amount: number) => string): Checked {
+export function checkPayments(mode: SaleMode, total: number, all: PaymentDraft[], format: (amount: number) => string): Checked {
+  const drafts = mode === 'CREDIT' ? all.filter((draft) => !draft.empty) : all;
   const only = drafts.length === 1 ? drafts[0] : undefined;
   if (mode === 'PAID' && only?.empty) return { ok: true, payments: [{ paymentMethodId: only.paymentMethodId, amount: total }] };
   if (drafts.some((draft) => draft.amount === null || draft.amount <= 0)) {

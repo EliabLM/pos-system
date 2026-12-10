@@ -175,14 +175,13 @@ describe('cobrar', () => {
     expect(screen.getByRole('radio', { name: 'A crédito' })).toBeTruthy();
   });
 
-  it('deja una venta a crédito con cliente, vencimiento y sin pagos', async () => {
+  it('deja una venta a crédito con cliente, vencimiento y sin pagos: la fila de pago vacía no estorba', async () => {
     await openSell();
     await add('arr', 'Arroz');
     await chooseSeller('Laura');
     await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), 'ana');
     await fireEvent.press(await screen.findByRole('button', { name: 'Elegir Ana Pérez' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'A crédito' }));
-    await press('Quitar pago 1');
     await fireEvent.changeText(screen.getByLabelText('Vencimiento'), '15/01/2027');
     await press('Dejar a crédito');
 
