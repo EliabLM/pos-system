@@ -6,6 +6,7 @@ import { ipKeyGenerator } from 'express-rate-limit';
 import type { ActorResolver } from '@pos/core/actor';
 import { ActorError } from '@pos/core/actor-error';
 import { findAssistantConnection } from '@pos/core/assistant';
+import { recordAssistantUse } from '@pos/core/assistant-connections';
 import { prisma } from '@pos/core/db';
 import type { ApiAuth } from '../auth/auth.js';
 import { ORGANIZATION_CLAIM, READ_SCOPE, WRITE_SCOPE } from './authorization.js';
@@ -138,6 +139,8 @@ export function createMcpEndpoint({
         if (error instanceof ActorError) return connectionGone(resource);
         throw error;
       }
+      // «Último uso» in Asistentes conectados (#336).
+      await recordAssistantUse(prisma, context.connection.id);
 
       withValidToken.add(request);
       const overOrganization = perOrganization.hit(context.actor.organizationId);

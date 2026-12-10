@@ -1,3 +1,4 @@
+import { revokeAssistantConnections } from '@pos/core/assistant-connections';
 import type { Prisma } from '@pos/core/prisma/client';
 
 /**
@@ -6,9 +7,15 @@ import type { Prisma } from '@pos/core/prisma/client';
  * la restauración lo reactiva. El vendedor nunca se borra: sus ventas y su
  * nombre se conservan, y el único (organización, usuario) impide crear otro.
  *
- * Reciben el cliente de transacción para que los tres cambios sean atómicos.
+ * La baja también revoca las conexiones de asistente de la persona en esa
+ * organización (#336); la restauración no las devuelve.
+ *
+ * Reciben el cliente de transacción para que los cambios sean atómicos.
  */
-type MembershipLifecycleDb = Pick<Prisma.TransactionClient, 'user' | 'membership' | 'seller'>;
+type MembershipLifecycleDb = Pick<
+  Prisma.TransactionClient,
+  'user' | 'membership' | 'seller' | 'oauthConsent' | 'oauthRefreshToken' | 'oauthAccessToken'
+>;
 
 export const softDeleteMember = async (
   db: MembershipLifecycleDb,
@@ -39,6 +46,8 @@ export const softDeleteMember = async (
     },
     data: { isActive: false },
   });
+
+  await revokeAssistantConnections(db, input);
 };
 
 export const restoreMember = async (

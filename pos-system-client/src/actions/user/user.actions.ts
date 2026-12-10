@@ -10,6 +10,7 @@ import {
 } from '@pos/core/prisma/client';
 import { violatedConstraint } from '@pos/core/violated-constraint';
 import { ActionResponse } from '@/interfaces';
+import { revokeAssistantConnections } from '@pos/core/assistant-connections';
 import { audit } from '@pos/core/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
@@ -770,8 +771,12 @@ export const deleteUser = async (userId: string): Promise<ActionResponse> => {
       return { status: 409, message: SELLER_LINKED_MESSAGE, data: null };
     }
 
-    // Memberships y sesiones caen por FK ON DELETE CASCADE
-    await prisma.user.delete({ where: { id: userId } });
+    // Memberships y sesiones caen por FK ON DELETE CASCADE. Las conexiones de
+    // asistente se revocan antes (#336): sus tokens (FK RESTRICT) lo bloquean.
+    await prisma.$transaction(async (tx) => {
+      await revokeAssistantConnections(tx, { userId, organizationId: actor.organizationId });
+      await tx.user.delete({ where: { id: userId } });
+    });
 
     return {
       status: 200,
