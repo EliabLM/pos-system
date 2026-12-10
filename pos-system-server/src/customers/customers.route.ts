@@ -1,10 +1,12 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
+import { getCustomerBalance, type CustomerBalance } from '@pos/core/customer-balance';
 import { getCustomerDetail, listCustomers } from '@pos/core/customers';
 import { prisma } from '@pos/core/db';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { saleSummary, toSummary } from '../sales/sales.route.js';
 import { NotFoundError } from '../shared/domain/errors.js';
 import { validate } from '../shared/infra/http/validate.js';
 
@@ -30,6 +32,43 @@ const customerDetail = component(
     department: z.string().nullable(),
   }),
 );
+
+const customerBalance = component(
+  'CustomerBalance',
+  z.object({
+    balance: z.number().describe('Saldo por cobrar: la suma de los saldos de sus ventas a crédito'),
+    sales: z.array(saleSummary).describe('Sus ventas a crédito con saldo, de la que vence primero a la última'),
+    payments: z
+      .array(
+        z.object({
+          id: z.string(),
+          amount: z.number(),
+          reference: z.string().nullable(),
+          paymentDate: z.string().describe('ISO 8601'),
+          paymentMethod: z.object({
+            id: z.string(),
+            name: z.string(),
+            type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+          }),
+          sale: z.object({ id: z.string(), saleNumber: z.string() }),
+        }),
+      )
+      .describe('Los últimos 50 abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo'),
+  }),
+  'Lo que un cliente debe',
+);
+
+const toBalance = ({ balance, sales, payments }: CustomerBalance): z.output<typeof customerBalance> => ({
+  balance: balance.toNumber(),
+  sales: sales.map(toSummary),
+  payments: payments.map((payment) => ({
+    ...payment,
+    amount: payment.amount.toNumber(),
+    paymentDate: payment.paymentDate.toISOString(),
+  })),
+});
+
+const customerParams = z.object({ id: z.uuid().describe('Identificador del cliente') });
 
 const customerQuery = z.object({
   search: z
@@ -71,13 +110,29 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     tag: 'Clientes',
     summary: 'Detalle de un cliente de la organización',
     access: 'session',
-    params: z.object({ id: z.uuid().describe('Identificador del cliente') }),
+    params: customerParams,
     responses: { 200: { description: 'El cliente', schema: customerDetail } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    const { id } = validate(z.object({ id: z.uuid() }), req.params);
+    const { id } = validate(customerParams, req.params);
     const found = await getCustomerDetail(prisma, actor, id);
     if (!found) throw new NotFoundError('No existe ese cliente');
     return { status: 200, body: found };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/customers/:id/balance',
+    operationId: 'getCustomerBalance',
+    tag: 'Clientes',
+    summary:
+      'Saldo por cobrar de un cliente, con sus ventas a crédito (las vencidas marcadas) y sus abonos: el propietario ve las de todas las tiendas; el administrador, las de la suya',
+    access: 'session',
+    params: customerParams,
+    responses: { 200: { description: 'Lo que debe', schema: customerBalance } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(customerParams, req.params);
+    if (!(await getCustomerDetail(prisma, actor, id))) throw new NotFoundError('No existe ese cliente');
+    return { status: 200, body: toBalance(await getCustomerBalance(prisma, actor, id)) };
   }),
 ];

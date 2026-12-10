@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { API_COOKIE_PREFIX } from '../auth/auth.js';
 import { PROBLEM_TITLES, type ProblemStatus } from '../shared/infra/http/problem.js';
 import { authPaths } from './auth.js';
-import type { ApiRoute } from './route.js';
+import type { ApiRoute, HttpMethod } from './route.js';
 import { components, pageQuerySchema, problemSchema } from './schemas.js';
 
 export type JsonSchema = Record<string, unknown>;
@@ -26,7 +26,7 @@ export interface OpenApiDocument {
   info: { title: string; version: string; description: string };
   servers: { url: string }[];
   tags: { name: string; description: string }[];
-  paths: Record<string, Partial<Record<'get' | 'post', Operation>>>;
+  paths: Record<string, Partial<Record<HttpMethod, Operation>>>;
   components: {
     schemas: Record<string, JsonSchema>;
     parameters: Record<string, JsonSchema>;
@@ -219,7 +219,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
       { name: 'Cuenta', description: 'Quién está usando la API' },
       { name: 'Catálogo', description: 'Productos, medios de pago, vendedores, tiendas y cajas de la organización' },
       { name: 'Turnos', description: 'Turno actual, cajas para abrir, apertura, resumen, ingresos, retiros, cierre, historial y reporte de cierre' },
-      { name: 'Ventas', description: 'Crear venta, pagada o a crédito; lista y detalle' },
+      { name: 'Ventas', description: 'Crear venta, pagada o a crédito; lista, detalle y abonos' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,

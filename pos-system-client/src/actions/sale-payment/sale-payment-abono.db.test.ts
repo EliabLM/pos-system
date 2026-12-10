@@ -239,7 +239,7 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   assert.equal(asAbono.status, 400, asAbono.message);
   const over = await abono('admin1', pending, 10_000.01);
   assert.equal(over.status, 400, over.message);
-  assert.match(over.message, /saldo pendiente/i);
+  assert.match(over.message, /saldo por cobrar/i);
   assert.equal(await expected(shiftId), 8_000);
   await close('admin1', shiftId, 8_000);
 });
@@ -248,9 +248,12 @@ test('un pago antiguo con método Crédito no cuenta como cobrado: ni en el sald
   const shiftId = await open('admin1', registerIds[2], 0);
   const saleId = await creditSale('admin1');
   // Legacy row: createSaleForActor no longer stores Crédito payments.
-  await db.salePayment.create({
+  const legacy = await db.salePayment.create({
     data: { saleId, shiftId, paymentMethodId: creditId, amount: 10_000, paymentDate: new Date() },
   });
+  const edit = await updateSalePaymentForActor(app, actor('admin1'), legacy.id, { amount: 1_000 });
+  assert.equal(edit.status, 400, edit.message);
+  assert.match(edit.message, /Crédito ya no se usa/);
 
   const over = await abono('admin1', saleId, 10_000);
   assert.equal(over.status, 201, over.message);

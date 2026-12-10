@@ -2,6 +2,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { Express } from 'express';
 import request from 'supertest';
 import type { OpenApiDocument } from '../contract/openapi.js';
+import type { HttpMethod } from '../contract/route.js';
 
 /** The contract the app serves, which is what a consumer reads. */
 export async function readContract(app: Express): Promise<OpenApiDocument> {
@@ -25,7 +26,7 @@ function closed(schema: unknown): unknown {
 export function assertMatchesContract(
   contract: OpenApiDocument,
   res: request.Response,
-  method: 'get' | 'post',
+  method: HttpMethod,
   path: string,
 ): void {
   const operation = `${method.toUpperCase()} ${path}`;

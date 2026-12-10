@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { CustomerBalanceSection } from './customer-balance';
 import { documentTypeLabel, fullName } from './format';
 import { useCustomer } from './use-customer';
 
@@ -46,6 +47,8 @@ function Detail({ customer }: { customer: CustomerDetail }) {
       <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
         {fullName(customer)}
       </Text>
+
+      <CustomerBalanceSection customerId={customer.id} />
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Field label="Tipo de documento" value={documentTypeLabel(customer.documentType) ?? EMPTY} />

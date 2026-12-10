@@ -3,8 +3,8 @@
 **Objetivo:** vender desde la web y desde la app con las mismas reglas, que viven
 una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
-**Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322) y
-anular (#324) implementados. Siguen los abonos (#323).
+**Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322),
+anular (#324) y abonos con el saldo por cobrar del cliente (#323) implementados.
 
 ## Crear venta
 
@@ -85,6 +85,39 @@ detalle (`findSales`, `findSaleRecord`); la API, `listSales` y `findSale`.
   quién la registró. Una venta de otra tienda (para el administrador) o de otra
   organización es 404.
 
+## Abonos (#323)
+
+Los casos de uso viven en `@pos/core/sale-payments`: la web (server actions de
+`sale-payment`) y la API los llaman dentro de una transacción; la API, además, con
+`Idempotency-Key`.
+
+- Un abono es un pago sobre una venta a crédito. Nunca supera el saldo por cobrar
+  (422), y el que lo completa deja la venta pagada. Dos abonos a la vez no cobran de
+  más: la venta se bloquea.
+- Cuenta en el turno abierto de quien lo registra, aunque la venta sea de otro turno
+  o de otra tienda (el propietario). Sin turno abierto o con el turno en cierre, 409.
+- El medio «Crédito» se rechaza. Un pago antiguo con ese medio no cuenta como
+  cobrado: ni en el saldo ni para dejar la venta pagada, y no se edita (422).
+- El administrador solo abona ventas de su tienda (403).
+- Editar y borrar (`PATCH` y `DELETE /api/v1/sales/{id}/payments/{paymentId}`, y la
+  web): solo con el turno del abono abierto (en cierre o cerrado, 409) y el
+  administrador solo en su propio turno (403). Borrar es lógico; si la venta estaba
+  pagada, vuelve a deber.
+- Una venta sin fecha de vencimiento (nació pagada) no puede quedar con saldo:
+  borrar su pago o bajarle el monto es 422; para deshacerla se anula.
+
+## Saldo por cobrar del cliente (#323)
+
+`GET /api/v1/customers/{id}/balance` (`@pos/core/customer-balance`):
+
+- `balance`: la suma de los saldos de sus ventas a crédito. No hay cuenta corriente.
+- `sales`: las ventas a crédito con saldo, de la que vence primero a la última, con
+  las vencidas marcadas.
+- `payments`: los últimos 50 abonos a sus ventas a crédito, también a las ya
+  saldadas y contando el pago inicial.
+- El propietario ve las de todas las tiendas; el administrador, solo las de la suya,
+  así que su saldo es lo que el cliente debe en esa tienda.
+
 ## Anular (#324)
 
 El caso de uso es `cancelSale` de `@pos/core/sale-cancel`. La web
@@ -113,11 +146,16 @@ transacción. La anulación es siempre de la venta completa.
 
 Desde la pestaña Vender, **Ver ventas** abre la lista
 (`pos-system-app/src/features/sales/`) con filtros por estado y fecha (y por tienda
-para el propietario con varias), carga al deslizar y las vencidas marcadas. El
-detalle de una venta sin anular tiene **Anular venta**: pide el motivo y, si la
-respuesta se pierde, **Reintentar** usa la misma `Idempotency-Key`. El botón se ve
-para los dos roles; quién puede lo decide la API y la app muestra su respuesta. Al
-propietario le avisa cuánto efectivo sale como devolución, si lo hay.
+para el propietario con varias), carga al deslizar y las vencidas marcadas. En el
+detalle de una venta a crédito se abona (sin turno o con el turno en cierre, dice
+por qué no); editar y borrar abonos no está en la app. El detalle de una venta sin
+anular tiene **Anular venta**: pide el motivo y, si la respuesta se pierde,
+**Reintentar** usa la misma `Idempotency-Key`. El botón se ve para los dos roles;
+quién puede lo decide la API y la app muestra su respuesta. Al propietario le avisa
+cuánto efectivo sale como devolución, si lo hay.
+
+El detalle de un cliente (pestaña Clientes) muestra su saldo por cobrar, sus ventas a
+crédito y sus abonos.
 
 La pestaña **Vender** (`pos-system-app/src/features/sell/`): carrito con la búsqueda
 de productos, vendedor obligatorio, cliente opcional, cobro con uno o varios medios

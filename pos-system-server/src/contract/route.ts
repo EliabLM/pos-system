@@ -15,8 +15,10 @@ type Reply<R extends Responses> = {
   [Status in keyof R & number]: { status: Status; body: z.output<R[Status]['schema']> };
 }[keyof R & number];
 
+export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
+
 interface RouteBase {
-  method: 'get' | 'post';
+  method: HttpMethod;
   /** Relative to `/api/v1`. */
   path: `/${string}`;
   operationId: string;

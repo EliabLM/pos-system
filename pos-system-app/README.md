@@ -22,14 +22,20 @@ y tiene tres pestañas:
   tu tienda si eres administrador, de todas si eres propietario, con filtros por estado (pagadas,
   a crédito, vencidas, anuladas), por fechas y, para el propietario con varias tiendas, por tienda;
   carga al deslizar y marca las vencidas. Al tocar una venta se abre su detalle
-  (`GET /api/v1/sales/{id}`): productos, pagos, saldo por cobrar, vendedor y cliente. Si no está anulada, **Anular venta** pide el motivo y la anula
-  (`POST /api/v1/sales/{id}/cancel`); si la API no deja (rol, turno en cierre o falta de turno
-  para la devolución) muestra por qué, y sin red «Reintentar» envía la misma `Idempotency-Key`.
+  (`GET /api/v1/sales/{id}`): productos, pagos, saldo por cobrar, vendedor y cliente. Si es a
+  crédito y debe algo, ahí se **abona** (`POST /api/v1/sales/{id}/payments`): monto, medio de pago
+  y referencia opcional, en tu turno abierto. Sin turno dice «Abre un turno para abonar»; con el
+  turno en cierre, «Este turno está en cierre». Sin red avisa y «Reintentar» envía la misma
+  `Idempotency-Key`. Editar o borrar un abono se hace en la web. Si la venta no está anulada,
+  **Anular venta** pide el motivo y la anula (`POST /api/v1/sales/{id}/cancel`); si la API no deja
+  (rol, turno en cierre o falta de turno para la devolución) muestra por qué, y sin red
+  «Reintentar» envía la misma `Idempotency-Key`.
 - **Clientes:** la lista de la organización (`GET /api/v1/customers`), con búsqueda por nombre,
   documento o teléfono, carga al deslizar, refresco deslizando hacia abajo y el error con
   «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):
-  identificación (tipo y número de documento) y contacto (teléfono, correo, dirección, ciudad y
-  departamento). Sin saldo ni historial.
+  su **saldo por cobrar** (`GET /api/v1/customers/{id}/balance`), sus ventas a crédito (las
+  vencidas marcadas; al tocar una se abre la venta) y sus abonos, y debajo identificación (tipo y
+  número de documento) y contacto (teléfono, correo, dirección, ciudad y departamento).
 - **Turno:** si tienes un turno abierto, su caja, tienda, hora de apertura y base
   (`GET /api/v1/shifts/current`), con sus ingresos, retiros y número de ventas
   (`GET /api/v1/shifts/current/summary`), sin el efectivo esperado. Ahí registras un retiro o un

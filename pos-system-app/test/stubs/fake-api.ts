@@ -3,11 +3,13 @@ import type {
   CashMovement,
   CreateSaleRequest,
   Customer,
+  CustomerBalance,
   CustomerDetail,
   PaymentMethod,
   Product,
   ProductDetail,
   Sale,
+  SalePaymentRequest,
   SaleSummary,
   Seller,
   Shift,
@@ -38,6 +40,8 @@ export function fakeApi() {
   const saleReplies = new Map<string, { body: string; sale: Sale }>();
   /** The same for each annulment. */
   const cancelReplies = new Map<string, { body: string; sale: Sale }>();
+  /** The same for each abono. */
+  const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
   const api = {
     /** `METHOD /path` of every request received. */
@@ -141,6 +145,14 @@ export function fakeApi() {
     cancelDenial: null as { status: number; detail: string } | null,
     /** Like `dropNextOpenAnswer`, for an annulment. */
     dropNextCancelAnswer: false,
+    /** Sale, `Idempotency-Key` and body of every abono received. */
+    abonoRequests: [] as { saleId: string; key: string | null; body: SalePaymentRequest }[],
+    /** Answers every abono with this rejection. */
+    rejectAbonos: null as string | null,
+    /** Like `dropNextOpenAnswer`, for an abono. */
+    dropNextAbonoAnswer: false,
+    /** What each customer (by id) owes; the rest owe nothing. */
+    balances: new Map<string, CustomerBalance>(),
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -288,6 +300,57 @@ export function fakeApi() {
           throw new TypeError('Network request failed');
         }
         return Response.json(cancelled);
+      }
+      const paidSale = /^\/api\/v1\/sales\/([^/]+)\/payments$/.exec(pathname)?.[1];
+      if (paidSale && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const saleId = decodeURIComponent(paidSale);
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as SalePaymentRequest;
+        api.abonoRequests.push({ saleId, key, body });
+        const sent = JSON.stringify({ saleId, ...body });
+        const replay = key ? abonoReplies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.sale, { status: 201 });
+        }
+        const found = api.sales.find((item) => item.id === saleId);
+        if (!found) return problem(404, 'Venta no encontrada');
+        const shift = api.currentShift;
+        if (!shift) return problem(409, 'No tienes un turno abierto. Abre un turno para registrar abonos');
+        if (shift.status === 'CLOSING') return problem(409, 'Este turno está en cierre');
+        if (api.rejectAbonos) return problem(422, api.rejectAbonos);
+        if (body.amount > found.balance) return problem(422, 'El abono supera el saldo por cobrar');
+        const method = api.paymentMethods.find((candidate) => candidate.id === body.paymentMethodId);
+        if (!method) throw new Error(`medio de pago desconocido ${body.paymentMethodId}`);
+        const balance = found.balance - body.amount;
+        const saved: Sale = {
+          ...found,
+          status: balance === 0 ? 'PAID' : found.status,
+          overdue: balance === 0 ? false : found.overdue,
+          paid: found.paid + body.amount,
+          balance,
+          payments: [
+            ...found.payments,
+            {
+              id: `ab-${found.payments.length + 1}`,
+              amount: body.amount,
+              reference: body.reference ?? null,
+              paymentDate: '2026-12-10T15:00:00.000Z',
+              shiftId: shift.id,
+              paymentMethod: { id: method.id, name: method.name, type: method.type },
+            },
+          ],
+        };
+        api.sales = api.sales.map((item) => (item.id === saleId ? saved : item));
+        if (key) abonoReplies.set(key, { body: sent, sale: saved });
+        if (api.dropNextAbonoAnswer) {
+          api.dropNextAbonoAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(saved, { status: 201 });
       }
       const saleId = /^\/api\/v1\/sales\/([^/]+)$/.exec(pathname)?.[1];
       if (saleId) {
@@ -482,6 +545,11 @@ export function fakeApi() {
           throw new TypeError('Network request failed');
         }
         return Response.json(saved);
+      }
+      const balanceOf = /^\/api\/v1\/customers\/([^/]+)\/balance$/.exec(pathname)?.[1];
+      if (balanceOf) {
+        if (!valid) return problem(401, 'No autenticado');
+        return Response.json(api.balances.get(decodeURIComponent(balanceOf)) ?? { balance: 0, sales: [], payments: [] });
       }
       const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
       if (customerId) {
