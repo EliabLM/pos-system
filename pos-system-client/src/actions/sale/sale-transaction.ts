@@ -10,12 +10,13 @@ import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@pos/core/audit';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
-import { RuleError, type RuleErrorKind } from '@pos/core/errors';
+import { RuleError } from '@pos/core/errors';
 import { createSale } from '@pos/core/sales';
 import { InsufficientStockError } from '@pos/core/stock';
 import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
 import { sumAmounts } from './sale-totals';
 import { saleInclude } from './sale.include';
+import { ruleErrorResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from './sale.schemas';
 
 /**
@@ -31,8 +32,6 @@ const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 const saleNotFound = () =>
   ({ status: 404, message: 'Venta no encontrada', data: null }) as const;
-
-const TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 30000 };
 
 /** The shift that would take or give back the cash is in closing: its count is fixed. */
 class ShiftInClosingError extends Error {}
@@ -52,14 +51,6 @@ class AdminNotOwnShiftError extends Error {}
 
 /** The refund needs an OPEN shift of the actor to land in. */
 class RefundShiftNotOpenError extends Error {}
-
-/** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here. */
-const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
-  NOT_FOUND: 404,
-  FORBIDDEN: 403,
-  CONFLICT: 409,
-  INVALID: 400,
-};
 
 /** Creates the sale with the core (`@pos/core/sales`), which holds every rule. */
 export const createSaleForActor = async (
@@ -93,7 +84,7 @@ export const createSaleForActor = async (
     if (error instanceof InsufficientStockError) {
       return { ...invalidInput(error.message), stockShortages: error.shortages };
     }
-    if (error instanceof RuleError) return { status: RULE_STATUS[error.kind], message: error.message, data: null };
+    if (error instanceof RuleError) return ruleErrorResponse(error);
     console.error('Error creating sale:', error);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {
