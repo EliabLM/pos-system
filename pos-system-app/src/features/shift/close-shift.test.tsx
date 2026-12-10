@@ -4,7 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { serveWith } from '../../../test/screens';
-import { closingShift, fakeApi, ME, openShift, PASSWORD } from '../../../test/stubs/fake-api';
+import { closingShift, fakeApi, ME, openShift, PASSWORD, pendingSale } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
@@ -103,6 +103,30 @@ describe('cierre ciego en la pestaña Turno', () => {
 
     expect(await screen.findByText('Turno cerrado')).toBeTruthy();
     expect(api.closeRequests[0]?.body).toEqual({ note: null });
+  });
+
+  it('avisa cuántas ventas pendientes de aprobación canceló el cierre', async () => {
+    api.currentShift = closingShift('Caja 1', { countedCash: 50000, expectedCash: 50000, difference: 0 });
+    const shiftId = api.currentShift.id;
+    api.pendingSales = [pendingSale('ps-1', { shiftId }), pendingSale('ps-2', { shiftId })];
+    await openShiftTab();
+    await screen.findByText('Turno en cierre');
+
+    await press('Cerrar turno');
+
+    expect(await screen.findByText('Se cancelaron 2 ventas pendientes de aprobación')).toBeTruthy();
+    expect(screen.getByText('Turno cerrado')).toBeTruthy();
+  });
+
+  it('sin ventas pendientes el cierre no avisa de ninguna', async () => {
+    api.currentShift = closingShift('Caja 1', { countedCash: 50000, expectedCash: 50000, difference: 0 });
+    await openShiftTab();
+    await screen.findByText('Turno en cierre');
+
+    await press('Cerrar turno');
+
+    expect(await screen.findByText('Turno cerrado')).toBeTruthy();
+    expect(screen.queryByText(/pendientes? de aprobación/)).toBeNull();
   });
 
   it('sin red al contar avisa y el reintento reutiliza la clave', async () => {

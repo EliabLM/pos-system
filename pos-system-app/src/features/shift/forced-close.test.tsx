@@ -4,7 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { serveWith } from '../../../test/screens';
-import { fakeApi, ME, openShift, otherShift, PASSWORD } from '../../../test/stubs/fake-api';
+import { fakeApi, ME, openShift, otherShift, PASSWORD, pendingSale } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
@@ -108,6 +108,20 @@ describe('cierre forzado de un turno abierto', () => {
     expect(api.countRequests).toEqual([{ id: 's-Caja-2', key: KEY, body: { countedCash: 104500 } }]);
     expect(api.forceCloseRequests).toEqual([{ id: 's-Caja-2', key: KEY, body: { note: 'Se fue sin cerrar' } }]);
     expect(api.closeRequests).toEqual([]);
+  });
+
+  it('avisa cuántas ventas pendientes de aprobación canceló', async () => {
+    api.unclosedShifts = [otherShift('Caja 2', 'Carlos Ruiz')];
+    api.pendingSales = [pendingSale('ps-1', { shiftId: 's-Caja-2' })];
+    await openShiftTab();
+
+    await press('Forzar cierre, Caja 2');
+    await type('Efectivo contado', '50000');
+    await press('Registrar conteo');
+    await press('Cerrar turno a la fuerza');
+
+    expect(await screen.findByText('Se canceló 1 venta pendiente de aprobación')).toBeTruthy();
+    expect(screen.getByText('Turno cerrado a la fuerza')).toBeTruthy();
   });
 
   it('no cambia el turno propio del propietario', async () => {

@@ -1,4 +1,4 @@
-import type { Shift, ShiftOption } from '@pos/dto-types';
+import type { Shift, ShiftCloseResult, ShiftOption } from '@pos/dto-types';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { CountCash, FinishClose } from './close-shift';
+import { ClosedNotice } from './closed-notice';
 import { failureOf } from './failure';
 import { dateTime, money, parseAmount } from './format';
 import { MovementForm } from './movement-form';
@@ -33,7 +34,8 @@ export function ShiftScreen() {
   const refreshing = (current.isFetching || options.isFetching) && !current.isPending;
   /** The shift whose cash is being counted. */
   const [countingId, setCountingId] = useState<string | null>(null);
-  const [justClosed, setJustClosed] = useState(false);
+  /** The close just made on this screen. */
+  const [justClosed, setJustClosed] = useState<ShiftCloseResult | null>(null);
 
   let content;
   if (current.isPending) {
@@ -42,7 +44,7 @@ export function ShiftScreen() {
     // With a shift already on screen a failed refresh keeps it, and the attempt in course with it.
     content = <Failure message={failureOf(current.error)} loading={current.isFetching} onRetry={refetch} />;
   } else if (current.data?.status === 'CLOSING') {
-    content = <FinishClose key={current.data.id} shift={current.data} onClosed={() => setJustClosed(true)} />;
+    content = <FinishClose key={current.data.id} shift={current.data} onClosed={setJustClosed} />;
   } else if (current.data && current.data.id === countingId) {
     content = <CountCash shift={current.data} onCancel={() => setCountingId(null)} />;
   } else if (current.data) {
@@ -52,7 +54,7 @@ export function ShiftScreen() {
         shift={current.data}
         summary={summary}
         onClose={() => {
-          setJustClosed(false);
+          setJustClosed(null);
           setCountingId(id);
         }}
       />
@@ -60,11 +62,7 @@ export function ShiftScreen() {
   } else {
     content = (
       <>
-        {justClosed && (
-          <Text accessibilityRole="alert" style={[styles.subtitle, { color: colors.text }]}>
-            Turno cerrado
-          </Text>
-        )}
+        {justClosed && <ClosedNotice title="Turno cerrado" result={justClosed} />}
         <Opening options={options} onRetry={refetch} />
       </>
     );

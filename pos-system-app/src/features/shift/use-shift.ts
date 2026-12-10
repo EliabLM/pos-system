@@ -5,6 +5,7 @@ import type {
   ForceCloseShiftRequest,
   OpenShiftRequest,
   Shift,
+  ShiftCloseResult,
   ShiftMovementRequest,
 } from '@pos/dto-types';
 import { useQuery } from '@tanstack/react-query';
@@ -75,8 +76,20 @@ export const useCountShift = () =>
     { onSuccess: show, onSettled: refresh },
   );
 
+/** What follows a close, which also cancels the ventas pendientes de aprobación of the shift. */
+const closed = (onClosed: (result: ShiftCloseResult) => void) => ({
+  onSuccess: (result: ShiftCloseResult) => {
+    show(result);
+    onClosed(result);
+  },
+  onSettled: () => {
+    refresh();
+    void queryClient.invalidateQueries({ queryKey: ['pending-sales'] });
+  },
+});
+
 /** Second close step: only the note. */
-export const useCloseShift = (onClosed: () => void) =>
+export const useCloseShift = (onClosed: (result: ShiftCloseResult) => void) =>
   useIdempotentMutation(
     ({ shiftId, ...body }: CloseShiftRequest & { shiftId: string }, key: string) =>
       unwrap(
@@ -85,17 +98,11 @@ export const useCloseShift = (onClosed: () => void) =>
           body,
         }),
       ),
-    {
-      onSuccess: (shift: Shift) => {
-        show(shift);
-        onClosed();
-      },
-      onSettled: refresh,
-    },
+    closed(onClosed),
   );
 
 /** Cierre forzado of a shift already counted: the owner adds only the note. */
-export const useForceCloseShift = (onClosed: () => void) =>
+export const useForceCloseShift = (onClosed: (result: ShiftCloseResult) => void) =>
   useIdempotentMutation(
     ({ shiftId, ...body }: ForceCloseShiftRequest & { shiftId: string }, key: string) =>
       unwrap(
@@ -104,13 +111,7 @@ export const useForceCloseShift = (onClosed: () => void) =>
           body,
         }),
       ),
-    {
-      onSuccess: (shift: Shift) => {
-        show(shift);
-        onClosed();
-      },
-      onSettled: refresh,
-    },
+    closed(onClosed),
   );
 
 /** Ingresos, retiros and sales of the open shift; never its expected cash. */
