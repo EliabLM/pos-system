@@ -103,6 +103,10 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
     export const actorErrorResponse = (error) => error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__userPrisma;',
   '@pos/core/db': 'export const systemDb = globalThis.__userPrisma;',
+  // #336: what it deletes is covered by membership-assistant.db.test.ts.
+  '@pos/core/assistant-connections': `
+    export const revokeAssistantConnections = async (db, where) =>
+      globalThis.__userTest.writes.push({ model: 'assistantConnection', method: 'revoke', where });`,
   bcrypt: 'export default { hash: async () => "hash" };',
 });
 
@@ -302,7 +306,11 @@ test('borrado duro: sin vendedor ligado elimina el usuario (#90)', async () => {
   reset(OWNER_A);
   const result = await users.deleteUser(ID.sellerA);
   assert.equal(result.status, 200, result.message);
-  assert.ok(state.writes.some((w) => w.model === 'user' && w.method === 'delete'));
+  const writes = state.writes.map((w) => `${w.model}.${w.method}`);
+  assert.ok(writes.includes('user.delete'));
+  // #336: its assistant connections go first; their tokens would block the delete.
+  assert.ok(writes.indexOf('assistantConnection.revoke') >= 0);
+  assert.ok(writes.indexOf('assistantConnection.revoke') < writes.indexOf('user.delete'));
 });
 
 test('borrado: un vendedor creado en medio de la operación se explica (#90, #239)', async () => {
