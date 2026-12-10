@@ -55,5 +55,6 @@ máximo. Los rechazos llegan como `ApiClientError`:
 | 429 | Más de 60 subidas por hora en la organización (la respuesta trae `Retry-After`) |
 | 503 | El servidor no tiene almacenamiento de imágenes |
 
-Si la respuesta no llega, volver a subir es seguro: crea otra clave y la que quedó sin producto se borra sola
-con el barrido de imágenes.
+Si la respuesta no llega, volver a subir es seguro: crea otra clave. La imagen que quedó sin producto no se
+borra sola: la quita el [barrido de imágenes](../../docs/deployment/imagenes-producto.md#barrido-de-imágenes-sin-producto-ops),
+que Ops corre a mano.
