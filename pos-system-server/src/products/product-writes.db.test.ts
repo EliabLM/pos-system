@@ -139,6 +139,11 @@ describe('escrituras de productos en /api/v1', () => {
         currentStock: 12,
         isActive: true,
         imageUrl: null,
+        alcoholGrade: null,
+        volume: null,
+        size: null,
+        color: null,
+        model: null,
         category: { id: category.id, name: 'Granos' },
         brand: { id: brand.id, name: 'Diana' },
         unitMeasure: { id: unit.id, name: 'Kilogramo', abbreviation: 'kg' },
@@ -147,6 +152,19 @@ describe('escrituras de productos en /api/v1', () => {
         .get(`${PATH}/${res.body.id}`)
         .set('cookie', await as(alpha.owner.email));
       expect(read.body).toEqual(res.body);
+    });
+
+    it('el detalle trae los atributos del giro, también para el administrador', async () => {
+      const attributes = { alcoholGrade: 37.5, volume: 750, size: '38', color: 'Negro', model: 'Clásico' };
+
+      const res = await create(alpha.owner.email, body(attributes));
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject(attributes);
+      const forAdmin = await request(app)
+        .get(`${PATH}/${res.body.id}`)
+        .set('cookie', await as(alpha.admin.email));
+      expect(forAdmin.body).toMatchObject(attributes);
     });
 
     it('asocia la imagen subida por su clave y la API la sirve con su URL', async () => {

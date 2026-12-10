@@ -840,6 +840,11 @@ export const detail = (name: string, fields: Partial<ProductDetail> = {}): Produ
   category: null,
   brand: null,
   unitMeasure: null,
+  alcoholGrade: null,
+  volume: null,
+  size: null,
+  color: null,
+  model: null,
   ...fields,
 });
 

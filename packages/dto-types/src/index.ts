@@ -1431,6 +1431,16 @@ export interface components {
                 name: string;
                 abbreviation: string;
             } | null;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade: number | null;
+            /** @description Volumen (licoreras) */
+            volume: number | null;
+            /** @description Talla (calzado) */
+            size: string | null;
+            /** @description Color (calzado) */
+            color: string | null;
+            /** @description Modelo (calzado) */
+            model: string | null;
         };
         ProductRequest: {
             name: string;

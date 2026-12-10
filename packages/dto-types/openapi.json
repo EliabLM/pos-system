@@ -8936,6 +8936,41 @@
                 "type": "null"
               }
             ]
+          },
+          "alcoholGrade": {
+            "description": "Grado de alcohol (licoreras)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "description": "Volumen (licoreras)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "size": {
+            "description": "Talla (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "description": "Color (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "description": "Modelo (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -8951,7 +8986,12 @@
           "description",
           "category",
           "brand",
-          "unitMeasure"
+          "unitMeasure",
+          "alcoholGrade",
+          "volume",
+          "size",
+          "color",
+          "model"
         ]
       },
       "ProductRequest": {
