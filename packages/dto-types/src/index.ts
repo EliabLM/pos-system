@@ -437,10 +437,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Ventas de la más reciente a la más antigua: las de su tienda para el administrador, las de todas para el propietario */
+        get: operations["listSales"];
         put?: never;
         /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`); 403 si el administrador cambia el precio */
         post: operations["createSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una venta con sus productos, pagos y saldo por cobrar; 404 si no es de una tienda que pueda ver */
+        get: operations["getSale"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -684,7 +702,7 @@ export interface components {
                 reference?: string | null;
             }[];
         };
-        Sale: {
+        SaleSummary: {
             id: string;
             /** @description Consecutivo de la tienda, como `A-000123` */
             saleNumber: string;
@@ -693,19 +711,15 @@ export interface components {
              * @enum {string}
              */
             status: "PAID" | "CREDIT" | "CANCELLED";
-            /** @description A crédito, con saldo por cobrar y la fecha de vencimiento ya pasada */
+            /** @description Vencida: a crédito, con saldo por cobrar y la fecha de vencimiento ya pasada */
             overdue: boolean;
             /** @description ISO 8601 */
             saleDate: string;
             /** @description AAAA-MM-DD; solo a crédito */
             dueDate: string | null;
-            notes: string | null;
             total: number;
-            /** @description Lo que suman sus pagos */
-            paid: number;
             /** @description Saldo por cobrar: total menos pagos */
             balance: number;
-            shiftId: string;
             store: {
                 id: string;
                 name: string;
@@ -718,6 +732,41 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+        };
+        Sale: {
+            id: string;
+            /** @description Consecutivo de la tienda, como `A-000123` */
+            saleNumber: string;
+            /**
+             * @description `PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada
+             * @enum {string}
+             */
+            status: "PAID" | "CREDIT" | "CANCELLED";
+            /** @description Vencida: a crédito, con saldo por cobrar y la fecha de vencimiento ya pasada */
+            overdue: boolean;
+            /** @description ISO 8601 */
+            saleDate: string;
+            /** @description AAAA-MM-DD; solo a crédito */
+            dueDate: string | null;
+            total: number;
+            /** @description Saldo por cobrar: total menos pagos */
+            balance: number;
+            store: {
+                id: string;
+                name: string;
+            };
+            seller: {
+                id: string;
+                name: string;
+            };
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            notes: string | null;
+            /** @description Lo que suman sus pagos */
+            paid: number;
+            shiftId: string;
             /** @description Quién la registró */
             createdBy: {
                 id: string;
@@ -1027,6 +1076,10 @@ export interface components {
         };
         ShiftPage: {
             data: components["schemas"]["ShiftHistoryItem"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        SalePage: {
+            data: components["schemas"]["SaleSummary"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
     };
@@ -2878,6 +2931,84 @@ export interface operations {
             };
         };
     };
+    listSales: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from?: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to?: string;
+                /** @description `PAID` pagadas, `CREDIT` a crédito (incluye las vencidas), `OVERDUE` vencidas, `CANCELLED` anuladas */
+                status?: "PAID" | "CREDIT" | "OVERDUE" | "CANCELLED";
+                /** @description Solo las de esta tienda; el administrador solo puede pedir la suya */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de ventas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createSale: {
         parameters: {
             query?: never;
@@ -2959,6 +3090,83 @@ export interface operations {
             };
         };
     };
+    getSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La venta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -2992,6 +3200,8 @@ export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
 export type Sale = components['schemas']['Sale'];
+export type SalePage = components['schemas']['SalePage'];
+export type SaleSummary = components['schemas']['SaleSummary'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type Shift = components['schemas']['Shift'];

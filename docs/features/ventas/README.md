@@ -3,8 +3,8 @@
 **Objetivo:** vender desde la web y desde la app con las mismas reglas, que viven
 una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
-**Fecha:** 2026-12-09 · **Estado:** crear venta implementado (#325). Siguen la lista
-y el detalle, los abonos y anular.
+**Fecha:** 2026-12-10 · **Estado:** crear venta (#325) y lista y detalle (#322)
+implementados. Siguen los abonos (#323) y anular (#324).
 
 ## Crear venta
 
@@ -58,7 +58,32 @@ fecha de vencimiento, total, `paid`, `balance` (saldo por cobrar), productos y p
 con el turno donde entró cada uno. Detalle de errores en
 `pos-system-server/README.md`.
 
+## Lista y detalle (#322)
+
+Las consultas viven en `@pos/core/sale-queries`. La web las usa para su tabla y su
+detalle (`findSales`, `findSaleRecord`), sin cambios visibles; la API, `listSales`
+y `findSale`.
+
+- El administrador solo ve las ventas de su tienda (sin tienda asignada, 403); el
+  propietario, las de todas. Ninguna organización ve las de otra.
+- `GET /api/v1/sales`: de la más reciente a la más antigua por fecha de venta,
+  paginada por cursor. Filtros: `from` y `to` (días de Colombia, ambos incluidos),
+  `status` y `storeId`. El administrador que pide otra tienda recibe 403.
+- `status`: `PAID` pagadas, `CREDIT` a crédito (incluye las vencidas), `OVERDUE`
+  vencidas y `CANCELLED` anuladas.
+- **Vencida** no es un estado que alguien ponga: es una venta a crédito con saldo
+  por cobrar cuya fecha de vencimiento es un día ya pasado. La que vence hoy no está
+  vencida.
+- `GET /api/v1/sales/{id}`: productos, pagos, saldo por cobrar, vendedor, cliente y
+  quién la registró. Una venta de otra tienda (para el administrador) o de otra
+  organización es 404.
+
 ## En la app
+
+Desde la pestaña Vender, **Ver ventas** abre la lista
+(`pos-system-app/src/features/sales/`) con filtros por estado y fecha (y por tienda
+para el propietario con varias), carga al deslizar y las vencidas marcadas. El
+detalle es de solo lectura.
 
 La pestaña **Vender** (`pos-system-app/src/features/sell/`): carrito con la búsqueda
 de productos, vendedor obligatorio, cliente opcional, cobro con uno o varios medios

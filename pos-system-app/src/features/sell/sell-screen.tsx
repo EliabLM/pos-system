@@ -61,7 +61,12 @@ export function SellScreen() {
     content = <SaleForm key={current.data.id} />;
   }
 
-  return <Screen>{content}</Screen>;
+  return (
+    <Screen>
+      <Button title="Ver ventas" variant="outline" onPress={() => router.push('/sales')} />
+      {content}
+    </Screen>
+  );
 }
 
 interface PaymentRow {

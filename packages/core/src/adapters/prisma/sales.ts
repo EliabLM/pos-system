@@ -35,7 +35,6 @@ export const PAYMENTS_OVER_TOTAL_MESSAGE = 'El total de pagos excede el total de
 export const DUE_DATE_REQUIRED_MESSAGE = 'La venta a crédito necesita la fecha de vencimiento';
 export const CREDIT_METHOD_MESSAGE =
   'El medio de pago Crédito ya no se usa: deja la venta a crédito y registra solo lo que el cliente pagó';
-export const SALE_NOT_FOUND_MESSAGE = 'Venta no encontrada';
 
 export const priceChangedMessage = (productName: string) => `El precio de ${productName} cambió. Recarga la venta`;
 
@@ -279,59 +278,4 @@ export async function createSale(
   }
 
   return { id: sale.id, saleNumber };
-}
-
-export const saleDetailInclude = {
-  store: { select: { id: true, name: true } },
-  seller: { select: { id: true, name: true } },
-  customer: { select: { id: true, firstName: true, lastName: true } },
-  user: { select: { id: true, name: true } },
-  saleItems: {
-    where: { isDeleted: false },
-    include: { product: { select: { id: true, name: true, sku: true } } },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-  },
-  salePayments: {
-    where: { isDeleted: false },
-    include: { paymentMethod: { select: { id: true, name: true, type: true } } },
-    orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
-  },
-} satisfies Prisma.SaleInclude;
-
-export type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleDetailInclude }>;
-
-export interface SaleDetail extends SaleWithRelations {
-  /** What its payments add up to. */
-  paid: Prisma.Decimal;
-  /** Saldo por cobrar: total minus payments; 0 for a cancelled sale. */
-  balance: Prisma.Decimal;
-  /** A venta a crédito past its due date with something still to collect. */
-  overdue: boolean;
-}
-
-/** A sale the actor may read (an ADMIN, only of its store), or null. */
-export async function findSale(
-  db: Pick<Prisma.TransactionClient, 'sale'>,
-  actor: Actor,
-  id: string,
-): Promise<SaleDetail | null> {
-  if (actor.role === 'ADMIN' && !actor.storeId) return null;
-  const sale = await db.sale.findFirst({
-    where: {
-      id,
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      ...(actor.role === 'ADMIN' ? { storeId: actor.storeId as string } : {}),
-    },
-    include: saleDetailInclude,
-  });
-  if (!sale) return null;
-  const paid = sumOf(sale.salePayments.map((payment) => payment.amount));
-  const balance = sale.status === 'CANCELLED' ? new Prisma.Decimal(0) : Prisma.Decimal.max(sale.total.minus(paid), 0);
-  const overdue =
-    (sale.status === 'PENDING' || sale.status === 'OVERDUE') &&
-    balance.greaterThan(0) &&
-    sale.dueDate !== null &&
-    businessDayKey(sale.dueDate) < businessDayKey(new Date());
-  return { ...sale, paid, balance, overdue };
 }

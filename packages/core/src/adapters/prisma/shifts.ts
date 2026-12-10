@@ -1,6 +1,6 @@
 import { CashShiftStatus, Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
-import { RuleError } from '../../domain/errors.js';
+import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
 import { violatedConstraint } from './violated-constraint.js';
 
 /**
@@ -20,7 +20,7 @@ import { violatedConstraint } from './violated-constraint.js';
  */
 type ShiftDb = Pick<PrismaClient, 'cashRegister' | 'cashShift'>;
 
-export const NO_ASSIGNED_STORE_MESSAGE = 'No tienes una tienda asignada. Pide al propietario que te asigne una';
+export { NO_ASSIGNED_STORE_MESSAGE };
 export const REGISTER_BUSY_MESSAGE = 'La caja ya tiene un turno abierto';
 export const ALREADY_OPEN_MESSAGE = 'Ya tienes un turno abierto. Ciérralo antes de abrir otro';
 

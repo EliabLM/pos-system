@@ -44,7 +44,7 @@ export const usePaymentMethods = () =>
       ),
   });
 
-/** Creates a sale; whatever the API answered, the shift (its sales) and the stock are read again. */
+/** Creates a sale; whatever the API answered, the shift, the stock and the list of sales are read again. */
 export const useCreateSale = () =>
   useIdempotentMutation(
     (body: CreateSaleRequest, key: string) =>
@@ -53,6 +53,7 @@ export const useCreateSale = () =>
       onSettled: () => {
         void queryClient.invalidateQueries({ queryKey: ['shift'] });
         void queryClient.invalidateQueries({ queryKey: ['products'] });
+        void queryClient.invalidateQueries({ queryKey: ['sales'] });
       },
     },
   );
