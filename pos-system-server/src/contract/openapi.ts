@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { API_COOKIE_PREFIX } from '../auth/auth.js';
 import { PROBLEM_TITLES, type ProblemStatus } from '../shared/infra/http/problem.js';
@@ -35,10 +36,15 @@ export interface OpenApiDocument {
 
 export const SESSION_SECURITY = [{ sessionCookie: [] }];
 
+/** The schema behind each reference `ref()` hands out. */
+const referenced = new WeakMap<JsonSchema, z.ZodType>();
+
 export function ref(schema: z.ZodType): JsonSchema {
   const meta = components.get(schema);
   if (!meta) throw new Error('El contrato solo admite esquemas registrados con component()');
-  return { $ref: `#/components/schemas/${meta.id}` };
+  const reference = { $ref: `#/components/schemas/${meta.id}` };
+  referenced.set(reference, schema);
+  return reference;
 }
 
 export const jsonContent = (schema: z.ZodType): Content => ({ 'application/json': { schema: ref(schema) } });
@@ -56,6 +62,48 @@ function schemaComponents(): Record<string, JsonSchema> {
   return Object.fromEntries(
     Object.entries(schemas).map(([name, { $schema: _dialect, $id: _id, ...schema }]) => [name, schema]),
   );
+}
+
+/** What each component reachable from `schema` would publish; the ones nested in it stay as references. */
+function definitionsIn(schema: z.ZodType): [name: string, definition: JsonSchema][] {
+  const definitions: [string, JsonSchema][] = [];
+  z.toJSONSchema(schema, {
+    override: ({ zodSchema, jsonSchema }) => {
+      const name = components.get(zodSchema)?.id;
+      if (!name) return;
+      definitions.push([name, { ...jsonSchema }]);
+      for (const key of Object.keys(jsonSchema)) delete jsonSchema[key];
+      jsonSchema.$ref = `#/components/schemas/${name}`;
+    },
+  });
+  return definitions;
+}
+
+/**
+ * The registry keeps one schema per name, so a second definition would silently
+ * replace the first in the contract and in `@pos/dto-types`.
+ */
+function assertOneDefinitionPerName(paths: OpenApiDocument['paths']): void {
+  const published = new Map<string, { definition: JsonSchema; operation: string }>();
+  for (const [path, methods] of Object.entries(paths)) {
+    for (const [method, { requestBody, responses }] of Object.entries(methods)) {
+      const operation = `${method.toUpperCase()} ${path}`;
+      const contents = [requestBody?.content ?? {}, ...Object.values(responses).map(({ content }) => content)];
+      for (const { schema } of contents.flatMap((content) => Object.values(content))) {
+        const source = referenced.get(schema);
+        if (!source) continue;
+        for (const [name, definition] of definitionsIn(source)) {
+          const first = published.get(name);
+          if (!first) published.set(name, { definition, operation });
+          else if (!isDeepStrictEqual(first.definition, definition)) {
+            throw new Error(
+              `El esquema "${name}" tiene definiciones distintas en ${first.operation} y ${operation}: cambia uno de los nombres`,
+            );
+          }
+        }
+      }
+    }
+  }
 }
 
 const PAGE_PARAMETERS = { Cursor: 'cursor', Limit: 'limit' } as const;
@@ -161,6 +209,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
     const path = `/api/v1${openApiPath(route.path)}`;
     paths[path] = { ...paths[path], [route.method]: operation(route) };
   }
+  assertOneDefinitionPerName(paths);
   return {
     openapi: '3.1.0',
     info: { title: 'API de POS Ágil', version: '1.0.0', description: DESCRIPTION },
