@@ -1,4 +1,5 @@
 import type { AuditAction, Prisma } from '../../generated/prisma/client.js';
+import type { ActorChannel } from '../../domain/actor.js';
 
 /**
  * Audit trail of sensitive events (#27) over `audit_logs`. NOT a server action:
@@ -25,6 +26,11 @@ const EVENT_ACTIONS = {
   'sale.approval_rejected': 'UPDATE',
   'stock.adjusted': 'UPDATE',
   'product.price_changed': 'UPDATE',
+  // Writes of an assistant (#334): the web and the app do not audit these.
+  'assistant.sale_created': 'CREATE',
+  'assistant.payment_added': 'CREATE',
+  'assistant.shift_opened': 'CREATE',
+  'assistant.cash_movement_recorded': 'CREATE',
 } as const satisfies Record<string, AuditAction>;
 
 export type AuditEvent = keyof typeof EVENT_ACTIONS;
@@ -33,7 +39,13 @@ export interface AuditActor {
   userId: string;
   /** null only for a sign-in of a user without organization yet. */
   organizationId: string | null;
+  /** Set when an assistant acts for the person (#334): every row it causes says so. */
+  channel?: ActorChannel | undefined;
 }
+
+/** The channel as `metadata.channel` stores it: `ASSISTANT`, with the assistant's id and name. */
+const channelMetadata = (channel: ActorChannel | undefined) =>
+  channel ? { channel: channel.kind, assistant: { clientId: channel.clientId, name: channel.clientName } } : {};
 
 export interface AuditData {
   targetType: string;
@@ -59,7 +71,7 @@ export const audit = async (
       actorUserId: actor.userId,
       organizationId: actor.organizationId,
       action: EVENT_ACTIONS[event],
-      metadata: { event },
+      metadata: { event, ...channelMetadata(actor.channel) },
     },
   });
 };

@@ -11,6 +11,7 @@
     "./actor-error": "./dist/domain/actor.js",
     "./actor-profile": "./dist/adapters/prisma/actor-profile.js",
     "./assistant": "./dist/adapters/auth/assistant.js",
+    "./assistant-operations": "./dist/adapters/prisma/assistant-operations.js",
     "./audit": "./dist/adapters/prisma/audit.js",
     "./auth": "./dist/adapters/auth/auth.js",
     "./auth/env": "./dist/adapters/auth/env.js",

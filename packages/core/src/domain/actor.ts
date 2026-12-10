@@ -12,6 +12,20 @@ export interface Actor {
   role: ActorRole;
   /** Default store of the membership (null = not bound to a store). */
   storeId: string | null;
+  /**
+   * How the actor reaches the core when it is not the person in the web or the
+   * app: an assistant acting on their behalf (#334). The audit trail records it.
+   */
+  channel?: ActorChannel | undefined;
+}
+
+/** An assistant (GLOSSARY.md) acting for the person over its connection. */
+export interface ActorChannel {
+  kind: 'ASSISTANT';
+  /** The assistant's `client_id` (the URL of its metadata document). */
+  clientId: string;
+  /** The name the assistant gave itself, as shown when connecting. */
+  clientName: string | null;
 }
 
 /** Why a signed-in user with a membership has no actor (shown on the login page). */
