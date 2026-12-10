@@ -80,3 +80,7 @@ _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fi
 **Saldo por cobrar**:
 Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.
 _Evitar_: deuda, cartera (para una sola venta), pendiente
+
+**Anular**:
+Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial.
+_Evitar_: cancelar (la web todavía lo dice en algunos textos), borrar, eliminar
