@@ -19,7 +19,9 @@ Single-context repo:
 ├── GLOSSARY.md
 ├── docs/adr/
 │   ├── 0001-turno-cerrado-inmutable.md
-│   └── 0002-nucleo-unico-con-dos-entradas.md
+│   ├── 0002-nucleo-unico-con-dos-entradas.md
+│   ├── 0003-idempotencia-de-las-escrituras.md
+│   └── 0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md
 └── pos-system-client/
     └── src/
 ```

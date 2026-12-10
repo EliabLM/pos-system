@@ -6,6 +6,7 @@ import type { Actor } from '@pos/core/actor-error';
 import { RuleError } from '@pos/core/errors';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { WRITE_SCOPE } from './authorization.js';
+import type { ConfirmationKeys } from './confirmation-key.js';
 
 /**
  * A tool of the assistant (#332): the MCP counterpart of `defineRoute()`. Each
@@ -14,8 +15,9 @@ import { WRITE_SCOPE } from './authorization.js';
  * (amounts in COP, times of Bogotá).
  *
  * - `access: 'read'` tools are annotated read-only and work with Consultar;
- *   `'write'` tools are annotated not idempotent and destructive, and need
- *   Operar (`pos:write`).
+ *   `'prepare'` tools (`preparar_*`, #334) need Operar (`pos:write`) but write
+ *   nothing, so they are annotated read-only too; `'write'` tools
+ *   (`confirmar`) are annotated not idempotent and destructive, and need Operar.
  * - A rule of the core that says no (`RuleError`, `ActorError`, a cursor of no
  *   list) is a tool error the assistant can read, in Spanish; anything else is a
  *   server error.
@@ -27,6 +29,8 @@ export interface AssistantContext {
   connection: AssistantConnection;
   /** Scopes of the access token that the connection still accepts. */
   scopes: ReadonlySet<string>;
+  /** Signs and reads the confirmation keys of `preparar_*` and `confirmar` (#334). */
+  keys: ConfirmationKeys;
 }
 
 export interface ToolAnswer<Output> {
@@ -39,7 +43,7 @@ export interface AssistantTool<Input extends z.ZodObject, Output extends z.ZodOb
   title: string;
   /** For the assistant: when to use it and what it returns. */
   description: string;
-  access: 'read' | 'write';
+  access: 'read' | 'prepare' | 'write';
   input: Input;
   output: Output;
   run: (context: AssistantContext, input: z.output<Input>) => Promise<ToolAnswer<z.output<Output>>>;
@@ -58,6 +62,7 @@ export const READ_ONLY_WITH_CONSULTAR =
 
 const ANNOTATIONS = {
   read: { readOnlyHint: true, openWorldHint: false },
+  prepare: { readOnlyHint: true, openWorldHint: false },
   write: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 } as const satisfies Record<AnyAssistantTool['access'], ToolAnnotations>;
 
@@ -76,7 +81,7 @@ export function registerTools(server: McpServer, tools: readonly AnyAssistantToo
         annotations: { title: tool.title, ...ANNOTATIONS[tool.access] },
       },
       async (input: unknown): Promise<CallToolResult> => {
-        if (tool.access === 'write' && !context.scopes.has(WRITE_SCOPE)) return toolError(READ_ONLY_WITH_CONSULTAR);
+        if (tool.access !== 'read' && !context.scopes.has(WRITE_SCOPE)) return toolError(READ_ONLY_WITH_CONSULTAR);
         try {
           const answer = await tool.run(context, tool.input.parse(input));
           return { content: [{ type: 'text', text: answer.text }], structuredContent: answer.data };

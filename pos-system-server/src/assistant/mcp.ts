@@ -9,6 +9,7 @@ import { findAssistantConnection } from '@pos/core/assistant';
 import { prisma } from '@pos/core/db';
 import type { ApiAuth } from '../auth/auth.js';
 import { ORGANIZATION_CLAIM, READ_SCOPE, WRITE_SCOPE } from './authorization.js';
+import type { ConfirmationKeys } from './confirmation-key.js';
 import { createWindowLimiter } from './rate-limit.js';
 import { buildAssistantServer } from './server.js';
 import type { AnyAssistantTool, AssistantContext } from './tool.js';
@@ -29,6 +30,8 @@ export interface McpEndpointOptions {
   /** Canonical URL of the MCP server, e.g. https://api.posagil.com/mcp. */
   resource: string;
   tools: readonly AnyAssistantTool[];
+  /** Confirmation keys of the tools that write (#334). */
+  keys: ConfirmationKeys;
   limits?: typeof ASSISTANT_RATE_LIMIT;
   onError?: (error: Error) => void;
 }
@@ -83,6 +86,7 @@ export function createMcpEndpoint({
   actors,
   resource,
   tools,
+  keys,
   limits = ASSISTANT_RATE_LIMIT,
   onError,
 }: McpEndpointOptions): RequestHandler {
@@ -128,7 +132,7 @@ export function createMcpEndpoint({
         const accepted = new Set(connection.scopes);
         const granted = typeof claims.scope === 'string' ? claims.scope.split(' ') : [];
         const scopes = new Set(granted.filter((scope) => accepted.has(scope)));
-        context = { actor, connection, scopes };
+        context = { actor, connection, scopes, keys };
       } catch (error) {
         // The person left the organization or was deactivated: the connection no longer acts.
         if (error instanceof ActorError) return connectionGone(resource);

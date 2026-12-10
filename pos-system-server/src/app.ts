@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -13,6 +14,7 @@ import type { ReadinessCheck } from './health/health.route.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
 import { createApiAuth } from './auth/auth.js';
 import type { AssistantAuthorizationOptions } from './assistant/authorization.js';
+import { createConfirmationKeys, type ConfirmationKeys } from './assistant/confirmation-key.js';
 import { createMcpEndpoint, type ASSISTANT_RATE_LIMIT } from './assistant/mcp.js';
 import { createConnectPages } from './assistant/pages.js';
 import { ASSISTANT_TOOLS } from './assistant/tools/index.js';
@@ -36,7 +38,16 @@ export interface AppDependencies {
   assistantLimits?: typeof ASSISTANT_RATE_LIMIT;
   /** Tools of /mcp. Defaults to ASSISTANT_TOOLS (tests add one that writes). */
   assistantTools?: readonly AnyAssistantTool[];
+  /** Confirmation keys of the assistant. Defaults to keys derived from BETTER_AUTH_SECRET. */
+  confirmationKeys?: ConfirmationKeys;
 }
+
+/**
+ * The secret the assistant's confirmation keys derive from (#334). Production
+ * cannot start without BETTER_AUTH_SECRET (`assertAuthEnv`); elsewhere, without
+ * it, a secret of this process: a key lives 10 minutes and a restart voids it.
+ */
+const confirmationSecret = () => env.BETTER_AUTH_SECRET ?? randomBytes(32).toString('hex');
 
 /** For every request body, /api/auth included. */
 const BODY_LIMIT = '100kb';
@@ -112,6 +123,7 @@ export function createApp(deps: AppDependencies = {}) {
       actors,
       resource,
       tools: deps.assistantTools ?? ASSISTANT_TOOLS,
+      keys: deps.confirmationKeys ?? createConfirmationKeys(confirmationSecret()),
       ...(deps.assistantLimits ? { limits: deps.assistantLimits } : {}),
       onError: (error) => httpLogger.logger.error({ err: error }, 'mcp error'),
     }),

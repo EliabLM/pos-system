@@ -18,6 +18,10 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.approval_rejected': 'Venta pendiente rechazada',
   'stock.adjusted': 'Ajuste de stock',
   'product.price_changed': 'Cambio de precio',
+  'assistant.sale_created': 'Venta por el asistente',
+  'assistant.payment_added': 'Abono por el asistente',
+  'assistant.shift_opened': 'Turno abierto por el asistente',
+  'assistant.cash_movement_recorded': 'Ingreso o retiro por el asistente',
 };
 
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
@@ -94,6 +98,17 @@ export const describeAuditEntry = (entry: AuditEntry): string => {
       ];
       return `${target}: ${changes.join(', ')}`;
     }
+    case 'assistant.sale_created':
+      return `${text(after.saleNumber)} por ${amount(after.total)}`;
+    case 'assistant.payment_added':
+      return `${text(after.saleNumber)}: ${amount(after.amount)} · saldo por cobrar ${amount(after.balance)}`;
+    case 'assistant.shift_opened':
+      return `${text(after.cashRegister)} · base ${amount(after.base)}`;
+    case 'assistant.cash_movement_recorded':
+      return [
+        `${after.type === 'DEPOSIT' ? 'Ingreso' : 'Retiro'} de ${amount(after.amount)}`,
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
     default:
       return '';
   }
