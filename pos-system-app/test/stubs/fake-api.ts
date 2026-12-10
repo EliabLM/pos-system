@@ -1,4 +1,5 @@
 import type {
+  AssistantConnection,
   CancelSaleRequest,
   CashMovement,
   CreatePendingSaleRequest,
@@ -169,6 +170,10 @@ export function fakeApi() {
     decisionRequests: [] as { id: string; decision: string; key: string | null }[],
     /** While set, approving answers 409 with this detail. */
     approvalRefusal: null as string | null,
+    /** The assistant connections of whoever asks, newest first. */
+    assistantConnections: [] as AssistantConnection[],
+    /** Every disconnection received. */
+    disconnectRequests: [] as { id: string; key: string | null }[],
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -211,6 +216,19 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json({ ...ME, role: api.role });
+      }
+      if (pathname === '/api/v1/assistant-connections') {
+        if (!valid) return problem(401, 'No autenticado');
+        return Response.json({ data: api.assistantConnections });
+      }
+      const connectionId = /^\/api\/v1\/assistant-connections\/([^/]+)$/.exec(pathname)?.[1];
+      if (connectionId && request.method === 'DELETE') {
+        if (!valid) return problem(401, 'No autenticado');
+        api.disconnectRequests.push({ id: connectionId, key: sentKey });
+        const left = api.assistantConnections.filter((item) => item.id !== connectionId);
+        if (left.length === api.assistantConnections.length) return problem(404, 'No encontramos esa conexión');
+        api.assistantConnections = left;
+        return Response.json({ id: connectionId });
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');
@@ -954,5 +972,16 @@ export const pendingSale = (id: string, fields: Partial<PendingSale> = {}): Pend
     fields.status && fields.status !== 'PENDING'
       ? []
       : [{ productId: 'p-Panela', productName: 'Panela', requested: 3, available: 1 }],
+  ...fields,
+});
+
+/** An assistant connection as the API gives it: Claude, allowed to operate, never used. */
+export const assistantConnection = (id: string, fields: Partial<AssistantConnection> = {}): AssistantConnection => ({
+  id,
+  assistant: { name: 'Claude', domain: 'claude.ai' },
+  organization: { id: 'o1', name: 'Don Pepe' },
+  access: 'OPERATE',
+  connectedAt: '2026-12-10T13:30:00.000Z',
+  lastUsedAt: null,
   ...fields,
 });
