@@ -1,6 +1,10 @@
 import { expo } from '@better-auth/expo';
 import { createAuth } from '@pos/core/auth';
-import { assistantAuthorizationPlugins, type AssistantAuthorizationOptions } from '../assistant/authorization.js';
+import {
+  ASSISTANT_DISABLED_PATHS,
+  assistantAuthorizationPlugins,
+  type AssistantAuthorizationOptions,
+} from '../assistant/authorization.js';
 
 /**
  * The cookie of the API has its own name, so the web's cookie means nothing here
@@ -28,6 +32,7 @@ export const createApiAuth = ({ baseURL, ...assistant }: ApiAuthOptions) =>
     cookiePrefix: API_COOKIE_PREFIX,
     trustedOrigins: [APP_SCHEME],
     baseURL,
+    disabledPaths: ASSISTANT_DISABLED_PATHS,
   });
 
 export type ApiAuth = ReturnType<typeof createApiAuth>;

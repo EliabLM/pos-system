@@ -35,6 +35,25 @@ export const LOGIN_PAGE = '/api/oauth/login';
 export const CONSENT_PAGE = '/api/oauth/consent';
 export const ORGANIZATION_PAGE = '/api/oauth/organization';
 
+/**
+ * Endpoints the plugins mount that the API never serves (404). Clients exist
+ * only through their metadata document (CIMD): nobody registers, edits or
+ * lists them, or anyone with an account could publish a client named like a
+ * real assistant that redirects to their own domain. Consents change only on
+ * the consent page. `/token` (from `jwt()`) would hand a JWT to any session.
+ * The `/admin/oauth2/*` endpoints are server only already: never over HTTP.
+ */
+export const ASSISTANT_DISABLED_PATHS = [
+  '/token',
+  '/oauth2/create-client',
+  '/oauth2/update-client',
+  '/oauth2/delete-client',
+  '/oauth2/client/rotate-secret',
+  '/oauth2/get-client',
+  '/oauth2/get-clients',
+  '/oauth2/update-consent',
+];
+
 /** Access tokens are short; the refresh token keeps the assistant connected. */
 const ACCESS_TOKEN_SECONDS = 60 * 60;
 const REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60;

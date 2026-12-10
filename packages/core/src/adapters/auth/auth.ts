@@ -37,6 +37,8 @@ export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
   trustedOrigins?: string[];
   /** Public origin of the entry. Omitted = BETTER_AUTH_URL (tests of the API pass the port they listen on). */
   baseURL?: string;
+  /** Endpoints of the plugins that the entry does not serve over HTTP (404). */
+  disabledPaths?: string[];
 }
 
 const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
@@ -218,7 +220,13 @@ async function recordAcceptedInvitation({
 }
 
 /** The Better Auth instance of an entry. */
-export function createAuth<Plugins extends BetterAuthPlugin[]>({ plugins, cookiePrefix, trustedOrigins, baseURL }: AuthEntry<Plugins>) {
+export function createAuth<Plugins extends BetterAuthPlugin[]>({
+  plugins,
+  cookiePrefix,
+  trustedOrigins,
+  baseURL,
+  disabledPaths,
+}: AuthEntry<Plugins>) {
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
@@ -242,6 +250,7 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({ plugins, cookie
     ...options,
     advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
     ...(trustedOrigins ? { trustedOrigins } : {}),
+    ...(disabledPaths ? { disabledPaths } : {}),
     plugins: [...options.plugins, ...plugins],
   });
 }
