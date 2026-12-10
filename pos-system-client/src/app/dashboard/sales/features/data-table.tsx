@@ -77,6 +77,8 @@ import { shownSaleStatus } from './sale-status';
 // Tipo de venta con relaciones incluidas
 type SaleWithRelations = Serialized<Sale> & {
   overdue: boolean;
+  /** Present only in a sale Aprobada sin stock. */
+  pendingSale?: { id: string } | null;
   user?: {
     id: string;
     name?: string | null;
@@ -266,13 +268,20 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
         const statusData = getStatusBadge(shownSaleStatus(row.original));
 
         return (
-          <Badge
-            variant={statusData.variant}
-            className="text-muted-foreground px-1.5 gap-1"
-          >
-            {statusData.icon}
-            {statusData.label}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge
+              variant={statusData.variant}
+              className="text-muted-foreground px-1.5 gap-1"
+            >
+              {statusData.icon}
+              {statusData.label}
+            </Badge>
+            {row.original.pendingSale && (
+              <Badge variant="outline" className="text-muted-foreground px-1.5">
+                Aprobada sin stock
+              </Badge>
+            )}
+          </div>
         );
       },
     },

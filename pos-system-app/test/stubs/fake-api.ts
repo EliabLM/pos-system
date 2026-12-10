@@ -165,6 +165,10 @@ export function fakeApi() {
     pendingRequests: [] as { key: string | null; body: CreatePendingSaleRequest }[],
     /** Pending sale and `Idempotency-Key` of every withdrawal received. */
     withdrawRequests: [] as { id: string; key: string | null }[],
+    /** Every approval and rejection received. */
+    decisionRequests: [] as { id: string; decision: string; key: string | null }[],
+    /** While set, approving answers 409 with this detail. */
+    approvalRefusal: null as string | null,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -366,7 +370,35 @@ export function fakeApi() {
       }
       if (pathname === '/api/v1/pending-sales' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
-        return page(api.pendingSales, new URL(request.url).searchParams, 20);
+        const params = new URL(request.url).searchParams;
+        const status = params.get('status');
+        return page(api.pendingSales.filter((item) => !status || item.status === status), params, 20);
+      }
+      if (pathname === '/api/v1/pending-sales/count') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario decide sobre las ventas por aprobar');
+        return Response.json({ pending: api.pendingSales.filter((item) => item.status === 'PENDING').length });
+      }
+      const [, decidedId, decision] = /^\/api\/v1\/pending-sales\/([^/]+)\/(approve|reject)$/.exec(pathname) ?? [];
+      if (decidedId && decision && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        api.decisionRequests.push({ id: decidedId, decision, key: request.headers.get('idempotency-key') });
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario decide sobre las ventas por aprobar');
+        const index = api.pendingSales.findIndex((item) => item.id === decidedId);
+        const found = api.pendingSales[index];
+        if (!found) return problem(404, 'Venta pendiente no encontrada');
+        if (found.status !== 'PENDING') return problem(409, 'Esta venta ya fue aprobada');
+        if (decision === 'approve' && api.approvalRefusal) return problem(409, api.approvalRefusal);
+        const decided: PendingSale = {
+          ...found,
+          status: decision === 'approve' ? 'APPROVED' : 'REJECTED',
+          saleId: decision === 'approve' ? 'v-A-000001' : null,
+          resolvedBy: { id: ME.user.id, name: ME.user.name },
+          resolvedAt: '2026-12-10T16:00:00.000Z',
+          shortages: [],
+        };
+        api.pendingSales[index] = decided;
+        return Response.json(decided);
       }
       if (pathname === '/api/v1/pending-sales' && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
@@ -485,6 +517,7 @@ export function fakeApi() {
           total,
           paid,
           balance: total - paid,
+          approvedWithoutStock: false,
           shiftId: shift.id,
           cashInClosedShifts: 0,
           store: shift.store,
@@ -856,8 +889,8 @@ export const closeReport = (
 export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
   openShift(cashRegister, { status: 'CLOSING', count });
 
-const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, store, seller, customer }: Sale): SaleSummary =>
-  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, store, seller, customer });
+const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer }: Sale): SaleSummary =>
+  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer });
 
 /** A sale as the API gives it: paid in cash unless it says otherwise. */
 export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
@@ -871,6 +904,7 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
   total: 5000,
   paid: 5000,
   balance: 0,
+  approvedWithoutStock: false,
   shiftId: 't1',
   cashInClosedShifts: 0,
   store: { id: 's1', name: 'Centro' },

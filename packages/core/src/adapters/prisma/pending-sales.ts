@@ -1,10 +1,10 @@
-import type { PendingSaleStatus, Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import { CashShiftStatus, type PendingSaleStatus, type Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
-import { checkSale, type CreateSaleInput } from './sales.js';
-import { stockShortages, type StockShortage } from './stock.js';
+import { checkSale, recordSale, type CreateSaleInput } from './sales.js';
+import { AUTOMATIC_ENTRY_REASON, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
 /**
  * Venta pendiente de aprobación (GLOSSARY.md, spec #318), shared by the web and
@@ -17,7 +17,11 @@ import { stockShortages, type StockShortage } from './stock.js';
  *   shift's cash;
  * - the OWNER reads them all; an ADMIN, only the ones it asked for;
  * - only whoever asked withdraws it, while it is pending: it is cancelled;
- * - closing its shift, forced or not, cancels the ones still pending.
+ * - closing its shift, forced or not, cancels the ones still pending;
+ * - only the OWNER counts, approves and rejects them (the bandeja «Ventas por
+ *   aprobar», #327). Approving records the sale in the shift of whoever asked,
+ *   which must still be open, after an Entrada automática por venta sin stock
+ *   for what is missing at that moment; rejecting records nothing.
  *
  * The status says where it is: pending, approved (`saleId` is the sale it
  * became), rejected or cancelled (`reason` says why). `resolvedBy` and
@@ -29,6 +33,10 @@ export const STOCK_IS_ENOUGH_MESSAGE = 'Hay stock suficiente: registra la venta 
 export const ONLY_REQUESTER_WITHDRAWS_MESSAGE = 'Solo quien pidió la aprobación puede retirarla';
 export const WITHDRAWN_REASON = 'Retirada por quien la pidió';
 export const SHIFT_CLOSED_REASON = 'Turno cerrado sin aprobación';
+export const ONLY_OWNER_DECIDES_MESSAGE = 'Solo el propietario decide sobre las ventas por aprobar';
+export const SHIFT_CLOSING_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió está en cierre';
+export const SHIFT_CLOSED_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió ya se cerró';
+export const PRODUCT_GONE_MESSAGE = 'Un producto de esta venta ya no existe: recházala';
 
 const NOT_PENDING_MESSAGES: Record<Exclude<PendingSaleStatus, 'PENDING'>, string> = {
   APPROVED: 'Esta venta ya fue aprobada',
@@ -251,4 +259,161 @@ export async function cancelShiftPendingSales(
     });
   }
   return cancelled.length;
+}
+
+const requireOwner = (actor: Actor) => {
+  if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_DECIDES_MESSAGE);
+};
+
+/** How many sales of the organization wait for the OWNER. */
+export async function countPendingSales(db: Pick<PrismaClient, 'pendingSale'>, actor: Actor): Promise<number> {
+  requireOwner(actor);
+  return db.pendingSale.count({ where: { organizationId: actor.organizationId, status: 'PENDING' } });
+}
+
+/** Locks the pending sale until the commit and rejects one that no longer waits. */
+async function lockWaiting(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
+  const [locked] = await tx.$queryRaw<{ status: PendingSaleStatus }[]>`
+    SELECT "status"::text AS "status" FROM "pending_sales"
+    WHERE "id" = ${id}::uuid AND "organization_id" = ${actor.organizationId}::uuid
+    FOR UPDATE`;
+  if (!locked) throw new RuleError('NOT_FOUND', PENDING_SALE_NOT_FOUND_MESSAGE);
+  if (locked.status !== 'PENDING') throw new RuleError('CONFLICT', NOT_PENDING_MESSAGES[locked.status]);
+}
+
+/**
+ * The OWNER approves: in the caller's transaction the sale is recorded complete,
+ * dated now, as sold by whoever asked, in their shift. For each product, an
+ * Entrada automática por venta sin stock covers only what the stock of this
+ * moment does not. What was proposed (prices, payments) is not checked again.
+ *
+ * Locks the shift before the pending sale, the order in which closing a shift
+ * takes them, so the two wait for each other instead of deadlocking.
+ */
+export async function approvePendingSale(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  id: string,
+): Promise<{ saleId: string }> {
+  requireOwner(actor);
+  const where = { id, organizationId: actor.organizationId };
+  const pending = await tx.pendingSale.findFirst({ where, include: { items: true, payments: true } });
+  if (!pending) throw new RuleError('NOT_FOUND', PENDING_SALE_NOT_FOUND_MESSAGE);
+  const [shift] = await tx.$queryRaw<{ status: CashShiftStatus }[]>`
+    SELECT "status"::text AS "status" FROM "cash_shifts"
+    WHERE "id" = ${pending.shiftId}::uuid AND "organization_id" = ${actor.organizationId}::uuid
+    FOR SHARE`;
+  await lockWaiting(tx, actor, id);
+  if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_CLOSING_NO_APPROVAL_MESSAGE);
+  if (shift?.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
+
+  // In product order, like any sale, so two of them lock the products alike.
+  const lines = [...pending.items]
+    .sort((a, b) => a.productId.localeCompare(b.productId))
+    .map((item) => ({
+      productId: item.productId,
+      unitMeasureId: item.unitMeasureId,
+      quantity: item.quantity,
+      listPrice: item.unitPrice,
+      unitPrice: item.unitPrice,
+      subtotal: item.subtotal,
+    }));
+  const payments = pending.payments.map(({ paymentMethodId, amount, reference, notes }) => ({
+    paymentMethodId,
+    amount,
+    reference,
+    notes,
+  }));
+  let entries: { productId: string; quantity: number }[] = [];
+  const sale = await recordSale(
+    tx,
+    { ...actor, userId: pending.requestedById, role: 'ADMIN', storeId: pending.storeId },
+    {
+      storeId: pending.storeId,
+      sellerId: pending.sellerId,
+      customerId: pending.customerId,
+      shiftId: pending.shiftId,
+      lines,
+      total: pending.total,
+      payments,
+      paid: payments.reduce((sum, payment) => sum.plus(payment.amount), pending.total.minus(pending.total)),
+    },
+    { status: pending.saleStatus === 'PAID' ? 'PAID' : 'PENDING', dueDate: pending.dueDate, notes: pending.notes },
+    async ({ id: saleId }) => {
+      entries = await recordMissingEntries(tx, actor, { storeId: pending.storeId, saleId, lines });
+    },
+  );
+
+  await tx.pendingSale.update({
+    where,
+    data: { status: 'APPROVED', saleId: sale.id, resolvedById: actor.userId, resolvedAt: new Date() },
+  });
+  await audit(tx, actor, 'sale.approval_approved', {
+    targetType: 'pending_sale',
+    targetId: id,
+    storeId: pending.storeId,
+    oldValues: { status: 'PENDING' },
+    newValues: {
+      status: 'APPROVED',
+      saleId: sale.id,
+      saleNumber: sale.saleNumber,
+      total: Number(pending.total),
+      entries,
+    },
+  });
+  return { saleId: sale.id };
+}
+
+/**
+ * The Entradas automáticas of a sale being approved: with the products locked,
+ * one for each product the sale asks more units of than there are now.
+ */
+async function recordMissingEntries(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  sale: { storeId: string; saleId: string; lines: { productId: string; quantity: number }[] },
+): Promise<{ productId: string; quantity: number }[]> {
+  const requested = new Map<string, number>();
+  for (const line of sale.lines) requested.set(line.productId, (requested.get(line.productId) ?? 0) + line.quantity);
+  const productIds = [...requested.keys()].sort();
+  const locked = await tx.$queryRaw<{ id: string; current_stock: number }[]>`
+    SELECT id::text AS id, current_stock FROM products
+    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${actor.organizationId}::uuid AND is_deleted = false
+    ORDER BY id
+    FOR UPDATE`;
+  if (locked.length !== productIds.length) throw new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE);
+  const entries = locked.flatMap((product) => {
+    const missing = (requested.get(product.id) ?? 0) - product.current_stock;
+    return missing > 0 ? [{ productId: product.id, quantity: missing }] : [];
+  });
+  await recordStockLines(
+    tx,
+    actor,
+    entries.map((entry) => ({
+      ...entry,
+      storeId: sale.storeId,
+      type: 'IN' as const,
+      reason: AUTOMATIC_ENTRY_REASON,
+      reference: sale.saleId,
+    })),
+  );
+  return entries;
+}
+
+/** The OWNER rejects a sale that waits: nothing is recorded, whatever its shift. */
+export async function rejectPendingSale(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
+  requireOwner(actor);
+  await lockWaiting(tx, actor, id);
+  const { storeId } = await tx.pendingSale.update({
+    where: { id, organizationId: actor.organizationId },
+    data: { status: 'REJECTED', resolvedById: actor.userId, resolvedAt: new Date() },
+    select: { storeId: true },
+  });
+  await audit(tx, actor, 'sale.approval_rejected', {
+    targetType: 'pending_sale',
+    targetId: id,
+    storeId,
+    oldValues: { status: 'PENDING' },
+    newValues: { status: 'REJECTED' },
+  });
 }

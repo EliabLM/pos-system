@@ -2,6 +2,8 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
+import { useSalesToApproveCount } from '@/features/pending-sales/use-pending-sales';
+import { useKnownRole } from '@/features/session/app-session';
 import { useColors } from '@/ui/theme';
 
 function TabIcon({ name, color, size }: { name: SymbolViewProps['name']; color: ColorValue; size: number }) {
@@ -10,6 +12,7 @@ function TabIcon({ name, color, size }: { name: SymbolViewProps['name']; color: 
 
 export default function TabsLayout() {
   const colors = useColors();
+  const toApprove = useSalesToApproveCount(useKnownRole() === 'OWNER').data;
   return (
     <Tabs
       screenOptions={{
@@ -31,6 +34,8 @@ export default function TabsLayout() {
         name="sell"
         options={{
           title: 'Vender',
+          // The owner's ventas por aprobar, from any tab.
+          tabBarBadge: toApprove || undefined,
           tabBarIcon: (props) => <TabIcon name={{ ios: 'cart', android: 'shopping_cart' }} {...props} />,
         }}
       />

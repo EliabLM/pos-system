@@ -28,6 +28,7 @@ test.describe('Navigation RBAC — seller redirigido (P0)', () => {
     '/dashboard/purchases',
     '/dashboard/reports',
     '/dashboard/audit',
+    '/dashboard/pending-sales',
   ];
 
   for (const route of forbiddenRoutes) {

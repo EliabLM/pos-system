@@ -48,3 +48,46 @@ export const useWithdrawPendingSale = () =>
       onSettled: () => void queryClient.invalidateQueries({ queryKey: ['pending-sales', 'list'] }),
     },
   );
+
+/** How often the owner's inbox and its counter ask again, like the sale screens of the web. */
+const REFRESH_MS = 15_000;
+
+/** The ventas waiting for the owner, newest first, up to date on their own. */
+export const useSalesToApprove = () =>
+  useQuery({
+    queryKey: ['pending-sales', 'to-approve'],
+    queryFn: async () =>
+      (await unwrap(api.GET('/api/v1/pending-sales', { params: { query: { status: 'PENDING', limit: 100 } } }))).data,
+    refetchInterval: REFRESH_MS,
+  });
+
+/** How many ventas wait for the owner: the counter of the menu. Only the owner asks. */
+export const useSalesToApproveCount = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['pending-sales', 'count'],
+    queryFn: async () => (await unwrap(api.GET('/api/v1/pending-sales/count'))).pending,
+    enabled,
+    refetchInterval: REFRESH_MS,
+  });
+
+/** The owner approves or rejects a pending sale. Approving moves sales, stock and the shift's cash. */
+export const useDecidePendingSale = () =>
+  useIdempotentMutation(
+    ({ id, decision }: { id: string; decision: 'approve' | 'reject' }, key: string) => {
+      const params = { path: { id }, header: { 'Idempotency-Key': key } };
+      return unwrap(
+        decision === 'approve'
+          ? api.POST('/api/v1/pending-sales/{id}/approve', { params })
+          : api.POST('/api/v1/pending-sales/{id}/reject', { params }),
+      );
+    },
+    {
+      onSuccess: (pending) => queryClient.setQueryData(['pending-sales', 'detail', pending.id], pending),
+      // Refused or not, what is on screen may be old: everything but the profile asks again.
+      onSettled: () => {
+        for (const key of ['pending-sales', 'sales', 'products', 'shift']) {
+          void queryClient.invalidateQueries({ queryKey: [key] });
+        }
+      },
+    },
+  );

@@ -38,6 +38,7 @@ export const ROLE_ROUTES = {
     '/dashboard/customers',
     '/dashboard/movements',
     '/dashboard/payment-methods',
+    '/dashboard/pending-sales', // Ventas por aprobar - OWNER ONLY
     '/dashboard/products',
     '/dashboard/reports', // Reports module - OWNER ONLY
     '/dashboard/sales',

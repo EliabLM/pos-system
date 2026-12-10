@@ -15,7 +15,7 @@ import {
 } from '../common.schemas';
 import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { auditStockAdjustment, recordStockMovement, StockMovementError } from './record-stock-movement';
-import { deleteStockMovementForActor } from './stock-movement-transaction';
+import { deleteStockMovementForActor, updateStockMovementForActor } from './stock-movement-transaction';
 import { stockMovementInclude, type StockMovementWithRelations } from './stock-movement.include';
 import { listStockMovementsByDateRange, STOCK_MOVEMENT_ORDER } from './stock-movement-list';
 import {
@@ -225,21 +225,12 @@ export const updateStockMovement = async (
       return { status: 400, message: 'No hay campos válidos para actualizar', data: null };
     }
 
-    const where = { id: id.data, organizationId: actor.organizationId };
-    const existing = await prisma.stockMovement.findFirst({ where, select: { id: true } });
-    if (!existing) return movementNotFound();
-
     if (parsed.data.storeId && !(await storeBelongsTo(parsed.data.storeId, actor.organizationId))) {
       return invalidInput('La tienda especificada no existe');
     }
 
-    const updatedMovement = await prisma.stockMovement.update({
-      where,
-      data: updates,
-      include: stockMovementInclude,
-    });
-
-    return { status: 200, message: 'Movimiento de stock actualizado exitosamente', data: serializeDecimals(updatedMovement) };
+    const result = await updateStockMovementForActor(prisma, actor, id.data, updates);
+    return { ...result, data: result.data && serializeDecimals(result.data) };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return movementNotFound();

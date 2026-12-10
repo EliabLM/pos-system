@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import { missingText, pendingStatusLabel } from '@/features/pending-sales/format';
-import { useRequestApproval } from '@/features/pending-sales/use-pending-sales';
+import { useRequestApproval, useSalesToApproveCount } from '@/features/pending-sales/use-pending-sales';
 import { useMe } from '@/features/session/app-session';
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { failureOf } from '@/features/shift/failure';
@@ -66,9 +66,27 @@ export function SellScreen() {
 
   return (
     <Screen>
+      <SalesToApproveButton />
       <Button title="Ver ventas" variant="outline" onPress={() => router.push('/sales')} />
       {content}
     </Screen>
+  );
+}
+
+/** The owner's way into «Ventas por aprobar», with how many wait. */
+function SalesToApproveButton() {
+  const router = useRouter();
+  const { data: me } = useMe();
+  const owner = me?.role === 'OWNER';
+  const waiting = useSalesToApproveCount(owner).data;
+
+  if (!owner) return null;
+  return (
+    <Button
+      title={waiting ? `Ventas por aprobar (${waiting})` : 'Ventas por aprobar'}
+      variant={waiting ? 'primary' : 'outline'}
+      onPress={() => router.push('/pending-sales')}
+    />
   );
 }
 

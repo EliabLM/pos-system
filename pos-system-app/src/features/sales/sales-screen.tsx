@@ -102,6 +102,7 @@ function SaleRow({ sale }: { sale: SaleSummary }) {
         {dateTime.format(new Date(sale.saleDate))} · {sale.customer?.name ?? 'Sin cliente'}
       </Text>
       {me?.role === 'OWNER' && <Text style={[styles.small, { color: colors.textMuted }]}>{sale.store.name}</Text>}
+      {sale.approvedWithoutStock && <Text style={[styles.badge, { color: colors.primary }]}>Aprobada sin stock</Text>}
       <View style={styles.line}>
         <Text style={[styles.badge, { color: statusColor }]}>{status}</Text>
         {sale.status === 'CREDIT' && sale.balance > 0 && (

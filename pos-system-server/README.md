@@ -64,6 +64,9 @@ del seed.
 | `GET /api/v1/pending-sales` | Ventas pendientes de aprobación, de la más reciente a la más antigua (`cursor`, `limit`, `status`): las que pidió el administrador; todas para el propietario |
 | `GET /api/v1/pending-sales/{id}` | Una venta pendiente con productos, pagos propuestos y lo que falta ahora; 404 si es de otro administrador o de otra organización |
 | `POST /api/v1/pending-sales/{id}/withdraw` | Quien la pidió la retira mientras espera, con `Idempotency-Key`: queda cancelada («Retirada por quien la pidió»). 403 si la retira el propietario, 404 para otro administrador, 409 si ya no está pendiente |
+| `GET /api/v1/pending-sales/count` | `{ pending }`: cuántas ventas de la organización esperan aprobación (#327). Solo el propietario |
+| `POST /api/v1/pending-sales/{id}/approve` | El propietario aprueba, con `Idempotency-Key`: registra la venta con sus pagos en el turno de quien la pidió y una Entrada automática por venta sin stock por lo que falte. 409 si ya no está pendiente, si ese turno está en cierre o cerrado, o si un producto fue borrado |
+| `POST /api/v1/pending-sales/{id}/reject` | El propietario rechaza, con `Idempotency-Key`: no registra nada. 409 si ya no está pendiente |
 | `GET /api/v1/health`, `/ready` | Liveness y readiness. |
 | `GET /api/v1/openapi.json` | Contrato OpenAPI 3.1. |
 | `GET /api/v1/docs` | Documentación navegable (Scalar). |

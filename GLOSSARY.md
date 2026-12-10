@@ -50,7 +50,7 @@ Salida de efectivo de la caja durante un turno que no es una venta ni una devolu
 _Evitar_: gasto, egreso
 
 **Ingreso**:
-Entrada de efectivo a la caja durante un turno que no viene de un cobro (por ejemplo, cambio que trae el propietario). Lleva monto y motivo.
+Entrada de efectivo a la caja durante un turno que no viene de un cobro (por ejemplo, cambio que trae el propietario). Lleva monto y motivo. «Ingreso» es solo de efectivo de caja: las unidades que suben el stock son una entrada de inventario.
 _Evitar_: aporte, depósito
 
 **Devolución**:
@@ -80,6 +80,16 @@ _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fi
 **Venta pendiente de aprobación**:
 Venta que un administrador envía al propietario porque pide más unidades de las que hay en stock. Guarda sus productos y sus pagos propuestos, pero mientras espera no tiene número, no descuenta stock, no cobra nada ni cuenta en el efectivo del turno. Está **pendiente**, **aprobada** (se registra completa en el turno de quien la pidió), **rechazada** por el propietario o **cancelada** (la retira quien la pidió mientras espera, o su turno se cierra). No se edita: se retira y se envía otra.
 _Evitar_: venta pendiente (a secas), venta en espera, solicitud de venta
+
+**Ventas por aprobar**:
+La bandeja del propietario con las ventas pendientes de aprobación de toda la organización. Desde ella las aprueba o las rechaza; solo él puede hacerlo.
+
+**Aprobada sin stock**:
+Marca de una venta que nació como venta pendiente de aprobación y el propietario aprobó. La venta queda registrada en el turno de quien la pidió, que debe seguir abierto. La marca queda aunque al aprobar el stock ya alcanzara.
+
+**Entrada automática por venta sin stock**:
+Entrada de inventario que se crea al aprobar una venta pendiente, por cada producto, solo por las unidades que falten con el stock de ese momento; si alcanza, no se crea. Tiene ese motivo fijo, está ligada a su venta y no se edita ni se elimina.
+_Evitar_: ingreso (es de efectivo), ajuste de stock
 
 **Saldo por cobrar**:
 Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.

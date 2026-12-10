@@ -235,8 +235,24 @@ export async function createSale(
   actor: Actor,
   input: CreateSaleInput,
 ): Promise<{ id: string; saleNumber: string }> {
+  return recordSale(tx, actor, await checkSale(tx, actor, input), input);
+}
+
+/**
+ * Records a sale that already passed `checkSale`: number, lines, stock and
+ * payments. `actor` is who sells: the one calling, or whoever asked for the
+ * approval the OWNER is giving (#327). `beforeStockOut` runs once the sale has
+ * its number and before its units leave the stock.
+ */
+export async function recordSale(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  checked: CheckedSale,
+  input: Pick<CreateSaleInput, 'status' | 'saleDate' | 'dueDate' | 'notes'>,
+  beforeStockOut?: (sale: { id: string; saleNumber: string }) => Promise<void>,
+): Promise<{ id: string; saleNumber: string }> {
   const orgId = actor.organizationId;
-  const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = await checkSale(tx, actor, input);
+  const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = checked;
 
   // Atomic counter (UPDATE … RETURNING): locks the store row until the commit,
   // so its sales are numbered in order and a rollback consumes no number.
@@ -305,6 +321,7 @@ export async function createSale(
     });
   }
 
+  await beforeStockOut?.({ id: sale.id, saleNumber });
   await recordStockLines(
     tx,
     actor,

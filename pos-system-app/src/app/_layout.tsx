@@ -98,11 +98,22 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="pending-sales/index"
+          options={{
+            headerShown: true,
+            title: 'Ventas por aprobar',
+            headerBackTitle: 'Vender',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="pending-sales/[id]"
           options={{
             headerShown: true,
             title: 'Venta pendiente',
-            headerBackTitle: 'Ventas',
+            headerBackTitle: 'Atrás',
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerShadowVisible: false,

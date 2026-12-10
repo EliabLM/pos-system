@@ -8,6 +8,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
@@ -21,6 +22,8 @@ export function NavMain({
     title: string;
     url: string;
     icon?: Icon;
+    /** A counter next to the title; hidden at 0. */
+    badge?: number;
   }[];
 }) {
   // State to control QuickSaleDialog visibility
@@ -57,6 +60,14 @@ export function NavMain({
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
+                {!!item.badge && (
+                  <SidebarMenuBadge
+                    className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground rounded-full"
+                    aria-label={`${item.badge} por aprobar`}
+                  >
+                    {item.badge}
+                  </SidebarMenuBadge>
+                )}
               </SidebarMenuItem>
             </Link>
           ))}
