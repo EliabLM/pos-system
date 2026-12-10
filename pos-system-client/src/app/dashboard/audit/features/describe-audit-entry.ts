@@ -13,6 +13,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.discount_applied': 'Descuento en venta',
   'sale.approval_requested': 'Venta enviada para aprobación',
   'sale.approval_withdrawn': 'Venta pendiente retirada',
+  'sale.approval_cancelled': 'Venta pendiente cancelada por cierre de turno',
   'stock.adjusted': 'Ajuste de stock',
   'product.price_changed': 'Cambio de precio',
 };
@@ -66,6 +67,7 @@ export const describeAuditEntry = (entry: AuditEntry): string => {
       return `${amount(after.total)} · ${missing} ${missing === 1 ? 'producto' : 'productos'} sin stock suficiente`;
     }
     case 'sale.approval_withdrawn':
+    case 'sale.approval_cancelled':
       return text(after.reason);
     case 'stock.adjusted':
       return [

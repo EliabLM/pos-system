@@ -63,6 +63,8 @@ y tiene tres pestañas:
   cuándo (`GET /api/v1/shifts/unclosed`), y puede hacer el **cierre forzado**: en uno abierto
   cuenta el efectivo y cierra con la nota; en uno en cierre vale el conteo registrado y solo
   agrega la nota (`POST /api/v1/shifts/{id}/force-close`).
+  Cerrar un turno, de cualquiera de las dos formas, cancela sus ventas pendientes de aprobación y
+  la app dice cuántas fueron.
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

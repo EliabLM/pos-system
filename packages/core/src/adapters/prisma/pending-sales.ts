@@ -16,7 +16,8 @@ import { stockShortages, type StockShortage } from './stock.js';
  *   number, stock movement or collected payment, so it does not count in the
  *   shift's cash;
  * - the OWNER reads them all; an ADMIN, only the ones it asked for;
- * - only whoever asked withdraws it, while it is pending: it is cancelled.
+ * - only whoever asked withdraws it, while it is pending: it is cancelled;
+ * - closing its shift, forced or not, cancels the ones still pending.
  *
  * The status says where it is: pending, approved (`saleId` is the sale it
  * became), rejected or cancelled (`reason` says why). `resolvedBy` and
@@ -27,6 +28,7 @@ export const ONLY_ADMIN_REQUESTS_MESSAGE = 'Solo un administrador envía una ven
 export const STOCK_IS_ENOUGH_MESSAGE = 'Hay stock suficiente: registra la venta sin pedir aprobación';
 export const ONLY_REQUESTER_WITHDRAWS_MESSAGE = 'Solo quien pidió la aprobación puede retirarla';
 export const WITHDRAWN_REASON = 'Retirada por quien la pidió';
+export const SHIFT_CLOSED_REASON = 'Turno cerrado sin aprobación';
 
 const NOT_PENDING_MESSAGES: Record<Exclude<PendingSaleStatus, 'PENDING'>, string> = {
   APPROVED: 'Esta venta ya fue aprobada',
@@ -222,4 +224,31 @@ export async function withdrawPendingSale(tx: Prisma.TransactionClient, actor: A
     oldValues: { status: 'PENDING' },
     newValues: { status: 'CANCELLED', reason: WITHDRAWN_REASON },
   });
+}
+
+/**
+ * The shift is closing: its ventas pendientes de aprobación are cancelled, and
+ * whoever closes it is who resolved them. Returns how many. Inside the
+ * transaction of the close, which holds the shift row, so no new one lands.
+ */
+export async function cancelShiftPendingSales(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  shiftId: string,
+): Promise<number> {
+  const cancelled = await tx.pendingSale.updateManyAndReturn({
+    where: { organizationId: actor.organizationId, shiftId, status: 'PENDING' },
+    data: { status: 'CANCELLED', reason: SHIFT_CLOSED_REASON, resolvedById: actor.userId, resolvedAt: new Date() },
+    select: { id: true, storeId: true },
+  });
+  for (const { id, storeId } of cancelled) {
+    await audit(tx, actor, 'sale.approval_cancelled', {
+      targetType: 'pending_sale',
+      targetId: id,
+      storeId,
+      oldValues: { status: 'PENDING' },
+      newValues: { status: 'CANCELLED', reason: SHIFT_CLOSED_REASON },
+    });
+  }
+  return cancelled.length;
 }

@@ -114,20 +114,23 @@ export const countShiftCloseForActor = async (
   }
 };
 
+/** The report of a shift just closed, with how many ventas pendientes de aprobación it cancelled. */
+export type ShiftCloseReport = ShiftReport & { cancelledPendingSales: number };
+
 /** Second close step (core `closeShift`): only the note, mandatory on a difference. */
 export const closeShiftForActor = async (
   db: PrismaClient,
   actor: Actor,
   shiftId: string,
   input: CloseShiftInput
-): Promise<ActionResponse<ShiftReport | null>> => {
+): Promise<ActionResponse<ShiftCloseReport | null>> => {
   const parsed = closeShiftInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
   try {
-    const report = await db.$transaction(
-      async (tx) => buildShiftReport(tx, await closeShift(tx, actor, shiftId, parsed.data)),
-      TRANSACTION_OPTIONS
-    );
+    const report = await db.$transaction(async (tx) => {
+      const { cancelledPendingSales, ...shift } = await closeShift(tx, actor, shiftId, parsed.data);
+      return { ...(await buildShiftReport(tx, shift)), cancelledPendingSales };
+    }, TRANSACTION_OPTIONS);
     return { status: 200, message: 'Turno cerrado exitosamente', data: report };
   } catch (error) {
     const known = ruleResponse(error);

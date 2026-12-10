@@ -15,6 +15,7 @@ import type {
   SaleSummary,
   Seller,
   Shift,
+  ShiftCloseResult,
   ShiftHistoryItem,
   ShiftMovementRequest,
   ShiftOption,
@@ -596,7 +597,7 @@ export function fakeApi() {
         const own = api.currentShift?.id === id;
         const found = own ? api.currentShift : api.unclosedShifts.find((shift) => shift.id === id);
         if (!found) return problem(409, 'El turno ya está cerrado');
-        let saved: Shift;
+        let saved: Shift | ShiftCloseResult;
         if (action === 'count') {
           if (found.status !== 'OPEN') return problem(409, 'Este turno está en cierre');
           const countedCash = body.countedCash ?? 0;
@@ -604,7 +605,14 @@ export function fakeApi() {
           saved = { ...found, status: 'CLOSING', count };
         } else {
           if (found.status !== 'CLOSING') return problem(409, 'Primero registra el efectivo contado');
-          saved = { ...found, status: 'CLOSED' };
+          // The close cancels the ventas pendientes of the shift.
+          let cancelledPendingSales = 0;
+          api.pendingSales = api.pendingSales.map((item) => {
+            if (item.shiftId !== id || item.status !== 'PENDING') return item;
+            cancelledPendingSales += 1;
+            return { ...item, status: 'CANCELLED', reason: 'Turno cerrado sin aprobación', shortages: [] };
+          });
+          saved = { ...found, status: 'CLOSED', cancelledPendingSales };
         }
         const kept = saved.status === 'CLOSED' ? [] : [saved];
         if (own) api.currentShift = kept[0] ?? null;

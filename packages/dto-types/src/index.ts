@@ -371,7 +371,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Segundo paso del cierre: cerrar un turno en cierre con su nota */
+        /** Segundo paso del cierre: cerrar un turno en cierre con su nota; cancela sus ventas pendientes de aprobación */
         post: operations["closeShift"];
         delete?: never;
         options?: never;
@@ -388,7 +388,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cierre forzado: el propietario cierra el turno de otra persona */
+        /** Cierre forzado: el propietario cierra el turno de otra persona; cancela sus ventas pendientes de aprobación */
         post: operations["forceCloseShift"];
         delete?: never;
         options?: never;
@@ -1262,6 +1262,46 @@ export interface components {
                 /** @description Descuadre: contado menos esperado */
                 difference: number;
             } | null;
+        };
+        ShiftCloseResult: {
+            id: string;
+            /**
+             * @description `OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSING" | "CLOSED";
+            /** @description Fecha y hora de apertura (ISO 8601) */
+            openedAt: string;
+            /** @description Efectivo contado al abrir */
+            base: number;
+            /** @description Lo contado en el último cierre de la caja al abrir, solo como referencia; `null` si no tenía cierres */
+            lastCountedCash: number | null;
+            /** @description Diferencia de apertura: base menos el último cierre; `null` si la caja no tenía cierres */
+            baseDifference: number | null;
+            cashRegister: {
+                id: string;
+                name: string;
+            };
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description Responsable del turno */
+            openedBy: {
+                id: string;
+                name: string;
+            };
+            /** @description El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar */
+            count: {
+                /** @description Efectivo contado: fijo desde que se registra */
+                countedCash: number;
+                /** @description Efectivo que debería haber en la caja */
+                expectedCash: number;
+                /** @description Descuadre: contado menos esperado */
+                difference: number;
+            } | null;
+            /** @description Ventas pendientes de aprobación del turno que el cierre canceló («Turno cerrado sin aprobación») */
+            cancelledPendingSales: number;
         };
         CurrentShift: {
             /** @description El turno abierto o en cierre de quien pregunta; `null` si no tiene */
@@ -2889,7 +2929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Shift"];
+                    "application/json": components["schemas"]["ShiftCloseResult"];
                 };
             };
             /** @description No autenticado */
@@ -2982,7 +3022,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Shift"];
+                    "application/json": components["schemas"]["ShiftCloseResult"];
                 };
             };
             /** @description No autenticado */
@@ -4256,6 +4296,7 @@ export type SaleSummary = components['schemas']['SaleSummary'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type Shift = components['schemas']['Shift'];
+export type ShiftCloseResult = components['schemas']['ShiftCloseResult'];
 export type ShiftHistoryItem = components['schemas']['ShiftHistoryItem'];
 export type ShiftMovementRequest = components['schemas']['ShiftMovementRequest'];
 export type ShiftOption = components['schemas']['ShiftOption'];

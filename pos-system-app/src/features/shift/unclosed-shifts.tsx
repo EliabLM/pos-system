@@ -1,4 +1,4 @@
-import type { Shift } from '@pos/dto-types';
+import type { Shift, ShiftCloseResult } from '@pos/dto-types';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { CountCash, FinishClose } from './close-shift';
+import { ClosedNotice } from './closed-notice';
 import { failureOf } from './failure';
 import { dateTime } from './format';
 import { useUnclosedShifts } from './use-shift';
@@ -22,14 +23,14 @@ export function UnclosedShifts() {
   const list = useUnclosedShifts(owner);
   /** The shift being forced closed. */
   const [forcingId, setForcingId] = useState<string | null>(null);
-  const [justClosed, setJustClosed] = useState(false);
+  const [justClosed, setJustClosed] = useState<ShiftCloseResult | null>(null);
 
   if (!me || !owner) return null;
   const others = list.data?.filter((shift) => shift.openedBy.id !== me.user.id);
   const stop = () => setForcingId(null);
-  const closed = () => {
+  const closed = (result: ShiftCloseResult) => {
     stop();
-    setJustClosed(true);
+    setJustClosed(result);
   };
 
   return (
@@ -40,11 +41,7 @@ export function UnclosedShifts() {
         </Text>
         <Text style={{ color: colors.textMuted }}>Abiertos o en cierre, de todas tus cajas</Text>
       </View>
-      {justClosed && (
-        <Text accessibilityRole="alert" style={[styles.name, { color: colors.text }]}>
-          Turno cerrado a la fuerza
-        </Text>
-      )}
+      {justClosed && <ClosedNotice title="Turno cerrado a la fuerza" result={justClosed} />}
       {others ? (
         others.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>No hay turnos de otras personas sin cerrar</Text>
@@ -56,7 +53,7 @@ export function UnclosedShifts() {
                   key={shift.id}
                   shift={shift}
                   onForce={() => {
-                    setJustClosed(false);
+                    setJustClosed(null);
                     setForcingId(shift.id);
                   }}
                 />

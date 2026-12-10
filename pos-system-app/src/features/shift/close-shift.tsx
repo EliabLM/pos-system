@@ -1,4 +1,4 @@
-import type { Shift } from '@pos/dto-types';
+import type { Shift, ShiftCloseResult } from '@pos/dto-types';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -74,7 +74,7 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
 
 interface FinishCloseProps {
   shift: Shift;
-  onClosed: () => void;
+  onClosed: (result: ShiftCloseResult) => void;
   /** The owner closes the shift of another person, and may leave it for later. */
   forced?: boolean;
   onCancel?: () => void;
