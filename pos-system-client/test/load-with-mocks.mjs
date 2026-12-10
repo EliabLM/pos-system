@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 /**
  * Bundles a TypeScript server module with esbuild, replacing the given import
@@ -21,7 +21,12 @@ export async function loadWithMocks(entry, mocks) {
         name: 'mock-boundary',
         setup(plugin) {
           plugin.onResolve({ filter }, (args) => ({ path: args.path, namespace: 'mock' }));
-          plugin.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ contents: mocks[args.path], loader: 'js' }));
+          plugin.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({
+            contents: mocks[args.path],
+            loader: 'js',
+            // A mock may import a real module (a class the code under test checks with instanceof).
+            resolveDir: dirname(resolve(entry)),
+          }));
         },
       },
     ],

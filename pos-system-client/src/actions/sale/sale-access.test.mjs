@@ -186,6 +186,13 @@ const mocks = {
       globalThis.__saleTest.created.push({ actor, input });
       return { id: 'new-sale', saleNumber: 'A-000001' };
     };`,
+  // So is anular (#324): here only that the action asks with the session's actor.
+  '@pos/core/sale-cancel': `
+    import { RuleError } from '@pos/core/errors';
+    export const cancelSale = async (tx, actor, saleId) => {
+      const sale = await tx.sale.findFirst({ where: { id: saleId, organizationId: actor.organizationId, isDeleted: false } });
+      if (!sale) throw new RuleError('NOT_FOUND', 'Venta no encontrada');
+    };`,
   '@pos/core/stock': 'export class InsufficientStockError extends Error {}',
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
