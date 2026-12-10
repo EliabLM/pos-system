@@ -30,7 +30,7 @@ const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', sto
 const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
-const state = { actor: null, calls: [], writes: [], stock: [] };
+const state = { actor: null, calls: [], writes: [], stock: [], created: [] };
 globalThis.__saleTest = state;
 
 const saleB = () => ({
@@ -179,12 +179,18 @@ const mocks = {
       return actor;
     };
     export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
+  // Creating a sale is a use case of the core (#325), tested over HTTP in the API:
+  // here only what the action hands it and what it answers.
+  '@pos/core/sales': `
+    export const createSale = async (tx, actor, input) => {
+      globalThis.__saleTest.created.push({ actor, input });
+      return { id: 'new-sale', saleNumber: 'A-000001' };
+    };`,
+  '@pos/core/stock': 'export class InsufficientStockError extends Error {}',
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
   '../stock-movement/record-stock-movement': `
     export class StockMovementError extends Error {}
-    export class InsufficientStockError extends StockMovementError {}
-    export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };
-    export const recordStockMovements = async (tx, orgId, userId, movements) => { for (const data of movements) globalThis.__saleTest.stock.push({ orgId, userId, data }); };`,
+    export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };`,
 };
 
 const sale = await loadWithMocks('src/actions/sale/sale.actions.ts', mocks);
@@ -195,6 +201,7 @@ function reset(actor) {
   state.calls = [];
   state.writes = [];
   state.stock = [];
+  state.created = [];
 }
 
 // Payload hostil: IDs ajenos mezclados en todos los argumentos posibles.
@@ -262,7 +269,7 @@ test('createSale: sin sesión 401 y sin escrituras', async () => {
   assert.deepEqual(state.writes, []);
 });
 
-test('createSale: ignora organizationId/userId/totales y el vendedor enviados por el cliente', async () => {
+test('createSale: pasa al núcleo el actor de la sesión y solo los campos de la venta', async () => {
   reset(ADMIN_A);
   const result = await sale.createSale({
     ...foreign,
@@ -271,69 +278,16 @@ test('createSale: ignora organizationId/userId/totales y el vendedor enviados po
     salePayments: [{ paymentMethodId: ID.methodA, amount: 10, saleId: 'other', ...foreign }],
   });
   assert.equal(result.status, 201, result.message);
-  const created = state.writes.find((w) => w.model === 'sale' && w.method === 'create').data;
-  assert.equal(created.organizationId, 'org-a');
-  assert.equal(created.userId, 'seller-a');
-  assert.equal(created.sellerId, ID.sellerA);
-  assert.equal(created.shiftId, ID.shiftA);
-  assert.equal(String(created.total), '10');
-  assert.equal(String(created.subtotal), '10');
-  assert.equal(created.saleNumber, 'A-000001', 'consecutivo del contador de la tienda, no del cliente');
-  // #28: lines and payments are inserted in one query each
-  const [item] = state.writes.find((w) => w.model === 'saleItem' && w.method === 'createMany').data;
-  assert.equal(item.saleId, 'new-sale');
-  assert.equal(String(item.subtotal), '10');
-  assert.equal(item.organizationId, undefined);
-  const [payment] = state.writes.find((w) => w.model === 'salePayment' && w.method === 'createMany').data;
-  assert.equal(payment.saleId, 'new-sale');
-  assert.equal(payment.userId, undefined);
-  assert.deepEqual(state.stock.map((s) => [s.orgId, s.userId]), [['org-a', 'seller-a']]);
-  for (const call of state.calls.filter((c) => ['store', 'product', 'paymentMethod'].includes(c.model) && c.method !== 'findUnique')) {
-    assert.equal(call.where.organizationId, 'org-a');
-  }
-  const sellerCall = state.calls.find((c) => c.model === 'seller');
-  assert.equal(sellerCall.where.id, ID.sellerA);
-  assert.equal(sellerCall.where.organizationId, 'org-a');
-  assert.equal(sellerCall.where.isActive, true);
-});
-
-test('createSale: sin vendedor, con uno inactivo o de otra organización falla sin escrituras', async () => {
-  for (const sellerId of [undefined, ID.sellerInactive, ID.sellerB]) {
-    reset(ADMIN_A);
-    const result = await sale.createSale({
-      saleData: { storeId: ID.storeA, sellerId },
-      saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
-    });
-    assert.equal(result.status, 400, `vendedor ${sellerId ?? 'ausente'}: ${result.message}`);
-    assert.deepEqual(state.writes, [], `sin venta ni ítems con el vendedor ${sellerId ?? 'ausente'}`);
-    assert.deepEqual(state.stock, []);
+  const [{ actor, input }] = state.created;
+  assert.deepEqual(actor, ADMIN_A);
+  assert.equal(input.storeId, ID.storeA);
+  assert.equal(input.sellerId, ID.sellerA);
+  assert.deepEqual(input.items, [{ productId: ID.productA, quantity: 2, unitPrice: 5 }]);
+  assert.deepEqual(input.payments, [{ paymentMethodId: ID.methodA, amount: 10 }]);
+  for (const field of ['organizationId', 'userId', 'orgId', 'subtotal', 'total', 'saleNumber']) {
+    assert.equal(field in input, false, `${field} no llega al núcleo`);
   }
 });
-
-test('createSale: el administrador no vende en otra tienda de su organización', async () => {
-  reset(ADMIN_A);
-  const otherStoreA = '00000000-0000-4000-8000-0000000000a9';
-  const result = await sale.createSale({
-    saleData: { storeId: otherStoreA, sellerId: ID.sellerA },
-    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
-  });
-  assert.equal(result.status, 403);
-  assert.deepEqual(state.writes, []);
-  assert.deepEqual(state.stock, []);
-});
-
-test('createSale: el administrador sin tienda asignada no puede vender (403, sin escrituras)', async () => {
-  reset({ ...ADMIN_A, storeId: null });
-  const result = await sale.createSale({
-    saleData: { storeId: ID.storeA, sellerId: ID.sellerA },
-    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
-  });
-  assert.equal(result.status, 403);
-  assert.match(result.message, /tienda asignada/);
-  assert.deepEqual(state.writes, []);
-  assert.deepEqual(state.stock, []);
-});
-
 test('getSales: el administrador sin tienda asignada recibe 403 y no lee ventas', async () => {
   reset({ ...ADMIN_A, storeId: null });
   const result = await sale.getSales({ storeId: ID.storeA });
@@ -354,17 +308,6 @@ test('respuestas de ventas: incluyen el vendedor atribuido y solo datos público
   }
 });
 
-test('createSale: tienda de otra organización se rechaza sin escrituras', async () => {
-  reset(OWNER_A);
-  const result = await sale.createSale({
-    saleData: { storeId: ID.storeB, sellerId: ID.sellerA },
-    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5 }],
-  });
-  assert.equal(result.status, 400);
-  assert.deepEqual(state.writes, []);
-  assert.deepEqual(state.stock, []);
-});
-
 test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrituras', async () => {
   reset(OWNER_A);
   for (const input of [
@@ -379,6 +322,7 @@ test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrit
     assert.equal(result.status, 400);
   }
   assert.deepEqual(state.writes, []);
+  assert.deepEqual(state.created, [], 'no llega al núcleo');
 });
 
 test('getSales: organización del actor aunque el cliente mande otra; administrador limitado a su tienda', async () => {
@@ -494,18 +438,4 @@ test('createSale: la venta creada devuelve el producto sin costo', async () => {
   assert.equal(result.status, 201, result.message);
   const reread = state.calls.find((c) => c.model === 'sale' && c.method === 'findUnique');
   assertProductWithoutCost(reread.include.saleItems.include.product, 'createSale');
-});
-
-test('#38 createSale: unidad de medida de otra organización se rechaza sin escrituras', async () => {
-  reset(ADMIN_A);
-  const body = (unitMeasureId) => ({
-    saleData: { storeId: ID.storeA, sellerId: ID.sellerA, status: 'PAID' },
-    saleItems: [{ productId: ID.productA, quantity: 1, unitPrice: 5, unitMeasureId }],
-  });
-  const res = await sale.createSale(body(ID.unitB));
-  assert.equal(res.status, 400);
-  assert.deepEqual(state.writes, []);
-  assert.deepEqual(state.stock, []);
-  const ok = await sale.createSale(body(ID.unitA));
-  assert.equal(ok.status, 201);
 });

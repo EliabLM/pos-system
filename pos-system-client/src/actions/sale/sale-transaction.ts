@@ -9,19 +9,13 @@ import {
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { audit } from '@pos/core/audit';
-import { lockOwnShift } from '@pos/core/shift-close';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
-import { businessDayKey } from '@/lib/time';
-import { auditSaleDiscount } from './sale-discount';
-import {
-  InsufficientStockError,
-  recordStockMovement,
-  recordStockMovements,
-  StockMovementError,
-} from '../stock-movement/record-stock-movement';
-import { calculateSaleTotals, lineSubtotal, sumAmounts, toMoney } from './sale-totals';
+import { RuleError, type RuleErrorKind } from '@pos/core/errors';
+import { createSale } from '@pos/core/sales';
+import { InsufficientStockError } from '@pos/core/stock';
+import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
+import { sumAmounts } from './sale-totals';
 import { saleInclude } from './sale.include';
-import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from './sale.schemas';
 
 /**
@@ -38,13 +32,8 @@ const internalError = () =>
 const saleNotFound = () =>
   ({ status: 404, message: 'Venta no encontrada', data: null }) as const;
 
-const formatSaleNumber = (prefix: string, n: number) => `${prefix}-${String(n).padStart(6, '0')}`;
+const TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 30000 };
 
-/** The attributed seller is not an active seller of the organization (aborts the transaction). */
-class SellerNotAvailableError extends Error {}
-
-/** No OPEN shift for this actor in the sale's store (ADR 0001 aborts the transaction). */
-class ShiftNotOpenError extends Error {}
 /** The shift that would take or give back the cash is in closing: its count is fixed. */
 class ShiftInClosingError extends Error {}
 const inClosing = () => ({ status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null }) as const;
@@ -64,249 +53,47 @@ class AdminNotOwnShiftError extends Error {}
 /** The refund needs an OPEN shift of the actor to land in. */
 class RefundShiftNotOpenError extends Error {}
 
+/** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here. */
+const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
+  NOT_FOUND: 404,
+  FORBIDDEN: 403,
+  CONFLICT: 409,
+  INVALID: 400,
+};
+
+/** Creates the sale with the core (`@pos/core/sales`), which holds every rule. */
 export const createSaleForActor = async (
   db: PrismaClient,
   actor: Actor,
   input: CreateSaleInput
 ): Promise<CreateSaleResponse<Sale | null>> => {
+  const parsed = createSaleInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return invalidInput(parsed.error.issues[0]?.message ?? 'Datos de venta inválidos');
+  }
+  const { saleData, saleItems, salePayments } = parsed.data;
   try {
-    const parsed = createSaleInputSchema.safeParse(input);
-    if (!parsed.success) {
-      return invalidInput(parsed.error.issues[0]?.message ?? 'Datos de venta inválidos');
-    }
-    const { saleData, saleItems, salePayments } = parsed.data;
-    const orgId = actor.organizationId;
-
-    // An ADMIN only sells in its assigned store; without one it cannot sell
-    if (actor.role === 'ADMIN' && !actor.storeId) {
-      return { status: 403, message: NO_ASSIGNED_STORE_MESSAGE, data: null };
-    }
-    if (actor.role === 'ADMIN' && saleData.storeId !== actor.storeId) {
-      return {
-        status: 403,
-        message: 'Solo puedes registrar ventas en tu tienda asignada',
-        data: null,
-      };
-    }
-
-    // Verificar que la tienda existe y pertenece a la organización
-    const store = await db.store.findFirst({
-      where: { id: saleData.storeId, organizationId: orgId, isDeleted: false },
-    });
-    if (!store) return invalidInput('La tienda especificada no existe');
-
-    // Verificar cliente si se especifica
-    if (saleData.customerId) {
-      const customer = await db.customer.findFirst({
-        where: { id: saleData.customerId, organizationId: orgId, isDeleted: false },
-        select: { id: true },
+    const newSale = await db.$transaction(async (tx) => {
+      const { id } = await createSale(tx, actor, {
+        storeId: saleData.storeId,
+        sellerId: saleData.sellerId,
+        customerId: saleData.customerId,
+        status: saleData.status,
+        saleDate: saleData.saleDate,
+        dueDate: saleData.dueDate,
+        notes: saleData.notes,
+        items: saleItems,
+        payments: salePayments ?? [],
       });
-      if (!customer) return invalidInput('El cliente especificado no existe');
-    }
-
-    // Verificar productos (el stock se descuenta y comprueba dentro de la transacción)
-    const productIds = [...new Set(saleItems.map((item) => item.productId))];
-    const products = await db.product.findMany({
-      where: { id: { in: productIds }, organizationId: orgId, isDeleted: false, isActive: true },
-    });
-    if (products.length !== productIds.length) {
-      return invalidInput('Uno o más productos no existen o están inactivos');
-    }
-
-    // La unidad de medida de cada línea debe ser de la organización (A15 / #26)
-    const unitMeasureIds = [
-      ...new Set(saleItems.flatMap((item) => (item.unitMeasureId ? [item.unitMeasureId] : []))),
-    ];
-    if (unitMeasureIds.length > 0) {
-      const unitMeasures = await db.unitMeasure.findMany({
-        where: { id: { in: unitMeasureIds }, organizationId: orgId, isDeleted: false },
-        select: { id: true },
-      });
-      if (unitMeasures.length !== unitMeasureIds.length) {
-        return invalidInput('Una o más unidades de medida no existen');
-      }
-    }
-
-    // An ADMIN does not change prices: it sells at the product's list price
-    const productById = new Map(products.map((p) => [p.id, p]));
-    if (actor.role === 'ADMIN') {
-      // A different price from an ADMIN means the list price changed while the sale was open
-      const stale = saleItems.find(
-        (item) => item.unitPrice !== undefined && !productById.get(item.productId)!.salePrice.equals(toMoney(item.unitPrice))
-      );
-      if (stale) {
-        const name = productById.get(stale.productId)!.name;
-        return { status: 403, message: `El precio de ${name} cambió. Recarga la venta`, data: null };
-      }
-    }
-    const lines = saleItems.map((item) => ({
-      ...item,
-      unitPrice: toMoney(item.unitPrice ?? productById.get(item.productId)!.salePrice),
-    }));
-
-    // Calcular totales (siempre en el servidor)
-    const { subtotal, total } = calculateSaleTotals(lines);
-
-    // Validar pagos. Un pago con método Crédito no es dinero cobrado: se descarta
-    // y esa parte queda como saldo por cobrar con abonos.
-    let collected = salePayments ?? [];
-    if (collected.length > 0) {
-      const paymentMethodIds = [...new Set(collected.map((p) => p.paymentMethodId))];
-      const paymentMethods = await db.paymentMethod.findMany({
-        where: { id: { in: paymentMethodIds }, organizationId: orgId, isDeleted: false, isActive: true },
-        select: { id: true, type: true },
-      });
-      if (paymentMethods.length !== paymentMethodIds.length) {
-        return invalidInput('Uno o más métodos de pago no son válidos');
-      }
-      const creditIds = new Set(
-        paymentMethods.filter((m) => m.type === PaymentType.CREDIT).map((m) => m.id)
-      );
-      collected = collected.filter((p) => !creditIds.has(p.paymentMethodId));
-    }
-
-    // Pagada: los pagos suman el total. Pendiente: suman hasta el total, incluso ninguno.
-    const paid = sumAmounts(collected.map((p) => p.amount));
-    if (paid.greaterThan(total)) {
-      return invalidInput('El total de pagos excede el total de la venta');
-    }
-    // Sin pagos informados, la venta pagada se acepta como antes (venta rápida): solo se valida lo recibido.
-    if (saleData.status === 'PAID' && (salePayments?.length ?? 0) > 0 && !paid.equals(total)) {
-      return invalidInput('El total de pagos no coincide con el total de la venta');
-    }
-
-    const newSale = await db.$transaction(
-      async (tx) => {
-        // El vendedor atribuido debe ser de la organización y estar activo. Se
-        // comprueba dentro de la transacción, antes del consecutivo: si no es
-        // válido, la venta no queda guardada ni consume número ni stock.
-        const seller = await tx.seller.findFirst({
-          where: {
-            id: saleData.sellerId,
-            organizationId: orgId,
-            isActive: true,
-            isDeleted: false,
-          },
-          select: { id: true },
-        });
-        if (!seller) throw new SellerNotAvailableError();
-
-        // ADR 0001: every sale belongs to an OPEN shift of the actor in the
-        // sale's store. Checked in the same transaction: without one, no sale,
-        // no number and no stock change.
-        // Locked: a count waits for this sale, or this sale sees the count.
-        const shift = await lockOwnShift(tx, actor, { storeId: saleData.storeId });
-        if (!shift) throw new ShiftNotOpenError();
-        if (shift.status === CashShiftStatus.CLOSING) throw new ShiftInClosingError();
-
-        // Consecutivo con incremento atómico (UPDATE ... RETURNING). Bloquea la
-        // fila de la tienda hasta el commit: las ventas de una tienda se
-        // numeran en orden y un rollback no consume número.
-        const counter = await tx.store.update({
-          where: { id: saleData.storeId, organizationId: orgId, isDeleted: false },
-          data: { lastSaleNumber: { increment: 1 } },
-          select: { saleNumberPrefix: true, lastSaleNumber: true },
-        });
-        const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
-
-        // A sale dated on a past business day was collected that day (#198): what
-        // is paid with it takes the sale date, not the time it is typed in.
-        const now = new Date();
-        const saleDate = saleData.saleDate ?? now;
-        const backdated = businessDayKey(saleDate) < businessDayKey(now);
-
-        // Lista blanca de campos; identidad y tenant del actor
-        const sale = await tx.sale.create({
-          data: {
-            organizationId: orgId,
-            storeId: saleData.storeId,
-            userId: actor.userId,
-            sellerId: saleData.sellerId,
-            shiftId: shift.id,
-            customerId: saleData.customerId ?? null,
-            status: saleData.status,
-            saleDate,
-            dueDate: saleData.status === 'PENDING' ? saleData.dueDate ?? null : null,
-            paidDate: saleData.status === 'PAID' ? new Date() : null,
-            notes: saleData.notes ?? null,
-            saleNumber,
-            subtotal,
-            total,
-          },
-        });
-
-        // Ítems, stock y pagos en un número fijo de consultas, sin importar
-        // cuántas líneas tenga la venta (#28). El stock bloquea los productos
-        // en orden de id: dos ventas con los mismos productos no se interbloquean.
-        const orderedItems = [...lines].sort((a, b) => a.productId.localeCompare(b.productId));
-        await tx.saleItem.createMany({
-          data: orderedItems.map((itemData) => ({
-            saleId: sale.id,
-            productId: itemData.productId,
-            unitMeasureId: itemData.unitMeasureId ?? null,
-            quantity: itemData.quantity,
-            unitPrice: itemData.unitPrice,
-            subtotal: lineSubtotal(itemData),
-          })),
-        });
-
-        await auditSaleDiscount(
-          tx,
-          actor,
-          sale,
-          orderedItems.map((line) => ({ ...line, listPrice: productById.get(line.productId)!.salePrice }))
-        );
-
-        await recordStockMovements(
-          tx,
-          orgId,
-          actor.userId,
-          orderedItems.map((itemData) => ({
-            productId: itemData.productId,
-            storeId: saleData.storeId,
-            type: 'OUT',
-            quantity: itemData.quantity,
-            reason: `Venta ${sale.saleNumber}`,
-            reference: sale.id,
-          }))
-        );
-
-        if (collected.length > 0) {
-          await tx.salePayment.createMany({
-            data: collected.map((paymentData) => ({
-              saleId: sale.id,
-              shiftId: shift.id,
-              paymentMethodId: paymentData.paymentMethodId,
-              amount: toMoney(paymentData.amount),
-              reference: paymentData.reference ?? null,
-              notes: paymentData.notes ?? null,
-              paymentDate: backdated ? saleDate : paymentData.paymentDate ?? now,
-            })),
-          });
-        }
-
-        return tx.sale.findUnique({ where: { id: sale.id }, include: saleInclude });
-      },
-      { maxWait: 10000, timeout: 30000 }
-    );
-
+      return tx.sale.findUnique({ where: { id }, include: saleInclude });
+    }, TRANSACTION_OPTIONS);
     return { status: 201, message: 'Venta creada exitosamente', data: newSale };
   } catch (error) {
-    if (error instanceof SellerNotAvailableError) {
-      return invalidInput('El vendedor no existe o está inactivo');
-    }
-    if (error instanceof ShiftInClosingError) return inClosing();
-    if (error instanceof ShiftNotOpenError) {
-      return {
-        status: 409,
-        message: 'No tienes un turno abierto en esta tienda. Abre un turno para vender',
-        data: null,
-      };
-    }
+    // The web keeps answering a 400 with what is missing, as before (#230).
     if (error instanceof InsufficientStockError) {
       return { ...invalidInput(error.message), stockShortages: error.shortages };
     }
-    if (error instanceof StockMovementError) return invalidInput(error.message);
+    if (error instanceof RuleError) return { status: RULE_STATUS[error.kind], message: error.message, data: null };
     console.error('Error creating sale:', error);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {

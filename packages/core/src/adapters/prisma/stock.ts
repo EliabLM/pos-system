@@ -1,0 +1,124 @@
+import type { Prisma } from '../../generated/prisma/client.js';
+import { RuleError } from '../../domain/errors.js';
+
+/** A product the sale asks more units of than there are. */
+export interface StockShortage {
+  productId: string;
+  productName: string;
+  /** Units the sale asks for. */
+  requested: number;
+  /** Units on hand. */
+  available: number;
+}
+
+/** Stock is not enough: says it for every short product (#230). */
+export class InsufficientStockError extends RuleError {
+  constructor(
+    message: string,
+    readonly shortages: StockShortage[],
+  ) {
+    super('CONFLICT', message);
+    this.name = 'InsufficientStockError';
+  }
+}
+
+/** Entry or exit of a sale or purchase line. */
+export interface StockLine {
+  productId: string;
+  storeId: string | null;
+  type: 'IN' | 'OUT';
+  /** A positive whole number. */
+  quantity: number;
+  reason: string;
+  reference: string;
+}
+
+/**
+ * Moves the stock of a batch of lines inside the caller's transaction, in a
+ * fixed number of queries whatever the number of lines (#28): locks the
+ * products in id order (two batches over the same products cannot deadlock),
+ * checks that every exit fits, applies the net change per product in one
+ * UPDATE and writes the movements in one insert, with previous and new stock
+ * chained when a product repeats.
+ *
+ * Every check happens before the first write and no statement can fail on a
+ * rule, so a rejection leaves the transaction usable (ADR 0003). Throws
+ * `InsufficientStockError` with every short product.
+ */
+export async function recordStockLines(
+  tx: Prisma.TransactionClient,
+  actor: { organizationId: string; userId: string },
+  lines: StockLine[],
+): Promise<void> {
+  if (lines.length === 0) return;
+  for (const line of lines) {
+    if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
+      throw new RuleError('INVALID', 'La cantidad debe ser mayor a 0');
+    }
+  }
+  const { organizationId, userId } = actor;
+  const signed = (line: StockLine) => (line.type === 'IN' ? line.quantity : -line.quantity);
+  const netChange = new Map<string, number>();
+  for (const line of lines) netChange.set(line.productId, (netChange.get(line.productId) ?? 0) + signed(line));
+  const productIds = [...netChange.keys()].sort();
+
+  const locked = await tx.$queryRaw<{ id: string; name: string; current_stock: number }[]>`
+    SELECT id::text AS id, name, current_stock FROM products
+    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${organizationId}::uuid AND is_deleted = false
+    ORDER BY id
+    FOR UPDATE`;
+  if (locked.length !== productIds.length) {
+    throw new RuleError('INVALID', 'El producto especificado no existe o no pertenece a la organización');
+  }
+  const stockById = new Map(locked.map((row) => [row.id, row]));
+  const productOf = (productId: string) => stockById.get(productId) as (typeof locked)[number];
+
+  // Replays the lines in order: an exit needs the stock on hand at that point.
+  const running = new Map(locked.map((row) => [row.id, row.current_stock]));
+  const shortIds = new Set<string>();
+  let shortMessage: string | null = null;
+  const rows = lines.map((line) => {
+    const previousStock = running.get(line.productId) ?? 0;
+    const newStock = previousStock + signed(line);
+    if (newStock < 0) {
+      shortIds.add(line.productId);
+      shortMessage ??= `Stock insuficiente para ${productOf(line.productId).name}. Disponible: ${previousStock}, Requerido: ${line.quantity}`;
+    }
+    running.set(line.productId, newStock);
+    return { line, previousStock, newStock };
+  });
+  if (shortMessage) {
+    throw new InsufficientStockError(
+      shortMessage,
+      [...shortIds].map((productId) => ({
+        productId,
+        productName: productOf(productId).name,
+        requested: lines
+          .filter((line) => line.productId === productId && line.type === 'OUT')
+          .reduce((total, line) => total + line.quantity, 0),
+        available: productOf(productId).current_stock,
+      })),
+    );
+  }
+
+  const deltas = productIds.map((id) => netChange.get(id) ?? 0);
+  await tx.$executeRaw`
+    UPDATE products AS p SET current_stock = p.current_stock + d.delta
+    FROM unnest(${productIds}::uuid[], ${deltas}::int[]) AS d(id, delta)
+    WHERE p.id = d.id AND p.organization_id = ${organizationId}::uuid`;
+
+  await tx.stockMovement.createMany({
+    data: rows.map(({ line, previousStock, newStock }) => ({
+      productId: line.productId,
+      storeId: line.storeId,
+      type: line.type,
+      quantity: line.quantity,
+      reason: line.reason,
+      reference: line.reference,
+      userId,
+      organizationId,
+      previousStock,
+      newStock,
+    })),
+  });
+}
