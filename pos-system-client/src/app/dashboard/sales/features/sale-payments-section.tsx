@@ -45,6 +45,9 @@ export const paymentLockReason = (
   payment: Pick<SectionPayment, 'shift'>,
   actor: { id?: string; role: string }
 ): string | null => {
+  if (payment.shift.status === 'CLOSING') {
+    return 'Este turno está en cierre: sus abonos ya no se pueden modificar.';
+  }
   if (payment.shift.status !== 'OPEN') {
     return 'Este abono es de un turno cerrado y no se puede modificar. Registra la corrección en tu turno abierto.';
   }
@@ -75,6 +78,7 @@ export function SalePaymentsSection({
     .reduce((sum, payment) => sum + payment.amount, 0);
   const balance = Math.max(0, Math.round((saleTotal - paid) * 100) / 100);
   const noShift = openShift.isSuccess && !openShift.data;
+  const inClosing = openShift.data?.shift.status === 'CLOSING';
 
   const openCreate = () => {
     setEditing(undefined);
@@ -116,7 +120,7 @@ export function SalePaymentsSection({
           Pagos y abonos
         </h3>
         {canManage && balance > 0 && (
-          <Button size="sm" onClick={openCreate} disabled={noShift}>
+          <Button size="sm" onClick={openCreate} disabled={noShift || inClosing}>
             <IconPlus className="size-4" aria-hidden="true" />
             Registrar abono
           </Button>
@@ -127,6 +131,14 @@ export function SalePaymentsSection({
         <Alert>
           <AlertDescription>
             Necesitas un turno abierto para registrar abonos. Ábrelo en Caja y turnos.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {canManage && balance > 0 && inClosing && (
+        <Alert>
+          <AlertDescription>
+            Este turno está en cierre. Termina de cerrarlo en Caja y turnos y abre otro para registrar abonos.
           </AlertDescription>
         </Alert>
       )}

@@ -412,7 +412,11 @@ export function QuickSaleDialog({
           <DialogDescription>
             Registra una venta al contado de forma rápida
           </DialogDescription>
-          {openShift.data?.shift ? (
+          {openShift.data?.shift.status === 'CLOSING' ? (
+            <p className="text-destructive text-xs">
+              Este turno está en cierre: termina de cerrarlo y abre otro para vender.
+            </p>
+          ) : openShift.data?.shift ? (
             <p className="text-muted-foreground text-xs">
               Turno abierto: {openShift.data.shift.cashRegister.name} ·{' '}
               {openShift.data.shift.cashRegister.store.name}

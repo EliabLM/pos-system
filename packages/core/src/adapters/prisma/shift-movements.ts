@@ -2,13 +2,13 @@ import { CashMovementType, CashShiftStatus, Prisma, type PrismaClient } from '..
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { expectedCash, lockShift } from './shift-cash.js';
-import { findCurrentShift } from './shifts.js';
+import { findCurrentShift, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
 
 /**
  * Retiros e ingresos (GLOSSARY.md), shared by the web and the API (ADR 0002):
  * - only the responsible of the shift records them, not even the OWNER in the
  *   shift of another;
- * - the shift is open;
+ * - the shift is open: not even a shift in closing, whose count is fixed;
  * - a retiro never leaves the expected cash below zero;
  * - they are never edited or deleted: a mistake is corrected with the opposite
  *   movement and its reason.
@@ -57,6 +57,7 @@ export async function recordShiftMovement(
     select: { id: true, openedById: true, status: true, base: true },
   });
   if (shift.openedById !== actor.userId) throw new RuleError('FORBIDDEN', NOT_RESPONSIBLE_MESSAGE);
+  if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
   if (shift.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_MESSAGE);
   if (input.type === CashMovementType.WITHDRAWAL && amount.gt(await expectedCash(tx, shift))) {
     throw new RuleError('INVALID', WITHDRAWAL_OVER_EXPECTED_MESSAGE);

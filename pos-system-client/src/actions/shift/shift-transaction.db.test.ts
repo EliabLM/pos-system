@@ -156,15 +156,12 @@ test('abrir, vender en efectivo y con tarjeta y cerrar da el esperado y el descu
   assert.equal(Number(preview.data!.difference), -500);
 
   // The difference blocks the close until a note explains it.
-  const withoutNote = await closeShiftForActor(app, actor('u1'), shiftId, { countedCash: 100_500 });
+  const withoutNote = await closeShiftForActor(app, actor('u1'), shiftId, {});
   assert.equal(withoutNote.status, 400);
   assert.match(withoutNote.message, /nota/i);
-  assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })).status, 'OPEN');
+  assert.equal((await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })).status, 'CLOSING');
 
-  const closed = await closeShiftForActor(app, actor('u1'), shiftId, {
-    countedCash: 100_500,
-    note: 'Faltante de 500',
-  });
+  const closed = await closeShiftForActor(app, actor('u1'), shiftId, { note: 'Faltante de 500' });
   assert.equal(closed.status, 200, closed.message);
   assert.equal(Number(closed.data!.shift.expectedCash), 101_000);
   assert.equal(Number(closed.data!.shift.countedCash), 100_500);
@@ -208,7 +205,9 @@ test('vender sin turno abierto falla sin dejar venta, pago, stock ni consecutivo
 test('la base propuesta es lo contado en el último cierre de la caja; una base distinta queda anotada', async () => {
   const first = await open('u4', registerIds[3], 50_000);
   assert.equal(first.status, 201, first.message);
-  const closed = await closeShiftForActor(app, actor('u4'), first.data!.id, { countedCash: 30_000, note: 'Base menor' });
+  const counted = await countShiftCloseForActor(app, actor('u4'), first.data!.id, { countedCash: 30_000 });
+  assert.equal(counted.status, 200, counted.message);
+  const closed = await closeShiftForActor(app, actor('u4'), first.data!.id, { note: 'Base menor' });
   assert.equal(closed.status, 200, closed.message);
 
   const second = await open('u4', registerIds[3], 35_000);
@@ -225,7 +224,7 @@ test('cualquier escritura sobre un turno cerrado falla', async () => {
   });
   const sale = await db.sale.findFirstOrThrow({ where: { shiftId: shift.id } });
 
-  const reopen = await closeShiftForActor(app, actor('u1'), shift.id, { countedCash: 1, note: 'x' });
+  const reopen = await closeShiftForActor(app, actor('u1'), shift.id, { note: 'x' });
   assert.equal(reopen.status, 409);
 
   await assert.rejects(

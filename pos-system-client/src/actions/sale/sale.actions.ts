@@ -1,6 +1,7 @@
 'use server';
 
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
+import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
@@ -352,6 +353,9 @@ export const updateSale = async (
   } catch (error) {
     const denied = actorErrorResponse(error);
     if (denied) return denied;
+    if (isShiftInClosingError(error)) {
+      return { status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null };
+    }
     console.error('Error updating sale:', error);
 
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -423,6 +427,9 @@ export const softDeleteSale = async (saleId: string): Promise<ActionResponse> =>
   } catch (error) {
     const denied = actorErrorResponse(error);
     if (denied) return denied;
+    if (isShiftInClosingError(error)) {
+      return { status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null };
+    }
     console.error('Error soft deleting sale:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
   }

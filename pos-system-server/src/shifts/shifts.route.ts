@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
+import { closeShift, countShift } from '@pos/core/shift-close';
 import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
@@ -11,11 +12,19 @@ import { validate } from '../shared/infra/http/validate.js';
 
 const reference = z.object({ id: z.string(), name: z.string() });
 
+const shiftCount = z.object({
+  countedCash: z.number().describe('Efectivo contado: fijo desde que se registra'),
+  expectedCash: z.number().describe('Efectivo que debería haber en la caja'),
+  difference: z.number().describe('Descuadre: contado menos esperado'),
+});
+
 const shift = component(
   'Shift',
   z.object({
     id: z.string(),
-    status: z.enum(['OPEN', 'CLOSED']).describe('`OPEN` abierto, `CLOSED` cerrado'),
+    status: z
+      .enum(['OPEN', 'CLOSING', 'CLOSED'])
+      .describe('`OPEN` abierto, `CLOSING` en cierre (contado, falta cerrarlo), `CLOSED` cerrado'),
     openedAt: z.string().describe('Fecha y hora de apertura (ISO 8601)'),
     base: z.number().describe('Efectivo contado al abrir'),
     lastCountedCash: z
@@ -29,13 +38,18 @@ const shift = component(
     cashRegister: reference,
     store: reference,
     openedBy: reference.describe('Responsable del turno'),
+    count: shiftCount
+      .nullable()
+      .describe('El arqueo; `null` mientras el turno está abierto: el esperado no se ve antes de contar'),
   }),
   'Turno de una caja',
 );
 
 const currentShift = component(
   'CurrentShift',
-  z.object({ shift: shift.nullable().describe('El turno abierto de quien pregunta; `null` si no tiene') }),
+  z.object({
+    shift: shift.nullable().describe('El turno abierto o en cierre de quien pregunta; `null` si no tiene'),
+  }),
 );
 
 const shiftOption = component(
@@ -51,7 +65,7 @@ const shiftOption = component(
     openShift: z
       .object({ id: z.string(), openedAt: z.string(), openedBy: reference })
       .nullable()
-      .describe('El turno abierto en la caja; `null` si está libre'),
+      .describe('El turno abierto o en cierre de la caja; `null` si está libre'),
   }),
   'Caja activa donde se puede abrir un turno, libre u ocupada',
 );
@@ -73,7 +87,34 @@ const openShiftRequest = component(
   }),
 );
 
+const shiftParams = z.object({ id: z.uuid().describe('Identificador del turno') });
+
+const countShiftRequest = component(
+  'CountShiftRequest',
+  z.object({
+    countedCash: z.number().min(0).max(9_999_999_999.99).describe('Efectivo contado en la caja, sin ver el esperado'),
+  }),
+);
+
+// Strict: a close that sends another amount is refused, not silently ignored.
+const closeShiftRequest = component(
+  'CloseShiftRequest',
+  z.strictObject({
+    note: z.string().trim().max(2000).nullish().describe('Obligatoria si el descuadre no es cero'),
+  }),
+  'Solo la nota: el conteo ya quedó registrado y no se acepta otro monto',
+);
+
 const amount = (value: { toNumber(): number } | null) => (value === null ? null : value.toNumber());
+
+const countOf = ({ status, countedCash, expectedCash, difference }: ShiftWithRelations) =>
+  status === 'OPEN' || !countedCash || !expectedCash || !difference
+    ? null
+    : {
+        countedCash: countedCash.toNumber(),
+        expectedCash: expectedCash.toNumber(),
+        difference: difference.toNumber(),
+      };
 
 /** A shift as the API publishes it: amounts as numbers, dates as ISO text. */
 const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
@@ -86,20 +127,21 @@ const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
   cashRegister: { id: found.cashRegister.id, name: found.cashRegister.name },
   store: found.cashRegister.store,
   openedBy: found.openedBy,
+  count: countOf(found),
 });
 
 const TAG = 'Turnos';
 
-/** The shift of the session and the opening (#305). Every write is idempotent (ADR 0003). */
+/** The shift of the session, the opening (#305) and the blind close (#307). Every write is idempotent (ADR 0003). */
 export const createShiftRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
     path: '/shifts/current',
     operationId: 'getCurrentShift',
     tag: TAG,
-    summary: 'El turno abierto de quien pregunta',
+    summary: 'El turno abierto o en cierre de quien pregunta',
     access: 'session',
-    responses: { 200: { description: 'El turno abierto, o `null`', schema: currentShift } },
+    responses: { 200: { description: 'El turno sin cerrar, o `null`', schema: currentShift } },
   }).handle(async (req) => {
     // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
@@ -149,6 +191,50 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     return runIdempotent(prisma, actor, { key, operation: 'openShift', payload: input }, async (tx) => ({
       status: 201 as const,
       body: toShift(await openShift(tx, actor, input)),
+    }));
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/shifts/:id/count',
+    operationId: 'countShift',
+    tag: TAG,
+    summary: 'Primer paso del cierre: registrar el conteo, que queda fijo, y ver el esperado y el descuadre',
+    access: 'session',
+    params: shiftParams,
+    body: countShiftRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 200: { description: 'El turno en cierre, con su arqueo', schema: shift } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(shiftParams, req.params);
+    const input = validate(countShiftRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'countShift', payload: { id, ...input } }, async (tx) => ({
+      status: 200 as const,
+      body: toShift(await countShift(tx, actor, id, input)),
+    }));
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/shifts/:id/close',
+    operationId: 'closeShift',
+    tag: TAG,
+    summary: 'Segundo paso del cierre: cerrar un turno en cierre con su nota',
+    access: 'session',
+    params: shiftParams,
+    body: closeShiftRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 200: { description: 'El turno cerrado', schema: shift } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(shiftParams, req.params);
+    const input = validate(closeShiftRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'closeShift', payload: { id, ...input } }, async (tx) => ({
+      status: 200 as const,
+      body: toShift(await closeShift(tx, actor, id, input)),
     }));
   }),
 ];

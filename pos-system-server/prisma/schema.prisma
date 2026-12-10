@@ -152,7 +152,7 @@ model CashShift {
   tenantSales Sale[] @relation("sales_org_shift_fkey")
   tenantSalePayments SalePayment[] @relation("sale_payments_org_shift_fkey")
 
-  // One OPEN shift per caja and per person — partial unique indexes in SQL.
+  // One shift not CLOSED per caja and per person — partial unique indexes in SQL.
   @@index([organizationId, status, openedAt])
   @@index([cashRegisterId])
   @@index([openedById])
@@ -872,6 +872,8 @@ enum SaleStatus {
 
 enum CashShiftStatus {
   OPEN
+  // The cash was counted and the count is fixed; only closing is left (#307).
+  CLOSING
   CLOSED
 
   @@map("cash_shift_status")

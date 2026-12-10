@@ -164,8 +164,18 @@ const mocks = {
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const SaleStatus = { PAID: 'PAID', PENDING: 'PENDING', OVERDUE: 'OVERDUE', CANCELLED: 'CANCELLED' };
     export const PaymentType = { CASH: 'CASH', CREDIT: 'CREDIT' };
-    export const CashShiftStatus = { OPEN: 'OPEN', CLOSED: 'CLOSED' };
+    export const CashShiftStatus = { OPEN: 'OPEN', CLOSING: 'CLOSING', CLOSED: 'CLOSED' };
     export const CashMovementType = { WITHDRAWAL: 'WITHDRAWAL', DEPOSIT: 'DEPOSIT', REFUND: 'REFUND' };`,
+  // The shift rules of the core (#307): the double answers the actor's open shift.
+  '@pos/core/shifts': `
+    export const SHIFT_IN_CLOSING_MESSAGE = 'Este turno está en cierre';
+    export const NOT_CLOSED = { not: 'CLOSED' };
+    export const isShiftInClosingError = () => false;`,
+  '@pos/core/shift-close': `
+    export const lockOwnShift = async (tx, actor) => {
+      const shift = await tx.cashShift.findFirst({ where: { organizationId: actor.organizationId, openedById: actor.userId } });
+      return shift && { ...shift, status: 'OPEN' };
+    };`,
   '@/lib/auth/actor': `
     export class ActorError extends Error { constructor(code) { super(code); this.code = code; this.status = code === 'UNAUTHENTICATED' ? 401 : 403; } }
     export const getActor = async () => {

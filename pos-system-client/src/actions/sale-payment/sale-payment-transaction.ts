@@ -8,6 +8,8 @@ import {
 } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
+import { lockOwnShift } from '@pos/core/shift-close';
+import { SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { NO_ASSIGNED_STORE_MESSAGE } from '../common.schemas';
 import { sumAmounts, toMoney } from '../sale/sale-totals';
 import {
@@ -76,26 +78,6 @@ export const lockSale = async (tx: Prisma.TransactionClient, organizationId: str
     WHERE "id" = ${saleId}::uuid AND "organization_id" = ${organizationId}::uuid
     FOR UPDATE`;
   return locked.length > 0;
-};
-
-/**
- * The actor's OPEN shift, locked FOR SHARE: closing it (FOR UPDATE) waits for
- * this payment, so the expected cash is never computed from a stale state.
- */
-const lockOpenShift = async (tx: Prisma.TransactionClient, actor: Actor) => {
-  const shift = await tx.cashShift.findFirst({
-    where: {
-      organizationId: actor.organizationId,
-      openedById: actor.userId,
-      status: CashShiftStatus.OPEN,
-    },
-    select: { id: true },
-  });
-  if (!shift) return null;
-  const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
-    SELECT "id", "status"::text AS "status" FROM "cash_shifts"
-    WHERE "id" = ${shift.id}::uuid FOR SHARE`;
-  return locked[0]?.status === CashShiftStatus.OPEN ? shift.id : null;
 };
 
 /** A payment with the Crédito method (older sales) is not money collected: it never counts as paid. */
@@ -203,8 +185,11 @@ export const addSalePaymentForActor = async (
 
         // The money enters in the shift of whoever records it. Cash requires
         // one; the DB requires it for every method (shift_id is NOT NULL).
-        const shiftId = await lockOpenShift(tx, actor);
-        if (!shiftId) {
+        const shift = await lockOwnShift(tx, actor);
+        if (shift?.status === CashShiftStatus.CLOSING) {
+          return abort({ status: 409, message: SHIFT_IN_CLOSING_MESSAGE });
+        }
+        if (!shift) {
           return abort({
             status: 409,
             message:
@@ -227,7 +212,7 @@ export const addSalePaymentForActor = async (
         const newPayment = await tx.salePayment.create({
           data: {
             saleId: sale.id,
-            shiftId,
+            shiftId: shift.id,
             paymentMethodId: method.id,
             amount,
             reference: payment.reference ?? null,
@@ -277,8 +262,13 @@ const lockedPayment = async (tx: Prisma.TransactionClient, actor: Actor, payment
   const existing = await loadPayment(tx, actor, paymentId);
   if (!existing) return abort({ status: 404, message: 'Pago no encontrado' });
   await lockSale(tx, actor.organizationId, existing.sale.id);
+  // A count of the payment's shift waits for this change, or this change sees it.
+  await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${existing.shiftId}::uuid FOR SHARE`;
   const payment = await loadPayment(tx, actor, paymentId);
   if (!payment) return abort({ status: 404, message: 'Pago no encontrado' });
+  if (payment.shift.status === CashShiftStatus.CLOSING) {
+    return abort({ status: 409, message: SHIFT_IN_CLOSING_MESSAGE });
+  }
   if (payment.shift.status !== CashShiftStatus.OPEN) {
     return abort({ status: 409, message: CLOSED_SHIFT_MESSAGE });
   }

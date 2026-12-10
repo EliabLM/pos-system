@@ -122,6 +122,7 @@ describe('turnos: actual, opciones de caja y apertura', () => {
         cashRegister: { id: caja.id, name: 'Caja actual' },
         store: { id: alpha.store.id, name: alpha.store.name },
         openedBy: { id: cashier.id, name: cashier.name },
+        count: null,
       });
       expect((await current(alpha.owner)).body).toEqual({ shift: null });
     });

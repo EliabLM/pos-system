@@ -35,14 +35,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
   useCloseShift,
+  useCountShift,
   useMyOpenShift,
   useOpenShift,
   useRecordShiftMovement,
-  useShiftClosePreview,
   useShiftOptions,
   useShiftReport,
   useShifts,
+  type ShiftClosePreview,
   type ShiftReport,
+  type ShiftWithRelations,
 } from '@/hooks/useShifts';
 import { moneyInputProps } from '@/lib/money-input';
 import { useStore } from '@/store';
@@ -51,6 +53,17 @@ import { dateTime, money } from './shift-format';
 
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
+
+const STATUS_LABEL = { OPEN: 'Abierto', CLOSING: 'En cierre', CLOSED: 'Cerrado' } as const;
+
+/** The arqueo already stored in a shift in closing; null while it is open. */
+const storedCount = (shift: ShiftWithRelations): ShiftClosePreview | null =>
+  shift.status === 'CLOSING' &&
+  shift.countedCash !== null &&
+  shift.expectedCash !== null &&
+  shift.difference !== null
+    ? { countedCash: shift.countedCash, expectedCash: shift.expectedCash, difference: shift.difference }
+    : null;
 
 export const ShiftsClient = () => {
   const user = useStore((state) => state.user);
@@ -65,20 +78,25 @@ export const ShiftsClient = () => {
   });
   const openShiftMutation = useOpenShift();
   const closeMutation = useCloseShift();
+  const countMutation = useCountShift();
   const movementMutation = useRecordShiftMovement();
 
   const [cashRegisterId, setCashRegisterId] = useState('');
   const [base, setBase] = useState<number | undefined>(undefined);
   const [closeOpen, setCloseOpen] = useState(false);
   // Cierre forzado: the OWNER closes the open shift of another person.
-  const [forceTarget, setForceTarget] = useState<{ id: string; label: string } | null>(null);
+  const [forceTarget, setForceTarget] = useState<{
+    id: string;
+    label: string;
+    count: ShiftClosePreview | null;
+  } | null>(null);
   const [counted, setCounted] = useState<number | undefined>(undefined);
   const [note, setNote] = useState('');
   const [movementOpen, setMovementOpen] = useState(false);
   const [movementType, setMovementType] = useState<'WITHDRAWAL' | 'DEPOSIT'>('WITHDRAWAL');
   const [movementAmount, setMovementAmount] = useState<number | undefined>(undefined);
   const [movementReason, setMovementReason] = useState('');
-  const [previewCounted, setPreviewCounted] = useState<number | null>(null);
+  const [countResult, setCountResult] = useState<ShiftClosePreview | null>(null);
   const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const reportOpen = reportTargetId !== null || closedReport !== null;
@@ -87,8 +105,10 @@ export const ShiftsClient = () => {
   const currentShift = openShiftQuery.data?.shift ?? null;
   const currentMovements = openShiftQuery.data?.movements ?? [];
   const closeShiftId = forceTarget?.id ?? currentShift?.id ?? null;
-  const previewQuery = useShiftClosePreview(closeShiftId, previewCounted);
-  const preview = previewQuery.data ?? null;
+  const inClosing = currentShift?.status === 'CLOSING';
+  // The count just registered, or the one stored when the close is resumed.
+  const preview =
+    countResult ?? (forceTarget ? forceTarget.count : currentShift ? storedCount(currentShift) : null);
   const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
   const selectedOption = useMemo(
     () => options.find((option) => option.id === cashRegisterId) ?? null,
@@ -119,15 +139,17 @@ export const ShiftsClient = () => {
     }
   };
 
-  const handleCount = () => {
+  const handleCount = async () => {
     if (!closeShiftId) return;
     if (counted === undefined) {
       toast.error('Escribe el efectivo contado');
       return;
     }
-    // The preview is a query keyed by this amount: it recalculates while the
-    // dialog is open, so a movement that lands after counting is reflected.
-    setPreviewCounted(counted);
+    try {
+      setCountResult(await countMutation.mutateAsync({ shiftId: closeShiftId, countedCash: counted }));
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo registrar el conteo'));
+    }
   };
 
   const handleMovement = async () => {
@@ -167,19 +189,28 @@ export const ShiftsClient = () => {
     try {
       const report = await closeMutation.mutateAsync({
         shiftId: closeShiftId,
-        input: { countedCash: preview.countedCash, note: note.trim() || null },
+        input: { note: note.trim() || null },
       });
       setCloseOpen(false);
       setForceTarget(null);
       setClosedReport(report);
       setReportTargetId(null);
-      setPreviewCounted(null);
+      setCountResult(null);
       setCounted(undefined);
       setNote('');
       toast.success('Turno cerrado');
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo cerrar el turno'));
     }
+  };
+
+  // The count stays in the server: only the dialog is forgotten.
+  const dismissClose = () => {
+    setCloseOpen(false);
+    setForceTarget(null);
+    setCountResult(null);
+    setCounted(undefined);
+    setNote('');
   };
 
   const openHistoryReport = (shiftId: string) => {
@@ -228,13 +259,23 @@ export const ShiftsClient = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <IconClock className="size-4" />
-                  Turno abierto
+                  {inClosing ? 'Turno en cierre' : 'Turno abierto'}
                 </CardTitle>
                 <CardDescription>
                   {currentShift.cashRegister.name} · {currentShift.cashRegister.store.name}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
+                {inClosing && (
+                  <Alert>
+                    <IconLock />
+                    <AlertTitle>Este turno está en cierre</AlertTitle>
+                    <AlertDescription>
+                      El conteo ya quedó registrado. No admite ventas, abonos, retiros ni ingresos: solo falta
+                      cerrarlo.
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                   <div>
                     <dt className="text-muted-foreground">Responsable</dt>
@@ -260,15 +301,17 @@ export const ShiftsClient = () => {
                         El retiro baja el efectivo esperado; el ingreso lo sube.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setMovementOpen(true)}
-                    >
-                      <IconPlus />
-                      Registrar
-                    </Button>
+                    {!inClosing && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setMovementOpen(true)}
+                      >
+                        <IconPlus />
+                        Registrar
+                      </Button>
+                    )}
                   </div>
                   {currentMovements.length === 0 ? (
                     <p className="text-muted-foreground text-sm">
@@ -318,7 +361,7 @@ export const ShiftsClient = () => {
                 <div>
                   <Button type="button" onClick={() => setCloseOpen(true)}>
                     <IconLock />
-                    Cerrar turno
+                    {inClosing ? 'Terminar cierre' : 'Cerrar turno'}
                   </Button>
                 </div>
               </CardContent>
@@ -494,11 +537,11 @@ export const ShiftsClient = () => {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant={shift.status === 'OPEN' ? 'default' : 'secondary'}>
-                          {shift.status === 'OPEN' ? 'Abierto' : 'Cerrado'}
+                        <Badge variant={shift.status === 'CLOSED' ? 'secondary' : 'default'}>
+                          {STATUS_LABEL[shift.status]}
                         </Badge>
                         {shift.forced && <Badge variant="destructive">Cierre forzado</Badge>}
-                        {shift.status === 'OPEN' &&
+                        {shift.status !== 'CLOSED' &&
                           user?.role === 'OWNER' &&
                           shift.openedById !== user.id && (
                             <Button
@@ -509,6 +552,7 @@ export const ShiftsClient = () => {
                                 setForceTarget({
                                   id: shift.id,
                                   label: `${shift.openedBy.name} (${shift.cashRegister.name})`,
+                                  count: storedCount(shift),
                                 });
                                 setCloseOpen(true);
                               }}
@@ -622,13 +666,8 @@ export const ShiftsClient = () => {
       <Dialog
         open={closeOpen}
         onOpenChange={(open) => {
-          setCloseOpen(open);
-          if (!open) {
-            setForceTarget(null);
-            setPreviewCounted(null);
-            setCounted(undefined);
-            setNote('');
-          }
+          if (open) setCloseOpen(true);
+          else dismissClose();
         }}
       >
         <DialogContent>
@@ -636,53 +675,19 @@ export const ShiftsClient = () => {
             <DialogTitle>{forceTarget ? 'Cierre forzado' : 'Cerrar turno'}</DialogTitle>
             <DialogDescription>
               {forceTarget
-                ? `Vas a cerrar con tu conteo el turno de ${forceTarget.label}. Quedará marcado como cierre forzado. `
+                ? preview
+                  ? `Vas a cerrar el turno de ${forceTarget.label} con el conteo ya registrado. Quedará marcado como cierre forzado.`
+                  : `Vas a cerrar con tu conteo el turno de ${forceTarget.label}. Quedará marcado como cierre forzado. `
                 : ''}
-              Cuenta el efectivo de la caja. Hasta registrar el conteo no verás el efectivo esperado.
+              {preview
+                ? forceTarget
+                  ? ''
+                  : 'El conteo ya quedó registrado y no se puede cambiar. Agrega la nota y cierra el turno.'
+                : 'Cuenta el efectivo de la caja. Hasta registrar el conteo no verás el efectivo esperado. El conteo queda fijo y el turno ya no admite ventas.'}
             </DialogDescription>
           </DialogHeader>
 
-          {previewCounted === null ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="shift-counted">Efectivo contado</Label>
-                <NumericFormat
-                  id="shift-counted"
-                  aria-label="Efectivo contado"
-                  customInput={Input}
-                  {...moneyInputProps}
-                  prefix="$"
-                  decimalScale={2}
-                  allowNegative={false}
-                  value={counted ?? ''}
-                  onValueChange={(values) => setCounted(values.floatValue)}
-                />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>
-                  Cancelar
-                </Button>
-                <Button type="button" onClick={handleCount}>
-                  Registrar conteo
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : previewQuery.isLoading && !preview ? (
-            <Skeleton className="h-40 w-full" />
-          ) : previewQuery.isError && !preview ? (
-            <div className="flex flex-col gap-4">
-              <p className="text-destructive text-sm">
-                {previewQuery.error instanceof Error
-                  ? previewQuery.error.message
-                  : 'No se pudo calcular el cierre.'}
-              </p>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
-                  Volver a contar
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : preview ? (
+          {preview ? (
             <div className="flex flex-col gap-4">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div>
@@ -694,17 +699,12 @@ export const ShiftsClient = () => {
                   <dd className="font-medium">{money(preview.countedCash)}</dd>
                 </div>
               </dl>
-              <div>
-                <p className="text-sm font-medium">
-                  Descuadre: {money(preview.difference)}{' '}
-                  <Badge variant={preview.difference === 0 ? 'secondary' : 'destructive'}>
-                    {preview.difference === 0 ? 'Cuadra' : preview.difference > 0 ? 'Sobrante' : 'Faltante'}
-                  </Badge>
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  El esperado se recalcula mientras el turno siga abierto.
-                </p>
-              </div>
+              <p className="text-sm font-medium">
+                Descuadre: {money(preview.difference)}{' '}
+                <Badge variant={preview.difference === 0 ? 'secondary' : 'destructive'}>
+                  {preview.difference === 0 ? 'Cuadra' : preview.difference > 0 ? 'Sobrante' : 'Faltante'}
+                </Badge>
+              </p>
               <Separator />
               <div className="flex flex-col gap-2">
                 <Label htmlFor="shift-note">
@@ -724,15 +724,40 @@ export const ShiftsClient = () => {
                 />
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setPreviewCounted(null)}>
-                  Volver a contar
+                <Button type="button" variant="outline" onClick={dismissClose}>
+                  Cerrar más tarde
                 </Button>
                 <Button type="button" onClick={() => void handleClose()} disabled={closeMutation.isPending}>
                   {closeMutation.isPending ? 'Cerrando…' : 'Cerrar turno'}
                 </Button>
               </DialogFooter>
             </div>
-          ) : null}
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="shift-counted">Efectivo contado</Label>
+                <NumericFormat
+                  id="shift-counted"
+                  aria-label="Efectivo contado"
+                  customInput={Input}
+                  {...moneyInputProps}
+                  prefix="$"
+                  decimalScale={2}
+                  allowNegative={false}
+                  value={counted ?? ''}
+                  onValueChange={(values) => setCounted(values.floatValue)}
+                />
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={dismissClose}>
+                  Cancelar
+                </Button>
+                <Button type="button" onClick={() => void handleCount()} disabled={countMutation.isPending}>
+                  {countMutation.isPending ? 'Registrando…' : 'Registrar conteo'}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

@@ -59,6 +59,7 @@ export type SaleStatus = (typeof SaleStatus)[keyof typeof SaleStatus]
 
 export const CashShiftStatus = {
   OPEN: 'OPEN',
+  CLOSING: 'CLOSING',
   CLOSED: 'CLOSED'
 } as const
 

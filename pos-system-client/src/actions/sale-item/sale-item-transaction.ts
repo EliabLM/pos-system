@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient, SaleItem } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
+import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { serializeDecimals } from '../utils';
 import { auditSaleDiscount } from '../sale/sale-discount';
 import { calculateSaleTotals, lineSubtotal, toMoney } from '../sale/sale-totals';
@@ -68,6 +69,7 @@ const recalculateTotals = async (tx: Prisma.TransactionClient, saleId: string) =
 };
 
 const itemErrorResponse = (error: unknown, context: string) => {
+  if (isShiftInClosingError(error)) return { status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null } as const;
   if (error instanceof StockMovementError) return invalidInput(error.message);
   if (isTransactionConflict(error)) return transactionConflictResponse();
   if (error instanceof SaleItemRuleError) return invalidInput(error.message);

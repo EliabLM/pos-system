@@ -10,14 +10,22 @@ test.describe.configure({ mode: 'serial' });
 async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.goto('/dashboard/shifts');
   const main = page.getByRole('main');
+  const finish = page.getByRole('button', { name: 'Terminar cierre' });
   const openCard = main.getByText('Turno abierto', { exact: true });
-  if (!(await openCard.isVisible().catch(() => false))) return;
-
-  await page.getByRole('button', { name: 'Cerrar turno' }).click();
-  await page.getByLabel('Efectivo contado').fill('0');
-  await page.getByRole('button', { name: 'Registrar conteo' }).click();
+  // A previous run may have left it open or already counted.
+  await expect(openCard.or(finish).or(main.getByText('Abrir turno').first())).toBeVisible();
+  if (await finish.isVisible()) {
+    await finish.click();
+  } else if (await openCard.isVisible()) {
+    await page.getByRole('button', { name: 'Cerrar turno' }).click();
+    await page.getByLabel('Efectivo contado').fill('0');
+    await page.getByRole('button', { name: 'Registrar conteo' }).click();
+  } else {
+    return;
+  }
   const note = page.getByLabel('Nota del descuadre');
-  if (await note.isVisible().catch(() => false)) await note.fill('Limpieza de reintento');
+  await expect(note).toBeVisible();
+  await note.fill('Limpieza de reintento');
   await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
   await expect(page.getByText('Reporte de cierre')).toBeVisible();
 }
@@ -76,6 +84,15 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   await page.getByLabel('Efectivo contado').fill(String(counted));
   await page.getByRole('button', { name: 'Registrar conteo' }).click();
   await expect(page.getByText('Efectivo esperado', { exact: true })).toBeVisible();
+  await expect(page.getByText(/105\.500,00/)).toBeVisible();
+
+  // The count is fixed (#307): leaving the dialog keeps it and only the note is left.
+  await page.getByRole('button', { name: 'Cerrar más tarde' }).click();
+  await expect(page.getByRole('main').getByText('Turno en cierre', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar', exact: true })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Terminar cierre' }).click();
+  await expect(page.getByLabel('Efectivo contado')).toHaveCount(0);
   await expect(page.getByText(/105\.500,00/)).toBeVisible();
   await page.getByLabel('Nota del descuadre').fill('Faltante de 500 en el conteo');
   await page.getByRole('button', { name: 'Cerrar turno' }).last().click();

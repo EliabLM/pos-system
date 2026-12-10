@@ -1,7 +1,5 @@
 import {
   CashMovementType,
-  CashShiftStatus,
-  MembershipRole,
   Prisma,
   PrismaClient,
 } from '@pos/core/prisma/client';
@@ -9,20 +7,17 @@ import { ActionResponse } from '@/interfaces';
 import { toBusinessDayKey } from '@/lib/time';
 import { ActorError, type Actor } from '@/lib/auth/actor';
 import { RuleError, type RuleErrorKind } from '@pos/core/errors';
-import { ACTIVE_MEMBERSHIP_WHERE } from '@pos/core/membership-rules';
 import { InvalidCursorError } from '@pos/core/pagination';
-import { expectedCash, lockShift } from '@pos/core/shift-cash';
+import { closeShift, countShift } from '@pos/core/shift-close';
 import { buildShiftReport, getShiftReport, listShifts, type ShiftReport } from '@pos/core/shift-history';
 import { movementInclude, recordShiftMovement, type CashMovementWithCreator } from '@pos/core/shift-movements';
 import {
   findCurrentShift,
   getShiftOptions,
   openShift,
-  shiftInclude,
   type ShiftOption,
   type ShiftWithRelations,
 } from '@pos/core/shifts';
-import { toMoney } from '../sale/sale-totals';
 import {
   closeShiftInputSchema,
   countShiftInputSchema,
@@ -42,10 +37,6 @@ import {
 
 const invalidInput = (message = 'Datos inválidos') =>
   ({ status: 400, message, data: null }) as const;
-const forbidden = (message: string) => ({ status: 403, message, data: null }) as const;
-const notFound = (message = 'Turno no encontrado') =>
-  ({ status: 404, message, data: null }) as const;
-const conflict = (message: string) => ({ status: 409, message, data: null }) as const;
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
@@ -80,41 +71,7 @@ export interface OpenShiftContext {
   movements: CashMovementWithCreator[];
 }
 
-class ShiftNoteRequiredError extends Error {}
-class ShiftAlreadyClosedError extends Error {}
-
-const isOpen = (status: CashShiftStatus) => status === CashShiftStatus.OPEN;
-
-const loadShift = (db: PrismaClient, organizationId: string, shiftId: string) =>
-  db.cashShift.findFirst({
-    where: { id: shiftId, organizationId },
-    include: shiftInclude,
-  });
-
-/**
- * Who may close a shift: its responsible, or the OWNER (cierre forzado, spec
- * #73). An ADMIN never closes the shift of another.
- */
-const assertCanClose = (actor: Actor, shift: { openedById: string }) => {
-  if (shift.openedById !== actor.userId && actor.role !== MembershipRole.OWNER) {
-    return forbidden('Solo el responsable del turno puede cerrarlo');
-  }
-  return null;
-};
-
-/** The OWNER is still an active OWNER of the organization when the close runs. */
-const isActiveOwner = async (tx: Prisma.TransactionClient, actor: Actor) => {
-  const membership = await tx.membership.findFirst({
-    where: {
-      userId: actor.userId,
-      organizationId: actor.organizationId,
-      role: MembershipRole.OWNER,
-      ...ACTIVE_MEMBERSHIP_WHERE,
-    },
-    select: { id: true },
-  });
-  return membership !== null;
-};
+const TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 30000 };
 
 /** Opens a shift with the counted base (core `openShift`); the base is never proposed. */
 export const openShiftForActor = async (
@@ -136,8 +93,8 @@ export const openShiftForActor = async (
 };
 
 /**
- * First close step: compute the expected cash and the difference for a counted
- * amount WITHOUT closing. The UI shows this only after the count is entered.
+ * First close step (core `countShift`): the count is stored and fixed, the
+ * shift goes to «En cierre» and only then the expected cash is revealed.
  */
 export const countShiftCloseForActor = async (
   db: PrismaClient,
@@ -145,30 +102,28 @@ export const countShiftCloseForActor = async (
   shiftId: string,
   input: CountShiftInput
 ): Promise<ActionResponse<ShiftClosePreview | null>> => {
+  const parsed = countShiftInputSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
   try {
-    const parsed = countShiftInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
-
-    const shift = await loadShift(db, actor.organizationId, shiftId);
-    if (!shift) return notFound();
-    const denied = assertCanClose(actor, shift);
-    if (denied) return denied;
-    if (!isOpen(shift.status)) return conflict('El turno ya está cerrado');
-
-    const expected = await expectedCash(db, shift);
-    const counted = toMoney(parsed.data.countedCash);
+    const shift = await db.$transaction((tx) => countShift(tx, actor, shiftId, parsed.data), TRANSACTION_OPTIONS);
     return {
       status: 200,
       message: 'Conteo registrado',
-      data: { expectedCash: expected, countedCash: counted, difference: counted.minus(expected) },
+      data: {
+        expectedCash: shift.expectedCash!,
+        countedCash: shift.countedCash!,
+        difference: shift.difference!,
+      },
     };
   } catch (error) {
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error counting shift:', error);
     return internalError();
   }
 };
 
-/** Second close step: store the arqueo. A non-zero difference requires a note. */
+/** Second close step (core `closeShift`): only the note, mandatory on a difference. */
 export const closeShiftForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -177,75 +132,20 @@ export const closeShiftForActor = async (
 ): Promise<ActionResponse<ShiftReport | null>> => {
   const parsed = closeShiftInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
-  const counted = toMoney(parsed.data.countedCash);
-  const note = parsed.data.note?.trim() ? parsed.data.note.trim() : null;
-
   try {
     const report = await db.$transaction(
-      async (tx) => {
-        // Lock the shift row: a retiro or ingreso cannot land between the
-        // expected-cash calculation and the close (ADR 0001).
-        if (!(await lockShift(tx, actor.organizationId, shiftId))) throw new ShiftNotFoundError();
-
-        const shift = await tx.cashShift.findFirst({
-          where: { id: shiftId, organizationId: actor.organizationId },
-          include: shiftInclude,
-        });
-        if (!shift) throw new ShiftNotFoundError();
-        const forced = shift.openedById !== actor.userId;
-        if (forced && !(actor.role === MembershipRole.OWNER && (await isActiveOwner(tx, actor)))) {
-          throw new ShiftForbiddenError();
-        }
-        if (!isOpen(shift.status)) throw new ShiftAlreadyClosedError();
-
-        const expected = await expectedCash(tx, shift);
-        const difference = counted.minus(expected);
-        if (!difference.isZero() && !note) throw new ShiftNoteRequiredError();
-
-        const updated = await tx.cashShift.updateMany({
-          where: {
-            id: shift.id,
-            organizationId: actor.organizationId,
-            openedById: shift.openedById,
-            status: CashShiftStatus.OPEN,
-          },
-          data: {
-            status: CashShiftStatus.CLOSED,
-            forced,
-            closedById: actor.userId,
-            closedAt: new Date(),
-            countedCash: counted,
-            expectedCash: expected,
-            difference,
-            closingNote: note,
-          },
-        });
-        if (updated.count === 0) throw new ShiftAlreadyClosedError();
-
-        const closed = await tx.cashShift.findUniqueOrThrow({
-          where: { id: shift.id },
-          include: shiftInclude,
-        });
-        return buildShiftReport(tx, closed);
-      },
-      { maxWait: 10000, timeout: 30000 }
+      async (tx) => buildShiftReport(tx, await closeShift(tx, actor, shiftId, parsed.data)),
+      TRANSACTION_OPTIONS
     );
-
     return { status: 200, message: 'Turno cerrado exitosamente', data: report };
   } catch (error) {
-    if (error instanceof ShiftNotFoundError) return notFound();
-    if (error instanceof ShiftForbiddenError) return forbidden('Solo el responsable del turno puede cerrarlo');
-    if (error instanceof ShiftAlreadyClosedError) return conflict('El turno ya está cerrado');
-    if (error instanceof ShiftNoteRequiredError) {
-      return invalidInput('Escribe una nota que explique el descuadre');
-    }
+    const known = ruleResponse(error);
+    if (known) return known;
     console.error('Error closing shift:', error);
     return internalError();
   }
 };
 
-class ShiftNotFoundError extends Error {}
-class ShiftForbiddenError extends Error {}
 /** Retiro or ingreso in an open shift of the actor (core `recordShiftMovement`). */
 export const recordShiftMovementForActor = async (
   db: PrismaClient,
@@ -274,7 +174,7 @@ export const recordShiftMovementForActor = async (
   }
 };
 
-/** Current OPEN shift of the actor, with the last seller used in it. */
+/** The actor's shift that is not closed (open or in closing), with the last seller used in it. */
 export const getMyOpenShiftForActor = async (
   db: PrismaClient,
   actor: Actor

@@ -8,8 +8,9 @@ import { violatedConstraint } from './violated-constraint.js';
  * rules live here once:
  * - an ADMIN only sees and opens cajas of its store; the OWNER, of any store of
  *   the organization; nobody sees another organization;
- * - one OPEN shift per caja and per person (partial unique indexes in SQL, so
- *   of two simultaneous openings only one wins);
+ * - one shift not CLOSED per caja and per person (partial unique indexes in
+ *   SQL, so of two simultaneous openings only one wins): a shift in closing
+ *   (`CLOSING`, see `shift-close.ts`) still holds both;
  * - the base is what the person counted; the count of the caja's last close is
  *   only a reference, and a different base keeps the signed difference.
  *
@@ -22,6 +23,16 @@ type ShiftDb = Pick<PrismaClient, 'cashRegister' | 'cashShift'>;
 export const NO_ASSIGNED_STORE_MESSAGE = 'No tienes una tienda asignada. Pide al propietario que te asigne una';
 export const REGISTER_BUSY_MESSAGE = 'La caja ya tiene un turno abierto';
 export const ALREADY_OPEN_MESSAGE = 'Ya tienes un turno abierto. Ciérralo antes de abrir otro';
+
+/** What a closing shift answers to anything but its close. */
+export const SHIFT_IN_CLOSING_MESSAGE = 'Este turno está en cierre';
+
+/** True for the rejection of a database trigger on a closing shift. */
+export const isShiftInClosingError = (error: unknown) =>
+  error instanceof Error && error.message.includes(SHIFT_IN_CLOSING_MESSAGE);
+
+/** A shift that still holds its caja and its responsible: open or in closing. */
+export const NOT_CLOSED = { not: CashShiftStatus.CLOSED };
 
 export const shiftInclude = {
   cashRegister: { include: { store: { select: { id: true, name: true } } } },
@@ -39,7 +50,7 @@ function assignedStore(actor: Actor): string {
   return actor.storeId;
 }
 
-const toMoney = (value: number | Prisma.Decimal) =>
+export const toMoney = (value: number | Prisma.Decimal) =>
   new Prisma.Decimal(value).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
 /** Counted cash of the last closed shift of each caja: the reference of the next opening. */
@@ -90,7 +101,7 @@ export async function getShiftOptions(
       name: true,
       store: { select: { id: true, name: true } },
       shifts: {
-        where: { status: CashShiftStatus.OPEN },
+        where: { status: NOT_CLOSED },
         select: { id: true, openedAt: true, openedBy: { select: { id: true, name: true } } },
         take: 1,
       },
@@ -105,10 +116,10 @@ export async function getShiftOptions(
   }));
 }
 
-/** The OPEN shift of the actor, or null. */
+/** The shift of the actor that is not closed yet (open or in closing), or null. */
 export function findCurrentShift(db: Pick<ShiftDb, 'cashShift'>, actor: Actor): Promise<ShiftWithRelations | null> {
   return db.cashShift.findFirst({
-    where: { organizationId: actor.organizationId, openedById: actor.userId, status: CashShiftStatus.OPEN },
+    where: { organizationId: actor.organizationId, openedById: actor.userId, status: NOT_CLOSED },
     include: shiftInclude,
     orderBy: { openedAt: 'desc' },
   });
@@ -124,6 +135,8 @@ export interface OpenShiftInput {
 const CONFLICT_BY_INDEX: Record<string, string> = {
   cash_shifts_one_open_per_register: REGISTER_BUSY_MESSAGE,
   cash_shifts_one_open_per_user: ALREADY_OPEN_MESSAGE,
+  cash_shifts_one_unclosed_per_register: REGISTER_BUSY_MESSAGE,
+  cash_shifts_one_unclosed_per_user: ALREADY_OPEN_MESSAGE,
 };
 
 /**
@@ -150,11 +163,11 @@ export async function openShift(db: ShiftDb, actor: Actor, input: OpenShiftInput
 
   const [busy, mine, counted] = await Promise.all([
     db.cashShift.findFirst({
-      where: { organizationId: actor.organizationId, cashRegisterId: register.id, status: CashShiftStatus.OPEN },
+      where: { organizationId: actor.organizationId, cashRegisterId: register.id, status: NOT_CLOSED },
       select: { id: true },
     }),
     db.cashShift.findFirst({
-      where: { organizationId: actor.organizationId, openedById: actor.userId, status: CashShiftStatus.OPEN },
+      where: { organizationId: actor.organizationId, openedById: actor.userId, status: NOT_CLOSED },
       select: { id: true },
     }),
     lastCountedCash(db, actor, [register.id]),

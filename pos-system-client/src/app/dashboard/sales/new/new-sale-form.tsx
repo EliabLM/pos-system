@@ -535,7 +535,11 @@ export const NewSaleForm = () => {
             Abre un turno antes de vender: toda venta pertenece a un turno.
           </div>
         )}
-        {openShift.data?.shift && (
+        {openShift.data?.shift.status === 'CLOSING' ? (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            Este turno está en cierre: termina de cerrarlo en Caja y turnos y abre otro para vender.
+          </div>
+        ) : openShift.data?.shift && (
           <p className="text-muted-foreground text-sm">
             Turno abierto: {openShift.data.shift.cashRegister.name} ·{' '}
             {openShift.data.shift.cashRegister.store.name}

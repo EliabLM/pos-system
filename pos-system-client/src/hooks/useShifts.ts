@@ -25,7 +25,6 @@ import type {
   ShiftsFilterInput,
 } from '@/actions/shift/shift.schemas';
 import type { Serialized } from '@/interfaces';
-import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
 
 export type CashMovement = Serialized<CashMovementRaw>;
@@ -119,23 +118,22 @@ export const useOpenShift = () => {
 };
 
 /**
- * Close preview for a counted amount. It is a query, not a one-shot mutation:
- * while the close dialog shows the expected cash it refetches (and movement
- * mutations invalidate it), so a retiro or ingreso that lands between the
- * count and the close cannot leave a stale expected amount on screen.
+ * First close step: the count is stored and cannot change; the shift goes to
+ * «En cierre» and only then the answer reveals the expected cash.
  */
-export const useShiftClosePreview = (shiftId: string | null, countedCash: number | null) =>
-  useQuery({
-    queryKey: ['shifts', 'close-preview', shiftId, countedCash],
-    queryFn: async () => {
-      if (!shiftId || countedCash === null) throw new Error('Turno y conteo requeridos');
+export const useCountShift = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+  return useMutation({
+    mutationFn: async ({ shiftId, countedCash }: { shiftId: string; countedCash: number }) => {
       const response = await countShiftClose(shiftId, { countedCash });
       if (response.status !== 200) throw new Error(response.message);
       return response.data as ShiftClosePreview;
     },
-    enabled: !!shiftId && countedCash !== null,
-    ...liveQuery('shifts'),
+    // Also on failure: someone else may have counted it meanwhile.
+    onSettled: () => invalidateShifts(queryClient, user?.organizationId),
   });
+};
 
 export const useCloseShift = () => {
   const queryClient = useQueryClient();
