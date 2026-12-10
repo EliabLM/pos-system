@@ -1222,6 +1222,8 @@ model OauthConsent {
   scopes                  Json?
   createdAt               DateTime? @map("created_at") @db.Timestamptz
   updatedAt               DateTime? @map("updated_at") @db.Timestamptz
+  // Ours, not Better Auth's (#336): the assistant's last request to /mcp.
+  lastUsedAt              DateTime? @map("last_used_at") @db.Timestamptz
 
   client       OauthClient  @relation(fields: [clientId], references: [clientId])
   user         User?        @relation(fields: [userId], references: [id])

@@ -31,6 +31,7 @@ export type OauthConsentMinAggregateOutputType = {
   referenceId: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  lastUsedAt: Date | null
 }
 
 export type OauthConsentMaxAggregateOutputType = {
@@ -40,6 +41,7 @@ export type OauthConsentMaxAggregateOutputType = {
   referenceId: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  lastUsedAt: Date | null
 }
 
 export type OauthConsentCountAggregateOutputType = {
@@ -52,6 +54,7 @@ export type OauthConsentCountAggregateOutputType = {
   scopes: number
   createdAt: number
   updatedAt: number
+  lastUsedAt: number
   _all: number
 }
 
@@ -63,6 +66,7 @@ export type OauthConsentMinAggregateInputType = {
   referenceId?: true
   createdAt?: true
   updatedAt?: true
+  lastUsedAt?: true
 }
 
 export type OauthConsentMaxAggregateInputType = {
@@ -72,6 +76,7 @@ export type OauthConsentMaxAggregateInputType = {
   referenceId?: true
   createdAt?: true
   updatedAt?: true
+  lastUsedAt?: true
 }
 
 export type OauthConsentCountAggregateInputType = {
@@ -84,6 +89,7 @@ export type OauthConsentCountAggregateInputType = {
   scopes?: true
   createdAt?: true
   updatedAt?: true
+  lastUsedAt?: true
   _all?: true
 }
 
@@ -169,6 +175,7 @@ export type OauthConsentGroupByOutputType = {
   scopes: runtime.JsonValue | null
   createdAt: Date | null
   updatedAt: Date | null
+  lastUsedAt: Date | null
   _count: OauthConsentCountAggregateOutputType | null
   _min: OauthConsentMinAggregateOutputType | null
   _max: OauthConsentMaxAggregateOutputType | null
@@ -202,6 +209,7 @@ export type OauthConsentWhereInput = {
   scopes?: Prisma.JsonNullableFilter<"OauthConsent">
   createdAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
+  lastUsedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
   client?: Prisma.XOR<Prisma.OauthClientScalarRelationFilter, Prisma.OauthClientWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
@@ -217,6 +225,7 @@ export type OauthConsentOrderByWithRelationInput = {
   scopes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastUsedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   client?: Prisma.OauthClientOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   organization?: Prisma.OrganizationOrderByWithRelationInput
@@ -235,6 +244,7 @@ export type OauthConsentWhereUniqueInput = Prisma.AtLeast<{
   scopes?: Prisma.JsonNullableFilter<"OauthConsent">
   createdAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
+  lastUsedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
   client?: Prisma.XOR<Prisma.OauthClientScalarRelationFilter, Prisma.OauthClientWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
@@ -250,6 +260,7 @@ export type OauthConsentOrderByWithAggregationInput = {
   scopes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastUsedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.OauthConsentCountOrderByAggregateInput
   _max?: Prisma.OauthConsentMaxOrderByAggregateInput
   _min?: Prisma.OauthConsentMinOrderByAggregateInput
@@ -268,6 +279,7 @@ export type OauthConsentScalarWhereWithAggregatesInput = {
   scopes?: Prisma.JsonNullableWithAggregatesFilter<"OauthConsent">
   createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OauthConsent"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OauthConsent"> | Date | string | null
+  lastUsedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OauthConsent"> | Date | string | null
 }
 
 export type OauthConsentCreateInput = {
@@ -277,6 +289,7 @@ export type OauthConsentCreateInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
   client: Prisma.OauthClientCreateNestedOneWithoutConsentsInput
   user?: Prisma.UserCreateNestedOneWithoutOauthConsentsInput
   organization: Prisma.OrganizationCreateNestedOneWithoutAssistantConsentsInput
@@ -292,6 +305,7 @@ export type OauthConsentUncheckedCreateInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentUpdateInput = {
@@ -301,6 +315,7 @@ export type OauthConsentUpdateInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   client?: Prisma.OauthClientUpdateOneRequiredWithoutConsentsNestedInput
   user?: Prisma.UserUpdateOneWithoutOauthConsentsNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutAssistantConsentsNestedInput
@@ -316,6 +331,7 @@ export type OauthConsentUncheckedUpdateInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentCreateManyInput = {
@@ -328,6 +344,7 @@ export type OauthConsentCreateManyInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentUpdateManyMutationInput = {
@@ -337,6 +354,7 @@ export type OauthConsentUpdateManyMutationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentUncheckedUpdateManyInput = {
@@ -349,6 +367,7 @@ export type OauthConsentUncheckedUpdateManyInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentListRelationFilter = {
@@ -371,6 +390,7 @@ export type OauthConsentCountOrderByAggregateInput = {
   scopes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lastUsedAt?: Prisma.SortOrder
 }
 
 export type OauthConsentMaxOrderByAggregateInput = {
@@ -380,6 +400,7 @@ export type OauthConsentMaxOrderByAggregateInput = {
   referenceId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lastUsedAt?: Prisma.SortOrder
 }
 
 export type OauthConsentMinOrderByAggregateInput = {
@@ -389,6 +410,7 @@ export type OauthConsentMinOrderByAggregateInput = {
   referenceId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lastUsedAt?: Prisma.SortOrder
 }
 
 export type OauthConsentCreateNestedManyWithoutOrganizationInput = {
@@ -524,6 +546,7 @@ export type OauthConsentCreateWithoutOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
   client: Prisma.OauthClientCreateNestedOneWithoutConsentsInput
   user?: Prisma.UserCreateNestedOneWithoutOauthConsentsInput
 }
@@ -537,6 +560,7 @@ export type OauthConsentUncheckedCreateWithoutOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentCreateOrConnectWithoutOrganizationInput = {
@@ -578,6 +602,7 @@ export type OauthConsentScalarWhereInput = {
   scopes?: Prisma.JsonNullableFilter<"OauthConsent">
   createdAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
+  lastUsedAt?: Prisma.DateTimeNullableFilter<"OauthConsent"> | Date | string | null
 }
 
 export type OauthConsentCreateWithoutUserInput = {
@@ -587,6 +612,7 @@ export type OauthConsentCreateWithoutUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
   client: Prisma.OauthClientCreateNestedOneWithoutConsentsInput
   organization: Prisma.OrganizationCreateNestedOneWithoutAssistantConsentsInput
 }
@@ -600,6 +626,7 @@ export type OauthConsentUncheckedCreateWithoutUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentCreateOrConnectWithoutUserInput = {
@@ -635,6 +662,7 @@ export type OauthConsentCreateWithoutClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
   user?: Prisma.UserCreateNestedOneWithoutOauthConsentsInput
   organization: Prisma.OrganizationCreateNestedOneWithoutAssistantConsentsInput
 }
@@ -648,6 +676,7 @@ export type OauthConsentUncheckedCreateWithoutClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentCreateOrConnectWithoutClientInput = {
@@ -685,6 +714,7 @@ export type OauthConsentCreateManyOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentUpdateWithoutOrganizationInput = {
@@ -694,6 +724,7 @@ export type OauthConsentUpdateWithoutOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   client?: Prisma.OauthClientUpdateOneRequiredWithoutConsentsNestedInput
   user?: Prisma.UserUpdateOneWithoutOauthConsentsNestedInput
 }
@@ -707,6 +738,7 @@ export type OauthConsentUncheckedUpdateWithoutOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentUncheckedUpdateManyWithoutOrganizationInput = {
@@ -718,6 +750,7 @@ export type OauthConsentUncheckedUpdateManyWithoutOrganizationInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentCreateManyUserInput = {
@@ -729,6 +762,7 @@ export type OauthConsentCreateManyUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentUpdateWithoutUserInput = {
@@ -738,6 +772,7 @@ export type OauthConsentUpdateWithoutUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   client?: Prisma.OauthClientUpdateOneRequiredWithoutConsentsNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutAssistantConsentsNestedInput
 }
@@ -751,6 +786,7 @@ export type OauthConsentUncheckedUpdateWithoutUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentUncheckedUpdateManyWithoutUserInput = {
@@ -762,6 +798,7 @@ export type OauthConsentUncheckedUpdateManyWithoutUserInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentCreateManyClientInput = {
@@ -773,6 +810,7 @@ export type OauthConsentCreateManyClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
+  lastUsedAt?: Date | string | null
 }
 
 export type OauthConsentUpdateWithoutClientInput = {
@@ -782,6 +820,7 @@ export type OauthConsentUpdateWithoutClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneWithoutOauthConsentsNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutAssistantConsentsNestedInput
 }
@@ -795,6 +834,7 @@ export type OauthConsentUncheckedUpdateWithoutClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type OauthConsentUncheckedUpdateManyWithoutClientInput = {
@@ -806,6 +846,7 @@ export type OauthConsentUncheckedUpdateManyWithoutClientInput = {
   scopes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastUsedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -820,6 +861,7 @@ export type OauthConsentSelect<ExtArgs extends runtime.Types.Extensions.Internal
   scopes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lastUsedAt?: boolean
   client?: boolean | Prisma.OauthClientDefaultArgs<ExtArgs>
   user?: boolean | Prisma.OauthConsent$userArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -835,6 +877,7 @@ export type OauthConsentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   scopes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lastUsedAt?: boolean
   client?: boolean | Prisma.OauthClientDefaultArgs<ExtArgs>
   user?: boolean | Prisma.OauthConsent$userArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -850,6 +893,7 @@ export type OauthConsentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   scopes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lastUsedAt?: boolean
   client?: boolean | Prisma.OauthClientDefaultArgs<ExtArgs>
   user?: boolean | Prisma.OauthConsent$userArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -865,9 +909,10 @@ export type OauthConsentSelectScalar = {
   scopes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lastUsedAt?: boolean
 }
 
-export type OauthConsentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "userId" | "referenceId" | "resources" | "requestedUserInfoClaims" | "scopes" | "createdAt" | "updatedAt", ExtArgs["result"]["oauthConsent"]>
+export type OauthConsentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "userId" | "referenceId" | "resources" | "requestedUserInfoClaims" | "scopes" | "createdAt" | "updatedAt" | "lastUsedAt", ExtArgs["result"]["oauthConsent"]>
 export type OauthConsentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   client?: boolean | Prisma.OauthClientDefaultArgs<ExtArgs>
   user?: boolean | Prisma.OauthConsent$userArgs<ExtArgs>
@@ -901,6 +946,7 @@ export type $OauthConsentPayload<ExtArgs extends runtime.Types.Extensions.Intern
     scopes: runtime.JsonValue | null
     createdAt: Date | null
     updatedAt: Date | null
+    lastUsedAt: Date | null
   }, ExtArgs["result"]["oauthConsent"]>
   composites: {}
 }
@@ -1336,6 +1382,7 @@ export interface OauthConsentFieldRefs {
   readonly scopes: Prisma.FieldRef<"OauthConsent", 'Json'>
   readonly createdAt: Prisma.FieldRef<"OauthConsent", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"OauthConsent", 'DateTime'>
+  readonly lastUsedAt: Prisma.FieldRef<"OauthConsent", 'DateTime'>
 }
     
 

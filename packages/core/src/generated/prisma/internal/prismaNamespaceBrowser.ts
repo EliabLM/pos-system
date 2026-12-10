@@ -786,7 +786,8 @@ export const OauthConsentScalarFieldEnum = {
   requestedUserInfoClaims: 'requestedUserInfoClaims',
   scopes: 'scopes',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  lastUsedAt: 'lastUsedAt'
 } as const
 
 export type OauthConsentScalarFieldEnum = (typeof OauthConsentScalarFieldEnum)[keyof typeof OauthConsentScalarFieldEnum]
