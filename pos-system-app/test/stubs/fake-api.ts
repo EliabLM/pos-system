@@ -1,4 +1,5 @@
 import type {
+  CancelSaleRequest,
   CashMovement,
   CreateSaleRequest,
   Customer,
@@ -35,6 +36,8 @@ export function fakeApi() {
   const movementReplies = new Map<string, { body: string; movement: CashMovement }>();
   /** The same for each sale. */
   const saleReplies = new Map<string, { body: string; sale: Sale }>();
+  /** The same for each annulment. */
+  const cancelReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
   const api = {
     /** `METHOD /path` of every request received. */
@@ -130,6 +133,14 @@ export function fakeApi() {
     stores: [] as { id: string; name: string }[],
     /** Like `dropNextOpenAnswer`, for a sale. */
     dropNextSaleAnswer: false,
+    /** `Idempotency-Key` and body of every `POST /sales/{id}/cancel` received. */
+    cancelRequests: [] as { key: string | null; body: CancelSaleRequest }[],
+    /** Sales cancelled, once per key. */
+    cancellations: 0,
+    /** The rule that says no to cancelling, if any. */
+    cancelDenial: null as { status: number; detail: string } | null,
+    /** Like `dropNextOpenAnswer`, for an annulment. */
+    dropNextCancelAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -250,6 +261,33 @@ export function fakeApi() {
             (!storeId || item.store.id === storeId),
         );
         return page<SaleSummary>(found.map(toSummary), query, api.pageSize);
+      }
+      const cancelId = /^\/api\/v1\/sales\/([^/]+)\/cancel$/.exec(pathname)?.[1];
+      if (cancelId) {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as CancelSaleRequest;
+        api.cancelRequests.push({ key, body });
+        const replay = key ? cancelReplies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.sale);
+        }
+        const index = api.sales.findIndex((item) => item.id === decodeURIComponent(cancelId));
+        const found = api.sales[index];
+        if (!found) return problem(404, 'Venta no encontrada');
+        if (api.cancelDenial) return problem(api.cancelDenial.status, api.cancelDenial.detail);
+        if (found.status === 'CANCELLED') return problem(409, 'La venta ya está anulada');
+        const cancelled: Sale = { ...found, status: 'CANCELLED', overdue: false, balance: 0 };
+        api.sales[index] = cancelled;
+        api.cancellations += 1;
+        if (key) cancelReplies.set(key, { body: JSON.stringify(body), sale: cancelled });
+        if (api.dropNextCancelAnswer) {
+          api.dropNextCancelAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        return Response.json(cancelled);
       }
       const saleId = /^\/api\/v1\/sales\/([^/]+)$/.exec(pathname)?.[1];
       if (saleId) {
