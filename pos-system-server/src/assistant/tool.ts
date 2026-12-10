@@ -4,6 +4,7 @@ import { ActorError } from '@pos/core/actor-error';
 import type { AssistantConnection } from '@pos/core/assistant';
 import type { Actor } from '@pos/core/actor-error';
 import { RuleError } from '@pos/core/errors';
+import { InvalidCursorError } from '@pos/core/pagination';
 import { WRITE_SCOPE } from './authorization.js';
 
 /**
@@ -15,8 +16,9 @@ import { WRITE_SCOPE } from './authorization.js';
  * - `access: 'read'` tools are annotated read-only and work with Consultar;
  *   `'write'` tools are annotated not idempotent and destructive, and need
  *   Operar (`pos:write`).
- * - A rule of the core that says no (`RuleError`, `ActorError`) is a tool
- *   error the assistant can read, in Spanish; anything else is a server error.
+ * - A rule of the core that says no (`RuleError`, `ActorError`, a cursor of no
+ *   list) is a tool error the assistant can read, in Spanish; anything else is a
+ *   server error.
  */
 
 /** Who calls: the actor and the connection resolved from the access token. */
@@ -79,7 +81,9 @@ export function registerTools(server: McpServer, tools: readonly AnyAssistantToo
           const answer = await tool.run(context, tool.input.parse(input));
           return { content: [{ type: 'text', text: answer.text }], structuredContent: answer.data };
         } catch (error) {
-          if (error instanceof RuleError || error instanceof ActorError) return toolError(error.message);
+          if (error instanceof RuleError || error instanceof ActorError || error instanceof InvalidCursorError) {
+            return toolError(error.message);
+          }
           throw error;
         }
       },

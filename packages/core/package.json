@@ -36,6 +36,7 @@
     "./sale-payments": "./dist/adapters/prisma/sale-payments.js",
     "./sale-queries": "./dist/adapters/prisma/sale-queries.js",
     "./sales": "./dist/adapters/prisma/sales.js",
+    "./sales-day": "./dist/adapters/prisma/sales-day.js",
     "./shift-cash": "./dist/adapters/prisma/shift-cash.js",
     "./shift-close": "./dist/adapters/prisma/shift-close.js",
     "./shift-history": "./dist/adapters/prisma/shift-history.js",
