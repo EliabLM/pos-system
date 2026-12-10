@@ -13,8 +13,11 @@ import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
  *   the money enters, even if the sale belongs to another shift;
  * - it never exceeds the saldo por cobrar, never with the «Crédito» method and
  *   never on a cancelled sale; the abono that completes it leaves the sale paid;
+ * - an older payment with the «Crédito» method is not edited;
  * - it is edited or deleted only while its shift is open (a closed one never
- *   changes, ADR 0001), and an ADMIN only in its own.
+ *   changes, ADR 0001), and an ADMIN only in its own;
+ * - no change leaves something to collect on a sale without a due date, which
+ *   would never be vencida: such a sale is undone by cancelling it.
  *
  * They run inside the caller's transaction (`runIdempotent()` in the API) and
  * read everything before their first write (ADR 0003).
@@ -31,6 +34,9 @@ export const PAYMENT_CLOSED_SHIFT_MESSAGE =
   'El abono pertenece a un turno cerrado y no se puede modificar. Registra la corrección en tu turno abierto';
 export const PAYMENT_OTHER_SHIFT_MESSAGE = 'Solo puedes modificar los abonos de tu propio turno abierto';
 export const CANCELLED_SALE_PAYMENT_MESSAGE = 'No se pueden modificar los abonos de una venta anulada';
+export const CREDIT_PAYMENT_EDIT_MESSAGE = 'El medio de pago Crédito ya no se usa: ese pago no se puede editar';
+export const NO_DUE_DATE_BALANCE_MESSAGE =
+  'La venta no tiene fecha de vencimiento y quedaría con saldo por cobrar. Para deshacerla, anúlala';
 
 export const overBalanceMessage = (balance: Prisma.Decimal) =>
   `El abono supera el saldo por cobrar de $ ${balance.toNumber().toLocaleString('es-CO')}`;
@@ -188,7 +194,8 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
       },
       include: {
         shift: { select: { status: true, openedById: true } },
-        sale: { select: { id: true, storeId: true, status: true, total: true } },
+        sale: { select: { id: true, storeId: true, status: true, total: true, dueDate: true } },
+        paymentMethod: { select: { type: true } },
       },
     });
   const found = await load();
@@ -211,6 +218,11 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
   return payment;
 }
 
+/** A sale left with something to collect needs a due date. */
+function assertDueDateForBalance(sale: { total: Prisma.Decimal; dueDate: Date | null }, collected: Prisma.Decimal) {
+  if (!sale.dueDate && collected.lessThan(sale.total)) throw new RuleError('INVALID', NO_DUE_DATE_BALANCE_MESSAGE);
+}
+
 export async function updateSalePayment(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -221,10 +233,12 @@ export async function updateSalePayment(
   if (amount && !amount.greaterThan(0)) throw new RuleError('INVALID', AMOUNT_NOT_POSITIVE_MESSAGE);
 
   const payment = await lockChangeablePayment(tx, actor, ref);
+  if (payment.paymentMethod.type === PaymentType.CREDIT) throw new RuleError('INVALID', CREDIT_PAYMENT_EDIT_MESSAGE);
   const others = await collectedAmount(tx, payment.sale.id, payment.id);
   if (amount && others.plus(amount).greaterThan(payment.sale.total)) {
     throw new RuleError('INVALID', overBalanceMessage(payment.sale.total.minus(others)));
   }
+  if (amount?.lessThan(payment.amount)) assertDueDateForBalance(payment.sale, others.plus(amount));
 
   await tx.salePayment.update({
     where: { id: payment.id },
@@ -241,6 +255,7 @@ export async function deleteSalePayment(
   ref: AbonoRef,
 ): Promise<{ id: string; saleId: string }> {
   const payment = await lockChangeablePayment(tx, actor, ref);
+  assertDueDateForBalance(payment.sale, await collectedAmount(tx, payment.sale.id, payment.id));
   await tx.salePayment.update({ where: { id: payment.id }, data: { isDeleted: true, deletedAt: new Date() } });
   await syncSaleStatus(tx, payment.sale, await collectedAmount(tx, payment.sale.id));
   return { id: payment.id, saleId: payment.sale.id };

@@ -97,12 +97,14 @@ Los casos de uso viven en `@pos/core/sale-payments`: la web (server actions de
 - Cuenta en el turno abierto de quien lo registra, aunque la venta sea de otro turno
   o de otra tienda (el propietario). Sin turno abierto o con el turno en cierre, 409.
 - El medio «Crédito» se rechaza. Un pago antiguo con ese medio no cuenta como
-  cobrado: ni en el saldo ni para dejar la venta pagada.
+  cobrado: ni en el saldo ni para dejar la venta pagada, y no se edita (422).
 - El administrador solo abona ventas de su tienda (403).
 - Editar y borrar (`PATCH` y `DELETE /api/v1/sales/{id}/payments/{paymentId}`, y la
   web): solo con el turno del abono abierto (en cierre o cerrado, 409) y el
   administrador solo en su propio turno (403). Borrar es lógico; si la venta estaba
   pagada, vuelve a deber.
+- Una venta sin fecha de vencimiento (nació pagada) no puede quedar con saldo:
+  borrar su pago o bajarle el monto es 422; para deshacerla se anula.
 
 ## Saldo por cobrar del cliente (#323)
 

@@ -293,6 +293,19 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       expect(await paymentsOf(saleId)).toBe(0);
     });
 
+    it('el administrador con su turno en cierre no abona, aunque la venta sea de otro turno (409)', async () => {
+      const seller = await cashierWithShift(alpha, 'alfa-vende-abierto');
+      const collector = await cashierWithShift(alpha, 'alfa-cobra-en-cierre');
+      const saleId = await sellOnCredit(seller.cashier, alphaShop);
+      await expectedCashOf(collector.cashier, collector.shiftId);
+
+      const res = await pay(collector.cashier, saleId, { paymentMethodId: alphaShop.cash, amount: 1_000 });
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('Este turno está en cierre');
+      expect(await paymentsOf(saleId)).toBe(0);
+    });
+
     it('el administrador no abona ventas de otra tienda (403)', async () => {
       const south = await db.store.create({
         data: { organizationId: alpha.organization.id, name: 'Sur', address: 'Calle 3', saleNumberPrefix: 'S' },
@@ -431,6 +444,33 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       expect((await remove(cashier, saleId, paymentId)).status).toBe(404);
     });
 
+    it('no deja saldo en una venta sin fecha de vencimiento: para deshacerla se anula (422)', async () => {
+      const { cashier } = await cashierWithShift(alpha, 'alfa-nacio-pagada');
+      const sold = await request(app)
+        .post('/api/v1/sales')
+        .set('cookie', await as(cashier))
+        .set('idempotency-key', randomUUID())
+        .send({
+          sellerId: alphaShop.seller,
+          status: 'PAID',
+          items: [{ productId: alphaShop.product, quantity: 4 }],
+          payments: [{ paymentMethodId: alphaShop.cash, amount: 10_000 }],
+        });
+      expect(sold.status).toBe(201);
+      const { id: saleId, payments } = sold.body;
+
+      for (const res of [
+        await remove(cashier, saleId, payments[0].id),
+        await edit(cashier, saleId, payments[0].id, { amount: 9_000 }),
+      ]) {
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe(
+          'La venta no tiene fecha de vencimiento y quedaría con saldo por cobrar. Para deshacerla, anúlala',
+        );
+      }
+      expect(await saleOf(cashier, saleId)).toMatchObject({ status: 'PAID', paid: 10_000, balance: 0 });
+    });
+
     it('rechaza subir el abono por encima del saldo (422)', async () => {
       const { cashier, saleId, paymentId } = await saleWithAbono('alfa-edita-de-mas');
 
@@ -559,6 +599,20 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
     const res = await pay(cashier, saleId, { paymentMethodId: alphaShop.cash, amount: 10_000 });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ status: 'PAID', paid: 10_000, balance: 0 });
+  });
+
+  it('un pago antiguo con el medio Crédito no se edita (422)', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-pago-viejo-edita');
+    const saleId = await sellOnCredit(cashier, alphaShop);
+    const old = await db.salePayment.create({
+      data: { saleId, shiftId, paymentMethodId: alphaShop.credit, amount: 10_000 },
+    });
+
+    for (const body of [{ amount: 20 }, { reference: 'x' }]) {
+      const res = await edit(cashier, saleId, old.id, body);
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('El medio de pago Crédito ya no se usa: ese pago no se puede editar');
+    }
   });
 
 });
