@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
 
 // Contrato de categorías (#12): tenant e identidad salen del actor de sesión.
 const category = await load('src/actions/category/index.ts');
@@ -38,6 +38,21 @@ test('category: control positivo, el admin de B actualiza su categoría con filt
   const update = state.writes.find((w) => w.method === 'update');
   assert.deepEqual(update.where, { id: ID.category, organizationId: 'org-b', isDeleted: false });
   assert.ok(!('organizationId' in update.data));
+});
+
+test('category.createCategory: un nombre repetido responde 409 con el mensaje, no un error interno (#348)', async () => {
+  reset(OWNER_A);
+  const create = prisma.category.create;
+  prisma.category.create = async () => {
+    throw Object.assign(new Error('Unique constraint failed'), { name: 'PrismaClientKnownRequestError', code: 'P2002' });
+  };
+  try {
+    const result = await category.createCategory({ name: 'Cat B' });
+    assert.equal(result.status, 409);
+    assert.equal(result.message, 'Ya existe una categoría con ese nombre');
+  } finally {
+    prisma.category.create = create;
+  }
 });
 
 // Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.

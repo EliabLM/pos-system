@@ -1,9 +1,14 @@
 'use server';
 
-import { MembershipRole, Prisma, Seller } from '@pos/core/prisma/client';
+import {
+  createSeller as createSellerInCore,
+  deleteSeller as deleteSellerInCore,
+  updateSeller as updateSellerInCore,
+} from '@pos/core/catalog-writes';
+import { MembershipRole, Seller } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { findActiveSellers } from '@pos/core/catalogs';
+import { findActiveSellers, findSellers } from '@pos/core/catalogs';
 import { prisma } from '../utils';
 import {
   firstIssue,
@@ -13,6 +18,7 @@ import {
   paginationSchema,
   type PaginationInput,
 } from '../common.schemas';
+import { ruleResponse } from '../transaction-errors';
 import {
   createSellerInputSchema,
   sellerFiltersSchema,
@@ -30,24 +36,12 @@ import {
  */
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-const sellerNotFound = () => ({ status: 404, message: 'Vendedor no encontrado', data: null }) as const;
-
 const handleError = (error: unknown, context: string) => {
-  const denied = actorErrorResponse(error);
-  if (denied) return denied;
+  const refused = actorErrorResponse(error) ?? ruleResponse(error);
+  if (refused) return refused;
   console.error(`Error ${context}:`, error);
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    return { status: 409, message: 'Ya existe un vendedor con ese nombre', data: null } as const;
-  }
   return internalError();
 };
-
-/** Live seller of the actor's organization, or null. */
-const findSeller = (organizationId: string, sellerId: string) =>
-  prisma.seller.findFirst({
-    where: { id: sellerId, organizationId, isDeleted: false },
-    select: { id: true, userId: true },
-  });
 
 // ===========================
 // SELLER ACTIONS
@@ -62,9 +56,7 @@ export const createSeller = async (
     const parsed = createSellerInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const seller = await prisma.seller.create({
-      data: { organizationId: actor.organizationId, name: parsed.data.name },
-    });
+    const seller = await createSellerInCore(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Vendedor creado exitosamente', data: seller };
   } catch (error) {
@@ -83,30 +75,12 @@ export const getSellers = async (
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedFilters.success || !parsedPagination.success) return invalidInput();
 
-    const f = parsedFilters.data;
-    const whereClause: Prisma.SellerWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      // #90: el vendedor de una cuenta dada de baja no se lista; la fila sigue
-      // viva (sus ventas la conservan) y vuelve al restaurar la membresía.
-      OR: [{ userId: null }, { user: { isDeleted: false } }],
-    };
-    if (f?.isActive !== undefined) whereClause.isActive = f.isActive;
-    if (f?.search) whereClause.name = { contains: f.search, mode: 'insensitive' };
+    const data = await findSellers(prisma, actor, parsedFilters.data ?? {}, {
+      page: parsedPagination.data?.page ?? 1,
+      limit: parsedPagination.data?.limit ?? 200,
+    });
 
-    const page = parsedPagination.data?.page ?? 1;
-    const limit = parsedPagination.data?.limit ?? 200;
-    const [total, sellers] = await Promise.all([
-      prisma.seller.count({ where: whereClause }),
-      prisma.seller.findMany({
-        where: whereClause,
-        orderBy: { name: 'asc' },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
-
-    return { status: 200, message: 'Vendedores obtenidos exitosamente', data: { sellers, total } };
+    return { status: 200, message: 'Vendedores obtenidos exitosamente', data };
   } catch (error) {
     return handleError(error, 'obteniendo vendedores');
   }
@@ -160,23 +134,7 @@ export const updateSeller = async (
     const parsed = updateSellerInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const existing = await findSeller(actor.organizationId, id.data);
-    if (!existing) return sellerNotFound();
-    if (existing.userId) {
-      return {
-        status: 403,
-        message: 'Los vendedores vinculados a una cuenta se administran desde Usuarios',
-        data: null,
-      };
-    }
-
-    const seller = await prisma.seller.update({
-      where: { id: existing.id },
-      data: {
-        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-        ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
-      },
-    });
+    const seller = await updateSellerInCore(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Vendedor actualizado exitosamente', data: seller };
   } catch (error) {
@@ -191,21 +149,7 @@ export const deleteSeller = async (sellerId: string): Promise<ActionResponse<nul
     const id = idSchema.safeParse(sellerId);
     if (!id.success) return invalidInput('ID de vendedor es requerido');
 
-    const existing = await findSeller(actor.organizationId, id.data);
-    if (!existing) return sellerNotFound();
-    if (existing.userId) {
-      return {
-        status: 403,
-        message: 'Los vendedores vinculados a una cuenta se administran desde Usuarios',
-        data: null,
-      };
-    }
-
-    // The row stays: sales keep pointing to it (name and seller report).
-    await prisma.seller.update({
-      where: { id: existing.id },
-      data: { isDeleted: true, deletedAt: new Date() },
-    });
+    await deleteSellerInCore(prisma, actor, id.data);
 
     return { status: 200, message: 'Vendedor eliminado exitosamente', data: null };
   } catch (error) {

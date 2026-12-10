@@ -1,11 +1,17 @@
 'use server';
 
-import { MembershipRole, PaymentMethod, Prisma } from '@pos/core/prisma/client';
+import {
+  createPaymentMethod as createPaymentMethodInCore,
+  deletePaymentMethod,
+  updatePaymentMethod as updatePaymentMethodInCore,
+} from '@pos/core/catalog-writes';
+import { MembershipRole, PaymentMethod } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { findPaymentMethods } from '@pos/core/catalogs';
 import { prisma } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
+import { ruleResponse } from '../transaction-errors';
 import {
   createPaymentMethodInputSchema,
   updatePaymentMethodInputSchema,
@@ -15,22 +21,12 @@ import {
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-const paymentMethodNotFound = () => ({ status: 404, message: 'Método de pago no encontrado', data: null }) as const;
 const invalidPaymentMethodId = () => invalidInput('ID del método de pago es requerido');
 
 const handleError = (error: unknown, context: string) => {
-  const denied = actorErrorResponse(error);
-  if (denied) return denied;
+  const refused = actorErrorResponse(error) ?? ruleResponse(error);
+  if (refused) return refused;
   console.error(`Error ${context}:`, error);
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2002') {
-      return { status: 409, message: 'Ya existe un método de pago con ese nombre', data: null } as const;
-    }
-    if (error.code === 'P2025') return paymentMethodNotFound();
-    if (error.code === 'P2003') {
-      return { status: 400, message: 'El método de pago tiene pagos asociados', data: null } as const;
-    }
-  }
   return internalError();
 };
 
@@ -43,9 +39,7 @@ export const createPaymentMethod = async (
     const parsed = createPaymentMethodInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const newPaymentMethod = await prisma.paymentMethod.create({
-      data: { ...parsed.data, organizationId: actor.organizationId },
-    });
+    const newPaymentMethod = await createPaymentMethodInCore(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Método de pago creado exitosamente', data: newPaymentMethod };
   } catch (error) {
@@ -79,14 +73,7 @@ export const updatePaymentMethod = async (
     const parsed = updatePaymentMethodInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.paymentMethod.findFirst({ where, select: { id: true } });
-    if (!existing) return paymentMethodNotFound();
-
-    const updated = await prisma.paymentMethod.update({
-      where,
-      data: { ...parsed.data, updatedAt: new Date() },
-    });
+    const updated = await updatePaymentMethodInCore(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Método de pago actualizado exitosamente', data: updated };
   } catch (error) {
@@ -101,14 +88,7 @@ export const softDeletePaymentMethod = async (paymentMethodId: string): Promise<
     const id = idSchema.safeParse(paymentMethodId);
     if (!id.success) return invalidPaymentMethodId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.paymentMethod.findFirst({ where, select: { id: true } });
-    if (!existing) return paymentMethodNotFound();
-
-    await prisma.paymentMethod.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), isActive: false },
-    });
+    await deletePaymentMethod(prisma, actor, id.data);
 
     return { status: 200, message: 'Método de pago eliminado (soft) exitosamente', data: null };
   } catch (error) {

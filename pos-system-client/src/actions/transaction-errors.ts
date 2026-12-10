@@ -1,4 +1,4 @@
-import type { RuleError, RuleErrorKind } from '@pos/core/errors';
+import { RuleError, type RuleErrorKind } from '@pos/core/errors';
 import { Prisma } from '@pos/core/prisma/client';
 
 /**
@@ -30,3 +30,6 @@ const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
 /** The `ActionResponse` of a rule of the core that said no. */
 export const ruleErrorResponse = (error: RuleError) =>
   ({ status: RULE_STATUS[error.kind], message: error.message, data: null }) as const;
+
+/** `ruleErrorResponse` for a catch block: null when the error is not a rule of the core. */
+export const ruleResponse = (error: unknown) => (error instanceof RuleError ? ruleErrorResponse(error) : null);

@@ -1,11 +1,17 @@
 'use server';
 
 import { findBrands } from '@pos/core/catalogs';
-import { Brand, MembershipRole, Prisma } from '@pos/core/prisma/client';
+import {
+  createBrand as createBrandInCore,
+  deleteBrand,
+  updateBrand as updateBrandInCore,
+} from '@pos/core/catalog-writes';
+import { Brand, MembershipRole } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
+import { ruleResponse } from '../transaction-errors';
 import {
   createBrandInputSchema,
   updateBrandInputSchema,
@@ -15,16 +21,11 @@ import {
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-const brandInclude = {
-  _count: { select: { products: true } },
-} satisfies Prisma.BrandInclude;
-
-const brandNotFound = () => ({ status: 404, message: 'Marca no encontrada', data: null }) as const;
 const invalidBrandId = () => invalidInput('ID de la marca es requerido');
 
 const handleError = (error: unknown, context: string) => {
-  const denied = actorErrorResponse(error);
-  if (denied) return denied;
+  const refused = actorErrorResponse(error) ?? ruleResponse(error);
+  if (refused) return refused;
   console.error(`Error ${context}:`, error);
   return internalError();
 };
@@ -36,15 +37,7 @@ export const createBrand = async (input: CreateBrandInput): Promise<ActionRespon
     const parsed = createBrandInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const newBrand = await prisma.brand.create({
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description ?? null,
-        isActive: parsed.data.isActive ?? true,
-        organizationId: actor.organizationId,
-      },
-      include: brandInclude,
-    });
+    const newBrand = await createBrandInCore(prisma, actor, parsed.data);
 
     return { status: 201, message: 'Marca creada exitosamente', data: newBrand };
   } catch (error) {
@@ -78,15 +71,7 @@ export const updateBrand = async (
     const parsed = updateBrandInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.brand.findFirst({ where, select: { id: true } });
-    if (!existing) return brandNotFound();
-
-    const updatedBrand = await prisma.brand.update({
-      where,
-      data: { ...parsed.data, updatedAt: new Date() },
-      include: brandInclude,
-    });
+    const updatedBrand = await updateBrandInCore(prisma, actor, id.data, parsed.data);
 
     return { status: 200, message: 'Marca actualizada exitosamente', data: updatedBrand };
   } catch (error) {
@@ -101,14 +86,7 @@ export const softDeleteBrand = async (brandId: string): Promise<ActionResponse> 
     const id = idSchema.safeParse(brandId);
     if (!id.success) return invalidBrandId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.brand.findFirst({ where, select: { id: true } });
-    if (!existing) return brandNotFound();
-
-    await prisma.brand.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), isActive: false },
-    });
+    await deleteBrand(prisma, actor, id.data);
 
     return { status: 200, message: 'Marca eliminada (soft) exitosamente', data: null };
   } catch (error) {

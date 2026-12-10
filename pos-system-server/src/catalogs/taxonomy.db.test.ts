@@ -89,7 +89,7 @@ describe('categorías y marcas por HTTP', () => {
 
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(active);
-      expect(res.body.data[0]).toEqual({ id: expect.any(String), name: active[0], isActive: true });
+      expect(res.body.data[0]).toEqual({ id: expect.any(String), name: active[0], description: null, isActive: true });
       expect(res.body.pageInfo).toEqual({ nextCursor: null });
     });
 
