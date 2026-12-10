@@ -31,6 +31,10 @@ y tiene tres pestañas:
   contado (queda fijo, `POST /api/v1/shifts/{id}/count`) y solo entonces ves el esperado y el
   descuadre; cierras con la nota (`POST /api/v1/shifts/{id}/close`), obligatoria si hay descuadre.
   Si sales antes de cerrar, al volver el turno está **en cierre** y solo pide la nota.
+  El propietario ve además los **turnos sin cerrar** de otras personas, con su responsable y desde
+  cuándo (`GET /api/v1/shifts/unclosed`), y puede hacer el **cierre forzado**: en uno abierto
+  cuenta el efectivo y cierra con la nota; en uno en cierre vale el conteo registrado y solo
+  agrega la nota (`POST /api/v1/shifts/{id}/force-close`).
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
 
 ## Instalar el APK en un celular Android

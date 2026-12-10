@@ -46,6 +46,15 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   `closeShift`); la web y la API las llaman. En la API:
   `POST /api/v1/shifts/{id}/count` con `{ countedCash }` y
   `POST /api/v1/shifts/{id}/close` con `{ note }`, ambos con `Idempotency-Key`.
+- Cierre forzado (CC-POS-43, #81, y #308): el propietario cierra el turno de otra
+  persona. Si está abierto, cuenta él el efectivo, ve el esperado y el descuadre
+  y cierra con la nota; si está en cierre, vale el conteo guardado y solo agrega
+  la nota. Siempre queda con `forced = true`. En la API:
+  `GET /api/v1/shifts/unclosed` (los turnos sin cerrar de la organización) y
+  `POST /api/v1/shifts/{id}/force-close`, ambos solo para el propietario. La app
+  los muestra en la pestaña Turno; la web ofrece «Cerrar a la fuerza» en el
+  historial y usa las mismas reglas de `@pos/core/shift-close`. El propietario
+  también puede usar `count` y `close` sobre un turno ajeno, y queda forzado.
 - Retiros e ingresos: el responsable del turno registra una salida o entrada de
   efectivo que no es una venta, con monto y motivo obligatorios. El retiro baja
   el efectivo esperado y el ingreso lo sube; un retiro que dejaría el esperado
@@ -71,7 +80,7 @@ tenga un arqueo confiable. Un turno cerrado no se reabre (ADR 0001).
   (también los cortos): el propietario ve todos; el administrador, los suyos.
   En el tablero, «Cobros del día» reemplaza a «Estado de Caja».
 - Efectivo esperado = base + pagos en efectivo + ingresos − retiros −
-  devoluciones del turno. El cierre forzado queda para un ticket siguiente.
+  devoluciones del turno.
 - Anulaciones (CC-POS-42, issue #80): el administrador anula ventas de su
   turno abierto (el efectivo sale del esperado y el stock vuelve); en un turno
   cerrado o ajeno recibe 403. El propietario anula también ventas de turnos
@@ -91,10 +100,10 @@ la app. Cada una dice en qué issue se implementa.
 | Regla | Issue | Estado |
 | --- | --- | --- |
 | **Base vacía:** la apertura no propone la base; lo contado en el último cierre es solo referencia. | #305 | Implementada |
-| **Idempotencia:** toda escritura de la API (abrir, movimiento, contar, cerrar y cierre forzado) lleva `Idempotency-Key`, un UUID por intento. Misma clave y cuerpo repiten la respuesta sin repetir la operación; otro cuerpo, 422 (ADR 0003). | #305 y las siguientes | Implementada en la apertura y los movimientos |
-| **Conteo fijo:** lo contado en el primer paso del cierre se guarda y no se cambia; el segundo paso solo recibe la nota, obligatoria si hay descuadre. | #307 | Pendiente |
+| **Idempotencia:** toda escritura de la API (abrir, movimiento, contar, cerrar y cierre forzado) lleva `Idempotency-Key`, un UUID por intento. Misma clave y cuerpo repiten la respuesta sin repetir la operación; otro cuerpo, 422 (ADR 0003). | #305 y las siguientes | Implementada |
+| **Conteo fijo:** lo contado en el primer paso del cierre se guarda y no se cambia; el segundo paso solo recibe la nota, obligatoria si hay descuadre. | #307 | Implementada |
 | **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Implementada |
-| **Cierre forzado de un turno en cierre:** el propietario usa el conteo ya guardado del responsable, sin recontar, y solo escribe la nota. Con el turno abierto exige su propio conteo. Siempre queda marcado como forzado. | #308 | Pendiente |
+| **Cierre forzado de un turno en cierre:** el propietario usa el conteo ya guardado del responsable, sin recontar, y solo escribe la nota. Con el turno abierto exige su propio conteo. Siempre queda marcado como forzado. | #308 | Implementada |
 | **Historial y reporte:** el administrador ve sus turnos y el propietario todos; solo un turno cerrado tiene reporte. | #309 | Implementada |
 
 ## Dónde está

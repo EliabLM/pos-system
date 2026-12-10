@@ -43,7 +43,7 @@ Estado de un turno cuyo efectivo ya se contó y todavía no se ha cerrado. No ad
 _Evitar_: pendiente de cierre, precierre, bloqueado
 
 **Cierre forzado**:
-Cierre que hace el propietario, con su propio conteo, de un turno que el responsable dejó abierto. Queda marcado como forzado.
+Cierre que hace el propietario de un turno ajeno que sigue sin cerrar. Si el turno está abierto, el propietario cuenta el efectivo; si está en cierre, no se recuenta: vale el conteo ya registrado y el propietario solo agrega la nota. No existe cierre sin conteo. Siempre queda marcado como forzado.
 
 **Retiro**:
 Salida de efectivo de la caja durante un turno que no es una venta ni una devolución (por ejemplo, llevar dinero a la caja fuerte). Lleva monto y motivo.
