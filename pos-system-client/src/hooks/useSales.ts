@@ -214,12 +214,12 @@ export const useCreateSale = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ saleData, saleItems, salePayments }: CreateSaleParams) => {
+    mutationFn: async (sale: CreateSaleParams) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await createSale({ saleData, saleItems, salePayments });
+      const response = await createSale(sale);
 
       if (response.stockShortages) {
         throw new SaleStockError(response.message, response.stockShortages);
