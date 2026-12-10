@@ -430,6 +430,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`); 403 si el administrador cambia el precio */
+        post: operations["createSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -438,6 +455,14 @@ export interface components {
             /** @description Ruta del campo, como `items.0.quantity` */
             field: string;
             message: string;
+        };
+        StockShortage: {
+            productId: string;
+            productName: string;
+            /** @description Unidades que pide la venta */
+            requested: number;
+            /** @description Unidades disponibles */
+            available: number;
         };
         Problem: {
             /** @description Identificador estable del error, como `urn:pos-agil:problem:forbidden` */
@@ -448,6 +473,8 @@ export interface components {
             detail: string;
             /** @description Campos inválidos (solo en 422) */
             errors?: components["schemas"]["InvalidField"][];
+            /** @description Lo que falta por producto (solo en el 409 de stock insuficiente) */
+            shortages?: components["schemas"]["StockShortage"][];
         };
         PageInfo: {
             /** @description Cursor opaco de la página siguiente; `null` en la última */
@@ -617,6 +644,110 @@ export interface components {
                 name: string;
                 abbreviation: string;
             } | null;
+        };
+        CreateSaleRequest: {
+            /**
+             * Format: uuid
+             * @description Vendedor activo a quien se atribuye la venta
+             */
+            sellerId: string;
+            /** @description Cliente de la venta, si se quiere */
+            customerId?: string | null;
+            /**
+             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial
+             * @enum {string}
+             */
+            status: "PAID" | "CREDIT";
+            /**
+             * Format: date-time
+             * @description Fecha de una venta registrada tarde; sin ella, ahora. La app vende solo con la fecha de hoy
+             */
+            saleDate?: string;
+            /** @description Vencimiento de la venta a crédito (AAAA-MM-DD) */
+            dueDate?: string | null;
+            notes?: string | null;
+            items: {
+                /** Format: uuid */
+                productId: string;
+                quantity: number;
+                /** @description Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403 */
+                unitPrice?: number;
+            }[];
+            /** @default [] */
+            payments: {
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo; «Crédito» se rechaza
+                 */
+                paymentMethodId: string;
+                amount: number;
+                reference?: string | null;
+            }[];
+        };
+        Sale: {
+            id: string;
+            /** @description Consecutivo de la tienda, como `A-000123` */
+            saleNumber: string;
+            /**
+             * @description `PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada
+             * @enum {string}
+             */
+            status: "PAID" | "CREDIT" | "CANCELLED";
+            /** @description A crédito, con saldo por cobrar y la fecha de vencimiento ya pasada */
+            overdue: boolean;
+            /** @description ISO 8601 */
+            saleDate: string;
+            /** @description AAAA-MM-DD; solo a crédito */
+            dueDate: string | null;
+            notes: string | null;
+            total: number;
+            /** @description Lo que suman sus pagos */
+            paid: number;
+            /** @description Saldo por cobrar: total menos pagos */
+            balance: number;
+            shiftId: string;
+            store: {
+                id: string;
+                name: string;
+            };
+            seller: {
+                id: string;
+                name: string;
+            };
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Quién la registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            items: {
+                id: string;
+                productId: string;
+                productName: string;
+                quantity: number;
+                unitPrice: number;
+                subtotal: number;
+            }[];
+            payments: {
+                id: string;
+                amount: number;
+                reference: string | null;
+                /** @description ISO 8601 */
+                paymentDate: string;
+                /** @description Turno donde entró el dinero */
+                shiftId: string;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+            }[];
+            /** @description ISO 8601 */
+            createdAt: string;
         };
         CashMovement: {
             id: string;
@@ -2747,6 +2878,87 @@ export interface operations {
             };
         };
     };
+    createSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta registrada, con su número */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -2760,6 +2972,7 @@ export type CategoryPage = components['schemas']['CategoryPage'];
 export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
 export type ClosedShift = components['schemas']['ClosedShift'];
 export type CountShiftRequest = components['schemas']['CountShiftRequest'];
+export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
@@ -2778,6 +2991,7 @@ export type Product = components['schemas']['Product'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
+export type Sale = components['schemas']['Sale'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type Shift = components['schemas']['Shift'];
@@ -2791,6 +3005,7 @@ export type ShiftSummary = components['schemas']['ShiftSummary'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];
+export type StockShortage = components['schemas']['StockShortage'];
 export type Store = components['schemas']['Store'];
 export type StorePage = components['schemas']['StorePage'];
 export type Unavailable = components['schemas']['Unavailable'];
