@@ -7,9 +7,11 @@ interface ButtonProps {
   onPress: () => void;
   loading?: boolean;
   variant?: 'primary' | 'outline';
+  /** When the title alone does not say which one it is. */
+  accessibilityLabel?: string;
 }
 
-export function Button({ title, onPress, loading = false, variant = 'primary' }: ButtonProps) {
+export function Button({ title, onPress, loading = false, variant = 'primary', accessibilityLabel }: ButtonProps) {
   const colors = useColors();
   const outline = variant === 'outline';
   const color = outline ? colors.text : colors.primaryText;
@@ -17,6 +19,7 @@ export function Button({ title, onPress, loading = false, variant = 'primary' }:
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: loading, busy: loading }}
       disabled={loading}
       onPress={onPress}
