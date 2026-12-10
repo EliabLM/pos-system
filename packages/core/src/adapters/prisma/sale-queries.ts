@@ -21,6 +21,11 @@ import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageReq
 type SaleDb = Pick<PrismaClient, 'sale'>;
 
 export const SALE_NOT_FOUND_MESSAGE = 'Venta no encontrada';
+/** A payment with the «Crédito» method (older sales) is not money collected: it never counts as paid. */
+export const COLLECTED_PAYMENT = {
+  isDeleted: false,
+  paymentMethod: { type: { not: 'CREDIT' } },
+} satisfies Prisma.SalePaymentWhereInput;
 export const OTHER_STORE_SALES_MESSAGE = 'Solo puedes ver las ventas de tu tienda asignada';
 
 /** Whose sales the actor reads; the OWNER may narrow them to one store. */
@@ -33,7 +38,7 @@ export function saleScope(actor: Actor, storeId?: string): { organizationId: str
 }
 
 /** How a venta a crédito is stored: OVERDUE is an old status nobody has to set. */
-const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
+export const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
 
 /**
  * Vencida, as a filter of the database. `isOverdue` is the same rule over a sale
@@ -62,7 +67,7 @@ interface MoneyOfSale {
   status: SaleStatus;
   total: Prisma.Decimal;
   dueDate: Date | null;
-  /** The ones not deleted. */
+  /** The collected ones (`COLLECTED_PAYMENT`). */
   salePayments: { amount: Prisma.Decimal }[];
 }
 
@@ -75,7 +80,7 @@ export interface SaleBalance {
   overdue: boolean;
 }
 
-function balanceOf(sale: MoneyOfSale): SaleBalance {
+export function balanceOf(sale: MoneyOfSale): SaleBalance {
   const zero = sale.total.minus(sale.total);
   const paid = sale.salePayments.reduce((sum, payment) => sum.plus(payment.amount), zero);
   const owed = sale.total.minus(paid);
@@ -83,7 +88,7 @@ function balanceOf(sale: MoneyOfSale): SaleBalance {
   return { paid, balance, overdue: isOverdue(sale) };
 }
 
-const listSelect = {
+export const listSelect = {
   id: true,
   saleNumber: true,
   status: true,
@@ -93,7 +98,7 @@ const listSelect = {
   store: { select: { id: true, name: true } },
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
-  salePayments: { where: { isDeleted: false }, select: { amount: true } },
+  salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
 } satisfies Prisma.SaleSelect;
 
 export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> & SaleBalance;
@@ -293,5 +298,6 @@ export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<Sa
         sale.status !== 'CANCELLED' && payment.paymentMethod.type === 'CASH' && payment.shift.status === 'CLOSED',
     )
     .reduce((sum, payment) => sum.plus(payment.amount), sale.total.minus(sale.total));
-  return { ...sale, ...balanceOf(sale), cashInClosedShifts };
+  const collected = sale.salePayments.filter((payment) => payment.paymentMethod.type !== 'CREDIT');
+  return { ...sale, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts };
 }

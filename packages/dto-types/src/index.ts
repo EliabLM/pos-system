@@ -259,6 +259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo por cobrar de un cliente, con sus ventas a crédito (las vencidas marcadas) y sus abonos: el propietario ve las de todas las tiendas; el administrador, las de la suya */
+        get: operations["getCustomerBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shifts/current": {
         parameters: {
             query?: never;
@@ -482,6 +499,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un abono en el turno abierto propio. El administrador, solo en ventas de su tienda. 409 sin turno abierto o con el turno en cierre; 422 si supera el saldo por cobrar. Al completarlo, la venta queda pagada */
+        post: operations["addSalePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{id}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un abono mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado */
+        delete: operations["deleteSalePayment"];
+        options?: never;
+        head?: never;
+        /** Corregir un abono mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado */
+        patch: operations["updateSalePayment"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -571,114 +623,6 @@ export interface components {
             id: string;
             name: string;
             isActive: boolean;
-        };
-        Customer: {
-            id: string;
-            firstName: string;
-            lastName: string;
-            email: string | null;
-            phone: string | null;
-            /** @description Número del documento de identidad */
-            document: string | null;
-            /** @description Tipo del documento (CC, NIT…) */
-            documentType: string | null;
-            isActive: boolean;
-        };
-        CustomerDetail: {
-            id: string;
-            firstName: string;
-            lastName: string;
-            email: string | null;
-            phone: string | null;
-            /** @description Número del documento de identidad */
-            document: string | null;
-            /** @description Tipo del documento (CC, NIT…) */
-            documentType: string | null;
-            isActive: boolean;
-            address: string | null;
-            city: string | null;
-            department: string | null;
-        };
-        Health: {
-            /** @constant */
-            status: "ok";
-        };
-        Ready: {
-            /** @constant */
-            status: "ready";
-        };
-        Unavailable: {
-            /** @constant */
-            status: "unavailable";
-        };
-        Me: {
-            user: {
-                id: string;
-                name: string;
-                email: string;
-            };
-            organization: {
-                id: string;
-                name: string;
-            };
-            /**
-             * @description OWNER: propietario. ADMIN: administrador de una tienda
-             * @enum {string}
-             */
-            role: "OWNER" | "ADMIN";
-            /** @description Tienda asignada; `null` si no tiene */
-            store: {
-                id: string;
-                name: string;
-            } | null;
-        };
-        Product: {
-            id: string;
-            name: string;
-            sku: string | null;
-            barcode: string | null;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Costo, en pesos. Solo lo recibe el propietario */
-            costPrice?: number;
-            /** @description Unidades en la organización (no por tienda) */
-            currentStock: number;
-            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
-            minStock: number;
-            isActive: boolean;
-            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
-            imageUrl: string | null;
-        };
-        ProductDetail: {
-            id: string;
-            name: string;
-            sku: string | null;
-            barcode: string | null;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Costo, en pesos. Solo lo recibe el propietario */
-            costPrice?: number;
-            /** @description Unidades en la organización (no por tienda) */
-            currentStock: number;
-            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
-            minStock: number;
-            isActive: boolean;
-            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
-            imageUrl: string | null;
-            description: string | null;
-            category: {
-                id: string;
-                name: string;
-            } | null;
-            brand: {
-                id: string;
-                name: string;
-            } | null;
-            unitMeasure: {
-                id: string;
-                name: string;
-                abbreviation: string;
-            } | null;
         };
         CreateSaleRequest: {
             /**
@@ -820,6 +764,155 @@ export interface components {
         CancelSaleRequest: {
             /** @description Por qué se anula; queda en las notas de la venta y en la auditoría */
             reason: string;
+        };
+        Customer: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string | null;
+            phone: string | null;
+            /** @description Número del documento de identidad */
+            document: string | null;
+            /** @description Tipo del documento (CC, NIT…) */
+            documentType: string | null;
+            isActive: boolean;
+        };
+        CustomerDetail: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string | null;
+            phone: string | null;
+            /** @description Número del documento de identidad */
+            document: string | null;
+            /** @description Tipo del documento (CC, NIT…) */
+            documentType: string | null;
+            isActive: boolean;
+            address: string | null;
+            city: string | null;
+            department: string | null;
+        };
+        CustomerBalance: {
+            /** @description Saldo por cobrar: la suma de los saldos de sus ventas a crédito */
+            balance: number;
+            /** @description Sus ventas a crédito con saldo, de la que vence primero a la última */
+            sales: components["schemas"]["SaleSummary"][];
+            /** @description Los últimos 50 abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo */
+            payments: {
+                id: string;
+                amount: number;
+                reference: string | null;
+                /** @description ISO 8601 */
+                paymentDate: string;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                sale: {
+                    id: string;
+                    saleNumber: string;
+                };
+            }[];
+        };
+        Health: {
+            /** @constant */
+            status: "ok";
+        };
+        Ready: {
+            /** @constant */
+            status: "ready";
+        };
+        Unavailable: {
+            /** @constant */
+            status: "unavailable";
+        };
+        Me: {
+            user: {
+                id: string;
+                name: string;
+                email: string;
+            };
+            organization: {
+                id: string;
+                name: string;
+            };
+            /**
+             * @description OWNER: propietario. ADMIN: administrador de una tienda
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN";
+            /** @description Tienda asignada; `null` si no tiene */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+        };
+        Product: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+        };
+        ProductDetail: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+            description: string | null;
+            category: {
+                id: string;
+                name: string;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+            } | null;
+            unitMeasure: {
+                id: string;
+                name: string;
+                abbreviation: string;
+            } | null;
+        };
+        SalePaymentRequest: {
+            /**
+             * Format: uuid
+             * @description Medio de pago activo; «Crédito» se rechaza
+             */
+            paymentMethodId: string;
+            /** @description No puede superar el saldo por cobrar */
+            amount: number;
+            reference?: string | null;
+            notes?: string | null;
+        };
+        UpdateSalePaymentRequest: {
+            /** @description No puede superar el saldo por cobrar */
+            amount?: number;
+            reference?: string | null;
+            notes?: string | null;
         };
         CashMovement: {
             id: string;
@@ -2096,6 +2189,83 @@ export interface operations {
             };
         };
     };
+    getCustomerBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo que debe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCurrentShift: {
         parameters: {
             query?: never;
@@ -3283,6 +3453,285 @@ export interface operations {
             };
         };
     };
+    addSalePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta con el abono */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSalePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+                /** @description Identificador del abono */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La venta sin el abono */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSalePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+                /** @description Identificador del abono */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSalePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta con el abono corregido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AuthError = components['schemas']['AuthError'];
@@ -3301,6 +3750,7 @@ export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
+export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
 export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
@@ -3318,6 +3768,7 @@ export type ProductPage = components['schemas']['ProductPage'];
 export type Ready = components['schemas']['Ready'];
 export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
+export type SalePaymentRequest = components['schemas']['SalePaymentRequest'];
 export type SaleSummary = components['schemas']['SaleSummary'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
@@ -3337,3 +3788,4 @@ export type Store = components['schemas']['Store'];
 export type StorePage = components['schemas']['StorePage'];
 export type Unavailable = components['schemas']['Unavailable'];
 export type UnclosedShiftList = components['schemas']['UnclosedShiftList'];
+export type UpdateSalePaymentRequest = components['schemas']['UpdateSalePaymentRequest'];

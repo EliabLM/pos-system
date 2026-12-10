@@ -13,8 +13,8 @@ import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
-const money = z.number().max(9_999_999_999.99, 'El monto es demasiado grande');
-const optionalText = (max: number) =>
+export const money = z.number().max(9_999_999_999.99, 'El monto es demasiado grande');
+export const optionalText = (max: number) =>
   z.string().trim().max(max, `No puede superar ${max} caracteres`).nullish();
 
 /** `CREDIT` is a venta a crédito: what is not paid stays as saldo por cobrar. */
@@ -80,9 +80,9 @@ const summaryFields = {
   customer: reference.nullable(),
 };
 
-const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
+export const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
 
-const saleSchema = component(
+export const saleSchema = component(
   'Sale',
   z.object({
     ...summaryFields,
@@ -124,7 +124,7 @@ const saleSchema = component(
 
 type SaleBody = z.output<typeof saleSchema>;
 
-const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary> => ({
+export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary> => ({
   id: sale.id,
   saleNumber: sale.saleNumber,
   // OVERDUE is an old stored status: «vencida» is computed from the due date.
@@ -142,7 +142,7 @@ const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary
   },
 });
 
-const toSale = (sale: SaleDetail): SaleBody => ({
+export const toSale = (sale: SaleDetail): SaleBody => ({
   ...toSummary(sale),
   notes: sale.notes,
   paid: sale.paid.toNumber(),
@@ -196,7 +196,7 @@ const cancelRequest = component(
 
 const TAG = 'Ventas';
 
-/** Ventas (spec #317): create, list, detail and anular; abonos follow. */
+/** Ventas (spec #317): create, list, detail and anular; their abonos are in `sale-payments.route.ts`. */
 export const createSaleRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
