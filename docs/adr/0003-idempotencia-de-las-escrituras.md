@@ -16,6 +16,8 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 - Reclamar la clave, hacer la operación y guardar la respuesta van en **una sola transacción** (`runIdempotent` de `@pos/core/idempotency`). Dos peticiones con la misma clave a la vez se esperan en el índice único: la segunda repite la respuesta de la primera, o hace la operación si la primera falló.
 - En el núcleo vive el mecanismo; la entrada (Express) lee y valida el encabezado y declara la ruta `idempotent` para que el contrato OpenAPI lo documente. Las server actions de la web no lo usan: la web no reintenta sola.
 
+- **Excepción (spec #340, desde #348):** administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago y vendedores) no exige la clave. Repetir un alta choca con el nombre único (409) y repetir una edición deja lo mismo: un reintento no duplica ni cobra nada.
+
 ## Opciones consideradas
 
 - **Encabezado opcional**: descartada. Un cliente que lo olvida queda sin protección justo en el caso que la regla quiere cubrir; obligatorio, el error aparece en desarrollo.
