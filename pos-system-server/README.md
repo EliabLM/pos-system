@@ -94,6 +94,11 @@ catálogo de `ASSISTANT_TOOLS`: al cambiar una herramienta, `pnpm contract:gener
 - **CIMD:** el `client_id` es la URL del documento de metadatos del asistente. Se descarga por HTTPS con
   el transporte de `@better-auth/cimd/node`: resuelve el DNS una vez, rechaza direcciones privadas,
   reservadas y de loopback, y no sigue redirecciones.
+- **Asistentes conectados (#336):** `GET /api/v1/assistant-connections` lista las conexiones propias, de
+  todas las organizaciones, con su último uso (precisión de un minuto), y
+  `DELETE /api/v1/assistant-connections/{id}` (con `Idempotency-Key`) borra la conexión y sus tokens. Dar
+  de baja una membresía en la web hace lo mismo con las de esa organización
+  (`@pos/core/assistant-connections`).
 - **Alcances:** los del token que la conexión todavía acepta: reconectar con Consultar quita Operar
   también a los tokens y refresh anteriores.
 - **Límite:** en memoria, por minuto. En `/mcp`, con un token válido cuentan 300 por conexión y 300

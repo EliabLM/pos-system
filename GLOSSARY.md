@@ -110,7 +110,7 @@ Aplicación de IA de una persona, como Claude, que consulta u opera su organizac
 _Evitar_: bot, agente, integración
 
 **Conexión de asistente**:
-Permiso que una persona da a un asistente sobre una organización, revocable. Se crea al aceptar en la página de consentimiento de la API; quien pertenece a varias organizaciones elige una al conectar. Rechazar no deja conexión, y una conexión borrada deja de servir de inmediato, aunque el asistente tenga un token vigente.
+Permiso que una persona da a un asistente sobre una organización, revocable. Se crea al aceptar en la página de consentimiento de la API; quien pertenece a varias organizaciones elige una al conectar. Rechazar no deja conexión, y una conexión borrada deja de servir de inmediato, aunque el asistente tenga un token vigente. Cada persona ve las suyas en **Asistentes conectados** (Perfil) y las desconecta; dar de baja su membresía revoca las de esa organización.
 _Evitar_: integración, sesión del asistente
 
 **Vista previa** (del asistente):
