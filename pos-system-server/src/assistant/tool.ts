@@ -23,7 +23,7 @@ import { WRITE_SCOPE } from './authorization.js';
 export interface AssistantContext {
   actor: Actor;
   connection: AssistantConnection;
-  /** Scopes of the access token. */
+  /** Scopes of the access token that the connection still accepts. */
   scopes: ReadonlySet<string>;
 }
 

@@ -61,7 +61,8 @@ const stringClaim = (claims: Claims, name: string) => (typeof claims[name] === '
  *    audience, expiry, `pos:read`); without a valid one, 401 with
  *    `WWW-Authenticate` pointing to the protected resource metadata.
  * 3. The actor comes from the token's person and organization, with their
- *    membership today; the connection (the consent) must still exist.
+ *    membership today; the connection (the consent) must still exist, and the
+ *    scopes are the token's that the connection still accepts.
  * 4. Request limit per connection and per organization.
  */
 export function createMcpEndpoint({
@@ -99,7 +100,11 @@ export function createMcpEndpoint({
         const actor = await actors.getConnectionActor({ userId, organizationId });
         const connection = await findAssistantConnection(prisma, actor, clientId);
         if (!connection) return connectionGone(resource);
-        const scopes = new Set(typeof claims.scope === 'string' ? claims.scope.split(' ') : []);
+        // What the token says and what the person accepts today: a token (or a
+        // refresh) from before reconnecting with Consultar does not keep Operar.
+        const accepted = new Set(connection.scopes);
+        const granted = typeof claims.scope === 'string' ? claims.scope.split(' ') : [];
+        const scopes = new Set(granted.filter((scope) => accepted.has(scope)));
         context = { actor, connection, scopes };
       } catch (error) {
         // The person left the organization or was deactivated: the connection no longer acts.
