@@ -429,6 +429,23 @@ export type EnumSaleStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSaleStatusFilter<$PrismaModel>
 }
 
+export type EnumPendingSaleStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PendingSaleStatus | Prisma.EnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel> | $Enums.PendingSaleStatus
+}
+
+export type EnumPendingSaleStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PendingSaleStatus | Prisma.EnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPendingSaleStatusWithAggregatesFilter<$PrismaModel> | $Enums.PendingSaleStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel>
+}
+
 export type EnumPurchaseStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.PurchaseStatus | Prisma.EnumPurchaseStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PurchaseStatus[] | Prisma.ListEnumPurchaseStatusFieldRefInput<$PrismaModel>
@@ -936,6 +953,23 @@ export type NestedEnumSaleStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSaleStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSaleStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPendingSaleStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PendingSaleStatus | Prisma.EnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel> | $Enums.PendingSaleStatus
+}
+
+export type NestedEnumPendingSaleStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PendingSaleStatus | Prisma.EnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PendingSaleStatus[] | Prisma.ListEnumPendingSaleStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPendingSaleStatusWithAggregatesFilter<$PrismaModel> | $Enums.PendingSaleStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPendingSaleStatusFilter<$PrismaModel>
 }
 
 export type NestedEnumPurchaseStatusFilter<$PrismaModel = never> = {

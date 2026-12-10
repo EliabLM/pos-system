@@ -108,6 +108,21 @@ export type SaleItem = Prisma.SaleItemModel
  */
 export type SalePayment = Prisma.SalePaymentModel
 /**
+ * Model PendingSale
+ * 
+ */
+export type PendingSale = Prisma.PendingSaleModel
+/**
+ * Model PendingSaleItem
+ * 
+ */
+export type PendingSaleItem = Prisma.PendingSaleItemModel
+/**
+ * Model PendingSalePayment
+ * 
+ */
+export type PendingSalePayment = Prisma.PendingSalePaymentModel
+/**
  * Model Purchase
  * 
  */

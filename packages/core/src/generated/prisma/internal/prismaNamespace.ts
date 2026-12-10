@@ -415,6 +415,9 @@ export const ModelName = {
   Sale: 'Sale',
   SaleItem: 'SaleItem',
   SalePayment: 'SalePayment',
+  PendingSale: 'PendingSale',
+  PendingSaleItem: 'PendingSaleItem',
+  PendingSalePayment: 'PendingSalePayment',
   Purchase: 'Purchase',
   PurchaseItem: 'PurchaseItem',
   StockMovement: 'StockMovement',
@@ -441,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1777,6 +1780,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PendingSale: {
+      payload: Prisma.$PendingSalePayload<ExtArgs>
+      fields: Prisma.PendingSaleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PendingSaleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PendingSaleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        findFirst: {
+          args: Prisma.PendingSaleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PendingSaleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        findMany: {
+          args: Prisma.PendingSaleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>[]
+        }
+        create: {
+          args: Prisma.PendingSaleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        createMany: {
+          args: Prisma.PendingSaleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PendingSaleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>[]
+        }
+        delete: {
+          args: Prisma.PendingSaleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        update: {
+          args: Prisma.PendingSaleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        deleteMany: {
+          args: Prisma.PendingSaleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PendingSaleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PendingSaleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>[]
+        }
+        upsert: {
+          args: Prisma.PendingSaleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePayload>
+        }
+        aggregate: {
+          args: Prisma.PendingSaleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePendingSale>
+        }
+        groupBy: {
+          args: Prisma.PendingSaleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSaleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PendingSaleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSaleCountAggregateOutputType> | number
+        }
+      }
+    }
+    PendingSaleItem: {
+      payload: Prisma.$PendingSaleItemPayload<ExtArgs>
+      fields: Prisma.PendingSaleItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PendingSaleItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PendingSaleItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        findFirst: {
+          args: Prisma.PendingSaleItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PendingSaleItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        findMany: {
+          args: Prisma.PendingSaleItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>[]
+        }
+        create: {
+          args: Prisma.PendingSaleItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        createMany: {
+          args: Prisma.PendingSaleItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PendingSaleItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>[]
+        }
+        delete: {
+          args: Prisma.PendingSaleItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        update: {
+          args: Prisma.PendingSaleItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.PendingSaleItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PendingSaleItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PendingSaleItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.PendingSaleItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSaleItemPayload>
+        }
+        aggregate: {
+          args: Prisma.PendingSaleItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePendingSaleItem>
+        }
+        groupBy: {
+          args: Prisma.PendingSaleItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSaleItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PendingSaleItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSaleItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    PendingSalePayment: {
+      payload: Prisma.$PendingSalePaymentPayload<ExtArgs>
+      fields: Prisma.PendingSalePaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PendingSalePaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PendingSalePaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.PendingSalePaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PendingSalePaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        findMany: {
+          args: Prisma.PendingSalePaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>[]
+        }
+        create: {
+          args: Prisma.PendingSalePaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        createMany: {
+          args: Prisma.PendingSalePaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PendingSalePaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.PendingSalePaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        update: {
+          args: Prisma.PendingSalePaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.PendingSalePaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PendingSalePaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PendingSalePaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.PendingSalePaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PendingSalePaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.PendingSalePaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePendingSalePayment>
+        }
+        groupBy: {
+          args: Prisma.PendingSalePaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSalePaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PendingSalePaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PendingSalePaymentCountAggregateOutputType> | number
+        }
+      }
+    }
     Purchase: {
       payload: Prisma.$PurchasePayload<ExtArgs>
       fields: Prisma.PurchaseFieldRefs
@@ -2980,6 +3205,59 @@ export const SalePaymentScalarFieldEnum = {
 export type SalePaymentScalarFieldEnum = (typeof SalePaymentScalarFieldEnum)[keyof typeof SalePaymentScalarFieldEnum]
 
 
+export const PendingSaleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  storeId: 'storeId',
+  shiftId: 'shiftId',
+  requestedById: 'requestedById',
+  sellerId: 'sellerId',
+  customerId: 'customerId',
+  status: 'status',
+  saleStatus: 'saleStatus',
+  dueDate: 'dueDate',
+  notes: 'notes',
+  total: 'total',
+  resolvedById: 'resolvedById',
+  resolvedAt: 'resolvedAt',
+  reason: 'reason',
+  saleId: 'saleId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PendingSaleScalarFieldEnum = (typeof PendingSaleScalarFieldEnum)[keyof typeof PendingSaleScalarFieldEnum]
+
+
+export const PendingSaleItemScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  pendingSaleId: 'pendingSaleId',
+  productId: 'productId',
+  unitMeasureId: 'unitMeasureId',
+  quantity: 'quantity',
+  unitPrice: 'unitPrice',
+  subtotal: 'subtotal',
+  createdAt: 'createdAt'
+} as const
+
+export type PendingSaleItemScalarFieldEnum = (typeof PendingSaleItemScalarFieldEnum)[keyof typeof PendingSaleItemScalarFieldEnum]
+
+
+export const PendingSalePaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  pendingSaleId: 'pendingSaleId',
+  paymentMethodId: 'paymentMethodId',
+  amount: 'amount',
+  reference: 'reference',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type PendingSalePaymentScalarFieldEnum = (typeof PendingSalePaymentScalarFieldEnum)[keyof typeof PendingSalePaymentScalarFieldEnum]
+
+
 export const PurchaseScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -3353,6 +3631,20 @@ export type ListEnumSaleStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 
 
 /**
+ * Reference to a field of type 'PendingSaleStatus'
+ */
+export type EnumPendingSaleStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PendingSaleStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PendingSaleStatus[]'
+ */
+export type ListEnumPendingSaleStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PendingSaleStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'PurchaseStatus'
  */
 export type EnumPurchaseStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseStatus'>
@@ -3590,6 +3882,9 @@ export type GlobalOmitConfig = {
   sale?: Prisma.SaleOmit
   saleItem?: Prisma.SaleItemOmit
   salePayment?: Prisma.SalePaymentOmit
+  pendingSale?: Prisma.PendingSaleOmit
+  pendingSaleItem?: Prisma.PendingSaleItemOmit
+  pendingSalePayment?: Prisma.PendingSalePaymentOmit
   purchase?: Prisma.PurchaseOmit
   purchaseItem?: Prisma.PurchaseItemOmit
   stockMovement?: Prisma.StockMovementOmit

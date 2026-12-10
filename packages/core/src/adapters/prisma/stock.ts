@@ -122,3 +122,29 @@ export async function recordStockLines(
     })),
   });
 }
+
+/**
+ * What a batch of exits would leave short, with the stock read now and nothing
+ * locked: the products whose units add up to more than there are. Says what
+ * is missing; `recordStockLines` is the one that decides, inside its lock.
+ */
+export async function stockShortages(
+  db: Pick<Prisma.TransactionClient, 'product'>,
+  organizationId: string,
+  lines: { productId: string; quantity: number }[],
+): Promise<StockShortage[]> {
+  const requested = new Map<string, number>();
+  for (const line of lines) requested.set(line.productId, (requested.get(line.productId) ?? 0) + line.quantity);
+  const products = await db.product.findMany({
+    where: { id: { in: [...requested.keys()] }, organizationId },
+    select: { id: true, name: true, currentStock: true },
+    orderBy: { name: 'asc' },
+  });
+  return products.flatMap((product) => {
+    const units = requested.get(product.id) ?? 0;
+    const available = Math.max(product.currentStock, 0);
+    return units > available
+      ? [{ productId: product.id, productName: product.name, requested: units, available }]
+      : [];
+  });
+}

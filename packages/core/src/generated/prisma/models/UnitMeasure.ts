@@ -218,6 +218,7 @@ export type UnitMeasureWhereInput = {
   saleItems?: Prisma.SaleItemListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   tenantSaleItems?: Prisma.SaleItemListRelationFilter
+  pendingSaleItems?: Prisma.PendingSaleItemListRelationFilter
 }
 
 export type UnitMeasureOrderByWithRelationInput = {
@@ -234,6 +235,7 @@ export type UnitMeasureOrderByWithRelationInput = {
   saleItems?: Prisma.SaleItemOrderByRelationAggregateInput
   organization?: Prisma.OrganizationOrderByWithRelationInput
   tenantSaleItems?: Prisma.SaleItemOrderByRelationAggregateInput
+  pendingSaleItems?: Prisma.PendingSaleItemOrderByRelationAggregateInput
 }
 
 export type UnitMeasureWhereUniqueInput = Prisma.AtLeast<{
@@ -254,6 +256,7 @@ export type UnitMeasureWhereUniqueInput = Prisma.AtLeast<{
   saleItems?: Prisma.SaleItemListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   tenantSaleItems?: Prisma.SaleItemListRelationFilter
+  pendingSaleItems?: Prisma.PendingSaleItemListRelationFilter
 }, "id" | "organizationId_id">
 
 export type UnitMeasureOrderByWithAggregationInput = {
@@ -299,6 +302,7 @@ export type UnitMeasureCreateInput = {
   saleItems?: Prisma.SaleItemCreateNestedManyWithoutUnitMeasureInput
   organization: Prisma.OrganizationCreateNestedOneWithoutUnitMeasuresInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUncheckedCreateInput = {
@@ -314,6 +318,7 @@ export type UnitMeasureUncheckedCreateInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUnitMeasureInput
   saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUpdateInput = {
@@ -329,6 +334,7 @@ export type UnitMeasureUpdateInput = {
   saleItems?: Prisma.SaleItemUpdateManyWithoutUnitMeasureNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutUnitMeasuresNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateInput = {
@@ -344,6 +350,7 @@ export type UnitMeasureUncheckedUpdateInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutUnitMeasureNestedInput
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureCreateManyInput = {
@@ -527,6 +534,22 @@ export type UnitMeasureUpdateOneWithoutTenantSaleItemsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UnitMeasureUpdateToOneWithWhereWithoutTenantSaleItemsInput, Prisma.UnitMeasureUpdateWithoutTenantSaleItemsInput>, Prisma.UnitMeasureUncheckedUpdateWithoutTenantSaleItemsInput>
 }
 
+export type UnitMeasureCreateNestedOneWithoutPendingSaleItemsInput = {
+  create?: Prisma.XOR<Prisma.UnitMeasureCreateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedCreateWithoutPendingSaleItemsInput>
+  connectOrCreate?: Prisma.UnitMeasureCreateOrConnectWithoutPendingSaleItemsInput
+  connect?: Prisma.UnitMeasureWhereUniqueInput
+}
+
+export type UnitMeasureUpdateOneWithoutPendingSaleItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.UnitMeasureCreateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedCreateWithoutPendingSaleItemsInput>
+  connectOrCreate?: Prisma.UnitMeasureCreateOrConnectWithoutPendingSaleItemsInput
+  upsert?: Prisma.UnitMeasureUpsertWithoutPendingSaleItemsInput
+  disconnect?: Prisma.UnitMeasureWhereInput | boolean
+  delete?: Prisma.UnitMeasureWhereInput | boolean
+  connect?: Prisma.UnitMeasureWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UnitMeasureUpdateToOneWithWhereWithoutPendingSaleItemsInput, Prisma.UnitMeasureUpdateWithoutPendingSaleItemsInput>, Prisma.UnitMeasureUncheckedUpdateWithoutPendingSaleItemsInput>
+}
+
 export type UnitMeasureCreateWithoutOrganizationInput = {
   id?: string
   name: string
@@ -539,6 +562,7 @@ export type UnitMeasureCreateWithoutOrganizationInput = {
   products?: Prisma.ProductCreateNestedManyWithoutUnitMeasureInput
   saleItems?: Prisma.SaleItemCreateNestedManyWithoutUnitMeasureInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUncheckedCreateWithoutOrganizationInput = {
@@ -553,6 +577,7 @@ export type UnitMeasureUncheckedCreateWithoutOrganizationInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUnitMeasureInput
   saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureCreateOrConnectWithoutOrganizationInput = {
@@ -608,6 +633,7 @@ export type UnitMeasureCreateWithoutProductsInput = {
   saleItems?: Prisma.SaleItemCreateNestedManyWithoutUnitMeasureInput
   organization: Prisma.OrganizationCreateNestedOneWithoutUnitMeasuresInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUncheckedCreateWithoutProductsInput = {
@@ -622,6 +648,7 @@ export type UnitMeasureUncheckedCreateWithoutProductsInput = {
   deletedAt?: Date | string | null
   saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureCreateOrConnectWithoutProductsInput = {
@@ -652,6 +679,7 @@ export type UnitMeasureUpdateWithoutProductsInput = {
   saleItems?: Prisma.SaleItemUpdateManyWithoutUnitMeasureNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutUnitMeasuresNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateWithoutProductsInput = {
@@ -666,6 +694,7 @@ export type UnitMeasureUncheckedUpdateWithoutProductsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureCreateWithoutSaleItemsInput = {
@@ -680,6 +709,7 @@ export type UnitMeasureCreateWithoutSaleItemsInput = {
   products?: Prisma.ProductCreateNestedManyWithoutUnitMeasureInput
   organization: Prisma.OrganizationCreateNestedOneWithoutUnitMeasuresInput
   tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUncheckedCreateWithoutSaleItemsInput = {
@@ -694,6 +724,7 @@ export type UnitMeasureUncheckedCreateWithoutSaleItemsInput = {
   deletedAt?: Date | string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUnitMeasureInput
   tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureCreateOrConnectWithoutSaleItemsInput = {
@@ -713,6 +744,7 @@ export type UnitMeasureCreateWithoutTenantSaleItemsInput = {
   products?: Prisma.ProductCreateNestedManyWithoutUnitMeasureInput
   saleItems?: Prisma.SaleItemCreateNestedManyWithoutUnitMeasureInput
   organization: Prisma.OrganizationCreateNestedOneWithoutUnitMeasuresInput
+  pendingSaleItems?: Prisma.PendingSaleItemCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureUncheckedCreateWithoutTenantSaleItemsInput = {
@@ -727,6 +759,7 @@ export type UnitMeasureUncheckedCreateWithoutTenantSaleItemsInput = {
   deletedAt?: Date | string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUnitMeasureInput
   saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
 }
 
 export type UnitMeasureCreateOrConnectWithoutTenantSaleItemsInput = {
@@ -757,6 +790,7 @@ export type UnitMeasureUpdateWithoutSaleItemsInput = {
   products?: Prisma.ProductUpdateManyWithoutUnitMeasureNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutUnitMeasuresNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateWithoutSaleItemsInput = {
@@ -771,6 +805,7 @@ export type UnitMeasureUncheckedUpdateWithoutSaleItemsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutUnitMeasureNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUpsertWithoutTenantSaleItemsInput = {
@@ -796,6 +831,7 @@ export type UnitMeasureUpdateWithoutTenantSaleItemsInput = {
   products?: Prisma.ProductUpdateManyWithoutUnitMeasureNestedInput
   saleItems?: Prisma.SaleItemUpdateManyWithoutUnitMeasureNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutUnitMeasuresNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateWithoutTenantSaleItemsInput = {
@@ -810,6 +846,83 @@ export type UnitMeasureUncheckedUpdateWithoutTenantSaleItemsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutUnitMeasureNestedInput
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
+}
+
+export type UnitMeasureCreateWithoutPendingSaleItemsInput = {
+  id?: string
+  name: string
+  abbreviation: string
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  products?: Prisma.ProductCreateNestedManyWithoutUnitMeasureInput
+  saleItems?: Prisma.SaleItemCreateNestedManyWithoutUnitMeasureInput
+  organization: Prisma.OrganizationCreateNestedOneWithoutUnitMeasuresInput
+  tenantSaleItems?: Prisma.SaleItemCreateNestedManyWithoutTenantUnitMeasureInput
+}
+
+export type UnitMeasureUncheckedCreateWithoutPendingSaleItemsInput = {
+  id?: string
+  organizationId: string
+  name: string
+  abbreviation: string
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutUnitMeasureInput
+  saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutUnitMeasureInput
+  tenantSaleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantUnitMeasureInput
+}
+
+export type UnitMeasureCreateOrConnectWithoutPendingSaleItemsInput = {
+  where: Prisma.UnitMeasureWhereUniqueInput
+  create: Prisma.XOR<Prisma.UnitMeasureCreateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedCreateWithoutPendingSaleItemsInput>
+}
+
+export type UnitMeasureUpsertWithoutPendingSaleItemsInput = {
+  update: Prisma.XOR<Prisma.UnitMeasureUpdateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedUpdateWithoutPendingSaleItemsInput>
+  create: Prisma.XOR<Prisma.UnitMeasureCreateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedCreateWithoutPendingSaleItemsInput>
+  where?: Prisma.UnitMeasureWhereInput
+}
+
+export type UnitMeasureUpdateToOneWithWhereWithoutPendingSaleItemsInput = {
+  where?: Prisma.UnitMeasureWhereInput
+  data: Prisma.XOR<Prisma.UnitMeasureUpdateWithoutPendingSaleItemsInput, Prisma.UnitMeasureUncheckedUpdateWithoutPendingSaleItemsInput>
+}
+
+export type UnitMeasureUpdateWithoutPendingSaleItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  abbreviation?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  products?: Prisma.ProductUpdateManyWithoutUnitMeasureNestedInput
+  saleItems?: Prisma.SaleItemUpdateManyWithoutUnitMeasureNestedInput
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutUnitMeasuresNestedInput
+  tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantUnitMeasureNestedInput
+}
+
+export type UnitMeasureUncheckedUpdateWithoutPendingSaleItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  abbreviation?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  products?: Prisma.ProductUncheckedUpdateManyWithoutUnitMeasureNestedInput
+  saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
+  tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantUnitMeasureNestedInput
 }
 
 export type UnitMeasureCreateManyOrganizationInput = {
@@ -835,6 +948,7 @@ export type UnitMeasureUpdateWithoutOrganizationInput = {
   products?: Prisma.ProductUpdateManyWithoutUnitMeasureNestedInput
   saleItems?: Prisma.SaleItemUpdateManyWithoutUnitMeasureNestedInput
   tenantSaleItems?: Prisma.SaleItemUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateWithoutOrganizationInput = {
@@ -849,6 +963,7 @@ export type UnitMeasureUncheckedUpdateWithoutOrganizationInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutUnitMeasureNestedInput
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
   tenantSaleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantUnitMeasureNestedInput
+  pendingSaleItems?: Prisma.PendingSaleItemUncheckedUpdateManyWithoutUnitMeasureNestedInput
 }
 
 export type UnitMeasureUncheckedUpdateManyWithoutOrganizationInput = {
@@ -871,12 +986,14 @@ export type UnitMeasureCountOutputType = {
   products: number
   saleItems: number
   tenantSaleItems: number
+  pendingSaleItems: number
 }
 
 export type UnitMeasureCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   products?: boolean | UnitMeasureCountOutputTypeCountProductsArgs
   saleItems?: boolean | UnitMeasureCountOutputTypeCountSaleItemsArgs
   tenantSaleItems?: boolean | UnitMeasureCountOutputTypeCountTenantSaleItemsArgs
+  pendingSaleItems?: boolean | UnitMeasureCountOutputTypeCountPendingSaleItemsArgs
 }
 
 /**
@@ -910,6 +1027,13 @@ export type UnitMeasureCountOutputTypeCountTenantSaleItemsArgs<ExtArgs extends r
   where?: Prisma.SaleItemWhereInput
 }
 
+/**
+ * UnitMeasureCountOutputType without action
+ */
+export type UnitMeasureCountOutputTypeCountPendingSaleItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PendingSaleItemWhereInput
+}
+
 
 export type UnitMeasureSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -925,6 +1049,7 @@ export type UnitMeasureSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   saleItems?: boolean | Prisma.UnitMeasure$saleItemsArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   tenantSaleItems?: boolean | Prisma.UnitMeasure$tenantSaleItemsArgs<ExtArgs>
+  pendingSaleItems?: boolean | Prisma.UnitMeasure$pendingSaleItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UnitMeasureCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["unitMeasure"]>
 
@@ -972,6 +1097,7 @@ export type UnitMeasureInclude<ExtArgs extends runtime.Types.Extensions.Internal
   saleItems?: boolean | Prisma.UnitMeasure$saleItemsArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   tenantSaleItems?: boolean | Prisma.UnitMeasure$tenantSaleItemsArgs<ExtArgs>
+  pendingSaleItems?: boolean | Prisma.UnitMeasure$pendingSaleItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UnitMeasureCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UnitMeasureIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -988,6 +1114,7 @@ export type $UnitMeasurePayload<ExtArgs extends runtime.Types.Extensions.Interna
     saleItems: Prisma.$SaleItemPayload<ExtArgs>[]
     organization: Prisma.$OrganizationPayload<ExtArgs>
     tenantSaleItems: Prisma.$SaleItemPayload<ExtArgs>[]
+    pendingSaleItems: Prisma.$PendingSaleItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1397,6 +1524,7 @@ export interface Prisma__UnitMeasureClient<T, Null = never, ExtArgs extends runt
   saleItems<T extends Prisma.UnitMeasure$saleItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UnitMeasure$saleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   tenantSaleItems<T extends Prisma.UnitMeasure$tenantSaleItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UnitMeasure$tenantSaleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pendingSaleItems<T extends Prisma.UnitMeasure$pendingSaleItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UnitMeasure$pendingSaleItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1905,6 +2033,30 @@ export type UnitMeasure$tenantSaleItemsArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.SaleItemScalarFieldEnum | Prisma.SaleItemScalarFieldEnum[]
+}
+
+/**
+ * UnitMeasure.pendingSaleItems
+ */
+export type UnitMeasure$pendingSaleItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PendingSaleItem
+   */
+  select?: Prisma.PendingSaleItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PendingSaleItem
+   */
+  omit?: Prisma.PendingSaleItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PendingSaleItemInclude<ExtArgs> | null
+  where?: Prisma.PendingSaleItemWhereInput
+  orderBy?: Prisma.PendingSaleItemOrderByWithRelationInput | Prisma.PendingSaleItemOrderByWithRelationInput[]
+  cursor?: Prisma.PendingSaleItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PendingSaleItemScalarFieldEnum | Prisma.PendingSaleItemScalarFieldEnum[]
 }
 
 /**

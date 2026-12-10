@@ -296,6 +296,7 @@ export type OrganizationWhereInput = {
   cashShifts?: Prisma.CashShiftListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
   idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
+  pendingSales?: Prisma.PendingSaleListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -334,6 +335,7 @@ export type OrganizationOrderByWithRelationInput = {
   cashShifts?: Prisma.CashShiftOrderByRelationAggregateInput
   cashMovements?: Prisma.CashMovementOrderByRelationAggregateInput
   idempotencyKeys?: Prisma.IdempotencyKeyOrderByRelationAggregateInput
+  pendingSales?: Prisma.PendingSaleOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -375,6 +377,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   cashShifts?: Prisma.CashShiftListRelationFilter
   cashMovements?: Prisma.CashMovementListRelationFilter
   idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
+  pendingSales?: Prisma.PendingSaleListRelationFilter
 }, "id" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -459,6 +462,7 @@ export type OrganizationCreateInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -497,6 +501,7 @@ export type OrganizationUncheckedCreateInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -535,6 +540,7 @@ export type OrganizationUpdateInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -573,6 +579,7 @@ export type OrganizationUncheckedUpdateInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -895,6 +902,20 @@ export type OrganizationUpdateOneRequiredWithoutPaymentMethodsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPaymentMethodsInput, Prisma.OrganizationUpdateWithoutPaymentMethodsInput>, Prisma.OrganizationUncheckedUpdateWithoutPaymentMethodsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutPendingSalesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPendingSalesInput, Prisma.OrganizationUncheckedCreateWithoutPendingSalesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPendingSalesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutPendingSalesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPendingSalesInput, Prisma.OrganizationUncheckedCreateWithoutPendingSalesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPendingSalesInput
+  upsert?: Prisma.OrganizationUpsertWithoutPendingSalesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPendingSalesInput, Prisma.OrganizationUpdateWithoutPendingSalesInput>, Prisma.OrganizationUncheckedUpdateWithoutPendingSalesInput>
+}
+
 export type OrganizationCreateNestedOneWithoutStockMovementsInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutStockMovementsInput, Prisma.OrganizationUncheckedCreateWithoutStockMovementsInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutStockMovementsInput
@@ -1014,6 +1035,7 @@ export type OrganizationCreateWithoutStoresInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutStoresInput = {
@@ -1051,6 +1073,7 @@ export type OrganizationUncheckedCreateWithoutStoresInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutStoresInput = {
@@ -1104,6 +1127,7 @@ export type OrganizationUpdateWithoutStoresInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutStoresInput = {
@@ -1141,6 +1165,7 @@ export type OrganizationUncheckedUpdateWithoutStoresInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashRegistersInput = {
@@ -1178,6 +1203,7 @@ export type OrganizationCreateWithoutCashRegistersInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
@@ -1215,6 +1241,7 @@ export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashRegistersInput = {
@@ -1268,6 +1295,7 @@ export type OrganizationUpdateWithoutCashRegistersInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
@@ -1305,6 +1333,7 @@ export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashShiftsInput = {
@@ -1342,6 +1371,7 @@ export type OrganizationCreateWithoutCashShiftsInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashShiftsInput = {
@@ -1379,6 +1409,7 @@ export type OrganizationUncheckedCreateWithoutCashShiftsInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashShiftsInput = {
@@ -1432,6 +1463,7 @@ export type OrganizationUpdateWithoutCashShiftsInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashShiftsInput = {
@@ -1469,6 +1501,7 @@ export type OrganizationUncheckedUpdateWithoutCashShiftsInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutActiveSessionsInput = {
@@ -1506,6 +1539,7 @@ export type OrganizationCreateWithoutActiveSessionsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
@@ -1543,6 +1577,7 @@ export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutActiveSessionsInput = {
@@ -1596,6 +1631,7 @@ export type OrganizationUpdateWithoutActiveSessionsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
@@ -1633,6 +1669,7 @@ export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCategoriesInput = {
@@ -1670,6 +1707,7 @@ export type OrganizationCreateWithoutCategoriesInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCategoriesInput = {
@@ -1707,6 +1745,7 @@ export type OrganizationUncheckedCreateWithoutCategoriesInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCategoriesInput = {
@@ -1760,6 +1799,7 @@ export type OrganizationUpdateWithoutCategoriesInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
@@ -1797,6 +1837,7 @@ export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutBrandsInput = {
@@ -1834,6 +1875,7 @@ export type OrganizationCreateWithoutBrandsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutBrandsInput = {
@@ -1871,6 +1913,7 @@ export type OrganizationUncheckedCreateWithoutBrandsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutBrandsInput = {
@@ -1924,6 +1967,7 @@ export type OrganizationUpdateWithoutBrandsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutBrandsInput = {
@@ -1961,6 +2005,7 @@ export type OrganizationUncheckedUpdateWithoutBrandsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutUnitMeasuresInput = {
@@ -1998,6 +2043,7 @@ export type OrganizationCreateWithoutUnitMeasuresInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
@@ -2035,6 +2081,7 @@ export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutUnitMeasuresInput = {
@@ -2088,6 +2135,7 @@ export type OrganizationUpdateWithoutUnitMeasuresInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
@@ -2125,6 +2173,7 @@ export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutProductsInput = {
@@ -2162,6 +2211,7 @@ export type OrganizationCreateWithoutProductsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutProductsInput = {
@@ -2199,6 +2249,7 @@ export type OrganizationUncheckedCreateWithoutProductsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutProductsInput = {
@@ -2252,6 +2303,7 @@ export type OrganizationUpdateWithoutProductsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutProductsInput = {
@@ -2289,6 +2341,7 @@ export type OrganizationUncheckedUpdateWithoutProductsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCustomersInput = {
@@ -2326,6 +2379,7 @@ export type OrganizationCreateWithoutCustomersInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCustomersInput = {
@@ -2363,6 +2417,7 @@ export type OrganizationUncheckedCreateWithoutCustomersInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCustomersInput = {
@@ -2416,6 +2471,7 @@ export type OrganizationUpdateWithoutCustomersInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCustomersInput = {
@@ -2453,6 +2509,7 @@ export type OrganizationUncheckedUpdateWithoutCustomersInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSuppliersInput = {
@@ -2490,6 +2547,7 @@ export type OrganizationCreateWithoutSuppliersInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSuppliersInput = {
@@ -2527,6 +2585,7 @@ export type OrganizationUncheckedCreateWithoutSuppliersInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSuppliersInput = {
@@ -2580,6 +2639,7 @@ export type OrganizationUpdateWithoutSuppliersInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
@@ -2617,6 +2677,7 @@ export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSellersInput = {
@@ -2654,6 +2715,7 @@ export type OrganizationCreateWithoutSellersInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSellersInput = {
@@ -2691,6 +2753,7 @@ export type OrganizationUncheckedCreateWithoutSellersInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSellersInput = {
@@ -2744,6 +2807,7 @@ export type OrganizationUpdateWithoutSellersInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSellersInput = {
@@ -2781,6 +2845,7 @@ export type OrganizationUncheckedUpdateWithoutSellersInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPaymentMethodsInput = {
@@ -2818,6 +2883,7 @@ export type OrganizationCreateWithoutPaymentMethodsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
@@ -2855,6 +2921,7 @@ export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPaymentMethodsInput = {
@@ -2908,6 +2975,7 @@ export type OrganizationUpdateWithoutPaymentMethodsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
@@ -2934,6 +3002,175 @@ export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
   activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutPendingSalesInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutPendingSalesInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandUncheckedCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreUncheckedCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutPendingSalesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPendingSalesInput, Prisma.OrganizationUncheckedCreateWithoutPendingSalesInput>
+}
+
+export type OrganizationUpsertWithoutPendingSalesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutPendingSalesInput, Prisma.OrganizationUncheckedUpdateWithoutPendingSalesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPendingSalesInput, Prisma.OrganizationUncheckedCreateWithoutPendingSalesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutPendingSalesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutPendingSalesInput, Prisma.OrganizationUncheckedUpdateWithoutPendingSalesInput>
+}
+
+export type OrganizationUpdateWithoutPendingSalesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUpdateManyWithoutOrganizationNestedInput
+  products?: Prisma.ProductUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutPendingSalesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUncheckedUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutOrganizationNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutOrganizationNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2982,6 +3219,7 @@ export type OrganizationCreateWithoutStockMovementsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
@@ -3019,6 +3257,7 @@ export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutStockMovementsInput = {
@@ -3072,6 +3311,7 @@ export type OrganizationUpdateWithoutStockMovementsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
@@ -3109,6 +3349,7 @@ export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSystemConfigsInput = {
@@ -3146,6 +3387,7 @@ export type OrganizationCreateWithoutSystemConfigsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
@@ -3183,6 +3425,7 @@ export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSystemConfigsInput = {
@@ -3236,6 +3479,7 @@ export type OrganizationUpdateWithoutSystemConfigsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
@@ -3273,6 +3517,7 @@ export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutMembershipsInput = {
@@ -3310,6 +3555,7 @@ export type OrganizationCreateWithoutMembershipsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutMembershipsInput = {
@@ -3347,6 +3593,7 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutMembershipsInput = {
@@ -3400,6 +3647,7 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
@@ -3437,6 +3685,7 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutInvitationsInput = {
@@ -3474,6 +3723,7 @@ export type OrganizationCreateWithoutInvitationsInput = {
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutInvitationsInput = {
@@ -3511,6 +3761,7 @@ export type OrganizationUncheckedCreateWithoutInvitationsInput = {
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutInvitationsInput = {
@@ -3564,6 +3815,7 @@ export type OrganizationUpdateWithoutInvitationsInput = {
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
@@ -3601,6 +3853,7 @@ export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashMovementsInput = {
@@ -3638,6 +3891,7 @@ export type OrganizationCreateWithoutCashMovementsInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashMovementsInput = {
@@ -3675,6 +3929,7 @@ export type OrganizationUncheckedCreateWithoutCashMovementsInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashMovementsInput = {
@@ -3728,6 +3983,7 @@ export type OrganizationUpdateWithoutCashMovementsInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashMovementsInput = {
@@ -3765,6 +4021,7 @@ export type OrganizationUncheckedUpdateWithoutCashMovementsInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutIdempotencyKeysInput = {
@@ -3802,6 +4059,7 @@ export type OrganizationCreateWithoutIdempotencyKeysInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
   cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutIdempotencyKeysInput = {
@@ -3839,6 +4097,7 @@ export type OrganizationUncheckedCreateWithoutIdempotencyKeysInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
   cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutIdempotencyKeysInput = {
@@ -3892,6 +4151,7 @@ export type OrganizationUpdateWithoutIdempotencyKeysInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
   cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutIdempotencyKeysInput = {
@@ -3929,6 +4189,7 @@ export type OrganizationUncheckedUpdateWithoutIdempotencyKeysInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
   cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 
@@ -3955,6 +4216,7 @@ export type OrganizationCountOutputType = {
   cashShifts: number
   cashMovements: number
   idempotencyKeys: number
+  pendingSales: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3976,6 +4238,7 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   cashShifts?: boolean | OrganizationCountOutputTypeCountCashShiftsArgs
   cashMovements?: boolean | OrganizationCountOutputTypeCountCashMovementsArgs
   idempotencyKeys?: boolean | OrganizationCountOutputTypeCountIdempotencyKeysArgs
+  pendingSales?: boolean | OrganizationCountOutputTypeCountPendingSalesArgs
 }
 
 /**
@@ -4114,6 +4377,13 @@ export type OrganizationCountOutputTypeCountIdempotencyKeysArgs<ExtArgs extends 
   where?: Prisma.IdempotencyKeyWhereInput
 }
 
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountPendingSalesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PendingSaleWhereInput
+}
+
 
 export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -4151,6 +4421,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   cashShifts?: boolean | Prisma.Organization$cashShiftsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.Organization$cashMovementsArgs<ExtArgs>
   idempotencyKeys?: boolean | Prisma.Organization$idempotencyKeysArgs<ExtArgs>
+  pendingSales?: boolean | Prisma.Organization$pendingSalesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -4234,6 +4505,7 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   cashShifts?: boolean | Prisma.Organization$cashShiftsArgs<ExtArgs>
   cashMovements?: boolean | Prisma.Organization$cashMovementsArgs<ExtArgs>
   idempotencyKeys?: boolean | Prisma.Organization$idempotencyKeysArgs<ExtArgs>
+  pendingSales?: boolean | Prisma.Organization$pendingSalesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -4260,6 +4532,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     cashShifts: Prisma.$CashShiftPayload<ExtArgs>[]
     cashMovements: Prisma.$CashMovementPayload<ExtArgs>[]
     idempotencyKeys: Prisma.$IdempotencyKeyPayload<ExtArgs>[]
+    pendingSales: Prisma.$PendingSalePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4691,6 +4964,7 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   cashShifts<T extends Prisma.Organization$cashShiftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$cashShiftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cashMovements<T extends Prisma.Organization$cashMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$cashMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   idempotencyKeys<T extends Prisma.Organization$idempotencyKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$idempotencyKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdempotencyKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pendingSales<T extends Prisma.Organization$pendingSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$pendingSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5559,6 +5833,30 @@ export type Organization$idempotencyKeysArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.IdempotencyKeyScalarFieldEnum | Prisma.IdempotencyKeyScalarFieldEnum[]
+}
+
+/**
+ * Organization.pendingSales
+ */
+export type Organization$pendingSalesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PendingSale
+   */
+  select?: Prisma.PendingSaleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PendingSale
+   */
+  omit?: Prisma.PendingSaleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PendingSaleInclude<ExtArgs> | null
+  where?: Prisma.PendingSaleWhereInput
+  orderBy?: Prisma.PendingSaleOrderByWithRelationInput | Prisma.PendingSaleOrderByWithRelationInput[]
+  cursor?: Prisma.PendingSaleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PendingSaleScalarFieldEnum | Prisma.PendingSaleScalarFieldEnum[]
 }
 
 /**

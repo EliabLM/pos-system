@@ -348,6 +348,7 @@ export type CashShiftWhereInput = {
   salePayments?: Prisma.SalePaymentListRelationFilter
   movements?: Prisma.CashMovementListRelationFilter
   tenantSales?: Prisma.SaleListRelationFilter
+  pendingSales?: Prisma.PendingSaleListRelationFilter
   tenantSalePayments?: Prisma.SalePaymentListRelationFilter
 }
 
@@ -378,6 +379,7 @@ export type CashShiftOrderByWithRelationInput = {
   salePayments?: Prisma.SalePaymentOrderByRelationAggregateInput
   movements?: Prisma.CashMovementOrderByRelationAggregateInput
   tenantSales?: Prisma.SaleOrderByRelationAggregateInput
+  pendingSales?: Prisma.PendingSaleOrderByRelationAggregateInput
   tenantSalePayments?: Prisma.SalePaymentOrderByRelationAggregateInput
 }
 
@@ -412,6 +414,7 @@ export type CashShiftWhereUniqueInput = Prisma.AtLeast<{
   salePayments?: Prisma.SalePaymentListRelationFilter
   movements?: Prisma.CashMovementListRelationFilter
   tenantSales?: Prisma.SaleListRelationFilter
+  pendingSales?: Prisma.PendingSaleListRelationFilter
   tenantSalePayments?: Prisma.SalePaymentListRelationFilter
 }, "id" | "organizationId_id">
 
@@ -488,6 +491,7 @@ export type CashShiftCreateInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -514,6 +518,7 @@ export type CashShiftUncheckedCreateInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -540,6 +545,7 @@ export type CashShiftUpdateInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -566,6 +572,7 @@ export type CashShiftUncheckedUpdateInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -973,6 +980,20 @@ export type CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CashShiftUpdateToOneWithWhereWithoutTenantSalePaymentsInput, Prisma.CashShiftUpdateWithoutTenantSalePaymentsInput>, Prisma.CashShiftUncheckedUpdateWithoutTenantSalePaymentsInput>
 }
 
+export type CashShiftCreateNestedOneWithoutPendingSalesInput = {
+  create?: Prisma.XOR<Prisma.CashShiftCreateWithoutPendingSalesInput, Prisma.CashShiftUncheckedCreateWithoutPendingSalesInput>
+  connectOrCreate?: Prisma.CashShiftCreateOrConnectWithoutPendingSalesInput
+  connect?: Prisma.CashShiftWhereUniqueInput
+}
+
+export type CashShiftUpdateOneRequiredWithoutPendingSalesNestedInput = {
+  create?: Prisma.XOR<Prisma.CashShiftCreateWithoutPendingSalesInput, Prisma.CashShiftUncheckedCreateWithoutPendingSalesInput>
+  connectOrCreate?: Prisma.CashShiftCreateOrConnectWithoutPendingSalesInput
+  upsert?: Prisma.CashShiftUpsertWithoutPendingSalesInput
+  connect?: Prisma.CashShiftWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CashShiftUpdateToOneWithWhereWithoutPendingSalesInput, Prisma.CashShiftUpdateWithoutPendingSalesInput>, Prisma.CashShiftUncheckedUpdateWithoutPendingSalesInput>
+}
+
 export type CashShiftCreateNestedOneWithoutMovementsInput = {
   create?: Prisma.XOR<Prisma.CashShiftCreateWithoutMovementsInput, Prisma.CashShiftUncheckedCreateWithoutMovementsInput>
   connectOrCreate?: Prisma.CashShiftCreateOrConnectWithoutMovementsInput
@@ -1009,6 +1030,7 @@ export type CashShiftCreateWithoutOrganizationInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1034,6 +1056,7 @@ export type CashShiftUncheckedCreateWithoutOrganizationInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1109,6 +1132,7 @@ export type CashShiftCreateWithoutCashRegisterInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1134,6 +1158,7 @@ export type CashShiftUncheckedCreateWithoutCashRegisterInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1185,6 +1210,7 @@ export type CashShiftCreateWithoutOpenedByInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1210,6 +1236,7 @@ export type CashShiftUncheckedCreateWithoutOpenedByInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1245,6 +1272,7 @@ export type CashShiftCreateWithoutClosedByInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1270,6 +1298,7 @@ export type CashShiftUncheckedCreateWithoutClosedByInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1337,6 +1366,7 @@ export type CashShiftCreateWithoutSalesInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1362,6 +1392,7 @@ export type CashShiftUncheckedCreateWithoutSalesInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1392,6 +1423,7 @@ export type CashShiftCreateWithoutTenantSalesInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutShiftInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1417,6 +1449,7 @@ export type CashShiftUncheckedCreateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutShiftInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1458,6 +1491,7 @@ export type CashShiftUpdateWithoutSalesInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1483,6 +1517,7 @@ export type CashShiftUncheckedUpdateWithoutSalesInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1519,6 +1554,7 @@ export type CashShiftUpdateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUpdateManyWithoutShiftNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1544,6 +1580,7 @@ export type CashShiftUncheckedUpdateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutShiftNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1569,6 +1606,7 @@ export type CashShiftCreateWithoutSalePaymentsInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1594,6 +1632,7 @@ export type CashShiftUncheckedCreateWithoutSalePaymentsInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1625,6 +1664,7 @@ export type CashShiftCreateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
 }
 
 export type CashShiftUncheckedCreateWithoutTenantSalePaymentsInput = {
@@ -1650,6 +1690,7 @@ export type CashShiftUncheckedCreateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
 }
 
 export type CashShiftCreateOrConnectWithoutTenantSalePaymentsInput = {
@@ -1690,6 +1731,7 @@ export type CashShiftUpdateWithoutSalePaymentsInput = {
   sales?: Prisma.SaleUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1715,6 +1757,7 @@ export type CashShiftUncheckedUpdateWithoutSalePaymentsInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1752,6 +1795,7 @@ export type CashShiftUpdateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
 }
 
 export type CashShiftUncheckedUpdateWithoutTenantSalePaymentsInput = {
@@ -1777,6 +1821,127 @@ export type CashShiftUncheckedUpdateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
+}
+
+export type CashShiftCreateWithoutPendingSalesInput = {
+  id?: string
+  openedAt?: Date | string
+  base: runtime.Decimal | runtime.DecimalJsLike | number | string
+  proposedBase?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  baseDifference?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  status?: $Enums.CashShiftStatus
+  closedAt?: Date | string | null
+  countedCash?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  expectedCash?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  difference?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingNote?: string | null
+  forced?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutCashShiftsInput
+  cashRegister: Prisma.CashRegisterCreateNestedOneWithoutShiftsInput
+  openedBy: Prisma.UserCreateNestedOneWithoutOpenedShiftsInput
+  closedBy?: Prisma.UserCreateNestedOneWithoutClosedShiftsInput
+  sales?: Prisma.SaleCreateNestedManyWithoutShiftInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
+  movements?: Prisma.CashMovementCreateNestedManyWithoutShiftInput
+  tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
+}
+
+export type CashShiftUncheckedCreateWithoutPendingSalesInput = {
+  id?: string
+  organizationId: string
+  cashRegisterId: string
+  openedById: string
+  openedAt?: Date | string
+  base: runtime.Decimal | runtime.DecimalJsLike | number | string
+  proposedBase?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  baseDifference?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  status?: $Enums.CashShiftStatus
+  closedById?: string | null
+  closedAt?: Date | string | null
+  countedCash?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  expectedCash?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  difference?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingNote?: string | null
+  forced?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutShiftInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
+  movements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutShiftInput
+  tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
+}
+
+export type CashShiftCreateOrConnectWithoutPendingSalesInput = {
+  where: Prisma.CashShiftWhereUniqueInput
+  create: Prisma.XOR<Prisma.CashShiftCreateWithoutPendingSalesInput, Prisma.CashShiftUncheckedCreateWithoutPendingSalesInput>
+}
+
+export type CashShiftUpsertWithoutPendingSalesInput = {
+  update: Prisma.XOR<Prisma.CashShiftUpdateWithoutPendingSalesInput, Prisma.CashShiftUncheckedUpdateWithoutPendingSalesInput>
+  create: Prisma.XOR<Prisma.CashShiftCreateWithoutPendingSalesInput, Prisma.CashShiftUncheckedCreateWithoutPendingSalesInput>
+  where?: Prisma.CashShiftWhereInput
+}
+
+export type CashShiftUpdateToOneWithWhereWithoutPendingSalesInput = {
+  where?: Prisma.CashShiftWhereInput
+  data: Prisma.XOR<Prisma.CashShiftUpdateWithoutPendingSalesInput, Prisma.CashShiftUncheckedUpdateWithoutPendingSalesInput>
+}
+
+export type CashShiftUpdateWithoutPendingSalesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  base?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  proposedBase?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  baseDifference?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  status?: Prisma.EnumCashShiftStatusFieldUpdateOperationsInput | $Enums.CashShiftStatus
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  countedCash?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  expectedCash?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  difference?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  forced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutCashShiftsNestedInput
+  cashRegister?: Prisma.CashRegisterUpdateOneRequiredWithoutShiftsNestedInput
+  openedBy?: Prisma.UserUpdateOneRequiredWithoutOpenedShiftsNestedInput
+  closedBy?: Prisma.UserUpdateOneWithoutClosedShiftsNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutShiftNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
+  movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
+  tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
+}
+
+export type CashShiftUncheckedUpdateWithoutPendingSalesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  cashRegisterId?: Prisma.StringFieldUpdateOperationsInput | string
+  openedById?: Prisma.StringFieldUpdateOperationsInput | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  base?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  proposedBase?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  baseDifference?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  status?: Prisma.EnumCashShiftStatusFieldUpdateOperationsInput | $Enums.CashShiftStatus
+  closedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  countedCash?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  expectedCash?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  difference?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  forced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutShiftNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
+  movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
+  tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
 export type CashShiftCreateWithoutMovementsInput = {
@@ -1801,6 +1966,7 @@ export type CashShiftCreateWithoutMovementsInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutShiftInput
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1826,6 +1992,7 @@ export type CashShiftUncheckedCreateWithoutMovementsInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutShiftInput
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutShiftInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantShiftInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutShiftInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantShiftInput
 }
 
@@ -1867,6 +2034,7 @@ export type CashShiftUpdateWithoutMovementsInput = {
   sales?: Prisma.SaleUpdateManyWithoutShiftNestedInput
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1892,6 +2060,7 @@ export type CashShiftUncheckedUpdateWithoutMovementsInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutShiftNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1937,6 +2106,7 @@ export type CashShiftUpdateWithoutOrganizationInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -1962,6 +2132,7 @@ export type CashShiftUncheckedUpdateWithoutOrganizationInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2027,6 +2198,7 @@ export type CashShiftUpdateWithoutCashRegisterInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2052,6 +2224,7 @@ export type CashShiftUncheckedUpdateWithoutCashRegisterInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2137,6 +2310,7 @@ export type CashShiftUpdateWithoutOpenedByInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2162,6 +2336,7 @@ export type CashShiftUncheckedUpdateWithoutOpenedByInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2207,6 +2382,7 @@ export type CashShiftUpdateWithoutClosedByInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2232,6 +2408,7 @@ export type CashShiftUncheckedUpdateWithoutClosedByInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutShiftNestedInput
   movements?: Prisma.CashMovementUncheckedUpdateManyWithoutShiftNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantShiftNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutShiftNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantShiftNestedInput
 }
 
@@ -2265,6 +2442,7 @@ export type CashShiftCountOutputType = {
   salePayments: number
   movements: number
   tenantSales: number
+  pendingSales: number
   tenantSalePayments: number
 }
 
@@ -2273,6 +2451,7 @@ export type CashShiftCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   salePayments?: boolean | CashShiftCountOutputTypeCountSalePaymentsArgs
   movements?: boolean | CashShiftCountOutputTypeCountMovementsArgs
   tenantSales?: boolean | CashShiftCountOutputTypeCountTenantSalesArgs
+  pendingSales?: boolean | CashShiftCountOutputTypeCountPendingSalesArgs
   tenantSalePayments?: boolean | CashShiftCountOutputTypeCountTenantSalePaymentsArgs
 }
 
@@ -2317,6 +2496,13 @@ export type CashShiftCountOutputTypeCountTenantSalesArgs<ExtArgs extends runtime
 /**
  * CashShiftCountOutputType without action
  */
+export type CashShiftCountOutputTypeCountPendingSalesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PendingSaleWhereInput
+}
+
+/**
+ * CashShiftCountOutputType without action
+ */
 export type CashShiftCountOutputTypeCountTenantSalePaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SalePaymentWhereInput
 }
@@ -2349,6 +2535,7 @@ export type CashShiftSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   salePayments?: boolean | Prisma.CashShift$salePaymentsArgs<ExtArgs>
   movements?: boolean | Prisma.CashShift$movementsArgs<ExtArgs>
   tenantSales?: boolean | Prisma.CashShift$tenantSalesArgs<ExtArgs>
+  pendingSales?: boolean | Prisma.CashShift$pendingSalesArgs<ExtArgs>
   tenantSalePayments?: boolean | Prisma.CashShift$tenantSalePaymentsArgs<ExtArgs>
   _count?: boolean | Prisma.CashShiftCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["cashShift"]>
@@ -2434,6 +2621,7 @@ export type CashShiftInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   salePayments?: boolean | Prisma.CashShift$salePaymentsArgs<ExtArgs>
   movements?: boolean | Prisma.CashShift$movementsArgs<ExtArgs>
   tenantSales?: boolean | Prisma.CashShift$tenantSalesArgs<ExtArgs>
+  pendingSales?: boolean | Prisma.CashShift$pendingSalesArgs<ExtArgs>
   tenantSalePayments?: boolean | Prisma.CashShift$tenantSalePaymentsArgs<ExtArgs>
   _count?: boolean | Prisma.CashShiftCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -2461,6 +2649,7 @@ export type $CashShiftPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     salePayments: Prisma.$SalePaymentPayload<ExtArgs>[]
     movements: Prisma.$CashMovementPayload<ExtArgs>[]
     tenantSales: Prisma.$SalePayload<ExtArgs>[]
+    pendingSales: Prisma.$PendingSalePayload<ExtArgs>[]
     tenantSalePayments: Prisma.$SalePaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -2884,6 +3073,7 @@ export interface Prisma__CashShiftClient<T, Null = never, ExtArgs extends runtim
   salePayments<T extends Prisma.CashShift$salePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShift$salePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   movements<T extends Prisma.CashShift$movementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShift$movementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CashMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantSales<T extends Prisma.CashShift$tenantSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShift$tenantSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pendingSales<T extends Prisma.CashShift$pendingSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShift$pendingSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantSalePayments<T extends Prisma.CashShift$tenantSalePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShift$tenantSalePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3445,6 +3635,30 @@ export type CashShift$tenantSalesArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.SaleScalarFieldEnum | Prisma.SaleScalarFieldEnum[]
+}
+
+/**
+ * CashShift.pendingSales
+ */
+export type CashShift$pendingSalesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PendingSale
+   */
+  select?: Prisma.PendingSaleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PendingSale
+   */
+  omit?: Prisma.PendingSaleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PendingSaleInclude<ExtArgs> | null
+  where?: Prisma.PendingSaleWhereInput
+  orderBy?: Prisma.PendingSaleOrderByWithRelationInput | Prisma.PendingSaleOrderByWithRelationInput[]
+  cursor?: Prisma.PendingSaleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PendingSaleScalarFieldEnum | Prisma.PendingSaleScalarFieldEnum[]
 }
 
 /**

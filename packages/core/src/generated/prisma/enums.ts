@@ -9,6 +9,16 @@
 * 🟢 You can import this file directly.
 */
 
+export const PendingSaleStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type PendingSaleStatus = (typeof PendingSaleStatus)[keyof typeof PendingSaleStatus]
+
+
 export const MembershipRole = {
   OWNER: 'OWNER',
   ADMIN: 'ADMIN'
