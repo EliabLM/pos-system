@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PendingSalesSection } from '@/features/pending-sales/pending-sales-section';
 import { useMe } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { dateTime, money } from '@/features/shift/format';
@@ -46,6 +47,7 @@ export function SalesScreen() {
         // An element, not a component: the date fields keep their focus.
         ListHeaderComponent={
           <View>
+            <PendingSalesSection />
             <SaleFilters value={filters} onChange={setFilters} />
             {/* With sales on screen they stay, and the failure goes above them. */}
             {items.length > 0 && failed}

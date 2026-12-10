@@ -1,11 +1,13 @@
 import type {
   CancelSaleRequest,
   CashMovement,
+  CreatePendingSaleRequest,
   CreateSaleRequest,
   Customer,
   CustomerBalance,
   CustomerDetail,
   PaymentMethod,
+  PendingSale,
   Product,
   ProductDetail,
   Sale,
@@ -40,6 +42,9 @@ export function fakeApi() {
   const saleReplies = new Map<string, { body: string; sale: Sale }>();
   /** The same for each annulment. */
   const cancelReplies = new Map<string, { body: string; sale: Sale }>();
+  /** The same for each venta pendiente de aprobación and each withdrawal. */
+  const pendingReplies = new Map<string, { body: string; pending: PendingSale }>();
+  const withdrawReplies = new Map<string, PendingSale>();
   /** The same for each abono. */
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
@@ -153,6 +158,12 @@ export function fakeApi() {
     dropNextAbonoAnswer: false,
     /** What each customer (by id) owes; the rest owe nothing. */
     balances: new Map<string, CustomerBalance>(),
+    /** The ventas pendientes de aprobación of whoever asks, newest first. */
+    pendingSales: [] as PendingSale[],
+    /** `Idempotency-Key` and body of every `POST /pending-sales` received. */
+    pendingRequests: [] as { key: string | null; body: CreatePendingSaleRequest }[],
+    /** Pending sale and `Idempotency-Key` of every withdrawal received. */
+    withdrawRequests: [] as { id: string; key: string | null }[],
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -351,6 +362,66 @@ export function fakeApi() {
         }
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(saved, { status: 201 });
+      }
+      if (pathname === '/api/v1/pending-sales' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        return page(api.pendingSales, new URL(request.url).searchParams, 20);
+      }
+      if (pathname === '/api/v1/pending-sales' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as CreatePendingSaleRequest;
+        api.pendingRequests.push({ key, body });
+        const replay = key ? pendingReplies.get(key) : undefined;
+        if (replay) return Response.json(replay.pending, { status: 201 });
+        if (api.role !== 'ADMIN') return problem(403, 'Solo un administrador envía una venta para aprobación');
+        const items = body.items.map((item, index) => {
+          const found = api.products.find((candidate) => candidate.id === item.productId);
+          if (!found) throw new Error(`producto desconocido ${item.productId}`);
+          return { id: `pi-${index}`, productId: found.id, productName: found.name, quantity: item.quantity, unitPrice: found.salePrice, subtotal: item.quantity * found.salePrice };
+        });
+        const pending = pendingSale(`ps-${api.pendingSales.length + 1}`, {
+          total: items.reduce((sum, item) => sum + item.subtotal, 0),
+          items,
+          shortages: items.flatMap((item) => {
+            const available = api.products.find((candidate) => candidate.id === item.productId)?.currentStock ?? 0;
+            return item.quantity > available
+              ? [{ productId: item.productId, productName: item.productName, requested: item.quantity, available }]
+              : [];
+          }),
+        });
+        api.pendingSales.unshift(pending);
+        if (key) pendingReplies.set(key, { body: JSON.stringify(body), pending });
+        return Response.json(pending, { status: 201 });
+      }
+      const withdrawId = /^\/api\/v1\/pending-sales\/([^/]+)\/withdraw$/.exec(pathname)?.[1];
+      if (withdrawId && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        api.withdrawRequests.push({ id: withdrawId, key });
+        const replay = key ? withdrawReplies.get(key) : undefined;
+        if (replay) return Response.json(replay);
+        const index = api.pendingSales.findIndex((item) => item.id === withdrawId);
+        const found = api.pendingSales[index];
+        if (!found) return problem(404, 'Venta pendiente no encontrada');
+        if (found.status !== 'PENDING') return problem(409, 'Esta venta ya no está pendiente');
+        const withdrawn: PendingSale = {
+          ...found,
+          status: 'CANCELLED',
+          reason: 'Retirada por quien la pidió',
+          resolvedBy: { id: ME.user.id, name: ME.user.name },
+          resolvedAt: '2026-12-10T16:00:00.000Z',
+          shortages: [],
+        };
+        api.pendingSales[index] = withdrawn;
+        if (key) withdrawReplies.set(key, withdrawn);
+        return Response.json(withdrawn);
+      }
+      const pendingId = /^\/api\/v1\/pending-sales\/([^/]+)$/.exec(pathname)?.[1];
+      if (pendingId) {
+        if (!valid) return problem(401, 'No autenticado');
+        const found = api.pendingSales.find((item) => item.id === decodeURIComponent(pendingId));
+        return found ? Response.json(found) : problem(404, 'Venta pendiente no encontrada');
       }
       const saleId = /^\/api\/v1\/sales\/([^/]+)$/.exec(pathname)?.[1];
       if (saleId) {
@@ -810,5 +881,32 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
     },
   ],
   createdAt: '2026-12-09T15:00:00.000Z',
+  ...fields,
+});
+
+/** A venta pendiente de aprobación as the API gives it: 3 Panela with 1 in stock, still waiting. */
+export const pendingSale = (id: string, fields: Partial<PendingSale> = {}): PendingSale => ({
+  id,
+  status: 'PENDING',
+  saleStatus: 'PAID',
+  dueDate: null,
+  notes: null,
+  total: 9000,
+  shiftId: 't1',
+  store: { id: 's1', name: 'Centro' },
+  seller: { id: 'se-Laura', name: 'Laura' },
+  customer: null,
+  requestedBy: { id: ME.user.id, name: ME.user.name },
+  requestedAt: '2026-12-10T15:00:00.000Z',
+  resolvedBy: null,
+  resolvedAt: null,
+  reason: null,
+  saleId: null,
+  items: [{ id: 'pi-1', productId: 'p-Panela', productName: 'Panela', quantity: 3, unitPrice: 3000, subtotal: 9000 }],
+  payments: [{ id: 'pp-1', amount: 9000, reference: null, paymentMethod: { id: 'pm-Efectivo', name: 'Efectivo', type: 'CASH' } }],
+  shortages:
+    fields.status && fields.status !== 'PENDING'
+      ? []
+      : [{ productId: 'p-Panela', productName: 'Panela', requested: 3, available: 1 }],
   ...fields,
 });

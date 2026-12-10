@@ -1,9 +1,12 @@
 import { ApiClientError } from '@pos/api-client';
-import type { CreateSaleRequest, Sale, Seller } from '@pos/dto-types';
+import type { CreateSaleRequest, PendingSale, Sale, Seller } from '@pos/dto-types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
+import { missingText, pendingStatusLabel } from '@/features/pending-sales/format';
+import { useRequestApproval } from '@/features/pending-sales/use-pending-sales';
+import { useMe } from '@/features/session/app-session';
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { failureOf } from '@/features/shift/failure';
 import { money, parseAmount } from '@/features/shift/format';
@@ -82,6 +85,10 @@ const firstPayment = (): PaymentRow[] => [{ id: 0, paymentMethodId: null, amount
 function SaleForm() {
   const colors = useColors();
   const create = useCreateSale();
+  const request = useRequestApproval();
+  const { data: me } = useMe();
+  // An administrator short of stock sends the sale for the owner's approval (spec #318).
+  const mayAsk = me?.role === 'ADMIN';
   const sellers = useSellers();
   const methods = usePaymentMethods();
   const [cart, setCart] = useState<Cart>([]);
@@ -94,10 +101,11 @@ function SaleForm() {
 
   /** Other data is another attempt: what happened to the last one no longer applies. */
   function edit(change: () => void) {
-    if (create.isPending) return;
+    if (create.isPending || request.isPending) return;
     change();
     setInvalid(null);
     create.reset();
+    request.reset();
   }
 
   function startOver() {
@@ -109,29 +117,41 @@ function SaleForm() {
     setDueText('');
     setInvalid(null);
     create.reset();
+    request.reset();
   }
 
+  if (request.isSuccess) return <PendingDone pending={request.data} onNext={startOver} />;
   if (create.isSuccess) return <SaleDone sale={create.data} onNext={startOver} />;
 
   const defaultMethod = methods.data?.find((method) => method.type === 'CASH') ?? methods.data?.[0];
   const methodOf = (row: PaymentRow) => row.paymentMethodId ?? defaultMethod?.id ?? null;
   const total = totalOf(cart);
+  // What the API said is left, after a charge rejected for stock, beats what the cart saw.
+  const shortages = !invalid && create.error instanceof ApiClientError ? (create.error.problem.shortages ?? []) : [];
+  const leftOf = new Map(shortages.map((shortage) => [shortage.productId, shortage.available]));
+  const availableOf = (line: Cart[number]) => leftOf.get(line.productId) ?? line.available;
+  const short = mayAsk && cart.some((line) => line.quantity > availableOf(line));
 
-  function submit() {
-    if (cart.length === 0) return setInvalid('Agrega al menos un producto');
-    if (!sellerId) return setInvalid('Elige el vendedor');
+  /** The sale to send, or null after saying what is wrong. */
+  function body(): CreateSaleRequest | null {
+    const fail = (message: string) => {
+      setInvalid(message);
+      return null;
+    };
+    if (cart.length === 0) return fail('Agrega al menos un producto');
+    if (!sellerId) return fail('Elige el vendedor');
     const dueDate = mode === 'CREDIT' ? parseDay(dueText) : null;
-    if (mode === 'CREDIT' && !dueDate) return setInvalid('Escribe la fecha de vencimiento (DD/MM/AAAA)');
+    if (mode === 'CREDIT' && !dueDate) return fail('Escribe la fecha de vencimiento (DD/MM/AAAA)');
     const drafts = payments.map((row) => ({
       paymentMethodId: methodOf(row) ?? '',
       amount: parseAmount(row.amountText),
       empty: row.amountText.trim() === '',
     }));
-    if (drafts.some((draft) => !draft.paymentMethodId)) return setInvalid('Elige el medio de cada pago');
+    if (drafts.some((draft) => !draft.paymentMethodId)) return fail('Elige el medio de cada pago');
     const checked = checkPayments(mode, total, drafts, (amount) => money.format(amount));
-    if (!checked.ok) return setInvalid(checked.message);
+    if (!checked.ok) return fail(checked.message);
     setInvalid(null);
-    const body: CreateSaleRequest = {
+    return {
       sellerId,
       ...(buyer ? { customerId: buyer.id } : {}),
       status: mode,
@@ -139,12 +159,21 @@ function SaleForm() {
       items: cart.map((line) => ({ productId: line.productId, quantity: line.quantity, unitPrice: line.unitPrice })),
       payments: checked.payments,
     };
-    create.mutate(body);
   }
 
-  const failure = invalid ?? (create.isError ? failureOf(create.error) : null);
-  const shortages = !invalid && create.error instanceof ApiClientError ? (create.error.problem.shortages ?? []) : [];
-  const retry = !invalid && create.isError && isOutcomeUnknown(create.error);
+  function submit() {
+    const sale = body();
+    if (!sale) return;
+    if (short) {
+      request.mutate(sale);
+    } else {
+      create.mutate(sale);
+    }
+  }
+
+  const attempt = short ? request : create;
+  const failure = invalid ?? (attempt.isError ? failureOf(attempt.error) : null);
+  const retry = !invalid && attempt.isError && isOutcomeUnknown(attempt.error);
   const inputStyle = [styles.input, { borderColor: colors.border, color: colors.text }];
 
   return (
@@ -153,7 +182,10 @@ function SaleForm() {
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Nueva venta
         </Text>
-        <ProductPicker onAdd={(product) => edit(() => setCart((items) => addOne(items, product)))} />
+        <ProductPicker
+          beyondStock={mayAsk}
+          onAdd={(product) => edit(() => setCart((items) => addOne(items, product, mayAsk)))}
+        />
         {cart.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>Busca un producto por nombre, SKU o código y agrégalo.</Text>
         ) : (
@@ -165,10 +197,15 @@ function SaleForm() {
                   <Text style={{ color: colors.textMuted }}>
                     {money.format(line.unitPrice)} c/u · {money.format(line.unitPrice * line.quantity)}
                   </Text>
+                  {mayAsk && line.quantity > availableOf(line) && (
+                    <Text style={{ color: colors.destructive }}>{missingText(line.quantity, availableOf(line))}</Text>
+                  )}
                 </View>
                 <Stepper
                   label={`uno de ${line.name}`}
-                  onPress={(delta) => edit(() => setCart((items) => changeQuantity(items, line.productId, delta)))}>
+                  onPress={(delta) =>
+                    edit(() => setCart((items) => changeQuantity(items, line.productId, delta, mayAsk)))
+                  }>
                   <Text
                     accessible
                     accessibilityLabel={`Cantidad de ${line.name}: ${line.quantity}`}
@@ -277,9 +314,17 @@ function SaleForm() {
             {shortage.productName}: pides {shortage.requested}, quedan {shortage.available}
           </Text>
         ))}
+        {short && (
+          <Text style={{ color: colors.text }}>
+            No hay stock suficiente: el propietario debe aprobar esta venta. No se cobra ni se entrega nada mientras
+            espera.
+          </Text>
+        )}
         <Button
-          title={retry ? 'Reintentar' : mode === 'PAID' ? 'Cobrar' : 'Dejar a crédito'}
-          loading={create.isPending}
+          title={
+            retry ? 'Reintentar' : short ? 'Enviar para aprobación' : mode === 'PAID' ? 'Cobrar' : 'Dejar a crédito'
+          }
+          loading={create.isPending || request.isPending}
           onPress={submit}
         />
       </Card>
@@ -297,6 +342,23 @@ function SaleDone({ sale, onNext }: { sale: Sale; onNext: () => void }) {
       </Text>
       <Row label="Total" value={money.format(sale.total)} />
       {sale.status === 'CREDIT' && <Row label="Saldo por cobrar" value={money.format(sale.balance)} />}
+      <Button title="Nueva venta" onPress={onNext} />
+    </Card>
+  );
+}
+
+function PendingDone({ pending, onNext }: { pending: PendingSale; onNext: () => void }) {
+  const colors = useColors();
+  return (
+    <Card>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        Venta enviada para aprobación
+      </Text>
+      <Row label="Estado" value={pendingStatusLabel(pending.status)} />
+      <Row label="Total" value={money.format(pending.total)} />
+      <Text style={{ color: colors.textMuted }}>
+        No entregues los productos ni cobres hasta que el propietario la apruebe. Su estado está en «Ver ventas».
+      </Text>
       <Button title="Nueva venta" onPress={onNext} />
     </Card>
   );
