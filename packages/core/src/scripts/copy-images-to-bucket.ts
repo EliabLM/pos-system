@@ -1,7 +1,7 @@
 /**
  * Copies the product images of the volume to the bucket, with the same keys
  * (#347). Ops runs it once after deploying with the S3_* variables; running it
- * again only copies what is missing. It never changes the volume. It ships
+ * again only copies what is missing, never what was deleted since. It never changes the volume. It ships
  * in the API's image (the web's bundles the core): a one-shot container of it
  * mounts the web's volume read-only (docs/deployment/imagenes-producto.md).
  *
@@ -36,7 +36,7 @@ async function main(): Promise<number> {
   });
   for (const { key, error } of summary.failed) console.error(`Falló ${key}: ${error}`);
   console.warn(
-    `Copiadas: ${summary.copied}. Ya existentes: ${summary.existing}. Fallidas: ${summary.failed.length}. Ignoradas (no son imágenes): ${summary.ignored}.`,
+    `Copiadas: ${summary.copied}. Ya existentes: ${summary.existing}. Borradas (no se vuelven a subir): ${summary.deleted}. Fallidas: ${summary.failed.length}. Ignoradas (no son imágenes): ${summary.ignored}.`,
   );
   return summary.failed.length === 0 ? 0 : 1;
 }

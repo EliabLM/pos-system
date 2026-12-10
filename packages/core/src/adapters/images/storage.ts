@@ -20,8 +20,13 @@ export interface ImageStorage {
   get(key: string): Promise<StoredImage | null>;
   /** Whether the key exists, without reading the image. */
   exists(key: string): Promise<boolean>;
-  /** Deleting a missing key is not an error. */
+  /**
+   * Deleting a missing key is not an error. The bucket remembers the deletion,
+   * so a copy of the image left elsewhere (the old volume) does not bring it back.
+   */
   delete(key: string): Promise<void>;
+  /** Whether the image was deleted through `delete`. */
+  wasDeleted(key: string): Promise<boolean>;
 }
 
 export const WEBP = 'image/webp';
@@ -29,6 +34,7 @@ export const WEBP = 'image/webp';
 /** In memory: the tests of the CI, behind the same port as the bucket. */
 export class MemoryImageStorage implements ImageStorage {
   private readonly stored = new Map<string, StoredImage>();
+  private readonly deleted = new Set<string>();
 
   async put(key: string, data: Buffer, contentType: string): Promise<void> {
     assertValidKey(key);
@@ -44,7 +50,12 @@ export class MemoryImageStorage implements ImageStorage {
   }
 
   async delete(key: string): Promise<void> {
+    this.deleted.add(key);
     this.stored.delete(key);
+  }
+
+  async wasDeleted(key: string): Promise<boolean> {
+    return this.deleted.has(key);
   }
 
   keys(): IterableIterator<string> {
@@ -107,6 +118,11 @@ export class DiskImageStorage implements ImageStorage {
   async delete(key: string): Promise<void> {
     await rm(this.resolve(key), { force: true });
   }
+
+  /** The file is the only copy: once removed there is nothing to remember. */
+  async wasDeleted(): Promise<boolean> {
+    return false;
+  }
 }
 
 const isMissing = (error: unknown) =>
@@ -114,8 +130,9 @@ const isMissing = (error: unknown) =>
 
 /**
  * The bucket, falling back on the volume for reads: while the copy has not run,
- * images still on the volume keep showing. Writes and deletes go only to the
- * bucket; the volume is left untouched until it is retired.
+ * images still on the volume keep showing, except the deleted ones. Writes and
+ * deletes go only to the bucket; the volume is left untouched until it is
+ * retired.
  */
 export class FallbackImageStorage implements ImageStorage {
   constructor(
@@ -128,14 +145,21 @@ export class FallbackImageStorage implements ImageStorage {
   }
 
   async get(key: string): Promise<StoredImage | null> {
-    return (await this.primary.get(key)) ?? this.legacy.get(key);
+    const image = await this.primary.get(key);
+    if (image) return image;
+    return (await this.primary.wasDeleted(key)) ? null : this.legacy.get(key);
   }
 
   async exists(key: string): Promise<boolean> {
-    return (await this.primary.exists(key)) || this.legacy.exists(key);
+    if (await this.primary.exists(key)) return true;
+    return !(await this.primary.wasDeleted(key)) && this.legacy.exists(key);
   }
 
   delete(key: string): Promise<void> {
     return this.primary.delete(key);
+  }
+
+  wasDeleted(key: string): Promise<boolean> {
+    return this.primary.wasDeleted(key);
   }
 }

@@ -7,6 +7,8 @@ export interface CopySummary {
   copied: number;
   /** Already in the bucket: left as it is. */
   existing: number;
+  /** Deleted since: not brought back. */
+  deleted: number;
   failed: { key: string; error: string }[];
   /** Files that are not an image key (temporary files, notes): not copied. */
   ignored: number;
@@ -24,15 +26,15 @@ async function filesUnder(root: string): Promise<string[]> {
 /**
  * Copies the images of the volume (`root`, the old `UPLOADS_DIR`) to the
  * bucket with the same keys (#347). Idempotent: what already exists is not
- * written again. It only reads the volume, never changes or deletes it. One
+ * written again, and what was deleted is not brought back. It only reads the volume, never changes or deletes it. One
  * failure does not stop the rest; it stays in the summary.
  */
 export async function copyImagesToStorage(
   root: string,
   target: ImageStorage,
-  onProgress?: (key: string, result: 'copied' | 'existing' | 'failed') => void,
+  onProgress?: (key: string, result: 'copied' | 'existing' | 'deleted' | 'failed') => void,
 ): Promise<CopySummary> {
-  const summary: CopySummary = { copied: 0, existing: 0, failed: [], ignored: 0 };
+  const summary: CopySummary = { copied: 0, existing: 0, deleted: 0, failed: [], ignored: 0 };
   for (const key of await filesUnder(root)) {
     if (!isValidKey(key)) {
       summary.ignored += 1;
@@ -42,6 +44,11 @@ export async function copyImagesToStorage(
       if (await target.exists(key)) {
         summary.existing += 1;
         onProgress?.(key, 'existing');
+        continue;
+      }
+      if (await target.wasDeleted(key)) {
+        summary.deleted += 1;
+        onProgress?.(key, 'deleted');
         continue;
       }
       await target.put(key, await readFile(path.join(root, key)), WEBP);

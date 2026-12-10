@@ -23,6 +23,12 @@ const isNotFound = (error: unknown) =>
   (error.name === 'NoSuchKey' || error.name === 'NotFound' || error.$metadata.httpStatusCode === 404);
 
 /**
+ * The object that remembers a deleted image, next to where it was. Not an image
+ * key, so it is never served.
+ */
+const deletionMark = (key: string) => `${key}.deleted`;
+
+/**
  * OCI Object Storage through its S3-compatible API (ADR 0005), with Customer
  * Secret Keys. The bucket is private: images reach people only through the
  * API and the web, never by a URL of the provider.
@@ -70,17 +76,30 @@ export class S3ImageStorage implements ImageStorage {
 
   async exists(key: string): Promise<boolean> {
     assertValidKey(key);
+    return this.objectExists(key);
+  }
+
+  async delete(key: string): Promise<void> {
+    assertValidKey(key);
+    // The mark first: if the deletion fails halfway, deleting again finishes it.
+    await this.client.send(
+      new PutObjectCommand({ Bucket: this.bucket, Key: deletionMark(key), Body: Buffer.alloc(0), ContentLength: 0 }),
+    );
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  async wasDeleted(key: string): Promise<boolean> {
+    assertValidKey(key);
+    return this.objectExists(deletionMark(key));
+  }
+
+  private async objectExists(objectKey: string): Promise<boolean> {
     try {
-      await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: objectKey }));
       return true;
     } catch (error) {
       if (isNotFound(error)) return false;
       throw error;
     }
-  }
-
-  async delete(key: string): Promise<void> {
-    assertValidKey(key);
-    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }

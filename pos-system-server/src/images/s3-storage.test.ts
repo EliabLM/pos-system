@@ -75,6 +75,18 @@ describe('adaptador S3 hacia OCI (sin red)', () => {
     expect(await storage.get(KEY)).toBeNull();
   });
 
+  it('al borrar deja en el bucket la marca de borrada', async () => {
+    const other = KEY.replace(/a{8}-/, 'bbbbbbbb-');
+    await storage.put(other, Buffer.from('webp'), 'image/webp');
+    expect(await storage.wasDeleted(other)).toBe(false);
+
+    await storage.delete(other);
+
+    expect(await storage.wasDeleted(other)).toBe(true);
+    expect([...objects.keys()]).toContain(`/pos-imagenes/${other}.deleted`);
+    expect([...objects.keys()]).not.toContain(`/pos-imagenes/${other}`);
+  });
+
   it('nunca pide una clave que no es de imagen', async () => {
     await expect(storage.get('../secreto')).rejects.toThrow('Invalid storage key');
   });
