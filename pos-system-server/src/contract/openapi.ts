@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { API_COOKIE_PREFIX } from '../auth/auth.js';
 import { PROBLEM_TITLES, type ProblemStatus } from '../shared/infra/http/problem.js';
+import { assistantDescription } from './assistant.js';
 import { authPaths } from './auth.js';
 import type { ApiRoute, HttpMethod } from './route.js';
 import { components, pageQuerySchema, problemSchema } from './schemas.js';
@@ -212,7 +213,11 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
   assertOneDefinitionPerName(paths);
   return {
     openapi: '3.1.0',
-    info: { title: 'API de POS Ágil', version: '1.0.0', description: DESCRIPTION },
+    info: {
+      title: 'API de POS Ágil',
+      version: '1.0.0',
+      description: `${DESCRIPTION}\n\n${assistantDescription()}`,
+    },
     servers: [{ url: '/' }],
     tags: [
       { name: 'Autenticación', description: 'Sesiones (Better Auth)' },
