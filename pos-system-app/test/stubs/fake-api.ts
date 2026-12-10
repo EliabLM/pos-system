@@ -97,6 +97,13 @@ export function fakeApi() {
     historyQueries: [] as URLSearchParams[],
     /** The close report of each shift by id; the API answers 409 for the rest. */
     reports: new Map<string, ShiftReport>(),
+    /** What the cash of the current shift should be; the count reveals it. */
+    expectedCash: 50000,
+    /** Shift id, `Idempotency-Key` and body of every count and close received. */
+    countRequests: [] as { id: string; key: string | null; body: unknown }[],
+    closeRequests: [] as { id: string; key: string | null; body: unknown }[],
+    /** Saves the next close and then the connection drops before the answer arrives. */
+    dropNextCloseAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -168,6 +175,7 @@ export function fakeApi() {
           if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
           return Response.json(replay.movement, { status: 201 });
         }
+        if (api.currentShift?.status === 'CLOSING') return problem(409, 'Este turno está en cierre');
         if (body.type === 'WITHDRAWAL' && api.rejectWithdrawals) return problem(422, api.rejectWithdrawals);
         const movement: CashMovement = {
           id: `m-${api.movements.length + 1}`,
@@ -236,6 +244,7 @@ export function fakeApi() {
           cashRegister: { id: option.id, name: option.name },
           store: option.store,
           openedBy: { id: ME.user.id, name: ME.user.name },
+          count: null,
         };
         api.openedShifts.push(opened);
         api.currentShift = opened;
@@ -248,6 +257,37 @@ export function fakeApi() {
         }
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(opened, { status: 201 });
+      }
+      const step = /^\/api\/v1\/shifts\/([^/]+)\/(count|close)$/.exec(pathname);
+      if (step && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const [, id = '', action] = step;
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as { countedCash?: number; note?: string | null };
+        (action === 'count' ? api.countRequests : api.closeRequests).push({ id, key, body });
+        const replay = key ? replies.get(key) : undefined;
+        if (replay) return Response.json(replay.shift);
+        const found = api.currentShift;
+        if (!found || found.id !== id) return problem(409, 'El turno ya está cerrado');
+        let saved: Shift;
+        if (action === 'count') {
+          if (found.status !== 'OPEN') return problem(409, 'Este turno está en cierre');
+          const countedCash = body.countedCash ?? 0;
+          const count = { countedCash, expectedCash: api.expectedCash, difference: countedCash - api.expectedCash };
+          saved = { ...found, status: 'CLOSING', count };
+          api.currentShift = saved;
+        } else {
+          if (found.status !== 'CLOSING') return problem(409, 'Primero registra el efectivo contado');
+          saved = { ...found, status: 'CLOSED' };
+          api.currentShift = null;
+        }
+        if (key) replies.set(key, { body: JSON.stringify(body), shift: saved });
+        if (action === 'close' && api.dropNextCloseAnswer) {
+          api.dropNextCloseAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        return Response.json(saved);
       }
       const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
       if (customerId) {
@@ -415,6 +455,7 @@ export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Sh
   cashRegister: { id: `r-${cashRegister}`, name: cashRegister },
   store: { id: 'st1', name: 'Tienda Centro' },
   openedBy: { id: ME.user.id, name: ME.user.name },
+  count: null,
   ...fields,
 });
 
@@ -454,3 +495,7 @@ export const closeReport = (
   movements: [],
   ...fields,
 });
+
+/** A shift of the person signed in already counted, waiting only for its close. */
+export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
+  openShift(cashRegister, { status: 'CLOSING', count });

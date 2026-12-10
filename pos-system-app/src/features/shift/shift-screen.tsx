@@ -6,9 +6,11 @@ import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
+import { CountCash, FinishClose } from './close-shift';
 import { failureOf } from './failure';
 import { dateTime, money, parseAmount } from './format';
 import { MovementForm } from './movement-form';
+import { Row } from './row';
 import { ShiftHistory } from './shift-history';
 import { useCurrentShift, useOpenShift, useShiftOptions, useShiftSummary } from './use-shift';
 
@@ -19,16 +21,43 @@ export function ShiftScreen() {
   const summary = useShiftSummary();
   const refetch = () => void Promise.all([current.refetch(), options.refetch(), summary.refetch()]);
   const refreshing = (current.isFetching || options.isFetching) && !current.isPending;
+  /** The shift whose cash is being counted. */
+  const [countingId, setCountingId] = useState<string | null>(null);
+  const [justClosed, setJustClosed] = useState(false);
 
   let content;
   if (current.isPending) {
     content = <ActivityIndicator color={colors.primary} />;
   } else if (current.data === undefined) {
+    // With a shift already on screen a failed refresh keeps it, and the attempt in course with it.
     content = <Failure message={failureOf(current.error)} loading={current.isFetching} onRetry={refetch} />;
+  } else if (current.data?.status === 'CLOSING') {
+    content = <FinishClose key={current.data.id} shift={current.data} onClosed={() => setJustClosed(true)} />;
+  } else if (current.data && current.data.id === countingId) {
+    content = <CountCash shift={current.data} onCancel={() => setCountingId(null)} />;
   } else if (current.data) {
-    content = <OpenShift shift={current.data} summary={summary} />;
+    const { id } = current.data;
+    content = (
+      <OpenShift
+        shift={current.data}
+        summary={summary}
+        onClose={() => {
+          setJustClosed(false);
+          setCountingId(id);
+        }}
+      />
+    );
   } else {
-    content = <Opening options={options} onRetry={refetch} />;
+    content = (
+      <>
+        {justClosed && (
+          <Text accessibilityRole="alert" style={[styles.subtitle, { color: colors.text }]}>
+            Turno cerrado
+          </Text>
+        )}
+        <Opening options={options} onRetry={refetch} />
+      </>
+    );
   }
 
   return (
@@ -56,7 +85,15 @@ function Failure({ message, loading, onRetry }: { message: string; loading: bool
   );
 }
 
-function OpenShift({ shift, summary }: { shift: Shift; summary: ReturnType<typeof useShiftSummary> }) {
+function OpenShift({
+  shift,
+  summary,
+  onClose,
+}: {
+  shift: Shift;
+  summary: ReturnType<typeof useShiftSummary>;
+  onClose: () => void;
+}) {
   const colors = useColors();
   return (
     <>
@@ -85,6 +122,7 @@ function OpenShift({ shift, summary }: { shift: Shift; summary: ReturnType<typeo
         )}
       </Card>
       <MovementForm shiftId={shift.id} />
+      <Button title="Cerrar turno" variant="outline" onPress={onClose} />
     </>
   );
 }
@@ -210,16 +248,6 @@ function RegisterOption({ option, checked, onPress }: { option: ShiftOption; che
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  const colors = useColors();
-  return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.row}>
-      <Text style={{ color: colors.textMuted }}>{label}</Text>
-      <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   heading: { gap: 4 },
   title: { fontSize: 18, fontWeight: '600' },
@@ -241,6 +269,4 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { fontSize: 14, fontWeight: '500' },
   input: { borderWidth: 1, borderRadius: radius.control, minHeight: 44, paddingHorizontal: 12, fontSize: 16 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  value: { fontSize: 15, fontWeight: '500' },
 });
