@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
+import { money } from '@/features/shift/format';
 import { serveWith } from '../../../test/screens';
 import { fakeApi, ME, PASSWORD, sale } from '../../../test/stubs/fake-api';
 
@@ -41,6 +42,31 @@ describe('anular desde el detalle', () => {
     expect(api.cancelRequests.map((request) => request.body)).toEqual([{ reason: 'Cobré dos veces' }]);
     expect(screen.queryByRole('button', { name: 'Anular venta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Confirmar anulación' })).toBeNull();
+  });
+
+  it('al propietario le avisa cuánto sale como devolución cuando hay efectivo de turnos cerrados', async () => {
+    api.sales = [sale('A-000007', { cashInClosedShifts: 3000 })];
+    await openSale();
+
+    await press('Anular venta');
+
+    expect(
+      await screen.findByText(`${money.format(3000)} en efectivo salen como devolución de tu turno abierto.`),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['al propietario sin efectivo en turnos cerrados', 'OWNER', 0],
+    ['al administrador', 'ADMIN', 3000],
+  ] as const)('no habla de devolución %s', async (_who, role, cashInClosedShifts) => {
+    api.role = role;
+    api.sales = [sale('A-000007', { cashInClosedShifts })];
+    await openSale();
+
+    await press('Anular venta');
+
+    expect(screen.getByLabelText('Motivo')).toBeTruthy();
+    expect(screen.queryByText(/devolución/)).toBeNull();
   });
 
   it('sin motivo no envía nada', async () => {

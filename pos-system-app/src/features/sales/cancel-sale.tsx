@@ -1,8 +1,11 @@
+import type { Sale } from '@pos/dto-types';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useMe } from '@/features/session/app-session';
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { failureOf } from '@/features/shift/failure';
+import { money } from '@/features/shift/format';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
@@ -12,9 +15,10 @@ import { useCancelSale } from './use-cancel-sale';
  * Anular the sale, with its reason. Who may do it is the API's call: when it
  * says no, its reason is shown.
  */
-export function CancelSale({ saleId }: { saleId: string }) {
+export function CancelSale({ sale }: { sale: Sale }) {
   const colors = useColors();
-  const cancel = useCancelSale(saleId);
+  const { data: me } = useMe();
+  const cancel = useCancelSale(sale.id);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -41,6 +45,8 @@ export function CancelSale({ saleId }: { saleId: string }) {
 
   const failure = invalid ?? (cancel.isError ? failureOf(cancel.error) : null);
   const retry = !invalid && cancel.isError && isOutcomeUnknown(cancel.error);
+  // Only the OWNER cancels a sale whose cash sits in a closed shift.
+  const refund = me?.role === 'OWNER' ? sale.cashInClosedShifts : 0;
 
   return (
     <Card>
@@ -49,9 +55,11 @@ export function CancelSale({ saleId }: { saleId: string }) {
           Anular venta
         </Text>
         <Text style={{ color: colors.textMuted }}>
-          Se anula completa y los productos vuelven al inventario. El efectivo cobrado en un turno ya cerrado sale como
-          devolución de tu turno abierto. No se puede deshacer.
+          Se anula completa y los productos vuelven al inventario. No se puede deshacer.
         </Text>
+        {refund > 0 && (
+          <Text style={{ color: colors.text }}>{money.format(refund)} en efectivo salen como devolución de tu turno abierto.</Text>
+        )}
       </View>
 
       <View style={styles.field}>

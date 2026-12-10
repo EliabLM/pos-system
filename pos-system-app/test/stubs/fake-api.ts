@@ -278,7 +278,7 @@ export function fakeApi() {
         if (!found) return problem(404, 'Venta no encontrada');
         if (api.cancelDenial) return problem(api.cancelDenial.status, api.cancelDenial.detail);
         if (found.status === 'CANCELLED') return problem(409, 'La venta ya está anulada');
-        const cancelled: Sale = { ...found, status: 'CANCELLED', overdue: false, balance: 0 };
+        const cancelled: Sale = { ...found, status: 'CANCELLED', overdue: false, balance: 0, cashInClosedShifts: 0 };
         api.sales[index] = cancelled;
         api.cancellations += 1;
         if (key) cancelReplies.set(key, { body: JSON.stringify(body), sale: cancelled });
@@ -351,6 +351,7 @@ export function fakeApi() {
           paid,
           balance: total - paid,
           shiftId: shift.id,
+          cashInClosedShifts: 0,
           store: shift.store,
           seller: { id: body.sellerId, name: seller?.name ?? '' },
           customer: buyer ? { id: buyer.id, name: `${buyer.firstName} ${buyer.lastName}` } : null,
@@ -724,6 +725,7 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
   paid: 5000,
   balance: 0,
   shiftId: 't1',
+  cashInClosedShifts: 0,
   store: { id: 's1', name: 'Centro' },
   seller: { id: 'v1', name: 'Marta Vendedora' },
   customer: null,

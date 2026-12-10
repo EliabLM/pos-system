@@ -111,7 +111,7 @@ function Detail({ sale }: { sale: Sale }) {
         </Card>
       )}
 
-      {sale.status !== 'CANCELLED' && <CancelSale saleId={sale.id} />}
+      {sale.status !== 'CANCELLED' && <CancelSale sale={sale} />}
     </ScrollView>
   );
 }
