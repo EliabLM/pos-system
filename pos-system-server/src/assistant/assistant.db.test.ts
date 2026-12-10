@@ -188,6 +188,7 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       ['POST', '/api/auth/oauth2/update-client'],
       ['POST', '/api/auth/oauth2/delete-client'],
       ['POST', '/api/auth/oauth2/client/rotate-secret'],
+      ['POST', '/api/auth/oauth2/client/rotate-keys'],
       ['GET', `/api/auth/oauth2/get-client?client_id=${encodeURIComponent(ASSISTANT_CLIENT_ID)}`],
       ['GET', '/api/auth/oauth2/get-clients'],
       ['POST', '/api/auth/oauth2/update-consent'],
