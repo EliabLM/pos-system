@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { AssistantConnections } from '@/components/assistant-connections';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -142,6 +143,8 @@ export function UserProfileModal({
               </div>
             </div>
           </div>
+
+          <AssistantConnections />
 
           {/* Account Details Section */}
           <div className="rounded-lg border p-4 space-y-4">
