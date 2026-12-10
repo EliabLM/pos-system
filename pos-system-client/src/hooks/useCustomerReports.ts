@@ -4,7 +4,6 @@ import { useStore } from '@/store';
 import {
   getCustomerSummary,
   getTopCustomers,
-  getCustomerPurchaseHistory,
   getCustomerSegments,
   getCustomerRetention,
   getCohortAnalysis,
@@ -90,48 +89,6 @@ export function useTopCustomers(
       return response.data;
     },
     enabled: enabled && Boolean(
-      organizationId &&
-      filters.dateRange.startDate &&
-      filters.dateRange.endDate
-    ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: false,
-  });
-}
-
-// ===========================
-// CUSTOMER PURCHASE HISTORY HOOK
-// ===========================
-
-/**
- * Hook for fetching customer purchase history
- *
- * @param customerId - Customer ID
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with customer purchase history
- */
-export function useCustomerPurchaseHistory(
-  customerId: string,
-  filters: CustomerReportFilters,
-  enabled = true
-) {
-  const organizationId = useStore((state) => state.user?.organizationId);
-
-  return useQuery({
-    queryKey: ['reports', 'customers', 'purchase-history', customerId, organizationId, filters],
-    queryFn: async () => {
-      const response = await getCustomerPurchaseHistory(customerId, filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: enabled && Boolean(
-      customerId &&
       organizationId &&
       filters.dateRange.startDate &&
       filters.dateRange.endDate

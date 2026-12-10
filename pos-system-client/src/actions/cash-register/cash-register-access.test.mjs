@@ -7,7 +7,6 @@ const cash = await load('src/actions/cash-register/cash-register.actions.ts');
 
 const actions = {
   getCashRegisters: { run: () => cash.getCashRegisters(), expectA: 200, empty: (data) => assert.deepEqual(data, []) },
-  getCashRegisterById: { run: () => cash.getCashRegisterById(ID.cashRegister), expectA: 404 },
   createCashRegister: { run: () => cash.createCashRegister({ storeId: ID.storeB, name: 'Caja 2', ...foreign }), expectA: 404, adminOnly: true },
   updateCashRegister: { run: () => cash.updateCashRegister(ID.cashRegister, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
 };
@@ -84,8 +83,6 @@ test('cashRegister.updateCashRegister: desactiva la caja sin borrarla', async ()
 
 test('cashRegister: un ID mal formado responde 400 sin tocar la BD', async () => {
   reset(OWNER_B);
-  const byId = await cash.getCashRegisterById('no-es-un-id');
-  assert.equal(byId.status, 400);
   const update = await cash.updateCashRegister('no-es-un-id', { name: 'x' });
   assert.equal(update.status, 400);
   assert.equal(state.calls.length, 0);

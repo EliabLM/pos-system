@@ -38,7 +38,6 @@ export type {
 export {
   getCustomerSummary,
   getTopCustomers,
-  getCustomerPurchaseHistory,
   getCustomerSegments,
   getCustomerRetention,
   getCohortAnalysis,

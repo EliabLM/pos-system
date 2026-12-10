@@ -5,19 +5,14 @@ import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign,
 // Contrato de clientes (#13): tenant e identidad salen del actor de sesión.
 // El administrador crea y busca clientes para vender; el resto es de administración.
 const customer = await load('src/actions/customer/customer.actions.ts');
-const emptyList = (data) => assert.deepEqual(data, []);
 
 const actions = {
   getCustomers: { run: () => customer.getCustomers(), expectA: 200, empty: (data) => assert.deepEqual(data.customers, []) },
-  getCustomerById: { run: () => customer.getCustomerById(ID.customer), expectA: 404 },
-  getCustomerByEmail: { run: () => customer.getCustomerByEmail('b@example.com'), expectA: 404 },
-  getCustomerByDocument: { run: () => customer.getCustomerByDocument('123'), expectA: 404 },
   updateCustomer: { run: () => customer.updateCustomer(ID.customer, { firstName: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteCustomer: { run: () => customer.softDeleteCustomer(ID.customer), expectA: 404, adminOnly: true },
   toggleCustomerActiveStatus: { run: () => customer.toggleCustomerActiveStatus(ID.customer), expectA: 404, adminOnly: true },
   getCustomerPurchaseHistory: { run: () => customer.getCustomerPurchaseHistory(ID.customer), expectA: 404, adminOnly: true },
   getCustomerStatistics: { run: () => customer.getCustomerStatistics(ID.customer), expectA: 404, adminOnly: true },
-  getTopCustomersByPurchases: { run: () => customer.getTopCustomersByPurchases(), expectA: 200, adminOnly: true, empty: emptyList },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `customer.${name}`, spec);
 

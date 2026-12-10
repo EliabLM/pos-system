@@ -3,12 +3,8 @@ import {
   updateUser,
   getUsers,
   getUserById,
-  updateUserRole,
   toggleUserStatus,
-  getUsersByRole,
   softDeleteUser,
-  restoreUser,
-  deleteUser,
 } from '@/actions/user';
 import { useStore } from '@/store';
 import { MembershipRole } from '@pos/core/prisma/browser';
@@ -20,11 +16,6 @@ interface UserFilters {
   role?: MembershipRole;
   storeId?: string;
   search?: string;
-}
-
-interface UserRoleUpdateParams {
-  userId: string;
-  newRole: MembershipRole;
 }
 
 interface UserStatusToggleParams {
@@ -84,35 +75,6 @@ export const useUserById = (userId: string) => {
   });
 };
 
-// Hook para obtener usuarios por rol
-export const useUsersByRole = (role: MembershipRole) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['users', 'role', role, user?.organizationId],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      if (!role) {
-        throw new Error('Rol requerido');
-      }
-
-      const response = await getUsersByRole(role);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!user?.organizationId && !!role,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000,
-  });
-};
-
 // Hook para actualizar usuario
 export const useUpdateUser = () => {
   const queryClient = useQueryClient();
@@ -158,43 +120,6 @@ export const useUpdateUser = () => {
     },
     onError: (error) => {
       console.error('Error actualizando el usuario:', error);
-    },
-  });
-};
-
-// Hook para actualizar rol de usuario
-export const useUpdateUserRole = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ userId, newRole }: UserRoleUpdateParams) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await updateUserRole(userId, newRole);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
-      queryClient.invalidateQueries({
-        queryKey: ['users', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['user', variables.userId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['users', 'role'],
-      });
-    },
-    onError: (error) => {
-      console.error('Error actualizando el rol del usuario:', error);
     },
   });
 };
@@ -272,240 +197,9 @@ export const useSoftDeleteUser = () => {
   });
 };
 
-// Hook para restaurar usuario eliminado
-export const useRestoreUser = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ userId }: { userId: string }) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await restoreUser(userId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['users', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['user', variables.userId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['users', 'role'],
-      });
-
-      // Restaurar búsqueda por email
-      if (data?.email) {
-        queryClient.invalidateQueries({
-          queryKey: ['user', 'email', data.email],
-        });
-      }
-    },
-    onError: (error) => {
-      console.error('Error restaurando el usuario:', error);
-    },
-  });
-};
-
-// Hook para eliminar usuario permanentemente (hard delete)
-export const useDeleteUser = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ userId }: { userId: string }) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await deleteUser(userId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['users', user?.organizationId],
-      });
-      // Remover específicamente este usuario del cache
-      queryClient.removeQueries({
-        queryKey: ['user', variables.userId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['users', 'role'],
-      });
-    },
-    onError: (error) => {
-      console.error('Error eliminando permanentemente el usuario:', error);
-    },
-  });
-};
-
 // Hooks de conveniencia para casos comunes
 
 // Hook para obtener solo usuarios activos
 export const useActiveUsers = (filters?: Omit<UserFilters, 'isActive'>) => {
   return useUsers({ ...filters, isActive: true });
-};
-
-// Hook para obtener todos los usuarios (activos e inactivos)
-export const useAllUsersInOrg = (filters?: Omit<UserFilters, 'isActive'>) => {
-  return useUsers(filters);
-};
-
-// Hook para obtener solo usuarios inactivos
-export const useInactiveUsers = (filters?: Omit<UserFilters, 'isActive'>) => {
-  return useUsers({ ...filters, isActive: false });
-};
-
-// Hook para obtener usuarios eliminados
-export const useDeletedUsers = (filters?: UserFilters) => {
-  return useUsers(filters, true);
-};
-
-// Hook para obtener usuarios por tienda específica
-export const useUsersByStore = (
-  storeId: string,
-  includeInactive: boolean = false
-) => {
-  return useUsers({
-    storeId,
-    isActive: includeInactive ? undefined : true,
-  });
-};
-
-// Hook para búsqueda de usuarios
-export const useSearchUsers = (searchTerm: string) => {
-  return useUsers({
-    search: searchTerm,
-    isActive: true,
-  });
-};
-
-// Hooks específicos por rol
-
-// Hook para obtener propietarios
-export const useOwners = () => {
-  return useUsersByRole('OWNER');
-};
-
-// Hook para obtener administradores
-export const useAdmins = () => {
-  return useUsersByRole('ADMIN');
-};
-
-// Hooks de utilidad para operaciones específicas
-
-// Hook para activar usuario
-export const useActivateUser = () => {
-  const toggleStatusMutation = useToggleUserStatus();
-
-  return useMutation({
-    mutationFn: async ({ userId }: { userId: string }) => {
-      return toggleStatusMutation.mutateAsync({
-        userId,
-        isActive: true,
-      });
-    },
-  });
-};
-
-// Hook para desactivar usuario
-export const useDeactivateUser = () => {
-  const toggleStatusMutation = useToggleUserStatus();
-
-  return useMutation({
-    mutationFn: async ({ userId }: { userId: string }) => {
-      return toggleStatusMutation.mutateAsync({
-        userId,
-        isActive: false,
-      });
-    },
-  });
-};
-
-// Hook compuesto para obtener estadísticas de usuarios
-export const useUserStats = () => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['userStats', user?.organizationId],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      // Obtener todos los usuarios para calcular estadísticas
-      const response = await getUsers({}, false);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      const users = response.data || [];
-
-      const stats = {
-        total: users.length,
-        active: users.filter((u) => u.isActive).length,
-        inactive: users.filter((u) => !u.isActive).length,
-        byRole: {
-          OWNER: users.filter((u) => u.role === 'OWNER').length,
-          ADMIN: users.filter((u) => u.role === 'ADMIN').length,
-        },
-        recentActivity: users.filter((u) => {
-          const weekAgo = new Date();
-          weekAgo.setDate(weekAgo.getDate() - 7);
-          return new Date(u.updatedAt) > weekAgo;
-        }).length,
-      };
-
-      return stats;
-    },
-    enabled: !!user?.organizationId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 5 * 60 * 1000,
-  });
-};
-
-// Hook para verificar si el usuario actual puede realizar acciones administrativas
-export const useCanManageUsers = () => {
-  const user = useStore((state) => state.user);
-
-  return user?.role === 'OWNER';
-};
-
-// Hook para obtener el perfil del usuario actual
-export const useCurrentUserProfile = () => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['currentUser', user?.id],
-    queryFn: async () => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await getUserById(user.id);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!user?.id,
-    staleTime: 1 * 60 * 1000, // 1 minuto
-    gcTime: 5 * 60 * 1000,
-  });
 };

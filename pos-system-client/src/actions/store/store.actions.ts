@@ -15,9 +15,6 @@ import { prisma } from '../utils';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-/** User fields safe to send to the browser (never the password hash). */
-const safeUserSelect = { id: true, name: true, email: true } satisfies Prisma.UserSelect;
-
 const invalidStoreId = () => invalidInput('ID de la tienda es requerido');
 const duplicateName = () =>
   ({ status: 409, message: 'Ya existe una tienda con ese nombre en la organización', data: null }) as const;
@@ -36,7 +33,6 @@ const handleError = (error: unknown, context: string) => {
   }
   return internalError();
 };
-
 
 // CREATE (OWNER)
 export const createStore = async (input: CreateStoreInput): Promise<ActionResponse<Store | null>> => {
@@ -114,40 +110,6 @@ export const getStoreById = async (storeId: string): Promise<ActionResponse<Stor
   }
 };
 
-// GET STORE WITH DETAILED SALES INFO (OWNER)
-export const getStoreWithSalesInfo = async (storeId: string): Promise<ActionResponse<Store | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(storeId);
-    if (!id.success) return invalidStoreId();
-
-    const store = await prisma.store.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      include: {
-        memberships: {
-          where: { deletedAt: null, status: 'ACTIVE' },
-          include: { user: { select: safeUserSelect } },
-        },
-        sales: {
-          take: 10,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            customer: true,
-            user: { select: safeUserSelect },
-            _count: { select: { saleItems: true } },
-          },
-        },
-        _count: { select: { sales: true, memberships: true } },
-      },
-    });
-    if (!store) return storeNotFound();
-
-    return { status: 200, message: 'Tienda con información de ventas obtenida exitosamente', data: store };
-  } catch (error) {
-    return handleError(error, 'fetching store with sales info');
-  }
-};
-
 // UPDATE (OWNER)
 export const updateStore = async (
   storeId: string,
@@ -183,46 +145,6 @@ export const updateStore = async (
   }
 };
 
-// GET NEXT SALE NUMBER (any member, without incrementing)
-export const getNextSaleNumber = async (
-  storeId: string
-): Promise<
-  ActionResponse<{
-    nextSaleNumber: number;
-    saleNumberPrefix: string;
-    fullSaleNumber: string;
-  } | null>
-> => {
-  try {
-    const actor = await requireActor();
-    const id = idSchema.safeParse(storeId);
-    if (!id.success) return invalidStoreId();
-
-    const store = await prisma.store.findFirst({
-      where: {
-        id: id.data,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        // Same rule as getStores/getStoreById: an ADMIN only sells in active stores.
-        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
-      },
-      select: { lastSaleNumber: true, saleNumberPrefix: true },
-    });
-    if (!store) return storeNotFound();
-
-    const nextNumber = store.lastSaleNumber + 1;
-    const fullSaleNumber = `${store.saleNumberPrefix}${nextNumber.toString().padStart(4, '0')}`;
-
-    return {
-      status: 200,
-      message: 'Siguiente número de venta obtenido exitosamente',
-      data: { nextSaleNumber: nextNumber, saleNumberPrefix: store.saleNumberPrefix, fullSaleNumber },
-    };
-  } catch (error) {
-    return handleError(error, 'getting next sale number');
-  }
-};
-
 // SOFT DELETE (OWNER)
 export const softDeleteStore = async (storeId: string): Promise<ActionResponse> => {
   try {
@@ -253,73 +175,5 @@ export const softDeleteStore = async (storeId: string): Promise<ActionResponse> 
     return { status: 200, message: 'Tienda eliminada (soft) exitosamente', data: null };
   } catch (error) {
     return handleError(error, 'soft deleting store');
-  }
-};
-
-// RESTORE (OWNER)
-export const restoreStore = async (storeId: string): Promise<ActionResponse<Store | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(storeId);
-    if (!id.success) return invalidStoreId();
-
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: true };
-    const existing = await prisma.store.findFirst({ where, select: { id: true } });
-    if (!existing) return storeNotFound();
-
-    const restoredStore = await prisma.store.update({
-      where,
-      data: { isDeleted: false, deletedAt: null, updatedAt: new Date() },
-    });
-
-    return { status: 200, message: 'Tienda restaurada exitosamente', data: restoredStore };
-  } catch (error) {
-    return handleError(error, 'restoring store');
-  }
-};
-
-// HARD DELETE (OWNER)
-export const deleteStore = async (storeId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(storeId);
-    if (!id.success) return invalidStoreId();
-
-    const where = { id: id.data, organizationId: actor.organizationId };
-    const existing = await prisma.store.findFirst({ where, select: { id: true } });
-    if (!existing) return storeNotFound();
-
-    const salesCount = await prisma.sale.count({
-      where: { storeId: id.data, organizationId: actor.organizationId },
-    });
-    if (salesCount > 0) {
-      return {
-        status: 409,
-        message: `No se puede eliminar permanentemente la tienda. Tiene ${salesCount} venta(s) asociada(s). Use eliminación suave en su lugar.`,
-        data: null,
-      };
-    }
-
-    const usersCount = await prisma.membership.count({
-      where: { defaultStoreId: id.data, organizationId: actor.organizationId },
-    });
-    if (usersCount > 0) {
-      return {
-        status: 409,
-        message: `No se puede eliminar permanentemente la tienda. Tiene ${usersCount} usuario(s) asociado(s).`,
-        data: null,
-      };
-    }
-
-    // A store always has cajas: the hard delete removes them with it (nothing
-    // else points at them yet; turns will, and then the FK blocks the delete).
-    await prisma.$transaction(async (tx) => {
-      await tx.cashRegister.deleteMany({ where: { storeId: id.data, organizationId: actor.organizationId } });
-      await tx.store.delete({ where });
-    });
-
-    return { status: 200, message: 'Tienda eliminada permanentemente', data: null };
-  } catch (error) {
-    return handleError(error, 'hard deleting store');
   }
 };

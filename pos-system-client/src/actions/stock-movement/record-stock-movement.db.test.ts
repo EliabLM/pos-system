@@ -70,6 +70,20 @@ test('una salida mayor que el stock se rechaza sin tocar el producto ni dejar mo
   assert.equal(await db.stockMovement.count({ where: { productId } }), 0);
 });
 
+test('N salidas simultáneas sobre stock S < N dejan 0: S confirmadas y el resto rechazadas', async () => {
+  const stock = 3;
+  const attempts = 8;
+  const productId = await newProduct(stock);
+
+  const results = await Promise.allSettled(Array.from({ length: attempts }, () => move(productId, 'OUT', 1)));
+
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, stock);
+  for (const r of results) if (r.status === 'rejected') assert.ok(r.reason instanceof StockMovementError, String(r.reason));
+  assert.equal((await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock, 0);
+  const movements = await db.stockMovement.findMany({ where: { productId }, orderBy: { newStock: 'asc' } });
+  assert.deepEqual(movements.map((m) => [m.previousStock, m.newStock]), [[1, 0], [2, 1], [3, 2]]);
+});
+
 const adjust = (productId: string, quantity: number) =>
   app.$transaction((tx) =>
     recordStockMovement(tx, organizationId, userId, {

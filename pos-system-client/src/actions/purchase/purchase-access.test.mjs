@@ -4,7 +4,6 @@ import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, prisma, r
 
 // Contrato de compras (#13): solo administración; tenant e identidad salen del actor.
 const purchase = await load('src/actions/purchase/purchase.actions.ts');
-const emptyList = (data) => assert.deepEqual(data, []);
 const item = () => ({ productId: ID.product, quantity: 2, unitPrice: 4 });
 
 const actions = {
@@ -15,14 +14,8 @@ const actions = {
   },
   getPurchases: { run: () => purchase.getPurchases(), expectA: 200, adminOnly: true, empty: (data) => assert.deepEqual(data.purchases, []) },
   getPurchaseById: { run: () => purchase.getPurchaseById(ID.purchase), expectA: 404, adminOnly: true },
-  getPurchaseByNumber: { run: () => purchase.getPurchaseByNumber('COMP-20261118-0001'), expectA: 404, adminOnly: true },
-  updatePurchase: { run: () => purchase.updatePurchase(ID.purchase, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
   receivePurchase: { run: () => purchase.receivePurchase(ID.purchase), expectA: 404, adminOnly: true },
   cancelPurchase: { run: () => purchase.cancelPurchase(ID.purchase, 'x'), expectA: 404, adminOnly: true },
-  softDeletePurchase: { run: () => purchase.softDeletePurchase(ID.purchase), expectA: 404, adminOnly: true },
-  getPurchasesAnalytics: { run: () => purchase.getPurchasesAnalytics(), expectA: 200, adminOnly: true },
-  getPendingPurchases: { run: () => purchase.getPendingPurchases(), expectA: 200, adminOnly: true, empty: emptyList },
-  getReceivedPurchases: { run: () => purchase.getReceivedPurchases(), expectA: 200, adminOnly: true, empty: emptyList },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `purchase.${name}`, spec);
 
@@ -74,15 +67,6 @@ test('purchase.receivePurchase: el admin de B recibe con su identidad y su organ
   const stock = state.writes.find((w) => w.model === 'product' && w.method === 'updateMany');
   assert.equal(stock.where.organizationId, 'org-b');
   assert.deepEqual(stock.data, { currentStock: { increment: 2 } });
-});
-
-test('purchase.updatePurchase: solo cambia las notas', async () => {
-  reset(OWNER_B);
-  const result = await purchase.updatePurchase(ID.purchase, { notes: 'ok', status: 'CANCELLED', organizationId: 'org-a' });
-  assert.equal(result.status, 200);
-  const update = state.writes.find((w) => w.model === 'purchase' && w.method === 'update');
-  assert.deepEqual(Object.keys(update.data).sort(), ['notes', 'updatedAt']);
-  assert.equal(update.where.organizationId, 'org-b');
 });
 
 test('purchase.getPurchases: el administrador no lista compras', async () => {

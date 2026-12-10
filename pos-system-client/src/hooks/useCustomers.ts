@@ -2,15 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCustomer,
   getCustomers,
-  getCustomerById,
-  getCustomerByEmail,
-  getCustomerByDocument,
   updateCustomer,
   softDeleteCustomer,
   toggleCustomerActiveStatus,
   getCustomerPurchaseHistory,
   getCustomerStatistics,
-  getTopCustomersByPurchases,
 } from '@/actions/customer';
 import { useStore } from '@/store';
 import { Customer } from '@pos/core/prisma/browser';
@@ -91,87 +87,6 @@ export const useCustomers = (
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000, // 3 minutos
     gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
-
-// Hook para obtener un customer específico por ID
-export const useCustomerById = (customerId: string) => {
-  return useQuery({
-    queryKey: ['customer', customerId],
-    queryFn: async () => {
-      if (!customerId) {
-        throw new Error('ID de cliente requerido');
-      }
-
-      const response = await getCustomerById(customerId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!customerId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
-
-// Hook para obtener customer por email
-export const useCustomerByEmail = (email: string) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['customer', 'email', user?.organizationId, email],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      if (!email) {
-        throw new Error('Email requerido');
-      }
-
-      const response = await getCustomerByEmail(email);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!email && !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000,
-  });
-};
-
-// Hook para obtener customer por documento
-export const useCustomerByDocument = (document: string) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['customer', 'document', user?.organizationId, document],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      if (!document) {
-        throw new Error('Documento requerido');
-      }
-
-      const response = await getCustomerByDocument(document);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!document && !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000,
   });
 };
 
@@ -369,31 +284,6 @@ export const useCustomerStatistics = (customerId: string) => {
   });
 };
 
-// Hook para obtener top customers por compras
-export const useTopCustomersByPurchases = (limit: number = 10) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['customers', 'top', user?.organizationId, limit],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await getTopCustomersByPurchases(limit);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!user?.organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000,
-  });
-};
-
 // ===========================
 // HOOKS DE CONVENIENCIA
 // ===========================
@@ -412,39 +302,4 @@ export const useAllCustomers = (
   pagination?: CustomerPagination
 ) => {
   return useCustomers(filters, false, pagination);
-};
-
-// Hook para búsqueda de customers
-export const useSearchCustomers = (
-  searchTerm: string,
-  filters?: Omit<CustomerFilters, 'search'>,
-  pagination?: CustomerPagination
-) => {
-  return useCustomers({ ...filters, search: searchTerm }, false, pagination);
-};
-
-// Hook para obtener customers por ciudad
-export const useCustomersByCity = (
-  city: string,
-  filters?: Omit<CustomerFilters, 'city'>,
-  pagination?: CustomerPagination
-) => {
-  return useCustomers({ ...filters, city }, false, pagination);
-};
-
-// Hook para obtener customers por departamento
-export const useCustomersByDepartment = (
-  department: string,
-  filters?: Omit<CustomerFilters, 'department'>,
-  pagination?: CustomerPagination
-) => {
-  return useCustomers({ ...filters, department }, false, pagination);
-};
-
-// Hook para obtener customers eliminados
-export const useDeletedCustomers = (
-  filters?: CustomerFilters,
-  pagination?: CustomerPagination
-) => {
-  return useCustomers(filters, true, pagination);
 };

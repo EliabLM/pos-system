@@ -45,14 +45,6 @@ export const productFiltersSchema = z
   })
   .optional();
 
-export const updateStockInputSchema = z.object({
-  stockChange: stockQuantity,
-  type: z.enum(['SET', 'INCREMENT', 'DECREMENT']),
-});
-
-export const lookupCodeSchema = z.string().trim().min(1).max(255);
-
 export type CreateProductInput = z.input<typeof createProductInputSchema>;
 export type UpdateProductInput = z.input<typeof updateProductInputSchema>;
 export type ProductFiltersInput = z.input<typeof productFiltersSchema>;
-export type StockUpdateType = z.input<typeof updateStockInputSchema>['type'];

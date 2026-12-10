@@ -77,31 +77,6 @@ export const getCashRegisters = async (
   }
 };
 
-// GET ONE (the owner reads any caja of the organization; the admin only its own store's)
-export const getCashRegisterById = async (cashRegisterId: string): Promise<ActionResponse<CashRegisterWithStore | null>> => {
-  try {
-    const actor = await requireActor();
-    const id = idSchema.safeParse(cashRegisterId);
-    if (!id.success) return invalidCashRegisterId();
-
-    const register = await prisma.cashRegister.findFirst({
-      where: {
-        id: id.data,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        store: { isDeleted: false },
-        ...(actor.role === MembershipRole.ADMIN ? { storeId: requireAssignedStore(actor) } : {}),
-      },
-      include: withStore,
-    });
-    if (!register) return cashRegisterNotFound();
-
-    return { status: 200, message: 'Caja obtenida exitosamente', data: register };
-  } catch (error) {
-    return handleError(error, 'fetching cash register');
-  }
-};
-
 // CREATE (OWNER): the admin gets 403 from requireActor before touching the DB
 export const createCashRegister = async (
   input: CreateCashRegisterInput

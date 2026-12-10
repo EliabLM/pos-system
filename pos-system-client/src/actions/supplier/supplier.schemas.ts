@@ -30,8 +30,6 @@ export const supplierFiltersSchema = z
   })
   .optional();
 
-export const supplierLookupSchema = z.string().trim().min(1).max(255);
-
 export type CreateSupplierInput = z.input<typeof createSupplierInputSchema>;
 export type UpdateSupplierInput = z.input<typeof updateSupplierInputSchema>;
 export type SupplierFiltersInput = z.input<typeof supplierFiltersSchema>;

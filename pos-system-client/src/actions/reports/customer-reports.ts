@@ -14,7 +14,7 @@ import {
 } from '@/interfaces/reports';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { idSchema, invalidInput } from '../common.schemas';
+import { invalidInput } from '../common.schemas';
 import {
   REPORT_INPUT_ERROR,
   REPORT_ROLES,
@@ -25,9 +25,6 @@ import {
 } from './reports.schemas';
 import { Prisma } from '@pos/core/prisma/client';
 import { customerPurchaseMonths, reportableSales } from './report-sql';
-
-/** Most recent purchases a customer's history lists (the summary counts all of them). */
-const PURCHASE_HISTORY_LIMIT = 200;
 
 /**
  * Customer Reports Server Actions
@@ -265,161 +262,6 @@ export async function getTopCustomers(
     return {
       status: 500,
       message: 'Error al obtener los mejores clientes',
-      data: null,
-    };
-  }
-}
-
-/**
- * Get customer purchase history
- *
- * @param customerId - Customer ID
- * @param filters - Customer report filters
- * @returns ActionResponse with customer purchase history
- */
-export async function getCustomerPurchaseHistory(
-  customerId: string,
-  rawFilters: CustomerReportFilters
-): Promise<ActionResponse<{
-  customer: {
-    id: string;
-    name: string;
-    email: string | null;
-    phone: string | null;
-    city: string | null;
-    department: string | null;
-  };
-  purchases: Array<{
-    saleId: string;
-    saleNumber: string;
-    saleDate: Date;
-    total: number;
-    itemsCount: number;
-    paymentMethods: string[];
-    status: string;
-  }>;
-  summary: {
-    totalPurchases: number;
-    totalSpent: number;
-    averageTicket: number;
-    firstPurchase: Date | null;
-    lastPurchase: Date | null;
-  };
-}>> {
-  try {
-    const actor = await requireActor({ roles: REPORT_ROLES });
-    const filters = scopeReportFilters(actor, customerReportFiltersSchema, rawFilters);
-    if (!filters) return invalidInput(REPORT_INPUT_ERROR);
-    const customerIdParsed = idSchema.safeParse(customerId);
-    if (!customerIdParsed.success) return invalidInput('Cliente inválido');
-
-    // Get customer info
-    const customer = await prisma.customer.findFirst({
-      where: {
-        id: customerIdParsed.data,
-        organizationId: filters.organizationId,
-        isDeleted: false,
-      },
-    });
-
-    if (!customer) {
-      return {
-        status: 404,
-        message: 'Cliente no encontrado',
-        data: null,
-      };
-    }
-
-    // Get customer sales
-    const saleWhere: Prisma.SaleWhereInput = {
-      customerId: customer.id,
-      organizationId: filters.organizationId,
-      ...reportableSales,
-      saleDate: {
-        ...businessDayRange(filters.dateRange.startDate, filters.dateRange.endDate),
-      },
-      ...(filters.storeId && { storeId: filters.storeId }),
-    };
-
-    // The list shows the most recent purchases; the summary covers all of them.
-    const [totals, sales] = await Promise.all([
-      prisma.sale.aggregate({
-        where: saleWhere,
-        _count: { id: true },
-        _sum: { total: true },
-        _min: { saleDate: true },
-        _max: { saleDate: true },
-      }),
-      prisma.sale.findMany({
-        where: saleWhere,
-        include: {
-          saleItems: {
-            where: { isDeleted: false },
-            select: { quantity: true },
-          },
-          salePayments: {
-            where: { isDeleted: false },
-            include: {
-              paymentMethod: {
-                select: { name: true },
-              },
-            },
-          },
-        },
-        orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
-        take: PURCHASE_HISTORY_LIMIT,
-      }),
-    ]);
-
-    // Build purchases array
-    const purchases = sales.map(sale => ({
-      saleId: sale.id,
-      saleNumber: sale.saleNumber,
-      saleDate: sale.saleDate,
-      total: Number(sale.total),
-      itemsCount: sale.saleItems.reduce((sum, item) => sum + item.quantity, 0),
-      paymentMethods: Array.from(
-        new Set(sale.salePayments.map(p => p.paymentMethod.name))
-      ),
-      status: sale.status,
-    }));
-
-    // Calculate summary over every purchase in the range
-    const totalSpent = Number(totals._sum.total ?? 0);
-    const totalPurchases = totals._count.id;
-    const averageTicket = totalPurchases > 0 ? totalSpent / totalPurchases : 0;
-    const firstPurchase = totals._min.saleDate;
-    const lastPurchase = totals._max.saleDate;
-
-    return {
-      status: 200,
-      message: 'Historial de compras obtenido exitosamente',
-      data: {
-        customer: {
-          id: customer.id,
-          name: `${customer.firstName} ${customer.lastName}`,
-          email: customer.email,
-          phone: customer.phone,
-          city: customer.city,
-          department: customer.department,
-        },
-        purchases,
-        summary: {
-          totalPurchases,
-          totalSpent: Number(totalSpent.toFixed(2)),
-          averageTicket: Number(averageTicket.toFixed(2)),
-          firstPurchase,
-          lastPurchase,
-        },
-      },
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    console.error('Error getting customer purchase history:', error);
-    return {
-      status: 500,
-      message: 'Error al obtener el historial de compras',
       data: null,
     };
   }
@@ -814,7 +656,6 @@ export async function getCustomerActivitySegments(
     // Customers without purchases in the range
     const withoutPurchases = Math.max(0, totalCustomers - groups.length);
     for (let i = 0; i < withoutPurchases; i++) segments.new.push({ totalSpent: 0 });
-
 
     const segmentData: CustomerActivitySegment[] = [
       {

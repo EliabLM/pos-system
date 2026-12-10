@@ -67,29 +67,6 @@ export const getPaymentMethods = async (isActive?: boolean): Promise<ActionRespo
   }
 };
 
-// GET ONE (any member)
-export const getPaymentMethodById = async (paymentMethodId: string): Promise<ActionResponse<PaymentMethod | null>> => {
-  try {
-    const actor = await requireActor();
-    const id = idSchema.safeParse(paymentMethodId);
-    if (!id.success) return invalidPaymentMethodId();
-
-    const paymentMethod = await prisma.paymentMethod.findFirst({
-      where: {
-        id: id.data,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        ...(actor.role === MembershipRole.OWNER ? {} : { isActive: true }),
-      },
-    });
-    if (!paymentMethod) return paymentMethodNotFound();
-
-    return { status: 200, message: 'Método de pago obtenido exitosamente', data: paymentMethod };
-  } catch (error) {
-    return handleError(error, 'fetching payment method');
-  }
-};
-
 // UPDATE
 export const updatePaymentMethod = async (
   paymentMethodId: string,
@@ -136,24 +113,5 @@ export const softDeletePaymentMethod = async (paymentMethodId: string): Promise<
     return { status: 200, message: 'Método de pago eliminado (soft) exitosamente', data: null };
   } catch (error) {
     return handleError(error, 'soft deleting payment method');
-  }
-};
-
-// HARD DELETE
-export const deletePaymentMethod = async (paymentMethodId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(paymentMethodId);
-    if (!id.success) return invalidPaymentMethodId();
-
-    const where = { id: id.data, organizationId: actor.organizationId };
-    const existing = await prisma.paymentMethod.findFirst({ where, select: { id: true } });
-    if (!existing) return paymentMethodNotFound();
-
-    await prisma.paymentMethod.delete({ where });
-
-    return { status: 200, message: 'Método de pago eliminado permanentemente', data: null };
-  } catch (error) {
-    return handleError(error, 'deleting payment method');
   }
 };

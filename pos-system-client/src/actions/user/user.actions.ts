@@ -8,20 +8,17 @@ import {
   Store,
   User,
 } from '@pos/core/prisma/client';
-import { violatedConstraint } from '@pos/core/violated-constraint';
 import { ActionResponse } from '@/interfaces';
-import { revokeAssistantConnections } from '@pos/core/assistant-connections';
 import { audit } from '@pos/core/audit';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from '@/lib/assignable-store';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { systemDb } from '@pos/core/db';
 import { prisma } from '../utils';
 import { syncOwnSellerName } from '@pos/core/own-seller';
-import { restoreMember, softDeleteMember } from './membership-lifecycle';
+import { softDeleteMember } from './membership-lifecycle';
 import bcrypt from 'bcrypt';
 import {
   idSchema,
-  roleSchema,
   updateUserInputSchema,
   userFiltersSchema,
 } from './user.schemas';
@@ -111,8 +108,6 @@ const composeUser = (user: UserWithMemberships): UserWithTenancy => {
 };
 
 const badRequest = (message: string) => ({ status: 400, message, data: null });
-const SELLER_LINKED_MESSAGE =
-  'No se puede eliminar permanentemente el usuario porque tiene un vendedor ligado. Usa la eliminación suave.';
 const notFound = () => ({ status: 404, message: 'Usuario no encontrado', data: null });
 const firstIssue = (error: { issues: Array<{ message: string }> }) =>
   error.issues[0]?.message ?? 'Datos inválidos';
@@ -454,67 +449,6 @@ export const updateUser = async (
   }
 };
 
-// UPDATE USER ROLE — sobre el membership de la organización del actor
-export const updateUserRole = async (
-  userId: string,
-  newRole: MembershipRole
-): Promise<ActionResponse<UserWithTenancy | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-
-    if (!idSchema.safeParse(userId).success) {
-      return badRequest('ID del usuario es requerido');
-    }
-    const role = roleSchema.safeParse(newRole);
-    if (!role.success) return badRequest('Rol inválido');
-
-    if (userId === actor.userId) {
-      return badRequest('No puedes cambiar tu propio rol');
-    }
-
-    const existingUser = await findOrgUser(userId, actor.organizationId);
-    if (!existingUser) return notFound();
-
-    if (role.data !== MembershipRole.OWNER && (await isOrgOwner(userId, actor.organizationId))) {
-      return otherOwnerResponse();
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await auditRoleChange(tx, actor, userId, role.data);
-      await tx.membership.updateMany({
-        where: {
-          userId,
-          organizationId: actor.organizationId,
-          deletedAt: null,
-        },
-        data: { role: role.data },
-      });
-    });
-
-    const updatedUser = await prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      include: { memberships: orgMembershipInclude(actor.organizationId) },
-    });
-
-    return {
-      status: 200,
-      message: 'Rol de usuario actualizado exitosamente',
-      data: composeUser(updatedUser),
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-
-    console.error('Error updating user role:', error);
-
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      return notFound();
-    }
-
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
 // ACTIVATE/DEACTIVATE USER
 export const toggleUserStatus = async (
   userId: string,
@@ -567,46 +501,6 @@ export const toggleUserStatus = async (
       return notFound();
     }
 
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-// GET USERS BY ROLE — de la organización del actor
-export const getUsersByRole = async (
-  role: MembershipRole
-): Promise<ActionResponse<UserWithTenancy[] | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-
-    const parsedRole = roleSchema.safeParse(role);
-    if (!parsedRole.success) return badRequest('Rol inválido');
-
-    const users = await prisma.user.findMany({
-      where: {
-        isDeleted: false,
-        isActive: true,
-        memberships: {
-          some: {
-            organizationId: actor.organizationId,
-            role: parsedRole.data,
-            deletedAt: null,
-            status: MembershipStatus.ACTIVE,
-          },
-        },
-      },
-      include: { memberships: orgMembershipInclude(actor.organizationId) },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    return {
-      status: 200,
-      message: `Usuarios con rol ${parsedRole.data} obtenidos exitosamente`,
-      data: users.map(composeUser),
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    console.error('Error fetching users by role:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
   }
 };
@@ -667,139 +561,6 @@ export const softDeleteUser = async (userId: string): Promise<ActionResponse> =>
 
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return notFound();
-    }
-
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-// RESTORE — usuario + su membership en la organización del actor
-export const restoreUser = async (
-  userId: string
-): Promise<ActionResponse<UserWithTenancy | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-
-    if (!idSchema.safeParse(userId).success) {
-      return badRequest('ID del usuario es requerido');
-    }
-
-    const existingUser = await findOrgUser(userId, actor.organizationId, { includeDeleted: true });
-    if (!existingUser) return notFound();
-
-    if (await belongsToAnotherOrg(userId, actor.organizationId)) {
-      return sharedIdentityResponse();
-    }
-
-    // #90: reactiva el mismo vendedor ligado; no se crea otro.
-    await prisma.$transaction((tx) =>
-      restoreMember(tx, { userId, organizationId: actor.organizationId })
-    );
-
-    const composed = await prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      include: { memberships: orgMembershipInclude(actor.organizationId) },
-    });
-
-    return {
-      status: 200,
-      message: 'Usuario restaurado exitosamente',
-      data: composeUser(composed),
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-
-    console.error('Error restoring user:', error);
-
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') return notFound();
-      // Índice único parcial de email (usuarios vivos): se reutilizó mientras estaba borrado.
-      if (error.code === 'P2002') {
-        return {
-          status: 409,
-          message: 'Ya existe otro usuario con ese email; no se puede restaurar',
-          data: null,
-        };
-      }
-    }
-
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-// HARD DELETE — solo usuarios que pertenecen únicamente a la organización del actor
-export const deleteUser = async (userId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-
-    if (!idSchema.safeParse(userId).success) {
-      return badRequest('ID del usuario es requerido');
-    }
-
-    if (userId === actor.userId) {
-      return badRequest('No puedes eliminar tu propio usuario');
-    }
-
-    const existingUser = await findOrgUser(userId, actor.organizationId, { includeDeleted: true });
-    if (!existingUser) return notFound();
-
-    if (await isOrgOwner(userId, actor.organizationId)) {
-      return otherOwnerResponse();
-    }
-
-    if (await belongsToAnotherOrg(userId, actor.organizationId)) {
-      return sharedIdentityResponse();
-    }
-
-    // Verificar si hay transacciones asociadas
-    const salesCount = await systemDb.sale.count({ where: { userId } });
-    const stockMovementsCount = await systemDb.stockMovement.count({ where: { userId } });
-
-    if (salesCount > 0 || stockMovementsCount > 0) {
-      return {
-        status: 409,
-        message: `No se puede eliminar permanentemente el usuario. Tiene transacciones o movimientos asociados. Use eliminación suave en su lugar.`,
-        data: null,
-      };
-    }
-
-    // #90: el vendedor ligado (FK RESTRICT) bloquea el borrado duro; se explica
-    // en vez del 409 genérico.
-    const linkedSellerCount = await systemDb.seller.count({ where: { userId } });
-    if (linkedSellerCount > 0) {
-      return { status: 409, message: SELLER_LINKED_MESSAGE, data: null };
-    }
-
-    // Memberships y sesiones caen por FK ON DELETE CASCADE. Las conexiones de
-    // asistente se revocan antes (#336): sus tokens (FK RESTRICT) lo bloquean.
-    await prisma.$transaction(async (tx) => {
-      await revokeAssistantConnections(tx, { userId, organizationId: actor.organizationId });
-      await tx.user.delete({ where: { id: userId } });
-    });
-
-    return {
-      status: 200,
-      message: 'Usuario eliminado permanentemente',
-      data: null,
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-
-    console.error('Error deleting user:', error);
-
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') return notFound();
-      if (error.code === 'P2003') {
-        return {
-          status: 409,
-          message: violatedConstraint(error.meta).includes('sellers')
-            ? SELLER_LINKED_MESSAGE
-            : 'No se puede eliminar el usuario porque tiene registros asociados',
-          data: null,
-        };
-      }
     }
 
     return { status: 500, message: 'Error interno del servidor', data: null };

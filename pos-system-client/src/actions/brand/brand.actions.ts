@@ -66,25 +66,6 @@ export const getBrands = async (isActive?: boolean): Promise<ActionResponse<Bran
   }
 };
 
-// GET ONE (any member)
-export const getBrandById = async (brandId: string): Promise<ActionResponse<Brand | null>> => {
-  try {
-    const actor = await requireActor();
-    const id = idSchema.safeParse(brandId);
-    if (!id.success) return invalidBrandId();
-
-    const brand = await prisma.brand.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      include: brandInclude,
-    });
-    if (!brand) return brandNotFound();
-
-    return { status: 200, message: 'Marca obtenida exitosamente', data: brand };
-  } catch (error) {
-    return handleError(error, 'fetching brand');
-  }
-};
-
 // UPDATE
 export const updateBrand = async (
   brandId: string,
@@ -132,24 +113,5 @@ export const softDeleteBrand = async (brandId: string): Promise<ActionResponse> 
     return { status: 200, message: 'Marca eliminada (soft) exitosamente', data: null };
   } catch (error) {
     return handleError(error, 'soft deleting brand');
-  }
-};
-
-// HARD DELETE
-export const deleteBrand = async (brandId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(brandId);
-    if (!id.success) return invalidBrandId();
-
-    const where = { id: id.data, organizationId: actor.organizationId };
-    const existing = await prisma.brand.findFirst({ where, select: { id: true } });
-    if (!existing) return brandNotFound();
-
-    await prisma.brand.delete({ where });
-
-    return { status: 200, message: 'Marca eliminada permanentemente', data: null };
-  } catch (error) {
-    return handleError(error, 'deleting brand');
   }
 };

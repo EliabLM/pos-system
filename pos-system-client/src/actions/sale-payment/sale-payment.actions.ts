@@ -11,7 +11,6 @@ import {
 import {
   addSalePaymentForActor,
   deleteSalePaymentForActor,
-  listSalePaymentsForActor,
   updateSalePaymentForActor,
 } from './sale-payment-transaction';
 
@@ -64,22 +63,6 @@ export const deleteSalePayment = async (paymentId: string): Promise<ActionRespon
     const denied = actorErrorResponse(error);
     if (denied) return denied;
     console.error('Error deleting sale payment:', error);
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-// GET SALE PAYMENTS BY SALE ID
-export const getSalePaymentsBySaleId = async (
-  saleId: string
-): Promise<ActionResponse<Serialized<SalePayment>[] | null>> => {
-  try {
-    const actor = await requireActor();
-    const result = await listSalePaymentsForActor(prisma, actor, saleId);
-    return { ...result, data: result.data ? serializeDecimals(result.data) : null };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    console.error('Error fetching sale payments:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
   }
 };

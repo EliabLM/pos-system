@@ -8,12 +8,8 @@ const store = await load('src/actions/store/store.actions.ts');
 const actions = {
   getStores: { run: () => store.getStores(), expectA: 200, empty: (data) => assert.deepEqual(data, []) },
   getStoreById: { run: () => store.getStoreById(ID.storeB), expectA: 404 },
-  getNextSaleNumber: { run: () => store.getNextSaleNumber(ID.storeB), expectA: 404 },
-  getStoreWithSalesInfo: { run: () => store.getStoreWithSalesInfo(ID.storeB), expectA: 404, adminOnly: true },
   updateStore: { run: () => store.updateStore(ID.storeB, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteStore: { run: () => store.softDeleteStore(ID.storeB), expectA: 404, adminOnly: true },
-  restoreStore: { run: () => store.restoreStore(ID.storeB), expectA: 404, adminOnly: true },
-  deleteStore: { run: () => store.deleteStore(ID.storeB), expectA: 404, adminOnly: true },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `store.${name}`, spec);
 
@@ -30,30 +26,6 @@ test('store.getStoreById: el administrador solo ve tiendas activas', async () =>
   await store.getStoreById(ID.storeB);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
   assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-a', isDeleted: false, isActive: true });
-});
-
-test('store.getNextSaleNumber: el administrador solo obtiene el consecutivo de tiendas activas', async () => {
-  reset(ADMIN_A);
-  await store.getNextSaleNumber(ID.storeB);
-  const call = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
-  assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-a', isDeleted: false, isActive: true });
-});
-
-test('store.getNextSaleNumber: control positivo, el admin de B obtiene el consecutivo de su tienda', async () => {
-  reset(OWNER_B);
-  const result = await store.getNextSaleNumber(ID.storeB);
-  assert.equal(result.status, 200);
-  assert.deepEqual(result.data, { nextSaleNumber: 8, saleNumberPrefix: 'tienda-b', fullSaleNumber: 'tienda-b0008' });
-});
-
-test('store.getStoreWithSalesInfo: los usuarios de la tienda no incluyen el hash de la contraseña', async () => {
-  reset(OWNER_B);
-  const result = await store.getStoreWithSalesInfo(ID.storeB);
-  assert.equal(result.status, 200);
-  const { include } = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
-  for (const user of [include.memberships.include.user, include.sales.include.user]) {
-    assert.ok(user.select, 'el usuario se lee con select explícito');
-  }
 });
 
 test('store: un ID mal formado responde 400 sin tocar la BD', async () => {

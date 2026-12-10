@@ -25,12 +25,6 @@ export const createStockMovementInputSchema = z
     }
   });
 
-export const updateStockMovementInputSchema = z.object({
-  reason: shortText.optional(),
-  reference: shortText.optional(),
-  storeId: idSchema.optional(),
-});
-
 export const stockMovementFiltersSchema = z
   .object({
     productId: idSchema.optional(),
@@ -43,17 +37,5 @@ export const stockMovementFiltersSchema = z
   })
   .optional();
 
-export const dateRangeFiltersSchema = z
-  .object({
-    productId: idSchema.optional(),
-    type: movementType.optional(),
-  })
-  .optional();
-
-export const optionalDate = z.coerce.date().optional();
-export const requiredDate = z.coerce.date();
-
 export type CreateStockMovementInput = z.input<typeof createStockMovementInputSchema>;
-export type UpdateStockMovementInput = z.input<typeof updateStockMovementInputSchema>;
 export type StockMovementFiltersInput = z.input<typeof stockMovementFiltersSchema>;
-export type DateRangeFiltersInput = z.input<typeof dateRangeFiltersSchema>;

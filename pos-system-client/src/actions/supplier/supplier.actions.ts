@@ -4,11 +4,10 @@ import { MembershipRole, Prisma, Supplier } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
-import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, topLimitSchema, type PaginationInput } from '../common.schemas';
+import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, type PaginationInput } from '../common.schemas';
 import {
   createSupplierInputSchema,
   supplierFiltersSchema,
-  supplierLookupSchema,
   updateSupplierInputSchema,
   type CreateSupplierInput,
   type SupplierFiltersInput,
@@ -146,52 +145,6 @@ export const getSuppliers = async (
     };
   } catch (error) {
     return handleError(error, 'fetching suppliers');
-  }
-};
-
-/** One live supplier of the organization. */
-const findSupplier = async (organizationId: string, where: Prisma.SupplierWhereInput) => {
-  const supplier = await prisma.supplier.findFirst({
-    where: { ...where, organizationId, isDeleted: false },
-    include: supplierInclude,
-  });
-  if (!supplier) return supplierNotFound();
-  return { status: 200, message: 'Proveedor obtenido exitosamente', data: serializeDecimals(supplier) } as const;
-};
-
-// GET BY ID
-export const getSupplierById = async (supplierId: string): Promise<ActionResponse<Supplier | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(supplierId);
-    if (!id.success) return invalidSupplierId();
-    return await findSupplier(actor.organizationId, { id: id.data });
-  } catch (error) {
-    return handleError(error, 'fetching supplier');
-  }
-};
-
-// GET BY TAX ID
-export const getSupplierByTaxId = async (taxId: string): Promise<ActionResponse<Supplier | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const value = supplierLookupSchema.safeParse(taxId);
-    if (!value.success) return invalidInput('NIT/RUC es requerido');
-    return await findSupplier(actor.organizationId, { taxId: value.data });
-  } catch (error) {
-    return handleError(error, 'fetching supplier by taxId');
-  }
-};
-
-// GET BY EMAIL
-export const getSupplierByEmail = async (email: string): Promise<ActionResponse<Supplier | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const value = supplierLookupSchema.safeParse(email);
-    if (!value.success) return invalidInput('Email es requerido');
-    return await findSupplier(actor.organizationId, { email: value.data });
-  } catch (error) {
-    return handleError(error, 'fetching supplier by email');
   }
 };
 
@@ -393,56 +346,5 @@ export const getSupplierStatistics = async (
     };
   } catch (error) {
     return handleError(error, 'fetching supplier statistics');
-  }
-};
-
-// TOP SUPPLIERS BY PURCHASES
-export const getTopSuppliersByPurchases = async (
-  limit: number = 10
-): Promise<
-  ActionResponse<
-    | {
-        supplierId: string;
-        supplierName: string;
-        totalPurchases: number;
-        totalSpent: number;
-      }[]
-    | null
-  >
-> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const take = topLimitSchema.safeParse(limit);
-    if (!take.success) return invalidInput();
-    const organizationId = actor.organizationId;
-
-    const topSuppliers = await prisma.purchase.groupBy({
-      by: ['supplierId'],
-      where: { organizationId, isDeleted: false, status: { not: 'CANCELLED' } },
-      _count: { id: true },
-      _sum: { total: true },
-      orderBy: { _sum: { total: 'desc' } },
-      take: take.data,
-    });
-
-    const supplierIds = topSuppliers.map((item) => item.supplierId);
-    const suppliers = await prisma.supplier.findMany({
-      where: { id: { in: supplierIds }, organizationId },
-      select: { id: true, name: true },
-    });
-    const supplierMap = new Map(suppliers.map((s) => [s.id, s.name]));
-
-    return {
-      status: 200,
-      message: 'Mejores proveedores obtenidos exitosamente',
-      data: topSuppliers.map((item) => ({
-        supplierId: item.supplierId,
-        supplierName: supplierMap.get(item.supplierId) || 'Proveedor desconocido',
-        totalPurchases: item._count.id,
-        totalSpent: Number(item._sum.total ?? 0),
-      })),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching top suppliers');
   }
 };

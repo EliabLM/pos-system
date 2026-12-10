@@ -8,10 +8,8 @@ const emptyList = (data) => assert.deepEqual(data, []);
 
 const actions = {
   getBrands: { run: () => brand.getBrands(), expectA: 200, empty: emptyList },
-  getBrandById: { run: () => brand.getBrandById(ID.brand), expectA: 404 },
   updateBrand: { run: () => brand.updateBrand(ID.brand, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteBrand: { run: () => brand.softDeleteBrand(ID.brand), expectA: 404, adminOnly: true },
-  deleteBrand: { run: () => brand.deleteBrand(ID.brand), expectA: 404, adminOnly: true },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `brand.${name}`, spec);
 
@@ -35,10 +33,10 @@ test('brand.createBrand: ignora organizationId/userId y campos no permitidos', a
 
 test('brand: control positivo, el admin de B borra su marca con filtro de organización', async () => {
   reset(OWNER_B);
-  const result = await brand.deleteBrand(ID.brand);
+  const result = await brand.softDeleteBrand(ID.brand);
   assert.equal(result.status, 200);
-  const del = state.writes.find((w) => w.method === 'delete');
-  assert.deepEqual(del.where, { id: ID.brand, organizationId: 'org-b' });
+  const update = state.writes.find((w) => w.model === 'brand' && w.method === 'update');
+  assert.deepEqual(update.where, { id: ID.brand, organizationId: 'org-b', isDeleted: false });
 });
 
 // Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.

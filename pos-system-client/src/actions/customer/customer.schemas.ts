@@ -31,8 +31,6 @@ export const customerFiltersSchema = z
   })
   .optional();
 
-export const customerLookupSchema = z.string().trim().min(1).max(255);
-
 export type CreateCustomerInput = z.input<typeof createCustomerInputSchema>;
 export type UpdateCustomerInput = z.input<typeof updateCustomerInputSchema>;
 export type CustomerFiltersInput = z.input<typeof customerFiltersSchema>;

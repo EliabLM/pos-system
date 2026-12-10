@@ -1,6 +1,6 @@
 'use server';
 
-import { MembershipRole, Prisma, Purchase, PurchaseStatus } from '@pos/core/prisma/client';
+import { MembershipRole, Prisma, Purchase } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { businessDayCompact } from '@/lib/time';
@@ -11,20 +11,15 @@ import {
   idSchema,
   internalError,
   invalidInput,
-  pageArgs,
   paginationSchema,
   type PaginationInput,
 } from '../common.schemas';
 import {
   cancelReasonSchema,
   createPurchaseInputSchema,
-  dateRangeSchema,
   purchaseFiltersSchema,
-  purchaseNumberSchema,
-  updatePurchaseInputSchema,
   type CreatePurchaseInput,
   type PurchaseFiltersInput,
-  type UpdatePurchaseInput,
 } from './purchase.schemas';
 
 // Purchases are administration only (lib/rbac.ts): the admin has no
@@ -282,59 +277,6 @@ export const getPurchaseById = async (
   }
 };
 
-// GET BY NUMBER
-export const getPurchaseByNumber = async (
-  purchaseNumber: string
-): Promise<ActionResponse<Serialized<PurchaseWithRelations> | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const number = purchaseNumberSchema.safeParse(purchaseNumber);
-    if (!number.success) return invalidInput(firstIssue(number.error));
-
-    const purchase = await prisma.purchase.findFirst({
-      where: { organizationId: actor.organizationId, purchaseNumber: number.data, isDeleted: false },
-      include: purchaseInclude,
-    });
-    if (!purchase) return purchaseNotFound();
-
-    return {
-      status: 200,
-      message: 'Compra obtenida exitosamente',
-      data: serializeDecimals(purchase) as unknown as Serialized<PurchaseWithRelations>,
-    };
-  } catch (error) {
-    return handleError(error, 'fetching purchase by number');
-  }
-};
-
-// UPDATE (only the notes; status changes go through receive/cancel)
-export const updatePurchase = async (
-  purchaseId: string,
-  input: UpdatePurchaseInput
-): Promise<ActionResponse<Serialized<Purchase> | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(purchaseId);
-    if (!id.success) return invalidPurchaseId();
-    const parsed = updatePurchaseInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.purchase.findFirst({ where, select: { id: true } });
-    if (!existing) return purchaseNotFound();
-
-    const updatedPurchase = await prisma.purchase.update({
-      where,
-      data: { notes: parsed.data.notes, updatedAt: new Date() },
-      include: purchaseInclude,
-    });
-
-    return { status: 200, message: 'Compra actualizada exitosamente', data: serializeDecimals(updatedPurchase) };
-  } catch (error) {
-    return handleError(error, 'updating purchase');
-  }
-};
-
 // RECEIVE - updates stock and records the movements
 export const receivePurchase = async (purchaseId: string): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
@@ -422,148 +364,5 @@ export const cancelPurchase = async (
     return { status: 200, message: 'Compra cancelada exitosamente', data: serializeDecimals(cancelledPurchase) };
   } catch (error) {
     return handleError(error, 'cancelling purchase');
-  }
-};
-
-// SOFT DELETE (only PENDING purchases)
-export const softDeletePurchase = async (purchaseId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(purchaseId);
-    if (!id.success) return invalidPurchaseId();
-
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.purchase.findFirst({ where, select: { status: true } });
-    if (!existing) return purchaseNotFound();
-
-    if (existing.status !== 'PENDING') {
-      return invalidInput('Solo se pueden eliminar compras pendientes');
-    }
-
-    await prisma.purchase.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() },
-    });
-
-    return { status: 200, message: 'Compra eliminada (soft) exitosamente', data: null };
-  } catch (error) {
-    return handleError(error, 'soft deleting purchase');
-  }
-};
-
-// ===========================
-// ANALYTICS AND REPORTS
-// ===========================
-
-// ANALYTICS
-export const getPurchasesAnalytics = async (
-  dateFrom?: Date | string,
-  dateTo?: Date | string
-): Promise<
-  ActionResponse<{
-    totalPurchases: number;
-    totalSpent: number;
-    averagePurchaseAmount: number;
-    purchasesByStatus: {
-      status: PurchaseStatus;
-      count: number;
-      total: number;
-    }[];
-  } | null>
-> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const range = dateRangeSchema.safeParse({ dateFrom, dateTo });
-    if (!range.success) return invalidInput();
-
-    const whereClause: Prisma.PurchaseWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-    };
-    if (range.data.dateFrom || range.data.dateTo) {
-      whereClause.purchaseDate = { gte: range.data.dateFrom, lte: range.data.dateTo };
-    }
-
-    const [totalStats, purchasesByStatus] = await Promise.all([
-      prisma.purchase.aggregate({
-        where: whereClause,
-        _count: { id: true },
-        _sum: { total: true },
-        _avg: { total: true },
-      }),
-      prisma.purchase.groupBy({
-        by: ['status'],
-        where: whereClause,
-        _count: { id: true },
-        _sum: { total: true },
-      }),
-    ]);
-
-    return {
-      status: 200,
-      message: 'Analíticas de compras obtenidas exitosamente',
-      data: {
-        totalPurchases: totalStats._count.id,
-        totalSpent: Number(totalStats._sum.total ?? 0),
-        averagePurchaseAmount: Number(totalStats._avg.total ?? 0),
-        purchasesByStatus: purchasesByStatus.map((item) => ({
-          status: item.status,
-          count: item._count.id,
-          total: Number(item._sum.total ?? 0),
-        })),
-      },
-    };
-  } catch (error) {
-    return handleError(error, 'fetching purchases analytics');
-  }
-};
-
-// PENDING
-export const getPendingPurchases = async (
-  pagination?: PaginationInput
-): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const page = pageArgs(pagination);
-    if (!page) return invalidInput('Paginación inválida');
-    const pendingPurchases = await prisma.purchase.findMany({
-      where: { organizationId: actor.organizationId, isDeleted: false, status: 'PENDING' },
-      include: purchaseInclude,
-      orderBy: [{ purchaseDate: 'asc' }, { id: 'asc' }],
-      ...page,
-    });
-
-    return {
-      status: 200,
-      message: 'Compras pendientes obtenidas exitosamente',
-      data: serializeDecimals(pendingPurchases),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching pending purchases');
-  }
-};
-
-// RECEIVED
-export const getReceivedPurchases = async (
-  pagination?: PaginationInput
-): Promise<ActionResponse<Serialized<Purchase>[] | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const page = pageArgs(pagination);
-    if (!page) return invalidInput('Paginación inválida');
-    const receivedPurchases = await prisma.purchase.findMany({
-      where: { organizationId: actor.organizationId, isDeleted: false, status: 'RECEIVED' },
-      include: purchaseInclude,
-      orderBy: [{ receivedDate: 'desc' }, { id: 'desc' }],
-      ...page,
-    });
-
-    return {
-      status: 200,
-      message: 'Compras recibidas obtenidas exitosamente',
-      data: serializeDecimals(receivedPurchases),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching received purchases');
   }
 };

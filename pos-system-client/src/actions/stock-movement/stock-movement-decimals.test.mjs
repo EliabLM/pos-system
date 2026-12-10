@@ -36,13 +36,6 @@ const productOf = {
   createStockMovement: [() => stock.createStockMovement({ productId: ID.product, type: 'IN', quantity: 1 }), (d) => d.product],
   getStockMovements: [() => stock.getStockMovements(), (d) => d.movements[0].product],
   getStockMovementById: [() => stock.getStockMovementById(ID.stockMovement), (d) => d.product],
-  getStockMovementsByProductId: [() => stock.getStockMovementsByProductId(ID.product), (d) => d.movements[0].product],
-  updateStockMovement: [() => stock.updateStockMovement(ID.stockMovement, { reason: 'x' }), (d) => d.product],
-  getStockSummaryByProduct: [() => stock.getStockSummaryByProduct(ID.product), (d) => d.recentMovements[0].product],
-  getStockMovementsByDateRange: [
-    () => stock.getStockMovementsByDateRange(new Date('2026-01-01'), new Date('2026-12-31')),
-    (d) => d[0].product,
-  ],
   // Product list of the Movimientos filter and form.
   getProducts: [() => products.getProducts(), (d) => d[0]],
 };

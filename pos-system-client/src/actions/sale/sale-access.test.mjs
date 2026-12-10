@@ -234,13 +234,11 @@ const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b' };
 /** Acciones sobre un recurso de la organización B, con su resultado esperado para un admin de A. */
 const resourceActions = {
   'sale.getSaleById': { run: () => sale.getSaleById(ID.saleB), expectA: 404 },
-  'sale.getSaleBySaleNumber': { run: () => sale.getSaleBySaleNumber(ID.storeB, 'B-000001'), expectA: 404 },
   'sale.updateSale': { run: () => sale.updateSale(ID.saleB, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
   'sale.cancelSale': { run: () => sale.cancelSale(ID.saleB, 'x'), expectA: 404 },
   'salePayment.addSalePayment': { run: () => salePayment.addSalePayment(ID.saleB, { paymentMethodId: ID.methodA, amount: 1, ...foreign }), expectA: 404 },
   'salePayment.updateSalePayment': { run: () => salePayment.updateSalePayment(ID.paymentB, { amount: 1 }), expectA: 404 },
   'salePayment.deleteSalePayment': { run: () => salePayment.deleteSalePayment(ID.paymentB), expectA: 404 },
-  'salePayment.getSalePaymentsBySaleId': { run: () => salePayment.getSalePaymentsBySaleId(ID.saleB), expectA: 200, emptyList: true },
 };
 
 const scopedModels = new Set(['sale', 'saleItem', 'salePayment']);
@@ -323,20 +321,12 @@ test('respuestas de ventas: incluyen el vendedor atribuido y solo datos público
   reset(OWNER_B);
   await sale.getSaleById(ID.saleB);
   await sale.getSales();
-  await sale.getPendingSales();
   const includes = state.calls.filter((c) => c.model === 'sale' && c.include).map((c) => c.include);
-  assert.ok(includes.length >= 3);
+  assert.ok(includes.length >= 2);
   for (const include of includes) {
     assert.deepEqual(include.user, { select: { id: true, name: true, email: true } });
     assert.deepEqual(include.seller, { select: { id: true, name: true } });
   }
-});
-
-test('pendientes: incluye las ventas antiguas guardadas como vencidas, como el filtro Pendiente', async () => {
-  reset(OWNER_B);
-  await sale.getPendingSales();
-  const where = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany').where;
-  assert.deepEqual(where.status, { in: ['PENDING', 'OVERDUE'] });
 });
 
 test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrituras', async () => {
@@ -380,69 +370,19 @@ test('getSales: pagina por cursor; uno que no es de la lista es 400', async () =
   assert.equal(invalid.message, 'El cursor no es válido');
 });
 
-test('analíticas, pendientes y vencidas: solo la organización del actor', async () => {
-  for (const run of [() => sale.getSalesAnalytics(), () => sale.getPendingSales(), () => sale.getOverdueSales()]) {
-    reset(null);
-    assert.equal((await run()).status, 401);
-    reset(OWNER_A);
-    assert.equal((await run()).status, 200);
-    for (const call of state.calls.filter((c) => c.model === 'sale')) {
-      assert.equal(call.where.organizationId, 'org-a');
-    }
-  }
-});
-
 // #37: el administrador solo lee las ventas de su tienda asignada.
 test('lecturas por id: el administrador no obtiene la venta de otra tienda de su organización (404)', async () => {
   reset(ADMIN_A);
   assert.equal((await sale.getSaleById(ID.saleA2)).status, 404);
-  assert.equal((await sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001')).status, 404);
   reset(OWNER_A);
   assert.equal((await sale.getSaleById(ID.saleA2)).status, 200, 'el propietario sí la ve');
-  assert.equal((await sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001')).status, 200);
-});
-
-test('getSaleBySaleNumber: mismo número en dos tiendas, el administrador pidiendo la otra recibe 404 sin consultar', async () => {
-  reset(ADMIN_A);
-  // 'A-000001' existe en la tienda A del administrador; pide la tienda A2.
-  const result = await sale.getSaleBySaleNumber(ID.storeA2, 'A-000001');
-  assert.equal(result.status, 404);
-  assert.equal(state.calls.filter((c) => c.model === 'sale').length, 0);
 });
 
 test('lecturas de ventas: el administrador sin tienda asignada recibe 403 sin consultar ventas', async () => {
   const noStore = { ...ADMIN_A, storeId: null };
-  for (const run of [
-    () => sale.getSaleById(ID.saleA2),
-    () => sale.getSaleBySaleNumber(ID.storeA2, 'A2-000001'),
-    () => sale.getSalesAnalytics(),
-    () => sale.getPendingSales(),
-    () => sale.getOverdueSales(),
-  ]) {
-    reset(noStore);
-    assert.equal((await run()).status, 403);
-    assert.equal(state.calls.length, 0);
-  }
-});
-
-test('pendientes, vencidas y analíticas: el administrador queda en su tienda aunque pida otra', async () => {
-  for (const run of [
-    () => sale.getPendingSales(ID.storeA2),
-    () => sale.getOverdueSales(ID.storeA2),
-    () => sale.getSalesAnalytics(undefined, undefined, ID.storeA2),
-  ]) {
-    reset(ADMIN_A);
-    assert.equal((await run()).status, 200);
-    const calls = state.calls.filter((c) => c.model === 'sale');
-    assert.ok(calls.length > 0);
-    for (const call of calls) assert.equal(call.where.storeId, ID.storeA);
-  }
-});
-
-test('getSalePaymentsBySaleId: el administrador recibe 403 con una venta de otra tienda', async () => {
-  reset(ADMIN_A);
-  const result = await salePayment.getSalePaymentsBySaleId(ID.saleA2);
-  assert.equal(result.status, 403);
+  reset(noStore);
+  assert.equal((await sale.getSaleById(ID.saleA2)).status, 403);
+  assert.equal(state.calls.length, 0);
 });
 
 // #113: el producto dentro de una venta nunca trae el costo.
@@ -459,9 +399,6 @@ test('lecturas de ventas: el producto de los ítems sale sin costo para el admin
   for (const [label, run] of [
     ['getSales', () => sale.getSales()],
     ['getSaleById', () => sale.getSaleById(ID.saleA2)],
-    ['getSaleBySaleNumber', () => sale.getSaleBySaleNumber(ID.storeA, 'A-000001')],
-    ['getPendingSales', () => sale.getPendingSales()],
-    ['getOverdueSales', () => sale.getOverdueSales()],
   ]) {
     reset(ADMIN_A);
     assert.equal((await run()).status === 403, false, label);
