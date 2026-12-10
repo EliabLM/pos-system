@@ -18,6 +18,11 @@ y tiene tres pestañas:
   el número de la venta. Sin turno abierto dice «Abre un turno para vender» y lleva a Turno; con el
   turno en cierre no vende. Si al confirmar ya no alcanza el stock, dice lo que falta por producto.
   Sin red avisa y «Reintentar» envía la misma `Idempotency-Key`. La app vende con la fecha de hoy.
+- **Ventas** (botón «Ver ventas» en Vender, con o sin turno): la lista (`GET /api/v1/sales`) de
+  tu tienda si eres administrador, de todas si eres propietario, con filtros por estado (pagadas,
+  a crédito, vencidas, anuladas), por fechas y, para el propietario con varias tiendas, por tienda;
+  carga al deslizar y marca las vencidas. Al tocar una venta se abre su detalle
+  (`GET /api/v1/sales/{id}`): productos, pagos, saldo por cobrar, vendedor y cliente. Solo lectura.
 - **Clientes:** la lista de la organización (`GET /api/v1/customers`), con búsqueda por nombre,
   documento o teléfono, carga al deslizar, refresco deslizando hacia abajo y el error con
   «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):
