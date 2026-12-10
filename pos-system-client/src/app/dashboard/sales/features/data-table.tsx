@@ -73,7 +73,6 @@ import { Sale } from '@pos/core/prisma/browser';
 import type { Serialized } from '@/interfaces';
 import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
-import { useSales } from '@/hooks/useSales';
 
 // Tipo de venta con relaciones incluidas
 type SaleWithRelations = Serialized<Sale> & {
@@ -322,24 +321,27 @@ export function DataTable({
   data,
   loading,
   filtered = false,
+  filtersKey,
   showFilters,
+  refreshing,
+  onRefresh,
+  hasMore,
+  loadingMore,
+  onLoadMore,
 }: {
   data: SaleWithRelations[];
   loading: boolean;
   filtered?: boolean;
+  /** Changes with the filters: the table goes back to its first page. */
+  filtersKey: string;
   showFilters: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+  /** The server has older sales than the ones in `data`. */
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
 }) {
-  const salesFilters = {
-    search: undefined,
-    status: undefined,
-    storeId: undefined,
-    customerId: undefined,
-    dateFrom: undefined,
-    dateTo: undefined,
-    minAmount: undefined,
-    maxAmount: undefined,
-  };
-  const { refetch, isFetching } = useSales(salesFilters);
 
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
@@ -354,6 +356,9 @@ export function DataTable({
     pageIndex: 0,
     pageSize: 10,
   });
+  React.useEffect(() => {
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
+  }, [filtersKey]);
   const sortableId = React.useId();
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -388,7 +393,17 @@ export function DataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    // Loading more sales must not send the user back to the first page.
+    autoResetPageIndex: false,
   });
+
+  // A refresh may leave fewer pages than the one being shown.
+  const lastPageIndex = Math.max(table.getPageCount() - 1, 0);
+  React.useEffect(() => {
+    if (!loading && pagination.pageIndex > lastPageIndex) {
+      setPagination((current) => ({ ...current, pageIndex: lastPageIndex }));
+    }
+  }, [loading, pagination.pageIndex, lastPageIndex]);
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -402,12 +417,12 @@ export function DataTable({
       <div className="flex items-center justify-end mb-4 ">
         <div className="flex items-center gap-2">
           {!showFilters &&
-            (!isFetching ? (
+            (!refreshing ? (
               <Button
                 variant="outline"
                 size="sm"
                 disabled={showFilters}
-                onClick={() => refetch()}
+                onClick={onRefresh}
               >
                 <RefreshCcw />
               </Button>
@@ -514,6 +529,18 @@ export function DataTable({
             </Table>
           </DndContext>
         </div>
+        {hasMore && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-center"
+            onClick={onLoadMore}
+            disabled={loadingMore}
+          >
+            {loadingMore && <Loader2Icon className="animate-spin" />}
+            Cargar más ventas
+          </Button>
+        )}
         <div className="flex items-center justify-between px-4">
           <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
             {table.getFilteredSelectedRowModel().rows.length} de{' '}

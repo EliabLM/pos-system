@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SaleStatus } from '@pos/core/prisma/browser';
 import { parseLocalDateStart, parseLocalDateEnd } from '@/lib/date-utils';
@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { IconFilter, IconPlus, IconX } from '@tabler/icons-react';
 import { NumericFormat } from 'react-number-format';
+import { toast } from 'sonner';
 import { moneyInputProps } from '@/lib/money-input';
 
 import { useSales } from '@/hooks/useSales';
@@ -68,9 +69,17 @@ export const SaleList = () => {
   const stores = useActiveStores();
   const customers = useActiveCustomers();
 
-  // Extraer el array de ventas del objeto de respuesta
-  const salesData = sales.data?.sales ?? [];
+  // Las ventas de todas las páginas cargadas
+  const salesData = useMemo(
+    () => sales.data?.pages.flatMap((page) => page.sales) ?? [],
+    [sales.data]
+  );
   const customersData = customers.data?.customers ?? [];
+
+  const handleLoadMore = async () => {
+    const result = await sales.fetchNextPage();
+    if (result.isFetchNextPageError) toast.error('No se pudieron cargar más ventas');
+  };
 
   const handleClearFilters = () => {
     setFilters({});
@@ -326,7 +335,13 @@ export const SaleList = () => {
                 loading={sales.isLoading}
                 data={salesData}
                 filtered={hasActiveFilters}
+                filtersKey={JSON.stringify(filters)}
                 showFilters={showFilters}
+                refreshing={sales.isFetching}
+                onRefresh={() => sales.refetch()}
+                hasMore={sales.hasNextPage}
+                loadingMore={sales.isFetchingNextPage}
+                onLoadMore={handleLoadMore}
               />
             </CardContent>
           </Card>

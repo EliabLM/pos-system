@@ -1,6 +1,7 @@
 'use server';
 
 import { RuleError } from '@pos/core/errors';
+import { InvalidCursorError } from '@pos/core/pagination';
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
 import { AS_CREDIT, findSaleRecord, findSales, overdueWhere } from '@pos/core/sale-queries';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
@@ -14,15 +15,16 @@ import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from
 import {
   analyticsInputSchema,
   idSchema,
-  paginationSchema,
+  saleCursorSchema,
   saleFiltersSchema,
   updateSaleInputSchema,
   type CreateSaleInput,
   type PaginationInput,
+  type SaleCursorInput,
   type SaleFiltersInput,
   type UpdateSaleInput,
 } from './sale.schemas';
-import { pageArgs, scopedStoreId } from '../common.schemas';
+import { DEFAULT_PAGE_SIZE, pageArgs, scopedStoreId } from '../common.schemas';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -57,38 +59,35 @@ export const createSale = async (
 export const getSales = async (
   filtersInput?: SaleFiltersInput,
   includeDeleted: boolean = false,
-  paginationInput?: PaginationInput
+  pageInput?: SaleCursorInput
 ): Promise<
-  ActionResponse<{ sales: Serialized<Sale & { overdue: boolean }>[]; total: number } | null>
+  ActionResponse<{ sales: Serialized<Sale & { overdue: boolean }>[]; nextCursor: string | null } | null>
 > => {
   try {
     const actor = await requireActor();
     const parsedFilters = saleFiltersSchema.safeParse(filtersInput);
-    const parsedPagination = paginationSchema.safeParse(paginationInput);
-    if (!parsedFilters.success || !parsedPagination.success) {
+    const parsedPage = saleCursorSchema.safeParse(pageInput);
+    if (!parsedFilters.success || !parsedPage.success) {
       return invalidInput('Filtros de ventas inválidos');
     }
-    const pagination = parsedPagination.data;
-
-    const page = pagination?.page || 1;
-    const limit = pagination?.limit || 50;
 
     // Qué ventas ve cada rol lo decide el núcleo (RBAC: el ADMIN solo su tienda).
-    const { total, sales } = await findSales(prisma, actor, parsedFilters.data ?? {}, {
+    const { data: sales, nextCursor } = await findSales(prisma, actor, parsedFilters.data ?? {}, {
       include: saleInclude,
       includeDeleted: includeDeleted === true,
-      skip: (page - 1) * limit,
-      take: limit,
+      cursor: parsedPage.data?.cursor,
+      limit: parsedPage.data?.limit ?? DEFAULT_PAGE_SIZE,
     });
 
     return {
       status: 200,
       message: 'Ventas obtenidas exitosamente',
-      data: { sales: serializeDecimals(sales), total },
+      data: { sales: serializeDecimals(sales), nextCursor },
     };
   } catch (error) {
     const denied = readDenial(error);
     if (denied) return denied;
+    if (error instanceof InvalidCursorError) return invalidInput(error.message);
     console.error('Error fetching sales:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
   }

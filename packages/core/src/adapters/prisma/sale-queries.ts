@@ -133,12 +133,46 @@ const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
       }
     : {};
 
+/** Newest first; the id breaks the ties, so every sale has one place. */
+const NEWEST_FIRST: Prisma.SaleOrderByWithRelationInput[] = [{ saleDate: 'desc' }, { id: 'desc' }];
+
 /**
- * One page of the sales, newest first. The cursor carries the id of the last
- * sale seen, and PostgreSQL compares its date with all its precision. That sale
- * may no longer match the filters (it was paid meanwhile), so it is dropped only
- * if it comes back.
+ * One page by cursor of the sales of `scope`. The cursor carries the id of the
+ * last sale seen, and PostgreSQL compares its date with all its precision. That
+ * sale may no longer match the filters (it was paid meanwhile), so it is dropped
+ * only if it comes back. `read` runs the query with these paging arguments.
  */
+async function salesAfterCursor<Row extends { id: string }>(
+  db: SaleDb,
+  scope: Prisma.SaleWhereInput,
+  page: PageRequest,
+  read: (paging: {
+    orderBy: Prisma.SaleOrderByWithRelationInput[];
+    take: number;
+    cursor?: { id: string };
+  }) => Promise<Row[]>,
+): Promise<Page<Row>> {
+  let after: string | undefined;
+  if (page.cursor) {
+    const [id = ''] = decodeCursor(page.cursor, 1);
+    // It must be a sale the actor may read: otherwise it would page from a row outside the scope.
+    const anchor = UUID.test(id) ? await db.sale.findFirst({ where: { ...scope, id }, select: { id: true } }) : null;
+    if (!anchor) throw new InvalidCursorError();
+    after = anchor.id;
+  }
+  const rows = await read({
+    orderBy: NEWEST_FIRST,
+    // One more says there is a next page; another one, the cursor's own row.
+    take: page.limit + (after ? 2 : 1),
+    ...(after ? { cursor: { id: after } } : {}),
+  });
+  const next = rows[0]?.id === after ? rows.slice(1) : rows;
+  const data = next.slice(0, page.limit);
+  const last = data.at(-1);
+  return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
+}
+
+/** One page of the sales for the API and the app, newest first. */
 export async function listSales(
   db: SaleDb,
   actor: Actor,
@@ -149,33 +183,21 @@ export async function listSales(
     throw new RuleError('FORBIDDEN', OTHER_STORE_SALES_MESSAGE);
   }
   const scope = { ...saleScope(actor, filters.storeId), isDeleted: false };
-  let after: string | undefined;
-  if (page.cursor) {
-    const [id = ''] = decodeCursor(page.cursor, 1);
-    // It must be a sale the actor may read: otherwise it would page from a row outside the scope.
-    const anchor = UUID.test(id) ? await db.sale.findFirst({ where: { ...scope, id }, select: { id: true } }) : null;
-    if (!anchor) throw new InvalidCursorError();
-    after = anchor.id;
-  }
-  const rows = await db.sale.findMany({
-    where: {
-      ...scope,
-      AND: [dateWhere(filters), filters.status ? statusWhere(filters.status) : {}],
-    },
-    select: listSelect,
-    orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
-    // One more says there is a next page; another one, the cursor's own row.
-    take: page.limit + (after ? 2 : 1),
-    ...(after ? { cursor: { id: after } } : {}),
-  });
-  const next = rows[0]?.id === after ? rows.slice(1) : rows;
-  const data = next.slice(0, page.limit).map((sale) => ({ ...sale, ...balanceOf(sale) }));
-  const last = data.at(-1);
-  return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
+  const { data, nextCursor } = await salesAfterCursor(db, scope, page, (paging) =>
+    db.sale.findMany({
+      where: {
+        ...scope,
+        AND: [dateWhere(filters), filters.status ? statusWhere(filters.status) : {}],
+      },
+      select: listSelect,
+      ...paging,
+    }),
+  );
+  return { data: data.map((sale) => ({ ...sale, ...balanceOf(sale) })), nextCursor };
 }
 
 /**
- * The filters of the web's table, which pages by number. Dates are instants.
+ * The filters of the web's table. Dates are instants.
  * Of the statuses, `PENDING` is every venta a crédito and `OVERDUE` the vencidas,
  * as `CREDIT` and `OVERDUE` of the API.
  */
@@ -192,13 +214,9 @@ export interface SaleSearchFilters {
   maxAmount?: number | undefined;
 }
 
-function searchWhere(actor: Actor, filters: SaleSearchFilters, includeDeleted: boolean): Prisma.SaleWhereInput {
+function searchWhere(scope: Prisma.SaleWhereInput, filters: SaleSearchFilters): Prisma.SaleWhereInput {
   const { customerId, userId, status, dateFrom, dateTo, search, minAmount, maxAmount } = filters;
-  const where: Prisma.SaleWhereInput = {
-    ...saleScope(actor, filters.storeId),
-    // Only the OWNER sees deleted sales.
-    isDeleted: includeDeleted && actor.role === 'OWNER' ? undefined : false,
-  };
+  const where: Prisma.SaleWhereInput = { ...scope };
   if (customerId) where.customerId = customerId;
   if (userId) where.userId = userId;
   if (status) where.AND = statusWhere(status === 'PENDING' ? 'CREDIT' : status);
@@ -231,19 +249,22 @@ function withOverdue<Include extends Prisma.SaleInclude>(sale: Parameters<typeof
   return { ...sale, overdue: isOverdue(sale) } as unknown as SaleRecord<Include>;
 }
 
-/** A page of the web's table and how many sales match, with the relations the web asks for. */
+/** One page of the web's table, newest first, with the relations the web asks for. */
 export async function findSales<Include extends Prisma.SaleInclude>(
   db: SaleDb,
   actor: Actor,
   filters: SaleSearchFilters,
-  { include, includeDeleted = false, skip, take }: { include: Include; includeDeleted?: boolean; skip: number; take: number },
-): Promise<{ total: number; sales: SaleRecord<Include>[] }> {
-  const where = searchWhere(actor, filters, includeDeleted);
-  const [total, sales] = await Promise.all([
-    db.sale.count({ where }),
-    db.sale.findMany({ where, include, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take }),
-  ]);
-  return { total, sales: sales.map((sale) => withOverdue<Include>(sale)) };
+  { include, includeDeleted = false, ...page }: PageRequest & { include: Include; includeDeleted?: boolean },
+): Promise<Page<SaleRecord<Include>>> {
+  const scope: Prisma.SaleWhereInput = {
+    ...saleScope(actor, filters.storeId),
+    // Only the OWNER sees deleted sales.
+    isDeleted: includeDeleted && actor.role === 'OWNER' ? undefined : false,
+  };
+  const { data, nextCursor } = await salesAfterCursor(db, scope, page, (paging) =>
+    db.sale.findMany({ where: searchWhere(scope, filters), include, ...paging }),
+  );
+  return { data: data.map((sale) => withOverdue<Include>(sale)), nextCursor };
 }
 
 /**

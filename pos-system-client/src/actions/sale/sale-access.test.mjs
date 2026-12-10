@@ -367,6 +367,17 @@ test('getSales: organización del actor aunque el cliente mande otra; administra
   assert.equal((await sale.getSales()).status, 401);
 });
 
+test('getSales: pagina por cursor; uno que no es de la lista es 400', async () => {
+  reset(OWNER_A);
+  const page = await sale.getSales();
+  assert.equal(page.status, 200);
+  assert.equal(page.data.nextCursor, null);
+
+  const invalid = await sale.getSales(undefined, false, { cursor: 'no-es-un-cursor' });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.message, 'El cursor no es válido');
+});
+
 test('analíticas, pendientes y vencidas: solo la organización del actor', async () => {
   for (const run of [() => sale.getSalesAnalytics(), () => sale.getPendingSales(), () => sale.getOverdueSales()]) {
     reset(null);
