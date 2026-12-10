@@ -16,11 +16,25 @@ export interface AuditEntry {
   targetName: string | null;
   oldValues: Prisma.JsonValue;
   newValues: Prisma.JsonValue;
+  /** Name of the assistant that acted for the user (channel «Asistente», #334); null in the web or the app. */
+  assistant: string | null;
 }
 
 const eventOf = (metadata: Prisma.JsonValue): AuditEvent | null => {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
   return typeof metadata.event === 'string' ? (metadata.event as AuditEvent) : null;
+};
+
+/** The assistant of an entry written through the MCP: `metadata.channel` is `ASSISTANT`. */
+const assistantOf = (metadata: Prisma.JsonValue): string | null => {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  if (metadata.channel !== 'ASSISTANT') return null;
+  const assistant = metadata.assistant;
+  const name =
+    assistant && typeof assistant === 'object' && !Array.isArray(assistant) && typeof assistant.name === 'string'
+      ? assistant.name
+      : null;
+  return name ?? 'Asistente';
 };
 
 /**
@@ -74,6 +88,7 @@ export const getAuditLogs = async (
           targetName: (row.targetId && names.get(row.targetId)) || null,
           oldValues: row.oldValues,
           newValues: row.newValues,
+          assistant: assistantOf(row.metadata),
         })),
       },
     };

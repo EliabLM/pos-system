@@ -78,7 +78,14 @@ const AuditList = () => {
                     {logs.data.entries.map((entry) => (
                       <TableRow key={entry.id}>
                         <TableCell>{dateTime.format(new Date(entry.createdAt))}</TableCell>
-                        <TableCell>{entry.actorName ?? 'Usuario eliminado'}</TableCell>
+                        <TableCell>
+                          {entry.actorName ?? 'Usuario eliminado'}
+                          {entry.assistant && (
+                            <span className='block text-xs text-muted-foreground'>
+                              Canal: Asistente ({entry.assistant})
+                            </span>
+                          )}
+                        </TableCell>
                         <TableCell className='font-medium'>
                           {entry.event ? EVENT_LABELS[entry.event] : '—'}
                         </TableCell>
