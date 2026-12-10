@@ -63,6 +63,9 @@ con el turno donde entró cada uno. Detalle de errores en
 
 Las consultas viven en `@pos/core/sale-queries`. La web las usa para su tabla y su
 detalle (`findSales`, `findSaleRecord`); la API, `listSales` y `findSale`.
+`findSales` y `listSales` comparten la paginación por cursor: de la más reciente a
+la más antigua por fecha de venta. La tabla de la web trae 50 ventas y "Cargar más
+ventas" pide las siguientes, hasta llegar a todas (#370).
 
 - El administrador solo ve las ventas de su tienda (sin tienda asignada, 403); el
   propietario, las de todas. Ninguna organización ve las de otra.

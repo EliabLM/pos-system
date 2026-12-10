@@ -121,9 +121,9 @@ after(async () => {
 });
 
 const webIds = async ({ app, owner }: Business, status: 'OVERDUE' | 'PENDING' | 'PAID') => {
-  const { total, sales } = await findSales(app, owner, { status }, { include: saleInclude, skip: 0, take: 50 });
-  assert.equal(total, sales.length);
-  return sales.map((sale) => sale.id).sort();
+  const { data, nextCursor } = await findSales(app, owner, { status }, { include: saleInclude, limit: 50 });
+  assert.equal(nextCursor, null);
+  return data.map((sale) => sale.id).sort();
 };
 
 const apiIds = async ({ app, owner }: Business, status: 'OVERDUE' | 'CREDIT' | 'PAID') =>
@@ -156,10 +156,10 @@ test('una venta a crédito cobrada completa al crearla queda pagada', async () =
 
 test('la web recibe la misma marca de vencida que la API, en la tabla y en el detalle', async () => {
   const { app, owner, sales } = alpha;
-  const table = await findSales(app, owner, {}, { include: saleInclude, skip: 0, take: 50 });
+  const table = await findSales(app, owner, {}, { include: saleInclude, limit: 50 });
   const api = await listSales(app, owner, {}, { limit: 50 });
   assert.deepEqual(
-    Object.fromEntries(table.sales.map((sale) => [sale.id, sale.overdue])),
+    Object.fromEntries(table.data.map((sale) => [sale.id, sale.overdue])),
     Object.fromEntries(api.data.map((sale) => [sale.id, sale.overdue]))
   );
   assert.equal((await findSaleRecord(app, owner, { id: sales.overdue }, saleInclude))?.overdue, true);

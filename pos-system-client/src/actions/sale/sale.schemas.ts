@@ -73,6 +73,14 @@ export const paginationSchema = z
   })
   .optional();
 
+/** The sales table pages by cursor: `nextCursor` of the previous page. */
+export const saleCursorSchema = z
+  .object({
+    cursor: z.string().max(200).optional(),
+    limit: z.number().int().positive().max(200).optional(),
+  })
+  .optional();
+
 export const updateSaleInputSchema = z.object({
   customerId: id.nullish(),
   status: saleStatus.optional(),
@@ -97,6 +105,7 @@ export const updateSalePaymentInputSchema = z.object({
 export type CreateSaleInput = z.input<typeof createSaleInputSchema>;
 export type SaleFiltersInput = z.input<typeof saleFiltersSchema>;
 export type PaginationInput = z.input<typeof paginationSchema>;
+export type SaleCursorInput = z.input<typeof saleCursorSchema>;
 export type UpdateSaleInput = z.input<typeof updateSaleInputSchema>;
 export type SalePaymentInput = z.input<typeof salePaymentInputSchema>;
 export type UpdateSalePaymentInput = z.input<typeof updateSalePaymentInputSchema>;

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createSale,
   getSales,
@@ -38,11 +38,6 @@ interface SaleFilters {
   maxAmount?: number;
 }
 
-interface SalePagination {
-  page?: number;
-  limit?: number;
-}
-
 type CreateSaleParams = CreateSaleInput;
 
 interface UpdateSaleParams {
@@ -50,30 +45,28 @@ interface UpdateSaleParams {
   updateData: UpdateSaleInput;
 }
 
-// Hook principal para obtener ventas por organización
-export const useSales = (
-  filters?: SaleFilters,
-  includeDeleted: boolean = false,
-  pagination?: SalePagination
-) => {
+// Hook principal: las ventas de la organización, de a una página por cursor
+export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false) => {
   const user = useStore((state) => state.user);
 
-  return useQuery({
-    queryKey: ['sales', user?.organizationId, user?.role, user?.storeId, filters, includeDeleted, pagination],
-    queryFn: async () => {
+  return useInfiniteQuery({
+    queryKey: ['sales', user?.organizationId, user?.role, user?.storeId, filters, includeDeleted],
+    queryFn: async ({ pageParam }) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
       // Organización, usuario y rol los deriva el servidor de la sesión.
-      const response = await getSales(filters, includeDeleted, pagination);
+      const response = await getSales(filters, includeDeleted, { cursor: pageParam });
 
-      if (response.status !== 200) {
+      if (response.status !== 200 || !response.data) {
         throw new Error(response.message);
       }
 
       return response.data;
     },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !!user?.organizationId && !!user?.id && !!user?.role,
     staleTime: 2 * 60 * 1000, // 2 minutos
     gcTime: 5 * 60 * 1000, // 5 minutos
@@ -378,89 +371,6 @@ export const useCancelSale = () => {
       console.error('Error cancelando la venta:', error);
     },
   });
-};
-
-// Hooks de conveniencia para casos comunes
-
-// Hook para obtener ventas por tienda específica
-export const useSalesByStore = (
-  storeId: string,
-  filters?: Omit<SaleFilters, 'storeId'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, storeId }, false, pagination);
-};
-
-// Hook para obtener ventas por cliente específico
-export const useSalesByCustomer = (
-  customerId: string,
-  filters?: Omit<SaleFilters, 'customerId'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, customerId }, false, pagination);
-};
-
-// Hook para obtener ventas por usuario específico
-export const useSalesByUser = (
-  userId: string,
-  filters?: Omit<SaleFilters, 'userId'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, userId }, false, pagination);
-};
-
-// Hook para obtener ventas por estado específico
-export const useSalesByStatus = (
-  status: SaleStatus,
-  filters?: Omit<SaleFilters, 'status'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, status }, false, pagination);
-};
-
-// Hook para obtener ventas en un rango de fechas
-export const useSalesByDateRange = (
-  dateFrom: Date,
-  dateTo: Date,
-  filters?: Omit<SaleFilters, 'dateFrom' | 'dateTo'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, dateFrom, dateTo }, false, pagination);
-};
-
-// Hook para búsqueda de ventas
-export const useSearchSales = (
-  searchTerm: string,
-  filters?: Omit<SaleFilters, 'search'>,
-  pagination?: SalePagination
-) => {
-  return useSales({ ...filters, search: searchTerm }, false, pagination);
-};
-
-// Hook para obtener ventas eliminadas
-export const useDeletedSales = (
-  filters?: SaleFilters,
-  pagination?: SalePagination
-) => {
-  return useSales(filters, true, pagination);
-};
-
-// Hooks específicos por estado de venta
-
-// Hook para obtener ventas completadas/pagadas
-export const usePaidSales = (
-  filters?: Omit<SaleFilters, 'status'>,
-  pagination?: SalePagination
-) => {
-  return useSalesByStatus('PAID', filters, pagination);
-};
-
-// Hook para obtener ventas canceladas
-export const useCancelledSales = (
-  filters?: Omit<SaleFilters, 'status'>,
-  pagination?: SalePagination
-) => {
-  return useSalesByStatus('CANCELLED', filters, pagination);
 };
 
 // Hooks de analíticas específicas
