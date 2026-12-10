@@ -16,11 +16,14 @@ y tiene tres pestañas:
   varios medios de pago (con uno solo y el monto vacío, cobra el total) o la dejas **a crédito**
   con su fecha de vencimiento y, si hay, el pago inicial (`POST /api/v1/sales`). Al confirmar ves
   el número de la venta. Sin turno abierto dice «Abre un turno para vender» y lleva a Turno; con el
-  turno en cierre no vende. Si al confirmar ya no alcanza el stock, dice lo que falta por producto.
+  turno en cierre no vende. Puedes agregar productos sin stock y pasar del stock: cada línea dice
+  lo que falta.
   Sin red avisa y «Reintentar» envía la misma `Idempotency-Key`. La app vende con la fecha de hoy.
-  Si eres administrador puedes agregar productos sin stock y pasar del stock: cada línea dice lo que
-  falta y el botón pasa a **Enviar para aprobación** (`POST /api/v1/pending-sales`); no se cobra ni
-  se descuenta nada mientras el propietario decide. También lo ofrece si al cobrar ya no alcanza.
+  Si eres administrador y falta stock, el botón pasa a **Enviar para aprobación**
+  (`POST /api/v1/pending-sales`); no se cobra ni se descuenta nada mientras el propietario decide.
+  También lo ofrece si al cobrar ya no alcanza. Si eres propietario, al cobrar sale un popup con lo
+  que falta: **Aprobar** registra la venta con su entrada automática (`approveWithoutStock`) y
+  **Rechazar** vuelve al carrito.
 - **Ventas pendientes de aprobación** (administrador): arriba de la lista de ventas, las que
   enviaste con su estado (pendiente, aprobada, rechazada por el propietario, cancelada). Su detalle
   (`GET /api/v1/pending-sales/{id}`) dice lo que falta y, mientras espera, **Retirar solicitud**
