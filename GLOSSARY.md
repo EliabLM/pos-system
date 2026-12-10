@@ -70,3 +70,13 @@ El efectivo que debería haber en la caja al cerrar el turno según lo registrad
 **Descuadre**:
 Diferencia entre el efectivo contado y el esperado: **sobrante** si es positiva, **faltante** si es negativa.
 _Evitar_: diferencia de caja, desfase
+
+### Ventas
+
+**Venta a crédito**:
+Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige fecha de vencimiento y puede llevar un pago inicial. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
+_Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fiado
+
+**Saldo por cobrar**:
+Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.
+_Evitar_: deuda, cartera (para una sola venta), pendiente
