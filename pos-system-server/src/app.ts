@@ -12,6 +12,11 @@ import { sendProblem } from './shared/infra/http/problem.js';
 import type { ReadinessCheck } from './health/health.route.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
 import { createApiAuth } from './auth/auth.js';
+import type { AssistantAuthorizationOptions } from './assistant/authorization.js';
+import { createMcpEndpoint, type ASSISTANT_RATE_LIMIT } from './assistant/mcp.js';
+import { createConnectPages } from './assistant/pages.js';
+import { ASSISTANT_TOOLS } from './assistant/tools/index.js';
+import type { AnyAssistantTool } from './assistant/tool.js';
 import { docsPage } from './contract/docs.js';
 import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
@@ -23,6 +28,14 @@ export interface AppDependencies {
   webUrl?: string;
   /** Where the request logs go. Defaults to stdout at LOG_LEVEL. */
   log?: { level: Level; stream: DestinationStream };
+  /** Public origin of the API. Defaults to BETTER_AUTH_URL (tests pass the port they listen on). */
+  apiUrl?: string;
+  /** Transport of the assistants' metadata documents (CIMD); tests pass one that never leaves the process. */
+  fetchClientMetadata?: AssistantAuthorizationOptions['fetchClientMetadata'];
+  /** Request limits of /mcp. */
+  assistantLimits?: typeof ASSISTANT_RATE_LIMIT;
+  /** Tools of /mcp. Defaults to ASSISTANT_TOOLS (tests add one that writes). */
+  assistantTools?: readonly AnyAssistantTool[];
 }
 
 /** For every request body, /api/auth included. */
@@ -47,11 +60,19 @@ const dropEmptyBody: RequestHandler = (req, _res, next) => {
 // (goldberg 1.4 — server ≠ app).
 export function createApp(deps: AppDependencies = {}) {
   const checkDatabase = deps.checkDatabase ?? createDatabaseCheck(env.DATABASE_URL);
-  const auth = createApiAuth();
+  const apiUrl = deps.apiUrl ?? env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`;
+  // The MCP server of the assistant (#332): its canonical URL is the resource tokens are bound to.
+  const resource = new URL('/mcp', apiUrl).toString();
+  const auth = createApiAuth({
+    baseURL: apiUrl,
+    resource,
+    ...(deps.fetchClientMetadata ? { fetchClientMetadata: deps.fetchClientMetadata } : {}),
+  });
+  const actors = createActorResolver(auth);
   const app = express();
 
   const routes = createV1Routes({
-    actors: createActorResolver(auth),
+    actors,
     checkDatabase,
     webUrl: deps.webUrl ?? env.WEB_URL,
   });
@@ -73,7 +94,8 @@ export function createApp(deps: AppDependencies = {}) {
     // Session cookies travel through this API: they never reach the logs.
     redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
   };
-  app.use(pinoHttp(pinoOpts, deps.log?.stream));
+  const httpLogger = pinoHttp(pinoOpts, deps.log?.stream);
+  app.use(httpLogger);
 
   // Better Auth has its own limits, so it sits above the API's. It does not cap
   // the body: it is read here as text and handed over untouched.
@@ -92,6 +114,27 @@ export function createApp(deps: AppDependencies = {}) {
       handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
     }),
   );
+  // The assistant (#332). Metadata of the protected resource and of the
+  // authorization server (RFC 9728, RFC 8414), answered by Better Auth's
+  // plugins, and /mcp. Behind the API's limit per IP, like everything else;
+  // /mcp also counts per connection and organization.
+  app.get(
+    ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/*splat',
+      '/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/*splat'],
+    toNodeHandler(auth),
+  );
+  app.all(
+    '/mcp',
+    createMcpEndpoint({
+      auth,
+      actors,
+      resource,
+      tools: deps.assistantTools ?? ASSISTANT_TOOLS,
+      ...(deps.assistantLimits ? { limits: deps.assistantLimits } : {}),
+      onError: (error) => httpLogger.logger.error({ err: error }, 'mcp error'),
+    }),
+  );
+  app.use(createConnectPages(auth));
   app.use(express.json({ limit: BODY_LIMIT }));
 
   app.get('/api/v1/openapi.json', (_req, res) => {

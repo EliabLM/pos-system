@@ -102,3 +102,13 @@ _Evitar_: cuota, pago parcial
 **Anular**:
 Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial.
 _Evitar_: cancelar (la web todavía lo dice en algunos textos), borrar, eliminar
+
+### Asistente
+
+**Asistente**:
+Aplicación de IA de una persona, como Claude, que consulta u opera su organización en su nombre con el alcance que esa persona aceptó: **Consultar** (solo lee) u **Operar** (también registra). Nunca supera lo que permite el rol de la persona: el de un administrador ve y opera solo su tienda.
+_Evitar_: bot, agente, integración
+
+**Conexión de asistente**:
+Permiso que una persona da a un asistente sobre una organización, revocable. Se crea al aceptar en la página de consentimiento de la API; quien pertenece a varias organizaciones elige una al conectar. Rechazar no deja conexión, y una conexión borrada deja de servir de inmediato, aunque el asistente tenga un token vigente.
+_Evitar_: integración, sesión del asistente

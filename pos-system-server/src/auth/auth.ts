@@ -1,5 +1,10 @@
 import { expo } from '@better-auth/expo';
 import { createAuth } from '@pos/core/auth';
+import {
+  ASSISTANT_DISABLED_PATHS,
+  assistantAuthorizationPlugins,
+  type AssistantAuthorizationOptions,
+} from '../assistant/authorization.js';
 
 /**
  * The cookie of the API has its own name, so the web's cookie means nothing here
@@ -12,5 +17,22 @@ export const API_COOKIE_PREFIX = 'pos-api';
 /** `scheme` of pos-system-app/app.json. */
 export const APP_SCHEME = 'possystemapp://';
 
-export const createApiAuth = () =>
-  createAuth({ plugins: [expo()], cookiePrefix: API_COOKIE_PREFIX, trustedOrigins: [APP_SCHEME] });
+export interface ApiAuthOptions extends AssistantAuthorizationOptions {
+  /** Public origin of the API (BETTER_AUTH_URL). */
+  baseURL: string;
+}
+
+/**
+ * Better Auth of the API: the sessions of the app (`expo`) and the OAuth
+ * authorization server of the assistant (#332).
+ */
+export const createApiAuth = ({ baseURL, ...assistant }: ApiAuthOptions) =>
+  createAuth({
+    plugins: [expo(), ...assistantAuthorizationPlugins(assistant)],
+    cookiePrefix: API_COOKIE_PREFIX,
+    trustedOrigins: [APP_SCHEME],
+    baseURL,
+    disabledPaths: ASSISTANT_DISABLED_PATHS,
+  });
+
+export type ApiAuth = ReturnType<typeof createApiAuth>;

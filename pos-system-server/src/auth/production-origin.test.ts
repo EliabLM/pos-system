@@ -17,7 +17,10 @@ const { createApp } = await import('../app.js');
 
 describe('orígenes de confianza en producción', () => {
   it('son solo el de la API y el esquema de la app', async () => {
-    const { trustedOrigins } = await createApiAuth().$context;
+    const { trustedOrigins } = await createApiAuth({
+      baseURL: 'https://api.pos.test',
+      resource: 'https://api.pos.test/mcp',
+    }).$context;
 
     expect([...new Set(trustedOrigins)].sort()).toEqual(['https://api.pos.test', 'possystemapp://']);
   });

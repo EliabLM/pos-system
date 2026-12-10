@@ -60,8 +60,8 @@ export interface AuthSessionInfo {
   id: string;
   userId: string;
   activeOrganizationId?: unknown;
-  ipAddress?: string | null;
-  userAgent?: string | null;
+  ipAddress?: string | null | undefined;
+  userAgent?: string | null | undefined;
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
@@ -176,7 +176,7 @@ export function buildAuthOptions(input: AuthOptionsInput) {
         ...(input.signUpMaxAttempts === undefined
           ? {}
           : { '/sign-up/email': { window: SIGN_UP_WINDOW_SECONDS, max: input.signUpMaxAttempts } }),
-      },
+      } as Record<string, { window: number; max: number }>,
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {

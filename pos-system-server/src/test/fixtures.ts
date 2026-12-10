@@ -96,6 +96,10 @@ export function createTenantFixtures(app: Express) {
 
   async function cleanUp(): Promise<void> {
     await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
+    // Assistant connections (#332): tokens first, they point at each other and at sessions.
+    await db.oauthAccessToken.deleteMany({ where: { userId: { in: userIds } } });
+    await db.oauthRefreshToken.deleteMany({ where: { userId: { in: userIds } } });
+    await db.oauthConsent.deleteMany({ where: { userId: { in: userIds } } });
     await db.idempotencyKey.deleteMany({ where: { userId: { in: userIds } } });
     await db.pendingSalePayment.deleteMany({ where: { organizationId: { in: organizationIds } } });
     await db.pendingSaleItem.deleteMany({ where: { organizationId: { in: organizationIds } } });

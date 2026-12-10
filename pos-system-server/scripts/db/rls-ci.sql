@@ -10,7 +10,9 @@ DO $$ DECLARE missing text; BEGIN
  SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO missing
  FROM pg_class c
  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
-   AND c.relname NOT IN ('users', 'sessions', 'accounts', 'verifications', 'legacy_id_map', '_prisma_migrations')
+   AND c.relname NOT IN ('users', 'sessions', 'accounts', 'verifications', 'legacy_id_map', '_prisma_migrations',
+                          -- #332: the OAuth server of the assistant; consents and tokens have RLS.
+                          'jwks', 'oauth_clients', 'oauth_resources', 'oauth_client_resources', 'oauth_client_assertions')
    AND NOT (c.relrowsecurity AND EXISTS (
      SELECT 1 FROM pg_policies p
      WHERE p.schemaname = 'public' AND p.tablename = c.relname AND p.policyname = 'tenant_isolation'));

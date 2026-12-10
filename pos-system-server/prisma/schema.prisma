@@ -59,6 +59,9 @@ model Organization {
   cashShifts     CashShift[]
   cashMovements  CashMovement[]
   idempotencyKeys IdempotencyKey[]
+  assistantConsents      OauthConsent[]
+  assistantAccessTokens  OauthAccessToken[]
+  assistantRefreshTokens OauthRefreshToken[]
 
   @@map("organizations")
   pendingSales PendingSale[]
@@ -207,6 +210,10 @@ model User {
   closedShifts   CashShift[] @relation("CashShiftClosedBy")
   cashMovements  CashMovement[] @relation("CashMovementCreatedBy")
   idempotencyKeys IdempotencyKey[]
+  oauthClients        OauthClient[]
+  oauthConsents       OauthConsent[]
+  oauthAccessTokens   OauthAccessToken[]
+  oauthRefreshTokens  OauthRefreshToken[]
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -242,6 +249,8 @@ model Session {
   // Relación
   user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   activeOrganization Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
+  oauthAccessTokens  OauthAccessToken[]
+  oauthRefreshTokens OauthRefreshToken[]
 
   // Índices para queries eficientes
   @@index([userId])
@@ -1086,4 +1095,216 @@ model IdempotencyKey {
   @@unique([organizationId, userId, key])
   @@index([userId])
   @@map("idempotency_keys")
+}
+
+// ============================================
+// Asistente por MCP (#332, spec #331): servidor de autorización OAuth 2.1
+// ============================================
+// Tablas que piden los plugins `jwt`, `@better-auth/mcp` (sobre su proveedor
+// OAuth) y `@better-auth/cimd` de Better Auth, con sus nombres de campo. Solo
+// Better Auth escribe en ellas (systemDb). Las que nombran una organización
+// (consentimiento y tokens, en Better Auth `referenceId`) llevan RLS; las demás
+// son globales, como `sessions`.
+
+// Clave de firma de los tokens de acceso (plugin `jwt`). La privada va cifrada
+// con BETTER_AUTH_SECRET.
+model Jwks {
+  id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  publicKey  String    @map("public_key")
+  privateKey String    @map("private_key")
+  alg        String?
+  crv        String?
+  createdAt  DateTime  @map("created_at") @db.Timestamptz
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz
+
+  @@map("jwks")
+}
+
+// Un asistente (cliente OAuth). Con CIMD su `clientId` es la URL de su
+// documento de metadatos; el registro dinámico está apagado.
+model OauthClient {
+  id                               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  clientId                         String    @unique @map("client_id")
+  clientSecret                     String?   @map("client_secret")
+  clientDiscoveryId                String?   @map("client_discovery_id")
+  disabled                         Boolean?  @default(false)
+  skipConsent                      Boolean?  @map("skip_consent")
+  enableEndSession                 Boolean?  @map("enable_end_session")
+  subjectType                      String?   @map("subject_type")
+  scopes                           Json?
+  clientCredentialsScopes          Json?     @default("[]") @map("client_credentials_scopes")
+  userId                           String?   @map("user_id") @db.Uuid
+  createdAt                        DateTime? @map("created_at") @db.Timestamptz
+  updatedAt                        DateTime? @map("updated_at") @db.Timestamptz
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         Json?
+  tos                              String?
+  policy                           String?
+  softwareId                       String?   @map("software_id")
+  softwareVersion                  String?   @map("software_version")
+  softwareStatement                String?   @map("software_statement")
+  redirectUris                     Json?     @map("redirect_uris")
+  postLogoutRedirectUris           Json?     @map("post_logout_redirect_uris")
+  backchannelLogoutUri             String?   @map("backchannel_logout_uri")
+  backchannelLogoutSessionRequired Boolean?  @map("backchannel_logout_session_required")
+  tokenEndpointAuthMethod          String?   @map("token_endpoint_auth_method")
+  applicationType                  String?   @map("application_type")
+  jwks                             String?
+  jwksUri                          String?   @map("jwks_uri")
+  grantTypes                       Json?     @map("grant_types")
+  responseTypes                    Json?     @map("response_types")
+  requirePKCE                      Boolean?  @map("require_pkce")
+  dpopBoundAccessTokens            Boolean?  @default(false) @map("dpop_bound_access_tokens")
+  referenceId                      String?   @map("reference_id")
+  metadata                         String?
+
+  user          User?                 @relation(fields: [userId], references: [id])
+  resources     OauthClientResource[]
+  consents      OauthConsent[]
+  accessTokens  OauthAccessToken[]
+  refreshTokens OauthRefreshToken[]
+
+  @@index([userId])
+  @@map("oauth_clients")
+}
+
+// Recurso protegido: el servidor MCP (`/mcp`), al que quedan ligados los tokens.
+model OauthResource {
+  id                            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  identifier                    String    @unique
+  name                          String
+  accessTokenTtl                Int?      @map("access_token_ttl")
+  refreshTokenTtl               Int?      @map("refresh_token_ttl")
+  signingAlgorithm              String?   @map("signing_algorithm")
+  signingKeyId                  String?   @map("signing_key_id")
+  allowedScopes                 Json?     @map("allowed_scopes")
+  customClaims                  String?     @map("custom_claims")
+  dpopBoundAccessTokensRequired Boolean?  @default(false) @map("dpop_bound_access_tokens_required")
+  disabled                      Boolean?  @default(false)
+  createdAt                     DateTime? @map("created_at") @db.Timestamptz
+  updatedAt                     DateTime? @map("updated_at") @db.Timestamptz
+  policyVersion                 Int?      @default(1) @map("policy_version")
+  metadata                      String?
+
+  clients OauthClientResource[]
+
+  @@map("oauth_resources")
+}
+
+model OauthClientResource {
+  id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  clientId   String    @map("client_id")
+  resourceId String    @map("resource_id")
+  metadata   String?
+  createdAt  DateTime? @map("created_at") @db.Timestamptz
+
+  client   OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resource OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([resourceId])
+  @@map("oauth_client_resources")
+}
+
+// Conexión de asistente (GLOSSARY.md): el permiso que una persona dio a un
+// asistente sobre una organización, con el alcance que aceptó. Sin ella, /mcp
+// no responde aunque el token no haya vencido.
+model OauthConsent {
+  id                      String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  clientId                String    @map("client_id")
+  userId                  String?   @map("user_id") @db.Uuid
+  // Better Auth `referenceId`: la organización elegida al conectar.
+  referenceId             String    @map("organization_id") @db.Uuid
+  resources               Json?
+  requestedUserInfoClaims Json?     @map("requested_user_info_claims")
+  scopes                  Json?
+  createdAt               DateTime? @map("created_at") @db.Timestamptz
+  updatedAt               DateTime? @map("updated_at") @db.Timestamptz
+
+  client       OauthClient  @relation(fields: [clientId], references: [clientId])
+  user         User?        @relation(fields: [userId], references: [id])
+  organization Organization @relation(fields: [referenceId], references: [id])
+
+  @@index([clientId])
+  @@index([userId])
+  @@index([referenceId])
+  @@map("oauth_consents")
+}
+
+model OauthRefreshToken {
+  id                      String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  token                   String    @unique
+  clientId                String    @map("client_id")
+  sessionId               String?   @map("session_id") @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  referenceId             String    @map("organization_id") @db.Uuid
+  authorizationCodeId     String?   @map("authorization_code_id")
+  resources               Json?
+  requestedUserInfoClaims Json?     @map("requested_user_info_claims")
+  expiresAt               DateTime? @map("expires_at") @db.Timestamptz
+  createdAt               DateTime? @map("created_at") @db.Timestamptz
+  revoked                 DateTime? @db.Timestamptz
+  rotatedAt               DateTime? @map("rotated_at") @db.Timestamptz
+  rotationReplayResponse  String?   @map("rotation_replay_response")
+  rotationReplayExpiresAt DateTime? @map("rotation_replay_expires_at") @db.Timestamptz
+  authTime                DateTime? @map("auth_time") @db.Timestamptz
+  confirmation            String?
+  scopes                  Json?
+
+  client       OauthClient        @relation(fields: [clientId], references: [clientId])
+  session      Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user         User               @relation(fields: [userId], references: [id])
+  organization Organization       @relation(fields: [referenceId], references: [id])
+  accessTokens OauthAccessToken[]
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([referenceId])
+  @@index([authorizationCodeId])
+  @@map("oauth_refresh_tokens")
+}
+
+// Tokens de acceso opacos. Los del recurso /mcp son JWT y no se guardan aquí.
+model OauthAccessToken {
+  id                      String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  token                   String?   @unique
+  clientId                String    @map("client_id")
+  sessionId               String?   @map("session_id") @db.Uuid
+  userId                  String?   @map("user_id") @db.Uuid
+  referenceId             String    @map("organization_id") @db.Uuid
+  authorizationCodeId     String?   @map("authorization_code_id")
+  resources               Json?
+  requestedUserInfoClaims Json?     @map("requested_user_info_claims")
+  refreshId               String?   @map("refresh_id") @db.Uuid
+  expiresAt               DateTime? @map("expires_at") @db.Timestamptz
+  createdAt               DateTime? @map("created_at") @db.Timestamptz
+  revoked                 DateTime? @db.Timestamptz
+  confirmation            String?
+  scopes                  Json?
+
+  client       OauthClient        @relation(fields: [clientId], references: [clientId])
+  session      Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user         User?              @relation(fields: [userId], references: [id])
+  organization Organization       @relation(fields: [referenceId], references: [id])
+  refresh      OauthRefreshToken? @relation(fields: [refreshId], references: [id])
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([referenceId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+  @@map("oauth_access_tokens")
+}
+
+// Aserciones de cliente ya usadas (private_key_jwt), para no aceptarlas dos veces.
+model OauthClientAssertion {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("oauth_client_assertions")
 }

@@ -4,7 +4,7 @@ import { createApp } from '../app.js';
 import { readContract } from '../test/contract.js';
 
 interface Layer {
-  route?: { path: string; methods: Record<string, boolean> };
+  route?: { path: string | string[]; methods: Record<string, boolean> };
   handle: { stack?: Layer[] };
 }
 
@@ -18,8 +18,12 @@ function registered(app: Express) {
   const { stack } = app.router as unknown as { stack: Layer[] };
   const routers = stack.flatMap(({ handle }) => (handle.stack ? [handle.stack] : []));
   // `app.all` registers every method: for these only the path matters.
-  const direct = [...new Set(stack.flatMap(({ route }) => (route ? [route.path] : [])))];
-  return { direct, routers, v1: operations(routers[0] ?? [], '/api/v1') };
+  const direct = [...new Set(stack.flatMap(({ route }) => (route ? [route.path].flat() : [])))];
+  // The assistant's connect pages (#332) are mounted at the root with their full paths.
+  const isConnectPages = (layers: Layer[]) => layers.some(({ route }) => String(route?.path).startsWith('/api/oauth/'));
+  const connectPages = routers.find(isConnectPages) ?? [];
+  const v1 = routers.find((layers) => !isConnectPages(layers)) ?? [];
+  return { direct, routers, connectPages: operations(connectPages, ''), v1: operations(v1, '/api/v1') };
 }
 
 describe('el contrato y las rutas registradas', () => {
@@ -38,11 +42,29 @@ describe('el contrato y las rutas registradas', () => {
   });
 
   it('no hay rutas por fuera del contrato', () => {
-    const { direct, routers } = registered(app);
+    const { direct, routers, connectPages } = registered(app);
 
     // A new endpoint goes in contract/routes.ts, never straight into Express.
-    expect(direct).toEqual(['/api/auth/*splat', '/api/v1/openapi.json', '/api/v1/docs']);
-    expect(routers).toHaveLength(1);
-    expect(routers[0]?.every((layer) => layer.route)).toBe(true);
+    // Outside it only Better Auth and the assistant (#332): MCP and OAuth are
+    // their own protocols, not the API's REST contract.
+    expect(direct).toEqual([
+      '/api/auth/*splat',
+      '/.well-known/oauth-protected-resource',
+      '/.well-known/oauth-protected-resource/*splat',
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/oauth-authorization-server/*splat',
+      '/mcp',
+      '/api/v1/openapi.json',
+      '/api/v1/docs',
+    ]);
+    expect(connectPages.sort()).toEqual([
+      'get /api/oauth/connect.js',
+      'get /api/oauth/consent',
+      'get /api/oauth/login',
+      'get /api/oauth/organization',
+      'post /api/oauth/organization',
+    ]);
+    expect(routers).toHaveLength(2);
+    expect(routers.every((layers) => layers.every((layer) => layer.route))).toBe(true);
   });
 });
