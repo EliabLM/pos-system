@@ -79,7 +79,6 @@ src/
 │   ├── payment-methods/ # Payment methods actions
 │   ├── product/       # Product CRUD actions
 │   ├── sale/          # Sales transaction actions
-│   ├── sale-item/     # Sale line items actions
 │   ├── sale-payment/  # Sale payment records actions
 │   ├── stock-movement/ # Inventory tracking actions
 │   ├── store/         # Store management actions
@@ -348,7 +347,6 @@ The following server action modules are available:
 - `payment-methods` - Payment method configuration
 - `customer` - Customer management
 - `sale` - Sales transactions
-- `sale-item` - Sale line items
 - `sale-payment` - Sale payment records
 - `stock-movement` - Inventory movement tracking
 - `dashboard` - Dashboard analytics (KPIs, sales by period, cash status, top products, stock alerts)
@@ -403,7 +401,6 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useCustomers` - Customer management
 - `useUsers` - User administration
 - `useSales` - Sales transactions
-- `useSaleItems` - Sale line items
 - `useSalePayments` - Payment records
 - `useStockMovement` - Inventory tracking
 - `useOrganizations` - Organization settings

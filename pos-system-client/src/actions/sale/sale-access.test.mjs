@@ -7,11 +7,10 @@ import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 const { Decimal } = createRequire(import.meta.url)('@prisma/client/runtime/client');
 globalThis.__Decimal = Decimal;
 
-// Contrato de ventas (sale, sale-item, sale-payment): identidad y tenant salen
+// Contrato de ventas (sale, sale-payment): identidad y tenant salen
 // del actor de sesión; IDs de organización/usuario del cliente se ignoran.
 const ID = {
   saleB: '00000000-0000-4000-8000-0000000000b1',
-  itemB: '00000000-0000-4000-8000-0000000000b2',
   paymentB: '00000000-0000-4000-8000-0000000000b3',
   storeA: '00000000-0000-4000-8000-0000000000a1',
   storeB: '00000000-0000-4000-8000-0000000000b4',
@@ -37,10 +36,9 @@ globalThis.__saleTest = state;
 const saleB = () => ({
   id: ID.saleB, organizationId: 'org-b', storeId: ID.storeB, saleNumber: 'B-000001', status: 'PENDING',
   notes: null, paidDate: null, total: dec(10), subtotal: dec(10),
-  saleItems: [{ id: ID.itemB, productId: 'product-b', quantity: 1 }],
+  saleItems: [{ id: 'item-b', productId: 'product-b', quantity: 1 }],
   salePayments: [],
 });
-const itemB = () => ({ id: ID.itemB, saleId: ID.saleB, productId: 'product-b', quantity: 1, unitPrice: dec(10), sale: saleB() });
 const paymentB = () => ({ id: ID.paymentB, saleId: ID.saleB, amount: dec(5), sale: saleB() });
 
 // Venta de la organización A en OTRA tienda (#37): el administrador de la tienda A no la ve.
@@ -81,17 +79,8 @@ const prisma = {
     update: write('sale', 'update'),
   },
   saleItem: {
-    findFirst: read('saleItem', 'findFirst', ({ where }) => (where.id === ID.itemB && visibleToB(where) ? itemB() : null)),
-    findMany: read('saleItem', 'findMany', ({ where }) => {
-      if (visibleToB(where)) return [itemB()];
-      const other = { id: 'item-a2', saleId: ID.saleA2 };
-      return where.saleId === ID.saleA2 && where.sale?.organizationId === 'org-a' && (where.sale.storeId === undefined || where.sale.storeId === ID.storeA2) ? [other] : [];
-    }),
-    count: read('saleItem', 'count', () => 2),
     groupBy: read('saleItem', 'groupBy', () => []),
-    create: write('saleItem', 'create'),
     createMany: write('saleItem', 'createMany'),
-    update: write('saleItem', 'update'),
   },
   salePayment: {
     findFirst: read('salePayment', 'findFirst', ({ where }) => (where.id === ID.paymentB && visibleToB(where) ? paymentB() : null)),
@@ -141,7 +130,7 @@ const prisma = {
       return { count: 1 };
     },
   },
-  // #66: los ítems de venta bloquean la fila de la venta antes de tocar el stock.
+  // Los abonos y la edición de la venta bloquean su fila antes de escribir.
   $queryRaw: async (strings, ...values) => {
     const [saleId, organizationId] = values;
     return strings.join('?').includes('FROM sales') && saleId === ID.saleB && organizationId === 'org-b'
@@ -199,7 +188,6 @@ const mocks = {
 };
 
 const sale = await loadWithMocks('src/actions/sale/sale.actions.ts', mocks);
-const saleItem = await loadWithMocks('src/actions/sale-item/sale-item.actions.ts', mocks);
 const salePayment = await loadWithMocks('src/actions/sale-payment/sale-payment.actions.ts', mocks);
 
 function reset(actor) {
@@ -218,11 +206,6 @@ const resourceActions = {
   'sale.getSaleBySaleNumber': { run: () => sale.getSaleBySaleNumber(ID.storeB, 'B-000001'), expectA: 404 },
   'sale.updateSale': { run: () => sale.updateSale(ID.saleB, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
   'sale.cancelSale': { run: () => sale.cancelSale(ID.saleB, 'x'), expectA: 404 },
-  'sale.softDeleteSale': { run: () => sale.softDeleteSale(ID.saleB), expectA: 404, adminOnly: true },
-  'saleItem.addSaleItem': { run: () => saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1, ...foreign }), expectA: 404, adminOnly: true },
-  'saleItem.updateSaleItem': { run: () => saleItem.updateSaleItem(ID.itemB, { quantity: 2 }), expectA: 404, adminOnly: true },
-  'saleItem.deleteSaleItem': { run: () => saleItem.deleteSaleItem(ID.itemB), expectA: 404, adminOnly: true },
-  'saleItem.getSaleItemsBySaleId': { run: () => saleItem.getSaleItemsBySaleId(ID.saleB), expectA: 200, emptyList: true },
   'salePayment.addSalePayment': { run: () => salePayment.addSalePayment(ID.saleB, { paymentMethodId: ID.methodA, amount: 1, ...foreign }), expectA: 404 },
   'salePayment.updateSalePayment': { run: () => salePayment.updateSalePayment(ID.paymentB, { amount: 1 }), expectA: 404 },
   'salePayment.deleteSalePayment': { run: () => salePayment.deleteSalePayment(ID.paymentB), expectA: 404 },
@@ -449,7 +432,6 @@ test('lecturas de ventas: el administrador sin tienda asignada recibe 403 sin co
     () => sale.getSalesAnalytics(),
     () => sale.getPendingSales(),
     () => sale.getOverdueSales(),
-    () => saleItem.getSaleItemsBySaleId(ID.saleA2),
   ]) {
     reset(noStore);
     assert.equal((await run()).status, 403);
@@ -471,33 +453,13 @@ test('pendientes, vencidas y analíticas: el administrador queda en su tienda au
   }
 });
 
-test('getSaleItemsBySaleId: el administrador no lee ítems de la venta de otra tienda', async () => {
-  reset(ADMIN_A);
-  const result = await saleItem.getSaleItemsBySaleId(ID.saleA2);
-  assert.equal(result.status, 200);
-  assert.deepEqual(result.data, []);
-  reset(OWNER_A);
-  assert.equal((await saleItem.getSaleItemsBySaleId(ID.saleA2)).data.length, 1);
-});
-
 test('getSalePaymentsBySaleId: el administrador recibe 403 con una venta de otra tienda', async () => {
   reset(ADMIN_A);
   const result = await salePayment.getSalePaymentsBySaleId(ID.saleA2);
   assert.equal(result.status, 403);
 });
 
-test('updateSaleItem: el propietario cambia el precio y el subtotal y el total se guardan con 2 decimales', async () => {
-  reset(OWNER_B);
-  const result = await saleItem.updateSaleItem(ID.itemB, { unitPrice: 33.333 });
-  assert.equal(result.status, 200, result.message);
-  const item = state.writes.find((w) => w.model === 'saleItem' && w.method === 'update').data;
-  assert.equal(String(item.unitPrice), '33.33');
-  assert.equal(String(item.subtotal), '33.33');
-  const totals = state.writes.find((w) => w.model === 'sale' && w.method === 'update').data;
-  assert.equal(String(totals.total), '10', 'el total sale de los ítems guardados');
-});
-
-// #113: el producto dentro de una venta o un ítem nunca trae el costo.
+// #113: el producto dentro de una venta nunca trae el costo.
 const SALE_PRODUCT_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
 const assertProductWithoutCost = (product, label) => {
   assert.ok(product, `${label}: incluye el producto`);
@@ -534,20 +496,6 @@ test('createSale: la venta creada devuelve el producto sin costo', async () => {
   assertProductWithoutCost(reread.include.saleItems.include.product, 'createSale');
 });
 
-test('ítems de venta: agregar, editar y listar devuelven el producto sin costo', async () => {
-  reset(OWNER_B);
-  assert.equal((await saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1 })).status === 500, false);
-  assert.equal((await saleItem.updateSaleItem(ID.itemB, { quantity: 1 })).status, 200);
-  const itemWrites = state.writes.filter((w) => w.model === 'saleItem' && w.include);
-  assert.ok(itemWrites.length > 0, 'las escrituras de ítems devuelven relaciones');
-  for (const w of itemWrites) assertProductWithoutCost(w.include.product, `saleItem.${w.method}`);
-
-  reset(OWNER_B);
-  await saleItem.getSaleItemsBySaleId(ID.saleB);
-  const list = state.calls.find((c) => c.model === 'saleItem' && c.method === 'findMany');
-  assertProductWithoutCost(list.include.product, 'getSaleItemsBySaleId');
-});
-
 test('#38 createSale: unidad de medida de otra organización se rechaza sin escrituras', async () => {
   reset(ADMIN_A);
   const body = (unitMeasureId) => ({
@@ -560,11 +508,4 @@ test('#38 createSale: unidad de medida de otra organización se rechaza sin escr
   assert.deepEqual(state.stock, []);
   const ok = await sale.createSale(body(ID.unitA));
   assert.equal(ok.status, 201);
-});
-
-test('#38 addSaleItem: unidad de medida de otra organización se rechaza sin escrituras', async () => {
-  reset(OWNER_B);
-  const res = await saleItem.addSaleItem(ID.saleB, { productId: ID.productA, quantity: 1, unitPrice: 1, unitMeasureId: ID.unitA });
-  assert.equal(res.status, 400);
-  assert.deepEqual(state.writes, []);
 });

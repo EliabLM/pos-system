@@ -6,7 +6,6 @@ import {
   getSaleBySaleNumber,
   updateSale,
   cancelSale,
-  softDeleteSale,
   getSalesAnalytics,
   getPendingSales,
   getOverdueSales
@@ -377,48 +376,6 @@ export const useCancelSale = () => {
     },
     onError: (error) => {
       console.error('Error cancelando la venta:', error);
-    },
-  });
-};
-
-// Hook para eliminar venta (soft delete)
-export const useSoftDeleteSale = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ saleId }: { saleId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await softDeleteSale(saleId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['sales', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sale', variables.saleId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'overdue'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'analytics'],
-      });
-    },
-    onError: (error) => {
-      console.error('Error eliminando la venta:', error);
     },
   });
 };

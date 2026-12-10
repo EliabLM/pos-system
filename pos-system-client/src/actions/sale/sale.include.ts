@@ -8,7 +8,7 @@ export const saleUserSelect = { id: true, name: true, email: true } as const sat
 export const saleSellerSelect = { id: true, name: true } as const satisfies Prisma.SellerSelect;
 
 /**
- * Product inside a sale or sale item: never its cost (#113). Sales reach every
+ * Product inside a sale: never its cost (#113). Sales reach every
  * member, so the product uses the same explicit `select` as the ADMIN catalogue;
  * reports that need the cost (profit) query it on their own.
  */
