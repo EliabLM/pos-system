@@ -39,7 +39,11 @@ export function useChangePhoto(id: string) {
       }
       return patchProduct(id, { imageKey: uploaded.current.key });
     },
-    onSuccess: showSaved,
+    onSuccess: (product) => {
+      // Saved: another photo at the same address is a new one, and is uploaded.
+      uploaded.current = null;
+      showSaved(product);
+    },
     onError: (error) => {
       // The API said no to that key: another attempt uploads again.
       if (error instanceof ApiClientError && !isOutcomeUnknown(error)) uploaded.current = null;

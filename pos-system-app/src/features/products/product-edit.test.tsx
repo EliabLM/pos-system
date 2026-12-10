@@ -188,6 +188,24 @@ describe('foto con la cámara', () => {
   });
 });
 
+describe('otra foto con la misma dirección', () => {
+  it('después de guardar, se vuelve a subir', async () => {
+    // The phone may hand over a new photo at the address of the previous one.
+    library.mockResolvedValue(picked('file:///galeria.jpg'));
+    await openArroz();
+    await press('Cambiar foto');
+    await press('Elegir de la galería');
+    await screen.findByLabelText('Foto de Arroz');
+
+    await press('Cambiar foto');
+    await press('Elegir de la galería');
+
+    await waitFor(() => expect(api.productChanges).toHaveLength(2));
+    expect(api.uploads).toHaveLength(2);
+    expect(api.productChanges[1]).toEqual({ id: ARROZ.id, body: { imageKey: 'o1/products/foto-2.webp' } });
+  });
+});
+
 describe('subida que falla', () => {
   const choosePhoto = async () => {
     library.mockResolvedValue(picked('file:///galeria.jpg'));
