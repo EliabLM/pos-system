@@ -1,9 +1,13 @@
 import type {
   CashMovement,
+  CreateSaleRequest,
   Customer,
   CustomerDetail,
+  PaymentMethod,
   Product,
   ProductDetail,
+  Sale,
+  Seller,
   Shift,
   ShiftHistoryItem,
   ShiftMovementRequest,
@@ -28,6 +32,8 @@ export function fakeApi() {
   const replies = new Map<string, { body: string; shift: Shift }>();
   /** The same for each retiro or ingreso. */
   const movementReplies = new Map<string, { body: string; movement: CashMovement }>();
+  /** The same for each sale. */
+  const saleReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
   const api = {
     /** `METHOD /path` of every request received. */
@@ -109,6 +115,16 @@ export function fakeApi() {
     forceCloseRequests: [] as { id: string; key: string | null; body: unknown }[],
     /** Saves the next close and then the connection drops before the answer arrives. */
     dropNextCloseAnswer: false,
+    /** The active sellers of the organization, in the API's order. */
+    sellers: [] as Seller[],
+    /** The active payment methods of the organization, in the API's order. */
+    paymentMethods: [] as PaymentMethod[],
+    /** `Idempotency-Key` and body of every `POST /sales` received. */
+    saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
+    /** Sales saved, once per key. */
+    sales: [] as Sale[],
+    /** Like `dropNextOpenAnswer`, for a sale. */
+    dropNextSaleAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -204,6 +220,100 @@ export function fakeApi() {
         }
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(movement, { status: 201 });
+      }
+      if (pathname === '/api/v1/sellers' || pathname === '/api/v1/payment-methods') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        return page<Seller | PaymentMethod>(pathname === '/api/v1/sellers' ? api.sellers : api.paymentMethods, query, 100);
+      }
+      if (pathname === '/api/v1/sales' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as CreateSaleRequest;
+        api.saleRequests.push({ key, body });
+        const replay = key ? saleReplies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.sale, { status: 201 });
+        }
+        const shift = api.currentShift;
+        if (!shift) return problem(409, 'No tienes un turno abierto en esta tienda. Abre un turno para vender');
+        if (shift.status === 'CLOSING') return problem(409, 'Este turno está en cierre');
+        const lines = body.items.map((item) => {
+          const found = api.products.find((candidate) => candidate.id === item.productId);
+          if (!found) throw new Error(`producto desconocido ${item.productId}`);
+          return { item, product: found };
+        });
+        const shortages = lines
+          .filter(({ item, product }) => item.quantity > product.currentStock)
+          .map(({ item, product }) => ({
+            productId: product.id,
+            productName: product.name,
+            requested: item.quantity,
+            available: product.currentStock,
+          }));
+        if (shortages.length > 0) {
+          const [first] = shortages;
+          return problem(
+            409,
+            `Stock insuficiente para ${first?.productName}. Disponible: ${first?.available}, Requerido: ${first?.requested}`,
+            { shortages },
+          );
+        }
+        const total = lines.reduce((sum, { item, product }) => sum + item.quantity * product.salePrice, 0);
+        const paid = body.payments.reduce((sum, payment) => sum + payment.amount, 0);
+        for (const { item, product } of lines) product.currentStock -= item.quantity;
+        const methodOf = (id: string) => {
+          const method = api.paymentMethods.find((candidate) => candidate.id === id);
+          if (!method) throw new Error(`medio de pago desconocido ${id}`);
+          return { id: method.id, name: method.name, type: method.type };
+        };
+        const seller = api.sellers.find((candidate) => candidate.id === body.sellerId);
+        const buyer = api.customers.find((candidate) => candidate.id === body.customerId);
+        const sale: Sale = {
+          id: `v-${api.sales.length + 1}`,
+          saleNumber: `A-${String(api.sales.length + 1).padStart(6, '0')}`,
+          status: body.status,
+          overdue: false,
+          saleDate: '2026-12-09T15:00:00.000Z',
+          dueDate: body.dueDate ?? null,
+          notes: null,
+          total,
+          paid,
+          balance: total - paid,
+          shiftId: shift.id,
+          store: shift.store,
+          seller: { id: body.sellerId, name: seller?.name ?? '' },
+          customer: buyer ? { id: buyer.id, name: `${buyer.firstName} ${buyer.lastName}` } : null,
+          createdBy: { id: ME.user.id, name: ME.user.name },
+          items: lines.map(({ item, product }, index) => ({
+            id: `i-${index}`,
+            productId: product.id,
+            productName: product.name,
+            quantity: item.quantity,
+            unitPrice: product.salePrice,
+            subtotal: item.quantity * product.salePrice,
+          })),
+          payments: body.payments.map((payment, index) => ({
+            id: `pg-${index}`,
+            amount: payment.amount,
+            reference: null,
+            paymentDate: '2026-12-09T15:00:00.000Z',
+            shiftId: shift.id,
+            paymentMethod: methodOf(payment.paymentMethodId),
+          })),
+          createdAt: '2026-12-09T15:00:00.000Z',
+        };
+        api.sales.push(sale);
+        api.salesCount += 1;
+        if (key) saleReplies.set(key, { body: JSON.stringify(body), sale });
+        if (api.dropNextSaleAnswer) {
+          api.dropNextSaleAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(sale, { status: 201 });
       }
       if (pathname === '/api/v1/shifts/options') {
         if (!valid) return problem(401, 'No autenticado');
@@ -380,8 +490,8 @@ function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
   });
 }
 
-const problem = (status: number, detail: string) =>
-  Response.json({ type: 'about:blank', title: detail, status, detail }, { status });
+const problem = (status: number, detail: string, extensions: Record<string, unknown> = {}) =>
+  Response.json({ type: 'about:blank', title: detail, status, detail, ...extensions }, { status });
 
 export const PASSWORD = 'Clave-de-prueba-1';
 
@@ -447,6 +557,17 @@ export const customerDetail = (
   lastName: string,
   fields: Partial<CustomerDetail> = {},
 ): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
+
+/** An active seller of the organization. */
+export const seller = (name: string): Seller => ({ id: `se-${name}`, name, isActive: true });
+
+/** An active payment method of the organization. */
+export const paymentMethod = (name: string, type: PaymentMethod['type']): PaymentMethod => ({
+  id: `pm-${name}`,
+  name,
+  type,
+  isActive: true,
+});
 
 /** A caja where a shift can be opened, free unless `openShift` says who holds it. */
 export const shiftOption = (name: string, fields: Partial<ShiftOption> = {}): ShiftOption => ({
