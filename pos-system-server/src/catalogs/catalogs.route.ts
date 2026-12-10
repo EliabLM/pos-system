@@ -8,23 +8,13 @@ import {
   listPaymentMethods,
   listSellers,
   listStores,
+  listUnitMeasures,
 } from '@pos/core/catalogs';
 import { prisma } from '@pos/core/db';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { validate } from '../shared/infra/http/validate.js';
-
-const paymentMethod = component(
-  'PaymentMethod',
-  z.object({
-    id: z.string(),
-    name: z.string(),
-    type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
-    isActive: z.boolean(),
-  }),
-);
-
-const seller = component('Seller', z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }));
+import { brand, category, paymentMethod, seller, unitMeasure } from './catalogs.schemas.js';
 
 const store = component(
   'Store',
@@ -50,13 +40,6 @@ const cashRegister = component(
   }),
 );
 
-const category = component(
-  'Category',
-  z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }),
-);
-
-const brand = component('Brand', z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }));
-
 const catalogQuery = z.object({
   search: z.string().trim().max(100).optional().describe('Busca en el nombre, sin distinguir mayúsculas'),
   status: z
@@ -74,7 +57,7 @@ const cashRegisterQuery = catalogQuery.extend({
 
 const TAG = 'Catálogo';
 
-/** The catalogues a sale needs: read-only lists, paginated by cursor, ordered by name. */
+/** The lists of the catalogues, paginated by cursor, ordered by name. Their writes are in `catalog-writes.route.ts`. */
 export const createCatalogRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -171,6 +154,22 @@ export const createCatalogRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
     const page = await listBrands(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/unit-measures',
+    operationId: 'listUnitMeasures',
+    tag: TAG,
+    summary: 'Unidades de medida de la organización, por nombre',
+    access: 'session',
+    paginated: true,
+    query: catalogQuery,
+    responses: { 200: { description: 'Una página de unidades de medida', schema: pageOf('UnitMeasurePage', unitMeasure) } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
+    const page = await listUnitMeasures(prisma, actor, filters, { cursor, limit });
     return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
   }),
 ];

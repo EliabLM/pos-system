@@ -1,6 +1,7 @@
 import type { ActorResolver } from '@pos/core/actor';
 import { keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
 import { createAssistantConnectionRoutes } from '../assistant/connections.route.js';
+import { createCatalogWriteRoutes } from '../catalogs/catalog-writes.route.js';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
@@ -46,6 +47,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
     imageUrl: apiImageUrl,
   }),
   ...createCatalogRoutes(deps.actors),
+  ...createCatalogWriteRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),
   ...createShiftMovementRoutes(deps.actors),
