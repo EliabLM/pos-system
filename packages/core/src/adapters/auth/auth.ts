@@ -4,6 +4,7 @@ import { MembershipStatus } from '../../generated/prisma/enums.js';
 import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
+import { withJsonListNulls } from './json-lists.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
 import { createOwnSeller, ensureOwnSellers } from '../prisma/own-seller.js';
 import {
@@ -34,6 +35,8 @@ export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
   cookiePrefix?: string;
   /** Origins trusted besides BETTER_AUTH_URL, such as the scheme of the mobile app. */
   trustedOrigins?: string[];
+  /** Public origin of the entry. Omitted = BETTER_AUTH_URL (tests of the API pass the port they listen on). */
+  baseURL?: string;
 }
 
 const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
@@ -215,14 +218,14 @@ async function recordAcceptedInvitation({
 }
 
 /** The Better Auth instance of an entry. */
-export function createAuth<Plugins extends BetterAuthPlugin[]>({ plugins, cookiePrefix, trustedOrigins }: AuthEntry<Plugins>) {
+export function createAuth<Plugins extends BetterAuthPlugin[]>({ plugins, cookiePrefix, trustedOrigins, baseURL }: AuthEntry<Plugins>) {
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
-    database: prismaAdapter(systemDb, { provider: 'postgresql' }),
+    database: prismaAdapter(withJsonListNulls(systemDb), { provider: 'postgresql' }),
     secret: process.env.BETTER_AUTH_SECRET,
     // Outside production it may be missing: Better Auth infers it per request.
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL: baseURL ?? process.env.BETTER_AUTH_URL,
     secureCookies: secureCookiesFromEnv(process.env.HTTPS_ENABLED),
     signInMaxAttempts: signInMaxAttempts(),
     signUpMaxAttempts: signUpMaxAttempts(),
