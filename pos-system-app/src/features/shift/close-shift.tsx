@@ -9,13 +9,18 @@ import { radius, useColors } from '@/ui/theme';
 import { failureOf } from './failure';
 import { money, parseAmount } from './format';
 import { Row } from './row';
-import { useCloseShift, useCountShift } from './use-shift';
+import { useCloseShift, useCountShift, useForceCloseShift } from './use-shift';
+
+/** Which shift a cierre forzado is about. */
+const subjectOf = (shift: Shift) =>
+  `${shift.cashRegister.name} · ${shift.store.name} · turno de ${shift.openedBy.name}`;
 
 /**
  * First step of the blind close: count the cash without seeing what should be
- * there. Once registered the count is fixed.
+ * there. Once registered the count is fixed. `forced`: the owner counts the
+ * shift of another person.
  */
-export function CountCash({ shift, onCancel }: { shift: Shift; onCancel: () => void }) {
+export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: boolean; onCancel: () => void }) {
   const colors = useColors();
   const count = useCountShift();
   const [text, setText] = useState('');
@@ -35,8 +40,9 @@ export function CountCash({ shift, onCancel }: { shift: Shift; onCancel: () => v
     <Card>
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Cerrar turno
+          {forced ? 'Cierre forzado' : 'Cerrar turno'}
         </Text>
+        {forced && <Text style={[styles.subtitle, { color: colors.text }]}>{subjectOf(shift)}</Text>}
         <Text style={{ color: colors.textMuted }}>
           Cuenta el efectivo de la caja. El conteo queda fijo: después no se puede cambiar y el turno ya no admite
           ventas ni movimientos.
@@ -66,10 +72,20 @@ export function CountCash({ shift, onCancel }: { shift: Shift; onCancel: () => v
   );
 }
 
+interface FinishCloseProps {
+  shift: Shift;
+  onClosed: () => void;
+  /** The owner closes the shift of another person, and may leave it for later. */
+  forced?: boolean;
+  onCancel?: () => void;
+}
+
 /** Second step, also where a closing shift is resumed: the arqueo and the note. */
-export function FinishClose({ shift, onClosed }: { shift: Shift; onClosed: () => void }) {
+export function FinishClose({ shift, onClosed, forced, onCancel }: FinishCloseProps) {
   const colors = useColors();
-  const close = useCloseShift(onClosed);
+  const ownClose = useCloseShift(onClosed);
+  const forcedClose = useForceCloseShift(onClosed);
+  const close = forced ? forcedClose : ownClose;
   const [note, setNote] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const { count } = shift;
@@ -88,12 +104,16 @@ export function FinishClose({ shift, onClosed }: { shift: Shift; onClosed: () =>
     <Card>
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Turno en cierre
+          {forced ? 'Cierre forzado' : 'Turno en cierre'}
         </Text>
         <Text style={[styles.subtitle, { color: colors.text }]}>
-          {shift.cashRegister.name} · {shift.store.name}
+          {forced ? subjectOf(shift) : `${shift.cashRegister.name} · ${shift.store.name}`}
         </Text>
-        <Text style={{ color: colors.textMuted }}>El conteo ya quedó registrado. Solo falta cerrar el turno.</Text>
+        <Text style={{ color: colors.textMuted }}>
+          {forced
+            ? 'El conteo ya quedó registrado y no se vuelve a contar. El turno quedará marcado como forzado.'
+            : 'El conteo ya quedó registrado. Solo falta cerrar el turno.'}
+        </Text>
       </View>
       {count && (
         <>
@@ -126,7 +146,12 @@ export function FinishClose({ shift, onClosed }: { shift: Shift; onClosed: () =>
         />
       </View>
       {failure && <Failure message={failure} />}
-      <Button title={retry ? 'Reintentar' : 'Cerrar turno'} loading={close.isPending} onPress={submit} />
+      <Button
+        title={retry ? 'Reintentar' : forced ? 'Cerrar turno a la fuerza' : 'Cerrar turno'}
+        loading={close.isPending}
+        onPress={submit}
+      />
+      {onCancel && <Button title="Cerrar más tarde" variant="outline" onPress={onCancel} />}
     </Card>
   );
 }

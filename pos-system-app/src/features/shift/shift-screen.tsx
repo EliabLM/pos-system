@@ -12,14 +12,24 @@ import { dateTime, money, parseAmount } from './format';
 import { MovementForm } from './movement-form';
 import { Row } from './row';
 import { ShiftHistory } from './shift-history';
-import { useCurrentShift, useOpenShift, useShiftOptions, useShiftSummary } from './use-shift';
+import { UnclosedShifts } from './unclosed-shifts';
+import {
+  refetchUnclosedShifts,
+  useCurrentShift,
+  useOpenShift,
+  useShiftOptions,
+  useShiftSummary,
+} from './use-shift';
 
 export function ShiftScreen() {
   const colors = useColors();
   const current = useCurrentShift();
   const options = useShiftOptions();
   const summary = useShiftSummary();
-  const refetch = () => void Promise.all([current.refetch(), options.refetch(), summary.refetch()]);
+  const refetch = () => {
+    void Promise.all([current.refetch(), options.refetch(), summary.refetch()]);
+    refetchUnclosedShifts();
+  };
   const refreshing = (current.isFetching || options.isFetching) && !current.isPending;
   /** The shift whose cash is being counted. */
   const [countingId, setCountingId] = useState<string | null>(null);
@@ -69,6 +79,7 @@ export function ShiftScreen() {
         </Text>
       )}
       {content}
+      {current.data !== undefined && <UnclosedShifts />}
     </ShiftHistory>
   );
 }

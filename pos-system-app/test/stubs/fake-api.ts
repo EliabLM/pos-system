@@ -39,6 +39,10 @@ export function fakeApi() {
     offlinePaths: new Set<string>(),
     /** What `/me` answers to a valid session. */
     meStatus: 200,
+    /** The role of the person signed in. */
+    role: 'OWNER' as 'OWNER' | 'ADMIN',
+    /** The shifts of other people still open or in closing, as `/shifts/unclosed` lists them. */
+    unclosedShifts: [] as Shift[],
     /** The catalogue of the organization, already in the API's order. */
     products: [] as Product[],
     /** The detail of each product by id; the API answers 404 for the rest. */
@@ -99,9 +103,10 @@ export function fakeApi() {
     reports: new Map<string, ShiftReport>(),
     /** What the cash of the current shift should be; the count reveals it. */
     expectedCash: 50000,
-    /** Shift id, `Idempotency-Key` and body of every count and close received. */
+    /** Shift id, `Idempotency-Key` and body of every count, close and forced close received. */
     countRequests: [] as { id: string; key: string | null; body: unknown }[],
     closeRequests: [] as { id: string; key: string | null; body: unknown }[],
+    forceCloseRequests: [] as { id: string; key: string | null; body: unknown }[],
     /** Saves the next close and then the connection drops before the answer arrives. */
     dropNextCloseAnswer: false,
     /** Deletes every session, as signing the user out from the web does. */
@@ -145,11 +150,17 @@ export function fakeApi() {
       if (pathname === '/api/v1/me') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
-        return Response.json(ME);
+        return Response.json({ ...ME, role: api.role });
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');
         return Response.json({ shift: api.staleShiftReads ? null : api.currentShift });
+      }
+      if (pathname === '/api/v1/shifts/unclosed') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede hacer un cierre forzado');
+        // The API lists every shift of the organization, also the owner's own.
+        return Response.json({ data: [...api.unclosedShifts, ...(api.currentShift ? [api.currentShift] : [])] });
       }
       if (pathname === '/api/v1/shifts/current/summary') {
         if (!valid) return problem(401, 'No autenticado');
@@ -258,31 +269,34 @@ export function fakeApi() {
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(opened, { status: 201 });
       }
-      const step = /^\/api\/v1\/shifts\/([^/]+)\/(count|close)$/.exec(pathname);
+      const step = /^\/api\/v1\/shifts\/([^/]+)\/(count|close|force-close)$/.exec(pathname);
       if (step && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
         const [, id = '', action] = step;
         const key = request.headers.get('idempotency-key');
         const body = (await request.json()) as { countedCash?: number; note?: string | null };
-        (action === 'count' ? api.countRequests : api.closeRequests).push({ id, key, body });
+        const received = { count: api.countRequests, close: api.closeRequests, 'force-close': api.forceCloseRequests };
+        received[action as keyof typeof received].push({ id, key, body });
         const replay = key ? replies.get(key) : undefined;
         if (replay) return Response.json(replay.shift);
-        const found = api.currentShift;
-        if (!found || found.id !== id) return problem(409, 'El turno ya está cerrado');
+        const own = api.currentShift?.id === id;
+        const found = own ? api.currentShift : api.unclosedShifts.find((shift) => shift.id === id);
+        if (!found) return problem(409, 'El turno ya está cerrado');
         let saved: Shift;
         if (action === 'count') {
           if (found.status !== 'OPEN') return problem(409, 'Este turno está en cierre');
           const countedCash = body.countedCash ?? 0;
           const count = { countedCash, expectedCash: api.expectedCash, difference: countedCash - api.expectedCash };
           saved = { ...found, status: 'CLOSING', count };
-          api.currentShift = saved;
         } else {
           if (found.status !== 'CLOSING') return problem(409, 'Primero registra el efectivo contado');
           saved = { ...found, status: 'CLOSED' };
-          api.currentShift = null;
         }
+        const kept = saved.status === 'CLOSED' ? [] : [saved];
+        if (own) api.currentShift = kept[0] ?? null;
+        else api.unclosedShifts = api.unclosedShifts.flatMap((shift) => (shift.id === id ? kept : [shift]));
         if (key) replies.set(key, { body: JSON.stringify(body), shift: saved });
-        if (action === 'close' && api.dropNextCloseAnswer) {
+        if (action !== 'count' && api.dropNextCloseAnswer) {
           api.dropNextCloseAnswer = false;
           api.offline = true;
           throw new TypeError('Network request failed');
@@ -458,6 +472,10 @@ export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Sh
   count: null,
   ...fields,
 });
+
+/** The open shift of another person, as the owner sees it. */
+export const otherShift = (cashRegister: string, person: string, fields: Partial<Shift> = {}): Shift =>
+  openShift(cashRegister, { id: `s-${cashRegister.replaceAll(' ', '-')}`, openedBy: { id: `u-${person}`, name: person }, ...fields });
 
 /** A closed shift of the historial, in the morning of 9 December unless said otherwise. */
 export const pastShift = (cashRegister: string, fields: Partial<ShiftHistoryItem> = {}): ShiftHistoryItem => ({

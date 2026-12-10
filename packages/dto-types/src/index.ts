@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shifts/unclosed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Turnos abiertos o en cierre de la organización, del más antiguo al más reciente: solo el propietario */
+        get: operations["listUnclosedShifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shifts/options": {
         parameters: {
             query?: never;
@@ -339,6 +356,23 @@ export interface paths {
         put?: never;
         /** Segundo paso del cierre: cerrar un turno en cierre con su nota */
         post: operations["closeShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/force-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cierre forzado: el propietario cierra el turno de otra persona */
+        post: operations["forceCloseShift"];
         delete?: never;
         options?: never;
         head?: never;
@@ -780,6 +814,9 @@ export interface components {
             /** @description El turno abierto o en cierre de quien pregunta; `null` si no tiene */
             shift: components["schemas"]["Shift"] | null;
         };
+        UnclosedShiftList: {
+            data: components["schemas"]["Shift"][];
+        };
         ShiftOption: {
             id: string;
             name: string;
@@ -816,6 +853,12 @@ export interface components {
             countedCash: number;
         };
         CloseShiftRequest: {
+            /** @description Obligatoria si el descuadre no es cero */
+            note?: string | null;
+        };
+        ForceCloseShiftRequest: {
+            /** @description Conteo del propietario: obligatorio si el turno está abierto, no se envía si está en cierre */
+            countedCash?: number;
             /** @description Obligatoria si el descuadre no es cero */
             note?: string | null;
         };
@@ -1902,6 +1945,62 @@ export interface operations {
             };
         };
     };
+    listUnclosedShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los turnos sin cerrar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnclosedShiftList"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listShiftOptions: {
         parameters: {
             query?: {
@@ -2320,6 +2419,99 @@ export interface operations {
             };
         };
     };
+    forceCloseShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador del turno */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceCloseShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description El turno cerrado, marcado como forzado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCurrentShiftSummary: {
         parameters: {
             query?: never;
@@ -2573,6 +2765,7 @@ export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
 export type Health = components['schemas']['Health'];
 export type InvalidField = components['schemas']['InvalidField'];
 export type Me = components['schemas']['Me'];
@@ -2601,3 +2794,4 @@ export type SignOutResponse = components['schemas']['SignOutResponse'];
 export type Store = components['schemas']['Store'];
 export type StorePage = components['schemas']['StorePage'];
 export type Unavailable = components['schemas']['Unavailable'];
+export type UnclosedShiftList = components['schemas']['UnclosedShiftList'];

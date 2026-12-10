@@ -130,6 +130,20 @@ test('el cierre normal del responsable no queda forzado', async () => {
   assert.equal(closed.data!.shift.closedById, adminB.userId);
 });
 
+test('un turno en cierre se fuerza con el conteo del responsable, sin recontar', async () => {
+  const shift = await openFresh(adminA, registerIds[2], 10_000);
+  const counted = await countShiftCloseForActor(app, adminA, shift.id, { countedCash: 9_000 });
+  assert.equal(counted.status, 200, counted.message);
+
+  const recount = await countShiftCloseForActor(app, owner, shift.id, { countedCash: 10_000 });
+  assert.equal(recount.status, 409, recount.message);
+  const closed = await closeShiftForActor(app, owner, shift.id, { note: 'Se desconectó' });
+
+  assert.equal(closed.status, 200, closed.message);
+  assert.equal(closed.data!.shift.forced, true);
+  assert.equal(Number(closed.data!.shift.countedCash), 9_000);
+});
+
 test('un administrador no puede contar ni cerrar el turno de otro', async () => {
   const opened = await openShiftForActor(app, adminA, { cashRegisterId: registerIds[2], base: 10_000 });
   assert.equal(opened.status, 201, opened.message);

@@ -2,6 +2,7 @@ import { unwrap } from '@pos/api-client';
 import type {
   CloseShiftRequest,
   CountShiftRequest,
+  ForceCloseShiftRequest,
   OpenShiftRequest,
   Shift,
   ShiftMovementRequest,
@@ -13,6 +14,7 @@ import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 const SHIFT = ['shift'];
 const CURRENT = [...SHIFT, 'current'];
+const UNCLOSED = [...SHIFT, 'unclosed'];
 // Not awaited: without connection the refetch retries, and the failure must show at once.
 const refresh = () => void queryClient.invalidateQueries({ queryKey: SHIFT });
 
@@ -22,6 +24,28 @@ export const useCurrentShift = () =>
     queryKey: CURRENT,
     queryFn: async () => (await unwrap(api.GET('/api/v1/shifts/current'))).shift,
   });
+
+/** Puts a counted or closed shift where it is on screen: the own one or the list of the owner. */
+function show(shift: Shift) {
+  const closed = shift.status === 'CLOSED';
+  queryClient.setQueryData<Shift | null>(CURRENT, (current) =>
+    current?.id === shift.id ? (closed ? null : shift) : current,
+  );
+  queryClient.setQueryData<Shift[]>(UNCLOSED, (list) =>
+    list?.flatMap((item) => (item.id !== shift.id ? [item] : closed ? [] : [shift])),
+  );
+}
+
+/** Every shift of the organization open or in closing; only the owner may ask. */
+export const useUnclosedShifts = (enabled: boolean) =>
+  useQuery({
+    queryKey: UNCLOSED,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/shifts/unclosed'))).data,
+    enabled,
+  });
+
+/** Reads the list of the owner again, if it is on screen. */
+export const refetchUnclosedShifts = () => void queryClient.refetchQueries({ queryKey: UNCLOSED, type: 'active' });
 
 /** The cajas where a shift can be opened, free or with who holds them. */
 export const useShiftOptions = () =>
@@ -48,7 +72,7 @@ export const useCountShift = () =>
           body,
         }),
       ),
-    { onSuccess: (shift: Shift) => queryClient.setQueryData(CURRENT, shift), onSettled: refresh },
+    { onSuccess: show, onSettled: refresh },
   );
 
 /** Second close step: only the note. */
@@ -62,8 +86,27 @@ export const useCloseShift = (onClosed: () => void) =>
         }),
       ),
     {
-      onSuccess: () => {
-        queryClient.setQueryData(CURRENT, null);
+      onSuccess: (shift: Shift) => {
+        show(shift);
+        onClosed();
+      },
+      onSettled: refresh,
+    },
+  );
+
+/** Cierre forzado of a shift already counted: the owner adds only the note. */
+export const useForceCloseShift = (onClosed: () => void) =>
+  useIdempotentMutation(
+    ({ shiftId, ...body }: ForceCloseShiftRequest & { shiftId: string }, key: string) =>
+      unwrap(
+        api.POST('/api/v1/shifts/{id}/force-close', {
+          params: { path: { id: shiftId }, header: { 'Idempotency-Key': key } },
+          body,
+        }),
+      ),
+    {
+      onSuccess: (shift: Shift) => {
+        show(shift);
         onClosed();
       },
       onSettled: refresh,
