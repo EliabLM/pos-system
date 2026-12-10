@@ -5,9 +5,9 @@ una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
 **Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322),
 anular (#324) y abonos con el saldo por cobrar del cliente (#323) implementados.
-Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326) y cancelar al
-cerrar el turno (#329) implementados; la bandeja del propietario con aprobar y rechazar
-(#327) y su popup (#328) siguen.
+Venta pendiente de aprobación (spec #318): enviar, ver y retirar (#326), la bandeja del
+propietario con aprobar y rechazar (#327) y cancelar al cerrar el turno (#329)
+implementados; el popup del propietario (#328) sigue.
 
 ## Crear venta
 
@@ -191,6 +191,36 @@ bloqueado: envía la venta al propietario. Vive en `@pos/core/pending-sales`.
   «Retirar solicitud». El propietario sigue sin poder vender sin stock hasta #328.
 - **App:** lo mismo en la pestaña Vender y en «Ver ventas», con el detalle en
   `src/app/pending-sales/[id].tsx`.
+
+## Ventas por aprobar (#327)
+
+La bandeja del propietario. Contar, aprobar y rechazar son solo suyos (403 para el
+administrador) y viven en `@pos/core/pending-sales`.
+
+- **Aprobar** (`approvePendingSale`), en una sola transacción:
+  - El turno de quien la pidió debe estar abierto: en cierre o cerrado, 409.
+  - La venta se registra completa, con la fecha de la aprobación, a nombre de quien
+    la pidió y en su turno: sus pagos cuentan en el efectivo esperado de ese turno.
+    Valen los precios y pagos propuestos; no se vuelven a validar. Un producto
+    borrado mientras esperaba impide aprobar (409): se rechaza.
+  - Por cada producto, una **Entrada automática por venta sin stock** solo por lo
+    que falte con el stock de ese momento (ninguna si ya alcanza): un movimiento de
+    entrada con ese motivo y la venta como referencia, que la web no deja editar ni
+    eliminar.
+  - La venta queda **Aprobada sin stock** (`approvedWithoutStock` en la API; es la
+    venta que tiene una pendiente enlazada, sin columna nueva).
+- **Rechazar** (`rejectPendingSale`): no registra nada, esté como esté el turno.
+  Quien la pidió la ve «Rechazada por el propietario».
+- Aprobar o rechazar dos veces, o a la vez, no duplica: la pendiente se bloquea y la
+  segunda recibe 409.
+- **Auditoría:** `sale.approval_approved` (venta, total y entradas creadas) y
+  `sale.approval_rejected`, con quién y cuándo.
+- **API:** `GET /api/v1/pending-sales/count`, `POST /api/v1/pending-sales/{id}/approve`
+  y `/reject`, con `Idempotency-Key`. La bandeja usa la lista con `status=PENDING`.
+- **Web:** `/dashboard/pending-sales`, en el menú con su contador, solo para el
+  propietario. **App:** botón «Ventas por aprobar» en la pestaña Vender y contador en
+  esa pestaña; cada venta se aprueba o rechaza desde su detalle. Las dos preguntan
+  cada 15 s.
 
 ## En la app
 

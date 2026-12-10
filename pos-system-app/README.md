@@ -25,6 +25,10 @@ y tiene tres pestañas:
   enviaste con su estado (pendiente, aprobada, rechazada por el propietario, cancelada). Su detalle
   (`GET /api/v1/pending-sales/{id}`) dice lo que falta y, mientras espera, **Retirar solicitud**
   (`POST /api/v1/pending-sales/{id}/withdraw`).
+- **Ventas por aprobar** (propietario): botón en Vender, con cuántas esperan (también como contador
+  de la pestaña). La lista dice quién la pidió, la tienda, los productos, lo que falta y el total, y
+  se actualiza sola cada 15 s. En el detalle, **Aprobar** (`POST /api/v1/pending-sales/{id}/approve`)
+  o **Rechazar** (`/reject`), después de confirmar.
 - **Ventas** (botón «Ver ventas» en Vender, con o sin turno): la lista (`GET /api/v1/sales`) de
   tu tienda si eres administrador, de todas si eres propietario, con filtros por estado (pagadas,
   a crédito, vencidas, anuladas), por fechas y, para el propietario con varias tiendas, por tienda;
