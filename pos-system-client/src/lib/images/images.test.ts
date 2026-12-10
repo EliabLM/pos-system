@@ -16,7 +16,8 @@ import {
 } from '@pos/core/images';
 import { createStorageFromEnv, isValidKey, productImageKey, productImagePath } from '../storage';
 import { handleProductImageUpload, type UploadAccess } from './upload-product-image';
-import { deleteOrgProductImage, isOrgProductImageUrl } from './product-image-refs';
+import { discardUnusedProductImage, isOrgProductImage } from '@pos/core/product-writes';
+import { webProductImages } from './product-image-refs';
 
 const ORG_A = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const ORG_B = '0193a1b2-c3d4-7e5f-8a9b-ffffffffffff';
@@ -35,6 +36,10 @@ class MemoryStorage extends MemoryImageStorage {
 }
 
 const admin = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'OWNER' } });
+
+const ownerA = { userId: 'owner-a', organizationId: ORG_A, role: 'OWNER', storeId: null } as const;
+/** No product references any image. */
+const unusedImages = { product: { count: async () => 0 } } as unknown as Parameters<typeof discardUnusedProductImage>[0];
 
 // Serialized multipart body + headers, like a browser sends it.
 async function multipart(data: Uint8Array, name = 'foto.jpg', type = 'image/jpeg') {
@@ -246,15 +251,14 @@ test('referencias: un producto solo usa y borra imágenes de su organización', 
   await storage.put(keyA, Buffer.from('a'), 'image/webp');
   await storage.put(keyB, Buffer.from('b'), 'image/webp');
 
-  assert.equal(isOrgProductImageUrl(null, ORG_A), true);
-  assert.equal(isOrgProductImageUrl(productImagePath(keyA), ORG_A), true);
-  assert.equal(isOrgProductImageUrl(productImagePath(keyB), ORG_A), false);
-  assert.equal(isOrgProductImageUrl('https://evil.example/x.webp', ORG_A), false);
-  assert.equal(isOrgProductImageUrl('/api/images/../../etc/passwd', ORG_A), false);
+  assert.equal(isOrgProductImage(productImagePath(keyA), ORG_A), true);
+  assert.equal(isOrgProductImage(productImagePath(keyB), ORG_A), false);
+  assert.equal(isOrgProductImage('https://evil.example/x.webp', ORG_A), false);
+  assert.equal(isOrgProductImage('/api/images/../../etc/passwd', ORG_A), false);
 
-  await deleteOrgProductImage(productImagePath(keyB), ORG_A, storage);
+  await discardUnusedProductImage(unusedImages, ownerA, productImagePath(keyB), storage);
   assert.ok(storage.objects.has(keyB), 'no borra imágenes de otra organización');
-  await deleteOrgProductImage(productImagePath(keyA), ORG_A, storage);
+  await discardUnusedProductImage(unusedImages, ownerA, productImagePath(keyA), storage);
   assert.ok(!storage.objects.has(keyA));
 });
 
@@ -264,9 +268,8 @@ test('producto sin imagen no necesita el almacenamiento', async () => {
   env.NODE_ENV = 'production';
   delete env.UPLOADS_DIR;
   try {
-    assert.equal(isOrgProductImageUrl(null, ORG_A), true);
-    assert.equal(isOrgProductImageUrl(undefined, ORG_A), true);
-    await deleteOrgProductImage(null, ORG_A);
+    await discardUnusedProductImage(unusedImages, ownerA, null, webProductImages);
+    await discardUnusedProductImage(unusedImages, ownerA, undefined, webProductImages);
   } finally {
     for (const [name, value] of Object.entries(saved)) {
       if (value === undefined) delete env[name];

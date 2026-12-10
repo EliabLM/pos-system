@@ -1,11 +1,17 @@
 'use server';
 
-import { deleteOrgProductImage, isOrgProductImageUrl } from '@/lib/images/product-image-refs';
+import { webProductImages } from '@/lib/images/product-image-refs';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { audit } from '@pos/core/audit';
-import { MembershipRole, Product, Prisma } from '@pos/core/prisma/client';
+import { RULE_ERROR_STATUS, RuleError } from '@pos/core/errors';
+import { MembershipRole, Product } from '@pos/core/prisma/client';
+import {
+  createProduct as createProductUseCase,
+  deleteProduct,
+  discardUnusedProductImage,
+  isOrgProductImage,
+  updateProduct as updateProductUseCase,
+} from '@pos/core/product-writes';
 import { findProduct, findProducts } from '@pos/core/products';
-import { violatedConstraint } from '@pos/core/violated-constraint';
 import {
   ActionResponse,
   CatalogProduct,
@@ -13,8 +19,6 @@ import {
 } from '@/interfaces';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
-import { productInclude } from './product.include';
-import { lockProductStock } from '../stock-movement/record-stock-movement';
 import {
   createProductInputSchema,
   productFiltersSchema,
@@ -24,38 +28,6 @@ import {
   type UpdateProductInput,
 } from './product.schemas';
 
-const invalidImageResponse = () => ({
-  status: 400,
-  message: 'La imagen no es válida',
-  data: null,
-});
-
-/** Delete a stored image only when no product of the organization references it. */
-const deleteImageIfUnused = async (imageUrl: string | null | undefined, organizationId: string) => {
-  if (!imageUrl) return;
-  const inUse = await prisma.product.count({ where: { organizationId, image: imageUrl } });
-  if (inUse === 0) await deleteOrgProductImage(imageUrl, organizationId);
-};
-
-/**
- * Discard an image uploaded by the form when the product save fails.
- * Only an OWNER of the owning organization can do it, and only if no product
- * references the image.
- */
-export const discardUploadedProductImage = async (imageUrl: string): Promise<ActionResponse> => {
-  let organizationId: string;
-  try {
-    ({ organizationId } = await requireActor({ roles: [MembershipRole.OWNER] }));
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    throw error;
-  }
-  if (!imageUrl || !isOrgProductImageUrl(imageUrl, organizationId)) return invalidImageResponse();
-  await deleteImageIfUnused(imageUrl, organizationId);
-  return { status: 200, message: 'Imagen descartada', data: null };
-};
-
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const productNotFound = () => ({ status: 404, message: 'Producto no encontrado', data: null }) as const;
@@ -64,102 +36,47 @@ const invalidProductId = () => invalidInput('ID del producto es requerido');
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
+  if (error instanceof RuleError) {
+    // The web has always answered invalid data with a 400.
+    const status = error.kind === 'INVALID' ? 400 : RULE_ERROR_STATUS[error.kind];
+    return { status, message: error.message, data: null };
+  }
   console.error(`Error ${context}:`, error);
   return internalError();
 };
 
-/** Maps Prisma unique/foreign-key errors on products to user-facing responses. */
-const productWriteError = (error: unknown) => {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null;
-  if (error.code === 'P2002') {
-    const constraint = violatedConstraint(error.meta);
-    if (constraint.includes('barcode')) {
-      return { status: 409, message: 'Ya existe un producto con ese código de barras', data: null };
-    }
-    if (constraint.includes('sku')) {
-      return { status: 409, message: 'Ya existe un producto con ese SKU', data: null };
-    }
-  }
-  if (error.code === 'P2025') return productNotFound();
-  if (error.code === 'P2003') {
-    return { status: 400, message: 'Una de las referencias especificadas no existe', data: null };
-  }
-  return null;
-};
-
 /**
- * Checks that the referenced category, brand and unit measure belong to the
- * organization. Returns an error response, or null when all are valid.
+ * Discard an image uploaded by the form when the product save fails.
+ * Only an OWNER of the owning organization can do it, and only if no product
+ * references the image.
  */
-const checkReferences = async (
-  organizationId: string,
-  refs: { categoryId?: string | null; brandId?: string | null; unitMeasureId?: string | null }
-) => {
-  const scope = { organizationId, isDeleted: false };
-  if (refs.categoryId) {
-    const category = await prisma.category.findFirst({ where: { id: refs.categoryId, ...scope }, select: { id: true } });
-    if (!category) return invalidInput('La categoría especificada no existe');
+export const discardUploadedProductImage = async (imageUrl: string): Promise<ActionResponse> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    if (!imageUrl || !isOrgProductImage(imageUrl, actor.organizationId)) {
+      return invalidInput('La imagen no es válida');
+    }
+    await discardUnusedProductImage(prisma, actor, imageUrl, webProductImages);
+    return { status: 200, message: 'Imagen descartada', data: null };
+  } catch (error) {
+    return handleError(error, 'discarding product image');
   }
-  if (refs.brandId) {
-    const brand = await prisma.brand.findFirst({ where: { id: refs.brandId, ...scope }, select: { id: true } });
-    if (!brand) return invalidInput('La marca especificada no existe');
-  }
-  if (refs.unitMeasureId) {
-    const unit = await prisma.unitMeasure.findFirst({ where: { id: refs.unitMeasureId, ...scope }, select: { id: true } });
-    if (!unit) return invalidInput('La unidad de medida especificada no existe');
-  }
-  return null;
 };
 
-/** Checks barcode/SKU uniqueness among the organization's live products. */
-const checkUniqueCodes = async (
-  organizationId: string,
-  codes: { barcode?: string | null; sku?: string | null },
-  excludeId?: string
-) => {
-  const scope = { organizationId, isDeleted: false, ...(excludeId ? { id: { not: excludeId } } : {}) };
-  if (codes.barcode) {
-    const duplicate = await prisma.product.findFirst({ where: { ...scope, barcode: codes.barcode }, select: { id: true } });
-    if (duplicate) {
-      return { status: 409, message: 'Ya existe un producto con ese código de barras en la organización', data: null };
-    }
-  }
-  if (codes.sku) {
-    const duplicate = await prisma.product.findFirst({ where: { ...scope, sku: codes.sku }, select: { id: true } });
-    if (duplicate) {
-      return { status: 409, message: 'Ya existe un producto con ese SKU en la organización', data: null };
-    }
-  }
-  return null;
-};
-
-// CREATE
+// CREATE. The rules live in the core, shared with the API (ADR 0002).
 export const createProduct = async (
   input: CreateProductInput
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
   // Uploaded image to discard if the save fails.
-  let pendingImage: { url: string; organizationId: string } | null = null;
+  let discardImage = async () => {};
   try {
     const actor = await requireActor(OWNER_ONLY);
     const parsed = createProductInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-    const data = parsed.data;
-    const organizationId = actor.organizationId;
+    const { image } = parsed.data;
+    discardImage = () => discardUnusedProductImage(prisma, actor, image, webProductImages);
 
-    if (!isOrgProductImageUrl(data.image, organizationId)) return invalidImageResponse();
-    if (data.image) pendingImage = { url: data.image, organizationId };
-
-    const conflict =
-      (await checkUniqueCodes(organizationId, data)) ?? (await checkReferences(organizationId, data));
-    if (conflict) {
-      await deleteImageIfUnused(pendingImage?.url, organizationId).catch(() => undefined);
-      return conflict;
-    }
-
-    const newProduct = await prisma.product.create({
-      data: { ...data, organizationId },
-      include: productInclude,
-    });
+    const newProduct = await createProductUseCase(prisma, actor, parsed.data);
 
     return {
       status: 201,
@@ -167,10 +84,8 @@ export const createProduct = async (
       data: serializeDecimals(newProduct),
     };
   } catch (error) {
-    if (pendingImage) {
-      await deleteImageIfUnused(pendingImage.url, pendingImage.organizationId).catch(() => undefined);
-    }
-    return productWriteError(error) ?? handleError(error, 'creating product');
+    await discardImage();
+    return handleError(error, 'creating product');
   }
 };
 
@@ -225,76 +140,18 @@ export const updateProduct = async (
   productId: string,
   input: UpdateProductInput
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
-  // Newly uploaded image to discard if the update fails.
-  let pendingImage: { url: string; organizationId: string } | null = null;
+  // Newly uploaded image to discard if the update fails (never the one in use).
+  let discardImage = async () => {};
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
     const parsed = updateProductInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-    const data = parsed.data;
-    const organizationId = actor.organizationId;
+    const { image } = parsed.data;
+    discardImage = () => discardUnusedProductImage(prisma, actor, image, webProductImages);
 
-    const where = { id: id.data, organizationId, isDeleted: false };
-    const existingProduct = await prisma.product.findFirst({ where });
-    if (!existingProduct) return productNotFound();
-
-    // `image: undefined` means "not changing"; `null` removes it.
-    const oldImageUrl = existingProduct.image;
-    const imageChanged = data.image !== undefined && data.image !== oldImageUrl;
-    if (imageChanged && !isOrgProductImageUrl(data.image, organizationId)) {
-      return invalidImageResponse();
-    }
-    if (imageChanged && data.image) pendingImage = { url: data.image, organizationId };
-
-    // Only check codes and references that change.
-    const changed = <K extends 'barcode' | 'sku' | 'categoryId' | 'brandId' | 'unitMeasureId'>(key: K) =>
-      data[key] !== existingProduct[key] ? data[key] : undefined;
-    const conflict =
-      (await checkUniqueCodes(organizationId, { barcode: changed('barcode'), sku: changed('sku') }, existingProduct.id)) ??
-      (await checkReferences(organizationId, {
-        categoryId: changed('categoryId'),
-        brandId: changed('brandId'),
-        unitMeasureId: changed('unitMeasureId'),
-      }));
-    if (conflict) {
-      if (pendingImage) await deleteImageIfUnused(pendingImage.url, organizationId).catch(() => undefined);
-      return conflict;
-    }
-
-    const changesPrice = data.salePrice !== undefined || data.costPrice !== undefined;
-    const updatedProduct = await prisma.$transaction(async (tx) => {
-      // Row lock: the prices read here are the ones this update replaces.
-      if (changesPrice) await lockProductStock(tx, organizationId, id.data);
-      const before = changesPrice
-        ? await tx.product.findFirstOrThrow({ where, select: { salePrice: true, costPrice: true } })
-        : null;
-      const product = await tx.product.update({
-        where,
-        data: { ...data, updatedAt: new Date() },
-        include: productInclude,
-      });
-      if (before) {
-        const oldValues = { salePrice: Number(before.salePrice), costPrice: Number(before.costPrice) };
-        const newValues = { salePrice: Number(product.salePrice), costPrice: Number(product.costPrice) };
-        if (oldValues.salePrice !== newValues.salePrice || oldValues.costPrice !== newValues.costPrice) {
-          await audit(tx, actor, 'product.price_changed', {
-            targetType: 'product',
-            targetId: id.data,
-            oldValues,
-            newValues,
-          });
-        }
-      }
-      return product;
-    });
-    pendingImage = null;
-
-    // Remove the previous file only after the new reference is saved.
-    if (imageChanged) {
-      await deleteImageIfUnused(oldImageUrl, organizationId).catch(() => undefined);
-    }
+    const updatedProduct = await updateProductUseCase(prisma, actor, id.data, parsed.data, webProductImages);
 
     return {
       status: 200,
@@ -302,10 +159,8 @@ export const updateProduct = async (
       data: serializeDecimals(updatedProduct),
     };
   } catch (error) {
-    if (pendingImage) {
-      await deleteImageIfUnused(pendingImage.url, pendingImage.organizationId).catch(() => undefined);
-    }
-    return productWriteError(error) ?? handleError(error, 'updating product');
+    await discardImage();
+    return handleError(error, 'updating product');
   }
 };
 
@@ -316,30 +171,10 @@ export const softDeleteProduct = async (productId: string): Promise<ActionRespon
     const id = idSchema.safeParse(productId);
     if (!id.success) return invalidProductId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const product = await prisma.product.findFirst({ where, select: { id: true } });
-    if (!product) return productNotFound();
-
-    const [saleItemsCount, purchaseItemsCount] = await Promise.all([
-      prisma.saleItem.count({ where: { productId: product.id } }),
-      prisma.purchaseItem.count({ where: { productId: product.id } }),
-    ]);
-
-    if (saleItemsCount > 0 || purchaseItemsCount > 0) {
-      return {
-        status: 409,
-        message: `No se puede eliminar el producto. Tiene ${saleItemsCount + purchaseItemsCount} transacción(es) asociada(s)`,
-        data: null,
-      };
-    }
-
-    await prisma.product.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },
-    });
+    await deleteProduct(prisma, actor, id.data);
 
     return { status: 200, message: 'Producto eliminado (soft) exitosamente', data: null };
   } catch (error) {
-    return productWriteError(error) ?? handleError(error, 'soft deleting product');
+    return handleError(error, 'soft deleting product');
   }
 };
