@@ -267,7 +267,7 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
           .set('idempotency-key', randomUUID())
           .send({ note: 'Cierre de prueba' });
         if (closed.status !== 200) throw new Error(`close ${closed.status}: ${closed.text}`);
-        // Closing may cancel what waited (#329): put it back to try the approval itself.
+        // Closing cancels what waited (#329): put it back to try the approval itself.
         await db.pendingSale.update({
           where: { id },
           data: { status: 'PENDING', reason: null, resolvedById: null, resolvedAt: null },
