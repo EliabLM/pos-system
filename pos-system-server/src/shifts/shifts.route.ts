@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
-import { closeShift, countShift } from '@pos/core/shift-close';
+import { closeShift, countShift, forceCloseShift, listUnclosedShifts } from '@pos/core/shift-close';
 import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
@@ -52,6 +52,12 @@ const currentShift = component(
   }),
 );
 
+const unclosedShiftList = component(
+  'UnclosedShiftList',
+  z.object({ data: z.array(shift) }),
+  'Turnos abiertos o en cierre de la organización',
+);
+
 const shiftOption = component(
   'ShiftOption',
   z.object({
@@ -89,20 +95,30 @@ const openShiftRequest = component(
 
 const shiftParams = z.object({ id: z.uuid().describe('Identificador del turno') });
 
+const countedCash = z.number().min(0).max(9_999_999_999.99);
+const closingNote = z.string().trim().max(2000).nullish().describe('Obligatoria si el descuadre no es cero');
+
 const countShiftRequest = component(
   'CountShiftRequest',
-  z.object({
-    countedCash: z.number().min(0).max(9_999_999_999.99).describe('Efectivo contado en la caja, sin ver el esperado'),
-  }),
+  z.object({ countedCash: countedCash.describe('Efectivo contado en la caja, sin ver el esperado') }),
 );
 
 // Strict: a close that sends another amount is refused, not silently ignored.
 const closeShiftRequest = component(
   'CloseShiftRequest',
-  z.strictObject({
-    note: z.string().trim().max(2000).nullish().describe('Obligatoria si el descuadre no es cero'),
-  }),
+  z.strictObject({ note: closingNote }),
   'Solo la nota: el conteo ya quedó registrado y no se acepta otro monto',
+);
+
+const forceCloseShiftRequest = component(
+  'ForceCloseShiftRequest',
+  z.strictObject({
+    countedCash: countedCash
+      .optional()
+      .describe('Conteo del propietario: obligatorio si el turno está abierto, no se envía si está en cierre'),
+    note: closingNote,
+  }),
+  'Cierre forzado: un turno abierto exige el conteo; uno en cierre usa el guardado',
 );
 
 const amount = (value: { toNumber(): number } | null) => (value === null ? null : value.toNumber());
@@ -132,7 +148,10 @@ const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
 
 const TAG = 'Turnos';
 
-/** The shift of the session, the opening (#305) and the blind close (#307). Every write is idempotent (ADR 0003). */
+/**
+ * The shift of the session, the opening (#305), the blind close (#307) and the
+ * cierre forzado (#308). Every write is idempotent (ADR 0003).
+ */
 export const createShiftRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -147,6 +166,18 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const found = await findCurrentShift(prisma, actor);
     return { status: 200, body: { shift: found && toShift(found) } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/shifts/unclosed',
+    operationId: 'listUnclosedShifts',
+    tag: TAG,
+    summary: 'Turnos abiertos o en cierre de la organización, del más antiguo al más reciente: solo el propietario',
+    access: 'session',
+    responses: { 200: { description: 'Los turnos sin cerrar', schema: unclosedShiftList } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    return { status: 200, body: { data: (await listUnclosedShifts(prisma, actor)).map(toShift) } };
   }),
   defineRoute({
     method: 'get',
@@ -203,7 +234,7 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     params: shiftParams,
     body: countShiftRequest,
     idempotent: true,
-    problems: [409],
+    problems: [404, 409],
     responses: { 200: { description: 'El turno en cierre, con su arqueo', schema: shift } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
@@ -225,7 +256,7 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     params: shiftParams,
     body: closeShiftRequest,
     idempotent: true,
-    problems: [409],
+    problems: [404, 409],
     responses: { 200: { description: 'El turno cerrado', schema: shift } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
@@ -235,6 +266,28 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     return runIdempotent(prisma, actor, { key, operation: 'closeShift', payload: { id, ...input } }, async (tx) => ({
       status: 200 as const,
       body: toShift(await closeShift(tx, actor, id, input)),
+    }));
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/shifts/:id/force-close',
+    operationId: 'forceCloseShift',
+    tag: TAG,
+    summary: 'Cierre forzado: el propietario cierra el turno de otra persona',
+    access: 'session',
+    params: shiftParams,
+    body: forceCloseShiftRequest,
+    idempotent: true,
+    problems: [404, 409],
+    responses: { 200: { description: 'El turno cerrado, marcado como forzado', schema: shift } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(shiftParams, req.params);
+    const input = validate(forceCloseShiftRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'forceCloseShift', payload: { id, ...input } }, async (tx) => ({
+      status: 200 as const,
+      body: toShift(await forceCloseShift(tx, actor, id, input)),
     }));
   }),
 ];
