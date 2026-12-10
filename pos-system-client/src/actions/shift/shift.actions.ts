@@ -16,6 +16,7 @@ import {
   type CashMovementWithCreator,
   type OpenShiftContext,
   type ShiftClosePreview,
+  type ShiftCloseReport,
   type ShiftOption,
   type ShiftReport,
   type ShiftsPage,
@@ -120,7 +121,7 @@ export const countShiftClose = async (
 export const closeShift = async (
   shiftId: string,
   input: CloseShiftInput
-): Promise<ActionResponse<Serialized<ShiftReport> | null>> => {
+): Promise<ActionResponse<Serialized<ShiftCloseReport> | null>> => {
   try {
     const actor = await requireActor();
     const id = idSchema.safeParse(shiftId);
@@ -128,7 +129,7 @@ export const closeShift = async (
     const result = await closeShiftForActor(prisma, actor, id.data, input);
     return {
       ...result,
-      data: result.data && (serializeDecimals(result.data) as Serialized<ShiftReport>),
+      data: result.data && (serializeDecimals(result.data) as Serialized<ShiftCloseReport>),
     };
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();

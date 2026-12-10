@@ -13,6 +13,7 @@ import type {
   CashMovementWithCreator as CashMovementRaw,
   OpenShiftContext as OpenShiftContextRaw,
   ShiftClosePreview as ShiftClosePreviewRaw,
+  ShiftCloseReport as ShiftCloseReportRaw,
   ShiftOption as ShiftOptionRaw,
   ShiftReport as ShiftReportRaw,
   ShiftsPage as ShiftsPageRaw,
@@ -32,6 +33,7 @@ export type ShiftClosePreview = Serialized<ShiftClosePreviewRaw>;
 export type ShiftOption = Serialized<ShiftOptionRaw>;
 export type OpenShiftContext = Serialized<OpenShiftContextRaw>;
 export type ShiftReport = Serialized<ShiftReportRaw>;
+export type ShiftCloseReport = Serialized<ShiftCloseReportRaw>;
 export type ShiftWithRelations = Serialized<ShiftWithRelationsRaw>;
 type ShiftsPage = Serialized<ShiftsPageRaw>;
 
@@ -142,9 +144,13 @@ export const useCloseShift = () => {
     mutationFn: async ({ shiftId, input }: { shiftId: string; input: CloseShiftInput }) => {
       const response = await closeShift(shiftId, input);
       if (response.status !== 200) throw new Error(response.message);
-      return response.data as ShiftReport;
+      return response.data as ShiftCloseReport;
     },
-    onSuccess: () => invalidateShifts(queryClient, user?.organizationId),
+    onSuccess: () => {
+      invalidateShifts(queryClient, user?.organizationId);
+      // The close cancels the ventas pendientes of the shift (#329).
+      queryClient.invalidateQueries({ queryKey: ['pending-sales'] });
+    },
   });
 };
 

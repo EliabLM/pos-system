@@ -3,6 +3,7 @@ export type {
   CashMovementWithCreator,
   OpenShiftContext,
   ShiftClosePreview,
+  ShiftCloseReport,
   ShiftOption,
   ShiftReport,
   ShiftWithRelations,

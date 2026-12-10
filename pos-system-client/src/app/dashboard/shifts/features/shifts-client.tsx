@@ -43,9 +43,10 @@ import {
   useShiftReport,
   useShifts,
   type ShiftClosePreview,
-  type ShiftReport,
+  type ShiftCloseReport,
   type ShiftWithRelations,
 } from '@/hooks/useShifts';
+import { cancelledOnCloseNotice } from '@/app/dashboard/sales/features/pending-sale-status';
 import { moneyInputProps } from '@/lib/money-input';
 import { useStore } from '@/store';
 import { ShiftReportView } from './shift-report';
@@ -97,10 +98,11 @@ export const ShiftsClient = () => {
   const [movementAmount, setMovementAmount] = useState<number | undefined>(undefined);
   const [movementReason, setMovementReason] = useState('');
   const [countResult, setCountResult] = useState<ShiftClosePreview | null>(null);
-  const [closedReport, setClosedReport] = useState<ShiftReport | null>(null);
+  const [closedReport, setClosedReport] = useState<ShiftCloseReport | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const reportOpen = reportTargetId !== null || closedReport !== null;
   const reportQuery = useShiftReport(reportTargetId);
+  const cancelledNotice = closedReport && cancelledOnCloseNotice(closedReport.cancelledPendingSales);
 
   const currentShift = openShiftQuery.data?.shift ?? null;
   const currentMovements = openShiftQuery.data?.movements ?? [];
@@ -775,6 +777,13 @@ export const ShiftsClient = () => {
             <DialogTitle>Reporte de cierre</DialogTitle>
             <DialogDescription>Resumen del arqueo del turno.</DialogDescription>
           </DialogHeader>
+          {cancelledNotice && (
+            <Alert>
+              <IconAlertCircle />
+              <AlertTitle>{cancelledNotice}</AlertTitle>
+              <AlertDescription>El turno se cerró sin que el propietario las aprobara.</AlertDescription>
+            </Alert>
+          )}
           {closedReport ? (
             <ShiftReportView report={closedReport} />
           ) : reportQuery.isLoading ? (
