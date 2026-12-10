@@ -2,7 +2,7 @@
 
 import { RuleError } from '@pos/core/errors';
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
-import { findSaleRecord, findSales, overdueWhere } from '@pos/core/sale-queries';
+import { AS_CREDIT, findSaleRecord, findSales, overdueWhere } from '@pos/core/sale-queries';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
@@ -470,7 +470,7 @@ const listPendingSales = async (
     const whereClause: Prisma.SaleWhereInput = {
       organizationId: actor.organizationId,
       isDeleted: false,
-      ...(overdueOnly ? overdueWhere() : { status: 'PENDING' }),
+      ...(overdueOnly ? overdueWhere() : { status: { in: AS_CREDIT } }),
       ...(scopedStore ? { storeId: scopedStore } : {}),
     };
 

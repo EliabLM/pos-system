@@ -330,6 +330,13 @@ test('respuestas de ventas: incluyen el vendedor atribuido y solo datos público
   }
 });
 
+test('pendientes: incluye las ventas antiguas guardadas como vencidas, como el filtro Pendiente', async () => {
+  reset(OWNER_B);
+  await sale.getPendingSales();
+  const where = state.calls.find((c) => c.model === 'sale' && c.method === 'findMany').where;
+  assert.deepEqual(where.status, { in: ['PENDING', 'OVERDUE'] });
+});
+
 test('createSale: entrada inválida (cantidad, monto negativo) es 400 sin escrituras', async () => {
   reset(OWNER_A);
   for (const input of [
