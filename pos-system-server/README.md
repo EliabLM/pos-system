@@ -73,7 +73,10 @@ del seed.
 
 ## Asistente por MCP (#332)
 
-Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
+Fuera de las rutas del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos. `/api/v1/docs` explica la
+autorización y lista las herramientas en la descripción del contrato (`src/contract/assistant.ts`, que toma el
+catálogo de `ASSISTANT_TOOLS`: al cambiar una herramienta, `pnpm contract:generate`). La guía para quien lo usa:
+[Conecta Claude a POS Ágil](../docs/features/asistente/conecta-claude.md).
 
 | Ruta | Qué hace |
 |------|----------|

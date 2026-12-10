@@ -155,7 +155,7 @@ Van en serie: cada uno empieza cuando termina el anterior.
 | 2 | Lecturas en la app | Consultas que la app necesita para vender |
 | 3 | Turnos | Turnos de caja por la API |
 | 4 | Ventas y abonos | Con idempotencia |
-| 5 | MCP | El agente asistente |
+| 5 | MCP (#331) | El agente asistente: `/mcp` en la API con OAuth, consultas y escrituras en dos pasos ([ADR 0004](../adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md)). Guía: [Conecta Claude a POS Ágil](../features/asistente/conecta-claude.md) |
 | 6 | Resto de módulos | Lo que falte por pasar al núcleo y a la API |
 | 7 | La web pasa a la API | Se borran las server actions |
 
@@ -271,11 +271,11 @@ Sin efecto: Better Auth reemplazó el JWT propio (#19).
 - [x] D2 (strangler fig) confirmada
 - [x] D3 (auth) confirmada: Better Auth (#19)
 - [x] Fase 0
-- [ ] Fase 1: cerrada salvo activar RLS en producción (#245)
-- [ ] Spec 1: Cimientos (#238)
-- [ ] Spec 2: Lecturas en la app
-- [ ] Spec 3: Turnos
-- [ ] Spec 4: Ventas y abonos
-- [ ] Spec 5: MCP
+- [x] Fase 1 (RLS en producción desde el 7-dic-2026, #245)
+- [x] Spec 1: Cimientos (#238)
+- [x] Spec 2: Lecturas en la app (#289)
+- [x] Spec 3: Turnos (#304)
+- [x] Spec 4: Ventas y abonos (#317; venta sin stock aprobada, #318)
+- [ ] Spec 5: MCP (#331). En `main`: conexión y turno (#332), consultas (#333), escrituras (#334) y guía (#337). Faltan: ventas por aprobar (#335), Asistentes conectados (#336) y producción (#338)
 - [ ] Spec 6: Resto de módulos
 - [ ] Spec 7: La web pasa a la API y se borran las actions
