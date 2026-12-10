@@ -1,10 +1,13 @@
 'use server';
 
+import { RuleError } from '@pos/core/errors';
 import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
+import { findSaleRecord, findSales } from '@pos/core/sale-queries';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
+import { ruleErrorResponse } from '../transaction-errors';
 import { lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
@@ -29,6 +32,9 @@ const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 const saleNotFound = () =>
   ({ status: 404, message: 'Venta no encontrada', data: null }) as const;
+/** Lo que una lectura niega: sin sesión o membresía, o una regla del núcleo. */
+const readDenial = (error: unknown) =>
+  actorErrorResponse(error) ?? (error instanceof RuleError ? ruleErrorResponse(error) : null);
 
 // ===========================
 // SALE ACTIONS
@@ -62,79 +68,18 @@ export const getSales = async (
     if (!parsedFilters.success || !parsedPagination.success) {
       return invalidInput('Filtros de ventas inválidos');
     }
-    const filters = parsedFilters.data;
     const pagination = parsedPagination.data;
-
-    const whereClause: Prisma.SaleWhereInput = {
-      organizationId: actor.organizationId,
-      // Solo OWNER puede ver ventas eliminadas
-      isDeleted: includeDeleted === true && actor.role === MembershipRole.OWNER ? undefined : false,
-    };
-
-    // RBAC: an ADMIN only sees its assigned store's sales (403 without one)
-    const storeId = scopedStoreId(actor, filters?.storeId);
-    if (storeId) whereClause.storeId = storeId;
-
-    if (filters?.customerId) {
-      whereClause.customerId = filters.customerId;
-    }
-
-    if (filters?.userId) {
-      whereClause.userId = filters.userId;
-    }
-
-    if (filters?.status) {
-      whereClause.status = filters.status;
-    }
-
-    if (filters?.dateFrom || filters?.dateTo) {
-      whereClause.saleDate = {};
-      if (filters.dateFrom) whereClause.saleDate.gte = filters.dateFrom;
-      if (filters.dateTo) whereClause.saleDate.lte = filters.dateTo;
-    }
-
-    // Filtro por rango de montos
-    if (filters?.minAmount !== undefined || filters?.maxAmount !== undefined) {
-      whereClause.total = {};
-      if (filters.minAmount !== undefined) {
-        whereClause.total.gte = filters.minAmount;
-      }
-      if (filters.maxAmount !== undefined) {
-        whereClause.total.lte = filters.maxAmount;
-      }
-    }
-
-    // Búsqueda por texto en número de venta, notas y nombre del cliente
-    if (filters?.search) {
-      whereClause.OR = [
-        { saleNumber: { contains: filters.search, mode: 'insensitive' } },
-        { notes: { contains: filters.search, mode: 'insensitive' } },
-        {
-          customer: {
-            OR: [
-              { firstName: { contains: filters.search, mode: 'insensitive' } },
-              { lastName: { contains: filters.search, mode: 'insensitive' } },
-              { email: { contains: filters.search, mode: 'insensitive' } },
-            ],
-          },
-        },
-      ];
-    }
 
     const page = pagination?.page || 1;
     const limit = pagination?.limit || 50;
-    const skip = (page - 1) * limit;
 
-    const [total, sales] = await Promise.all([
-      prisma.sale.count({ where: whereClause }),
-      prisma.sale.findMany({
-        where: whereClause,
-        include: saleInclude,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip,
-        take: limit,
-      }),
-    ]);
+    // Qué ventas ve cada rol lo decide el núcleo (RBAC: el ADMIN solo su tienda).
+    const { total, sales } = await findSales(prisma, actor, parsedFilters.data ?? {}, {
+      include: saleInclude,
+      includeDeleted: includeDeleted === true,
+      skip: (page - 1) * limit,
+      take: limit,
+    });
 
     return {
       status: 200,
@@ -142,7 +87,7 @@ export const getSales = async (
       data: { sales: serializeDecimals(sales), total },
     };
   } catch (error) {
-    const denied = actorErrorResponse(error);
+    const denied = readDenial(error);
     if (denied) return denied;
     console.error('Error fetching sales:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
@@ -181,12 +126,6 @@ export type SaleWithRelations = Prisma.SaleGetPayload<{
   include: typeof saleIncludeForType;
 }>;
 
-/** Un administrador solo lee ventas de su tienda asignada (403 sin ella); el propietario, toda la organización. */
-const adminStoreFilter = (actor: Actor): { storeId?: string } => {
-  const storeId = scopedStoreId(actor);
-  return storeId ? { storeId } : {};
-};
-
 // GET SALE BY ID
 export const getSaleById = async (
   saleId: string
@@ -196,15 +135,7 @@ export const getSaleById = async (
     const id = idSchema.safeParse(saleId);
     if (!id.success) return invalidInput('ID de venta es requerido');
 
-    const sale = await prisma.sale.findFirst({
-      where: {
-        id: id.data,
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        ...adminStoreFilter(actor),
-      },
-      include: saleInclude,
-    });
+    const sale = await findSaleRecord(prisma, actor, { id: id.data }, saleInclude);
 
     if (!sale) return saleNotFound();
 
@@ -214,7 +145,7 @@ export const getSaleById = async (
       data: serializeDecimals(sale) as unknown as Serialized<SaleWithRelations>,
     };
   } catch (error) {
-    const denied = actorErrorResponse(error);
+    const denied = readDenial(error);
     if (denied) return denied;
     console.error('Error fetching sale:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
@@ -234,18 +165,12 @@ export const getSaleBySaleNumber = async (
     }
 
     // El administrador solo encuentra ventas de su tienda: pedir otra da 404 sin consultar.
-    const assignedStore = scopedStoreId(actor);
-    if (assignedStore && assignedStore !== store.data) return saleNotFound();
-
-    const sale = await prisma.sale.findFirst({
-      where: {
-        organizationId: actor.organizationId,
-        storeId: store.data,
-        saleNumber: saleNumber.trim(),
-        isDeleted: false,
-      },
-      include: saleInclude,
-    });
+    const sale = await findSaleRecord(
+      prisma,
+      actor,
+      { storeId: store.data, saleNumber: saleNumber.trim() },
+      saleInclude
+    );
 
     if (!sale) return saleNotFound();
 
@@ -255,7 +180,7 @@ export const getSaleBySaleNumber = async (
       data: serializeDecimals(sale) as unknown as Serialized<SaleWithRelations>,
     };
   } catch (error) {
-    const denied = actorErrorResponse(error);
+    const denied = readDenial(error);
     if (denied) return denied;
     console.error('Error fetching sale by number:', error);
     return { status: 500, message: 'Error interno del servidor', data: null };
