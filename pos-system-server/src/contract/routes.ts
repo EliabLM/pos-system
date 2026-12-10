@@ -7,6 +7,7 @@ import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createImageRoutes } from '../images/images.route.js';
 import { createMeRoute } from '../me/me.route.js';
+import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createPendingSaleRoutes } from '../sales/pending-sales.route.js';
 import { createSalePaymentRoutes } from '../sales/sale-payments.route.js';
@@ -41,6 +42,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createHealthRoutes(deps.checkDatabase),
   createMeRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
+  ...createProductWriteRoutes(deps.actors, { storage: deps.imageStorage, imageUrl: productImageUrl }),
   ...createImageRoutes(deps.actors, {
     storage: deps.imageStorage,
     maxBytes: deps.maxImageUploadBytes,

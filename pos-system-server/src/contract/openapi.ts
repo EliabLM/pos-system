@@ -215,8 +215,8 @@ Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
 
 **Escrituras:** llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
 y el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.
-Las excepciones, ambas solo del propietario, no llevan ese encabezado: subir una imagen y administrar los catálogos
-(categorías, marcas, unidades de medida, métodos de pago y vendedores).
+Las excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos
+y administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago y vendedores).
 
 **Listas:** paginadas por cursor, con los parámetros \`cursor\` y \`limit\`. La respuesta trae \`data\` y \`pageInfo.nextCursor\`.
 

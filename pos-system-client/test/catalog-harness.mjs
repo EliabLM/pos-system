@@ -200,9 +200,7 @@ export const mocks = {
     };
     export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
   '../utils': 'export const prisma = globalThis.__catalogPrisma; export const serializeDecimals = (value) => value;',
-  '@/lib/images/product-image-refs': `
-    export const isOrgProductImageUrl = (url, org) => url == null || url.startsWith('/api/images/' + org + '/');
-    export const deleteOrgProductImage = async () => {};`,
+  '@/lib/images/product-image-refs': 'export const webProductImages = { delete: async () => {} };',
 };
 
 export const load = (entry) => loadWithMocks(entry, mocks);
