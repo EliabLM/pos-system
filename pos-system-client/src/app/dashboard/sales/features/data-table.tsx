@@ -72,10 +72,12 @@ import {
 import { Sale } from '@pos/core/prisma/browser';
 import type { Serialized } from '@/interfaces';
 import { SaleActionComponent } from './action-component';
+import { shownSaleStatus } from './sale-status';
 import { useSales } from '@/hooks/useSales';
 
 // Tipo de venta con relaciones incluidas
 type SaleWithRelations = Serialized<Sale> & {
+  overdue: boolean;
   user?: {
     id: string;
     name?: string | null;
@@ -262,7 +264,7 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
       accessorKey: 'status',
       header: 'Estado',
       cell: ({ row }) => {
-        const statusData = getStatusBadge(row.original.status);
+        const statusData = getStatusBadge(shownSaleStatus(row.original));
 
         return (
           <Badge

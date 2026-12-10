@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCancelSale, useSaleById, useUpdateSale } from '@/hooks/useSales';
+import { shownSaleStatus } from './sale-status';
 
 interface EditSaleStatusDialogProps {
   open: boolean;
@@ -210,7 +211,7 @@ export function EditSaleStatusDialog({
     );
   }
 
-  const statusBadge = getStatusBadge(sale.status);
+  const statusBadge = getStatusBadge(shownSaleStatus(sale));
   const hasChanges = selectedStatus !== sale.status;
 
   const statusOptions: SaleStatus[] = ['PAID', 'PENDING', 'CANCELLED'];

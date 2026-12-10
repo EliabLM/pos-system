@@ -38,6 +38,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSaleById } from '@/hooks/useSales';
 import { SalePaymentsSection } from './sale-payments-section';
+import { shownSaleStatus } from './sale-status';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { documentTypeLabel } from '@/lib/labels';
 
@@ -180,7 +181,7 @@ export function SaleDetailDialog({
     );
   }
 
-  const statusBadge = getStatusBadge(sale.status);
+  const statusBadge = getStatusBadge(shownSaleStatus(sale));
   const totalItems = sale.saleItems.reduce(
     (sum, item) => sum + item.quantity,
     0

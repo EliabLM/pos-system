@@ -19,7 +19,7 @@ import { recordStockLines } from './stock.js';
  * - a paid sale carries payments that add up exactly to its total; a venta a
  *   crédito carries its due date and may carry a first payment, never more than
  *   the total; the «Crédito» payment method is rejected: credit is said with
- *   the status of the sale;
+ *   the status of the sale. One collected in full is stored paid: it owes nothing;
  * - stock is checked and taken inside the transaction, and the number is the
  *   next one of the store's counter.
  *
@@ -195,6 +195,9 @@ export async function createSale(
   });
   const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
 
+  // A venta a crédito owes something: one collected in full is stored paid.
+  const settled = input.status === 'PAID' || (total.greaterThan(0) && paid.equals(total));
+
   // A sale dated on a past business day was collected that day (#198).
   const now = new Date();
   const saleDate = input.saleDate ?? now;
@@ -208,10 +211,10 @@ export async function createSale(
       sellerId: seller.id,
       shiftId: shift.id,
       customerId: input.customerId ?? null,
-      status: input.status,
+      status: settled ? 'PAID' : input.status,
       saleDate,
       dueDate: input.status === 'PENDING' ? (input.dueDate ?? null) : null,
-      paidDate: input.status === 'PAID' ? now : null,
+      paidDate: settled ? now : null,
       notes: input.notes ?? null,
       saleNumber,
       subtotal: total,
