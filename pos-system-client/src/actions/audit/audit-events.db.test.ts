@@ -383,3 +383,29 @@ test('un evento del asistente muestra el dominio de su clientId junto al nombre 
   assert.equal(entryOf(impostor.id)?.assistantDomain, 'impostor.example.net');
   assert.equal(entryOf(odd.id)?.assistantDomain, null);
 });
+
+test('una venta con una línea bajo la lista y otra por encima deja un evento por cada caso (#335)', async () => {
+  const cheaper = await createProductRow('rebajado');
+  const dearer = await createProductRow('subido');
+  const result = await createSale({
+    saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+    saleItems: [
+      { productId: cheaper.id, quantity: 2, unitPrice: 900 },
+      { productId: dearer.id, quantity: 3, unitPrice: 1100 },
+    ],
+  });
+  assert.equal(result.status, 201, result.message);
+  const sale = result.data!;
+
+  const discount = await auditRow('sale.discount_applied', { targetId: sale.id });
+  const raise = await auditRow('sale.price_raised', { targetId: sale.id });
+  assert.equal(raise.actorUserId, owner.id);
+  assert.deepEqual(discount.newValues, {
+    saleNumber: sale.saleNumber,
+    items: [{ productId: cheaper.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
+  });
+  assert.deepEqual(raise.newValues, {
+    saleNumber: sale.saleNumber,
+    items: [{ productId: dearer.id, quantity: 3, listPrice: 1000, unitPrice: 1100 }],
+  });
+});
