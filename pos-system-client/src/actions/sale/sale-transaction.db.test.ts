@@ -377,6 +377,52 @@ test('vender con un vendedor de otra organización falla sin dejar nada guardado
   await intactAfter(productId, salesBefore, counterBefore);
 });
 
+test('vender con una unidad de medida de otra organización falla sin dejar nada guardado', async () => {
+  const foreignUnit = await db.unitMeasure.create({
+    data: { organizationId: foreignOrgId, name: `${TAG}-unidad`, abbreviation: `${TAG}-u` },
+  });
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  try {
+    const result = await createSaleForActor(app, actor, {
+      saleData: { storeId, sellerId, status: 'PAID' },
+      saleItems: [{ productId, unitMeasureId: foreignUnit.id, quantity: 1, unitPrice: 1000 }],
+      salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+    });
+
+    assert.equal(result.status, 400, result.message);
+    assert.match(result.message, /unidades de medida/);
+    await intactAfter(productId, salesBefore, counterBefore);
+  } finally {
+    await db.unitMeasure.delete({ where: { id: foreignUnit.id } });
+  }
+});
+
+test('vender en una tienda de otra organización falla sin dejar nada guardado', async () => {
+  const foreignStore = await db.store.findFirstOrThrow({ where: { organizationId: foreignOrgId, isDeleted: false } });
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+  const foreignBefore = await db.store.findUniqueOrThrow({ where: { id: foreignStore.id } });
+  const foreignSales = await db.sale.count({ where: { storeId: foreignStore.id } });
+
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId: foreignStore.id, sellerId, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  assert.equal(await db.sale.count({ where: { storeId: foreignStore.id } }), foreignSales);
+  assert.equal(
+    (await db.store.findUniqueOrThrow({ where: { id: foreignStore.id } })).lastSaleNumber,
+    foreignBefore.lastSaleNumber
+  );
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
 test('la venta rápida se atribuye al vendedor propio del que registra y guarda aparte el usuario', async () => {
   const productId = await newProduct(5);
 
@@ -490,6 +536,28 @@ test('un administrador que envía un precio distinto al del producto recibe erro
   assert.match(result.message, /^El precio de CI-17-\d+-\d+ cambió\. Recarga la venta$/);
   assert.equal(await db.sale.count({ where: { storeId } }), salesBefore);
   assert.equal(await stockOf(productId), 5);
+});
+
+test('un administrador no vende en otra tienda de su organización (403) y no se guarda nada', async () => {
+  const otherStore = await db.store.create({
+    data: { organizationId: actor.organizationId, name: `${TAG}-otra`, address: 'Prueba CI', saleNumberPrefix: 'T17B' },
+  });
+  const productId = await newProduct(5);
+  try {
+    const result = await createSaleForActor(app, await sellerActor(), {
+      saleData: { storeId: otherStore.id, sellerId, status: 'PAID' },
+      saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+      salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+    });
+
+    assert.equal(result.status, 403, result.message);
+    assert.equal(result.message, 'Solo puedes registrar ventas en tu tienda asignada');
+    assert.equal(await db.sale.count({ where: { storeId: otherStore.id } }), 0);
+    assert.equal((await db.store.findUniqueOrThrow({ where: { id: otherStore.id } })).lastSaleNumber, 0);
+    assert.equal(await stockOf(productId), 5);
+  } finally {
+    await db.store.delete({ where: { id: otherStore.id } });
+  }
 });
 
 test('la venta de un administrador guarda el precio del producto aunque no lo envíe', async () => {

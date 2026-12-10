@@ -16,6 +16,7 @@ interface Shop {
   transfer: string;
   credit: string;
   seller: string;
+  customer: string;
 }
 
 describe('ventas: crear venta', { timeout: 20_000 }, () => {
@@ -53,6 +54,7 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       transfer: await method('Transferencia', 'TRANSFER'),
       credit: await method('Crédito', 'CREDIT'),
       seller: (await db.seller.create({ data: { organizationId, name: 'Vendedora' } })).id,
+      customer: (await db.customer.create({ data: { organizationId, firstName: 'Ana', lastName: 'Pérez' } })).id,
     };
   };
 
@@ -381,11 +383,19 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       ['un producto', (shop: Shop) => ({ items: [{ productId: shop.rice.id, quantity: 1 }] })],
       ['un vendedor', (shop: Shop) => ({ sellerId: shop.seller })],
       ['un medio de pago', (shop: Shop) => ({ payments: [{ paymentMethodId: shop.cash, amount: 17_000.5 }] })],
+      ['un cliente', (shop: Shop) => ({ customerId: shop.customer })],
     ])('no vende con %s de otra organización (422)', async (_label, foreign) => {
       const { cashier, shiftId } = await cashierWithShift(alpha, `alfa-ajeno-${randomUUID().slice(0, 4)}`);
       const res = await sell(cashier, paidSale(alphaShop, foreign(betaShop)));
       expect(res.status).toBe(422);
       expect(await salesOf(shiftId)).toBe(0);
+    });
+
+    it('vende a un cliente de su organización', async () => {
+      const { cashier } = await cashierWithShift(alpha, 'alfa-cliente');
+      const res = await sell(cashier, paidSale(alphaShop, { customerId: alphaShop.customer }));
+      expect(res.status).toBe(201);
+      expect(res.body.customer).toEqual({ id: alphaShop.customer, name: 'Ana Pérez' });
     });
 
     it('cada organización numera y vende lo suyo', async () => {
@@ -395,6 +405,52 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       expect(res.body.store.id).toBe(beta.store.id);
       expect(await db.sale.count({ where: { id: res.body.id, organizationId: beta.organization.id } })).toBe(1);
     });
+  });
+
+  describe('no vende con lo que está inactivo', () => {
+    const organizationId = () => alpha.organization.id;
+    it.each([
+      [
+        'un producto',
+        async () => {
+          const product = await db.product.create({
+            data: { organizationId: organizationId(), name: `Inactivo ${randomUUID()}`, costPrice: 1, salePrice: 17_000.5, currentStock: 10, isActive: false },
+          });
+          return { items: [{ productId: product.id, quantity: 1 }] };
+        },
+      ],
+      [
+        'un medio de pago',
+        async () => {
+          const method = await db.paymentMethod.create({
+            data: { organizationId: organizationId(), name: `Inactivo ${randomUUID()}`, type: 'CASH', isActive: false },
+          });
+          return { payments: [{ paymentMethodId: method.id, amount: 17_000.5 }] };
+        },
+      ],
+      [
+        'un vendedor',
+        async () => {
+          const seller = await db.seller.create({
+            data: { organizationId: organizationId(), name: `Inactivo ${randomUUID()}`, isActive: false },
+          });
+          return { sellerId: seller.id };
+        },
+      ],
+    ])('%s inactivo es 422 y no se vende', async (_label, inactive) => {
+      const { cashier, shiftId } = await cashierWithShift(alpha, `alfa-inactivo-${randomUUID().slice(0, 4)}`);
+      const res = await sell(cashier, paidSale(alphaShop, await inactive()));
+      expect(res.status).toBe(422);
+      expect(await salesOf(shiftId)).toBe(0);
+    });
+  });
+
+  it('sin sesión responde 401 y no vende', async () => {
+    const before = await db.sale.count({ where: { organizationId: alpha.organization.id } });
+    const res = await request(app).post(SALES).set('idempotency-key', randomUUID()).send(paidSale(alphaShop));
+    assertMatchesContract(contract, res, 'post', SALES);
+    expect(res.status).toBe(401);
+    expect(await db.sale.count({ where: { organizationId: alpha.organization.id } })).toBe(before);
   });
 
   it('valida el cuerpo (422 con los campos)', async () => {
