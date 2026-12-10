@@ -362,3 +362,24 @@ test('el propietario consulta solo los eventos de su organización; el administr
     await db.organization.delete({ where: { id: foreignOrg.id } });
   }
 });
+
+test('un evento del asistente muestra el dominio de su clientId junto al nombre que él mismo eligió (#335)', async () => {
+  const write = (clientId: unknown, event: string) =>
+    db.auditLog.create({
+      data: {
+        organizationId,
+        actorUserId: owner.id,
+        action: 'CREATE',
+        metadata: { event, channel: 'ASSISTANT', assistant: { clientId: String(clientId), name: 'Claude' } },
+      },
+    });
+  const impostor = await write('https://impostor.example.net/oauth/claude.json', 'assistant.sale_created');
+  const odd = await write('no-es-una-url', 'assistant.payment_added');
+
+  const result = await getAuditLogs({ limit: 200 });
+  assert.equal(result.status, 200, result.message);
+  const entryOf = (id: string) => result.data!.entries.find((entry) => entry.id === id);
+  assert.equal(entryOf(impostor.id)?.assistant, 'Claude');
+  assert.equal(entryOf(impostor.id)?.assistantDomain, 'impostor.example.net');
+  assert.equal(entryOf(odd.id)?.assistantDomain, null);
+});
