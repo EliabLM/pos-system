@@ -5,11 +5,7 @@ import {
   updateStore,
   getStores,
   getStoreById,
-  getStoreWithSalesInfo,
   softDeleteStore,
-  restoreStore,
-  deleteStore,
-  getNextSaleNumber,
 } from '@/actions/store';
 import type { CreateStoreInput, UpdateStoreInput } from '@/actions/store/store.schemas';
 import { useStore } from '@/store';
@@ -67,52 +63,6 @@ export const useStoreById = (storeId: string) => {
     enabled: !!storeId,
     staleTime: 3 * 60 * 1000, // 3 minutos
     gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
-
-// Hook para obtener tienda con información detallada de ventas
-export const useStoreWithSalesInfo = (storeId: string) => {
-  return useQuery({
-    queryKey: ['store', storeId, 'salesInfo'],
-    queryFn: async () => {
-      if (!storeId) {
-        throw new Error('ID de tienda requerido');
-      }
-
-      const response = await getStoreWithSalesInfo(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!storeId,
-    staleTime: 2 * 60 * 1000, // 2 minutos (más frecuente por datos de ventas)
-    gcTime: 5 * 60 * 1000,
-  });
-};
-
-// Hook para obtener el próximo número de venta
-export const useNextSaleNumber = (storeId: string) => {
-  return useQuery({
-    queryKey: ['store', storeId, 'nextSaleNumber'],
-    queryFn: async () => {
-      if (!storeId) {
-        throw new Error('ID de tienda requerido');
-      }
-
-      const response = await getNextSaleNumber(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!storeId,
-    staleTime: 30 * 1000, // 30 segundos (muy fresco para numeración de ventas)
-    gcTime: 2 * 60 * 1000,
   });
 };
 
@@ -223,75 +173,6 @@ export const useSoftDeleteStore = () => {
   });
 };
 
-// Hook para restaurar tienda eliminada
-export const useRestoreStore = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ storeId }: { storeId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await restoreStore(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['stores', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['store', variables.storeId],
-      });
-      invalidateCashRegisters(queryClient, user?.organizationId);
-    },
-    onError: (error) => {
-      console.error('Error restaurando la tienda:', error);
-    },
-  });
-};
-
-// Hook para eliminar tienda permanentemente (hard delete)
-export const useDeleteStore = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ storeId }: { storeId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await deleteStore(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['stores', user?.organizationId],
-      });
-      // Remover específicamente esta tienda del cache
-      queryClient.removeQueries({
-        queryKey: ['store', variables.storeId],
-      });
-      invalidateCashRegisters(queryClient, user?.organizationId);
-    },
-    onError: (error) => {
-      console.error('Error eliminando permanentemente la tienda:', error);
-    },
-  });
-};
-
 // Hooks de conveniencia para casos comunes
 export const useActiveStores = () => {
   return useStores(true);
@@ -299,12 +180,4 @@ export const useActiveStores = () => {
 
 export const useAllStores = () => {
   return useStores();
-};
-
-export const useInactiveStores = () => {
-  return useStores(false);
-};
-
-export const useDeletedStores = () => {
-  return useStores(undefined, true);
 };

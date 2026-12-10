@@ -1,9 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addSalePayment,
   updateSalePayment,
   deleteSalePayment,
-  getSalePaymentsBySaleId,
 } from '@/actions/sale-payment';
 import { useStore } from '@/store';
 import type { SalePaymentInput, UpdateSalePaymentInput } from '@/actions/sale/sale.schemas';
@@ -18,29 +17,6 @@ interface UpdateSalePaymentParams {
   paymentId: string;
   updateData: UpdateSalePaymentInput;
 }
-
-// Hook para obtener pagos de una venta específica
-export const useSalePaymentsBySaleId = (saleId: string) => {
-  return useQuery({
-    queryKey: ['salePayments', saleId],
-    queryFn: async () => {
-      if (!saleId) {
-        throw new Error('ID de venta requerido');
-      }
-
-      const response = await getSalePaymentsBySaleId(saleId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!saleId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
 
 // Hook para agregar pago a una venta
 export const useAddSalePayment = () => {
@@ -193,156 +169,4 @@ export const useDeleteSalePayment = () => {
       console.error('Error eliminando pago de venta:', error);
     },
   });
-};
-
-// Hooks de conveniencia para casos específicos
-
-// Hook para obtener el total pagado de una venta
-export const useSalePaidAmount = (saleId: string) => {
-  const { data: payments, ...rest } = useSalePaymentsBySaleId(saleId);
-
-  const paidAmount = payments?.reduce((sum, payment) => sum + payment.amount, 0) || 0;
-
-  return {
-    ...rest,
-    data: paidAmount,
-    payments,
-  };
-};
-
-// Hook para verificar si una venta está completamente pagada
-export const useIsSaleFullyPaid = (saleId: string, saleTotal: number) => {
-  const { data: paidAmount, ...rest } = useSalePaidAmount(saleId);
-
-  const isFullyPaid = Math.abs(paidAmount - saleTotal) < 0.01;
-  const remainingAmount = saleTotal - paidAmount;
-
-  return {
-    ...rest,
-    data: {
-      isFullyPaid,
-      paidAmount,
-      remainingAmount,
-      saleTotal,
-    },
-  };
-};
-
-// Hook para obtener el historial de pagos de una venta ordenado por fecha
-export const useSalePaymentsHistory = (saleId: string) => {
-  const { data: payments, ...rest } = useSalePaymentsBySaleId(saleId);
-
-  const sortedPayments = payments?.sort((a, b) =>
-    new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
-  ) || [];
-
-  return {
-    ...rest,
-    data: sortedPayments,
-  };
-};
-
-// Hook compuesto para agregar pago parcial
-export const useAddPartialPayment = () => {
-  const addPaymentMutation = useAddSalePayment();
-
-  return useMutation({
-    mutationFn: async ({
-      saleId,
-      amount,
-      paymentMethodId,
-      reference,
-      notes
-    }: {
-      saleId: string;
-      amount: number;
-      paymentMethodId: string;
-      reference?: string;
-      notes?: string;
-    }) => {
-      return addPaymentMutation.mutateAsync({
-        saleId,
-        paymentData: {
-          amount,
-          paymentMethodId,
-          reference: reference || '',
-          notes: notes || '',
-          paymentDate: new Date(),
-        },
-      });
-    },
-  });
-};
-
-// Hook compuesto para pago completo
-export const useCompletePayment = () => {
-  const addPaymentMutation = useAddSalePayment();
-
-  return useMutation({
-    mutationFn: async ({
-      saleId,
-      remainingAmount,
-      paymentMethodId,
-      reference,
-      notes
-    }: {
-      saleId: string;
-      remainingAmount: number;
-      paymentMethodId: string;
-      reference?: string;
-      notes?: string;
-    }) => {
-      return addPaymentMutation.mutateAsync({
-        saleId,
-        paymentData: {
-          amount: remainingAmount,
-          paymentMethodId,
-          reference: reference || '',
-          notes: notes || 'Pago completo',
-          paymentDate: new Date(),
-        },
-      });
-    },
-  });
-};
-
-// Hook para obtener estadísticas de pagos de una venta
-export const useSalePaymentStats = (saleId: string, saleTotal: number) => {
-  const { data: payments, ...rest } = useSalePaymentsBySaleId(saleId);
-
-  if (!payments || payments.length === 0) {
-    return {
-      ...rest,
-      data: {
-        totalPayments: 0,
-        paidAmount: 0,
-        remainingAmount: saleTotal,
-        paymentsCount: 0,
-        lastPaymentDate: null,
-        isFullyPaid: false,
-        paymentProgress: 0,
-      },
-    };
-  }
-
-  const paidAmount = payments.reduce((sum, payment) => sum + payment.amount, 0);
-  const remainingAmount = saleTotal - paidAmount;
-  const isFullyPaid = Math.abs(remainingAmount) < 0.01;
-  const paymentProgress = (paidAmount / saleTotal) * 100;
-  const lastPaymentDate = payments.sort((a, b) =>
-    new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
-  )[0]?.paymentDate;
-
-  return {
-    ...rest,
-    data: {
-      totalPayments: paidAmount,
-      paidAmount,
-      remainingAmount,
-      paymentsCount: payments.length,
-      lastPaymentDate,
-      isFullyPaid,
-      paymentProgress: Math.min(paymentProgress, 100),
-    },
-  };
 };

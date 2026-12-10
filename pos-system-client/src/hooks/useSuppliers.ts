@@ -3,15 +3,11 @@ import { toast } from 'sonner';
 import {
   createSupplier,
   getSuppliers,
-  getSupplierById,
-  getSupplierByTaxId,
-  getSupplierByEmail,
   updateSupplier,
   softDeleteSupplier,
   toggleSupplierActiveStatus,
   getSupplierPurchaseHistory,
   getSupplierStatistics,
-  getTopSuppliersByPurchases,
 } from '@/actions/supplier';
 import { useStore } from '@/store';
 import { Supplier } from '@pos/core/prisma/browser';
@@ -92,87 +88,6 @@ export const useSuppliers = (
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000, // 3 minutos
     gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
-
-// Hook para obtener un supplier específico por ID
-export const useSupplierById = (supplierId: string) => {
-  return useQuery({
-    queryKey: ['supplier', supplierId],
-    queryFn: async () => {
-      if (!supplierId) {
-        throw new Error('ID de supplier requerido');
-      }
-
-      const response = await getSupplierById(supplierId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!supplierId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
-  });
-};
-
-// Hook para obtener supplier por TaxId (NIT/RUC)
-export const useSupplierByTaxId = (taxId: string) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['supplier', 'taxId', user?.organizationId, taxId],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      if (!taxId) {
-        throw new Error('NIT requerido');
-      }
-
-      const response = await getSupplierByTaxId(taxId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!taxId && !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000,
-  });
-};
-
-// Hook para obtener supplier por email
-export const useSupplierByEmail = (email: string) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['supplier', 'email', user?.organizationId, email],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      if (!email) {
-        throw new Error('Email requerido');
-      }
-
-      const response = await getSupplierByEmail(email);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!email && !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000,
   });
 };
 
@@ -407,31 +322,6 @@ export const useSupplierStatistics = (supplierId: string) => {
   });
 };
 
-// Hook para obtener top suppliers por compras
-export const useTopSuppliersByPurchases = (limit: number = 10) => {
-  const user = useStore((state) => state.user);
-
-  return useQuery({
-    queryKey: ['suppliers', 'top', user?.organizationId, limit],
-    queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await getTopSuppliersByPurchases(limit);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    enabled: !!user?.organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000,
-  });
-};
-
 // ===========================
 // HOOKS DE CONVENIENCIA
 // ===========================
@@ -450,39 +340,4 @@ export const useAllSuppliers = (
   pagination?: SupplierPagination
 ) => {
   return useSuppliers(filters, false, pagination);
-};
-
-// Hook para búsqueda de suppliers
-export const useSearchSuppliers = (
-  searchTerm: string,
-  filters?: Omit<SupplierFilters, 'search'>,
-  pagination?: SupplierPagination
-) => {
-  return useSuppliers({ ...filters, search: searchTerm }, false, pagination);
-};
-
-// Hook para obtener suppliers por ciudad
-export const useSuppliersByCity = (
-  city: string,
-  filters?: Omit<SupplierFilters, 'city'>,
-  pagination?: SupplierPagination
-) => {
-  return useSuppliers({ ...filters, city }, false, pagination);
-};
-
-// Hook para obtener suppliers por departamento
-export const useSuppliersByDepartment = (
-  department: string,
-  filters?: Omit<SupplierFilters, 'department'>,
-  pagination?: SupplierPagination
-) => {
-  return useSuppliers({ ...filters, department }, false, pagination);
-};
-
-// Hook para obtener suppliers eliminados
-export const useDeletedSuppliers = (
-  filters?: SupplierFilters,
-  pagination?: SupplierPagination
-) => {
-  return useSuppliers(filters, true, pagination);
 };

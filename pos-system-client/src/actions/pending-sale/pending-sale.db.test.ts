@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
-import { deleteStockMovementForActor, updateStockMovementForActor } from '../stock-movement/stock-movement-transaction';
 import {
   approvePendingSaleForActor,
   countPendingSalesForActor,
@@ -159,7 +158,7 @@ test('el propietario cuenta las que esperan y rechaza una: no se registra nada',
   assert.equal(await db.sale.count({ where: { storeId } }), 0);
 });
 
-test('el propietario aprueba: se registra la venta y la entrada automática no se edita ni se borra', async () => {
+test('el propietario aprueba: se registra la venta con su entrada automática', async () => {
   const sent = await requestApprovalForActor(app, admin, shortSale());
   assert.ok(sent.data);
 
@@ -174,12 +173,6 @@ test('el propietario aprueba: se registra la venta y la entrada automática no s
 
   const entry = await db.stockMovement.findFirstOrThrow({ where: { reference: res.data.saleId, type: 'IN' } });
   assert.equal(entry.quantity, 2);
-  const message = 'La entrada automática por venta sin stock no se puede cambiar ni eliminar';
-  const edited = await updateStockMovementForActor(app, owner, entry.id, { reason: 'Otro motivo' });
-  assert.deepEqual([edited.status, edited.message], [409, message]);
-  const deleted = await deleteStockMovementForActor(app, owner, entry.id);
-  assert.deepEqual([deleted.status, deleted.message], [409, message]);
-  assert.equal((await db.stockMovement.findUniqueOrThrow({ where: { id: entry.id } })).reason, entry.reason);
 });
 
 // #328: the owner approves on the spot, from the popup of the sale screen.

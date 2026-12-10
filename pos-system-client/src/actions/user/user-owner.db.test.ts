@@ -4,12 +4,9 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { auth } from '@/lib/auth/better-auth';
 import {
-  deleteUser,
-  restoreUser,
   softDeleteUser,
   toggleUserStatus,
   updateUser,
-  updateUserRole,
 } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
@@ -77,13 +74,11 @@ after(async () => {
 });
 
 const forbidden: Array<[string, () => Promise<{ status: number; message: string }>]> = [
-  ['updateUserRole', () => updateUserRole(userId, 'ADMIN')],
   ['updateUser role', () => updateUser(userId, { role: 'ADMIN' })],
   ['toggleUserStatus', () => toggleUserStatus(userId, false)],
   ['updateUser isActive', () => updateUser(userId, { isActive: false })],
   ['updateUser email', () => updateUser(userId, { email: `otro-${EMAIL}` })],
   ['softDeleteUser', () => softDeleteUser(userId)],
-  ['deleteUser', () => deleteUser(userId)],
 ];
 
 for (const status of ['ACTIVE', 'REVOKED'] as const) {
@@ -98,19 +93,10 @@ for (const status of ['ACTIVE', 'REVOKED'] as const) {
   }
 }
 
-test('#193: un propietario dado de baja tampoco se elimina definitivamente', async () => {
-  await db.membership.updateMany({ where: { userId }, data: { status: 'ACTIVE', deletedAt: new Date() } });
-  const result = await deleteUser(userId);
-  assert.equal(result.status, 403, result.message);
-  assert.equal(await db.user.count({ where: { id: userId } }), 1);
-});
-
-test('#193: restaurar, activar y editar los datos de otro propietario sigue permitido', async () => {
+test('#193: activar y editar los datos de otro propietario sigue permitido', async () => {
   for (const result of [
-    await restoreUser(userId),
     await toggleUserStatus(userId, true),
     await updateUser(userId, { name: 'Socio Editado', email: EMAIL, role: 'OWNER', isActive: true }),
-    await updateUserRole(userId, 'OWNER'),
   ]) {
     assert.equal(result.status, 200, result.message);
   }

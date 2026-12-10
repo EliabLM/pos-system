@@ -35,9 +35,6 @@ const isFinancial = (name) => ['getProfitLossReport', 'getProfitabilityReport', 
 for (const [name, fn] of Object.entries(run)) {
   assertContract(test, `reports.${name}`, { run: () => fn(), expectA: 200, adminOnly: true });
 }
-assertContract(test, 'reports.getCustomerPurchaseHistory', {
-  run: () => reports.getCustomerPurchaseHistory(ID.customer, filters), expectA: 404, adminOnly: true,
-});
 
 test('reports: sin rango de fechas, o con el inicio después del fin, responde 400 sin tocar la BD', async () => {
   for (const [name, fn] of Object.entries(run)) {
@@ -90,10 +87,6 @@ test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async 
     assert.equal(result.status, 400);
     assert.equal(state.calls.length, 0);
   }
-  reset(OWNER_A);
-  const history = await reports.getCustomerPurchaseHistory('no-es-un-id', filters);
-  assert.equal(history.status, 400);
-  assert.equal(state.calls.length, 0);
 });
 
 // #113: las ventas ya no traen el costo del producto, pero los reportes de utilidad

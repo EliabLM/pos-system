@@ -112,7 +112,6 @@ src/
 │   ├── site-header.tsx  # Top header bar
 │   └── product-filter-combobox.tsx
 ├── hooks/            # Custom React hooks
-│   ├── auth/         # Authentication hooks
 │   └── (entity hooks)  # useBrands, useCategories, etc.
 ├── interfaces/       # TypeScript interfaces
 ├── lib/              # Utility functions
@@ -406,7 +405,6 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useOrganizations` - Organization settings
 - `useDashboard` - Dashboard analytics (KPIs, sales data, top products, stock alerts)
 - `use-mobile` - Responsive breakpoint detection
-- `auth/useRegister` - User registration hook
 
 Pattern:
 ```typescript

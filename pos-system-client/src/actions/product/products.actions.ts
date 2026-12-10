@@ -13,17 +13,14 @@ import {
 } from '@/interfaces';
 import { prisma, serializeDecimals } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
-import { productInclude, adminProductSelect } from './product.include';
+import { productInclude } from './product.include';
 import { lockProductStock } from '../stock-movement/record-stock-movement';
-import { updateStockForActor } from './update-stock';
 import {
   createProductInputSchema,
-  lookupCodeSchema,
   productFiltersSchema,
   updateProductInputSchema,
   type CreateProductInput,
   type ProductFiltersInput,
-  type StockUpdateType,
   type UpdateProductInput,
 } from './product.schemas';
 
@@ -223,53 +220,6 @@ export const getProductById = async (
   }
 };
 
-/** Active product of the organization by barcode or SKU, shaped for the actor's role. */
-const findActiveProductByCode = async (
-  organizationId: string,
-  field: 'barcode' | 'sku',
-  code: string,
-  isOwner: boolean
-) => {
-  const where = { organizationId, [field]: code, isDeleted: false, isActive: true };
-  const product = isOwner
-    ? await prisma.product.findFirst({ where, include: productInclude })
-    : await prisma.product.findFirst({ where, select: adminProductSelect });
-  if (!product) return productNotFound();
-  return {
-    status: 200,
-    message: 'Producto obtenido exitosamente',
-    data: serializeDecimals(product),
-  };
-};
-
-// GET BY BARCODE (any member, for selling)
-export const getProductByBarcode = async (
-  barcode: string
-): Promise<ActionResponse<CatalogProduct | null>> => {
-  try {
-    const actor = await requireActor();
-    const code = lookupCodeSchema.safeParse(barcode);
-    if (!code.success) return invalidInput('Código de barras es requerido');
-    return await findActiveProductByCode(actor.organizationId, 'barcode', code.data, actor.role === MembershipRole.OWNER);
-  } catch (error) {
-    return handleError(error, 'fetching product by barcode');
-  }
-};
-
-// GET BY SKU (any member, for selling)
-export const getProductBySku = async (
-  sku: string
-): Promise<ActionResponse<CatalogProduct | null>> => {
-  try {
-    const actor = await requireActor();
-    const code = lookupCodeSchema.safeParse(sku);
-    if (!code.success) return invalidInput('SKU es requerido');
-    return await findActiveProductByCode(actor.organizationId, 'sku', code.data, actor.role === MembershipRole.OWNER);
-  } catch (error) {
-    return handleError(error, 'fetching product by SKU');
-  }
-};
-
 // UPDATE
 export const updateProduct = async (
   productId: string,
@@ -359,46 +309,6 @@ export const updateProduct = async (
   }
 };
 
-// UPDATE STOCK
-export const updateStock = async (
-  productId: string,
-  stockChange: number,
-  type: StockUpdateType
-): Promise<ActionResponse<Serialized<Product> | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    return await updateStockForActor(prisma, actor, productId, stockChange, type);
-  } catch (error) {
-    return productWriteError(error) ?? handleError(error, 'updating stock');
-  }
-};
-
-// GET LOW STOCK PRODUCTS (inventory, OWNER)
-export const getLowStockProducts = async (): Promise<ActionResponse<Serialized<Product>[] | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-
-    const products = await prisma.product.findMany({
-      where: {
-        organizationId: actor.organizationId,
-        isDeleted: false,
-        isActive: true,
-        currentStock: { lte: prisma.product.fields.minStock },
-      },
-      include: productInclude,
-      orderBy: { currentStock: 'asc' },
-    });
-
-    return {
-      status: 200,
-      message: 'Productos con stock bajo obtenidos exitosamente',
-      data: serializeDecimals(products),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching low stock products');
-  }
-};
-
 // SOFT DELETE
 export const softDeleteProduct = async (productId: string): Promise<ActionResponse> => {
   try {
@@ -431,105 +341,5 @@ export const softDeleteProduct = async (productId: string): Promise<ActionRespon
     return { status: 200, message: 'Producto eliminado (soft) exitosamente', data: null };
   } catch (error) {
     return productWriteError(error) ?? handleError(error, 'soft deleting product');
-  }
-};
-
-// RESTORE
-export const restoreProduct = async (
-  productId: string
-): Promise<ActionResponse<Serialized<Product> | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    if (!id.success) return invalidProductId();
-
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: true };
-    const product = await prisma.product.findFirst({ where, select: { id: true } });
-    if (!product) return productNotFound();
-
-    const restoredProduct = await prisma.product.update({
-      where,
-      data: { isDeleted: false, deletedAt: null, updatedAt: new Date() },
-      include: productInclude,
-    });
-
-    return {
-      status: 200,
-      message: 'Producto restaurado exitosamente',
-      data: serializeDecimals(restoredProduct),
-    };
-  } catch (error) {
-    return productWriteError(error) ?? handleError(error, 'restoring product');
-  }
-};
-
-// HARD DELETE
-export const deleteProduct = async (productId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    if (!id.success) return invalidProductId();
-    const organizationId = actor.organizationId;
-
-    const where = { id: id.data, organizationId };
-    const product = await prisma.product.findFirst({ where, select: { id: true, image: true } });
-    if (!product) return productNotFound();
-
-    const [saleItemsCount, purchaseItemsCount, stockMovementsCount] = await Promise.all([
-      prisma.saleItem.count({ where: { productId: product.id } }),
-      prisma.purchaseItem.count({ where: { productId: product.id } }),
-      prisma.stockMovement.count({ where: { organizationId, productId: product.id } }),
-    ]);
-
-    if (saleItemsCount > 0 || purchaseItemsCount > 0 || stockMovementsCount > 0) {
-      return {
-        status: 409,
-        message: 'No se puede eliminar permanentemente el producto. Tiene transacciones o movimientos asociados. Use eliminación suave en su lugar.',
-        data: null,
-      };
-    }
-
-    await prisma.product.delete({ where });
-
-    if (product.image) {
-      await deleteImageIfUnused(product.image, organizationId).catch(() => undefined);
-    }
-
-    return { status: 200, message: 'Producto eliminado permanentemente', data: null };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-      return {
-        status: 409,
-        message: 'No se puede eliminar el producto debido a relaciones existentes',
-        data: null,
-      };
-    }
-    return productWriteError(error) ?? handleError(error, 'hard deleting product');
-  }
-};
-
-// DELETE IMAGE
-export const deleteProductImage = async (productId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    if (!id.success) return invalidProductId();
-    const organizationId = actor.organizationId;
-
-    const where = { id: id.data, organizationId, isDeleted: false };
-    const product = await prisma.product.findFirst({ where, select: { id: true, image: true } });
-    if (!product) return productNotFound();
-
-    if (!product.image) {
-      return { status: 400, message: 'El producto no tiene imagen para eliminar', data: null };
-    }
-
-    // Quitar la referencia y luego borrar el archivo
-    await prisma.product.update({ where, data: { image: null, updatedAt: new Date() } });
-    await deleteImageIfUnused(product.image, organizationId);
-
-    return { status: 200, message: 'Imagen del producto eliminada exitosamente', data: null };
-  } catch (error) {
-    return handleError(error, 'deleting product image');
   }
 };

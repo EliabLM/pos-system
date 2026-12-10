@@ -12,15 +12,8 @@ const actions = {
   createProduct: { run: () => product.createProduct({ ...productInput(), categoryId: ID.category }), expectA: 400, adminOnly: true },
   getProducts: { run: () => product.getProducts(), expectA: 200, empty: emptyList },
   getProductById: { run: () => product.getProductById(ID.product), expectA: 404, adminOnly: true },
-  getProductByBarcode: { run: () => product.getProductByBarcode('B-1'), expectA: 404 },
-  getProductBySku: { run: () => product.getProductBySku('SKU-B'), expectA: 404 },
   updateProduct: { run: () => product.updateProduct(ID.product, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
-  updateStock: { run: () => product.updateStock(ID.product, 1, 'INCREMENT'), expectA: 404, adminOnly: true },
-  getLowStockProducts: { run: () => product.getLowStockProducts(), expectA: 200, adminOnly: true, empty: emptyList },
   softDeleteProduct: { run: () => product.softDeleteProduct(ID.product), expectA: 404, adminOnly: true },
-  restoreProduct: { run: () => product.restoreProduct(ID.product), expectA: 404, adminOnly: true },
-  deleteProduct: { run: () => product.deleteProduct(ID.product), expectA: 404, adminOnly: true },
-  deleteProductImage: { run: () => product.deleteProductImage(ID.product), expectA: 404, adminOnly: true },
   discardUploadedProductImage: { run: () => product.discardUploadedProductImage('/api/images/org-b/x.webp'), expectA: 400, adminOnly: true },
 };
 
@@ -99,8 +92,6 @@ test('updateProduct: código de barras vacío se guarda como null', async () => 
 const ADMIN_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
 const adminLookups = {
   getProducts: () => product.getProducts(),
-  getProductByBarcode: () => product.getProductByBarcode('B-1'),
-  getProductBySku: () => product.getProductBySku('SKU-B'),
 };
 const rows = (data) => (Array.isArray(data) ? data : [data]);
 

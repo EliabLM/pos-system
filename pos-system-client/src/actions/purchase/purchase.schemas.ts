@@ -24,10 +24,6 @@ export const createPurchaseInputSchema = z.object({
   purchaseItems: z.array(purchaseItemInputSchema).min(1, 'La compra debe tener al menos un artículo').max(500),
 });
 
-export const updatePurchaseInputSchema = z.object({
-  notes: longText.nullish(),
-});
-
 export const cancelReasonSchema = longText.optional();
 
 export const purchaseFiltersSchema = z
@@ -41,20 +37,5 @@ export const purchaseFiltersSchema = z
     maxAmount: money.optional(),
   })
   .optional();
-
-export const dateRangeSchema = z.object({
-  dateFrom: dateInput.optional(),
-  dateTo: dateInput.optional(),
-});
-
-export const purchaseNumberSchema = z.string().trim().min(1, 'Número de compra es requerido').max(64);
-
-export const updatePurchaseItemInputSchema = purchaseItemInputSchema
-  .pick({ quantity: true, unitPrice: true })
-  .partial();
-
-export type PurchaseItemInput = z.input<typeof purchaseItemInputSchema>;
 export type CreatePurchaseInput = z.input<typeof createPurchaseInputSchema>;
-export type UpdatePurchaseInput = z.input<typeof updatePurchaseInputSchema>;
 export type PurchaseFiltersInput = z.input<typeof purchaseFiltersSchema>;
-export type UpdatePurchaseItemInput = z.input<typeof updatePurchaseItemInputSchema>;

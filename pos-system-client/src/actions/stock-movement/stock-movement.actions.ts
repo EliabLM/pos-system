@@ -1,6 +1,6 @@
 'use server';
 
-import { MembershipRole, Prisma, StockMovement, StockMovementType } from '@pos/core/prisma/client';
+import { MembershipRole, Prisma, StockMovement } from '@pos/core/prisma/client';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
@@ -9,26 +9,18 @@ import {
   idSchema,
   internalError,
   invalidInput,
-  pageArgs,
   paginationSchema,
   type PaginationInput,
 } from '../common.schemas';
 import { isTransactionConflict, transactionConflictResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { auditStockAdjustment, recordStockMovement, StockMovementError } from './record-stock-movement';
-import { deleteStockMovementForActor, updateStockMovementForActor } from './stock-movement-transaction';
 import { stockMovementInclude, type StockMovementWithRelations } from './stock-movement.include';
-import { listStockMovementsByDateRange, STOCK_MOVEMENT_ORDER } from './stock-movement-list';
+import { STOCK_MOVEMENT_ORDER } from './stock-movement-list';
 import {
   createStockMovementInputSchema,
-  dateRangeFiltersSchema,
-  optionalDate,
-  requiredDate,
   stockMovementFiltersSchema,
-  updateStockMovementInputSchema,
   type CreateStockMovementInput,
-  type DateRangeFiltersInput,
   type StockMovementFiltersInput,
-  type UpdateStockMovementInput,
 } from './stock-movement.schemas';
 
 /** Inventory (movements, summaries, analytics) is OWNER only, reads included. */
@@ -36,9 +28,7 @@ const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const movementNotFound = () =>
   ({ status: 404, message: 'Movimiento de stock no encontrado', data: null }) as const;
-const productNotFound = () => ({ status: 404, message: 'Producto no encontrado', data: null }) as const;
 const invalidMovementId = () => invalidInput('ID del movimiento de stock es requerido');
-const invalidProductId = () => invalidInput('ID del producto es requerido');
 
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
@@ -52,12 +42,6 @@ const storeBelongsTo = async (storeId: string, organizationId: string) =>
     where: { id: storeId, organizationId, isDeleted: false },
     select: { id: true },
   }));
-
-const findOrgProduct = (productId: string, organizationId: string) =>
-  prisma.product.findFirst({
-    where: { id: productId, organizationId, isDeleted: false },
-    select: { id: true, currentStock: true },
-  });
 
 // CREATE
 export const createStockMovement = async (
@@ -163,230 +147,5 @@ export const getStockMovementById = async (
     return { status: 200, message: 'Movimiento de stock obtenido exitosamente', data: serializeDecimals(movement) };
   } catch (error) {
     return handleError(error, 'fetching stock movement');
-  }
-};
-
-// GET BY PRODUCT
-export const getStockMovementsByProductId = async (
-  productId: string,
-  pagination?: PaginationInput
-): Promise<ActionResponse<{ movements: StockMovement[]; total: number } | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    const parsedPagination = paginationSchema.safeParse(pagination);
-    if (!id.success) return invalidProductId();
-    if (!parsedPagination.success) return invalidInput('Paginación inválida');
-
-    const product = await findOrgProduct(id.data, actor.organizationId);
-    if (!product) return productNotFound();
-
-    const page = parsedPagination.data?.page || 1;
-    const limit = parsedPagination.data?.limit || 50;
-    const where = { organizationId: actor.organizationId, productId: product.id };
-
-    const [total, movements] = await Promise.all([
-      prisma.stockMovement.count({ where }),
-      prisma.stockMovement.findMany({
-        where,
-        include: stockMovementInclude,
-        orderBy: [...STOCK_MOVEMENT_ORDER],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
-
-    return {
-      status: 200,
-      message: 'Movimientos de stock del producto obtenidos exitosamente',
-      data: serializeDecimals({ movements, total }),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching stock movements by product');
-  }
-};
-
-// UPDATE (only descriptive fields; quantity and type never change)
-export const updateStockMovement = async (
-  movementId: string,
-  input: UpdateStockMovementInput
-): Promise<ActionResponse<StockMovement | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(movementId);
-    if (!id.success) return invalidMovementId();
-    const parsed = updateStockMovementInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(firstIssue(parsed.error));
-
-    const updates = Object.fromEntries(
-      Object.entries(parsed.data).filter(([, value]) => value !== undefined)
-    );
-    if (Object.keys(updates).length === 0) {
-      return { status: 400, message: 'No hay campos válidos para actualizar', data: null };
-    }
-
-    if (parsed.data.storeId && !(await storeBelongsTo(parsed.data.storeId, actor.organizationId))) {
-      return invalidInput('La tienda especificada no existe');
-    }
-
-    const result = await updateStockMovementForActor(prisma, actor, id.data, updates);
-    return { ...result, data: result.data && serializeDecimals(result.data) };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      return movementNotFound();
-    }
-    return handleError(error, 'updating stock movement');
-  }
-};
-
-// GET STOCK SUMMARY BY PRODUCT
-export const getStockSummaryByProduct = async (
-  productId: string
-): Promise<ActionResponse<{
-  currentStock: number;
-  totalIn: number;
-  totalOut: number;
-  recentMovements: StockMovement[];
-} | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const id = idSchema.safeParse(productId);
-    if (!id.success) return invalidProductId();
-
-    const product = await findOrgProduct(id.data, actor.organizationId);
-    if (!product) return productNotFound();
-
-    const where = { organizationId: actor.organizationId, productId: product.id };
-    const [totalInResult, totalOutResult, recentMovements] = await Promise.all([
-      prisma.stockMovement.aggregate({ where: { ...where, type: 'IN' }, _sum: { quantity: true } }),
-      prisma.stockMovement.aggregate({ where: { ...where, type: 'OUT' }, _sum: { quantity: true } }),
-      prisma.stockMovement.findMany({
-        where,
-        include: stockMovementInclude,
-        orderBy: [...STOCK_MOVEMENT_ORDER],
-        take: 10,
-      }),
-    ]);
-
-    return {
-      status: 200,
-      message: 'Resumen de stock obtenido exitosamente',
-      data: {
-        currentStock: product.currentStock,
-        totalIn: totalInResult._sum.quantity || 0,
-        totalOut: totalOutResult._sum.quantity || 0,
-        recentMovements: serializeDecimals(recentMovements),
-      },
-    };
-  } catch (error) {
-    return handleError(error, 'fetching stock summary');
-  }
-};
-
-// DELETE (only the last movement of the product; reverts its stock)
-export const deleteStockMovement = async (movementId: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    return await deleteStockMovementForActor(prisma, actor, movementId);
-  } catch (error) {
-    return handleError(error, 'deleting stock movement');
-  }
-};
-
-// GET MOVEMENTS BY DATE RANGE
-export const getStockMovementsByDateRange = async (
-  dateFrom: Date,
-  dateTo: Date,
-  filters?: DateRangeFiltersInput,
-  pagination?: PaginationInput
-): Promise<ActionResponse<StockMovement[] | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const from = requiredDate.safeParse(dateFrom);
-    const to = requiredDate.safeParse(dateTo);
-    const parsedFilters = dateRangeFiltersSchema.safeParse(filters);
-    const page = pageArgs(pagination);
-    if (!from.success || !to.success || !parsedFilters.success || !page) return invalidInput('Filtros inválidos');
-
-    const movements = await listStockMovementsByDateRange(
-      prisma,
-      actor.organizationId,
-      { from: from.data, to: to.data, productId: parsedFilters.data?.productId, type: parsedFilters.data?.type },
-      page
-    );
-
-    return {
-      status: 200,
-      message: 'Movimientos de stock por rango de fecha obtenidos exitosamente',
-      data: serializeDecimals(movements),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching stock movements by date range');
-  }
-};
-
-// GET STOCK ANALYTICS
-export const getStockAnalytics = async (
-  dateFrom?: Date,
-  dateTo?: Date
-): Promise<ActionResponse<{
-  movementsByType: { type: StockMovementType; count: number; totalQuantity: number }[];
-  movementsByDate: { date: string; totalIn: number; totalOut: number }[];
-  topMovedProducts: { productId: string; productName: string; totalMovements: number }[];
-} | null>> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const from = optionalDate.safeParse(dateFrom);
-    const to = optionalDate.safeParse(dateTo);
-    if (!from.success || !to.success) return invalidInput('Fechas inválidas');
-    const organizationId = actor.organizationId;
-
-    const whereClause: Prisma.StockMovementWhereInput = { organizationId };
-    if (from.data || to.data) {
-      whereClause.createdAt = {};
-      if (from.data) whereClause.createdAt.gte = from.data;
-      if (to.data) whereClause.createdAt.lte = to.data;
-    }
-
-    const movementsByType = await prisma.stockMovement.groupBy({
-      by: ['type'],
-      where: whereClause,
-      _count: { id: true },
-      _sum: { quantity: true },
-    });
-
-    const topMovedProducts = await prisma.stockMovement.groupBy({
-      by: ['productId'],
-      where: whereClause,
-      _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-      take: 10,
-    });
-
-    const products = await prisma.product.findMany({
-      where: { organizationId, id: { in: topMovedProducts.map((item) => item.productId) } },
-      select: { id: true, name: true },
-    });
-    const productMap = new Map(products.map((p) => [p.id, p.name]));
-
-    return {
-      status: 200,
-      message: 'Analíticas de stock obtenidas exitosamente',
-      data: {
-        movementsByType: movementsByType.map((item) => ({
-          type: item.type,
-          count: item._count.id,
-          totalQuantity: item._sum.quantity || 0,
-        })),
-        movementsByDate: [], // Se podría implementar una agregación por fecha si es necesario
-        topMovedProducts: topMovedProducts.map((item) => ({
-          productId: item.productId,
-          productName: productMap.get(item.productId) || 'Producto desconocido',
-          totalMovements: item._count.id,
-        })),
-      },
-    };
-  } catch (error) {
-    return handleError(error, 'fetching stock analytics');
   }
 };

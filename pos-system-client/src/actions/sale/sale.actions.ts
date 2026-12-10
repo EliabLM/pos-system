@@ -2,29 +2,27 @@
 
 import { RuleError } from '@pos/core/errors';
 import { InvalidCursorError } from '@pos/core/pagination';
-import { Sale, Prisma, SaleStatus, MembershipRole } from '@pos/core/prisma/client';
-import { AS_CREDIT, findSaleRecord, findSales, overdueWhere } from '@pos/core/sale-queries';
+import { Sale, Prisma, MembershipRole } from '@pos/core/prisma/client';
+import { findSaleRecord, findSales } from '@pos/core/sale-queries';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
-import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
+import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { ruleErrorResponse } from '../transaction-errors';
 import { lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
 import {
-  analyticsInputSchema,
   idSchema,
   saleCursorSchema,
   saleFiltersSchema,
   updateSaleInputSchema,
   type CreateSaleInput,
-  type PaginationInput,
   type SaleCursorInput,
   type SaleFiltersInput,
   type UpdateSaleInput,
 } from './sale.schemas';
-import { DEFAULT_PAGE_SIZE, pageArgs, scopedStoreId } from '../common.schemas';
+import { DEFAULT_PAGE_SIZE } from '../common.schemas';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -152,41 +150,6 @@ export const getSaleById = async (
   }
 };
 
-// GET SALE BY NUMBER
-export const getSaleBySaleNumber = async (
-  storeId: string,
-  saleNumber: string
-): Promise<ActionResponse<Serialized<SaleWithRelations> | null>> => {
-  try {
-    const actor = await requireActor();
-    const store = idSchema.safeParse(storeId);
-    if (!store.success || typeof saleNumber !== 'string' || !saleNumber.trim() || saleNumber.length > 64) {
-      return invalidInput('Número de venta es requerido');
-    }
-
-    // El administrador solo encuentra ventas de su tienda: pedir otra da 404 sin consultar.
-    const sale = await findSaleRecord(
-      prisma,
-      actor,
-      { storeId: store.data, saleNumber: saleNumber.trim() },
-      saleInclude
-    );
-
-    if (!sale) return saleNotFound();
-
-    return {
-      status: 200,
-      message: 'Venta obtenida exitosamente',
-      data: serializeDecimals(sale) as unknown as Serialized<SaleWithRelations>,
-    };
-  } catch (error) {
-    const denied = readDenial(error);
-    if (denied) return denied;
-    console.error('Error fetching sale by number:', error);
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
 // UPDATE SALE (solo OWNER). No anula: eso es `cancelSale`, que devuelve stock y dinero.
 export const updateSale = async (
   saleId: string,
@@ -307,214 +270,6 @@ export const cancelSale = async (
     const actor = await requireActor();
     const result = await cancelSaleForActor(prisma, actor, saleId, reason);
     return { ...result, data: result.data && serializeDecimals(result.data) };
-  } catch (error) {
-    return actorErrorResponse(error) ?? internalError();
-  }
-};
-
-// ===========================
-// ANALYTICS AND REPORTS
-// ===========================
-
-// GET SALES ANALYTICS
-export const getSalesAnalytics = async (
-  dateFrom?: Date | string,
-  dateTo?: Date | string,
-  storeId?: string
-): Promise<
-  ActionResponse<{
-    totalSales: number;
-    totalRevenue: number;
-    averageSaleAmount: number;
-    salesByStatus: { status: SaleStatus; count: number; total: number }[];
-    salesByStore: {
-      storeId: string;
-      storeName: string;
-      count: number;
-      total: number;
-    }[];
-    topProducts: {
-      productId: string;
-      productName: string;
-      quantity: number;
-      revenue: number;
-    }[];
-    dailySales: { date: string; count: number; total: number }[];
-  } | null>
-> => {
-  try {
-    const actor = await requireActor();
-    const parsed = analyticsInputSchema.safeParse({ dateFrom, dateTo, storeId });
-    if (!parsed.success) return invalidInput('Filtros de analíticas inválidos');
-    const input = parsed.data;
-    const orgId = actor.organizationId;
-
-    const whereClause: Prisma.SaleWhereInput = {
-      organizationId: orgId,
-      isDeleted: false,
-    };
-
-    if (input.dateFrom || input.dateTo) {
-      whereClause.saleDate = {};
-      if (input.dateFrom) whereClause.saleDate.gte = input.dateFrom;
-      if (input.dateTo) whereClause.saleDate.lte = input.dateTo;
-    }
-
-    const scopedStore = scopedStoreId(actor, input.storeId);
-    if (scopedStore) whereClause.storeId = scopedStore;
-
-    // Agregaciones básicas
-    const [totalStats, salesByStatus, salesByStore, topProducts] =
-      await Promise.all([
-        prisma.sale.aggregate({
-          where: whereClause,
-          _count: { id: true },
-          _sum: { total: true },
-          _avg: { total: true },
-        }),
-        prisma.sale.groupBy({
-          by: ['status'],
-          where: whereClause,
-          _count: { id: true },
-          _sum: { total: true },
-        }),
-        prisma.sale.groupBy({
-          by: ['storeId'],
-          where: whereClause,
-          _count: { id: true },
-          _sum: { total: true },
-        }),
-        prisma.saleItem.groupBy({
-          by: ['productId'],
-          where: {
-            sale: whereClause,
-            isDeleted: false,
-          },
-          _sum: {
-            quantity: true,
-            subtotal: true,
-          },
-          orderBy: {
-            _sum: {
-              subtotal: 'desc',
-            },
-          },
-          take: 10,
-        }),
-      ]);
-
-    // Obtener información de tiendas y productos (siempre de la organización)
-    const storeIds = salesByStore.map((item) => item.storeId);
-    const stores = await prisma.store.findMany({
-      where: { id: { in: storeIds }, organizationId: orgId },
-      select: { id: true, name: true },
-    });
-
-    const productIds = topProducts.map((item) => item.productId);
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds }, organizationId: orgId },
-      select: { id: true, name: true },
-    });
-
-    const storeMap = new Map(stores.map((s) => [s.id, s.name]));
-    const productMap = new Map(products.map((p) => [p.id, p.name]));
-
-    return {
-      status: 200,
-      message: 'Analíticas de ventas obtenidas exitosamente',
-      data: {
-        totalSales: totalStats._count.id,
-        totalRevenue: Number(totalStats._sum.total ?? 0),
-        averageSaleAmount: Number(totalStats._avg.total ?? 0),
-        salesByStatus: salesByStatus.map((item) => ({
-          status: item.status,
-          count: item._count.id,
-          total: Number(item._sum.total ?? 0),
-        })),
-        salesByStore: salesByStore.map((item) => ({
-          storeId: item.storeId,
-          storeName: storeMap.get(item.storeId) || 'Tienda desconocida',
-          count: item._count.id,
-          total: Number(item._sum.total ?? 0),
-        })),
-        topProducts: topProducts.map((item) => ({
-          productId: item.productId,
-          productName: productMap.get(item.productId) || 'Producto desconocido',
-          quantity: item._sum.quantity || 0,
-          revenue: Number(item._sum.subtotal ?? 0),
-        })),
-        dailySales: [], // Se puede implementar agregación por fecha si es necesario
-      },
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    console.error('Error fetching sales analytics:', error);
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-const listPendingSales = async (
-  actor: Actor,
-  storeId: string | undefined,
-  overdueOnly: boolean,
-  pagination: PaginationInput
-): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
-  try {
-    const store = idSchema.optional().safeParse(storeId);
-    if (!store.success) return invalidInput('ID de tienda inválido');
-    const page = pageArgs(pagination);
-    if (!page) return invalidInput('Paginación inválida');
-    const scopedStore = scopedStoreId(actor, store.data);
-
-    const whereClause: Prisma.SaleWhereInput = {
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      ...(overdueOnly ? overdueWhere() : { status: { in: AS_CREDIT } }),
-      ...(scopedStore ? { storeId: scopedStore } : {}),
-    };
-
-    const sales = await prisma.sale.findMany({
-      where: whereClause,
-      include: saleInclude,
-      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
-      ...page,
-    });
-
-    return {
-      status: 200,
-      message: overdueOnly
-        ? 'Ventas vencidas obtenidas exitosamente'
-        : 'Ventas pendientes obtenidas exitosamente',
-      data: serializeDecimals(sales),
-    };
-  } catch (error) {
-    const denied = actorErrorResponse(error);
-    if (denied) return denied;
-    console.error('Error fetching pending sales:', error);
-    return { status: 500, message: 'Error interno del servidor', data: null };
-  }
-};
-
-// GET PENDING SALES
-export const getPendingSales = async (
-  storeId?: string,
-  pagination?: PaginationInput
-): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
-  try {
-    return await listPendingSales(await requireActor(), storeId, false, pagination);
-  } catch (error) {
-    return actorErrorResponse(error) ?? internalError();
-  }
-};
-
-// GET OVERDUE SALES
-export const getOverdueSales = async (
-  storeId?: string,
-  pagination?: PaginationInput
-): Promise<ActionResponse<Serialized<Sale>[] | null>> => {
-  try {
-    return await listPendingSales(await requireActor(), storeId, true, pagination);
   } catch (error) {
     return actorErrorResponse(error) ?? internalError();
   }

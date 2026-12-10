@@ -23,7 +23,6 @@ const password = z
 const optionalStoreId = z.preprocess((value) => (value === '' ? null : value), id.nullish());
 
 export const idSchema = id;
-export const roleSchema = role;
 
 export const updateUserInputSchema = z.object({
   name: z.string().trim().min(1).max(150).optional(),

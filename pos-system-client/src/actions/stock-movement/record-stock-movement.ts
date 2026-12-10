@@ -46,7 +46,7 @@ export const lockProductStock = async (
  * bloqueada por el llamador: ninguna acción escribe `currentStock` por su
  * cuenta.
  */
-export const setProductStock = async (
+const setProductStock = async (
   tx: Prisma.TransactionClient,
   organizationId: string,
   productId: string,

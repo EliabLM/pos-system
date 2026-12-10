@@ -19,17 +19,6 @@ const actions = {
     empty: (data) => assert.deepEqual(data, { movements: [], total: 0 }),
   },
   getStockMovementById: { run: () => stock.getStockMovementById(ID.stockMovement), expectA: 404, adminOnly: true },
-  getStockMovementsByProductId: { run: () => stock.getStockMovementsByProductId(ID.product), expectA: 404, adminOnly: true },
-  updateStockMovement: { run: () => stock.updateStockMovement(ID.stockMovement, { reason: 'x', ...foreign }), expectA: 404, adminOnly: true },
-  getStockSummaryByProduct: { run: () => stock.getStockSummaryByProduct(ID.product), expectA: 404, adminOnly: true },
-  deleteStockMovement: { run: () => stock.deleteStockMovement(ID.stockMovement), expectA: 404, adminOnly: true },
-  getStockMovementsByDateRange: {
-    run: () => stock.getStockMovementsByDateRange(new Date('2026-01-01'), new Date('2026-12-31')),
-    expectA: 200,
-    adminOnly: true,
-    empty: (data) => assert.deepEqual(data, []),
-  },
-  getStockAnalytics: { run: () => stock.getStockAnalytics(), expectA: 200, adminOnly: true },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `stockMovement.${name}`, spec);
 

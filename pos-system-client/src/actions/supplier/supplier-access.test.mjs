@@ -7,15 +7,11 @@ const supplier = await load('src/actions/supplier/supplier.actions.ts');
 
 const actions = {
   getSuppliers: { run: () => supplier.getSuppliers(), expectA: 200, adminOnly: true, empty: (data) => assert.deepEqual(data.suppliers, []) },
-  getSupplierById: { run: () => supplier.getSupplierById(ID.supplier), expectA: 404, adminOnly: true },
-  getSupplierByTaxId: { run: () => supplier.getSupplierByTaxId('900'), expectA: 404, adminOnly: true },
-  getSupplierByEmail: { run: () => supplier.getSupplierByEmail('p@example.com'), expectA: 404, adminOnly: true },
   updateSupplier: { run: () => supplier.updateSupplier(ID.supplier, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteSupplier: { run: () => supplier.softDeleteSupplier(ID.supplier), expectA: 404, adminOnly: true },
   toggleSupplierActiveStatus: { run: () => supplier.toggleSupplierActiveStatus(ID.supplier), expectA: 404, adminOnly: true },
   getSupplierPurchaseHistory: { run: () => supplier.getSupplierPurchaseHistory(ID.supplier), expectA: 404, adminOnly: true },
   getSupplierStatistics: { run: () => supplier.getSupplierStatistics(ID.supplier), expectA: 404, adminOnly: true },
-  getTopSuppliersByPurchases: { run: () => supplier.getTopSuppliersByPurchases(), expectA: 200, adminOnly: true, empty: (data) => assert.deepEqual(data, []) },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `supplier.${name}`, spec);
 

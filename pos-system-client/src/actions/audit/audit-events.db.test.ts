@@ -6,11 +6,11 @@ import bcrypt from 'bcrypt';
 import { auth } from '@/lib/auth/better-auth';
 import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
-import { updateProduct, updateStock } from '../product/products.actions';
+import { updateProduct } from '../product/products.actions';
 import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
 import { cancelSale, createSale } from '../sale/sale.actions';
-import { createStockMovement, deleteStockMovement } from '../stock-movement/stock-movement.actions';
-import { updateUser, updateUserRole } from '../user/user.actions';
+import { createStockMovement } from '../stock-movement/stock-movement.actions';
+import { updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
 /**
@@ -192,26 +192,21 @@ test('cambiar el rol de un miembro suspendido también queda registrado', async 
   assert.deepEqual(row.oldValues, { role: 'ADMIN' });
 });
 
-for (const [name, change] of [
-  ['updateUserRole', (userId: string) => updateUserRole(userId, 'OWNER')],
-  ['updateUser', (userId: string) => updateUser(userId, { role: 'OWNER' })],
-] as const) {
-  test(`cambiar el rol con ${name} deja el rol anterior y el nuevo`, async () => {
-    const member = await createMember(`rol-${name}`, 'ADMIN');
-    const result = await change(member.id);
-    assert.equal(result.status, 200, result.message);
+test('cambiar el rol de un miembro deja el rol anterior y el nuevo', async () => {
+  const member = await createMember('rol', 'ADMIN');
+  const result = await updateUser(member.id, { role: 'OWNER' });
+  assert.equal(result.status, 200, result.message);
 
-    const row = await auditRow('user.role_changed', { targetId: member.id });
-    assert.equal(row.actorUserId, owner.id);
-    assert.equal(row.action, 'ROLE_CHANGE');
-    assert.deepEqual(row.oldValues, { role: 'ADMIN' });
-    assert.deepEqual(row.newValues, { role: 'OWNER' });
+  const row = await auditRow('user.role_changed', { targetId: member.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.equal(row.action, 'ROLE_CHANGE');
+  assert.deepEqual(row.oldValues, { role: 'ADMIN' });
+  assert.deepEqual(row.newValues, { role: 'OWNER' });
 
-    // Saving the same role again is not a change.
-    await change(member.id);
-    await auditRow('user.role_changed', { targetId: member.id });
-  });
-}
+  // Saving the same role again is not a change.
+  await updateUser(member.id, { role: 'OWNER' });
+  await auditRow('user.role_changed', { targetId: member.id });
+});
 
 test('cambiar la contraseña de un miembro queda registrado sin la contraseña', async () => {
   const member = await createMember('clave', 'ADMIN');
@@ -246,29 +241,14 @@ test('cambiar el precio de un producto deja los precios anteriores y nuevos', as
   assert.deepEqual(row.newValues, { salePrice: 1200, costPrice: 600 });
 });
 
-test('ajustar el stock desde el producto deja el stock anterior y el nuevo', async () => {
-  const product = await createProductRow('ajuste');
-  const result = await updateStock(product.id, 15, 'SET');
-  assert.equal(result.status, 200, result.message);
-  const row = await auditRow('stock.adjusted', { targetId: product.id });
-  assert.equal(row.actorUserId, owner.id);
-  assert.deepEqual(row.oldValues, { stock: 20 });
-  assert.deepEqual(row.newValues, { stock: 15, type: 'ADJUSTMENT', reason: 'Ajuste manual de stock' });
-});
-
-test('registrar y borrar un movimiento manual de stock dejan sus filas', async () => {
+test('registrar un movimiento manual de stock deja su fila', async () => {
   const product = await createProductRow('movimiento');
   const created = await createStockMovement({ productId: product.id, type: 'OUT', quantity: 3, reason: 'Merma' });
   assert.equal(created.status, 201, created.message);
   const row = await auditRow('stock.adjusted', { targetId: product.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.deepEqual(row.oldValues, { stock: 20 });
   assert.deepEqual(row.newValues, { stock: 17, type: 'OUT', reason: 'Merma' });
-
-  assert.equal((await deleteStockMovement(created.data!.id)).status, 200);
-  const rows = await db.auditLog.findMany({ where: { targetId: product.id }, orderBy: { id: 'asc' } });
-  assert.equal(rows.length, 2);
-  assert.equal(rows[1].actorUserId, owner.id);
-  assert.deepEqual(rows[1].oldValues, { stock: 17 });
-  assert.deepEqual(rows[1].newValues, { stock: 20, type: 'OUT', reason: 'Movimiento eliminado' });
 });
 
 test('anular una venta deja el estado anterior, el total y el motivo', async () => {

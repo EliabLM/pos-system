@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ensureOwnSellers } from '@pos/core/own-seller';
-import { restoreMember, softDeleteMember } from './membership-lifecycle';
+import { softDeleteMember } from './membership-lifecycle';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * #90: giving a membership up deactivates the seller linked to that account in
- * that organization (it is not deleted, historical sales keep it) and restoring
- * the membership reactivates the SAME seller. Sign-in repair (ensureOwnSellers)
- * neither resurrects it during the baja nor creates a second one afterwards.
+ * that organization (it is not deleted, historical sales keep it). Sign-in repair
+ * (ensureOwnSellers) neither resurrects it during the baja nor creates another.
  * Runs against real PostgreSQL (`pnpm test:db`).
  */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
@@ -83,33 +82,4 @@ test('el inicio de sesión no resucita el vendedor de la membresía dada de baja
   assert.equal(sellers.length, 1, 'no crea otro vendedor');
   assert.equal(sellers[0].id, sellerId);
   assert.equal(sellers[0].isActive, false, 'sigue desactivado');
-});
-
-test('restaurar reactiva el mismo vendedor (mismo id) y no crea otro', async () => {
-  await app.$transaction((tx) => restoreMember(tx, { userId, organizationId }));
-  await ensureOwnSellers(app, userId);
-
-  const membership = await db.membership.findFirstOrThrow({ where: { userId, organizationId } });
-  assert.equal(membership.deletedAt, null);
-
-  const sellers = await linkedSellers();
-  assert.equal(sellers.length, 1, 'el único (organización, usuario) impide duplicarlo');
-  assert.equal(sellers[0].id, sellerId);
-  assert.equal(sellers[0].isActive, true);
-  assert.deepEqual(await activeSellers(), [{ id: sellerId }]);
-});
-
-test('la FK RESTRICT impide borrar el usuario mientras su vendedor siga ligado', async () => {
-  const doomed = await db.user.create({ data: { name: `${TAG} Doomed`, email: `${TAG}-doomed@pos.test` } });
-  await db.seller.create({ data: { organizationId, userId: doomed.id, name: `${TAG} Doomed` } });
-
-  await assert.rejects(
-    db.user.delete({ where: { id: doomed.id } }),
-    (error: unknown) =>
-      typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2003',
-    'por eso deleteUser responde con un mensaje explícito',
-  );
-
-  await db.seller.deleteMany({ where: { userId: doomed.id } });
-  await db.user.delete({ where: { id: doomed.id } });
 });

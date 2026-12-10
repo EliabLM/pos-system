@@ -7,10 +7,8 @@ const paymentMethod = await load('src/actions/payment-methods/payment-methods.ac
 
 const actions = {
   getPaymentMethods: { run: () => paymentMethod.getPaymentMethods(), expectA: 200, empty: (data) => assert.deepEqual(data, []) },
-  getPaymentMethodById: { run: () => paymentMethod.getPaymentMethodById(ID.paymentMethod), expectA: 404 },
   updatePaymentMethod: { run: () => paymentMethod.updatePaymentMethod(ID.paymentMethod, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeletePaymentMethod: { run: () => paymentMethod.softDeletePaymentMethod(ID.paymentMethod), expectA: 404, adminOnly: true },
-  deletePaymentMethod: { run: () => paymentMethod.deletePaymentMethod(ID.paymentMethod), expectA: 404, adminOnly: true },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `paymentMethod.${name}`, spec);
 

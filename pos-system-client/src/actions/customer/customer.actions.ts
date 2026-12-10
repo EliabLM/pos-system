@@ -6,11 +6,10 @@ import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { isOverdue } from '@pos/core/sale-queries';
-import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, topLimitSchema, type PaginationInput } from '../common.schemas';
+import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, type PaginationInput } from '../common.schemas';
 import {
   createCustomerInputSchema,
   customerFiltersSchema,
-  customerLookupSchema,
   updateCustomerInputSchema,
   type CreateCustomerInput,
   type CustomerFiltersInput,
@@ -140,52 +139,6 @@ export const getCustomers = async (
     return { status: 200, message: 'Clientes obtenidos exitosamente', data: { customers: serializeDecimals(customers), total } };
   } catch (error) {
     return handleError(error, 'fetching customers');
-  }
-};
-
-/** One live customer of the organization; the admin only finds active ones. */
-const findCustomer = async (actor: Actor, where: Prisma.CustomerWhereInput) => {
-  const customer = await prisma.customer.findFirst({
-    where: { ...customerWhere(actor, { status: 'all' }), ...where },
-    include: includeFor(actor),
-  });
-  if (!customer) return customerNotFound();
-  return { status: 200, message: 'Cliente obtenido exitosamente', data: serializeDecimals(customer) } as const;
-};
-
-// GET BY ID (any member)
-export const getCustomerById = async (customerId: string): Promise<ActionResponse<Customer | null>> => {
-  try {
-    const actor = await requireActor();
-    const id = idSchema.safeParse(customerId);
-    if (!id.success) return invalidCustomerId();
-    return await findCustomer(actor, { id: id.data });
-  } catch (error) {
-    return handleError(error, 'fetching customer');
-  }
-};
-
-// GET BY EMAIL (any member)
-export const getCustomerByEmail = async (email: string): Promise<ActionResponse<Customer | null>> => {
-  try {
-    const actor = await requireActor();
-    const value = customerLookupSchema.safeParse(email);
-    if (!value.success) return invalidInput('Email es requerido');
-    return await findCustomer(actor, { email: value.data });
-  } catch (error) {
-    return handleError(error, 'fetching customer by email');
-  }
-};
-
-// GET BY DOCUMENT (any member)
-export const getCustomerByDocument = async (document: string): Promise<ActionResponse<Customer | null>> => {
-  try {
-    const actor = await requireActor();
-    const value = customerLookupSchema.safeParse(document);
-    if (!value.success) return invalidInput('Documento es requerido');
-    return await findCustomer(actor, { document: value.data });
-  } catch (error) {
-    return handleError(error, 'fetching customer by document');
   }
 };
 
@@ -416,61 +369,5 @@ export const getCustomerStatistics = async (
     };
   } catch (error) {
     return handleError(error, 'fetching customer statistics');
-  }
-};
-
-// TOP CUSTOMERS BY PURCHASES
-export const getTopCustomersByPurchases = async (
-  limit: number = 10
-): Promise<
-  ActionResponse<
-    | {
-        customerId: string;
-        customerName: string;
-        totalPurchases: number;
-        totalSpent: number;
-      }[]
-    | null
-  >
-> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    const take = topLimitSchema.safeParse(limit);
-    if (!take.success) return invalidInput();
-    const organizationId = actor.organizationId;
-
-    const topCustomers = await prisma.sale.groupBy({
-      by: ['customerId'],
-      where: {
-        organizationId,
-        isDeleted: false,
-        status: { not: 'CANCELLED' },
-        customerId: { not: null },
-      },
-      _count: { id: true },
-      _sum: { total: true },
-      orderBy: { _sum: { total: 'desc' } },
-      take: take.data,
-    });
-
-    const customerIds = topCustomers.map((item) => item.customerId).filter((id): id is string => id !== null);
-    const customers = await prisma.customer.findMany({
-      where: { id: { in: customerIds }, organizationId },
-      select: { id: true, firstName: true, lastName: true },
-    });
-    const customerMap = new Map(customers.map((c) => [c.id, `${c.firstName} ${c.lastName}`]));
-
-    return {
-      status: 200,
-      message: 'Mejores clientes obtenidos exitosamente',
-      data: topCustomers.map((item) => ({
-        customerId: item.customerId || '',
-        customerName: customerMap.get(item.customerId || '') || 'Cliente desconocido',
-        totalPurchases: item._count.id,
-        totalSpent: Number(item._sum.total ?? 0),
-      })),
-    };
-  } catch (error) {
-    return handleError(error, 'fetching top customers');
   }
 };

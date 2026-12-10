@@ -8,7 +8,6 @@ const emptyList = (data) => assert.deepEqual(data, []);
 
 const actions = {
   getCategories: { run: () => category.getCategories(true), expectA: 200, empty: emptyList },
-  getCategoryById: { run: () => category.getCategoryById(ID.category), expectA: 404 },
   updateCategory: { run: () => category.updateCategory(ID.category, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteCategory: { run: () => category.softDeleteCategory(ID.category), expectA: 404, adminOnly: true },
 };

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { listStockMovementsByDateRange } from './stock-movement-list';
+import { STOCK_MOVEMENT_ORDER } from './stock-movement-list';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
@@ -43,10 +43,11 @@ after(async () => {
 });
 
 test('movimientos con el mismo created_at repartidos en páginas: ninguno se repite ni se pierde', async () => {
-  const filters = { from: new Date(AT.getTime() - 1000), to: new Date(AT.getTime() + 1000), productId };
   const pages = [];
   for (let skip = 0; skip < 6; skip += 2) {
-    pages.push(await listStockMovementsByDateRange(app, organizationId, filters, { skip, take: 2 }));
+    pages.push(await app.stockMovement.findMany({
+      where: { organizationId, productId }, orderBy: [...STOCK_MOVEMENT_ORDER], skip, take: 2,
+    }));
   }
   assert.deepEqual(pages.map((page) => page.length), [2, 2, 1]);
   const ids = pages.flat().map((movement) => movement.id);
@@ -54,15 +55,4 @@ test('movimientos con el mismo created_at repartidos en páginas: ninguno se rep
   assert.equal(new Set(ids).size, 5, 'sin repetidos entre páginas');
   assert.deepEqual([...ids].sort(), all.map((m) => m.id).sort(), 'todas las filas aparecen');
   assert.deepEqual(ids, [...ids].sort().reverse(), 'el empate se resuelve por id descendente');
-});
-
-test('otra organización no ve los movimientos', async () => {
-  const foreignId = (await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org', isDeleted: false } })).id;
-  const page = await listStockMovementsByDateRange(
-    app,
-    foreignId,
-    { from: new Date(AT.getTime() - 1000), to: new Date(AT.getTime() + 1000), productId },
-    { skip: 0, take: 50 }
-  );
-  assert.deepEqual(page, []);
 });

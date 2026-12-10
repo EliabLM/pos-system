@@ -11,7 +11,6 @@ import {
 import {
   addSalePaymentForActor,
   deleteSalePaymentForActor,
-  listSalePaymentsForActor,
   updateSalePaymentForActor,
 } from './sale-payment-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
@@ -360,27 +359,6 @@ test('el administrador solo edita o borra pagos de su propio turno abierto; el p
 
   await close('admin1', shift1, 0);
   await close('admin2', shift2, 0);
-});
-
-test('el administrador solo lee los abonos de las ventas de su tienda', async () => {
-  const shiftId = await open('admin1', registerIds[0], 0);
-  const saleId = await creditSale('admin1');
-  const payment = await abono('admin1', saleId, 1_000);
-  assert.equal(payment.status, 201, payment.message);
-
-  const own = await listSalePaymentsForActor(app, actor('admin1'), saleId);
-  assert.equal(own.status, 200, own.message);
-  assert.equal(own.data!.length, 1);
-  const owner = await listSalePaymentsForActor(app, actor('owner'), saleId);
-  assert.equal(owner.data!.length, 1);
-
-  const otherStoreAdmin = await listSalePaymentsForActor(app, actor('adminB'), saleId);
-  assert.equal(otherStoreAdmin.status, 403, otherStoreAdmin.message);
-  assert.equal(otherStoreAdmin.data, null);
-  const foreign = await listSalePaymentsForActor(app, actor('foreign'), saleId);
-  assert.deepEqual(foreign.data, []);
-
-  await close('admin1', shiftId, 1_000);
 });
 
 test('la excepción del trigger de ventas solo deja cambiar el estado de cobro de una venta de un turno cerrado', async () => {

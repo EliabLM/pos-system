@@ -2,7 +2,6 @@ import { Prisma, PrismaClient, SalePayment } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
 import { RuleError } from '@pos/core/errors';
-import { assertPaymentStore } from '@pos/core/sale-access';
 import { addSalePayment, deleteSalePayment, updateSalePayment } from '@pos/core/sale-payments';
 import { ruleErrorResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import {
@@ -101,35 +100,5 @@ export const deleteSalePaymentForActor = async (
     return { status: 200, message: 'Pago eliminado exitosamente', data: null };
   } catch (error) {
     return failure(error, 'deleting');
-  }
-};
-
-export const listSalePaymentsForActor = async (
-  db: PrismaClient,
-  actor: Actor,
-  saleIdInput: string
-): Promise<ActionResponse<SalePaymentWithRelations[] | null>> => {
-  const id = idSchema.safeParse(saleIdInput);
-  if (!id.success) return invalidInput('ID de venta es requerido');
-  try {
-    const sale = await db.sale.findFirst({
-      where: { id: id.data, organizationId: actor.organizationId, isDeleted: false },
-      select: { storeId: true },
-    });
-    if (!sale) return { status: 200, message: 'Pagos de venta obtenidos exitosamente', data: [] };
-    assertPaymentStore(actor, sale.storeId);
-
-    const payments = await db.salePayment.findMany({
-      where: {
-        saleId: id.data,
-        isDeleted: false,
-        sale: { organizationId: actor.organizationId, isDeleted: false },
-      },
-      include: salePaymentInclude,
-      orderBy: { paymentDate: 'desc' },
-    });
-    return { status: 200, message: 'Pagos de venta obtenidos exitosamente', data: payments };
-  } catch (error) {
-    return failure(error, 'fetching');
   }
 };

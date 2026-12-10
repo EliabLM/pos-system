@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { restoreMember, softDeleteMember } from './membership-lifecycle';
+import { softDeleteMember } from './membership-lifecycle';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
  * #336: giving a membership up revokes the person's assistant connections in
- * that organization, with their tokens, and restoring it does not bring them
- * back. Runs against real PostgreSQL (`pnpm test:db`).
+ * that organization, with their tokens. Runs against real PostgreSQL (`pnpm test:db`).
  */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
@@ -71,10 +70,4 @@ test('la baja revoca las conexiones de asistente de la persona en esa organizaci
   assert.deepEqual(await connectionsOf(userId, organizationId), [0, 0]);
   assert.deepEqual(await connectionsOf(userId, otherOrganizationId), [1, 1], 'las de otra organización siguen');
   assert.deepEqual(await connectionsOf(colleagueId, organizationId), [1, 1], 'las de otra persona siguen');
-});
-
-test('restaurar la membresía no revive las conexiones', async () => {
-  await app.$transaction((tx) => restoreMember(tx, { userId, organizationId }));
-
-  assert.deepEqual(await connectionsOf(userId, organizationId), [0, 0]);
 });

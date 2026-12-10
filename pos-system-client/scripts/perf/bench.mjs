@@ -95,11 +95,8 @@ const fin = { startDate: yearAgo, endDate: today };
 
 const cases = {
   'Listado ventas (pág. 1)': () => m.sale.getSales(undefined, false, { page: 1, limit: 50 }),
-  'Ventas pendientes': () => m.sale.getPendingSales(),
   'Listado compras (pág. 1)': () => m.purchase.getPurchases(undefined, false, { page: 1, limit: 50 }),
-  'Compras recibidas': () => m.purchase.getReceivedPurchases(),
   'Listado movimientos (pág. 1)': () => m.stock.getStockMovements(undefined, { page: 1, limit: 50 }),
-  'Movimientos por rango (1 año)': () => m.stock.getStockMovementsByDateRange(new Date(yearAgo), new Date()),
   'Listado clientes (pág. 1)': () => m.customer.getCustomers(undefined, false, { page: 1, limit: 50 }),
   'Dashboard KPIs': () => m.dashboard.getDashboardKPIs(),
   'Dashboard ventas por periodo (año)': () => m.dashboard.getSalesByPeriod('year'),

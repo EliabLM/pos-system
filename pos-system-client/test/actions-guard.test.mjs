@@ -129,7 +129,7 @@ test('guardián: listas de pendientes y públicas al día', () => {
   }
   for (const rel of Object.keys(ONBOARDING)) assert.ok(existsSync(join(ACTIONS_DIR, rel)), `ONBOARDING obsoleto: ${rel}`);
   const MIGRATED = ['sale', 'sale-payment', 'user', 'organization', 'product', 'category', 'brand', 'unit-measure', 'stock-movement',
-    'customer', 'supplier', 'purchase', 'purchase-item', 'payment-methods', 'store', 'system-config', 'dashboard', 'reports'];
+    'customer', 'supplier', 'purchase', 'payment-methods', 'store', 'system-config', 'dashboard', 'reports'];
   for (const mod of MIGRATED) {
     assert.ok(!PENDING[mod], `${mod} no puede volver a PENDING`);
     assert.ok(results.some((r) => r.module === mod), `${mod} debe tener actions 'use server'`);

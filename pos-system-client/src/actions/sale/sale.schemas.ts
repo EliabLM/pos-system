@@ -68,13 +68,6 @@ export const saleFiltersSchema = z
   })
   .optional();
 
-export const paginationSchema = z
-  .object({
-    page: z.number().int().positive().max(100_000).optional(),
-    limit: z.number().int().positive().max(200).optional(),
-  })
-  .optional();
-
 /** The sales table pages by cursor: `nextCursor` of the previous page. */
 export const saleCursorSchema = z
   .object({
@@ -91,12 +84,6 @@ export const updateSaleInputSchema = z.object({
   notes: longText.nullish(),
 });
 
-export const analyticsInputSchema = z.object({
-  dateFrom: z.coerce.date().optional(),
-  dateTo: z.coerce.date().optional(),
-  storeId: id.optional(),
-});
-
 export const updateSalePaymentInputSchema = z.object({
   amount: money.positive().optional(),
   reference: shortText.nullish(),
@@ -106,7 +93,6 @@ export const updateSalePaymentInputSchema = z.object({
 
 export type CreateSaleInput = z.input<typeof createSaleInputSchema>;
 export type SaleFiltersInput = z.input<typeof saleFiltersSchema>;
-export type PaginationInput = z.input<typeof paginationSchema>;
 export type SaleCursorInput = z.input<typeof saleCursorSchema>;
 export type UpdateSaleInput = z.input<typeof updateSaleInputSchema>;
 export type SalePaymentInput = z.input<typeof salePaymentInputSchema>;

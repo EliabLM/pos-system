@@ -16,7 +16,7 @@ const ID = {
 const OWNER_A = { userId: ID.adminA, organizationId: 'org-a', role: 'OWNER', storeId: null };
 const ADMIN_A = { userId: ID.sellerA, organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 
-const state = { actor: null, reads: [], writes: [], updateError: null, deleteError: null, sellerCount: 0 };
+const state = { actor: null, reads: [], writes: [] };
 globalThis.__userTest = state;
 
 const userRow = (id, org) => ({
@@ -41,14 +41,7 @@ const prisma = {
     findMany: async (args) => { state.reads.push({ model: 'user', where: args.where }); return []; },
     findUniqueOrThrow: async ({ where }) => userRow(where.id, MEMBERS[where.id] ?? 'org-a'),
     create: write('user', 'create', ({ data }) => ({ id: 'new-user', ...data })),
-    update: async (args) => {
-      if (state.updateError) throw state.updateError;
-      return write('user', 'update', ({ where }) => userRow(where.id, MEMBERS[where.id]))(args);
-    },
-    delete: (args) => {
-      if (state.deleteError) throw state.deleteError;
-      return write('user', 'delete')(args);
-    },
+    update: write('user', 'update', ({ where }) => userRow(where.id, MEMBERS[where.id])),
   },
   membership: {
     count: async ({ where }) => (MEMBERS[where.userId] && MEMBERS[where.userId] !== where.organizationId.not ? 1 : 0),
@@ -71,10 +64,6 @@ const prisma = {
   // #75/#87: the account-linked seller follows the user's name.
   seller: {
     updateMany: write('seller', 'updateMany'),
-    count: async ({ where }) => {
-      state.reads.push({ model: 'seller', where });
-      return state.sellerCount;
-    },
   },
   auditLog: { create: write('auditLog', 'create') },
   account: { upsert: write('account', 'upsert') },
@@ -88,7 +77,6 @@ globalThis.__userPrisma = prisma;
 const users = await loadWithMocks('src/actions/user/user.actions.ts', {
   '@pos/core/prisma/client': `
     export const Prisma = { PrismaClientKnownRequestError: class extends Error { constructor(code) { super(code); this.code = code; } } };
-    globalThis.__userPrismaNs = Prisma;
     export const MembershipRole = { OWNER: 'OWNER', ADMIN: 'ADMIN' };
     export const MembershipStatus = { ACTIVE: 'ACTIVE' };`,
   '@/lib/auth/actor': `
@@ -111,7 +99,7 @@ const users = await loadWithMocks('src/actions/user/user.actions.ts', {
 });
 
 function reset(actor) {
-  Object.assign(state, { actor, reads: [], writes: [], updateError: null, deleteError: null, sellerCount: 0 });
+  Object.assign(state, { actor, reads: [], writes: [] });
 }
 
 const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
@@ -119,13 +107,9 @@ const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
 /** Acciones de administración con un usuario de la organización B como objetivo. */
 const adminActions = {
   getUsers: () => users.getUsers(),
-  getUsersByRole: () => users.getUsersByRole('ADMIN'),
   updateUser: () => users.updateUser(ID.userB, { name: 'x', ...foreign }),
-  updateUserRole: () => users.updateUserRole(ID.userB, 'OWNER'),
   toggleUserStatus: () => users.toggleUserStatus(ID.userB, false),
   softDeleteUser: () => users.softDeleteUser(ID.userB),
-  restoreUser: () => users.restoreUser(ID.userB),
-  deleteUser: () => users.deleteUser(ID.userB),
 };
 
 test('usuario sin membresía (recién registrado): 403 en toda la gestión de usuarios, sin tocar la BD', async () => {
@@ -151,7 +135,7 @@ test('ADMIN: 403 en las acciones de administración', async () => {
 });
 
 test('OWNER de A: un usuario de B es inexistente (404) y no se escribe nada', async () => {
-  for (const name of ['updateUser', 'updateUserRole', 'toggleUserStatus', 'softDeleteUser', 'restoreUser', 'deleteUser']) {
+  for (const name of ['updateUser', 'toggleUserStatus', 'softDeleteUser']) {
     reset(OWNER_A);
     assert.equal((await adminActions[name]()).status, 404, name);
     assert.deepEqual(state.writes, [], name);
@@ -163,7 +147,7 @@ test('OWNER de A: un usuario de B es inexistente (404) y no se escribe nada', as
 test('OWNER de A: listados filtrados por su organización', async () => {
   reset(OWNER_A);
   await users.getUsers({ search: 'x' });
-  await users.getUsersByRole('ADMIN');
+  await users.getUsers({ role: 'ADMIN' });
   const lists = state.reads.filter((r) => r.where.memberships);
   assert.equal(lists.length, 2);
   for (const r of lists) assert.equal(r.where.memberships.some.organizationId, 'org-a');
@@ -175,12 +159,12 @@ test('el propietario ya no crea administradores con contraseña: entran solo por
 
 test('OWNER de A: gestiona usuarios de su organización y no puede quitarse el rol a sí mismo', async () => {
   reset(OWNER_A);
-  assert.equal((await users.updateUserRole(ID.sellerA, 'OWNER')).status, 200);
+  assert.equal((await users.updateUser(ID.sellerA, { role: 'OWNER' })).status, 200);
   const update = state.writes.find((w) => w.model === 'membership' && w.method === 'updateMany');
   assert.equal(update.where.organizationId, 'org-a');
 
   reset(OWNER_A);
-  assert.equal((await users.updateUserRole(ID.adminA, 'ADMIN')).status, 400);
+  assert.equal((await users.updateUser(ID.adminA, { role: 'ADMIN' })).status, 400);
   assert.equal((await users.toggleUserStatus(ID.adminA, false)).status, 400);
   assert.equal((await users.softDeleteUser(ID.adminA)).status, 400);
   assert.deepEqual(state.writes, []);
@@ -248,12 +232,6 @@ test('OWNER: no puede asignar una tienda inactiva o borrada: 400 con el mensaje 
   }
 });
 
-test('OWNER: restaurar un usuario cuyo email ya se reutilizó → 409 (no 500)', async () => {
-  reset(OWNER_A);
-  state.updateError = new globalThis.__userPrismaNs.PrismaClientKnownRequestError('P2002');
-  assert.equal((await users.restoreUser(ID.sellerA)).status, 409);
-});
-
 test('baja de membresía: desactiva el vendedor ligado en esa organización, sin borrarlo (#90)', async () => {
   reset(OWNER_A);
   const result = await users.softDeleteUser(ID.sellerA);
@@ -271,54 +249,4 @@ test('baja de membresía: desactiva el vendedor ligado en esa organización, sin
   const membershipWrite = state.writes.find((w) => w.model === 'membership' && w.method === 'updateMany');
   assert.equal(membershipWrite.where.organizationId, 'org-a');
   assert.ok(membershipWrite.data.deletedAt instanceof Date, 'membresía dada de baja');
-});
-
-test('restaurar membresía: reactiva el mismo vendedor ligado y no crea otro (#90)', async () => {
-  reset(OWNER_A);
-  const result = await users.restoreUser(ID.sellerA);
-  assert.equal(result.status, 200, result.message);
-
-  const sellerWrite = state.writes.find((w) => w.model === 'seller' && w.method === 'updateMany');
-  assert.ok(sellerWrite, 'la restauración reactiva el vendedor ligado');
-  assert.deepEqual(sellerWrite.where, {
-    organizationId: 'org-a',
-    userId: ID.sellerA,
-    isDeleted: false,
-  });
-  assert.deepEqual(sellerWrite.data, { isActive: true });
-  assert.equal(
-    state.writes.some((w) => w.model === 'seller' && w.method === 'create'),
-    false,
-    'no se crea un vendedor nuevo',
-  );
-});
-
-test('borrado duro: el vendedor ligado da un mensaje explícito, no el 409 genérico (#90)', async () => {
-  reset(OWNER_A);
-  state.sellerCount = 1;
-  const result = await users.deleteUser(ID.sellerA);
-  assert.equal(result.status, 409);
-  assert.match(result.message, /vendedor ligado/);
-  assert.equal(state.writes.some((w) => w.model === 'user' && w.method === 'delete'), false);
-});
-
-test('borrado duro: sin vendedor ligado elimina el usuario (#90)', async () => {
-  reset(OWNER_A);
-  const result = await users.deleteUser(ID.sellerA);
-  assert.equal(result.status, 200, result.message);
-  const writes = state.writes.map((w) => `${w.model}.${w.method}`);
-  assert.ok(writes.includes('user.delete'));
-  // #336: its assistant connections go first; their tokens would block the delete.
-  assert.ok(writes.indexOf('assistantConnection.revoke') >= 0);
-  assert.ok(writes.indexOf('assistantConnection.revoke') < writes.indexOf('user.delete'));
-});
-
-test('borrado: un vendedor creado en medio de la operación se explica (#90, #239)', async () => {
-  reset(OWNER_A);
-  state.deleteError = Object.assign(new globalThis.__userPrismaNs.PrismaClientKnownRequestError('P2003'), {
-    meta: { modelName: 'User', driverAdapterError: { cause: { constraint: { index: 'sellers_user_id_fkey' } } } },
-  });
-  const result = await users.deleteUser(ID.sellerA);
-  assert.equal(result.status, 409);
-  assert.match(result.message, /vendedor/);
 });
