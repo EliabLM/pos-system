@@ -16,6 +16,7 @@ import type { AssistantAuthorizationOptions } from './assistant/authorization.js
 import { createMcpEndpoint, type ASSISTANT_RATE_LIMIT } from './assistant/mcp.js';
 import { createConnectPages } from './assistant/pages.js';
 import { ASSISTANT_TOOLS } from './assistant/tools/index.js';
+import type { AnyAssistantTool } from './assistant/tool.js';
 import { docsPage } from './contract/docs.js';
 import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
@@ -33,6 +34,8 @@ export interface AppDependencies {
   fetchClientMetadata?: AssistantAuthorizationOptions['fetchClientMetadata'];
   /** Request limits of /mcp. */
   assistantLimits?: typeof ASSISTANT_RATE_LIMIT;
+  /** Tools of /mcp. Defaults to ASSISTANT_TOOLS (tests add one that writes). */
+  assistantTools?: readonly AnyAssistantTool[];
 }
 
 /** For every request body, /api/auth included. */
@@ -99,10 +102,22 @@ export function createApp(deps: AppDependencies = {}) {
   app.all('/api/auth/*splat', express.text({ type: () => true, limit: BODY_LIMIT }), dropEmptyBody, toNodeHandler(auth));
   app.use('/api/auth', authBodyError);
 
+  // Health and readiness answer even with the API's limit full.
+  const unlimited = new Set(routes.filter((route) => route.unlimited).map((route) => `/api/v1${route.path}`));
+  app.use(
+    rateLimit({
+      skip: (req) => unlimited.has(req.path),
+      windowMs: 60 * 1000,
+      limit: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
+    }),
+  );
   // The assistant (#332). Metadata of the protected resource and of the
   // authorization server (RFC 9728, RFC 8414), answered by Better Auth's
-  // plugins. Above the API's limit: assistants call from shared IPs, and /mcp
-  // counts per connection and organization instead.
+  // plugins, and /mcp. Behind the API's limit per IP, like everything else;
+  // /mcp also counts per connection and organization.
   app.get(
     ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/*splat',
       '/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/*splat'],
@@ -114,22 +129,9 @@ export function createApp(deps: AppDependencies = {}) {
       auth,
       actors,
       resource,
-      tools: ASSISTANT_TOOLS,
+      tools: deps.assistantTools ?? ASSISTANT_TOOLS,
       ...(deps.assistantLimits ? { limits: deps.assistantLimits } : {}),
       onError: (error) => httpLogger.logger.error({ err: error }, 'mcp error'),
-    }),
-  );
-
-  // Health and readiness answer even with the API's limit full.
-  const unlimited = new Set(routes.filter((route) => route.unlimited).map((route) => `/api/v1${route.path}`));
-  app.use(
-    rateLimit({
-      skip: (req) => unlimited.has(req.path),
-      windowMs: 60 * 1000,
-      limit: 300,
-      standardHeaders: true,
-      legacyHeaders: false,
-      handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
     }),
   );
   app.use(createConnectPages(auth));
