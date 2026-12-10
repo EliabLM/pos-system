@@ -2,12 +2,13 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
-import { assertValidKey } from '../../domain/image-keys.js';
-import { WEBP, type ImageStorage, type StoredImage } from './storage.js';
+import { assertValidKey, isValidKey } from '../../domain/image-keys.js';
+import { WEBP, type ListableImageStorage, type ListedImage, type StoredImage } from './storage.js';
 
 export interface S3Config {
   endpoint: string;
@@ -33,7 +34,7 @@ const deletionMark = (key: string) => `${key}.deleted`;
  * Secret Keys. The bucket is private: images reach people only through the
  * API and the web, never by a URL of the provider.
  */
-export class S3ImageStorage implements ImageStorage {
+export class S3ImageStorage implements ListableImageStorage {
   private readonly client: S3Client;
   private readonly bucket: string;
 
@@ -91,6 +92,17 @@ export class S3ImageStorage implements ImageStorage {
   async wasDeleted(key: string): Promise<boolean> {
     assertValidKey(key);
     return this.objectExists(deletionMark(key));
+  }
+
+  async *list(): AsyncIterable<ListedImage> {
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(new ListObjectsV2Command({ Bucket: this.bucket, ContinuationToken: token }));
+      for (const { Key: key, LastModified: lastModified } of page.Contents ?? []) {
+        if (isValidKey(key)) yield { key, lastModified };
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
   }
 
   private async objectExists(objectKey: string): Promise<boolean> {

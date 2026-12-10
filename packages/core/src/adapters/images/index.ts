@@ -9,7 +9,16 @@ export {
   productImageKey,
   productImagePath,
 } from '../../domain/image-keys.js';
-export { DiskImageStorage, FallbackImageStorage, MemoryImageStorage, WEBP, type ImageStorage, type StoredImage } from './storage.js';
+export {
+  DiskImageStorage,
+  FallbackImageStorage,
+  MemoryImageStorage,
+  WEBP,
+  type ImageStorage,
+  type ListableImageStorage,
+  type ListedImage,
+  type StoredImage,
+} from './storage.js';
 export { S3ImageStorage, type S3Config } from './s3-storage.js';
 export { S3_VARIABLES, imageStorageFromEnv, s3ConfigFromEnv } from './config.js';
 export {
@@ -24,3 +33,4 @@ export {
 export { ImageUploadError, readUploadedImage, uploadProductImage, type ImageUploadStatus, type UploadRequest } from './upload.js';
 export { IMAGE_CACHE_CONTROL, imageEtag } from './serve.js';
 export { copyImagesToStorage, type CopySummary } from './copy.js';
+export { ORPHAN_AGE_MS, sweepOrphanImages, type SweepSummary } from './sweep.js';

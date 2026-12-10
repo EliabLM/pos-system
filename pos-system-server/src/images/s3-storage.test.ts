@@ -11,6 +11,18 @@ interface Seen {
   headers: IncomingHttpHeaders;
 }
 
+const SECOND = KEY.replace(/a{8}-/, 'cccccccc-');
+
+/** The bucket listed in two pages: an image in each, and what is not an image. */
+function listPage(page: number): string {
+  const entry = (key: string) => `<Contents><Key>${key}</Key><LastModified>2026-12-01T10:00:00.000Z</LastModified></Contents>`;
+  const body =
+    page === 0
+      ? `${entry(KEY)}${entry(`${KEY}.deleted`)}<IsTruncated>true</IsTruncated><NextContinuationToken>1</NextContinuationToken>`
+      : `${entry(SECOND)}${entry('notas.txt')}<IsTruncated>false</IsTruncated>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult>${body}</ListBucketResult>`;
+}
+
 /** A stand-in for the bucket's S3 API: what OCI receives is what this records. */
 describe('adaptador S3 hacia OCI (sin red)', () => {
   const objects = new Map<string, Buffer>();
@@ -26,7 +38,11 @@ describe('adaptador S3 hacia OCI (sin red)', () => {
         seen.push({ method: req.method ?? '', url: req.url ?? '', headers: req.headers });
         const path = (req.url ?? '').split('?')[0] ?? '';
         const object = objects.get(path);
-        if (req.method === 'PUT') {
+        const query = new URL(req.url ?? '', 'http://bucket').searchParams;
+        if (query.get('list-type') === '2') {
+          res.writeHead(200, { 'content-type': 'application/xml' });
+          res.end(listPage(Number(query.get('continuation-token') ?? 0)));
+        } else if (req.method === 'PUT') {
           objects.set(path, Buffer.concat(chunks));
           res.writeHead(200, { etag: '"x"' }).end();
         } else if (req.method === 'DELETE') {
@@ -85,6 +101,17 @@ describe('adaptador S3 hacia OCI (sin red)', () => {
     expect(await storage.wasDeleted(other)).toBe(true);
     expect([...objects.keys()]).toContain(`/pos-imagenes/${other}.deleted`);
     expect([...objects.keys()]).not.toContain(`/pos-imagenes/${other}`);
+  });
+
+  it('lista todas las imágenes, página por página, sin lo que no es imagen', async () => {
+    const listed = [];
+    for await (const image of storage.list()) listed.push(image);
+
+    const lastModified = new Date('2026-12-01T10:00:00.000Z');
+    expect(listed).toEqual([
+      { key: KEY, lastModified },
+      { key: SECOND, lastModified },
+    ]);
   });
 
   it('nunca pide una clave que no es de imagen', async () => {

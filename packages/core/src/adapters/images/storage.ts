@@ -29,20 +29,39 @@ export interface ImageStorage {
   wasDeleted(key: string): Promise<boolean>;
 }
 
+export interface ListedImage {
+  key: string;
+  /** When it was stored; `undefined` if the storage does not say. */
+  lastModified: Date | undefined;
+}
+
+/** A storage that can say what it holds: what the sweep of orphan images needs. */
+export interface ListableImageStorage extends ImageStorage {
+  /** Every image, in no particular order. */
+  list(): AsyncIterable<ListedImage>;
+}
+
 export const WEBP = 'image/webp';
 
 /** In memory: the tests of the CI, behind the same port as the bucket. */
-export class MemoryImageStorage implements ImageStorage {
-  private readonly stored = new Map<string, StoredImage>();
+export class MemoryImageStorage implements ListableImageStorage {
+  private readonly stored = new Map<string, StoredImage & { lastModified: Date }>();
   private readonly deleted = new Set<string>();
+
+  constructor(private readonly now: () => Date = () => new Date()) {}
 
   async put(key: string, data: Buffer, contentType: string): Promise<void> {
     assertValidKey(key);
-    this.stored.set(key, { data: Buffer.from(data), contentType });
+    this.stored.set(key, { data: Buffer.from(data), contentType, lastModified: this.now() });
   }
 
   async get(key: string): Promise<StoredImage | null> {
-    return this.stored.get(key) ?? null;
+    const image = this.stored.get(key);
+    return image ? { data: image.data, contentType: image.contentType } : null;
+  }
+
+  async *list(): AsyncIterable<ListedImage> {
+    for (const [key, { lastModified }] of [...this.stored]) yield { key, lastModified };
   }
 
   async exists(key: string): Promise<boolean> {
