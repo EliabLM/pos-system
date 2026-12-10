@@ -41,8 +41,13 @@ const METADATA_DOCUMENT = {
 export const OTHER_DOMAIN_CLIENT_ID = 'https://assistant.example.com/oauth/other-domain.json';
 export const OTHER_DOMAIN_REDIRECT_URI = 'https://otro.example.net/callback';
 
+/** Another assistant of the same person: another connection (#334). */
+export const SECOND_ASSISTANT_CLIENT_ID = 'https://assistant.example.com/oauth/second-client.json';
+export const SECOND_ASSISTANT_NAME = 'Otro asistente de prueba';
+
 const DOCUMENTS: Record<string, unknown> = {
   [ASSISTANT_CLIENT_ID]: METADATA_DOCUMENT,
+  [SECOND_ASSISTANT_CLIENT_ID]: { ...METADATA_DOCUMENT, client_id: SECOND_ASSISTANT_CLIENT_ID, client_name: SECOND_ASSISTANT_NAME },
   [OTHER_DOMAIN_CLIENT_ID]: {
     ...METADATA_DOCUMENT,
     client_id: OTHER_DOMAIN_CLIENT_ID,
@@ -90,8 +95,9 @@ export async function listenFirst(): Promise<{ url: string; server: Server; serv
 
 /** The OAuth state the assistant keeps between calls, in memory. */
 export class TestAssistantProvider implements OAuthClientProvider {
-  clientMetadataUrl = ASSISTANT_CLIENT_ID;
   authorizationUrl: URL | null = null;
+
+  constructor(readonly clientMetadataUrl: string = ASSISTANT_CLIENT_ID) {}
   private stored: { client?: StoredOAuthClientInformation; tokens?: StoredOAuthTokens; verifier?: string } = {};
 
   get redirectUrl() {
@@ -267,8 +273,11 @@ export const assistantClient = () =>
  * Connects the official MCP client: the first attempt answers 401, the person
  * authorizes in the browser and the client exchanges the code (PKCE).
  */
-export async function connectAssistant(apiUrl: string, { connect = true, ...choices }: Choices & { connect?: boolean }) {
-  const provider = new TestAssistantProvider();
+export async function connectAssistant(
+  apiUrl: string,
+  { connect = true, clientId, ...choices }: Choices & { connect?: boolean; clientId?: string },
+) {
+  const provider = new TestAssistantProvider(clientId);
   const mcpUrl = new URL('/mcp', apiUrl);
   const firstTry = assistantClient();
   const transport = new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider });
@@ -291,8 +300,8 @@ export async function connectAssistant(apiUrl: string, { connect = true, ...choi
 }
 
 /**
- * A tool that writes, only for the tests: #332 ships none yet, and Consultar
- * must already stop them.
+ * A tool that writes, only for the tests of the scopes (#332): whatever it
+ * does, Consultar must stop it.
  */
 export const writeProbeTool = defineTool({
   name: 'probar_escritura',

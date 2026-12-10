@@ -1,0 +1,686 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Client } from '@modelcontextprotocol/client';
+import { createApp } from '../app.js';
+import { createTenantFixtures, type Member, type Tenant } from '../test/fixtures.js';
+import {
+  ASSISTANT_CLIENT_ID,
+  ASSISTANT_NAME,
+  connectAssistant,
+  fakeMetadataTransport,
+  listenFirst,
+  SECOND_ASSISTANT_CLIENT_ID,
+} from '../test/assistant.js';
+import { createConfirmationKeys } from './confirmation-key.js';
+
+/**
+ * Preparar y confirmar (#334): the official MCP client against the API on a
+ * throwaway PostgreSQL, with an owner and an administrator in two organizations.
+ * What a test checks is what the assistant reads and what stays in the database.
+ */
+const SECRET = 'test-confirmation-secret-0123456789abcdef';
+const ELEVEN_MINUTES = 11 * 60 * 1000;
+
+interface Answer {
+  text: string;
+  data: Record<string, unknown>;
+  isError: boolean;
+}
+
+interface Prepared {
+  key: string;
+  expiresAt: string;
+  summary: Record<string, unknown>;
+}
+
+/** What one tenant sells with. */
+interface Shop {
+  zoom: { id: string; name: string };
+  air: { id: string; name: string };
+  rice: { id: string; name: string };
+  cash: string;
+  transfer: string;
+  customer: { id: string; name: string };
+}
+
+describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, () => {
+  const metadata = fakeMetadataTransport();
+  /** The API's clock for the keys: a test moves it forward to expire them. */
+  const clock = { offset: 0 };
+  const keys = createConfirmationKeys(SECRET, () => Date.now() + clock.offset);
+  let api: Awaited<ReturnType<typeof listenFirst>>;
+  let fixtures: ReturnType<typeof createTenantFixtures>;
+  let alpha: Tenant;
+  let beta: Tenant;
+  let alphaShop: Shop;
+  let betaShop: Shop;
+  const clients: Client[] = [];
+
+  const connect = async (choices: Parameters<typeof connectAssistant>[1]) => {
+    const { client } = await connectAssistant(api.url, choices);
+    if (!client) throw new Error('sin cliente');
+    clients.push(client);
+    return client;
+  };
+
+  /** One connection per person and permission, reused across the tests. */
+  const connections = new Map<string, Client>();
+  const as = async (member: Member, { operate = true }: { operate?: boolean } = {}) => {
+    const id = `${member.email}:${operate}`;
+    const cached = connections.get(id);
+    if (cached) return cached;
+    const client = await connect({ email: member.email, operate });
+    connections.set(id, client);
+    return client;
+  };
+
+  const call = async (client: Client, name: string, args: Record<string, unknown> = {}): Promise<Answer> => {
+    const result = await client.callTool({ name, arguments: args });
+    return {
+      text: result.content.map((block) => (block.type === 'text' ? block.text : '')).join('\n'),
+      data: (result.structuredContent ?? {}) as Record<string, unknown>,
+      isError: result.isError === true,
+    };
+  };
+
+  /** A `preparar_*` that must succeed. */
+  const prepare = async (client: Client, name: string, args: Record<string, unknown>) => {
+    const answer = await call(client, name, args);
+    if (answer.isError) throw new Error(`${name}: ${answer.text}`);
+    return { ...answer, prepared: answer.data as unknown as Prepared };
+  };
+
+  const confirm = (client: Client, key: string) => call(client, 'confirmar', { key });
+
+  const db = () => fixtures.db;
+
+  const shopOf = async (tenant: Tenant): Promise<Shop> => {
+    const organizationId = tenant.organization.id;
+    const product = (name: string, salePrice: number, currentStock: number, sku: string) =>
+      db().product.create({
+        data: { organizationId, name, costPrice: 1_000, salePrice, currentStock, sku },
+        select: { id: true, name: true },
+      });
+    const method = async (name: string, type: 'CASH' | 'TRANSFER') =>
+      (await db().paymentMethod.create({ data: { organizationId, name, type } })).id;
+    for (const member of [tenant.owner, tenant.admin]) {
+      const own = await db().seller.findFirst({ where: { organizationId, userId: member.id } });
+      if (!own) await db().seller.create({ data: { organizationId, userId: member.id, name: member.name } });
+    }
+    await db().seller.create({ data: { organizationId, name: 'Vendedora Lucía' } });
+    const customer = await db().customer.create({
+      data: { organizationId, firstName: 'Carlos', lastName: 'Gómez', document: '1010' },
+    });
+    await db().cashRegister.createMany({
+      data: [
+        { organizationId, storeId: tenant.store.id, name: 'Caja 1' },
+        { organizationId, storeId: tenant.store.id, name: 'Caja 2' },
+      ],
+    });
+    return {
+      zoom: await product('Nike Zoom', 120_000, 10, `ZOOM-${organizationId.slice(0, 6)}`),
+      air: await product('Nike Air', 150_000, 5, `AIR-${organizationId.slice(0, 6)}`),
+      rice: await product('Arroz', 2_500, 1_000, `ARR-${organizationId.slice(0, 6)}`),
+      cash: await method('Efectivo', 'CASH'),
+      transfer: await method('Transferencia', 'TRANSFER'),
+      customer: { id: customer.id, name: 'Carlos Gómez' },
+    };
+  };
+
+  /** Opens the member's shift through the assistant: preparar_apertura and confirmar. */
+  const openShiftByAssistant = async (member: Member, cashRegister: string, base = 100_000) => {
+    const client = await as(member);
+    const { prepared } = await prepare(client, 'preparar_apertura', { cashRegister, base });
+    const done = await confirm(client, prepared.key);
+    if (done.isError) throw new Error(done.text);
+    return done.data.shiftId as string;
+  };
+
+  const salesOf = (tenant: Tenant) => db().sale.count({ where: { organizationId: tenant.organization.id } });
+  const stockOf = async (productId: string) =>
+    (await db().product.findUniqueOrThrow({ where: { id: productId }, select: { currentStock: true } })).currentStock;
+  const assistantAudit = (tenant: Tenant, event: string) =>
+    db().auditLog.findMany({
+      where: { organizationId: tenant.organization.id, metadata: { path: ['event'], equals: event } },
+      orderBy: { createdAt: 'asc' },
+    });
+
+  /** A new member with its own seller, for a test that needs a person without history. */
+  const newMember = async (tenant: Tenant, label: string, role: 'ADMIN' | 'OWNER' = 'ADMIN') => {
+    const member = await fixtures.createUser(label);
+    await db().membership.create({
+      data: {
+        userId: member.id,
+        organizationId: tenant.organization.id,
+        role,
+        ...(role === 'ADMIN' ? { defaultStoreId: tenant.store.id } : {}),
+      },
+    });
+    await db().seller.create({ data: { organizationId: tenant.organization.id, userId: member.id, name: member.name } });
+    return member;
+  };
+
+  beforeAll(async () => {
+    api = await listenFirst();
+    const app = createApp({ apiUrl: api.url, fetchClientMetadata: metadata.fetchClientMetadata, confirmationKeys: keys });
+    api.serve(app);
+    fixtures = createTenantFixtures(app);
+    alpha = await fixtures.createTenant('mcp-op-alfa');
+    beta = await fixtures.createTenant('mcp-op-beta');
+    alphaShop = await shopOf(alpha);
+    betaShop = await shopOf(beta);
+  });
+
+  afterAll(async () => {
+    await Promise.all(clients.map((client) => client.close()));
+    await fixtures.cleanUp();
+    await api.close();
+  });
+
+  it('publica las cinco preparar_* como de solo lectura y confirmar como escritura no idempotente ni reversible', async () => {
+    const { tools } = await (await as(alpha.owner)).listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    for (const name of ['preparar_venta', 'preparar_abono', 'preparar_apertura', 'preparar_ingreso', 'preparar_retiro']) {
+      expect(byName.get(name)?.annotations).toMatchObject({ readOnlyHint: true });
+    }
+    expect(byName.get('confirmar')?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+    });
+  });
+
+  describe('sin turno abierto', () => {
+    it('vender, abonar e ingresar dicen que no hay turno y sugieren preparar_apertura', async () => {
+      const client = await as(alpha.admin);
+      for (const [name, args] of [
+        ['preparar_venta', { items: [{ product: 'Nike Zoom', quantity: 1 }] }],
+        ['preparar_abono', { sale: 'A-000001', amount: 1_000 }],
+        ['preparar_ingreso', { amount: 1_000, reason: 'Cambio' }],
+        ['preparar_retiro', { amount: 1_000, reason: 'Pago proveedor' }],
+      ] as const) {
+        const answer = await call(client, name, args);
+        expect(answer.isError, name).toBe(true);
+        expect(answer.text, name).toContain('No tienes un turno abierto');
+        expect(answer.text, name).toContain('preparar_apertura');
+      }
+    });
+  });
+
+  describe('apertura', () => {
+    it('muestra el último cierre de la caja como referencia, no abre nada hasta confirmar y no abre dos veces', async () => {
+      const caja = await db().cashRegister.findFirstOrThrow({
+        where: { organizationId: alpha.organization.id, name: 'Caja 1' },
+      });
+      await db().cashShift.create({
+        data: {
+          organizationId: alpha.organization.id,
+          cashRegisterId: caja.id,
+          openedById: alpha.owner.id,
+          base: 50_000,
+          status: 'CLOSED',
+          countedCash: 80_000,
+          expectedCash: 80_000,
+          difference: 0,
+          closedAt: new Date(),
+          closedById: alpha.owner.id,
+        },
+      });
+      const client = await as(alpha.admin);
+
+      const { prepared, text } = await prepare(client, 'preparar_apertura', { cashRegister: 'caja 1', base: 90_000 });
+      expect(prepared.summary).toEqual({
+        cashRegister: 'Caja 1',
+        store: alpha.store.name,
+        base: 90_000,
+        lastCountedCash: 80_000,
+        difference: 10_000,
+      });
+      expect(text).toContain('$80.000');
+      expect(text).toContain('Todavía no se ha registrado nada');
+      // The key is in the text too: some clients only give the model the text.
+      expect(text).toContain(prepared.key);
+      const open = { organizationId: alpha.organization.id, openedById: alpha.admin.id, status: 'OPEN' as const };
+      expect(await db().cashShift.count({ where: open })).toBe(0);
+
+      const done = await confirm(client, prepared.key);
+      expect(done.isError).toBe(false);
+      expect(done.data).toMatchObject({ kind: 'opening', cashRegister: 'Caja 1', base: 90_000 });
+      expect(done.text).toContain('Turno abierto en Caja 1');
+
+      const again = await confirm(client, prepared.key);
+      expect(again).toEqual(done);
+      expect(await db().cashShift.count({ where: open })).toBe(1);
+
+      const [entry] = await assistantAudit(alpha, 'assistant.shift_opened');
+      expect(entry).toMatchObject({
+        actorUserId: alpha.admin.id,
+        action: 'CREATE',
+        metadata: {
+          event: 'assistant.shift_opened',
+          channel: 'ASSISTANT',
+          assistant: { clientId: ASSISTANT_CLIENT_ID, name: ASSISTANT_NAME },
+        },
+      });
+    });
+
+    it('sin decir la caja usa la única libre; con varias libres pregunta cuál', async () => {
+      const only = await prepare(await as(alpha.owner), 'preparar_apertura', { base: 10_000 });
+      expect(only.prepared.summary).toMatchObject({ cashRegister: 'Caja 2' });
+
+      const answer = await call(await as(beta.owner), 'preparar_apertura', { base: 10_000 });
+      expect(answer.isError).toBe(true);
+      expect(answer.text).toContain('¿En qué caja abro el turno? Cajas libres: Caja 1');
+      expect(answer.text).toContain('Caja 2');
+    });
+  });
+
+  describe('venta', () => {
+    beforeAll(async () => {
+      await openShiftByAssistant(alpha.owner, 'Caja 2', 200_000);
+    });
+
+    it('con los valores por defecto: vendedor propio, tienda y caja del turno, efectivo por el total', async () => {
+      const client = await as(alpha.admin);
+      const before = { sales: await salesOf(alpha), stock: await stockOf(alphaShop.zoom.id) };
+
+      const { prepared, text } = await prepare(client, 'preparar_venta', {
+        items: [{ product: 'nike zoom', quantity: 2 }],
+        customer: 'Carlos',
+      });
+      expect(prepared.summary).toMatchObject({
+        store: alpha.store.name,
+        cashRegister: 'Caja 1',
+        seller: alpha.admin.name,
+        customer: 'Carlos Gómez',
+        credit: false,
+        lines: [{ product: 'Nike Zoom', quantity: 2, unitPrice: 120_000, listPrice: 120_000, subtotal: 240_000 }],
+        total: 240_000,
+        payments: [{ method: 'Efectivo', amount: 240_000 }],
+        outcome: 'SALE',
+        shortages: [],
+      });
+      expect(text).toContain('2 × Nike Zoom a $120.000 = $240.000');
+      expect(text).toContain('Pago: Efectivo $240.000');
+      // The preview writes nothing.
+      expect(await salesOf(alpha)).toBe(before.sales);
+      expect(await stockOf(alphaShop.zoom.id)).toBe(before.stock);
+
+      const done = await confirm(client, prepared.key);
+      expect(done.isError).toBe(false);
+      expect(done.data).toMatchObject({ kind: 'sale', total: 240_000, paid: 240_000, balance: 0, store: alpha.store.name });
+      expect(done.text).toContain(`Venta ${String(done.data.saleNumber)} registrada`);
+      expect(await stockOf(alphaShop.zoom.id)).toBe(before.stock - 2);
+
+      const sale = await db().sale.findFirstOrThrow({
+        where: { id: done.data.saleId as string },
+        include: { seller: true, salePayments: true },
+      });
+      expect(sale).toMatchObject({ customerId: alphaShop.customer.id, userId: alpha.admin.id, status: 'PAID' });
+      expect(sale.seller.userId).toBe(alpha.admin.id);
+      expect(sale.salePayments.map((payment) => payment.paymentMethodId)).toEqual([alphaShop.cash]);
+
+      const audits = await assistantAudit(alpha, 'assistant.sale_created');
+      expect(audits.at(-1)).toMatchObject({
+        actorUserId: alpha.admin.id,
+        targetId: sale.id,
+        metadata: { channel: 'ASSISTANT', assistant: { name: ASSISTANT_NAME } },
+      });
+    });
+
+    it('confirmar dos veces, también a la vez, registra una sola venta y descuenta el stock una vez', async () => {
+      const client = await as(alpha.admin);
+      const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Arroz', quantity: 3 }] });
+      const before = { sales: await salesOf(alpha), stock: await stockOf(alphaShop.rice.id) };
+
+      const [first, second] = await Promise.all([confirm(client, prepared.key), confirm(client, prepared.key)]);
+      const third = await confirm(client, prepared.key);
+
+      expect(first?.isError).toBe(false);
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+      expect(await salesOf(alpha)).toBe(before.sales + 1);
+      expect(await stockOf(alphaShop.rice.id)).toBe(before.stock - 3);
+    });
+
+    it('nombra a otro vendedor activo, varios medios de pago y un producto por SKU', async () => {
+      const client = await as(alpha.admin);
+      const sku = (await db().product.findUniqueOrThrow({ where: { id: alphaShop.rice.id } })).sku ?? '';
+      const { prepared } = await prepare(client, 'preparar_venta', {
+        items: [{ product: sku, quantity: 4 }],
+        seller: 'lucía',
+        payments: [
+          { method: 'Transferencia', amount: 6_000 },
+          { amount: 4_000 },
+        ],
+      });
+      expect(prepared.summary).toMatchObject({
+        seller: 'Vendedora Lucía',
+        total: 10_000,
+        payments: [
+          { method: 'Transferencia', amount: 6_000 },
+          { method: 'Efectivo', amount: 4_000 },
+        ],
+      });
+    });
+
+    it('con varios productos parecidos muestra hasta 3 con precio y stock y no elige ninguno', async () => {
+      const answer = await call(await as(alpha.admin), 'preparar_venta', { items: [{ product: 'Nike', quantity: 1 }] });
+      expect(answer.isError).toBe(true);
+      expect(answer.text).toContain('Hay varios productos parecidos a «Nike»');
+      expect(answer.text).toContain('Nike Air ($150.000, stock 5)');
+      expect(answer.text).toContain('Nike Zoom ($120.000');
+    });
+
+    it('a crédito exige vencimiento; con él deja el saldo por cobrar', async () => {
+      const client = await as(alpha.admin);
+      const missing = await call(client, 'preparar_venta', {
+        items: [{ product: 'Nike Zoom', quantity: 1 }],
+        customer: '1010',
+        credit: true,
+      });
+      expect(missing.isError).toBe(true);
+      expect(missing.text).toContain('necesita la fecha de vencimiento');
+
+      const { prepared, text } = await prepare(client, 'preparar_venta', {
+        items: [{ product: 'Nike Zoom', quantity: 1 }],
+        customer: '1010',
+        credit: true,
+        dueDate: '2026-12-31',
+        payments: [{ amount: 20_000 }],
+      });
+      expect(prepared.summary).toMatchObject({ credit: true, dueDate: '2026-12-31', paid: 20_000, balance: 100_000 });
+      expect(text).toContain('Saldo por cobrar: $100.000');
+
+      const done = await confirm(client, prepared.key);
+      expect(done.data).toMatchObject({ kind: 'sale', credit: true, dueDate: '2026-12-31', balance: 100_000 });
+    });
+
+    it('el administrador vende a precio de lista; el propietario cambia el precio y queda auditado con el canal', async () => {
+      const denied = await call(await as(alpha.admin), 'preparar_venta', {
+        items: [{ product: 'Nike Air', quantity: 1, unitPrice: 100_000 }],
+      });
+      expect(denied.isError).toBe(true);
+      expect(denied.text).toContain('Solo el propietario cambia el precio');
+
+      const owner = await as(alpha.owner);
+      const { prepared, text } = await prepare(owner, 'preparar_venta', {
+        items: [{ product: 'Nike Air', quantity: 1, unitPrice: 140_000 }],
+      });
+      expect(text).toContain('precio de lista $150.000');
+      const done = await confirm(owner, prepared.key);
+      expect(done.isError).toBe(false);
+
+      const discounts = await db().auditLog.findMany({
+        where: { organizationId: alpha.organization.id, targetId: done.data.saleId as string, metadata: { path: ['event'], equals: 'sale.discount_applied' } },
+      });
+      expect(discounts).toHaveLength(1);
+      expect(discounts[0]?.metadata).toMatchObject({ channel: 'ASSISTANT', assistant: { clientId: ASSISTANT_CLIENT_ID } });
+    });
+
+    it('si el precio cambió desde la vista previa no registra y pide preparar de nuevo', async () => {
+      const client = await as(alpha.admin);
+      const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Nike Air', quantity: 1 }] });
+      const before = await salesOf(alpha);
+      await db().product.update({ where: { id: alphaShop.air.id }, data: { salePrice: 155_000 } });
+      try {
+        const answer = await confirm(client, prepared.key);
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('El precio de Nike Air cambió desde la vista previa');
+        expect(answer.text).toContain('Prepara la operación de nuevo');
+        expect(await salesOf(alpha)).toBe(before);
+      } finally {
+        await db().product.update({ where: { id: alphaShop.air.id }, data: { salePrice: 150_000 } });
+      }
+    });
+
+    it('si el stock cambió desde la vista previa no registra y pide preparar de nuevo', async () => {
+      const client = await as(alpha.admin);
+      const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Nike Air', quantity: 2 }] });
+      const stock = await stockOf(alphaShop.air.id);
+      await db().product.update({ where: { id: alphaShop.air.id }, data: { currentStock: 1 } });
+      try {
+        const answer = await confirm(client, prepared.key);
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('El stock de Nike Air cambió desde la vista previa');
+        expect(await stockOf(alphaShop.air.id)).toBe(1);
+        expect(await db().pendingSale.count({ where: { organizationId: alpha.organization.id } })).toBe(0);
+      } finally {
+        await db().product.update({ where: { id: alphaShop.air.id }, data: { currentStock: stock } });
+      }
+    });
+
+    it('el administrador sin stock suficiente la deja pendiente de aprobación del propietario', async () => {
+      const client = await as(alpha.admin);
+      const stock = await stockOf(alphaShop.air.id);
+      const { prepared, text } = await prepare(client, 'preparar_venta', {
+        items: [{ product: 'Nike Air', quantity: stock + 2 }],
+      });
+      expect(prepared.summary).toMatchObject({
+        outcome: 'APPROVAL',
+        shortages: [{ product: 'Nike Air', requested: stock + 2, available: stock, missing: 2 }],
+      });
+      expect(text).toContain('queda pendiente de aprobación del propietario');
+
+      const done = await confirm(client, prepared.key);
+      expect(done.data).toMatchObject({ kind: 'approval', shortages: [{ product: 'Nike Air', missing: 2 }] });
+      expect(done.text).toContain('enviada para aprobación');
+      expect(await stockOf(alphaShop.air.id)).toBe(stock);
+      const pending = await db().pendingSale.findUniqueOrThrow({ where: { id: done.data.pendingSaleId as string } });
+      expect(pending).toMatchObject({ status: 'PENDING', requestedById: alpha.admin.id });
+      const [requested] = await db().auditLog.findMany({
+        where: { targetId: pending.id, metadata: { path: ['event'], equals: 'sale.approval_requested' } },
+      });
+      expect(requested?.metadata).toMatchObject({ channel: 'ASSISTANT' });
+
+      expect(await confirm(client, prepared.key)).toEqual(done);
+      expect(await db().pendingSale.count({ where: { organizationId: alpha.organization.id } })).toBe(1);
+    });
+
+    it('el propietario sin stock ve la entrada automática por producto y al confirmar la aprueba', async () => {
+      const owner = await as(alpha.owner);
+      const stock = await stockOf(alphaShop.air.id);
+      const { prepared, text } = await prepare(owner, 'preparar_venta', {
+        items: [{ product: 'Nike Air', quantity: stock + 3 }],
+      });
+      expect(prepared.summary).toMatchObject({ outcome: 'APPROVE_SHORTAGE', shortages: [{ product: 'Nike Air', missing: 3 }] });
+      expect(text).toContain('Entrada automática por venta sin stock: 3 de Nike Air');
+
+      const done = await confirm(owner, prepared.key);
+      expect(done.data).toMatchObject({ kind: 'sale', entries: [{ product: 'Nike Air', units: 3 }] });
+      expect(await stockOf(alphaShop.air.id)).toBe(0);
+      await db().product.update({ where: { id: alphaShop.air.id }, data: { currentStock: 5 } });
+    });
+
+    it('no vende productos de otra organización', async () => {
+      const answer = await call(await as(alpha.admin), 'preparar_venta', {
+        items: [{ product: betaShop.zoom.id, quantity: 1 }],
+      });
+      expect(answer.isError).toBe(true);
+      // Beta's product is not found: Alpha's own «Nike Zoom» is never confused with it.
+      expect(answer.text).toContain('No encontré el producto');
+    });
+  });
+
+  describe('abono', () => {
+    it('muestra el saldo que queda, registra una vez y no deja abonar más del saldo', async () => {
+      const client = await as(alpha.admin);
+      const sale = await prepare(client, 'preparar_venta', {
+        items: [{ product: 'Arroz', quantity: 10 }],
+        customer: 'Carlos Gómez',
+        credit: true,
+        dueDate: '2026-12-30',
+      });
+      const created = await confirm(client, sale.prepared.key);
+      const saleNumber = created.data.saleNumber as string;
+
+      const { prepared, text } = await prepare(client, 'preparar_abono', { sale: saleNumber, amount: 10_000 });
+      expect(prepared.summary).toEqual({
+        saleNumber,
+        customer: 'Carlos Gómez',
+        method: 'Efectivo',
+        amount: 10_000,
+        balanceBefore: 25_000,
+        balanceAfter: 15_000,
+      });
+      expect(text).toContain('$25.000 → $15.000');
+      expect(await db().salePayment.count({ where: { saleId: created.data.saleId as string } })).toBe(0);
+
+      const done = await confirm(client, prepared.key);
+      expect(done.data).toMatchObject({ kind: 'payment', saleNumber, amount: 10_000, balance: 15_000 });
+      expect(await confirm(client, prepared.key)).toEqual(done);
+      expect(await db().salePayment.count({ where: { saleId: created.data.saleId as string } })).toBe(1);
+      expect((await assistantAudit(alpha, 'assistant.payment_added')).at(-1)).toMatchObject({
+        actorUserId: alpha.admin.id,
+        metadata: { channel: 'ASSISTANT' },
+      });
+
+      const more = await call(client, 'preparar_abono', { sale: saleNumber, amount: 20_000 });
+      expect(more.isError).toBe(true);
+      expect(more.text).toContain('supera el saldo por cobrar');
+    });
+  });
+
+  describe('ingresos y retiros', () => {
+    it('registra el ingreso una sola vez y no deja retirar más del efectivo esperado', async () => {
+      const member = await newMember(beta, 'mcp-op-caja');
+      await openShiftByAssistant(member, 'Caja 1', 30_000);
+      const client = await as(member);
+
+      const { prepared, text } = await prepare(client, 'preparar_ingreso', { amount: 50_000, reason: 'Cambio' });
+      expect(prepared.summary).toEqual({ type: 'DEPOSIT', amount: 50_000, reason: 'Cambio', cashRegister: 'Caja 1', store: beta.store.name });
+      expect(text).toContain('ingreso de $50.000');
+      const movements = { organizationId: beta.organization.id, createdById: member.id };
+      expect(await db().cashMovement.count({ where: movements })).toBe(0);
+
+      const done = await confirm(client, prepared.key);
+      expect(done.data).toMatchObject({ kind: 'movement', type: 'DEPOSIT', amount: 50_000 });
+      expect(await confirm(client, prepared.key)).toEqual(done);
+      expect(await db().cashMovement.count({ where: movements })).toBe(1);
+      expect((await assistantAudit(beta, 'assistant.cash_movement_recorded')).at(-1)).toMatchObject({
+        actorUserId: member.id,
+        metadata: { channel: 'ASSISTANT' },
+      });
+
+      const over = await call(client, 'preparar_retiro', { amount: 90_000, reason: 'Proveedor' });
+      expect(over.isError).toBe(true);
+      expect(over.text).toContain('dejaría la caja en negativo');
+
+      const withdrawal = await prepare(client, 'preparar_retiro', { amount: 70_000, reason: 'Proveedor' });
+      expect((await confirm(client, withdrawal.prepared.key)).data).toMatchObject({ type: 'WITHDRAWAL', amount: 70_000 });
+    });
+  });
+
+  describe('turno en cierre', () => {
+    it('no prepara ventas, abonos, ingresos ni retiros: «Este turno está en cierre»', async () => {
+      const member = await newMember(beta, 'mcp-op-cierre');
+      const shiftId = await openShiftByAssistant(member, 'Caja 2', 10_000);
+      const client = await as(member);
+      const deposit = await prepare(client, 'preparar_ingreso', { amount: 5_000, reason: 'Cambio' });
+      await db().cashShift.update({
+        where: { id: shiftId },
+        data: { status: 'CLOSING', countedCash: 10_000, expectedCash: 10_000, difference: 0 },
+      });
+
+      for (const [name, args] of [
+        ['preparar_venta', { items: [{ product: 'Arroz', quantity: 1 }] }],
+        ['preparar_abono', { sale: 'A-000001', amount: 1_000 }],
+        ['preparar_ingreso', { amount: 1_000, reason: 'Cambio' }],
+        ['preparar_retiro', { amount: 1_000, reason: 'Proveedor' }],
+      ] as const) {
+        const answer = await call(client, name, args);
+        expect(answer.isError, name).toBe(true);
+        expect(answer.text, name).toContain('Este turno está en cierre');
+      }
+      // What was prepared before the count is not recorded either.
+      const late = await confirm(client, deposit.prepared.key);
+      expect(late.isError).toBe(true);
+      expect(late.text).toContain('Este turno está en cierre');
+    });
+  });
+
+  describe('la clave', () => {
+    const prepareDeposit = async (member: Member, reason: string) =>
+      (await prepare(await as(member), 'preparar_ingreso', { amount: 1_000, reason })).prepared;
+    const depositsOf = (member: Member, reason: string) =>
+      db().cashMovement.count({ where: { createdById: member.id, reason } });
+
+    it('alterada o firmada con otro secreto no registra', async () => {
+      const { key } = await prepareDeposit(alpha.admin, 'Clave alterada');
+      const [version, payload, signature] = key.split('.');
+      const claims = JSON.parse(Buffer.from(payload ?? '', 'base64url').toString()) as { operation: { amount: number } };
+      claims.operation.amount = 1_000_000;
+      const altered = `${version}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${signature}`;
+      const forged = createConfirmationKeys('otro-secreto-que-no-es-el-de-la-api-000').issue(
+        keys.read(key) ?? (() => { throw new Error('clave ilegible'); })(),
+      ).token;
+
+      for (const bad of [altered, forged, `${key}x`, 'no-es-una-clave']) {
+        const answer = await confirm(await as(alpha.admin), bad);
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('Esa clave no es válida');
+      }
+      expect(await depositsOf(alpha.admin, 'Clave alterada')).toBe(0);
+    });
+
+    it('vencida no registra; si ya se había confirmado, devuelve lo registrado', async () => {
+      const client = await as(alpha.admin);
+      const pending = await prepareDeposit(alpha.admin, 'Clave vencida');
+      const confirmed = await prepareDeposit(alpha.admin, 'Clave vencida');
+      const done = await confirm(client, confirmed.key);
+      expect(done.isError).toBe(false);
+
+      clock.offset = ELEVEN_MINUTES;
+      try {
+        const answer = await confirm(client, pending.key);
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('La vista previa venció');
+        // A retry that arrives late gets what was recorded, and nothing new.
+        expect(await confirm(client, confirmed.key)).toEqual(done);
+      } finally {
+        clock.offset = 0;
+      }
+      expect(await depositsOf(alpha.admin, 'Clave vencida')).toBe(1);
+    });
+
+    it('de otra persona o de otra conexión no registra', async () => {
+      const { key } = await prepareDeposit(alpha.admin, 'Clave ajena');
+
+      const owner = await confirm(await as(alpha.owner), key);
+      expect(owner.isError).toBe(true);
+      expect(owner.text).toContain('otra persona');
+
+      const betaOwner = await confirm(await as(beta.owner), key);
+      expect(betaOwner.isError).toBe(true);
+      expect(betaOwner.text).toContain('otra persona');
+
+      const second = await connect({ email: alpha.admin.email, clientId: SECOND_ASSISTANT_CLIENT_ID });
+      const otherConnection = await confirm(second, key);
+      expect(otherConnection.isError).toBe(true);
+      expect(otherConnection.text).toContain('otra conexión');
+
+      expect(await depositsOf(alpha.admin, 'Clave ajena')).toBe(0);
+    });
+  });
+
+  describe('con permiso Consultar', () => {
+    it('ni prepara ni confirma: el permiso no alcanza', async () => {
+      const operar = await as(alpha.admin);
+      const { prepared } = await prepare(operar, 'preparar_ingreso', { amount: 1_000, reason: 'Con Consultar' });
+      const consultar = await connect({ email: alpha.admin.email, operate: false, clientId: SECOND_ASSISTANT_CLIENT_ID });
+
+      for (const [name, args] of [
+        ['preparar_venta', { items: [{ product: 'Arroz', quantity: 1 }] }],
+        ['preparar_abono', { sale: 'A-000001', amount: 1_000 }],
+        ['preparar_apertura', { base: 0 }],
+        ['preparar_ingreso', { amount: 1_000, reason: 'Cambio' }],
+        ['preparar_retiro', { amount: 1_000, reason: 'Cambio' }],
+        ['confirmar', { key: prepared.key }],
+      ] as const) {
+        const answer = await call(consultar, name, args);
+        expect(answer.isError, name).toBe(true);
+        expect(answer.text, name).toContain('Con el permiso Consultar no puedo registrar nada');
+      }
+      expect(await db().cashMovement.count({ where: { reason: 'Con Consultar' } })).toBe(0);
+    });
+  });
+});
