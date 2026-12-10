@@ -46,8 +46,11 @@ test('P0 dos cajas: la caja 1 vende y la caja 2 ve el stock nuevo en menos de 15
   const soda = await newProduct('Gaseosa dos cajas', 5);
 
   // Caja 2: venta abierta, con el producto en el carrito y a la vista en la búsqueda.
-  const second = await openAs(browser, CONFLICT);
+  // Vende el propietario: a un administrador sin stock se le ofrece pedir aprobación (#326).
+  const second = await openAs(browser, OWNER);
   await second.goto('/dashboard/sales/new');
+  await second.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
+  await second.getByRole('option', { name: 'Store Central' }).click();
   await second.getByRole('combobox', { name: 'Seleccionar vendedor' }).click();
   await second.getByRole('option', { name: 'Vendedor Demo' }).click();
   const search = second.getByRole('textbox', { name: 'Buscar productos' });
