@@ -19,10 +19,13 @@ const KINDS = {
   403: 'forbidden',
   404: 'not-found',
   409: 'conflict',
+  411: 'length-required',
   413: 'payload-too-large',
+  415: 'unsupported-media-type',
   422: 'validation',
   429: 'rate-limited',
   500: 'internal',
+  503: 'unavailable',
 } as const;
 
 export const PROBLEM_TITLES = {
@@ -31,10 +34,13 @@ export const PROBLEM_TITLES = {
   403: 'Acción no autorizada',
   404: 'No encontrado',
   409: 'Conflicto',
+  411: 'Falta la longitud',
   413: 'Petición demasiado grande',
+  415: 'Formato no admitido',
   422: 'Datos inválidos',
   429: 'Demasiadas peticiones',
   500: 'Error interno',
+  503: 'Servicio no disponible',
 } as const satisfies Record<keyof typeof KINDS, string>;
 
 export type ProblemStatus = keyof typeof KINDS;

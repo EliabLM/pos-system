@@ -279,6 +279,17 @@ jobs:
           ready server http://127.0.0.1:3001/api/v1/ready
           # The image carries the core and Better Auth: no session is a 401.
           docker exec server node -e "fetch('http://127.0.0.1:3001/api/v1/me').then((r) => process.exit(r.status === 401 ? 0 : 1))"
+          # #347: sharp (installed apart from --no-optional) turns an image into WebP in the
+          # API's image, and the copy script ships in it too (without S3_* it says so).
+          png=iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVQImWM4Y2x8xtiYAUIBACPqBMlwUmUNAAAAAElFTkSuQmCC
+          docker exec server node --input-type=module -e "
+            const { processProductImage, detectImageType } = await import('@pos/core/images');
+            const webp = await processProductImage(Buffer.from('$png', 'base64'));
+            process.exit(detectImageType(webp) === 'webp' ? 0 : 1);"
+          if docker exec server node /app/packages/core/dist/scripts/copy-images-to-bucket.js /tmp > copy.log 2>&1; then
+            echo '::error::la copia corrió sin las variables del bucket'; exit 1
+          fi
+          grep -q 'Faltan las variables del bucket' copy.log || { cat copy.log; echo '::error::el script de copia no arrancó'; exit 1; }
       - name: Reportar tamaño y usuario del contenedor
         run: |
           set -euo pipefail

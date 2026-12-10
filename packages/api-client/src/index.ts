@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch';
-import type { paths, Problem } from '@pos/dto-types';
+import type { ImageUpload, paths, Problem } from '@pos/dto-types';
 
 /**
  * Client of `pos-system-server`, typed by the OpenAPI contract: every path,
@@ -88,4 +88,25 @@ export function newIdempotencyKey(): string {
   bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** A file of React Native (camera or gallery): what its `FormData` takes. */
+export interface NativeFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+
+/**
+ * Uploads the image of a product (`POST /api/v1/images`, owner only) and gives
+ * its key and the URL the API serves it at. JPG, PNG or WebP, up to the
+ * server's limit; the server turns it into WebP.
+ */
+export function uploadImage(api: ApiClient, file: Blob | NativeFile, name = 'imagen'): Promise<ImageUpload> {
+  const form = new FormData();
+  if (typeof Blob !== 'undefined' && file instanceof Blob) form.append('file', file, name);
+  // React Native's FormData reads `{ uri, name, type }`; the web's types only know Blob.
+  else form.append('file', file as unknown as Blob);
+  // The contract types the multipart field as a string; the body that travels is the form.
+  return unwrap(api.POST('/api/v1/images', { body: form as unknown as { file: string } }));
 }

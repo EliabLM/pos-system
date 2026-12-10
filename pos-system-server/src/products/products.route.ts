@@ -51,13 +51,13 @@ const productQuery = z.object({
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);
 
-const absoluteImage = <Item extends { image: string | null }>({ image, ...item }: Item, webUrl: string) => ({
-  ...item,
-  imageUrl: image ? new URL(image, webUrl).href : null,
-});
-
-/** `webUrl`: public origin of the web, which serves the images (`/api/images/…`). */
-export const createProductRoutes = (actors: ActorResolver, webUrl: string) => [
+/** `imageUrl`: the absolute URL of a stored image path (`/api/images/…`). */
+export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: string) => string) => {
+  const absoluteImage = <Item extends { image: string | null }>({ image, ...item }: Item) => ({
+    ...item,
+    imageUrl: image ? imageUrl(image) : null,
+  });
+  return [
   defineRoute({
     method: 'get',
     path: '/products',
@@ -76,7 +76,7 @@ export const createProductRoutes = (actors: ActorResolver, webUrl: string) => [
     return {
       status: 200,
       body: {
-        data: page.data.map((item) => absoluteImage(item, webUrl)),
+        data: page.data.map((item) => absoluteImage(item)),
         pageInfo: { nextCursor: page.nextCursor },
       },
     };
@@ -95,6 +95,7 @@ export const createProductRoutes = (actors: ActorResolver, webUrl: string) => [
     const { id } = validate(z.object({ id: z.uuid() }), req.params);
     const found = await getProductDetail(prisma, actor, id);
     if (!found) throw new NotFoundError('No existe ese producto');
-    return { status: 200, body: absoluteImage(found, webUrl) };
+    return { status: 200, body: absoluteImage(found) };
   }),
 ];
+};

@@ -8,8 +8,9 @@ const envSchema = z.object({
   // them. The secret is the web's; the URL is the public origin of this API.
   BETTER_AUTH_SECRET: z.string().optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
-  // Public origin of the web: it serves the product images whose absolute URL
-  // the API returns. Required in production, where there is no sensible default.
+  // Public origin of the web: without the images' bucket (S3_*, read by the
+  // core), product image URLs point at it, as before #347. Required in
+  // production, where there is no sensible default.
   WEB_URL: z.string().url().optional(),
   DATABASE_URL: z.string().url().optional(),
   DIRECT_URL: z.string().url().optional(),

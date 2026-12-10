@@ -38,7 +38,9 @@ describe('el contrato y las rutas registradas', () => {
         Object.keys(item).map((method) => `${method} ${path.replace(/\{(\w+)\}/g, ':$1')}`),
       );
 
-    expect(registered(app).v1.sort()).toEqual(documented.sort());
+    // A wildcard (`/images/*key`) is a path parameter of the contract too.
+    const served = registered(app).v1.map((operation) => operation.replace(/\*(\w+)/g, ':$1'));
+    expect(served.sort()).toEqual(documented.sort());
   });
 
   it('no hay rutas por fuera del contrato', () => {

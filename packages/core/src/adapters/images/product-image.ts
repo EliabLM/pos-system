@@ -22,8 +22,8 @@ const ENCODE_STEPS: ReadonlyArray<readonly [number, number]> = [
 const DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 /** Configurable input limit (`MAX_IMAGE_UPLOAD_MB`, default 5 MB). */
-export function maxUploadBytes(): number {
-  const mb = Number(process.env.MAX_IMAGE_UPLOAD_MB);
+export function maxUploadBytes(value: string | undefined = process.env.MAX_IMAGE_UPLOAD_MB): number {
+  const mb = Number(value);
   return Number.isFinite(mb) && mb > 0 ? Math.floor(mb * 1024 * 1024) : DEFAULT_MAX_UPLOAD_BYTES;
 }
 
@@ -49,7 +49,8 @@ export function detectImageType(buf: Uint8Array): DetectedImageType | null {
 /**
  * Normalizes an uploaded image: applies EXIF orientation, strips metadata,
  * fits it within MAX_IMAGE_DIMENSION and re-encodes to WebP under
- * TARGET_OUTPUT_BYTES (lowering quality, then size, if needed). Throws if the bytes are not a decodable image.
+ * TARGET_OUTPUT_BYTES (lowering quality, then size, if needed). Throws if the
+ * bytes are not a decodable image.
  */
 export async function processProductImage(input: Buffer): Promise<Buffer> {
   // Decode, orient and strip metadata once; re-encode until under target.

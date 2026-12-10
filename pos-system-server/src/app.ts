@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { createActorResolver } from '@pos/core/actor';
+import { imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
@@ -26,8 +27,12 @@ import { createV1Routes } from './contract/routes.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;
-  /** Public origin of the web, which serves the product images. Defaults to WEB_URL. */
+  /** Public origin of the web, which served the product images before the bucket. Defaults to WEB_URL. */
   webUrl?: string;
+  /** The images' bucket. Defaults to the one of the S3_* variables; `null` without them (tests pass one in memory). */
+  imageStorage?: ImageStorage | null;
+  /** Largest image upload, in bytes. Defaults to MAX_IMAGE_UPLOAD_MB (5 MB). */
+  maxImageUploadBytes?: number;
   /** Where the request logs go. Defaults to stdout at LOG_LEVEL. */
   log?: { level: Level; stream: DestinationStream };
   /** Public origin of the API. Defaults to BETTER_AUTH_URL (tests pass the port they listen on). */
@@ -82,10 +87,15 @@ export function createApp(deps: AppDependencies = {}) {
   const actors = createActorResolver(auth);
   const app = express();
 
+  // Some S3_* variables but not all is a broken deployment: it fails here, by name.
+  const imageStorage = deps.imageStorage === undefined ? imageStorageFromEnv() : deps.imageStorage;
   const routes = createV1Routes({
     actors,
     checkDatabase,
     webUrl: deps.webUrl ?? env.WEB_URL,
+    apiUrl,
+    imageStorage,
+    maxImageUploadBytes: deps.maxImageUploadBytes ?? maxUploadBytes(),
   });
   const contract = buildOpenApi(routes);
 
@@ -107,6 +117,11 @@ export function createApp(deps: AppDependencies = {}) {
   };
   const httpLogger = pinoHttp(pinoOpts, deps.log?.stream);
   app.use(httpLogger);
+  if (!imageStorage) {
+    httpLogger.logger.warn(
+      'Imágenes: faltan las variables S3_*. Subir y servir imágenes por la API responde 503 y los productos siguen apuntando sus imágenes a la web (WEB_URL)',
+    );
+  }
 
   // Better Auth has its own limits, so it sits above the API's. It does not cap
   // the body: it is read here as text and handed over untouched.
