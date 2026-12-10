@@ -1,0 +1,35 @@
+# MCP como tercera entrada al núcleo, con confirmación en dos pasos y clave firmada sin estado
+
+> **Fecha:** 2026-12-10 · **Estado:** Aceptada. Implementada en #332 (conexión y `estado_turno`) y #334 (preparar y confirmar), del spec #331.
+
+## Contexto
+
+El asistente de una persona (Claude, por ejemplo) se conecta a POS por MCP para consultar y operar su negocio hablando (spec #331). Escribe con dinero real: ventas, abonos, aperturas de turno, ingresos y retiros. Un modelo de lenguaje puede entender mal un producto, un precio o una cantidad, y su cliente reintenta una llamada cuando la red se corta. La persona tiene que ver lo que se va a registrar antes de que se registre, y un reintento no puede registrar dos veces.
+
+El servidor MCP es sin estado (Streamable HTTP sin sesiones, sin Redis): cada petición crea su servidor y no hay memoria compartida entre dos llamadas de herramientas.
+
+## Decisión
+
+- **Tercera entrada.** `/mcp` vive en la API Express, junto a `/api/v1`, y sus herramientas llaman a los casos de uso de `packages/core` con el actor de la conexión, como la API REST y las server actions (ADR 0002). Ninguna regla de negocio se escribe en una herramienta.
+- **Dos pasos.** Cada escritura se pide con una herramienta `preparar_*` (`preparar_venta`, `preparar_abono`, `preparar_apertura`, `preparar_ingreso`, `preparar_retiro`) que valida con el núcleo sin dejar nada escrito y devuelve el resumen y una **clave**. Solo `confirmar`, que recibe únicamente esa clave, registra. Las instrucciones del servidor piden al asistente mostrar el resumen y esperar a que la persona acepte.
+- **Validar sin escribir con el mismo caso de uso.** La venta se valida con `checkSale` y `stockShortages`, que solo leen. El abono, la apertura y el ingreso o retiro corren su caso de uso real dentro de una transacción que se revierte al final (`dryRun` en `@pos/core/assistant-operations`): la regla que dice que no es la misma que al confirmar y no se copia ninguna.
+- **Clave firmada sin estado.** La clave es un token `pos1.<datos>.<firma>`: la operación normalizada (ids, precios de lista de la vista previa y unidades que faltaban de stock), la persona, la organización, la conexión, el vencimiento (10 minutos) y un UUID propio, firmado con HMAC-SHA256. La clave de firma se deriva con HKDF de `BETTER_AUTH_SECRET`, así que no hay secreto nuevo que desplegar. Entre los dos pasos no se guarda nada.
+- **Qué verifica `confirmar`.** La firma (una clave alterada o firmada con otro secreto no vale), que la persona y la organización sean las de quien confirma, que la conexión sea la misma y que no haya vencido. Después vuelve a validar con el núcleo; en una venta, si el precio de lista o lo que falta de stock cambiaron frente a la vista previa, no registra y pide preparar de nuevo.
+- **La clave es el `Idempotency-Key`** de la operación (ADR 0003): `confirmar` corre dentro de `runIdempotent` con el UUID de la clave. Confirmar dos veces, incluso a la vez, devuelve lo mismo sin escribir de nuevo. Una clave vencida que ya se había confirmado devuelve lo registrado en lugar del error, para que un reintento tardío no lleve a preparar y registrar otra vez.
+- **Permisos y anotaciones.** Las `preparar_*` y `confirmar` exigen el alcance Operar (`pos:write`); con Consultar responden que el permiso no alcanza. Las `preparar_*` se anotan de solo lectura (no escriben) y `confirmar` como no idempotente y destructiva.
+- **Auditoría con canal.** El actor que confirma lleva el canal `ASSISTANT` con el asistente (su `client_id` y su nombre). Toda fila de auditoría que escribe la operación lo guarda en `metadata.channel` y `metadata.assistant`, también las del núcleo (descuento, venta enviada a aprobación, aprobación sin stock), y cada confirmación escribe además su propio evento (`assistant.sale_created`, `assistant.payment_added`, `assistant.shift_opened`, `assistant.cash_movement_recorded`). La persona es `actor_user_id`.
+
+## Opciones consideradas
+
+- **Guardar la vista previa en la base** (una tabla de operaciones preparadas, con su estado y vencimiento): descartada. Una tabla y una limpieza más, y filas huérfanas por cada vista previa que nadie confirma. La clave firmada lleva lo mismo y vence sola.
+- **Escribir directo, sin vista previa**, confiando en que el asistente pregunte antes: descartada. Nada obligaría al modelo a mostrar lo que va a registrar, y la persona no tendría un resumen hecho por POS con los precios y el stock reales.
+- **Una herramienta de solo lectura que valide cada regla por su cuenta** (copiar las reglas del abono, la apertura y los movimientos en funciones que no escriben): descartada. Duplicaría reglas del núcleo, y la copia terminaría diciendo que sí a algo que el caso de uso rechaza. La transacción revertida cuesta unas consultas y un bloqueo corto del turno o de la venta.
+- **Un secreto propio para la clave** (`ASSISTANT_CONFIRMATION_SECRET`): descartada por ahora. Sería otra variable de producción; derivar de `BETTER_AUTH_SECRET` con una etiqueta propia separa los usos sin pedirle nada a Ops. Rotar ese secreto anula las claves pendientes, que duran 10 minutos.
+- **Comparar todo el stock de la vista previa** (cualquier unidad vendida entre los dos pasos obliga a preparar de nuevo): descartada. En una tienda con movimiento la confirmación fallaría a menudo sin que cambie lo que la persona aceptó. Se compara lo que la cambia: los productos y unidades que faltan (venta normal, venta enviada a aprobación o Entrada automática por venta sin stock).
+
+## Consecuencias
+
+- Una escritura nueva del asistente es una operación más en `@pos/core/assistant-operations` (su `prepare*` y su caso en `confirmAssistantOperation`), su esquema en `confirmation-key.ts` y su herramienta `preparar_*` en `pos-system-server/src/assistant/tools/`.
+- La clave viaja por el asistente y su proveedor. No da acceso a nada por sí sola: solo la conexión que la preparó, con un token vigente, puede confirmarla, y solo durante 10 minutos.
+- La operación normalizada queda fija al preparar: si la persona cambia de opinión, se prepara otra (otra clave, otro `Idempotency-Key`).
+- La validación en `dryRun` toma los mismos bloqueos que la escritura (el turno, la venta), durante una transacción corta que se revierte.

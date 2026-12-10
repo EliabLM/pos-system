@@ -112,3 +112,7 @@ _Evitar_: bot, agente, integración
 **Conexión de asistente**:
 Permiso que una persona da a un asistente sobre una organización, revocable. Se crea al aceptar en la página de consentimiento de la API; quien pertenece a varias organizaciones elige una al conectar. Rechazar no deja conexión, y una conexión borrada deja de servir de inmediato, aunque el asistente tenga un token vigente.
 _Evitar_: integración, sesión del asistente
+
+**Vista previa** (del asistente):
+Resumen de una venta, un abono, una apertura de turno, un ingreso o un retiro que el asistente preparó y todavía no se registró. Trae una **clave de confirmación**: con ella, y solo con ella, el asistente la registra si la persona acepta. La clave vence a los 10 minutos, sirve solo a la persona y la conexión que la prepararon, y confirmarla dos veces no registra dos veces. Si el precio o el stock cambiaron desde la vista previa, no se registra y se prepara de nuevo.
+_Evitar_: borrador, cotización, token

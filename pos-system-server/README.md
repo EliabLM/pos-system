@@ -98,7 +98,18 @@ Fuera del contrato de `/api/v1`: OAuth y MCP son sus propios protocolos.
   aparte del límite del resto de la API. Así los asistentes de varias organizaciones que salen por las
   mismas IP no se gastan el cupo entre sí. `/.well-known/*` cuenta en el límite de la API.
 - **Nueva herramienta:** `defineTool()` en `src/assistant/tools/` y añadirla a `ASSISTANT_TOOLS`. Recibe
-  el actor de la conexión; las de escritura exigen `pos:write` (Operar).
+  el actor de la conexión. `access`: `read` (Consultar), `prepare` (exige `pos:write` pero no escribe; se
+  anota de solo lectura) o `write` (exige `pos:write`; anotada no idempotente y destructiva).
+- **Escrituras en dos pasos (#334, ADR 0004):** cada `preparar_*` resuelve lo que dijo la persona (producto
+  por nombre, SKU, código de barras o id, con hasta 3 candidatos si es ambiguo; cliente; vendedor; medio de
+  pago; caja; venta por número), valida con `@pos/core/assistant-operations` sin escribir y devuelve el
+  resumen y una clave. `confirmar` recibe solo la clave (`src/assistant/confirmation-key.ts`: HMAC con una
+  clave derivada de `BETTER_AUTH_SECRET`, 10 minutos, atada a la persona, la organización y la conexión),
+  vuelve a validar (en una venta, precio de lista y lo que falta de stock) y registra dentro de
+  `runIdempotent` con la clave como `Idempotency-Key`. Venta por defecto: el vendedor propio, la tienda y la
+  caja del turno abierto y efectivo por el total; a crédito exige vencimiento; solo el propietario cambia el
+  precio. Sin stock, el administrador la envía a aprobación y el propietario la aprueba con su Entrada
+  automática. La auditoría guarda `metadata.channel = ASSISTANT` y el asistente en cada fila.
 
 ### Herramientas de consulta (#332, #333)
 
@@ -113,6 +124,19 @@ estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mis
 | `buscar_clientes` | `search`; `limit` (10, máx. 20), `cursor` | Clientes activos por nombre, documento, teléfono o correo, con su `id`. |
 | `detalle_cliente` | `customerId` | Saldo por cobrar y cuánto está vencido, hasta 20 ventas a crédito con saldo (la que vence primero, primero) y los últimos 10 abonos. El administrador, solo lo de su tienda. |
 | `ventas_de_hoy` | `store` (nombre, opcional); `limit` (20, máx. 50), `cursor` | Total del día sin anuladas, lo cobrado por medio de pago, lo que quedó a crédito y la lista de ventas. El administrador, solo su tienda; el propietario, todas o la que nombre. |
+
+### Herramientas que escriben (#334)
+
+Exigen Operar (`pos:write`); con Consultar responden que el permiso no alcanza. Las `preparar_*` no
+escriben (anotadas de solo lectura) y devuelven el resumen y una clave; solo `confirmar` registra.
+
+| Herramienta | Entrada | Qué hace |
+|-------------|---------|----------|
+| `preparar_venta` | `items` (`product`, `quantity`, `unitPrice` solo propietario), `customer`, `seller`, `credit`, `dueDate`, `payments`, `notes` | Venta en el turno abierto: vendedor propio, efectivo por el total; sin stock, pendiente de aprobación (administrador) o con su Entrada automática (propietario). |
+| `preparar_abono` | `sale` (número o id), `amount`, `method`, `reference` | Abono con el saldo por cobrar antes y después. |
+| `preparar_apertura` | `cashRegister` (opcional: la única libre), `base` | Apertura con el último cierre de la caja como referencia. |
+| `preparar_ingreso`, `preparar_retiro` | `amount`, `reason` | Movimiento de caja del turno abierto. |
+| `confirmar` | `key` | Registra lo preparado; misma clave, mismo resultado sin escribir de nuevo. |
 
 - **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que
   `@better-auth/expo` guarda y envía. La cookie de la web tiene otro nombre y se rechaza. Las sesiones
