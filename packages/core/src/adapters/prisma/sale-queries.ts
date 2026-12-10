@@ -249,17 +249,28 @@ export const saleDetailInclude = {
   },
   salePayments: {
     where: { isDeleted: false },
-    include: { paymentMethod: { select: { id: true, name: true, type: true } } },
+    include: { paymentMethod: { select: { id: true, name: true, type: true } }, shift: { select: { status: true } } },
     orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.SaleInclude;
 
 export type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleDetailInclude }>;
 
-export type SaleDetail = SaleWithRelations & SaleBalance;
+export type SaleDetail = SaleWithRelations &
+  SaleBalance & {
+    /** Cash collected in shifts already closed: what anular would hand back as a devolución; 0 once cancelled. */
+    cashInClosedShifts: Prisma.Decimal;
+  };
 
 /** A sale the actor may read with its products, payments and balance, or null. */
 export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<SaleDetail | null> {
   const sale = await findSaleRecord(db, actor, { id }, saleDetailInclude);
-  return sale && { ...sale, ...balanceOf(sale) };
+  if (!sale) return null;
+  const cashInClosedShifts = sale.salePayments
+    .filter(
+      (payment) =>
+        sale.status !== 'CANCELLED' && payment.paymentMethod.type === 'CASH' && payment.shift.status === 'CLOSED',
+    )
+    .reduce((sum, payment) => sum.plus(payment.amount), sale.total.minus(sale.total));
+  return { ...sale, ...balanceOf(sale), cashInClosedShifts };
 }

@@ -221,7 +221,6 @@ describe('detalle de una venta', () => {
     expect(screen.getByLabelText(`Saldo por cobrar: ${money.format(15000)}`)).toBeTruthy();
     expect(screen.getByText('Paga la quincena')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Abonar' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull();
   });
 
   it('una venta vencida, sin cliente y sin pagos lo dice', async () => {

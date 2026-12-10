@@ -220,7 +220,7 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
 
   // Una segunda anulación no duplica la devolución.
   const again = await cancelSaleForActor(app, owner, saleId, 'otra vez');
-  assert.equal(again.status, 400, again.message);
+  assert.equal(again.status, 409, again.message);
   assert.equal(await db.cashMovement.count({ where: { saleId } }), 1);
 });
 

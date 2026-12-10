@@ -22,7 +22,9 @@ y tiene tres pestañas:
   tu tienda si eres administrador, de todas si eres propietario, con filtros por estado (pagadas,
   a crédito, vencidas, anuladas), por fechas y, para el propietario con varias tiendas, por tienda;
   carga al deslizar y marca las vencidas. Al tocar una venta se abre su detalle
-  (`GET /api/v1/sales/{id}`): productos, pagos, saldo por cobrar, vendedor y cliente. Solo lectura.
+  (`GET /api/v1/sales/{id}`): productos, pagos, saldo por cobrar, vendedor y cliente. Si no está anulada, **Anular venta** pide el motivo y la anula
+  (`POST /api/v1/sales/{id}/cancel`); si la API no deja (rol, turno en cierre o falta de turno
+  para la devolución) muestra por qué, y sin red «Reintentar» envía la misma `Idempotency-Key`.
 - **Clientes:** la lista de la organización (`GET /api/v1/customers`), con búsqueda por nombre,
   documento o teléfono, carga al deslizar, refresco deslizando hacia abajo y el error con
   «Reintentar». Al tocar un cliente se abre su detalle (`GET /api/v1/customers/{id}`):

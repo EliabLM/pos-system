@@ -39,7 +39,7 @@ _Evitar_: fondo, sencillo, caja menor
 Fin de un turno: el responsable cuenta el efectivo sin ver el efectivo esperado (conteo ciego) y se hace el arqueo. El conteo queda fijo al registrarse: el turno pasa a «En cierre» y para terminar solo se agrega la nota. Un turno cerrado no se reabre ni se modifica.
 
 **En cierre**:
-Estado de un turno cuyo efectivo ya se contó y todavía no se ha cerrado. No admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue ocupando su caja y a su responsable.
+Estado de un turno cuyo efectivo ya se contó y todavía no se ha cerrado. No admite ventas, abonos, ingresos ni retiros, ni anular una venta suya o con un cobro en él; solo cerrarlo. Sigue ocupando su caja y a su responsable.
 _Evitar_: pendiente de cierre, precierre, bloqueado
 
 **Cierre forzado**:
@@ -80,3 +80,7 @@ _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fi
 **Saldo por cobrar**:
 Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.
 _Evitar_: deuda, cartera (para una sola venta), pendiente
+
+**Anular**:
+Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial.
+_Evitar_: cancelar (la web todavía lo dice en algunos textos), borrar, eliminar

@@ -102,7 +102,7 @@ la app. Cada una dice en qué issue se implementa.
 | **Base vacía:** la apertura no propone la base; lo contado en el último cierre es solo referencia. | #305 | Implementada |
 | **Idempotencia:** toda escritura de la API (abrir, movimiento, contar, cerrar y cierre forzado) lleva `Idempotency-Key`, un UUID por intento. Misma clave y cuerpo repiten la respuesta sin repetir la operación; otro cuerpo, 422 (ADR 0003). | #305 y las siguientes | Implementada |
 | **Conteo fijo:** lo contado en el primer paso del cierre se guarda y no se cambia; el segundo paso solo recibe la nota, obligatoria si hay descuadre. | #307 | Implementada |
-| **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos, retiros ni anulaciones que muevan su efectivo; solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Implementada |
+| **En cierre:** al contar, el turno pasa de abierto a «En cierre» y no admite ventas, abonos, ingresos ni retiros, ni anular una venta suya o con un cobro en él, sea cual sea el medio de pago o el rol (#324); solo cerrarlo. Sigue contando como el turno abierto de su caja y de su responsable. | #307 | Implementada |
 | **Cierre forzado de un turno en cierre:** el propietario usa el conteo ya guardado del responsable, sin recontar, y solo escribe la nota. Con el turno abierto exige su propio conteo. Siempre queda marcado como forzado. | #308 | Implementada |
 | **Historial y reporte:** el administrador ve sus turnos y el propietario todos; solo un turno cerrado tiene reporte. | #309 | Implementada |
 

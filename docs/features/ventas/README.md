@@ -3,8 +3,8 @@
 **Objetivo:** vender desde la web y desde la app con las mismas reglas, que viven
 una sola vez en el núcleo (ADR 0002). Spec 4 de la migración a una API (#317).
 
-**Fecha:** 2026-12-10 · **Estado:** crear venta (#325) y lista y detalle (#322)
-implementados. Siguen los abonos (#323) y anular (#324).
+**Fecha:** 2026-12-10 · **Estado:** crear venta (#325), lista y detalle (#322) y
+anular (#324) implementados. Siguen los abonos (#323).
 
 ## Crear venta
 
@@ -78,12 +78,39 @@ y `findSale`.
   quién la registró. Una venta de otra tienda (para el administrador) o de otra
   organización es 404.
 
+## Anular (#324)
+
+El caso de uso es `cancelSale` de `@pos/core/sale-cancel`. La web
+(`cancelSaleForActor`, server action `cancelSale`) y la API
+(`POST /api/v1/sales/{id}/cancel`, con `Idempotency-Key`) lo llaman dentro de una
+transacción. La anulación es siempre de la venta completa.
+
+- El propietario anula cualquier venta. El administrador, solo las de su tienda y
+  de su propio turno sin cerrar (403 si el turno es ajeno o ya cerró).
+- Si el turno de la venta o el de alguno de sus cobros está en cierre, nadie la
+  anula (409), tampoco el propietario ni aunque el cobro no haya sido en efectivo.
+- Cada producto vuelve al inventario, con su movimiento de entrada.
+- El efectivo cobrado en turnos abiertos deja de contar en su efectivo esperado. El
+  cobrado en turnos cerrados sale como **devolución** del turno abierto de quien
+  anula; el turno cerrado no cambia (ADR 0001). Los abonos en efectivo cuentan
+  igual que el pago de la venta. El detalle (`GET /api/v1/sales/{id}`) dice cuánto
+  sería en `cashInClosedShifts`.
+- 409 si la venta ya está anulada, si hace falta un turno abierto para la
+  devolución (también cuando la venta es de un turno cerrado y no tuvo efectivo) o
+  si hay un turno implicado en cierre.
+- Queda en la auditoría (`sale.cancelled`) y el motivo se añade a las notas de la
+  venta como `CANCELADO: …`. La API lo exige (hasta 500 caracteres); la web lo
+  sigue dejando opcional.
+
 ## En la app
 
 Desde la pestaña Vender, **Ver ventas** abre la lista
 (`pos-system-app/src/features/sales/`) con filtros por estado y fecha (y por tienda
 para el propietario con varias), carga al deslizar y las vencidas marcadas. El
-detalle es de solo lectura.
+detalle de una venta sin anular tiene **Anular venta**: pide el motivo y, si la
+respuesta se pierde, **Reintentar** usa la misma `Idempotency-Key`. El botón se ve
+para los dos roles; quién puede lo decide la API y la app muestra su respuesta. Al
+propietario le avisa cuánto efectivo sale como devolución, si lo hay.
 
 La pestaña **Vender** (`pos-system-app/src/features/sell/`): carrito con la búsqueda
 de productos, vendedor obligatorio, cliente opcional, cobro con uno o varios medios

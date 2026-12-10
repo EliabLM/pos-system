@@ -8,10 +8,11 @@ import { Row } from '@/features/shift/row';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
+import { CancelSale } from './cancel-sale';
 import { day, statusLabel } from './format';
 import { useSale } from './use-sales';
 
-/** One sale, read only: abonar and anular come with #323 and #324. */
+/** One sale, with anular at the bottom while it is not cancelled. */
 export function SaleDetailScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,7 +41,10 @@ function Detail({ sale }: { sale: Sale }) {
   const heading = [styles.subtitle, { color: colors.text }];
 
   return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.page }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Venta {sale.saleNumber}
       </Text>
@@ -106,6 +110,8 @@ function Detail({ sale }: { sale: Sale }) {
           <Text style={{ color: colors.text }}>{sale.notes}</Text>
         </Card>
       )}
+
+      {sale.status !== 'CANCELLED' && <CancelSale sale={sale} />}
     </ScrollView>
   );
 }
