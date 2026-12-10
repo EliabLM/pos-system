@@ -130,7 +130,7 @@ export function SalePaymentsSection({
       {canManage && balance > 0 && noShift && (
         <Alert>
           <AlertDescription>
-            Necesitas un turno abierto para registrar abonos. Ábrelo en Caja y turnos.
+            Necesitas un turno abierto para registrar abonos. Ábrelo en Turnos.
           </AlertDescription>
         </Alert>
       )}
@@ -138,7 +138,7 @@ export function SalePaymentsSection({
       {canManage && balance > 0 && inClosing && (
         <Alert>
           <AlertDescription>
-            Este turno está en cierre. Termina de cerrarlo en Caja y turnos y abre otro para registrar abonos.
+            Este turno está en cierre. Termina de cerrarlo en Turnos y abre otro para registrar abonos.
           </AlertDescription>
         </Alert>
       )}
