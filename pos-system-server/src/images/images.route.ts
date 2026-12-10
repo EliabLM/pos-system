@@ -14,7 +14,8 @@ import {
 } from '@pos/core/images';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
-import { NotFoundError, UnavailableError } from '../shared/domain/errors.js';
+import { NotFoundError, TooManyRequestsError, UnavailableError } from '../shared/domain/errors.js';
+import { createWindowLimiter } from '../shared/infra/http/windowLimiter.js';
 
 const imageUpload = component(
   'ImageUpload',
@@ -31,7 +32,14 @@ export interface ImageRoutesOptions {
   maxBytes: number;
   /** The public URL of an image the API serves. */
   imageUrl: (key: string) => string;
+  /** Uploads an organization may try per hour (#384): each one stores an object, used or not. */
+  uploadsPerHour: number;
 }
+
+/** About what a catalogue loaded by hand needs, far below what would fill the bucket. */
+export const IMAGE_UPLOADS_PER_HOUR = 60;
+
+const HOUR_MS = 60 * 60 * 1000;
 
 const NOT_CONFIGURED = 'El almacenamiento de imágenes no está configurado';
 
@@ -48,13 +56,15 @@ const uploadRequest = (req: Request) => ({
 });
 
 /** Product images (#347, ADR 0005): the owner uploads them, anyone with the URL sees them. */
-export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => [
+export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => {
+  const uploads = createWindowLimiter(options.uploadsPerHour, HOUR_MS);
+  return [
   defineRoute({
     method: 'post',
     path: '/images',
     operationId: 'uploadImage',
     tag: 'Catálogo',
-    summary: 'Subir la imagen de un producto (solo el propietario)',
+    summary: `Subir la imagen de un producto (solo el propietario; ${IMAGE_UPLOADS_PER_HOUR} por hora y organización, después 429)`,
     access: 'session',
     upload: {
       field: 'file',
@@ -65,6 +75,13 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
     if (!options.storage) throw new UnavailableError(NOT_CONFIGURED);
+    const over = uploads.hit(actor.organizationId);
+    if (over) {
+      throw new TooManyRequestsError(
+        `Se alcanzó el límite de ${options.uploadsPerHour} imágenes por hora. Espera antes de subir otra`,
+        over.retryAfterSeconds,
+      );
+    }
     const input = await readUploadedImage(uploadRequest(req), options.maxBytes);
     const { key } = await uploadProductImage(options.storage, actor, input, options.maxBytes);
     return { status: 201, body: { key, url: options.imageUrl(key) } };
@@ -103,3 +120,4 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
     return { status: 200, body: image.data, headers: { ...headers, 'content-type': 'image/webp' } };
   }),
 ];
+};

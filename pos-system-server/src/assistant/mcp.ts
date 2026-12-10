@@ -11,7 +11,7 @@ import { prisma } from '@pos/core/db';
 import type { ApiAuth } from '../auth/auth.js';
 import { ORGANIZATION_CLAIM, READ_SCOPE, WRITE_SCOPE } from './authorization.js';
 import type { ConfirmationKeys } from './confirmation-key.js';
-import { createWindowLimiter } from './rate-limit.js';
+import { createWindowLimiter } from '../shared/infra/http/windowLimiter.js';
 import { buildAssistantServer } from './server.js';
 import type { AnyAssistantTool, AssistantContext } from './tool.js';
 

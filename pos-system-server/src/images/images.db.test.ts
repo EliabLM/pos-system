@@ -244,6 +244,47 @@ describe('imágenes de producto en la API', () => {
   });
 });
 
+describe('límite de subidas por organización', () => {
+  const storage = new MemoryImageStorage();
+  const app = createApp({ apiUrl: API_URL, webUrl: WEB_URL, imageStorage: storage, imageUploadsPerHour: 2 });
+  const fixtures = createTenantFixtures(app);
+  let alpha: Tenant;
+  let beta: Tenant;
+  let contract: OpenApiDocument;
+
+  beforeAll(async () => {
+    contract = await readContract(app);
+    alpha = await fixtures.createTenant('img-cupo-alfa');
+    beta = await fixtures.createTenant('img-cupo-beta');
+  });
+  afterAll(() => fixtures.cleanUp());
+
+  const upload = async (cookie: string) => {
+    const res = await request(app).post(UPLOAD).set('cookie', cookie).attach('file', await png(), 'foto.png');
+    assertMatchesContract(contract, res, 'post', UPLOAD);
+    return res;
+  };
+
+  it('pasado el límite responde 429 y no guarda nada; las otras organizaciones siguen subiendo', async () => {
+    const owner = await signIn(app, alpha.owner.email);
+    expect((await upload(owner)).status).toBe(201);
+    expect((await upload(owner)).status).toBe(201);
+
+    const over = await upload(owner);
+
+    expect(over.status).toBe(429);
+    expect(over.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(over.body).toMatchObject({
+      type: 'urn:pos-agil:problem:rate-limited',
+      status: 429,
+      detail: 'Se alcanzó el límite de 2 imágenes por hora. Espera antes de subir otra',
+    });
+    expect(Number(over.headers['retry-after'])).toBeGreaterThan(3500);
+    expect([...storage.keys()]).toHaveLength(2);
+    expect((await upload(await signIn(app, beta.owner.email))).status).toBe(201);
+  });
+});
+
 describe('imágenes sin almacenamiento configurado', () => {
   const app = createApp({ apiUrl: API_URL, webUrl: WEB_URL, imageStorage: null });
   const fixtures = createTenantFixtures(app);

@@ -761,7 +761,7 @@
         "tags": [
           "Catálogo"
         ],
-        "summary": "Subir la imagen de un producto (solo el propietario)",
+        "summary": "Subir la imagen de un producto (solo el propietario; 60 por hora y organización, después 429)",
         "security": [
           {
             "sessionCookie": []

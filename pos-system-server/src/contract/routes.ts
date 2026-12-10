@@ -33,6 +33,8 @@ export interface V1Dependencies {
   imageStorage: ImageStorage | null;
   /** Largest image upload, in bytes. */
   maxImageUploadBytes: number;
+  /** Image uploads per hour and organization. */
+  imageUploadsPerHour: number;
 }
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
@@ -51,6 +53,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
     storage: deps.imageStorage,
     maxBytes: deps.maxImageUploadBytes,
     imageUrl: apiImageUrl,
+    uploadsPerHour: deps.imageUploadsPerHour,
   }),
   ...createCatalogRoutes(deps.actors),
   ...createCatalogWriteRoutes(deps.actors),

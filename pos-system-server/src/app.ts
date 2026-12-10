@@ -24,6 +24,7 @@ import { docsPage } from './contract/docs.js';
 import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
 import { createV1Routes } from './contract/routes.js';
+import { IMAGE_UPLOADS_PER_HOUR } from './images/images.route.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;
@@ -33,6 +34,8 @@ export interface AppDependencies {
   imageStorage?: ImageStorage | null;
   /** Largest image upload, in bytes. Defaults to MAX_IMAGE_UPLOAD_MB (5 MB). */
   maxImageUploadBytes?: number;
+  /** Image uploads per hour and organization. Defaults to IMAGE_UPLOADS_PER_HOUR (60). */
+  imageUploadsPerHour?: number;
   /** Where the request logs go. Defaults to stdout at LOG_LEVEL. */
   log?: { level: Level; stream: DestinationStream };
   /** Public origin of the API. Defaults to BETTER_AUTH_URL (tests pass the port they listen on). */
@@ -96,6 +99,7 @@ export function createApp(deps: AppDependencies = {}) {
     apiUrl,
     imageStorage,
     maxImageUploadBytes: deps.maxImageUploadBytes ?? maxUploadBytes(),
+    imageUploadsPerHour: deps.imageUploadsPerHour ?? IMAGE_UPLOADS_PER_HOUR,
   });
   const contract = buildOpenApi(routes);
 
