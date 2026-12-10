@@ -19,6 +19,7 @@ import { useColors } from '@/ui/theme';
 import { addOne, changeQuantity, checkPayments, totalOf, type Cart, type SaleMode } from './cart';
 import { Choice, Choices, PaymentFields, Stepper } from './controls';
 import { CustomerPicker, ProductPicker } from './pickers';
+import { StockApprovalModal } from './stock-approval-modal';
 import { styles } from './styles';
 import { useCreateSale, usePaymentMethods, useSellers } from './use-sell';
 
@@ -105,7 +106,8 @@ function SaleForm() {
   const create = useCreateSale();
   const request = useRequestApproval();
   const { data: me } = useMe();
-  // An administrator short of stock sends the sale for the owner's approval (spec #318).
+  // Short of stock, an administrator sends the sale for approval and the owner
+  // approves it on the spot (spec #318).
   const mayAsk = me?.role === 'ADMIN';
   const sellers = useSellers();
   const methods = usePaymentMethods();
@@ -149,6 +151,8 @@ function SaleForm() {
   const leftOf = new Map(shortages.map((shortage) => [shortage.productId, shortage.available]));
   const availableOf = (line: Cart[number]) => leftOf.get(line.productId) ?? line.available;
   const short = mayAsk && cart.some((line) => line.quantity > availableOf(line));
+  // The API said what is missing: the owner decides before anything else.
+  const toApprove = me?.role === 'OWNER' && !create.variables?.approveWithoutStock ? shortages : [];
 
   /** The sale to send, or null after saying what is wrong. */
   function body(): CreateSaleRequest | null {
@@ -179,7 +183,23 @@ function SaleForm() {
     };
   }
 
+  function approve() {
+    if (create.variables) create.mutate({ ...create.variables, approveWithoutStock: true });
+  }
+
+  /** Back to the cart, which keeps what the API said is left. */
+  function reject() {
+    edit(() =>
+      setCart((items) => items.map((line) => ({ ...line, available: availableOf(line) }))),
+    );
+  }
+
   function submit() {
+    // Nobody knows if the approved sale was saved: the same request, with its key.
+    if (retry && create.variables?.approveWithoutStock) {
+      create.mutate(create.variables);
+      return;
+    }
     const sale = body();
     if (!sale) return;
     if (short) {
@@ -200,10 +220,7 @@ function SaleForm() {
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Nueva venta
         </Text>
-        <ProductPicker
-          beyondStock={mayAsk}
-          onAdd={(product) => edit(() => setCart((items) => addOne(items, product, mayAsk)))}
-        />
+        <ProductPicker onAdd={(product) => edit(() => setCart((items) => addOne(items, product)))} />
         {cart.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>Busca un producto por nombre, SKU o código y agrégalo.</Text>
         ) : (
@@ -215,15 +232,13 @@ function SaleForm() {
                   <Text style={{ color: colors.textMuted }}>
                     {money.format(line.unitPrice)} c/u · {money.format(line.unitPrice * line.quantity)}
                   </Text>
-                  {mayAsk && line.quantity > availableOf(line) && (
+                  {line.quantity > availableOf(line) && (
                     <Text style={{ color: colors.destructive }}>{missingText(line.quantity, availableOf(line))}</Text>
                   )}
                 </View>
                 <Stepper
                   label={`uno de ${line.name}`}
-                  onPress={(delta) =>
-                    edit(() => setCart((items) => changeQuantity(items, line.productId, delta, mayAsk)))
-                  }>
+                  onPress={(delta) => edit(() => setCart((items) => changeQuantity(items, line.productId, delta)))}>
                   <Text
                     accessible
                     accessibilityLabel={`Cantidad de ${line.name}: ${line.quantity}`}
@@ -346,6 +361,8 @@ function SaleForm() {
           onPress={submit}
         />
       </Card>
+
+      {toApprove.length > 0 && <StockApprovalModal shortages={toApprove} onApprove={approve} onReject={reject} />}
     </>
   );
 }

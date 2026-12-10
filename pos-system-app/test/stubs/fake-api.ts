@@ -488,7 +488,10 @@ export function fakeApi() {
             requested: item.quantity,
             available: product.currentStock,
           }));
-        if (shortages.length > 0) {
+        if (body.approveWithoutStock && api.role !== 'OWNER') {
+          return problem(403, 'Solo el propietario aprueba una venta sin stock');
+        }
+        if (shortages.length > 0 && !body.approveWithoutStock) {
           const [first] = shortages;
           return problem(
             409,
@@ -498,7 +501,8 @@ export function fakeApi() {
         }
         const total = lines.reduce((sum, { item, product }) => sum + item.quantity * product.salePrice, 0);
         const paid = body.payments.reduce((sum, payment) => sum + payment.amount, 0);
-        for (const { item, product } of lines) product.currentStock -= item.quantity;
+        // The Entrada automática covers what is missing: the stock never goes below zero.
+        for (const { item, product } of lines) product.currentStock = Math.max(0, product.currentStock - item.quantity);
         const methodOf = (id: string) => {
           const method = api.paymentMethods.find((candidate) => candidate.id === id);
           if (!method) throw new Error(`medio de pago desconocido ${id}`);
@@ -517,7 +521,7 @@ export function fakeApi() {
           total,
           paid,
           balance: total - paid,
-          approvedWithoutStock: false,
+          approvedWithoutStock: shortages.length > 0,
           shiftId: shift.id,
           cashInClosedShifts: 0,
           store: shift.store,
