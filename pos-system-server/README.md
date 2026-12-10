@@ -83,6 +83,7 @@ Cada endpoint de `/api/v1` es una definición (`defineRoute()`) de la que salen 
 entrada en el contrato. Para añadir uno:
 
 1. Registra sus esquemas Zod con `component('Nombre', schema)` (así quedan como tipos en `@pos/dto-types`).
+   El nombre es único: dos definiciones distintas con el mismo nombre hacen fallar la construcción del contrato.
 2. Define la ruta y añádela en `src/contract/routes.ts`. Los errores comunes (401, 403, 422, 429, 500) se
    documentan solos según `access` y `paginated`.
 3. En sus pruebas, comprueba las respuestas con `assertMatchesContract()` (`src/test/contract.ts`).
