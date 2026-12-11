@@ -48,6 +48,7 @@ export async function createOrganization(userId: string, input: NewOrganization)
   } catch (error) {
     // Another write took the NIT after the check below: the unique index says so.
     if (takesNit(error)) throw new RuleError('CONFLICT', NIT_DUPLICATE_MESSAGE);
+    if (isTransactionTimeout(error)) throw new RuleError('UNAVAILABLE', BUSY_MESSAGE);
     throw error;
   }
 }
@@ -55,6 +56,10 @@ export async function createOrganization(userId: string, input: NewOrganization)
 /** The index (`organizations_nit_key`) or its column, whichever the driver names. */
 const takesNit = (error: unknown) =>
   isUniqueViolation(error) && /\bnit\b|organizations_nit_key/.test(violatedConstraint((error as { meta?: Record<string, unknown> }).meta));
+
+/** Prisma's P2028: no connection of the pool came free in `maxWait`, or the transaction ran out of time. */
+const isTransactionTimeout = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2028';
 
 function create(userId: string, input: NewOrganization): Promise<Organization> {
   const nit = normalizeNit(input.nit);
@@ -95,7 +100,8 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
       return organization;
     },
     // The catalogues are some 60 inserts, and a creation may wait for another.
-    { maxWait: 10_000, timeout: 20_000 },
+    // `maxWait` stays below the pool's own 10 s, so a full pool is always a P2028.
+    { maxWait: 5_000, timeout: 20_000 },
   );
 }
 

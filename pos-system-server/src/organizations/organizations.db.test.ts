@@ -3,14 +3,20 @@ import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
+import type { ActorResolver } from '@pos/core/actor';
 import { BUSINESS_TYPES, type BusinessType } from '@pos/core/business-config';
+import { systemDb } from '@pos/core/db';
 import { createApp } from '../app.js';
 import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
+import { createContractRouter } from '../contract/route.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
+import { errorHandler } from '../shared/infra/http/errorHandler.js';
 import { createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
+import { createOrganizationRoute } from './organizations.route.js';
 
 const ORGANIZATIONS = '/api/v1/organizations';
+const BUSY = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
 
 describe('crear la organización por HTTP', () => {
   // On a real port: the assistant's client and `@pos/api-client` speak HTTP.
@@ -290,7 +296,7 @@ describe('crear la organización por HTTP', () => {
         expect(res.headers['content-type']).toContain('application/problem+json');
         expect(res.body).toMatchObject({
           type: 'urn:pos-agil:problem:unavailable',
-          detail: 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos',
+          detail: BUSY,
         });
       },
       { timeout: 60_000 },
@@ -299,6 +305,41 @@ describe('crear la organización por HTTP', () => {
     expect(await leftovers(person, body.name)).toEqual(NOTHING);
     expect((await create(person.cookie, body)).status).toBe(201);
   });
+
+  it('con todas las conexiones del pool ocupadas, responde 503 y no 500', async () => {
+    const person = await newcomer();
+    const body = input();
+    // The route without the lookup of the session, which would wait for a connection too.
+    const actors = { requireOnboardingUser: async () => ({ userId: person.id }) } as unknown as ActorResolver;
+    const route = express().use(express.json(), createContractRouter([createOrganizationRoute(actors)]), errorHandler);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held = 0;
+    // The 10 connections of the pool the app writes with.
+    const holders = Array.from({ length: 10 }, () =>
+      systemDb.$transaction(
+        async () => {
+          held++;
+          await released;
+        },
+        { maxWait: 30_000, timeout: 30_000 },
+      ),
+    );
+    try {
+      await expect.poll(() => held, { timeout: 10_000 }).toBe(10);
+
+      const res = await request(route).post('/organizations').send(body);
+
+      assertMatchesContract(contract, res, 'post', ORGANIZATIONS);
+      expect(res.status).toBe(503);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:unavailable', detail: BUSY });
+    } finally {
+      release();
+      await Promise.all(holders);
+    }
+    expect(await leftovers(person, body.name)).toEqual(NOTHING);
+  }, 30_000);
 
   it('se crea con @pos/api-client', async () => {
     const person = await newcomer();
