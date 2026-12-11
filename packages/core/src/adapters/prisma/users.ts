@@ -436,7 +436,6 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
   await requireOrgUser(db, actor, userId);
   if (await isOrgOwner(db, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
-  await assertOwnIdentity(userId, actor.organizationId);
 
   const sales = await systemDb.sale.count({ where: { userId } });
   const movements = await systemDb.stockMovement.count({ where: { userId } });
@@ -448,6 +447,10 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
   }
 
   const removed = await db.$transaction(async (tx) => {
+    // #402: a new membership (an accepted invitation) references this row, so it
+    // either committed before the lock, and the check sees it, or waits for the baja.
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    await assertOwnIdentity(userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
     return tx.user.findUniqueOrThrow({
       where: { id: userId },

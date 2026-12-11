@@ -418,6 +418,22 @@ describe('usuarios y membresías por HTTP', () => {
       expect(membership.deletedAt).toBeNull();
     });
 
+    it('no da la baja a quien entra a otra organización mientras tanto', async () => {
+      const userId = target.member.id;
+      const before = await lifecycleOf(userId);
+
+      // What accepting an invitation of beta writes, still uncommitted.
+      const res = await whileUncommitted(
+        (tx) => tx.membership.create({ data: { userId, organizationId: beta.organization.id, role: 'ADMIN' } }),
+        () => send('delete', USER, owner, userId),
+      );
+
+      expect(res.status).toBe(409);
+      expect(await lifecycleOf(userId)).toEqual(before);
+      expect(await me(target.cookie)).toBe(200);
+      await db.membership.deleteMany({ where: { userId, organizationId: beta.organization.id } });
+    });
+
     it('no toca personas de otra organización y el administrador recibe 403', async () => {
       expect((await send('delete', USER, betaOwner, target.member.id)).status).toBe(404);
       expect((await send('delete', USER, admin, target.member.id)).status).toBe(403);
