@@ -11,6 +11,7 @@ import { price } from './format';
 import { PhotoEditor } from './photo-editor';
 import { PriceEditor } from './price-editor';
 import { STOCK_LABELS, stockLevel } from './stock';
+import { StockEditor } from './stock-editor';
 import { useProduct } from './use-product';
 
 const EMPTY = '—';
@@ -93,6 +94,7 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
         </Field>
         <Field label="Stock mínimo" value={String(product.minStock)} />
       </View>
+      {owner && <StockEditor product={product} />}
       {owner && <PriceEditor product={product} />}
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>

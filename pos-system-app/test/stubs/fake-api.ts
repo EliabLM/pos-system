@@ -11,6 +11,8 @@ import type {
   PendingSale,
   Product,
   ProductDetail,
+  Purchase,
+  PurchaseSummary,
   Sale,
   SalePaymentRequest,
   SaleSummary,
@@ -21,6 +23,8 @@ import type {
   ShiftMovementRequest,
   ShiftOption,
   ShiftReport,
+  StockEntryRequest,
+  StockMovement,
   UpdateProductRequest,
 } from '@pos/dto-types';
 
@@ -48,6 +52,10 @@ export function fakeApi() {
   /** The same for each venta pendiente de aprobación and each withdrawal. */
   const pendingReplies = new Map<string, { body: string; pending: PendingSale }>();
   const withdrawReplies = new Map<string, PendingSale>();
+  /** The same for each Entrada and Ajuste. */
+  const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
+  /** The same for each reception of a compra. */
+  const receiveReplies = new Map<string, Purchase>();
   /** The same for each abono. */
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
@@ -177,6 +185,16 @@ export function fakeApi() {
     decisionRequests: [] as { id: string; decision: string; key: string | null }[],
     /** While set, approving answers 409 with this detail. */
     approvalRefusal: null as string | null,
+    /** The compras of the organization, newest first. */
+    purchases: [] as Purchase[],
+    /** Every Entrada and Ajuste received. */
+    stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
+    /** Like `dropNextOpenAnswer`, for an Entrada or an Ajuste. */
+    dropNextStockAnswer: false,
+    /** Compra and `Idempotency-Key` of every reception received. */
+    receiveRequests: [] as { id: string; key: string | null }[],
+    /** Like `dropNextOpenAnswer`, for a reception. */
+    dropNextReceiveAnswer: false,
     /** The assistant connections of whoever asks, newest first. */
     assistantConnections: [] as AssistantConnection[],
     /** Every disconnection received. */
@@ -729,6 +747,77 @@ export function fakeApi() {
         const key = `o1/products/foto-${api.uploads.length}.webp`;
         return Response.json({ key, url: `https://api.pos.test/api/v1/images/${key}` }, { status: 201 });
       }
+      const stockType = /^\/api\/v1\/stock-movements\/(entries|adjustments)$/.exec(pathname)?.[1];
+      if (stockType && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as StockEntryRequest;
+        api.stockRequests.push({ type: stockType, key, body });
+        if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+        const replay = stockReplies.get(key);
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json({ movements: replay.movements }, { status: 201 });
+        }
+        const movements = body.items.map(({ productId, quantity }): StockMovement => ({
+          id: `sm-${++next}`,
+          type: stockType === 'entries' ? 'IN' : 'ADJUSTMENT',
+          quantity,
+          ...moveStock(productId, (stock) => (stockType === 'entries' ? stock + quantity : quantity)),
+          reason: body.reason ?? null,
+          reference: null,
+          storeId: null,
+          createdAt: '2026-12-10T15:00:00.000Z',
+          product: { id: productId, name: api.details.get(productId)?.name ?? '' },
+          user: { id: ME.user.id, name: ME.user.name },
+        }));
+        stockReplies.set(key, { body: JSON.stringify(body), movements });
+        if (api.dropNextStockAnswer) {
+          api.dropNextStockAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        return Response.json({ movements }, { status: 201 });
+      }
+      if (pathname === '/api/v1/purchases') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const query = new URL(request.url).searchParams;
+        const status = query.get('status');
+        const found = api.purchases.filter((item) => !status || item.status === status);
+        return page(found.map(toPurchaseSummary), query, api.pageSize);
+      }
+      const receiveId = /^\/api\/v1\/purchases\/([^/]+)\/receive$/.exec(pathname)?.[1];
+      if (receiveId && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const key = request.headers.get('idempotency-key');
+        api.receiveRequests.push({ id: receiveId, key });
+        if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+        const replay = receiveReplies.get(key);
+        if (replay) return Response.json(replay);
+        const found = api.purchases.find((item) => item.id === receiveId);
+        if (!found) return problem(404, 'Compra no encontrada');
+        if (found.status !== 'PENDING') return problem(409, 'Solo se pueden recibir compras pendientes');
+        const received: Purchase = { ...found, status: 'RECEIVED', receivedDate: '2026-12-11T15:00:00.000Z' };
+        api.purchases = api.purchases.map((item) => (item.id === received.id ? received : item));
+        for (const item of received.items) moveStock(item.productId, (stock) => stock + item.quantity);
+        receiveReplies.set(key, received);
+        if (api.dropNextReceiveAnswer) {
+          api.dropNextReceiveAnswer = false;
+          api.offline = true;
+          throw new TypeError('Network request failed');
+        }
+        return Response.json(received);
+      }
+      const purchaseId = /^\/api\/v1\/purchases\/([^/]+)$/.exec(pathname)?.[1];
+      if (purchaseId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const found = api.purchases.find((item) => item.id === purchaseId);
+        return found ? Response.json(found) : problem(404, 'Compra no encontrada');
+      }
       const detailId = /^\/api\/v1\/products\/([^/]+)$/.exec(pathname)?.[1];
       if (detailId) {
         if (!valid) return problem(401, 'No autenticado');
@@ -777,6 +866,15 @@ export function fakeApi() {
       return problem(404, 'La ruta no existe');
     },
   };
+  /** Leaves a product with another stock, in its detail and in the list; answers both figures. */
+  function moveStock(productId: string, next: (stock: number) => number) {
+    const found = api.details.get(productId);
+    const previousStock = found?.currentStock ?? 0;
+    const newStock = next(previousStock);
+    if (found) api.details.set(productId, { ...found, currentStock: newStock });
+    api.products = api.products.map((item) => (item.id === productId ? { ...item, currentStock: newStock } : item));
+    return { previousStock, newStock };
+  }
   function failWrite() {
     const status = api.failNextWriteAnswer ?? 500;
     api.failNextWriteAnswer = null;
@@ -1021,5 +1119,37 @@ export const assistantConnection = (id: string, fields: Partial<AssistantConnect
   access: 'OPERATE',
   connectedAt: '2026-12-10T13:30:00.000Z',
   lastUsedAt: null,
+  ...fields,
+});
+
+const toPurchaseSummary = ({ items, notes: _notes, ...rest }: Purchase): PurchaseSummary => ({
+  ...rest,
+  itemCount: items.length,
+});
+
+/** A compra to a supplier, pending unless said otherwise. */
+export const purchase = (
+  purchaseNumber: string,
+  supplier: string,
+  lines: { product: string; quantity: number; unitCost: number }[],
+  fields: Partial<Purchase> = {},
+): Purchase => ({
+  id: `pu-${purchaseNumber}`,
+  purchaseNumber,
+  status: 'PENDING',
+  total: lines.reduce((sum, line) => sum + line.quantity * line.unitCost, 0),
+  purchaseDate: '2026-12-10T15:00:00.000Z',
+  receivedDate: null,
+  notes: null,
+  supplier: { id: `su-${supplier}`, name: supplier },
+  items: lines.map((line, index) => ({
+    id: `${purchaseNumber}-${index}`,
+    productId: `p-${line.product}`,
+    productName: line.product,
+    quantity: line.quantity,
+    unitCost: line.unitCost,
+    subtotal: line.quantity * line.unitCost,
+  })),
+  createdAt: '2026-12-10T15:00:00.000Z',
   ...fields,
 });

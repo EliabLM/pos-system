@@ -111,7 +111,8 @@ function assertItems({ type, items }: ManualStockMovement): void {
   }
 }
 
-const comparable = (text: string) => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+/** NFC: an accent typed as its own character is the same letter. */
+const comparable = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
 
 /** That reason marks what the approval of a sale writes: nobody types it. */
 function assertReasonNotReserved(reason: string | null): void {

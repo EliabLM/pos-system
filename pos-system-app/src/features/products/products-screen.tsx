@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useKnownRole } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
@@ -16,6 +17,7 @@ import type { TaxonomyKind } from './use-taxonomy';
 
 export function ProductsScreen() {
   const colors = useColors();
+  const owner = useKnownRole() === 'OWNER';
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim());
   const [category, setCategory] = useState<Choice | null>(null);
@@ -29,6 +31,12 @@ export function ProductsScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      {owner && (
+        <View style={styles.purchases}>
+          <Button title="Compras pendientes" variant="outline" onPress={() => router.push('/purchases')} />
+        </View>
+      )}
+
       <View style={styles.searchBar}>
         <TextInput
           accessibilityLabel="Buscar productos"
@@ -218,6 +226,7 @@ function Thumbnail({ product }: { product: Product }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  purchases: { paddingHorizontal: 16, paddingTop: 16 },
   searchBar: { padding: 16, paddingBottom: 8 },
   search: { minHeight: 44, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },

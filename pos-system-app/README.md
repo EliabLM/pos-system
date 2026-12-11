@@ -13,7 +13,16 @@ y tiene tres pestañas:
   **Editar** el precio de venta (`PATCH /api/v1/products/{id}`) y **Cambiar foto**, con la cámara o
   la galería: si pasa de 1600 px de lado mayor, la app la reduce (`expo-image-manipulator`, un módulo
   nativo: hace falta un development build nuevo), la sube (`POST /api/v1/images`) y solo entonces se asocia al producto. Sin red
-  avisa y «Reintentar» envía lo que faltó. El administrador no ve estas opciones.
+  avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades que llegaron
+  sin compra, `POST /api/v1/stock-movements/entries`) o un **Ajuste** (la cantidad contada, aunque
+  sea 0, `/adjustments`), con una nota opcional; el stock nuevo se ve al instante. Sin red,
+  «Reintentar» envía la misma `Idempotency-Key`; mientras no se sepa si se guardó, la cantidad y la
+  nota no se pueden cambiar: solo «Reintentar» o «Descartar». El administrador no ve estas opciones.
+- **Compras pendientes** (propietario, botón en Productos): las compras por recibir
+  (`GET /api/v1/purchases?status=PENDING`). El detalle muestra proveedor, productos y total
+  (`GET /api/v1/purchases/{id}`) y **Recibir**, después de confirmar
+  (`POST /api/v1/purchases/{id}/receive`), dice el stock nuevo de cada producto. Sin red,
+  «Reintentar» envía la misma `Idempotency-Key`.
 - **Vender:** el carrito de una venta en tu turno abierto. Buscas productos por nombre, SKU o
   código, ajustas cantidades (nunca más que el stock; un producto agotado dice «Sin stock» y no
   se agrega) y ves el total. Eliges el vendedor y, si quieres, el cliente, y cobras con uno o
