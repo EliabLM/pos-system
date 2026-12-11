@@ -10204,6 +10204,842 @@
         }
       }
     },
+    "/api/v1/reports/financial/cash-flow": {
+      "get": {
+        "operationId": "getCashFlowReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Flujo de caja: lo cobrado por periodo y por medio de pago. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlowReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profit-loss": {
+      "get": {
+        "operationId": "getProfitLossReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitLossReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profitability": {
+      "get": {
+        "operationId": "getProfitabilityReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Rentabilidad por producto y por categoría. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitabilityReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/stock-status": {
+      "get": {
+        "operationId": "getStockStatusReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Estado del stock: cada producto frente a su mínimo, con alertas. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "lowStock",
+            "in": "query",
+            "required": false,
+            "description": "`true`: solo los productos con stock bajo o agotados",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "outOfStock",
+            "in": "query",
+            "required": false,
+            "description": "`true`: solo los agotados",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockStatusReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/valuation": {
+      "get": {
+        "operationId": "getInventoryValuationReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Valorización: cuánto vale el stock al costo, por producto, categoría y marca. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryValuationReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/rotation": {
+      "get": {
+        "operationId": "getInventoryRotationReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Rotación: qué tan rápido se vende cada producto, con clasificación ABC. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryRotationReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/movements": {
+      "get": {
+        "operationId": "getStockMovementsReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Movimientos de inventario del rango y sus totales por tipo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los movimientos de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMovementsReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations": {
       "get": {
         "operationId": "listInvitations",
@@ -14140,6 +14976,801 @@
           }
         },
         "required": [
+          "data"
+        ]
+      },
+      "CashFlowReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "cashInflows": {
+                "type": "number",
+                "description": "Lo cobrado, en pesos colombianos (COP)"
+              },
+              "cashOutflows": {
+                "type": "number",
+                "description": "Salidas: hoy no se registra ninguna, siempre 0, en pesos colombianos (COP)"
+              },
+              "netCashFlow": {
+                "type": "number",
+                "description": "Entradas menos salidas, en pesos colombianos (COP)"
+              },
+              "cashByMethod": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "description": "Nombre del medio de pago"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo cobrado, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "amount"
+                  ]
+                },
+                "description": "Lo cobrado con cada medio de pago, del mayor al menor"
+              }
+            },
+            "required": [
+              "cashInflows",
+              "cashOutflows",
+              "netCashFlow",
+              "cashByMethod"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "inflows": {
+                  "type": "number",
+                  "description": "Entradas, en pesos colombianos (COP)"
+                },
+                "outflows": {
+                  "type": "number",
+                  "description": "Salidas, en pesos colombianos (COP)"
+                },
+                "net": {
+                  "type": "number",
+                  "description": "Neto, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "inflows",
+                "outflows",
+                "net"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitLossReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number",
+                "description": "Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP)"
+              },
+              "costOfGoodsSold": {
+                "type": "number",
+                "description": "Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP)"
+              },
+              "grossProfit": {
+                "type": "number",
+                "description": "Ganancia bruta: vendido menos costo, en pesos colombianos (COP)"
+              },
+              "grossMargin": {
+                "type": "number",
+                "description": "Ganancia bruta sobre lo vendido, en porcentaje con dos decimales"
+              },
+              "operatingExpenses": {
+                "type": "number",
+                "description": "Gastos de operación: hoy no se registran, siempre 0, en pesos colombianos (COP)"
+              },
+              "netProfit": {
+                "type": "number",
+                "description": "Ganancia neta, en pesos colombianos (COP)"
+              },
+              "netMargin": {
+                "type": "number",
+                "description": "Ganancia neta sobre lo vendido, en porcentaje con dos decimales"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "costOfGoodsSold",
+              "grossProfit",
+              "grossMargin",
+              "operatingExpenses",
+              "netProfit",
+              "netMargin"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cogs": {
+                  "type": "number",
+                  "description": "Costo de lo vendido, en pesos colombianos (COP)"
+                },
+                "grossProfit": {
+                  "type": "number",
+                  "description": "Ganancia bruta, en pesos colombianos (COP)"
+                },
+                "netProfit": {
+                  "type": "number",
+                  "description": "Ganancia neta, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "revenue",
+                "cogs",
+                "grossProfit",
+                "netProfit"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitabilityReport": {
+        "type": "object",
+        "properties": {
+          "byProduct": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "units": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin",
+                "units"
+              ]
+            },
+            "description": "Productos vendidos, del de mayor margen al de menor"
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "description": "`null`: los productos sin categoría",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "categoryName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                }
+              },
+              "required": [
+                "categoryId",
+                "categoryName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin"
+              ]
+            },
+            "description": "Categorías, de la que más vendió a la que menos"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "averageMargin": {
+                "type": "number",
+                "description": "Promedio de los márgenes de los productos, en porcentaje con dos decimales"
+              },
+              "topMarginProduct": {
+                "description": "El de mayor margen; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "topRevenueProduct": {
+                "description": "El que más vendió; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "averageMargin",
+              "topMarginProduct",
+              "topRevenueProduct"
+            ]
+          }
+        },
+        "required": [
+          "byProduct",
+          "byCategory",
+          "summary"
+        ]
+      },
+      "StockStatusProduct": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentStock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Stock de hoy"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitMeasure": {
+            "description": "Abreviatura de la unidad de medida",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minStock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Stock mínimo"
+          },
+          "costPrice": {
+            "type": "number",
+            "description": "Costo actual, en pesos colombianos (COP)"
+          },
+          "stockValue": {
+            "type": "number",
+            "description": "Stock por costo, en pesos colombianos (COP)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "LOW",
+              "OUT"
+            ],
+            "description": "`OUT`: agotado. `LOW`: en el mínimo o por debajo. `OK`: por encima"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "sku",
+          "currentStock",
+          "category",
+          "brand",
+          "unitMeasure",
+          "minStock",
+          "costPrice",
+          "stockValue",
+          "status"
+        ]
+      },
+      "StockStatusReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalProducts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "totalStockValue": {
+                "type": "number",
+                "description": "Valor del stock al costo, en pesos colombianos (COP)"
+              },
+              "lowStockCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Con stock bajo, sin contar los agotados"
+              },
+              "outOfStockCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Agotados"
+              },
+              "averageStockLevel": {
+                "type": "number",
+                "description": "Unidades en stock por producto, en promedio"
+              }
+            },
+            "required": [
+              "totalProducts",
+              "totalStockValue",
+              "lowStockCount",
+              "outOfStockCount",
+              "averageStockLevel"
+            ],
+            "description": "De los productos que pasan los filtros"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockStatusProduct"
+            },
+            "description": "Productos activos, por nombre"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockStatusProduct"
+            },
+            "description": "Los agotados y después los de stock bajo"
+          }
+        },
+        "required": [
+          "summary",
+          "data",
+          "alerts"
+        ]
+      },
+      "InventoryValuationReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalInventoryValue": {
+                "type": "number",
+                "description": "Valor del stock al costo, en pesos colombianos (COP)"
+              },
+              "totalProducts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "valueByCategory": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "Valor en COP por nombre de categoría"
+              },
+              "valueByBrand": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "Valor en COP por nombre de marca"
+              }
+            },
+            "required": [
+              "totalInventoryValue",
+              "totalProducts",
+              "valueByCategory",
+              "valueByBrand"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "currentStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Stock de hoy"
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brand": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unitMeasure": {
+                  "description": "Abreviatura de la unidad de medida",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "costPrice": {
+                  "type": "number",
+                  "description": "Costo actual, en pesos colombianos (COP)"
+                },
+                "totalValue": {
+                  "type": "number",
+                  "description": "Stock por costo, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "sku",
+                "currentStock",
+                "category",
+                "brand",
+                "unitMeasure",
+                "costPrice",
+                "totalValue"
+              ]
+            },
+            "description": "Productos activos, del de mayor valor al de menor"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "InventoryRotationReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "averageRotationRate": {
+                "type": "number",
+                "description": "Rotación anual promedio de los productos"
+              },
+              "fastMovingCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Con rotación de 10 o más"
+              },
+              "slowMovingCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Con ventas y rotación menor de 10"
+              },
+              "noMovementCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sin ventas en el rango"
+              }
+            },
+            "required": [
+              "averageRotationRate",
+              "fastMovingCount",
+              "slowMovingCount",
+              "noMovementCount"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "currentStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Stock de hoy"
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brand": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unitMeasure": {
+                  "description": "Abreviatura de la unidad de medida",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "totalSold": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas en el rango"
+                },
+                "daysInInventory": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "365 dividido por la rotación; 0 sin ventas"
+                },
+                "rotationRate": {
+                  "type": "number",
+                  "description": "Veces al año que se vende el inventario promedio (stock de hoy más lo vendido, entre 2), al ritmo del rango"
+                },
+                "classification": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C"
+                  ],
+                  "description": "A: 10 o más. B: 5 o más. C: menos de 5"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "sku",
+                "currentStock",
+                "category",
+                "brand",
+                "unitMeasure",
+                "totalSold",
+                "daysInInventory",
+                "rotationRate",
+                "classification"
+              ]
+            },
+            "description": "Productos activos, del de mayor rotación al de menor"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "StockMovementsReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalMovements": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "totalIn": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unidades de las entradas"
+              },
+              "totalOut": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unidades de las salidas"
+              },
+              "totalAdjustments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Suma de las cantidades de los ajustes (cada una es el stock que dejó)"
+              }
+            },
+            "required": [
+              "totalMovements",
+              "totalIn",
+              "totalOut",
+              "totalAdjustments"
+            ],
+            "description": "De todos los movimientos del rango"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "movementId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "IN",
+                    "OUT",
+                    "ADJUSTMENT"
+                  ],
+                  "description": "Entrada, salida o ajuste"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades que entraron o salieron; en un ajuste, el stock que dejó"
+                },
+                "previousStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "newStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Vacío si no se anotó"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "description": "Cuándo se hizo (ISO 8601, en UTC)"
+                },
+                "userName": {
+                  "type": "string",
+                  "description": "Quién lo hizo; `Sistema` si no quedó nadie"
+                }
+              },
+              "required": [
+                "movementId",
+                "productId",
+                "productName",
+                "type",
+                "quantity",
+                "previousStock",
+                "newStock",
+                "reason",
+                "date",
+                "userName"
+              ]
+            },
+            "description": "Los 1.000 más recientes, del más nuevo al más antiguo"
+          }
+        },
+        "required": [
+          "summary",
           "data"
         ]
       },

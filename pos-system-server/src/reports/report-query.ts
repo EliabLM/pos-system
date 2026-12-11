@@ -38,7 +38,7 @@ const daysBetween = (from: string, to: string) =>
  * `MAX_REPORT_SPAN_DAYS` apart, so one request never reads years of sales; a
  * 422 otherwise.
  */
-export function readReportQuery<Query extends z.ZodObject<typeof reportQuery.shape>>(
+export function readReportQuery<Query extends z.ZodObject<Pick<typeof reportQuery.shape, 'from' | 'to'>>>(
   query: Query,
   input: unknown,
 ): z.output<Query> {

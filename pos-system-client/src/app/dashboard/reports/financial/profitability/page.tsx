@@ -175,12 +175,12 @@ export default function ProfitabilityReportPage(): React.ReactElement {
             />
             <KpiCard
               title="Mayor Margen"
-              value={reportData.summary.topMarginProduct}
+              value={reportData.summary.topMarginProduct ?? 'N/A'}
               icon={<IconTrendingUp className="size-5" />}
             />
             <KpiCard
               title="Mayor Ingreso"
-              value={reportData.summary.topRevenueProduct}
+              value={reportData.summary.topRevenueProduct ?? 'N/A'}
               icon={<IconCash className="size-5" />}
             />
           </div>
@@ -425,7 +425,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                   </thead>
                   <tbody>
                     {reportData.byCategory.map((category, index) => (
-                      <tr key={category.categoryId} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
+                      <tr key={category.categoryId ?? 'sin-categoria'} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
                         <td className="p-3 font-medium">{category.categoryName}</td>
                         <td className="p-3 text-right">{formatCurrency(category.revenue)}</td>
                         <td className="p-3 text-right text-red-600">{formatCurrency(category.cost)}</td>

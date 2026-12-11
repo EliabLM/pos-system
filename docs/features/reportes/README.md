@@ -13,6 +13,8 @@ asistente dan lo mismo:
 |--------|-----------|
 | `@pos/core/report-queries` | Las consultas compartidas: qué venta cuenta (`reportableSales`: ni anuladas ni borradas; las a crédito sí), ventas por día (`dailySales`), por producto (`salesPerProduct`), por categoría (`salesByCategory`), por vendedor (`salesBySeller`), lo cobrado por medio de pago (`dailyPaymentsByMethod`, `salePaymentsByMethod`), los más vendidos y las cubetas del dashboard (`topProductsByRevenue`, `salesTotalsByBucket`) y los meses con compra de cada cliente (`customerPurchaseMonths`). Reciben el cliente de Prisma de la entrada y la organización ya autorizada. |
 | `@pos/core/sales-reports` | Los 5 reportes de ventas como casos de uso: reciben el actor y rechazan a quien no es propietario. |
+| `@pos/core/financial-reports` | Flujo de caja, pérdidas y ganancias y rentabilidad (#360). |
+| `@pos/core/inventory-reports` | Estado del stock, valorización, rotación y movimientos (#360). |
 
 La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
 y la API desde `pos-system-server/src/reports/`. Exportar a Excel o PDF se queda en
@@ -46,6 +48,39 @@ Reglas que conviene tener presentes:
   categoría (antes la web contaba líneas). Un producto borrado después de venderse
   sigue contando.
 
+## Reportes financieros en la API
+
+Con `from`, `to` y `storeId`, igual que los de ventas.
+
+| Endpoint | Qué da |
+|----------|--------|
+| `GET /api/v1/reports/financial/cash-flow` | Lo cobrado (por la fecha de cada pago, sin el medio Crédito), por medio de pago y por periodo |
+| `GET /api/v1/reports/financial/profit-loss` | Vendido, costo de lo vendido, ganancia y márgenes, en total y por periodo |
+| `GET /api/v1/reports/financial/profitability` | Vendido, costo, ganancia y margen por producto y por categoría |
+
+- El periodo lo decide el largo del rango, no hay parámetro: por día hasta 8 días, por
+  semana hasta 61, por mes hasta 366 y por año con 367.
+- Todavía no se registran salidas de caja ni gastos de operación: `cashOutflows` y
+  `operatingExpenses` son siempre 0 (las compras, los retiros y las devoluciones no
+  entran) y la ganancia neta es igual a la bruta.
+
+## Reportes de inventario en la API
+
+| Endpoint | Qué da | Filtros |
+|----------|--------|---------|
+| `GET /api/v1/reports/inventory/stock-status` | Cada producto activo frente a su mínimo, con alertas | `categoryId`, `brandId`, `productId`, `lowStock`, `outOfStock` (`true` o `false`) |
+| `GET /api/v1/reports/inventory/valuation` | Stock al costo, por producto, categoría y marca | `categoryId`, `brandId`, `productId` |
+| `GET /api/v1/reports/inventory/rotation` | Veces al año que se vende cada producto y su clase A, B o C | `from`, `to`, `categoryId`, `brandId`, `productId` |
+| `GET /api/v1/reports/inventory/movements` | Entradas, salidas y ajustes del rango, con totales por tipo | `from`, `to`, `storeId`, `productId` |
+
+- Estado del stock y valorización son el stock de hoy: no reciben fechas. El stock es de
+  la organización, no de una tienda, así que la tienda solo filtra los movimientos.
+- Rotación = unidades vendidas ÷ ((stock de hoy + vendidas) ÷ 2) × (365 ÷ días del
+  rango, ambos extremos incluidos). A: 10 o más; B: 5 o más; C: menos de 5.
+- Los movimientos detallan los 1.000 más recientes; el resumen cuenta todos.
+  `totalAdjustments` suma las cantidades de los ajustes, y cada una es el stock que dejó
+  el ajuste.
+
 ## Dashboard (#362)
 
 El dashboard es de **cualquier miembro**. El propietario ve todas las tiendas o la que
@@ -76,7 +111,7 @@ Alertas de stock:
 - El stock es de la organización, no de cada tienda: con `storeId` (y para el
   administrador) solo la media cuenta las ventas de la tienda.
 
-## Cómo añadir un reporte (#360, #361)
+## Cómo añadir un reporte (#361)
 
 1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:
    una plantilla de `$queryRaw` por consulta, con los filtros opcionales como
