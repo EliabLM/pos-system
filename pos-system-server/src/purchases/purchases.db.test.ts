@@ -312,6 +312,29 @@ describe('compras por HTTP', () => {
       expect((await send('get', PURCHASE, owner, { id: created.body.id })).body.status).toBe('PENDING');
     });
 
+    it('con un producto eliminado dice cuál impide recibirla y no suma nada', async () => {
+      const gone = async (name: string) =>
+        db.product.create({ data: { organizationId: alpha.organization.id, name, costPrice: 1, salePrice: 2 } });
+      const soap = await gone('Jabón azul');
+      const salt = await gone('Sal marina');
+      const items = [alphaStock.rice, soap.id, salt.id].map((productId) => ({ productId, quantity: 1, unitCost: 1 }));
+      const created = await create(order(alphaStock, { items }));
+      const remove = (id: string) => db.product.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
+      const before = await stockOf(alphaStock.rice);
+
+      await remove(soap.id);
+      const one = await receive(created.body.id);
+      await remove(salt.id);
+      const two = await receive(created.body.id);
+
+      expect([one.status, two.status]).toEqual([422, 422]);
+      expect(one.body.detail).toBe('No se puede recibir la compra porque este producto fue eliminado: Jabón azul');
+      expect(two.body.detail).toBe(
+        'No se puede recibir la compra porque estos productos fueron eliminados: Jabón azul, Sal marina',
+      );
+      expect(await stockOf(alphaStock.rice)).toBe(before);
+    });
+
     it('una compra cancelada no se recibe', async () => {
       const { body: purchase } = await create(order(alphaStock));
       expect((await cancel(purchase.id, 'El proveedor no tenía')).status).toBe(200);
