@@ -30,6 +30,7 @@
     "./errors": "./dist/domain/errors.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",
     "./images": "./dist/adapters/images/index.js",
+    "./invitations": "./dist/adapters/prisma/invitations.js",
     "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
     "./own-seller": "./dist/adapters/prisma/own-seller.js",
     "./pagination": "./dist/domain/pagination.js",
