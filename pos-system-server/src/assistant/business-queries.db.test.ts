@@ -244,12 +244,12 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
         averageTicket: data.averageTicket,
         totalProfit: data.profit,
       });
-      const byProduct = await fromApi<{ data: { productName: string; revenue: number; quantity: number }[] }>(
+      const byProduct = await fromApi<{ data: { productName: string; revenue: number; quantity: number; profit: number }[] }>(
         alpha.owner,
         `/api/v1/reports/sales/by-product?${range}`,
       );
-      expect(byProduct.data.map((row) => [row.productName, row.revenue, row.quantity])).toEqual(
-        data.groups.map((row) => [row.name, row.amount, row.units]),
+      expect(byProduct.data.map((row) => [row.productName, row.revenue, row.quantity, row.profit])).toEqual(
+        data.groups.map((row) => [row.name, row.amount, row.units, row.profit]),
       );
     });
 
@@ -323,6 +323,32 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       const long = await summary(alpha.owner, { from: '2024-01-01', to: '2026-03-01' });
       expect(long.isError).toBe(true);
       expect(long.text).toContain('366 días');
+    });
+
+    it('rechaza una fecha mal escrita, que no existe o fuera de los años que se leen', async () => {
+      for (const field of ['from', 'to']) {
+        for (const [day, reason] of [
+          ['03/03/2026', 'Usa el formato AAAA-MM-DD'],
+          ['2026-02-30', 'Usa el formato AAAA-MM-DD'],
+          ['1999-12-31', 'Usa una fecha entre 2000 y 2100'],
+          ['2101-01-01', 'Usa una fecha entre 2000 y 2100'],
+        ] as const) {
+          const answer = await summary(alpha.owner, { [field]: day });
+          expect(answer.isError, `${field}=${day}`).toBe(true);
+          expect(answer.text, `${field}=${day}`).toContain(reason);
+          expect(answer.text, `${field}=${day}`).not.toContain('$');
+        }
+      }
+    });
+
+    it('rechaza un `limit` que no sea un entero de 1 a 50', async () => {
+      for (const limit of [0, 51, 1.5]) {
+        const answer = await summary(alpha.owner, { ...today(), limit });
+        expect(answer.isError, `limit=${limit}`).toBe(true);
+        expect(answer.text, `limit=${limit}`).toContain('limit');
+        expect(answer.text, `limit=${limit}`).not.toContain('$');
+      }
+      expect((await summary(alpha.owner, { ...today(), limit: 50 })).isError).toBe(false);
     });
 
     it('el propietario puede pedir una sola tienda por su nombre', async () => {
@@ -439,6 +465,16 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       expect(data.alerts.map((row) => row.name)).toEqual(['Gorra']);
       expect(data.alertCount).toBe(3);
       expect(text).toContain('Hay 2 más');
+    });
+
+    it('rechaza un `limit` que no sea un entero de 1 a 50', async () => {
+      for (const limit of [0, 51, 1.5]) {
+        const answer = await alerts(alpha.owner, { limit });
+        expect(answer.isError, `limit=${limit}`).toBe(true);
+        expect(answer.text, `limit=${limit}`).toContain('limit');
+        expect(answer.text, `limit=${limit}`).not.toContain('Gorra');
+      }
+      expect((await alerts(alpha.owner, { limit: 50 })).isError).toBe(false);
     });
 
     it('la otra organización no ve las alertas ajenas, ni su propietario ni su administrador', async () => {
