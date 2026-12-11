@@ -263,10 +263,23 @@ export async function getSalesByPaymentMethodReport(
   filters: SalesReportFilters & { paymentMethodId?: string | undefined },
 ): Promise<PaymentMethodSalesReportRow[]> {
   assertOwner(actor);
-  const groups = await salePaymentsByMethod(db, scopeOf(actor, filters), filters.paymentMethodId);
+  return collectedByPaymentMethod(db, scopeOf(actor, filters), filters.paymentMethodId);
+}
+
+/**
+ * The rows of that report, for a caller that has already authorized the scope:
+ * the report (owner only) and the cash card of the dashboard (any member).
+ */
+export async function collectedByPaymentMethod(
+  db: Pick<PrismaClient, 'salePayment' | 'paymentMethod'>,
+  scope: SaleScope,
+  paymentMethodId?: string,
+): Promise<PaymentMethodSalesReportRow[]> {
+  const groups = await salePaymentsByMethod(db, scope, paymentMethodId);
+  // Deleted methods too: the money they collected still counts.
   const methods = groups.length
     ? await db.paymentMethod.findMany({
-        where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: actor.organizationId },
+        where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: scope.organizationId },
         select: { id: true, name: true, type: true },
       })
     : [];

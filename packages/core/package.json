@@ -26,6 +26,7 @@
     "./catalogs": "./dist/adapters/prisma/catalogs.js",
     "./customer-balance": "./dist/adapters/prisma/customer-balance.js",
     "./customers": "./dist/adapters/prisma/customers.js",
+    "./dashboard": "./dist/adapters/prisma/dashboard.js",
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",

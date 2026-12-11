@@ -1,10 +1,10 @@
 'use server';
 
 import { CashStatus, ActionResponse } from '@/interfaces';
-import { prisma } from '../utils';
-import { salePaymentsByMethod } from '@pos/core/report-queries';
+import { getDashboardCashStatus } from '@pos/core/dashboard';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { invalidInput, scopedStoreId } from '../common.schemas';
+import { invalidInput } from '../common.schemas';
+import { prisma } from '../utils';
 import { cashStatusInputSchema } from './dashboard.schemas';
 
 /**
@@ -31,72 +31,16 @@ export const getCashStatus = async (
     const actor = await requireActor();
     const parsed = cashStatusInputSchema.safeParse({ storeId, date });
     if (!parsed.success) return invalidInput('Tienda o fecha inválidas. Use formato ISO (YYYY-MM-DD)');
-    const input = parsed.data;
-    const scopedStore = scopedStoreId(actor, input.storeId);
 
-    // The same payments the reports count (#200): collected money only, on the
-    // America/Bogota business day it was paid. A YYYY-MM-DD date is that day.
-    const day = input.date ?? new Date();
-    const groups = await salePaymentsByMethod(prisma, {
-      organizationId: actor.organizationId,
-      storeId: scopedStore ?? undefined,
-      startDate: day,
-      endDate: day,
-    });
-
-    // Return empty array if no payments found
-    if (groups.length === 0) {
-      return {
-        status: 200,
-        message: 'No se encontraron pagos para la fecha especificada',
-        data: [],
-      };
-    }
-
-    // Deleted methods too: the money they collected is still in the reports.
-    const methods = await prisma.paymentMethod.findMany({
-      where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: actor.organizationId },
-      select: { id: true, name: true, type: true },
-    });
-    const methodById = new Map(methods.map((m) => [m.id, m]));
-
-    const totals = groups.flatMap((group) => {
-      const method = methodById.get(group.paymentMethodId);
-      if (!method) return [];
-      return [{
-        ...method,
-        totalAmount: Number(group._sum.amount ?? 0),
-        transactionCount: group._count._all,
-      }];
-    });
-
-    // Calculate grand total for percentage calculation
-    const grandTotal = totals.reduce((sum, item) => sum + item.totalAmount, 0);
-
-    // Convert to CashStatus array
-    const cashStatus: CashStatus[] = totals.map((data) => ({
-      paymentMethodId: data.id,
-      paymentMethodName: data.name,
-      paymentType: data.type,
-      totalAmount: data.totalAmount,
-      transactionCount: data.transactionCount,
-      percentageOfTotal:
-        grandTotal > 0
-          ? Number(((data.totalAmount / grandTotal) * 100).toFixed(2))
-          : 0,
-      averageTransactionAmount:
-        data.transactionCount > 0
-          ? Number((data.totalAmount / data.transactionCount).toFixed(2))
-          : 0,
-    }));
-
-    // Sort by totalAmount DESC (highest revenue methods first)
-    cashStatus.sort((a, b) => b.totalAmount - a.totalAmount);
+    const { rows } = await getDashboardCashStatus(prisma, actor, parsed.data);
 
     return {
       status: 200,
-      message: 'Estado de caja obtenido exitosamente',
-      data: cashStatus,
+      message:
+        rows.length === 0
+          ? 'No se encontraron pagos para la fecha especificada'
+          : 'Estado de caja obtenido exitosamente',
+      data: rows,
     };
   } catch (error) {
     const denied = actorErrorResponse(error);

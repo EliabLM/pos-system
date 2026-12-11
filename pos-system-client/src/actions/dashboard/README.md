@@ -8,6 +8,10 @@ ADMIN) can read the dashboard; an ADMIN only sees its assigned store
 (`membership.defaultStoreId`), whatever `storeId` it sends, and gets 403 without one. Inputs are validated with Zod
 (`dashboard.schemas.ts`): an invalid store ID, period, date or limit returns 400.
 
+**Calculations (#362):** they live in `@pos/core/dashboard`, which the API serves too
+(`/api/v1/dashboard/...`). The actions only validate and shape the answer. Rules in
+`docs/features/reportes/README.md`; where this file disagrees, that one wins.
+
 ## Available Actions
 
 ### `getDashboardKPIs`
@@ -40,8 +44,7 @@ getDashboardKPIs(
 ```
 
 **Business Rules:**
-- Only counts sales with status = `PAID`
-- Filters out soft-deleted sales (`isDeleted = false`)
+- Counts every sale but cancelled and soft-deleted ones (credit sales included)
 - Uses `saleDate` field for date filtering
 - Compares today's sales (00:00:00 to 23:59:59) with yesterday's sales
 - Handles division by zero gracefully (returns 0 or 100 based on context)

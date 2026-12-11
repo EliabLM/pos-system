@@ -86,7 +86,7 @@ test('P0 zona horaria: KPIs de hoy incluyen 23:30 Bogotá y excluyen 00:30 del d
   assert.equal(res.status, 200);
   assert.equal(res.data.totalTransactions, 3); // 00:05, 20:00 y 23:30 del 15
   assert.equal(calls[0].gte.toISOString(), '2026-11-15T05:00:00.000Z');
-  assert.equal(calls[0].lte.toISOString(), '2026-11-16T04:59:59.999Z');
+  assert.equal(calls[0].lt.toISOString(), '2026-11-16T05:00:00.000Z');
   // Ayer (14 en Bogotá) contiene solo la venta de las 23:30 del 14.
   assert.equal(calls[1].gte.toISOString(), '2026-11-14T05:00:00.000Z');
   assert.equal(res.data.salesChange, 200);

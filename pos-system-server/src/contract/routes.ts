@@ -7,6 +7,7 @@ import { createBusinessConfigRoutes } from '../business-config/business-config.r
 import { createCatalogWriteRoutes } from '../catalogs/catalog-writes.route.js';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
+import { createDashboardRoutes } from '../dashboard/dashboard.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createImageRoutes } from '../images/images.route.js';
 import { createInvitationRoutes } from '../invitations/invitations.route.js';
@@ -85,6 +86,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createUserRoutes(deps.actors),
   ...createAuditLogRoutes(deps.actors),
   ...createSalesReportRoutes(deps.actors),
+  ...createDashboardRoutes(deps.actors, productImageUrl),
   ...createInvitationRoutes(deps.actors, deps.auth),
   ];
 };

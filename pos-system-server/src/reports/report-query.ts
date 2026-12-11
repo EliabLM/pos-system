@@ -12,7 +12,8 @@ export const MAX_REPORT_YEAR = 2100;
 /** `to` at most this many days after `from`: a whole year back from today, leap years included. */
 export const MAX_REPORT_SPAN_DAYS = 366;
 
-const businessDay = z.iso
+/** A day of Colombia (`AAAA-MM-DD`) within the years the API reads. */
+export const businessDay = z.iso
   .date('Usa el formato AAAA-MM-DD')
   .refine(
     (day) => Number(day.slice(0, 4)) >= MIN_REPORT_YEAR && Number(day.slice(0, 4)) <= MAX_REPORT_YEAR,
