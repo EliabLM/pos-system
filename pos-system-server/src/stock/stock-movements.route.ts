@@ -178,7 +178,7 @@ export const createStockMovementRoutes = (actors: ActorResolver) => [
     operationId: 'deleteStockMovement',
     tag: TAG,
     summary:
-      'Eliminar el último movimiento de un producto y devolverle el stock que tenía antes. 409 si no es el último o es una Entrada automática por venta sin stock. Solo el propietario',
+      'Eliminar el último movimiento de un producto y devolverle el stock que tenía antes. 409 si no es el último o si no se registró a mano (viene de una venta, de su anulación, de una compra o es una Entrada automática por venta sin stock). Solo el propietario',
     access: 'session',
     params: movementParams,
     problems: [409],
