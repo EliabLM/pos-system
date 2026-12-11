@@ -71,7 +71,7 @@ const productChange = component(
 const productParams = z.object({ id: z.uuid().describe('Identificador del producto') });
 
 export interface ProductWriteRoutesOptions {
-  /** Where a replaced image is deleted from; `null` when this deployment has no bucket. */
+  /** Where an image must be and a replaced one is deleted from; `null` when this deployment has no bucket. */
   storage: ImageStorage | null;
   /** The absolute URL of a stored image path (`/api/images/…`). */
   imageUrl: (stored: string) => string;
@@ -113,7 +113,7 @@ export const createProductWriteRoutes = (actors: ActorResolver, options: Product
     }).handle(async (req) => {
       const actor = await requireOwner(req);
       const input = validate(productRequest, req.body);
-      const { id } = await createProduct(prisma, actor, toInput(input));
+      const { id } = await createProduct(prisma, actor, toInput(input), options.storage);
       return { status: 201, body: await detail(actor, id) };
     }),
     defineRoute({

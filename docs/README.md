@@ -71,7 +71,7 @@ docs/
 | [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` (solo local) |
 | [docker-produccion.md](./deployment/docker-produccion.md) | Imágenes de producción (standalone, no root), health checks y servicio de migraciones |
 | [aislamiento-bd.md](./deployment/aislamiento-bd.md) | Aislamiento por organización en PostgreSQL (roles, RLS, FK compuestas): estado en producción, cómo verificarlo y vuelta atrás |
-| [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en OCI Object Storage (#347): variables `S3_*`, orden de despliegue, script de copia del volumen y qué pasa sin las variables |
+| [imagenes-producto.md](./deployment/imagenes-producto.md) | Imágenes de producto en OCI Object Storage (#347): variables `S3_*`, orden de despliegue, script de copia del volumen, barrido de imágenes sin producto (#384) y qué pasa sin las variables |
 
 ### Mantenimiento
 

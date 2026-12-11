@@ -19,6 +19,7 @@ const ALLOWED = {
   'core/adapters/auth/auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',
   'core/adapters/auth/assistant-connections.ts': 'asistentes conectados (#336): las conexiones propias, de todas las organizaciones de la persona',
   'core/adapters/auth/assistant.ts': 'conectar un asistente (#332): las organizaciones de la persona y el asistente antes de elegir organización',
+  'core/scripts/sweep-orphan-images.ts': 'barrido de imágenes huérfanas (#384), que corre Ops: el bucket es de todas las organizaciones',
 };
 
 /** Where it is defined. */

@@ -76,7 +76,7 @@ export const createProduct = async (
     const { image } = parsed.data;
     discardImage = () => discardUnusedProductImage(prisma, actor, image, webProductImages);
 
-    const newProduct = await createProductUseCase(prisma, actor, parsed.data);
+    const newProduct = await createProductUseCase(prisma, actor, parsed.data, webProductImages);
 
     return {
       status: 201,

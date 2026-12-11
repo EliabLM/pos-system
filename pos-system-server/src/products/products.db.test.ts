@@ -402,6 +402,11 @@ describe('GET /api/v1/products/{id}', () => {
       category: { id: expect.any(String), name: 'Despensa' },
       brand: { id: expect.any(String), name: 'La Granja' },
       unitMeasure: { id: expect.any(String), name: 'Kilogramo', abbreviation: 'kg' },
+      alcoholGrade: null,
+      volume: null,
+      size: null,
+      color: null,
+      model: null,
     });
   });
 

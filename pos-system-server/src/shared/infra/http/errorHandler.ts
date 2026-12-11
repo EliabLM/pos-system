@@ -32,6 +32,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     return;
   }
   if (err instanceof ImageUploadError) {
+    if (err.retryAfterSeconds !== undefined) res.set('retry-after', String(err.retryAfterSeconds));
     sendProblem(res, err.status, err.message);
     return;
   }

@@ -6,6 +6,8 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import {
   IMAGE_CACHE_CONTROL,
+  IMAGE_UPLOADS_PER_HOUR,
+  createImageUploadQuota,
   imageEtag,
   isValidKey,
   readUploadedImage,
@@ -31,6 +33,8 @@ export interface ImageRoutesOptions {
   maxBytes: number;
   /** The public URL of an image the API serves. */
   imageUrl: (key: string) => string;
+  /** Uploads an organization may try per hour (#384): each one stores an object, used or not. */
+  uploadsPerHour: number;
 }
 
 const NOT_CONFIGURED = 'El almacenamiento de imágenes no está configurado';
@@ -48,13 +52,15 @@ const uploadRequest = (req: Request) => ({
 });
 
 /** Product images (#347, ADR 0005): the owner uploads them, anyone with the URL sees them. */
-export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => [
+export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => {
+  const quota = createImageUploadQuota(options.uploadsPerHour);
+  return [
   defineRoute({
     method: 'post',
     path: '/images',
     operationId: 'uploadImage',
     tag: 'Catálogo',
-    summary: 'Subir la imagen de un producto (solo el propietario)',
+    summary: `Subir la imagen de un producto (solo el propietario; ${IMAGE_UPLOADS_PER_HOUR} por hora y organización, después 429)`,
     access: 'session',
     upload: {
       field: 'file',
@@ -65,6 +71,7 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
     if (!options.storage) throw new UnavailableError(NOT_CONFIGURED);
+    quota.take(actor.organizationId);
     const input = await readUploadedImage(uploadRequest(req), options.maxBytes);
     const { key } = await uploadProductImage(options.storage, actor, input, options.maxBytes);
     return { status: 201, body: { key, url: options.imageUrl(key) } };
@@ -103,3 +110,4 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
     return { status: 200, body: image.data, headers: { ...headers, 'content-type': 'image/webp' } };
   }),
 ];
+};

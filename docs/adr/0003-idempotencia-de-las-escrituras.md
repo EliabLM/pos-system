@@ -16,7 +16,10 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 - Reclamar la clave, hacer la operación y guardar la respuesta van en **una sola transacción** (`runIdempotent` de `@pos/core/idempotency`). Dos peticiones con la misma clave a la vez se esperan en el índice único: la segunda repite la respuesta de la primera, o hace la operación si la primera falló.
 - En el núcleo vive el mecanismo; la entrada (Express) lee y valida el encabezado y declara la ruta `idempotent` para que el contrato OpenAPI lo documente. Las server actions de la web no lo usan: la web no reintenta sola.
 
-- **Excepción (spec #340, desde #348):** administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago y vendedores) no exige la clave. Repetir un alta choca con el nombre único (409) y repetir una edición deja lo mismo: un reintento no duplica ni cobra nada.
+- **Excepciones (spec #340):** las escrituras del propietario que administran el negocio no exigen la clave:
+  - **Productos** (`POST` y `PATCH /products`, #350). Repetir una edición deja lo mismo (el cambio de precio se audita una sola vez) y repetir un alta con SKU o código de barras choca con ellos (409). Un producto sin ninguno de los dos sí puede quedar duplicado por un reintento: el propietario lo desactiva.
+  - **Catálogos** (categorías, marcas, unidades de medida, métodos de pago y vendedores, #348) y **configuración** (tiendas, cajas, proveedores y claves de configuración, #349). Repetir un alta choca con el nombre o la clave únicos (409) y repetir una edición deja lo mismo. Un proveedor sin NIT ni correo es el otro caso que un reintento puede duplicar.
+  - **Subir una imagen** (#347, [ADR 0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)): un reintento crea una imagen que ningún producto usa, que quita el barrido que Ops corre a mano (#384).
 
 ## Opciones consideradas
 

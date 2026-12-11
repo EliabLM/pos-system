@@ -24,11 +24,36 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 
+// The phone's resizer: records what it was asked and answers a file of that size.
+const mockResizes: { uri: string; width?: number; height?: number; format?: string }[] = [];
+let mockResizerFails = false;
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { WEBP: 'webp' },
+  ImageManipulator: {
+    manipulate: (uri: string) => ({
+      resize: (size: { width?: number; height?: number }) => ({
+        renderAsync: async () => {
+          if (mockResizerFails) throw new Error('no memory');
+          return {
+            saveAsync: async ({ format }: { format: string }) => {
+              mockResizes.push({ uri, ...size, format });
+              return { uri: 'file:///reducida.webp' };
+            },
+          };
+        },
+      }),
+    }),
+  },
+}));
+
 const camera = jest.mocked(ImagePicker.launchCameraAsync);
 const library = jest.mocked(ImagePicker.launchImageLibraryAsync);
 const cameraPermission = jest.mocked(ImagePicker.requestCameraPermissionsAsync);
 
-const picked = (uri: string) => ({ canceled: false as const, assets: [{ uri, width: 800, height: 600 }] });
+const picked = (uri: string, width = 800, height = 600) => ({
+  canceled: false as const,
+  assets: [{ uri, width, height }],
+});
 const permission = (granted: boolean) =>
   ({ granted }) as unknown as Awaited<ReturnType<typeof ImagePicker.requestCameraPermissionsAsync>>;
 
@@ -53,6 +78,8 @@ const photoShown = () => JSON.stringify(screen.getByLabelText('Foto de Arroz').p
 
 beforeEach(async () => {
   for (const mock of [camera, library, cameraPermission]) mock.mockReset();
+  mockResizes.length = 0;
+  mockResizerFails = false;
   cameraPermission.mockResolvedValue(permission(true));
   api = fakeApi();
   serveWith(api);
@@ -188,6 +215,60 @@ describe('foto con la cámara', () => {
   });
 });
 
+describe('fotos grandes', () => {
+  const choose = async (width: number, height: number) => {
+    library.mockResolvedValue(picked('file:///grande.jpg', width, height));
+    await openArroz();
+    await press('Cambiar foto');
+    await press('Elegir de la galería');
+  };
+
+  it.each([
+    ['apaisada (24,5 MP de un iPhone)', 5712, 4284, { width: 1600 }],
+    ['vertical', 4284, 5712, { height: 1600 }],
+  ])('una foto %s se reduce a 1600 px de lado mayor antes de subirla', async (_, width, height, size) => {
+    await choose(width, height);
+
+    expect(await screen.findByLabelText('Foto de Arroz')).toBeTruthy();
+    expect(mockResizes).toEqual([{ uri: 'file:///grande.jpg', ...size, format: 'webp' }]);
+    expect(api.uploads).toEqual(['file:///reducida.webp']);
+  });
+
+  it('una foto que ya cabe en 1600 px se sube como está', async () => {
+    await choose(1600, 1200);
+
+    expect(await screen.findByLabelText('Foto de Arroz')).toBeTruthy();
+    expect(mockResizes).toEqual([]);
+    expect(api.uploads).toEqual(['file:///grande.jpg']);
+  });
+
+  it('si el teléfono no puede reducirla lo dice y no sube nada', async () => {
+    mockResizerFails = true;
+    await choose(5712, 4284);
+
+    expect(await screen.findByText('No se pudo preparar la foto. Intenta con otra')).toBeTruthy();
+    expect(api.uploads).toEqual([]);
+  });
+});
+
+describe('otra foto con la misma dirección', () => {
+  it('después de guardar, se vuelve a subir', async () => {
+    // The phone may hand over a new photo at the address of the previous one.
+    library.mockResolvedValue(picked('file:///galeria.jpg'));
+    await openArroz();
+    await press('Cambiar foto');
+    await press('Elegir de la galería');
+    await screen.findByLabelText('Foto de Arroz');
+
+    await press('Cambiar foto');
+    await press('Elegir de la galería');
+
+    await waitFor(() => expect(api.productChanges).toHaveLength(2));
+    expect(api.uploads).toHaveLength(2);
+    expect(api.productChanges[1]).toEqual({ id: ARROZ.id, body: { imageKey: 'o1/products/foto-2.webp' } });
+  });
+});
+
 describe('subida que falla', () => {
   const choosePhoto = async () => {
     library.mockResolvedValue(picked('file:///galeria.jpg'));
@@ -230,12 +311,17 @@ describe('subida que falla', () => {
     expect(api.productChanges).toEqual([{ id: ARROZ.id, body: { imageKey: 'o1/products/foto-1.webp' } }]);
   });
 
-  it('si la API no acepta la foto dice por qué, sin ofrecer reintentar', async () => {
-    api.rejectUploads = 'La imagen supera 5 MB';
+  it.each([
+    [403, 'Acción no autorizada'],
+    [413, 'La imagen supera el máximo de 5 MB'],
+    [415, 'Formato no permitido. Usa JPG, PNG o WebP'],
+    [422, 'La imagen supera el máximo de 24 megapíxeles'],
+  ])('si la API no acepta la foto (%i) dice por qué, sin ofrecer reintentar', async (status, detail) => {
+    api.rejectUploads = { status, detail };
     await openArroz();
     await choosePhoto();
 
-    expect(await screen.findByText('La imagen supera 5 MB')).toBeTruthy();
+    expect(await screen.findByText(detail)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
     expect(api.productChanges).toEqual([]);

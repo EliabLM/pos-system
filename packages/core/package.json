@@ -38,6 +38,7 @@
     "./prisma/client": "./dist/generated/prisma/client.js",
     "./product-writes": "./dist/adapters/prisma/product-writes.js",
     "./products": "./dist/adapters/prisma/products.js",
+    "./rate-limit": "./dist/domain/window-limiter.js",
     "./sale-access": "./dist/domain/sale-access.js",
     "./sale-cancel": "./dist/adapters/prisma/sale-cancel.js",
     "./sale-payments": "./dist/adapters/prisma/sale-payments.js",

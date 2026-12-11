@@ -75,6 +75,22 @@ describe('escrituras de productos en /api/v1', () => {
 
   const countNamed = (name: string) => fixtures.db.product.count({ where: { name } });
 
+  /** A category, brand or unit measure of `tenant`, by the field of a product that points at it. */
+  const referenceOf = (tenant: Tenant, field: string) => {
+    const organizationId = tenant.organization.id;
+    const suffix = randomUUID().slice(0, 8);
+    const name = `Ajena ${suffix}`;
+    if (field === 'categoryId') return fixtures.db.category.create({ data: { organizationId, name } });
+    if (field === 'brandId') return fixtures.db.brand.create({ data: { organizationId, name } });
+    return fixtures.db.unitMeasure.create({ data: { organizationId, name, abbreviation: suffix } });
+  };
+
+  const FOREIGN_REFERENCES = [
+    ['categoryId', 'La categoría especificada no existe'],
+    ['brandId', 'La marca especificada no existe'],
+    ['unitMeasureId', 'La unidad de medida especificada no existe'],
+  ];
+
   beforeAll(async () => {
     contract = await readContract(app);
     alpha = await fixtures.createTenant('escribe-alfa');
@@ -123,6 +139,11 @@ describe('escrituras de productos en /api/v1', () => {
         currentStock: 12,
         isActive: true,
         imageUrl: null,
+        alcoholGrade: null,
+        volume: null,
+        size: null,
+        color: null,
+        model: null,
         category: { id: category.id, name: 'Granos' },
         brand: { id: brand.id, name: 'Diana' },
         unitMeasure: { id: unit.id, name: 'Kilogramo', abbreviation: 'kg' },
@@ -131,6 +152,19 @@ describe('escrituras de productos en /api/v1', () => {
         .get(`${PATH}/${res.body.id}`)
         .set('cookie', await as(alpha.owner.email));
       expect(read.body).toEqual(res.body);
+    });
+
+    it('el detalle trae los atributos del giro, también para el administrador', async () => {
+      const attributes = { alcoholGrade: 37.5, volume: 750, size: '38', color: 'Negro', model: 'Clásico' };
+
+      const res = await create(alpha.owner.email, body(attributes));
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject(attributes);
+      const forAdmin = await request(app)
+        .get(`${PATH}/${res.body.id}`)
+        .set('cookie', await as(alpha.admin.email));
+      expect(forAdmin.body).toMatchObject(attributes);
     });
 
     it('asocia la imagen subida por su clave y la API la sirve con su URL', async () => {
@@ -149,6 +183,16 @@ describe('escrituras de productos en /api/v1', () => {
 
       expect(res.status).toBe(422);
       expect(res.body.detail).toBe('La imagen no es válida: sube una imagen de tu organización');
+      expect(await countNamed(input.name)).toBe(0);
+    });
+
+    it('rechaza una clave de la organización que no está en el almacenamiento y no crea nada', async () => {
+      const input = body({ imageKey: keyOf(alpha) });
+
+      const res = await create(alpha.owner.email, input);
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('La imagen no existe: súbela de nuevo');
       expect(await countNamed(input.name)).toBe(0);
     });
 
@@ -191,26 +235,14 @@ describe('escrituras de productos en /api/v1', () => {
       }
     });
 
-    it.each([
-      ['categoryId', 'La categoría especificada no existe'],
-      ['brandId', 'La marca especificada no existe'],
-      ['unitMeasureId', 'La unidad de medida especificada no existe'],
-    ])('rechaza un %s de otra organización', async (field, message) => {
-      const organizationId = beta.organization.id;
-      const suffix = randomUUID().slice(0, 8);
-      const foreign =
-        field === 'categoryId'
-          ? await fixtures.db.category.create({ data: { organizationId, name: `Ajena ${suffix}` } })
-          : field === 'brandId'
-            ? await fixtures.db.brand.create({ data: { organizationId, name: `Ajena ${suffix}` } })
-            : await fixtures.db.unitMeasure.create({
-                data: { organizationId, name: `Ajena ${suffix}`, abbreviation: suffix },
-              });
+    it.each(FOREIGN_REFERENCES)('rechaza un %s de otra organización y no crea nada', async (field = '', message = '') => {
+      const input = body({ [field]: (await referenceOf(beta, field)).id });
 
-      const res = await create(alpha.owner.email, body({ [field]: foreign.id }));
+      const res = await create(alpha.owner.email, input);
 
       expect(res.status).toBe(422);
       expect(res.body.detail).toBe(message);
+      expect(await countNamed(input.name)).toBe(0);
     });
 
     it('el administrador recibe 403 y sin sesión 401; no se crea nada', async () => {
@@ -300,14 +332,32 @@ describe('escrituras de productos en /api/v1', () => {
       expect((await update(alpha.owner.email, product.id, { sku: own })).status).toBe(200);
     });
 
-    it('rechaza la imagen y las referencias de otra organización', async () => {
+    it('rechaza la imagen de otra organización', async () => {
       const product = await existing(alpha);
-      const category = await fixtures.db.category.create({
-        data: { organizationId: beta.organization.id, name: `Ajena ${randomUUID().slice(0, 8)}` },
-      });
 
       expect((await update(alpha.owner.email, product.id, { imageKey: await storedImage(beta) })).status).toBe(422);
-      expect((await update(alpha.owner.email, product.id, { categoryId: category.id })).status).toBe(422);
+    });
+
+    it.each(FOREIGN_REFERENCES)('rechaza un %s de otra organización y no lo guarda', async (field = '', message = '') => {
+      const product = await existing(alpha);
+
+      const res = await update(alpha.owner.email, product.id, { [field]: (await referenceOf(beta, field)).id });
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe(message);
+      const saved = await fixtures.db.product.findFirstOrThrow({ where: { id: product.id } });
+      expect(saved).toMatchObject({ categoryId: null, brandId: null, unitMeasureId: null });
+    });
+
+    it('rechaza una imagen que no está en el almacenamiento y conserva la que tenía', async () => {
+      const imageKey = await storedImage(alpha);
+      const product = await existing(alpha, { imageKey });
+
+      const res = await update(alpha.owner.email, product.id, { imageKey: keyOf(alpha) });
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('La imagen no existe: súbela de nuevo');
+      expect(await storage.exists(imageKey)).toBe(true);
     });
 
     it('al cambiar o quitar la imagen borra la anterior del almacenamiento si nadie más la usa', async () => {

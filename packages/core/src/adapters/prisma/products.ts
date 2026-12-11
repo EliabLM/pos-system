@@ -204,11 +204,23 @@ export interface ProductDetail extends ProductListItem {
   category: { id: string; name: string } | null;
   brand: { id: string; name: string } | null;
   unitMeasure: { id: string; name: string; abbreviation: string } | null;
+  /** Attributes of some business types: liquor stores. */
+  alcoholGrade: number | null;
+  volume: number | null;
+  /** Attributes of some business types: footwear. */
+  size: string | null;
+  color: string | null;
+  model: string | null;
 }
 
 const detailSelect = {
   ...listSelect,
   description: true,
+  alcoholGrade: true,
+  volume: true,
+  size: true,
+  color: true,
+  model: true,
   category: { select: { id: true, name: true } },
   brand: { select: { id: true, name: true } },
   unitMeasure: { select: { id: true, name: true, abbreviation: true } },

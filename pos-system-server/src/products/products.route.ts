@@ -31,6 +31,11 @@ export const productDetail = component(
     category: z.object({ id: z.string(), name: z.string() }).nullable(),
     brand: z.object({ id: z.string(), name: z.string() }).nullable(),
     unitMeasure: z.object({ id: z.string(), name: z.string(), abbreviation: z.string() }).nullable(),
+    alcoholGrade: z.number().nullable().describe('Grado de alcohol (licoreras)'),
+    volume: z.number().nullable().describe('Volumen (licoreras)'),
+    size: z.string().nullable().describe('Talla (calzado)'),
+    color: z.string().nullable().describe('Color (calzado)'),
+    model: z.string().nullable().describe('Modelo (calzado)'),
   }),
 );
 

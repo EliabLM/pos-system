@@ -1,16 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { productImageKey } from '../../domain/image-keys.js';
-import { detectImageType, processProductImage } from './product-image.js';
+import {
+  ImageTooManyPixelsError,
+  MAX_INPUT_MEGAPIXELS,
+  detectImageType,
+  processProductImage,
+} from './product-image.js';
 import { WEBP, type ImageStorage } from './storage.js';
 
-export type ImageUploadStatus = 400 | 411 | 413 | 415 | 422;
+export type ImageUploadStatus = 400 | 411 | 413 | 415 | 422 | 429;
 
 /** An upload that cannot be stored. Each entry turns it into its own answer; the message is for the person. */
 export class ImageUploadError extends Error {
   constructor(
     readonly status: ImageUploadStatus,
     message: string,
+    /** With a 429: when the quota frees up. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ImageUploadError';
@@ -101,7 +108,10 @@ export async function uploadProductImage(
   let output: Buffer;
   try {
     output = await processProductImage(input);
-  } catch {
+  } catch (error) {
+    if (error instanceof ImageTooManyPixelsError) {
+      throw new ImageUploadError(422, `La imagen supera el máximo de ${MAX_INPUT_MEGAPIXELS} megapíxeles`);
+    }
     throw new ImageUploadError(422, 'No se pudo procesar la imagen');
   }
 

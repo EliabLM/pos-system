@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { createActorResolver } from '@pos/core/actor';
-import { imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
+import { IMAGE_UPLOADS_PER_HOUR, imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
@@ -33,6 +33,8 @@ export interface AppDependencies {
   imageStorage?: ImageStorage | null;
   /** Largest image upload, in bytes. Defaults to MAX_IMAGE_UPLOAD_MB (5 MB). */
   maxImageUploadBytes?: number;
+  /** Image uploads per hour and organization. Defaults to IMAGE_UPLOADS_PER_HOUR (60). */
+  imageUploadsPerHour?: number;
   /** Where the request logs go. Defaults to stdout at LOG_LEVEL. */
   log?: { level: Level; stream: DestinationStream };
   /** Public origin of the API. Defaults to BETTER_AUTH_URL (tests pass the port they listen on). */
@@ -96,6 +98,7 @@ export function createApp(deps: AppDependencies = {}) {
     apiUrl,
     imageStorage,
     maxImageUploadBytes: deps.maxImageUploadBytes ?? maxUploadBytes(),
+    imageUploadsPerHour: deps.imageUploadsPerHour ?? IMAGE_UPLOADS_PER_HOUR,
   });
   const contract = buildOpenApi(routes);
 

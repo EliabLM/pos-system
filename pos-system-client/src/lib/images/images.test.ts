@@ -8,6 +8,7 @@ import {
   DiskImageStorage,
   FallbackImageStorage,
   MemoryImageStorage,
+  createImageUploadQuota,
   S3ImageStorage,
   type StoredImage,
   detectImageType,
@@ -132,6 +133,40 @@ test('sin Content-Length → 411; Content-Length falso no evita el tope de lectu
   });
   assert.equal((await handleProductImageUpload(lying, { getActor: admin, storage: () => storage, maxBytes: 1024 })).status, 413);
   assert.equal(storage.objects.size, 0);
+});
+
+test('pasado el límite por organización → 429 con Retry-After y no se guarda nada', async () => {
+  const storage = new MemoryStorage();
+  const png = await noisyPng(10, 10);
+  const quota = createImageUploadQuota(2);
+  const upload = async (organizationId: string) =>
+    handleProductImageUpload(await uploadRequest(png, 'foto.png', 'image/png'), {
+      getActor: async () => ({ actor: { organizationId, role: 'OWNER' } }),
+      storage: () => storage,
+      quota,
+    });
+  assert.equal((await upload(ORG_A)).status, 201);
+  assert.equal((await upload(ORG_A)).status, 201);
+
+  const over = await upload(ORG_A);
+
+  assert.equal(over.status, 429);
+  assert.equal(over.body.message, 'Se alcanzó el límite de 2 imágenes por hora. Espera antes de subir otra');
+  assert.ok(Number(over.headers?.['retry-after']) > 3500);
+  assert.equal(storage.objects.size, 2);
+  assert.equal((await upload(ORG_B)).status, 201);
+});
+
+test('sin otro contador, la web aplica 60 subidas por hora a cada organización', async () => {
+  const organization = '0193a1b2-c3d4-7e5f-8a9b-eeeeeeeeeeee';
+  const upload = async () =>
+    handleProductImageUpload(await uploadRequest(Buffer.from('no es imagen')), {
+      getActor: async () => ({ actor: { organizationId: organization, role: 'OWNER' } }),
+      storage: () => new MemoryStorage(),
+    });
+  for (let attempt = 0; attempt < 60; attempt++) assert.equal((await upload()).status, 415);
+
+  assert.equal((await upload()).status, 429);
 });
 
 test('tipo no permitido (SVG o texto disfrazado de .jpg) → 415', async () => {

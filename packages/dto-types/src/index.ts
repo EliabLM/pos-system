@@ -134,7 +134,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Subir la imagen de un producto (solo el propietario) */
+        /** Subir la imagen de un producto (solo el propietario; 60 por hora y organización, después 429) */
         post: operations["uploadImage"];
         delete?: never;
         options?: never;
@@ -1431,6 +1431,16 @@ export interface components {
                 name: string;
                 abbreviation: string;
             } | null;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade: number | null;
+            /** @description Volumen (licoreras) */
+            volume: number | null;
+            /** @description Talla (calzado) */
+            size: string | null;
+            /** @description Color (calzado) */
+            color: string | null;
+            /** @description Modelo (calzado) */
+            model: string | null;
         };
         ProductRequest: {
             name: string;

@@ -2,7 +2,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { copyImagesToStorage, MemoryImageStorage, type ImageStorage } from '@pos/core/images';
+import {
+  copyImagesToStorage,
+  DiskImageStorage,
+  FallbackImageStorage,
+  MemoryImageStorage,
+  type ImageStorage,
+} from '@pos/core/images';
 
 const ORG = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const OTHER = '0193a1b2-c3d4-7e5f-8a9b-ffffffffffff';
@@ -34,7 +40,7 @@ describe('copiar las imágenes del volumen al bucket', () => {
 
     const summary = await copyImagesToStorage(root, bucket);
 
-    expect(summary).toEqual({ copied: 3, existing: 0, failed: [], ignored: 2 });
+    expect(summary).toEqual({ copied: 3, existing: 0, deleted: 0, failed: [], ignored: 2 });
     expect((await bucket.get(B))?.data.toString()).toBe('imagen B');
     expect((await bucket.get(C))?.contentType).toBe('image/webp');
   });
@@ -57,6 +63,7 @@ describe('copiar las imágenes del volumen al bucket', () => {
       exists: (key) => memory.exists(key),
       get: (key) => memory.get(key),
       delete: (key) => memory.delete(key),
+      wasDeleted: (key) => memory.wasDeleted(key),
       put: async (key, data, type) => {
         if (key === B) throw new Error('red caída');
         await memory.put(key, data, type);
@@ -66,6 +73,34 @@ describe('copiar las imágenes del volumen al bucket', () => {
     const summary = await copyImagesToStorage(root, flaky);
 
     expect(summary).toMatchObject({ copied: 2, existing: 0, failed: [{ key: B, error: 'red caída' }] });
+  });
+
+  it('una imagen borrada no se vuelve a servir desde el volumen ni la sube otra copia', async () => {
+    const bucket = new MemoryImageStorage();
+    const web = new FallbackImageStorage(bucket, new DiskImageStorage(root));
+    await copyImagesToStorage(root, bucket);
+
+    // As the API deletes it: straight from the bucket.
+    await bucket.delete(A);
+    const again = await copyImagesToStorage(root, bucket);
+
+    expect(again).toMatchObject({ copied: 0, existing: 2, deleted: 1 });
+    expect(await bucket.exists(A)).toBe(false);
+    expect(await web.get(A)).toBeNull();
+    expect(await web.exists(A)).toBe(false);
+    // The volume itself stays as it was.
+    expect(await readFile(path.join(root, A), 'utf8')).toBe('imagen A');
+  });
+
+  it('borrar una imagen que aún no se había copiado también la retira', async () => {
+    const bucket = new MemoryImageStorage();
+    const web = new FallbackImageStorage(bucket, new DiskImageStorage(root));
+    expect((await web.get(B))?.data.toString()).toBe('imagen B');
+
+    await web.delete(B);
+
+    expect(await web.get(B)).toBeNull();
+    expect(await copyImagesToStorage(root, bucket)).toMatchObject({ copied: 2, deleted: 1 });
   });
 
   it('nunca borra ni cambia los archivos del volumen', async () => {
