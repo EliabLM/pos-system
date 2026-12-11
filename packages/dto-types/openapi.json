@@ -11601,7 +11601,7 @@
         "tags": [
           "Reportes"
         ],
-        "summary": "Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia. Solo el propietario; el administrador recibe 403",
+        "summary": "Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia (si se envían `from` o `to`, se ignoran). Solo el propietario; el administrador recibe 403",
         "security": [
           {
             "sessionCookie": []
@@ -15254,7 +15254,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Clientes creados en el rango"
+            "description": "Clientes creados en el rango. No es el `newCustomers` de la retención, que cuenta compras"
           },
           "totalPurchases": {
             "type": "integer",
@@ -15420,7 +15420,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Con una sola compra en el rango"
+            "description": "Con una sola compra en el rango. No es el `newCustomers` del resumen, que cuenta los clientes creados"
           },
           "returningCustomers": {
             "type": "integer",
@@ -15507,7 +15507,7 @@
               "properties": {
                 "cohortMonth": {
                   "type": "string",
-                  "description": "Mes de la primera compra (AAAA-MM, hora de Colombia)"
+                  "description": "Mes de la primera compra (AAAA-MM, hora de Colombia); con `storeId`, de la primera compra en esa tienda"
                 },
                 "cohortSize": {
                   "type": "integer",

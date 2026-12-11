@@ -35,7 +35,9 @@ const summary = component(
   z.object({
     totalCustomers: z.int().describe('Clientes del negocio'),
     activeCustomers: z.int().describe('Clientes con al menos una compra en el rango'),
-    newCustomers: z.int().describe('Clientes creados en el rango'),
+    newCustomers: z
+      .int()
+      .describe('Clientes creados en el rango. No es el `newCustomers` de la retención, que cuenta compras'),
     totalPurchases: z.int().describe('Ventas a clientes en el rango (las anuladas no cuentan; las a crédito sí)'),
     averagePurchaseValue: cop('Compra promedio'),
     customerLifetimeValue: cop('Lo vendido a clientes dividido entre los clientes activos'),
@@ -91,7 +93,9 @@ const retention = component(
     churnRate: pct('Tasa de abandono: lo que falta para 100'),
     activeCustomers: z.int().describe('Su última compra del rango fue hace 30 días o menos, contados desde hoy'),
     inactiveCustomers: z.int().describe('Todos los demás, hayan comprado o no'),
-    newCustomers: z.int().describe('Con una sola compra en el rango'),
+    newCustomers: z
+      .int()
+      .describe('Con una sola compra en el rango. No es el `newCustomers` del resumen, que cuenta los clientes creados'),
     returningCustomers: z.int().describe('Con más de una compra en el rango'),
     averageDaysBetweenPurchases: z.number().describe('Días entre compras de los recurrentes, con un decimal'),
   }),
@@ -128,7 +132,9 @@ const cohortRows = component(
     data: z
       .array(
         z.object({
-          cohortMonth: z.string().describe('Mes de la primera compra (AAAA-MM, hora de Colombia)'),
+          cohortMonth: z
+            .string()
+            .describe('Mes de la primera compra (AAAA-MM, hora de Colombia); con `storeId`, de la primera compra en esa tienda'),
           cohortSize: z.int().describe('Clientes que compraron por primera vez ese mes'),
           retentionByMonth: z
             .array(
@@ -232,7 +238,7 @@ export const createCustomerReportRoutes = (actors: ActorResolver) => {
       path: '/reports/customers/cohorts',
       operationId: 'getCustomerCohortReport',
       tag: TAG,
-      summary: `Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia. ${OWNER_ONLY}`,
+      summary: `Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia (si se envían \`from\` o \`to\`, se ignoran). ${OWNER_ONLY}`,
       access: 'session',
       query: cohortQuery,
       responses: { 200: { description: 'El reporte', schema: cohortRows } },

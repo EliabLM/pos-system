@@ -1576,7 +1576,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia. Solo el propietario; el administrador recibe 403 */
+        /** Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia (si se envían `from` o `to`, se ignoran). Solo el propietario; el administrador recibe 403 */
         get: operations["getCustomerCohortReport"];
         put?: never;
         post?: never;
@@ -2481,7 +2481,7 @@ export interface components {
             totalCustomers: number;
             /** @description Clientes con al menos una compra en el rango */
             activeCustomers: number;
-            /** @description Clientes creados en el rango */
+            /** @description Clientes creados en el rango. No es el `newCustomers` de la retención, que cuenta compras */
             newCustomers: number;
             /** @description Ventas a clientes en el rango (las anuladas no cuentan; las a crédito sí) */
             totalPurchases: number;
@@ -2534,7 +2534,7 @@ export interface components {
             activeCustomers: number;
             /** @description Todos los demás, hayan comprado o no */
             inactiveCustomers: number;
-            /** @description Con una sola compra en el rango */
+            /** @description Con una sola compra en el rango. No es el `newCustomers` del resumen, que cuenta los clientes creados */
             newCustomers: number;
             /** @description Con más de una compra en el rango */
             returningCustomers: number;
@@ -2558,7 +2558,7 @@ export interface components {
         CustomerCohortsReport: {
             /** @description Las 12 cohortes más recientes, de la más nueva a la más antigua */
             data: {
-                /** @description Mes de la primera compra (AAAA-MM, hora de Colombia) */
+                /** @description Mes de la primera compra (AAAA-MM, hora de Colombia); con `storeId`, de la primera compra en esa tienda */
                 cohortMonth: string;
                 /** @description Clientes que compraron por primera vez ese mes */
                 cohortSize: number;

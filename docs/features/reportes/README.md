@@ -85,7 +85,8 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
 ## Reportes de clientes en la API
 
 `from`, `to` y `storeId` como en los de ventas, salvo las cohortes, que leen toda la
-historia y solo aceptan `storeId`.
+historia y solo filtran por `storeId` (si se envían `from` o `to`, se ignoran). Con
+tienda, la cohorte de un cliente es el mes de su primera compra en esa tienda.
 
 | Endpoint | Qué da |
 |----------|--------|
@@ -98,6 +99,8 @@ historia y solo aceptan `storeId`.
 
 Reglas:
 
+- Los "nuevos" no son lo mismo en los dos reportes que los traen: en el resumen son los
+  clientes creados en el rango; en la retención, los que compraron una sola vez en él.
 - Solo cuentan los clientes que no están borrados. Una venta sin cliente no es de
   ningún reporte de clientes; las anuladas tampoco y las a crédito sí.
 - La tienda filtra las compras. Los clientes son del negocio, no de una tienda: el
