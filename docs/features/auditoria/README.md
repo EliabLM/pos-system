@@ -11,7 +11,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `auth.login` | Se crea una sesión (ingreso o registro) | IP y navegador |
 | `auth.logout` | El usuario cierra sesión (no cuando la sesión vence) | IP y navegador |
 | `invitation.created` | El propietario invita un correo | correo, rol, tienda |
-| `invitation.cancelled` | El propietario revoca la invitación | correo, rol, tienda |
+| `invitation.cancelled` | El propietario revoca la invitación, o invita otra vez el mismo correo y la anterior queda cancelada (#402) | correo, rol, tienda |
 | `invitation.accepted` | El invitado acepta | correo, rol, quién invitó |
 | `user.role_changed` | Cambia el rol de un miembro | rol anterior y nuevo |
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones) | número de sesiones cerradas; nunca la contraseña |

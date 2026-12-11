@@ -43,6 +43,15 @@ describe('invitaciones por HTTP', () => {
     assertMatchesContract(contract, res, 'delete', INVITATION);
     return res;
   };
+  /** The invitations the audit trail says were cancelled, among those of an e-mail. */
+  const auditedAsCancelled = async (email: string) => {
+    const ids = (await db.invitation.findMany({ where: { email }, select: { id: true } })).map((row) => row.id);
+    const rows = await db.auditLog.findMany({
+      where: { targetId: { in: ids }, metadata: { path: ['event'], equals: 'invitation.cancelled' } },
+      select: { targetId: true },
+    });
+    return rows.map((row) => row.targetId).sort();
+  };
   const statusOf = async (id: string) => (await db.invitation.findUniqueOrThrow({ where: { id } })).status;
   const idsOf = (res: request.Response) => (res.body.data as { id: string }[]).map((item) => item.id);
   /** The invited person signs in and accepts, as the web's invitation page does. */
@@ -189,6 +198,19 @@ describe('invitaciones por HTTP', () => {
       });
     });
 
+    it('la que se cancela al reinvitar queda en la auditoría', async () => {
+      const email = 'reinvitado-auditado-402@pos.test';
+      const first = await invited(owner, email, alpha.store.id);
+
+      await invited(owner, email, alpha.store.id);
+
+      const res = await request(app).get('/api/v1/audit-logs').query({ event: 'invitation.cancelled', limit: 1 }).set('cookie', owner);
+      expect(res.body.data).toMatchObject([
+        { eventLabel: 'Invitación revocada', description: email, user: { id: alpha.owner.id }, channel: 'APP' },
+      ]);
+      await expect(auditedAsCancelled(email)).resolves.toEqual([first.id]);
+    });
+
     it('aunque dos peticiones lleguen a la vez, queda una sola pendiente', async () => {
       const email = 'a-la-vez-356@pos.test';
 
@@ -198,6 +220,10 @@ describe('invitaciones por HTTP', () => {
 
       expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
       await expect(db.invitation.count({ where: { email, status: 'pending' } })).resolves.toBe(1);
+      // Each of the other four is in the audit trail, once.
+      const cancelled = await db.invitation.findMany({ where: { email, status: 'canceled' }, select: { id: true } });
+      expect(cancelled).toHaveLength(4);
+      await expect(auditedAsCancelled(email)).resolves.toEqual(cancelled.map((row) => row.id).sort());
     });
   });
 
