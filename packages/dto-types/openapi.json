@@ -40,6 +40,10 @@
       "description": "Giro y configuración del negocio"
     },
     {
+      "name": "Auditoría",
+      "description": "Quién hizo qué en la organización, solo para el propietario"
+    },
+    {
       "name": "Estado",
       "description": "Salud del servicio"
     }
@@ -8832,6 +8836,157 @@
           }
         }
       }
+    },
+    "/api/v1/audit-logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "tags": [
+          "Auditoría"
+        ],
+        "summary": "Quién hizo qué en la organización, de lo más reciente a lo más antiguo. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta acción",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auth.login",
+                "auth.logout",
+                "invitation.created",
+                "invitation.cancelled",
+                "invitation.accepted",
+                "user.role_changed",
+                "user.password_changed",
+                "sale.cancelled",
+                "sale.discount_applied",
+                "sale.price_raised",
+                "sale.approval_requested",
+                "sale.approval_withdrawn",
+                "sale.approval_cancelled",
+                "sale.approval_approved",
+                "sale.approval_rejected",
+                "stock.adjusted",
+                "purchase.received",
+                "purchase.cancelled",
+                "product.price_changed",
+                "assistant.sale_created",
+                "assistant.payment_added",
+                "assistant.shift_opened",
+                "assistant.cash_movement_recorded"
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo que hizo esta persona",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página de la auditoría",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9098,6 +9253,113 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "AuditLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha y hora (ISO 8601)"
+          },
+          "event": {
+            "description": "Identificador de la acción, como `sale.cancelled`",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eventLabel": {
+            "description": "La acción en español, como «Venta anulada»",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Los datos clave en una línea; vacía cuando la acción lo dice todo"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién lo hizo; `null` si ya no existe"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WEB",
+                  "APP",
+                  "ASSISTANT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Desde dónde: `WEB`, `APP` o `ASSISTANT` (un asistente). `null` en lo registrado antes de guardar el canal"
+          },
+          "assistant": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "El nombre que el asistente se puso"
+                  },
+                  "domain": {
+                    "description": "Dominio de su `client_id`: de dónde viene de verdad",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "domain"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo con `channel` = `ASSISTANT`"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "event",
+          "eventLabel",
+          "description",
+          "user",
+          "channel",
+          "assistant"
         ]
       },
       "BusinessSetting": {
@@ -14142,6 +14404,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Member"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ]
+      },
+      "AuditLogPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditLogEntry"
             }
           },
           "pageInfo": {

@@ -1,4 +1,10 @@
-import { ActorError, type Actor, type ActorRole, type BlockedMembershipReason } from '../domain/actor.js';
+import {
+  ActorError,
+  type Actor,
+  type ActorRole,
+  type BlockedMembershipReason,
+  type EntryChannel,
+} from '../domain/actor.js';
 import { openTenantScope } from './tenant-context.js';
 
 /**
@@ -18,6 +24,8 @@ export interface SessionIdentity {
 }
 
 export interface ActorPorts {
+  /** The entry the sessions come from; absent only without an audit trail to tell apart (tests). */
+  channel?: EntryChannel | undefined;
   /** Session of the request, or null (missing, expired, signed out or revoked). */
   readSession: (headers: Headers) => Promise<SessionIdentity | null>;
   /** The user exists, is active and is not deleted. */
@@ -96,7 +104,8 @@ export function buildActorResolver(ports: ActorPorts) {
     // Before any await, so the scope reaches the caller (see openTenantScope).
     const tenant = openTenantScope();
     const { userId, activeOrganizationId } = await requireActiveSession(headers);
-    return actorOf(tenant, userId, activeOrganizationId);
+    const actor = await actorOf(tenant, userId, activeOrganizationId);
+    return ports.channel ? { ...actor, channel: { kind: ports.channel } } : actor;
   }
 
   /**

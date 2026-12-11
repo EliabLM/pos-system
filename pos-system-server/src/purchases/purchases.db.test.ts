@@ -436,7 +436,7 @@ describe('compras por HTTP', () => {
         {
           actorUserId: alpha.owner.id,
           targetType: 'purchase',
-          metadata: { event: 'purchase.received' },
+          metadata: { event: 'purchase.received', channel: 'APP' },
           oldValues: { status: 'PENDING' },
           newValues: { status: 'RECEIVED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5 },
         },
@@ -452,7 +452,7 @@ describe('compras por HTTP', () => {
         {
           actorUserId: alpha.owner.id,
           targetType: 'purchase',
-          metadata: { event: 'purchase.cancelled' },
+          metadata: { event: 'purchase.cancelled', channel: 'APP' },
           oldValues: { status: 'PENDING' },
           newValues: { status: 'CANCELLED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5, reason: 'No llegó' },
         },

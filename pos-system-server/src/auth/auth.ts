@@ -28,6 +28,8 @@ export interface ApiAuthOptions extends AssistantAuthorizationOptions {
  */
 export const createApiAuth = ({ baseURL, ...assistant }: ApiAuthOptions) =>
   createAuth({
+    // Only the app opens sessions here: the web has its own entry until it moves to the API.
+    channel: 'APP',
     plugins: [expo(), ...assistantAuthorizationPlugins(assistant)],
     cookiePrefix: API_COOKIE_PREFIX,
     trustedOrigins: [APP_SCHEME],

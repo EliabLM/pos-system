@@ -14,6 +14,7 @@
     "./assistant-connections": "./dist/adapters/auth/assistant-connections.js",
     "./assistant-operations": "./dist/adapters/prisma/assistant-operations.js",
     "./audit": "./dist/adapters/prisma/audit.js",
+    "./audit-queries": "./dist/adapters/prisma/audit-queries.js",
     "./auth": "./dist/adapters/auth/auth.js",
     "./auth/env": "./dist/adapters/auth/env.js",
     "./auth/messages": "./dist/domain/auth-messages.js",

@@ -38,17 +38,22 @@ const EVENT_ACTIONS = {
 
 export type AuditEvent = keyof typeof EVENT_ACTIONS;
 
+export const AUDIT_EVENTS = Object.keys(EVENT_ACTIONS) as [AuditEvent, ...AuditEvent[]];
+
 export interface AuditActor {
   userId: string;
   /** null only for a sign-in of a user without organization yet. */
   organizationId: string | null;
-  /** Set when an assistant acts for the person (#334): every row it causes says so. */
+  /** Where the action came from (#334, #358): every row it causes says so. */
   channel?: ActorChannel | undefined;
 }
 
-/** The channel as `metadata.channel` stores it: `ASSISTANT`, with the assistant's id and name. */
-const channelMetadata = (channel: ActorChannel | undefined) =>
-  channel ? { channel: channel.kind, assistant: { clientId: channel.clientId, name: channel.clientName } } : {};
+/** The channel as `metadata.channel` stores it: `WEB`, `APP` or `ASSISTANT` with the assistant's id and name. */
+const channelMetadata = (channel: ActorChannel | undefined) => {
+  if (!channel) return {};
+  if (channel.kind !== 'ASSISTANT') return { channel: channel.kind };
+  return { channel: channel.kind, assistant: { clientId: channel.clientId, name: channel.clientName } };
+};
 
 export interface AuditData {
   targetType: string;

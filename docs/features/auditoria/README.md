@@ -1,6 +1,6 @@
 # Auditoría de eventos sensibles
 
-Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`), solo las de su organización. El administrador no tiene acceso.
+Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
 
 ## Eventos
 
@@ -25,7 +25,31 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
 
-Lo que hace un asistente por MCP lleva además `metadata.channel = ASSISTANT` y `metadata.assistant` (`clientId` y nombre). La pantalla muestra **Canal: Asistente** con el nombre y el dominio del `clientId`: el nombre lo elige el asistente; el dominio dice de dónde viene (#335).
+## Canal
+
+Cada fila dice en `metadata.channel` desde dónde se hizo (#358):
+
+| Canal | Cuándo |
+| --- | --- |
+| `WEB` | Con una sesión de la web |
+| `APP` | Con una sesión de la API (hoy, la app). Cuando la web pase a la API (spec 7) tendrá que identificarse para no quedar como `APP` |
+| `ASSISTANT` | Un asistente por MCP; lleva además `metadata.assistant` (`clientId` y nombre) |
+
+Las filas anteriores a #358 que no vienen de un asistente no tienen canal (`null`): no se puede saber si fueron de la web o de la app.
+
+La pantalla solo señala el asistente: **Canal: Asistente** con el nombre y el dominio del `clientId`. El nombre lo elige el asistente; el dominio dice de dónde viene (#335).
+
+## Consulta por la API
+
+`GET /api/v1/audit-logs`, solo el propietario (403 al administrador). Del evento más reciente al más antiguo, por cursor (`cursor`, `limit`), con filtros opcionales:
+
+| Filtro | Qué deja |
+| --- | --- |
+| `event` | Solo esa acción, como `sale.cancelled` |
+| `userId` | Solo lo que hizo esa persona |
+| `from`, `to` | Entre esos días, incluidos (`AAAA-MM-DD`, hora de Colombia) |
+
+Cada entrada trae `createdAt`, `event`, `eventLabel`, `description`, `user`, `channel` y `assistant`. No salen los valores guardados ni el id del objeto afectado (el de una invitación es el secreto de su enlace).
 
 ## Cómo se escribe
 
@@ -34,7 +58,7 @@ Lo que hace un asistente por MCP lleva además `metadata.channel = ASSISTANT` y 
 - En los cambios propios de la app se llama con el cliente de la transacción: si la auditoría falla, el cambio no se guarda.
 - En sesiones e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación.
 
-Una acción sensible nueva debe llamar a `audit` y tener su caso en `src/actions/audit/audit-events.db.test.ts`.
+Una acción sensible nueva debe llamar a `audit` y tener su caso en `src/actions/audit/audit-events.db.test.ts`. Su nombre y su descripción en español van en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`).
 
 ## Consulta en la base de datos
 

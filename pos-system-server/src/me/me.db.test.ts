@@ -85,7 +85,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
 
   it('la cookie de la web no entra a /api/v1', async () => {
     // The web's Better Auth: same database and secret, its own cookie name.
-    const web = createAuth({ plugins: [] });
+    const web = createAuth({ channel: 'WEB', plugins: [] });
     const signedIn = await web.api.signInEmail({
       body: { email: alpha.owner.email, password: PASSWORD },
       asResponse: true,

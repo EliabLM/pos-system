@@ -167,7 +167,7 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     expect(summary.body.summary.salesCount).toBe(0);
     // The audit log keeps who asked and when.
     const audit = await db.auditLog.findFirst({ where: { targetId: res.body.id, actorUserId: cashier.id } });
-    expect(audit?.metadata).toEqual({ event: 'sale.approval_requested' });
+    expect(audit?.metadata).toEqual({ event: 'sale.approval_requested', channel: 'APP' });
     expect(audit?.createdAt).toBeInstanceOf(Date);
   });
 
@@ -298,7 +298,7 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
         shortages: [],
       });
       expect(await stockOf(alphaShop.scarce.id)).toBe(2);
-      const audit = await db.auditLog.findFirst({ where: { targetId: sent.body.id, metadata: { equals: { event: 'sale.approval_withdrawn' } } } });
+      const audit = await db.auditLog.findFirst({ where: { targetId: sent.body.id, metadata: { equals: { event: 'sale.approval_withdrawn', channel: 'APP' } } } });
       expect(audit?.actorUserId).toBe(cashier.id);
     });
 

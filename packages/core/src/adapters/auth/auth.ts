@@ -1,6 +1,7 @@
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { MembershipStatus } from '../../generated/prisma/enums.js';
+import type { EntryChannel } from '../../domain/actor.js';
 import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
@@ -29,6 +30,8 @@ import {
 
 /** What changes from one entry to the other. Everything else is shared. */
 export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
+  /** What the audit trail records for the actions of its sessions (#358). */
+  channel: EntryChannel;
   /** Plugins only that entry needs (the web adds nextCookies, which must stay last). */
   plugins: Plugins;
   /** Name of the session cookie. Omitted = the web's (`better-auth`). */
@@ -119,13 +122,13 @@ async function activeOrganizationFor(userId: string): Promise<string | null> {
 }
 
 /** Sign-in and sign-out in the audit trail (#27), under the session's organization. */
-async function auditSession(event: 'auth.login' | 'auth.logout', session: AuthSessionInfo) {
+async function auditSession(channel: EntryChannel, event: 'auth.login' | 'auth.logout', session: AuthSessionInfo) {
   // Sessions created before #20 have no active organization.
   const organizationId =
     typeof session.activeOrganizationId === 'string'
       ? session.activeOrganizationId
       : await activeOrganizationFor(session.userId).catch(() => null);
-  await auditSafely(systemDb, { userId: session.userId, organizationId }, event, {
+  await auditSafely(systemDb, { userId: session.userId, organizationId, channel: { kind: channel } }, event, {
     targetType: 'session',
     targetId: session.id,
     ipAddress: session.ipAddress || null,
@@ -159,17 +162,20 @@ async function canAcceptInvitation({
  * copies the store the OWNER chose (#89) and creates the member's own seller
  * (#75), so the quick sale can default to it.
  */
-async function recordAcceptedInvitation({
-  memberId,
-  invitationId,
-  inviterId,
-  storeId,
-}: {
-  memberId: string;
-  invitationId: string;
-  inviterId: string;
-  storeId: string | null;
-}) {
+async function recordAcceptedInvitation(
+  channel: EntryChannel,
+  {
+    memberId,
+    invitationId,
+    inviterId,
+    storeId,
+  }: {
+    memberId: string;
+    invitationId: string;
+    inviterId: string;
+    storeId: string | null;
+  },
+) {
   const accepted = await systemDb.$transaction(async (tx) => {
     const current = await tx.membership.findUniqueOrThrow({
       where: { id: memberId },
@@ -211,7 +217,7 @@ async function recordAcceptedInvitation({
     });
     return { ...membership, email: user.email };
   });
-  await auditSafely(systemDb, accepted, 'invitation.accepted', {
+  await auditSafely(systemDb, { ...accepted, channel: { kind: channel } }, 'invitation.accepted', {
     targetType: 'invitation',
     targetId: invitationId,
     storeId: accepted.defaultStoreId,
@@ -221,6 +227,7 @@ async function recordAcceptedInvitation({
 
 /** The Better Auth instance of an entry. */
 export function createAuth<Plugins extends BetterAuthPlugin[]>({
+  channel,
   plugins,
   cookiePrefix,
   trustedOrigins,
@@ -241,16 +248,18 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     canSignIn,
     activeOrganizationFor,
     canAcceptInvitation,
-    onInvitationAccepted: recordAcceptedInvitation,
-    onSessionCreated: (session) => auditSession('auth.login', session),
-    onSignOut: (session) => auditSession('auth.logout', session),
+    onInvitationAccepted: (invitation) => recordAcceptedInvitation(channel, invitation),
+    onSessionCreated: (session) => auditSession(channel, 'auth.login', session),
+    onSignOut: (session) => auditSession(channel, 'auth.logout', session),
   });
 
-  return betterAuth({
+  const auth = betterAuth({
     ...options,
     advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
     ...(trustedOrigins ? { trustedOrigins } : {}),
     ...(disabledPaths ? { disabledPaths } : {}),
     plugins: [...options.plugins, ...plugins],
   });
+  // The actor resolver reads it, so an entry names itself only once.
+  return Object.assign(auth, { entryChannel: channel });
 }

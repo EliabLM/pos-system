@@ -354,10 +354,13 @@ test('el propietario consulta solo los eventos de su organización; el administr
   const ids = result.data!.entries.map((entry) => entry.id);
   assert.equal(await db.auditLog.count({ where: { id: { in: ids }, organizationId: { not: organizationId } } }), 0);
 
-  const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.actorName === `${TAG} owner`);
+  const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.user?.name === `${TAG} owner`);
   assert.ok(login, 'la consulta trae el nombre del actor');
+  assert.equal(login.channel, 'WEB');
   const price = result.data!.entries.find((entry) => entry.event === 'product.price_changed');
-  assert.equal(price?.targetName, `${TAG}-precio-2`);
+  assert.equal(price?.channel, 'WEB');
+  assert.equal(price?.eventLabel, 'Cambio de precio');
+  assert.ok(price?.description.startsWith(`${TAG}-precio-2: `), price?.description);
 
   const admin = await createMember('consulta', 'ADMIN');
   request.headers = new Headers({ cookie: await signIn(admin.email) });
@@ -386,9 +389,8 @@ test('un evento del asistente muestra el dominio de su clientId junto al nombre 
   const result = await getAuditLogs({ limit: 200 });
   assert.equal(result.status, 200, result.message);
   const entryOf = (id: string) => result.data!.entries.find((entry) => entry.id === id);
-  assert.equal(entryOf(impostor.id)?.assistant, 'Claude');
-  assert.equal(entryOf(impostor.id)?.assistantDomain, 'impostor.example.net');
-  assert.equal(entryOf(odd.id)?.assistantDomain, null);
+  assert.deepEqual(entryOf(impostor.id)?.assistant, { name: 'Claude', domain: 'impostor.example.net' });
+  assert.equal(entryOf(odd.id)?.assistant?.domain, null);
 });
 
 test('una venta con una línea bajo la lista y otra por encima deja un evento por cada caso (#335)', async () => {
