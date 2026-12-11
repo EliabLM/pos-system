@@ -162,6 +162,21 @@ describe('usuarios y membresías por HTTP', () => {
       expect(res.body).toMatchObject({ id: shared.id, email: shared.email, role: 'ADMIN', store: { id: alpha.store.id } });
     });
 
+    it.each(['INVITED', 'REVOKED'] as const)('un propietario con la membresía %s sale con su rol, no como ADMIN', async (status) => {
+      const member = await fixtures.createUser(`propietario-${status.toLowerCase()}`);
+      await db.membership.create({
+        data: { userId: member.id, organizationId: alpha.organization.id, role: 'OWNER', status },
+      });
+
+      const detail = await send('get', USER, owner, member.id);
+      const edited = await send('patch', USER, owner, member.id, { name: 'Sin acceso' });
+
+      expect(detail.body).toMatchObject({ id: member.id, role: 'OWNER' });
+      expect(edited.body).toMatchObject({ id: member.id, role: 'OWNER' });
+      // The next tests count the people of the organization.
+      await db.membership.deleteMany({ where: { userId: member.id } });
+    });
+
     it('una persona de otra organización no existe y el administrador recibe 403', async () => {
       expect((await send('get', USER, owner, beta.admin.id)).status).toBe(404);
       expect((await send('get', USER, admin, alpha.admin.id)).status).toBe(403);

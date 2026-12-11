@@ -54,12 +54,13 @@ export type MemberStatus = 'ACTIVE' | 'INACTIVE' | 'DELETED';
 export const memberStatusOf = (user: Pick<UserWithTenancy, 'isActive' | 'isDeleted'>): MemberStatus =>
   user.isDeleted ? 'DELETED' : user.isActive ? 'ACTIVE' : 'INACTIVE';
 
-/** The membership of the organization (the oldest), whatever its state when `includeDeleted`. */
+/**
+ * The membership of the organization (the oldest), deleted ones only when
+ * `includeDeleted`. Whatever its status (#402): an INVITED or REVOKED owner is
+ * still shown as an owner.
+ */
 const orgMembershipInclude = (organizationId: string, includeDeleted = false) => ({
-  where: {
-    organizationId,
-    ...(includeDeleted ? {} : { deletedAt: null, status: MembershipStatus.ACTIVE }),
-  },
+  where: { organizationId, ...(includeDeleted ? {} : { deletedAt: null }) },
   orderBy: { createdAt: 'asc' as const },
   take: 1,
   include: { organization: true, defaultStore: true },
