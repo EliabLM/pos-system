@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import openapiTS, { astToString } from 'openapi-typescript';
 import type { ActorResolver } from '@pos/core/actor';
+import type { InvitationAuth } from '@pos/core/invitations';
 import { buildOpenApi } from './openapi.js';
 import { createV1Routes } from './routes.js';
 
@@ -14,6 +15,7 @@ export async function generateContractFiles(): Promise<[file: string, content: s
   // The contract only reads the definitions: no handler runs.
   const routes = createV1Routes({
     actors: {} as unknown as ActorResolver,
+    auth: {} as unknown as InvitationAuth,
     checkDatabase: async () => undefined,
     webUrl: 'https://pos.example',
     apiUrl: 'https://api.pos.example',

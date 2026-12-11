@@ -1,0 +1,315 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../app.js';
+import type { OpenApiDocument } from '../contract/openapi.js';
+import { assertMatchesContract, readContract } from '../test/contract.js';
+import { APP_HEADERS, createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
+
+const INVITATIONS = '/api/v1/invitations';
+const INVITATION = '/api/v1/invitations/{id}';
+const ACCEPT = '/api/auth/organization/accept-invitation';
+const ME = '/api/v1/me';
+
+describe('invitaciones por HTTP', () => {
+  const app = createApp();
+  const fixtures = createTenantFixtures(app);
+  const { db } = fixtures;
+  let alpha: Tenant;
+  let beta: Tenant;
+  let owner: string;
+  let admin: string;
+  let betaOwner: string;
+  let contract: OpenApiDocument;
+
+  const invitationsOf = (email: string) => db.invitation.count({ where: { email } });
+  const invite = async (cookie: string, body: object) => {
+    const res = await request(app).post(INVITATIONS).set('cookie', cookie).send(body);
+    assertMatchesContract(contract, res, 'post', INVITATIONS);
+    return res;
+  };
+  /** A pending invitation made through the API. */
+  const invited = async (cookie: string, email: string, storeId: string) => {
+    const res = await invite(cookie, { email, storeId });
+    expect(res.status).toBe(201);
+    return res.body as { id: string; email: string };
+  };
+  const list = async (cookie: string) => {
+    const res = await request(app).get(INVITATIONS).set('cookie', cookie);
+    assertMatchesContract(contract, res, 'get', INVITATIONS);
+    return res;
+  };
+  const cancel = async (cookie: string, id: string) => {
+    const res = await request(app).delete(INVITATION.replace('{id}', id)).set('cookie', cookie);
+    assertMatchesContract(contract, res, 'delete', INVITATION);
+    return res;
+  };
+  const statusOf = async (id: string) => (await db.invitation.findUniqueOrThrow({ where: { id } })).status;
+  const idsOf = (res: request.Response) => (res.body.data as { id: string }[]).map((item) => item.id);
+  /** The invited person signs in and accepts, as the web's invitation page does. */
+  const accept = async (person: Member, invitationId: string) => {
+    const cookie = await signIn(app, person.email);
+    const res = await request(app)
+      .post(ACCEPT)
+      .set({ ...APP_HEADERS, cookie })
+      .send({ invitationId });
+    return { res, cookie };
+  };
+
+  beforeAll(async () => {
+    contract = await readContract(app);
+    alpha = await fixtures.createTenant('alfa');
+    beta = await fixtures.createTenant('beta');
+    owner = await signIn(app, alpha.owner.email);
+    admin = await signIn(app, alpha.admin.email);
+    betaOwner = await signIn(app, beta.owner.email);
+  });
+  afterAll(() => fixtures.cleanUp());
+
+  describe('POST /invitations', () => {
+    it('invita como administrador de la tienda y quien acepta queda así', async () => {
+      const person = await fixtures.createUser('invitado');
+
+      const res = await invite(owner, { email: ` ${person.email.toUpperCase()} `, storeId: alpha.store.id });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        email: person.email,
+        role: 'ADMIN',
+        store: { id: alpha.store.id, name: alpha.store.name },
+        expiresAt: expect.any(String),
+      });
+      const days = (Date.parse(res.body.expiresAt) - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(6.9);
+      expect(days).toBeLessThanOrEqual(7);
+
+      const accepted = await accept(person, res.body.id);
+
+      expect(accepted.res.status).toBe(200);
+      const me = await request(app).get(ME).set('cookie', accepted.cookie);
+      expect(me.body).toMatchObject({
+        organization: { id: alpha.organization.id },
+        role: 'ADMIN',
+        store: { id: alpha.store.id },
+      });
+      await expect(
+        db.seller.count({ where: { userId: person.id, organizationId: alpha.organization.id, isActive: true } }),
+      ).resolves.toBe(1);
+    });
+
+    it('sin tienda, o con un id que no lo es, 422 y no invita', async () => {
+      const email = 'sin-tienda-356@pos.test';
+
+      for (const body of [{ email }, { email, storeId: null }, { email, storeId: 'no-es-uuid' }]) {
+        const res = await invite(owner, body);
+
+        expect(res.status).toBe(422);
+        expect(res.body.errors).toContainEqual(expect.objectContaining({ field: 'storeId' }));
+      }
+      await expect(invitationsOf(email)).resolves.toBe(0);
+    });
+
+    it('con una tienda de otra organización, inactiva o borrada, 422 y no invita', async () => {
+      const email = 'tienda-ajena-356@pos.test';
+      const unavailable = async (data: { isActive?: boolean; isDeleted?: boolean }, name: string) =>
+        (await db.store.create({ data: { organizationId: alpha.organization.id, name, address: 'Calle 2', ...data } })).id;
+      const stores = [
+        beta.store.id,
+        await unavailable({ isActive: false }, 'Cerrada 356'),
+        await unavailable({ isDeleted: true }, 'Borrada 356'),
+      ];
+
+      for (const storeId of stores) {
+        const res = await invite(owner, { email, storeId });
+
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe('La tienda no existe, está inactiva o no es de tu organización');
+      }
+      await expect(invitationsOf(email)).resolves.toBe(0);
+    });
+
+    it('no acepta rol, organización ni otros campos: siempre administrador de la organización propia', async () => {
+      const email = 'otro-rol-356@pos.test';
+      const body = { email, storeId: alpha.store.id };
+
+      for (const extra of [{ role: 'OWNER' }, { organizationId: beta.organization.id }, { resend: true }]) {
+        expect((await invite(owner, { ...body, ...extra })).status).toBe(422);
+      }
+      expect((await invite(owner, { ...body, email: 'no-es-correo' })).status).toBe(422);
+      await expect(invitationsOf(email)).resolves.toBe(0);
+    });
+
+    it('a quien ya está en la organización, 409; si fue dado de baja, dice que se restaure', async () => {
+      const body = { storeId: alpha.store.id };
+
+      const active = await invite(owner, { ...body, email: alpha.admin.email });
+
+      expect(active.status).toBe(409);
+      expect(active.body.detail).toBe('Ese correo ya pertenece a la organización');
+
+      const removed = await fixtures.createUser('dado-de-baja');
+      await db.membership.create({
+        data: { userId: removed.id, organizationId: alpha.organization.id, role: 'ADMIN', deletedAt: new Date() },
+      });
+      await db.user.update({ where: { id: removed.id }, data: { isDeleted: true, deletedAt: new Date() } });
+
+      const deleted = await invite(owner, { ...body, email: removed.email });
+
+      expect(deleted.status).toBe(409);
+      expect(deleted.body.detail).toContain('Restáuralo desde Usuarios');
+    });
+
+    it('el administrador recibe 403 y sin sesión 401', async () => {
+      const body = { email: 'por-administrador-356@pos.test', storeId: alpha.store.id };
+
+      expect((await invite(admin, body)).status).toBe(403);
+      expect((await invite('', body)).status).toBe(401);
+      await expect(invitationsOf(body.email)).resolves.toBe(0);
+    });
+  });
+
+  describe('reinvitar', () => {
+    it('cancela la pendiente anterior: solo vale la última, con su tienda', async () => {
+      const person = await fixtures.createUser('reinvitado');
+      const other = await db.store.create({
+        data: { organizationId: alpha.organization.id, name: 'Sucursal 356', address: 'Calle 3' },
+      });
+      const first = await invited(owner, person.email, alpha.store.id);
+
+      const second = await invited(owner, person.email.toUpperCase(), other.id);
+
+      const mine = (await list(owner)).body.data.filter((item: { email: string }) => item.email === person.email);
+      expect(mine).toEqual([expect.objectContaining({ id: second.id, store: { id: other.id, name: other.name } })]);
+      expect((await accept(person, first.id)).res.status).toBe(400);
+      const accepted = await accept(person, second.id);
+      expect(accepted.res.status).toBe(200);
+      expect((await request(app).get(ME).set('cookie', accepted.cookie)).body).toMatchObject({
+        role: 'ADMIN',
+        store: { id: other.id },
+      });
+    });
+
+    it('aunque dos peticiones lleguen a la vez, queda una sola pendiente', async () => {
+      const email = 'a-la-vez-356@pos.test';
+
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () => invite(owner, { email, storeId: alpha.store.id })),
+      );
+
+      expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
+      await expect(db.invitation.count({ where: { email, status: 'pending' } })).resolves.toBe(1);
+    });
+  });
+
+  describe('GET /invitations', () => {
+    beforeAll(async () => {
+      await db.invitation.deleteMany({ where: { organizationId: { in: [alpha.organization.id, beta.organization.id] } } });
+    });
+
+    it('lista solo las pendientes y vigentes de la organización, la más reciente primero', async () => {
+      const first = await invited(owner, 'primera-356@pos.test', alpha.store.id);
+      const expired = await invited(owner, 'vencida-356@pos.test', alpha.store.id);
+      await db.invitation.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      const person = await fixtures.createUser('ya-acepto');
+      await accept(person, (await invited(owner, person.email, alpha.store.id)).id);
+      const last = await invited(owner, 'ultima-356@pos.test', alpha.store.id);
+      const foreign = await invited(betaOwner, 'de-beta-356@pos.test', beta.store.id);
+
+      const res = await list(owner);
+
+      expect(res.status).toBe(200);
+      expect(idsOf(res)).toEqual([last.id, first.id]);
+      expect(res.body.data[0]).toEqual({
+        id: last.id,
+        email: 'ultima-356@pos.test',
+        role: 'ADMIN',
+        store: { id: alpha.store.id, name: alpha.store.name },
+        expiresAt: expect.any(String),
+      });
+      expect(idsOf(await list(betaOwner))).toEqual([foreign.id]);
+    });
+
+    it('el administrador recibe 403 y sin sesión 401', async () => {
+      expect((await list(admin)).status).toBe(403);
+      expect((await list('')).status).toBe(401);
+    });
+  });
+
+  describe('DELETE /invitations/{id}', () => {
+    it('la cancela: sale de las pendientes y ya no se puede aceptar', async () => {
+      const person = await fixtures.createUser('cancelado');
+      const { id } = await invited(owner, person.email, alpha.store.id);
+
+      const res = await cancel(owner, id);
+
+      expect(res.status).toBe(204);
+      expect(idsOf(await list(owner))).not.toContain(id);
+      expect((await accept(person, id)).res.status).toBe(400);
+      expect((await cancel(owner, id)).status).toBe(404);
+    });
+
+    it('la de otra organización no existe (404) y sigue pendiente', async () => {
+      const { id } = await invited(betaOwner, 'intocable-356@pos.test', beta.store.id);
+
+      const res = await cancel(owner, id);
+
+      expect(res.status).toBe(404);
+      expect(res.body.detail).toBe('Invitación no encontrada');
+      await expect(statusOf(id)).resolves.toBe('pending');
+    });
+
+    it('el administrador recibe 403, sin sesión 401 y un id que no lo es 422', async () => {
+      const { id } = await invited(owner, 'sigue-en-pie-356@pos.test', alpha.store.id);
+
+      expect((await cancel(admin, id)).status).toBe(403);
+      expect((await cancel('', id)).status).toBe(401);
+      expect((await cancel(owner, 'no-es-uuid')).status).toBe(422);
+      await expect(statusOf(id)).resolves.toBe('pending');
+    });
+  });
+
+  it('los registros no guardan el id de las invitaciones, que es el secreto del enlace', async () => {
+    let logged = '';
+    const logging = createApp({ log: { level: 'info', stream: { write: (line: string) => void (logged += line) } } });
+    const cookie = await signIn(logging, alpha.owner.email);
+    const created = await request(logging)
+      .post(INVITATIONS)
+      .set('cookie', cookie)
+      .send({ email: 'secreta-356@pos.test', storeId: alpha.store.id });
+    const { id } = created.body as { id: string };
+
+    await request(logging).get(INVITATIONS).set('cookie', cookie);
+    // Also written with other casing or a query: Express routes them the same.
+    await request(logging).delete(`/API/v1/Invitations/${id}/?x=1`).set('cookie', cookie);
+
+    await expect(statusOf(id)).resolves.toBe('canceled');
+    expect(logged).toContain('/Invitations/[oculto]');
+    expect(logged).not.toContain(id);
+  });
+
+  it('invitar, cancelar y aceptar quedan en la auditoría', async () => {
+    const person = await fixtures.createUser('auditado');
+    const cancelled = await invited(owner, person.email, alpha.store.id);
+    await cancel(owner, cancelled.id);
+    const kept = await invited(owner, person.email, alpha.store.id);
+    await accept(person, kept.id);
+
+    const rows = await db.auditLog.findMany({
+      where: { organizationId: alpha.organization.id, targetType: 'invitation', targetId: { in: [cancelled.id, kept.id] } },
+      orderBy: { createdAt: 'asc' },
+      select: { metadata: true, targetId: true, actorUserId: true },
+    });
+
+    const events = rows.map(({ metadata, targetId, actorUserId }) => ({
+      event: (metadata as { event: string }).event,
+      targetId,
+      actorUserId,
+    }));
+    expect(events).toEqual([
+      { event: 'invitation.created', targetId: cancelled.id, actorUserId: alpha.owner.id },
+      { event: 'invitation.cancelled', targetId: cancelled.id, actorUserId: alpha.owner.id },
+      { event: 'invitation.created', targetId: kept.id, actorUserId: alpha.owner.id },
+      { event: 'invitation.accepted', targetId: kept.id, actorUserId: person.id },
+    ]);
+  });
+});

@@ -1,5 +1,6 @@
 import type { ActorResolver } from '@pos/core/actor';
 import { keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
+import type { InvitationAuth } from '@pos/core/invitations';
 import { createAssistantConnectionRoutes } from '../assistant/connections.route.js';
 import { createAuditLogRoutes } from '../audit/audit-logs.route.js';
 import { createBusinessConfigRoutes } from '../business-config/business-config.route.js';
@@ -8,6 +9,7 @@ import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createImageRoutes } from '../images/images.route.js';
+import { createInvitationRoutes } from '../invitations/invitations.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
@@ -28,6 +30,8 @@ import type { ApiRoute } from './route.js';
 /** Every endpoint of `/api/v1`. A new one is added here. */
 export interface V1Dependencies {
   actors: ActorResolver;
+  /** Better Auth of the API: it stores the invitations. */
+  auth: InvitationAuth;
   checkDatabase: ReadinessCheck;
   /** Public origin of the web, which served the product images before the bucket. */
   webUrl: string;
@@ -77,5 +81,6 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createAssistantConnectionRoutes(deps.actors),
   ...createUserRoutes(deps.actors),
   ...createAuditLogRoutes(deps.actors),
+  ...createInvitationRoutes(deps.actors, deps.auth),
   ];
 };

@@ -10,6 +10,7 @@ import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
 import { forwardClientIp } from './shared/infra/http/clientIp.js';
 import { errorHandler } from './shared/infra/http/errorHandler.js';
+import { hideUrlSecrets } from './shared/infra/http/logUrl.js';
 import { sendProblem } from './shared/infra/http/problem.js';
 import type { ReadinessCheck } from './health/health.route.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
@@ -93,6 +94,7 @@ export function createApp(deps: AppDependencies = {}) {
   const imageStorage = deps.imageStorage === undefined ? imageStorageFromEnv() : deps.imageStorage;
   const routes = createV1Routes({
     actors,
+    auth,
     checkDatabase,
     webUrl: deps.webUrl ?? env.WEB_URL,
     apiUrl,
@@ -117,6 +119,7 @@ export function createApp(deps: AppDependencies = {}) {
     autoLogging: true,
     // Session cookies travel through this API: they never reach the logs.
     redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+    serializers: { req: hideUrlSecrets },
   };
   const httpLogger = pinoHttp(pinoOpts, deps.log?.stream);
   app.use(httpLogger);
