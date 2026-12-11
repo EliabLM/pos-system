@@ -1,3 +1,3 @@
-import { ProductsScreen } from '@/features/products/products-screen';
+import { HomeScreen } from '@/features/home/home-screen';
 
-export default ProductsScreen;
+export default HomeScreen;

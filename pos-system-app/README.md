@@ -1,8 +1,15 @@
 # pos-system-app
 
 App móvil de POS Ágil: Expo SDK 58 con expo-router. Se inicia sesión con la cuenta de la web
-y tiene tres pestañas:
+y tiene seis pestañas. La app abre en **Inicio**:
 
+- **Inicio:** la portada. Las **ventas del día**, el **número de ventas** y el **ticket promedio**,
+  cada uno frente a ayer (`GET /api/v1/dashboard/kpis`), y las **alertas de stock**
+  (`/dashboard/stock-alerts`), las críticas primero y después las que se agotan antes: se ven 5 y
+  «Ver las N alertas» muestra el resto. Tocar una abre el producto, donde el propietario registra
+  una Entrada o un Ajuste. El propietario elige la tienda; el administrador ve solo la suya. Se
+  actualiza al deslizar hacia abajo y al volver a la pestaña. Sin red avisa con «Reintentar» y
+  conserva lo que ya estaba en pantalla.
 - **Productos:** la lista de la organización (`GET /api/v1/products`), con búsqueda por
   nombre, SKU o código de barras, carga al deslizar y refresco deslizando hacia abajo. Cada
   producto muestra miniatura (o la inicial), precio, stock y las marcas «Stock bajo» (en el

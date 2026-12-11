@@ -15,7 +15,7 @@ const press = async (name: string | RegExp) => fireEvent.press(await screen.find
 /** Signed in, on the Productos tab. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
-  await renderRouter('./src/app');
+  await renderRouter('./src/app', { initialUrl: '/products' });
   await screen.findByLabelText('Buscar productos');
 }
 

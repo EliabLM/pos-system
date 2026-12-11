@@ -32,7 +32,7 @@ beforeEach(async () => {
 /** The app opened by someone already signed in, on its list of products. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
-  await renderRouter('./src/app');
+  await renderRouter('./src/app', { initialUrl: '/products' });
   await screen.findByText('Escoba');
 }
 

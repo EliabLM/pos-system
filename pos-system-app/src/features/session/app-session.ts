@@ -29,11 +29,21 @@ export const api = session.api;
 export const useMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe });
 
 /**
- * The role already known, without asking for it. For what wraps the screens (the
- * tabs): asking again there after a failure would put the app back on loading,
- * unmount the tabs and mount them to ask once more, forever.
+ * Who is signed in, as already known, without asking for it. For what wraps the
+ * screens (the tabs): asking again there after a failure would put the app back on
+ * loading, unmount the tabs and mount them to ask once more, forever.
  */
-export const useKnownRole = () => useQuery({ queryKey: ME, queryFn: session.loadMe, enabled: false }).data?.role;
+export const useKnownMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe, enabled: false }).data;
+
+export const useKnownRole = () => useKnownMe()?.role;
+
+/**
+ * Asks who is signed in again, if that failed (the app opened offline). Only for
+ * something the person presses: the app goes back to loading while it asks.
+ */
+export function retryMe(): void {
+  if (queryClient.getQueryData(ME) === undefined) void queryClient.refetchQueries({ queryKey: ME });
+}
 
 export async function signIn(email: string, password: string): Promise<string | null> {
   const error = await session.signIn(email, password);

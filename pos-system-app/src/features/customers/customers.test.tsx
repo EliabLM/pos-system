@@ -101,7 +101,7 @@ describe('pestaña Clientes', () => {
     api.customers = [customer('Ana', 'Ruiz')];
     await signIn(ME.user.email, PASSWORD);
     await renderRouter('./src/app');
-    await screen.findByText('No hay productos');
+    await screen.findByText('Ningún producto está en su stock mínimo.');
 
     // The tab loads its list when it is opened.
     api.offline = true;

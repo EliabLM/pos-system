@@ -66,7 +66,7 @@ async function openArroz() {
   api.products = [product('Arroz', { salePrice: 2400 })];
   api.details.set(ARROZ.id, ARROZ);
   await signIn(ME.user.email, PASSWORD);
-  await renderRouter('./src/app');
+  await renderRouter('./src/app', { initialUrl: '/products' });
   await fireEvent.press(await screen.findByLabelText(/^Arroz(,|$)/));
   await screen.findByText('Precio de venta');
 }
