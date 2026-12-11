@@ -444,6 +444,28 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     });
 
     it.each([
+      ['movements', 'storeId', () => alpha.store.id],
+      ['stock-status', 'categoryId', () => ids.liquor],
+      ['stock-status', 'brandId', () => ids.bavaria],
+      ['valuation', 'categoryId', () => ids.liquor],
+      ['valuation', 'brandId', () => ids.bavaria],
+      ['rotation', 'categoryId', () => ids.liquor],
+      ['rotation', 'brandId', () => ids.bavaria],
+    ] as const)('%s: otra organización no ve nada filtrando por un %s de alfa', async (report, filter, id) => {
+      const query = { ...queryOf(report), [filter]: id() };
+
+      expect((await get(report, query)).body.data.length).toBeGreaterThan(0);
+      const foreign = await get(report, query, betaOwner);
+      expect(foreign.status).toBe(200);
+      expect(foreign.body.data).toEqual([]);
+    });
+
+    it.each(['rotation', 'movements'] as const)('%s: `to` 366 días después de `from` responde 200 y 367 responde 422', async (report) => {
+      expect((await get(report, { from: '2025-01-01', to: '2026-01-02' })).status).toBe(200);
+      expect((await get(report, { from: '2025-01-01', to: '2026-01-03' })).status).toBe(422);
+    });
+
+    it.each([
       ['rotation', {}],
       ['movements', {}],
       ['rotation', { from: '2026-11-02', to: '2026-11-01' }],

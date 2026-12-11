@@ -363,10 +363,20 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
 
     it('el propietario de otra organización no ve nada de alfa, ni filtrando por su tienda', async () => {
       const own = await get('profit-loss', NOV_1_15, betaOwner);
-      const foreignStore = await get('cash-flow', { ...NOV_1_15, storeId: alpha.store.id }, betaOwner);
+      const query = { ...NOV_1_15, storeId: alpha.store.id };
+      const cashFlow = await get('cash-flow', query, betaOwner);
+      const profitLoss = await get('profit-loss', query, betaOwner);
+      const profitability = await get('profitability', query, betaOwner);
 
       expect(own.body.summary).toMatchObject({ totalRevenue: 9_999 });
-      expect(foreignStore.body.summary).toMatchObject({ cashInflows: 0, cashByMethod: [] });
+      expect(cashFlow.body.summary).toMatchObject({ cashInflows: 0, cashByMethod: [] });
+      expect(profitLoss.body).toMatchObject({ summary: { totalRevenue: 0, costOfGoodsSold: 0 }, data: [] });
+      expect(profitability.body).toMatchObject({ byProduct: [], byCategory: [] });
+    });
+
+    it.each(REPORTS_LIST)('%s: `to` 366 días después de `from` responde 200 y 367 responde 422', async (report) => {
+      expect((await get(report, { from: '2025-01-01', to: '2026-01-02' })).status).toBe(200);
+      expect((await get(report, { from: '2025-01-01', to: '2026-01-03' })).status).toBe(422);
     });
 
     it.each(REPORTS_LIST)('%s: sin rango, invertido o de más de 366 días responde 422', async (report) => {
