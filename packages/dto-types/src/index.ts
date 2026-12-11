@@ -2809,7 +2809,7 @@ export interface components {
              * @enum {string}
              */
             role?: "OWNER" | "ADMIN";
-            /** @description Tienda del administrador; `null` lo deja sin tienda */
+            /** @description Tienda de la persona. `null` solo para un propietario: un administrador no puede quedar sin tienda (422) */
             storeId?: string | null;
         };
         ChangeMemberPasswordRequest: {

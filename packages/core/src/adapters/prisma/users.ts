@@ -19,6 +19,7 @@ import { isUniqueViolation } from './unique-violation.js';
  * organization. Rules:
  * - only the OWNER manages people, and only those of their own organization:
  *   a person of another one does not exist (404);
+ * - an administrator is never left without a store (#410);
  * - an owner does not take their own role away, and does not change the role
  *   of, deactivate, remove or change the password of another owner (#193, #183);
  * - the identity (name, email, avatar, password, active switch, deletion) is
@@ -37,6 +38,7 @@ const OWNER_PASSWORD_MESSAGE = 'La contraseña de un propietario no se puede cam
 const SHARED_IDENTITY_MESSAGE =
   'El usuario pertenece también a otra organización y no se puede modificar desde aquí';
 const DUPLICATE_EMAIL_MESSAGE = 'Ya existe un usuario con ese email';
+const ADMIN_NEEDS_STORE_MESSAGE = 'Un administrador no puede quedar sin tienda';
 
 const notFound = () => new RuleError('NOT_FOUND', USER_NOT_FOUND_MESSAGE);
 
@@ -229,7 +231,7 @@ export interface MemberChanges {
   isActive?: boolean | undefined;
   password?: string | undefined;
   role?: MembershipRole | undefined;
-  /** `null` leaves the membership without a store. */
+  /** `null` leaves the membership without a store; only an owner's. */
   storeId?: string | null | undefined;
 }
 
@@ -322,6 +324,10 @@ export async function updateMember(
 
   // Several administrators may share a store (#89).
   const membership = existing.memberships[0] ?? null;
+  // #410: an administrator always works in a store.
+  if (changes.storeId === null && (changes.role ?? membership?.role) === MembershipRole.ADMIN) {
+    throw new RuleError('INVALID', ADMIN_NEEDS_STORE_MESSAGE);
+  }
   if (changes.storeId && changes.storeId !== membership?.defaultStoreId) {
     if (!(await findAssignableStore(db, changes.storeId, organizationId))) {
       throw new RuleError('INVALID', STORE_NOT_AVAILABLE_MESSAGE);

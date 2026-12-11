@@ -15700,7 +15700,7 @@
                 "type": "null"
               }
             ],
-            "description": "Tienda del administrador; `null` lo deja sin tienda"
+            "description": "Tienda de la persona. `null` solo para un propietario: un administrador no puede quedar sin tienda (422)"
           }
         }
       },

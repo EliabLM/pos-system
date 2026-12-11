@@ -49,7 +49,10 @@ const updateRequest = component(
       email: z.string().trim().toLowerCase().pipe(z.email('Email inválido').max(254)),
       isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva'),
       role,
-      storeId: z.uuid().nullable().describe('Tienda del administrador; `null` lo deja sin tienda'),
+      storeId: z
+        .uuid()
+        .nullable()
+        .describe('Tienda de la persona. `null` solo para un propietario: un administrador no puede quedar sin tienda (422)'),
     })
     .partial()
     .refine(hasChanges, NO_CHANGES_MESSAGE),
