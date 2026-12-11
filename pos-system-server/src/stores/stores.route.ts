@@ -28,7 +28,7 @@ const editableFields = {
 
 const createRequest = component(
   'CreateStoreRequest',
-  z.object({
+  z.strictObject({
     ...editableFields,
     saleNumberPrefix: z.string().trim().max(255).optional().describe('Prefijo de los números de venta'),
     isActive: z.boolean().optional().describe('Activa si no se envía'),
@@ -38,7 +38,7 @@ const createRequest = component(
 const updateRequest = component(
   'UpdateStoreRequest',
   z
-    .object({ ...editableFields, isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva') })
+    .strictObject({ ...editableFields, isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva') })
     .partial()
     .refine(hasChanges, NO_CHANGES_MESSAGE),
   'Lo que cambia de una tienda; lo que no se envía se queda como está',

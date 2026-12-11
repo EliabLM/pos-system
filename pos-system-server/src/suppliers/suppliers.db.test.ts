@@ -109,7 +109,7 @@ describe('proveedores por HTTP', () => {
 
   describe('POST /suppliers', () => {
     it('crea el proveedor en la organización del propietario; lo vacío queda sin dato', async () => {
-      const res = await create({ name: ' Nuevo ', taxId: '', email: '  ', organizationId: beta.organization.id });
+      const res = await create({ name: ' Nuevo ', taxId: '', email: '  ' });
 
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({ name: 'Nuevo', taxId: null, email: null, isActive: true });
@@ -139,6 +139,20 @@ describe('proveedores por HTTP', () => {
       expect((await create({ name: 'Del administrador' }, admin)).status).toBe(403);
       expect(await db.supplier.count({ where: { name: 'Del administrador' } })).toBe(0);
     });
+  });
+
+  it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
+    const { id } = (await create({ name: 'Sin tocar' })).body as { id: string };
+
+    const post = await create({ name: 'Con campo de más', organizationId: beta.organization.id });
+    const patch = await send('patch', SUPPLIER, owner, { name: 'Editado de más', noExiste: true }, id);
+
+    for (const res of [post, patch]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await db.supplier.count({ where: { name: { in: ['Con campo de más', 'Editado de más'] } } })).toBe(0);
+    expect(await db.supplier.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: 'Sin tocar' });
   });
 
   describe('PATCH /suppliers/{id}', () => {

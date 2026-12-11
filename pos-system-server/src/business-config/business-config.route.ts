@@ -35,7 +35,7 @@ const valueField = z.string().trim().max(2000, 'No puede superar 2000 caracteres
 
 const createRequest = component(
   'CreateBusinessSettingRequest',
-  z.object({
+  z.strictObject({
     key: keyField.describe('`business_type` se rechaza'),
     value: valueField,
     type: z.string().trim().min(1).max(255).optional().describe('`STRING` si no se envía'),
@@ -43,7 +43,7 @@ const createRequest = component(
   }),
 );
 
-const updateRequest = component('UpdateBusinessSettingRequest', z.object({ value: valueField }));
+const updateRequest = component('UpdateBusinessSettingRequest', z.strictObject({ value: valueField }));
 
 const settingParams = z.object({ key: keyField.describe('Clave de la configuración; `business_type` se rechaza') });
 

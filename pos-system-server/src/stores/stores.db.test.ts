@@ -40,6 +40,19 @@ describe('administrar tiendas por HTTP', () => {
 
   const storesNamed = (name: string) => db.store.findMany({ where: { organizationId: alpha.organization.id, name } });
 
+  it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
+    const post = await send('post', STORES, owner, { name: 'Con campo de más', address: 'Calle 1', lastSaleNumber: 99 });
+    // El prefijo se fija al crear: al editar es un campo que no existe.
+    const patch = await send('patch', STORE, owner, { name: 'Editada de más', saleNumberPrefix: 'OTRO' }, alpha.store.id);
+
+    for (const res of [post, patch]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await storesNamed('Con campo de más')).toEqual([]);
+    expect(await db.store.findUniqueOrThrow({ where: { id: alpha.store.id } })).toMatchObject({ name: alpha.store.name });
+  });
+
   describe('POST /stores', () => {
     it('crea la tienda en la organización del propietario con su Caja principal', async () => {
       const res = await send('post', STORES, owner, {
@@ -48,9 +61,6 @@ describe('administrar tiendas por HTTP', () => {
         description: '',
         city: 'Cartagena',
         saleNumberPrefix: 'NOR',
-        // Nunca vienen del cliente.
-        organizationId: beta.organization.id,
-        lastSaleNumber: 99,
       });
 
       expect(res.status).toBe(201);
@@ -129,13 +139,7 @@ describe('administrar tiendas por HTTP', () => {
     it('edita los datos y deja igual el prefijo y el consecutivo', async () => {
       const id = await create('Por editar');
 
-      const res = await send(
-        'patch',
-        STORE,
-        owner,
-        { name: 'Editada', phone: '300', saleNumberPrefix: 'OTRO', lastSaleNumber: 50 },
-        id,
-      );
+      const res = await send('patch', STORE, owner, { name: 'Editada', phone: '300' }, id);
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id, name: 'Editada', phone: '300', address: 'Calle 1', saleNumberPrefix: 'FIJO' });

@@ -11,13 +11,13 @@ import { validate } from '../shared/infra/http/validate.js';
 
 const createRequest = component(
   'CreateCashRegisterRequest',
-  z.object({ storeId: z.uuid().describe('Tienda de la caja; después no cambia'), name: nameField }),
+  z.strictObject({ storeId: z.uuid().describe('Tienda de la caja; después no cambia'), name: nameField }),
 );
 
 const updateRequest = component(
   'UpdateCashRegisterRequest',
   z
-    .object({ name: nameField, isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva') })
+    .strictObject({ name: nameField, isActive: z.boolean().describe('`false` la desactiva, `true` la reactiva') })
     .partial()
     .refine(hasChanges, NO_CHANGES_MESSAGE),
   'Lo que cambia de una caja; lo que no se envía se queda como está',
