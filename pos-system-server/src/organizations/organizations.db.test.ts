@@ -304,7 +304,8 @@ describe('crear la organización por HTTP', () => {
 
     expect(await leftovers(person, body.name)).toEqual(NOTHING);
     expect((await create(person.cookie, body)).status).toBe(201);
-  });
+    // The wait for the turn alone is 5 s, the default of a test.
+  }, 20_000);
 
   it('con todas las conexiones del pool ocupadas, responde 503 y no 500', async () => {
     const person = await newcomer();
