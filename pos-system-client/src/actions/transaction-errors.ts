@@ -20,11 +20,12 @@ export const transactionConflictResponse = () =>
 export const TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 30000 } as const;
 
 /** Status of a rule of the core in an `ActionResponse`: invalid input is a 400 here (the API answers 422). */
-const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409> = {
+const RULE_STATUS: Record<RuleErrorKind, 400 | 403 | 404 | 409 | 503> = {
   NOT_FOUND: 404,
   FORBIDDEN: 403,
   CONFLICT: 409,
   INVALID: 400,
+  UNAVAILABLE: 503,
 };
 
 /** The `ActionResponse` of a rule of the core that said no. */

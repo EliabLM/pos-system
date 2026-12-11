@@ -324,7 +324,7 @@
         "tags": [
           "Cuenta"
         ],
-        "summary": "Crear mi organización, con sus catálogos según el giro, y quedar como propietario. Solo quien tiene sesión y no pertenece a ninguna (403)",
+        "summary": "Crear mi organización, con sus catálogos según el giro, y quedar como propietario. Solo quien tiene sesión y no pertenece a ninguna (403). 10 intentos por hora, por persona y por IP; después 429",
         "security": [
           {
             "sessionCookie": []
@@ -403,6 +403,16 @@
           },
           "500": {
             "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible",
             "content": {
               "application/problem+json": {
                 "schema": {

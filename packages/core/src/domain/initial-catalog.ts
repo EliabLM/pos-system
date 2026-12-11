@@ -11,12 +11,11 @@ export interface InitialCatalog {
   unitMeasures: readonly { name: string; abbreviation: string }[];
 }
 
-/** The same for every giro. */
+/** The same for every giro. Without «Crédito»: sales reject it (#325). */
 export const INITIAL_PAYMENT_METHODS: readonly { name: string; type: PaymentType }[] = [
   { name: 'Efectivo', type: 'CASH' },
   { name: 'Tarjeta', type: 'CARD' },
   { name: 'Cheque', type: 'CHECK' },
-  { name: 'Crédito', type: 'CREDIT' },
   { name: 'Transferencia', type: 'TRANSFER' },
   { name: 'Otro', type: 'OTHER' },
 ];

@@ -3,14 +3,20 @@ import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
+import type { ActorResolver } from '@pos/core/actor';
 import { BUSINESS_TYPES, type BusinessType } from '@pos/core/business-config';
+import { systemDb } from '@pos/core/db';
 import { createApp } from '../app.js';
 import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
+import { createContractRouter } from '../contract/route.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
-import { createTenantFixtures, signIn, type Member } from '../test/fixtures.js';
+import { errorHandler } from '../shared/infra/http/errorHandler.js';
+import { createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
+import { createOrganizationRoute } from './organizations.route.js';
 
 const ORGANIZATIONS = '/api/v1/organizations';
+const BUSY = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
 
 describe('crear la organización por HTTP', () => {
   // On a real port: the assistant's client and `@pos/api-client` speak HTTP.
@@ -37,8 +43,9 @@ describe('crear la organización por HTTP', () => {
     ...extra,
   });
 
-  async function create(cookie: string, body: object) {
-    const res = await request(app).post(ORGANIZATIONS).set('cookie', cookie).send(body);
+  /** Each request comes from its own IP, as Traefik reports it, unless `forwarded` says otherwise: the route limits per IP. */
+  async function create(cookie: string, body: object, forwarded: Record<string, string> = { 'x-forwarded-for': nextIp() }) {
+    const res = await request(app).post(ORGANIZATIONS).set({ cookie, ...forwarded }).send(body);
     assertMatchesContract(contract, res, 'post', ORGANIZATIONS);
     return res;
   }
@@ -96,7 +103,7 @@ describe('crear la organización por HTTP', () => {
   });
 
   describe('siembra de catálogos según el giro', () => {
-    const PAYMENT_METHODS = ['Cheque', 'Crédito', 'Efectivo', 'Otro', 'Tarjeta', 'Transferencia'];
+    const PAYMENT_METHODS = ['Cheque', 'Efectivo', 'Otro', 'Tarjeta', 'Transferencia'];
     const GIROS = {
       shoe_store: {
         categories: [
@@ -145,7 +152,31 @@ describe('crear la organización por HTTP', () => {
       expect(await names('payment-methods')).toEqual([...PAYMENT_METHODS].sort());
       expect((await read(person.cookie, '/api/v1/business-config')).businessType).toBe(businessType);
     });
+
+    // Sales reject it (#325): a venta a crédito is a status, not a way of paying.
+    it('no siembra el medio de pago Crédito', async () => {
+      const person = await newcomer();
+
+      await create(person.cookie, input());
+
+      const methods = (await read(person.cookie, '/api/v1/payment-methods?limit=100')).data as { type: string }[];
+      expect(methods.map(({ type }) => type)).not.toContain('CREDIT');
+    });
   });
+
+  /** Resolves once some statement like `query` is waiting for a lock in PostgreSQL. */
+  async function waitForLock(query: string) {
+    await expect
+      .poll(
+        async () => {
+          const [row] = await db.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ${query}`;
+          return row?.waiting;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
+  }
 
   /** Everything the creation writes for a person: none of it may be left after a failure. */
   const leftovers = async (person: Member, name: string) => ({
@@ -188,6 +219,28 @@ describe('crear la organización por HTTP', () => {
       },
     );
 
+    // The check passes (the other change is not committed yet) and the unique index decides.
+    it('si otra ruta toma el NIT mientras se crea, responde 409 y no deja nada', async () => {
+      const person = await newcomer();
+      const other = await fixtures.createTenant('toma-nit');
+      const body = input();
+      let creation: ReturnType<typeof create> | undefined;
+
+      await db.$transaction(
+        async (tx) => {
+          await tx.organization.update({ where: { id: other.organization.id }, data: { nit: body.nit } });
+          creation = create(person.cookie, body);
+          await waitForLock('%INSERT INTO%organizations%');
+        },
+        { timeout: 30_000 },
+      );
+      const res = await creation!;
+
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:conflict', detail: NIT_TAKEN });
+      expect(await leftovers(person, body.name)).toEqual(NOTHING);
+    });
+
     it('dos negocios con el mismo nombre y NIT distintos, a la vez, se crean los dos', async () => {
       const [first, second] = [await newcomer(), await newcomer()];
       const { name } = input();
@@ -227,6 +280,67 @@ describe('crear la organización por HTTP', () => {
     }
     expect((await create(person.cookie, body)).status).toBe(201);
   });
+
+  it('si el alta de otra persona no suelta el turno, responde 503 pronto y se puede reintentar', async () => {
+    const person = await newcomer();
+    const body = input();
+
+    await db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
+
+        // Answered while the lock is still held: it did not wait for it.
+        const res = await create(person.cookie, body);
+
+        expect(res.status).toBe(503);
+        expect(res.headers['content-type']).toContain('application/problem+json');
+        expect(res.body).toMatchObject({
+          type: 'urn:pos-agil:problem:unavailable',
+          detail: BUSY,
+        });
+      },
+      { timeout: 60_000 },
+    );
+
+    expect(await leftovers(person, body.name)).toEqual(NOTHING);
+    expect((await create(person.cookie, body)).status).toBe(201);
+    // The wait for the turn alone is 5 s, the default of a test.
+  }, 20_000);
+
+  it('con todas las conexiones del pool ocupadas, responde 503 y no 500', async () => {
+    const person = await newcomer();
+    const body = input();
+    // The route without the lookup of the session, which would wait for a connection too.
+    const actors = { requireOnboardingUser: async () => ({ userId: person.id }) } as unknown as ActorResolver;
+    const route = express().use(express.json(), createContractRouter([createOrganizationRoute(actors)]), errorHandler);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held = 0;
+    // The 10 connections of the pool the app writes with.
+    const holders = Array.from({ length: 10 }, () =>
+      systemDb.$transaction(
+        async () => {
+          held++;
+          await released;
+        },
+        { maxWait: 30_000, timeout: 30_000 },
+      ),
+    );
+    try {
+      await expect.poll(() => held, { timeout: 10_000 }).toBe(10);
+
+      const res = await request(route).post('/organizations').send(body);
+
+      assertMatchesContract(contract, res, 'post', ORGANIZATIONS);
+      expect(res.status).toBe(503);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:unavailable', detail: BUSY });
+    } finally {
+      release();
+      await Promise.all(holders);
+    }
+    expect(await leftovers(person, body.name)).toEqual(NOTHING);
+  }, 30_000);
 
   it('se crea con @pos/api-client', async () => {
     const person = await newcomer();
@@ -321,6 +435,50 @@ describe('crear la organización por HTTP', () => {
     expect(mine).toHaveLength(10);
     const theirs = (await read(otherCookie, '/api/v1/categories?limit=100')).data as { name: string }[];
     expect(theirs.map(({ name }) => name)).toEqual([`Secreta ${run}`]);
+  });
+
+  // #405: far below the API's limit, since creations go one at a time and a 409 tells which NIT has a business.
+  describe('límite de altas: 10 por hora', () => {
+    /** A NIT that already has a business: each attempt answers 409 and creates nothing. */
+    async function takenNit() {
+      const nit = nextNit();
+      await create((await newcomer()).cookie, input({ nit }));
+      return nit;
+    }
+
+    it('por persona, aunque cambie de IP: la undécima responde 429 y las demás personas siguen', async () => {
+      const nit = await takenNit();
+      const person = await newcomer();
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        expect((await create(person.cookie, input({ nit }))).status).toBe(409);
+      }
+
+      const res = await create(person.cookie, input());
+
+      expect(res.status).toBe(429);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body).toMatchObject({
+        type: 'urn:pos-agil:problem:rate-limited',
+        detail: 'Hiciste demasiados intentos de registrar un negocio. Intenta de nuevo más tarde',
+      });
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(await db.membership.count({ where: { userId: person.id } })).toBe(0);
+      expect((await create((await newcomer()).cookie, input())).status).toBe(201);
+    });
+
+    it('por IP, aunque cambien la cuenta y las cabeceras que envía el cliente; otra IP sigue', async () => {
+      const nit = await takenNit();
+      const people = [await newcomer(), await newcomer(), await newcomer()] as const;
+      const ip = nextIp();
+      // Traefik appends the address it saw after whatever the client sent.
+      const spoofing = () => ({ 'x-forwarded-for': `${nextIp()}, ${ip}`, 'x-real-ip': nextIp() });
+      for (let attempt = 0; attempt < 10; attempt++) {
+        expect((await create(people[attempt % 2]!.cookie, input({ nit }), spoofing())).status).toBe(409);
+      }
+
+      expect((await create(people[2].cookie, input(), spoofing())).status).toBe(429);
+      expect((await create(people[2].cookie, input())).status).toBe(201);
+    });
   });
 
   describe('datos inválidos', () => {
