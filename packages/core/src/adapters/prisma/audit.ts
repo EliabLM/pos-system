@@ -26,6 +26,8 @@ const EVENT_ACTIONS = {
   'sale.approval_approved': 'UPDATE',
   'sale.approval_rejected': 'UPDATE',
   'stock.adjusted': 'UPDATE',
+  'purchase.received': 'UPDATE',
+  'purchase.cancelled': 'UPDATE',
   'product.price_changed': 'UPDATE',
   // Writes of an assistant (#334): the web and the app do not audit these.
   'assistant.sale_created': 'CREATE',

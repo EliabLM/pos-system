@@ -272,9 +272,10 @@ export interface StockEntry {
 
 /**
  * Records Entradas inside a transaction the caller already opened (and
- * authorized), with the same lock and stock rules as the rest: what the
- * recepción of a compra writes. Not audited: the use case that calls it
- * audits what it does. Gives the ids of the movements.
+ * authorized), with the same lock and stock rules as the rest. They get no
+ * `stock.adjusted` row, as nothing a sale or a compra moves does: the use case
+ * that calls it audits what it does, if it needs to. Gives the ids of the
+ * movements.
  */
 export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]): Promise<string[]> {
   return recordStockLines(

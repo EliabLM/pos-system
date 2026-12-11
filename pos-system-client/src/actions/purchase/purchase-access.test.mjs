@@ -61,7 +61,7 @@ test('purchase.receivePurchase: el propietario de B recibe con su identidad y su
   reset(OWNER_B);
   state.overrides.$queryRaw = (query) => {
     if (query.text.includes('FROM purchases')) {
-      return [{ id: ID.purchase, status: 'PENDING', purchase_number: 'COMP-20261118-0001', notes: null }];
+      return [{ id: ID.purchase, status: 'PENDING', purchase_number: 'COMP-20261118-0001', notes: null, total: 8 }];
     }
     if (query.text.includes('FROM products')) return [{ id: ID.product, name: 'Producto B', current_stock: 5 }];
     return [];
@@ -77,6 +77,9 @@ test('purchase.receivePurchase: el propietario de B recibe con su identidad y su
   assert.ok(stock.values.includes('org-b'));
   const received = state.writes.find((w) => w.model === 'purchase' && w.method === 'update');
   assert.equal(received.data.status, 'RECEIVED');
+  const { data: audited } = state.writes.find((w) => w.model === 'auditLog');
+  assert.deepEqual([audited.organizationId, audited.actorUserId], ['org-b', 'admin-b']);
+  assert.equal(audited.newValues.purchaseNumber, 'COMP-20261118-0001');
 });
 
 test('purchase.cancelPurchase: una compra recibida no se cancela', async () => {
