@@ -341,7 +341,9 @@ export async function approvePendingSale(
   let entries: { productId: string; quantity: number }[] = [];
   const sale = await recordSale(
     tx,
-    { ...actor, userId: pending.requestedById, role: 'ADMIN', storeId: pending.storeId },
+    // #402: the channel is the OWNER's, so whatever is audited in the name of
+    // whoever asked goes without one.
+    { ...actor, userId: pending.requestedById, role: 'ADMIN', storeId: pending.storeId, channel: undefined },
     {
       storeId: pending.storeId,
       sellerId: pending.sellerId,

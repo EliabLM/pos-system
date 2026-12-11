@@ -268,6 +268,15 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
         actorUserId: alpha.owner.id,
         metadata: { channel: 'ASSISTANT', assistant: { clientId: ASSISTANT_CLIENT_ID, name: ASSISTANT_NAME } },
       });
+      // #402: no row names whoever asked together with the channel of whoever approved.
+      const mixed = await db().auditLog.findMany({
+        where: {
+          actorUserId: alpha.admin.id,
+          targetId: { in: [id, String(first.data.saleId)] },
+          metadata: { path: ['event'], not: 'sale.approval_requested' },
+        },
+      });
+      expect(mixed).toEqual([]);
 
       // Whoever asked reads that they can deliver.
       const mine = await call(await as(alpha.admin), 'ventas_por_aprobar', { status: 'APPROVED' });
