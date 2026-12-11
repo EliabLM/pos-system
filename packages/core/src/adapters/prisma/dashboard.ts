@@ -396,7 +396,7 @@ export async function getDashboardStockAlerts(
       percentageRemaining: minStock > 0 ? round2((currentStock / minStock) * 100) : 0,
       severity,
       dailySalesAverage: round2(dailyAverage),
-      daysUntilStockout: dailyAverage > 0 ? Math.round(currentStock / dailyAverage) : null,
+      daysUntilStockout: dailyAverage > 0 ? Math.max(0, Math.round(currentStock / dailyAverage)) : null,
       categoryName: product.category?.name ?? null,
       brandName: product.brand?.name ?? null,
       sku: product.sku,
