@@ -31,28 +31,28 @@ const changes = <Shape extends z.ZodRawShape>(id: string, shape: Shape) =>
   component(
     id,
     z
-      .object(shape)
+      .strictObject(shape)
       .refine((value) => Object.values(value).some((field) => field !== undefined), 'Envía lo que quieres cambiar'),
     'Lo que cambia; lo que no se envía se queda como está',
   );
 
-const categoryRequest = component('CategoryRequest', z.object({ name, description, isActive }));
+const categoryRequest = component('CategoryRequest', z.strictObject({ name, description, isActive }));
 const categoryChange = changes('UpdateCategoryRequest', { name: name.optional(), description, isActive });
 
-const brandRequest = component('BrandRequest', z.object({ name, description, isActive }));
+const brandRequest = component('BrandRequest', z.strictObject({ name, description, isActive }));
 const brandChange = changes('UpdateBrandRequest', { name: name.optional(), description, isActive });
 
-const paymentMethodRequest = component('PaymentMethodRequest', z.object({ name, type: paymentType, isActive }));
+const paymentMethodRequest = component('PaymentMethodRequest', z.strictObject({ name, type: paymentType, isActive }));
 const paymentMethodChange = changes('UpdatePaymentMethodRequest', {
   name: name.optional(),
   type: paymentType.optional(),
   isActive,
 });
 
-const sellerRequest = component('SellerRequest', z.object({ name }));
+const sellerRequest = component('SellerRequest', z.strictObject({ name }));
 const sellerChange = changes('UpdateSellerRequest', { name: name.optional(), isActive });
 
-const unitMeasureRequest = component('UnitMeasureRequest', z.object({ name, abbreviation, isActive }));
+const unitMeasureRequest = component('UnitMeasureRequest', z.strictObject({ name, abbreviation, isActive }));
 const unitMeasureChange = changes('UpdateUnitMeasureRequest', {
   name: name.optional(),
   abbreviation: abbreviation.optional(),

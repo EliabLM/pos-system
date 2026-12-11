@@ -138,6 +138,25 @@ describe('configuración del negocio por HTTP', () => {
       expect(await db.systemConfig.findFirstOrThrow({ where: { key: 'del_dueno' } })).toMatchObject({ value: '1' });
     });
 
+    it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
+      await send('post', SETTINGS, owner, { key: 'sin_tocar', value: '1' });
+
+      const post = await send('post', SETTINGS, owner, { key: 'de_mas', value: '1', noExiste: true });
+      // Al editar solo cambia el valor: `type` es un campo que no existe.
+      const patch = await send('patch', SETTING, owner, { value: '2', type: 'NUMBER' }, 'sin_tocar');
+
+      for (const res of [post, patch]) {
+        expect(res.status).toBe(422);
+        expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+      }
+      const where = { organizationId: alpha.organization.id };
+      expect(await db.systemConfig.count({ where: { ...where, key: 'de_mas' } })).toBe(0);
+      expect(await db.systemConfig.findFirstOrThrow({ where: { ...where, key: 'sin_tocar' } })).toMatchObject({
+        value: '1',
+        type: 'STRING',
+      });
+    });
+
     it('responde 422 sin clave o sin valor', async () => {
       expect((await send('post', SETTINGS, owner, { value: '1' })).status).toBe(422);
       expect((await send('patch', SETTING, owner, {}, 'del_dueno')).status).toBe(422);

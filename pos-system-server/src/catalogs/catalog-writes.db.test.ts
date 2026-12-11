@@ -10,6 +10,13 @@ import { createTenantFixtures, signIn, type Tenant } from '../test/fixtures.js';
 
 const V1 = '/api/v1';
 
+/** Another valid entry of the same catalogue: only units have an abbreviation, which is unique too. */
+const otherThan = (input: object, name: string, abbreviation: string) => ({
+  ...input,
+  name,
+  ...('abbreviation' in input && { abbreviation }),
+});
+
 describe('escrituras de los catálogos por HTTP', () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -137,7 +144,7 @@ describe('escrituras de los catálogos por HTTP', () => {
     });
 
     it('renombrar a un nombre que ya existe responde 409', async () => {
-      const other = await call('post', path, alpha.owner.email, { ...input, name: 'Otro', abbreviation: 'otro' });
+      const other = await call('post', path, alpha.owner.email, otherThan(input, 'Otro', 'otro'));
       expect(other.status).toBe(201);
 
       const res = await call('patch', item, alpha.owner.email, { name: 'Otro' }, id);
@@ -166,16 +173,21 @@ describe('escrituras de los catálogos por HTTP', () => {
       expect(await namesOf(path, alpha.owner.email)).not.toContain('De beta');
     });
 
-    it('la organización del cuerpo se ignora', async () => {
-      const res = await call('post', path, alpha.owner.email, {
-        ...input,
-        name: 'Solo de alfa',
-        abbreviation: 'sda',
+    it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
+      const post = await call('post', path, alpha.owner.email, {
+        ...otherThan(input, 'Con campo de más', 'cdm'),
         organizationId: beta.organization.id,
       });
+      const patch = await call('patch', item, alpha.owner.email, { name: 'Editado de más', noExiste: true }, id);
 
-      expect(res.status).toBe(201);
-      expect(await namesOf(path, beta.owner.email)).not.toContain('Solo de alfa');
+      for (const res of [post, patch]) {
+        expect(res.status).toBe(422);
+        expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+      }
+      const names = await namesOf(path, alpha.owner.email);
+      expect(names).toContain(`${input.name} 2`);
+      expect(names).not.toContain('Con campo de más');
+      expect(names).not.toContain('Editado de más');
     });
 
     it('sin sesión responde 401', async () => {

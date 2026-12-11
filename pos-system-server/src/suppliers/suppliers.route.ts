@@ -37,13 +37,13 @@ const editableFields = {
 
 const createRequest = component(
   'CreateSupplierRequest',
-  z.object({ ...editableFields, isActive: z.boolean().optional().describe('Activo si no se envía') }),
+  z.strictObject({ ...editableFields, isActive: z.boolean().optional().describe('Activo si no se envía') }),
 );
 
 const updateRequest = component(
   'UpdateSupplierRequest',
   z
-    .object({ ...editableFields, isActive: z.boolean().describe('`false` lo desactiva, `true` lo reactiva') })
+    .strictObject({ ...editableFields, isActive: z.boolean().describe('`false` lo desactiva, `true` lo reactiva') })
     .partial()
     .refine(hasChanges, NO_CHANGES_MESSAGE),
   'Lo que cambia de un proveedor; lo que no se envía se queda como está',

@@ -171,6 +171,9 @@ escriben (anotadas de solo lectura) y devuelven el resumen y una clave; solo `co
 - **Errores:** RFC 9457 (`application/problem+json`) con `type`, `title`, `status`, `detail` y, en 422,
   `errors: [{ field, message }]`. La entrada se valida con `validate(schema, input)`
   (`shared/infra/http/validate.ts`).
+- **Campos desconocidos:** las escrituras de productos, catálogos, tiendas, cajas, proveedores y claves de
+  configuración usan `z.strictObject()`: un campo que no existe responde 422, aunque venga con uno válido, y no
+  se guarda nada (#391).
 
 ## Producción
 

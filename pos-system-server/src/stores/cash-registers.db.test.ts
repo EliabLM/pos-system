@@ -40,6 +40,24 @@ describe('administrar cajas por HTTP', () => {
   });
   afterAll(() => fixtures.cleanUp());
 
+  it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
+    const { id } = (await create('Intacta')).body as { id: string };
+
+    const post = await send('post', CASH_REGISTERS, owner, { storeId: alpha.store.id, name: 'De más', isActive: false });
+    // La caja no cambia de tienda: al editar, `storeId` es un campo que no existe.
+    const patch = await send('patch', CASH_REGISTER, owner, { name: 'Editada de más', storeId: beta.store.id }, id);
+
+    for (const res of [post, patch]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await db.cashRegister.count({ where: { name: { in: ['De más', 'Editada de más'] } } })).toBe(0);
+    expect(await db.cashRegister.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      name: 'Intacta',
+      storeId: alpha.store.id,
+    });
+  });
+
   describe('POST /cash-registers', () => {
     it('el propietario crea una caja en una tienda suya', async () => {
       const res = await create(' Caja 2 ');
@@ -88,7 +106,7 @@ describe('administrar cajas por HTTP', () => {
     it('renombra, desactiva y reactiva la caja sin moverla de tienda', async () => {
       const { id } = (await create('Mostrador')).body as { id: string };
 
-      const renamed = await send('patch', CASH_REGISTER, owner, { name: 'Bodega', storeId: beta.store.id }, id);
+      const renamed = await send('patch', CASH_REGISTER, owner, { name: 'Bodega' }, id);
       expect(renamed.status).toBe(200);
       expect(renamed.body).toMatchObject({ id, name: 'Bodega', storeId: alpha.store.id });
       expect((await send('patch', CASH_REGISTER, owner, { isActive: false }, id)).body).toMatchObject({ isActive: false });
