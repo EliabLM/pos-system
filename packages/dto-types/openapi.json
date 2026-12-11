@@ -8967,6 +8967,8 @@
                 "invitation.accepted",
                 "user.role_changed",
                 "user.password_changed",
+                "user.removed",
+                "user.restored",
                 "sale.cancelled",
                 "sale.discount_applied",
                 "sale.price_raised",

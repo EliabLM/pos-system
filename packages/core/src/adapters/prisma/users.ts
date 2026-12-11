@@ -28,7 +28,8 @@ import { isUniqueViolation } from './unique-violation.js';
  * - the baja (soft delete) checks sales and stock movements first, and in one
  *   transaction deactivates the linked seller (#90), closes the sessions and
  *   revokes the assistant connections in the organization (#336);
- * - restoring brings the person and their seller back, not their assistants.
+ * - restoring brings the person and their seller back, not their assistants;
+ * - the baja and the restoring are audited (#402).
  */
 export const USER_NOT_FOUND_MESSAGE = 'Usuario no encontrado';
 const OTHER_OWNER_MESSAGE = 'No puedes cambiar el rol, desactivar ni eliminar a otro propietario';
@@ -54,12 +55,13 @@ export type MemberStatus = 'ACTIVE' | 'INACTIVE' | 'DELETED';
 export const memberStatusOf = (user: Pick<UserWithTenancy, 'isActive' | 'isDeleted'>): MemberStatus =>
   user.isDeleted ? 'DELETED' : user.isActive ? 'ACTIVE' : 'INACTIVE';
 
-/** The membership of the organization (the oldest), whatever its state when `includeDeleted`. */
+/**
+ * The membership of the organization (the oldest), deleted ones only when
+ * `includeDeleted`. Whatever its status (#402): an INVITED or REVOKED owner is
+ * still shown as an owner.
+ */
 const orgMembershipInclude = (organizationId: string, includeDeleted = false) => ({
-  where: {
-    organizationId,
-    ...(includeDeleted ? {} : { deletedAt: null, status: MembershipStatus.ACTIVE }),
-  },
+  where: { organizationId, ...(includeDeleted ? {} : { deletedAt: null }) },
   orderBy: { createdAt: 'asc' as const },
   take: 1,
   include: { organization: true, defaultStore: true },
@@ -245,6 +247,22 @@ async function auditRoleChange(tx: Prisma.TransactionClient, actor: Actor, userI
     newValues: { role },
   });
 }
+
+/** Audit row of a baja or its undo (#402), with the role the person has in the organization. */
+const auditLifecycle = (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  event: 'user.removed' | 'user.restored',
+  user: UserWithMemberships,
+) => {
+  const membership = user.memberships[0];
+  return audit(tx, actor, event, {
+    targetType: 'user',
+    targetId: user.id,
+    storeId: membership?.defaultStoreId ?? null,
+    newValues: { role: membership?.role ?? null },
+  });
+};
 
 /**
  * Edits a person: identity fields on the user, role and store on the
@@ -433,9 +451,8 @@ export async function softDeleteMember(
 export async function removeMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
-  await requireOrgUser(db, actor, userId);
+  const existing = await requireOrgUser(db, actor, userId);
   if (await isOrgOwner(db, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
-  await assertOwnIdentity(userId, actor.organizationId);
 
   const sales = await systemDb.sale.count({ where: { userId } });
   const movements = await systemDb.stockMovement.count({ where: { userId } });
@@ -447,7 +464,12 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
   }
 
   const removed = await db.$transaction(async (tx) => {
+    // #402: a new membership (an accepted invitation) references this row, so it
+    // either committed before the lock, and the check sees it, or waits for the baja.
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    await assertOwnIdentity(userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
+    await auditLifecycle(tx, actor, 'user.removed', existing);
     return tx.user.findUniqueOrThrow({
       where: { id: userId },
       include: { memberships: orgMembershipInclude(actor.organizationId, true) },
@@ -472,24 +494,31 @@ export async function restoreMember(db: UsersDb, actor: Actor, userId: string): 
   });
   if (taken) throw new RuleError('CONFLICT', DUPLICATE_EMAIL_MESSAGE);
 
-  const restored = await db.$transaction(async (tx) => {
-    const now = new Date();
-    await tx.user.update({
-      where: { id: userId },
-      data: { isDeleted: false, deletedAt: null, isActive: true, updatedAt: now },
+  try {
+    const restored = await db.$transaction(async (tx) => {
+      const now = new Date();
+      await tx.user.update({
+        where: { id: userId },
+        data: { isDeleted: false, deletedAt: null, isActive: true, updatedAt: now },
+      });
+      await tx.membership.updateMany({
+        where: { userId, organizationId, deletedAt: { not: null } },
+        data: { deletedAt: null },
+      });
+      await tx.seller.updateMany({
+        where: { organizationId, userId, isDeleted: false },
+        data: { isActive: true },
+      });
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        include: { memberships: orgMembershipInclude(organizationId) },
+      });
+      await auditLifecycle(tx, actor, 'user.restored', user);
+      return user;
     });
-    await tx.membership.updateMany({
-      where: { userId, organizationId, deletedAt: { not: null } },
-      data: { deletedAt: null },
-    });
-    await tx.seller.updateMany({
-      where: { organizationId, userId, isDeleted: false },
-      data: { isActive: true },
-    });
-    return tx.user.findUniqueOrThrow({
-      where: { id: userId },
-      include: { memberships: orgMembershipInclude(organizationId) },
-    });
-  });
-  return composeUser(restored);
+    return composeUser(restored);
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new RuleError('CONFLICT', DUPLICATE_EMAIL_MESSAGE);
+    throw error;
+  }
 }

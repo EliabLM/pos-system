@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
@@ -11,6 +11,7 @@ const USER = '/api/v1/users/{id}';
 const PASSWORD_PATH = '/api/v1/users/{id}/password';
 const RESTORE = '/api/v1/users/{id}/restore';
 const ME = '/api/v1/me';
+const AUDIT = '/api/v1/audit-logs';
 const NEW_PASSWORD = 'Otra#Clave2026';
 const CLIENT_ID = 'https://assistant.example.com/oauth/355-client.json';
 
@@ -63,6 +64,36 @@ describe('usuarios y membresías por HTTP', () => {
     await db.oauthConsent.create({ data: { ...connection, scopes: ['pos:read'], createdAt: new Date() } });
     await db.oauthRefreshToken.create({ data: { ...connection, token: `355-${member.id}` } });
     return { member, cookie };
+  };
+
+  /**
+   * Races `call` against a write of another connection: the write is committed
+   * only when the call is waiting on it (or has already answered).
+   */
+  const whileUncommitted = async <T>(
+    write: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<unknown>,
+    call: () => Promise<T>,
+  ): Promise<T> => {
+    const pending = await db.$transaction(
+      async (tx) => {
+        await write(tx);
+        let answered = false;
+        const response = call().finally(() => (answered = true));
+        await vi.waitFor(
+          async () => {
+            const [row] = await db.$queryRaw<{ waiting: number }[]>`
+              SELECT count(*)::int AS waiting FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            expect(answered || (row?.waiting ?? 0) > 0).toBe(true);
+          },
+          { timeout: 20_000, interval: 50 },
+        );
+        // Wrapped: returning the promise itself would hold the commit until it answers.
+        return { response };
+      },
+      { timeout: 30_000 },
+    );
+    return pending.response;
   };
 
   /** What a baja changes, to compare before and after. */
@@ -160,6 +191,21 @@ describe('usuarios y membresías por HTTP', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: shared.id, email: shared.email, role: 'ADMIN', store: { id: alpha.store.id } });
+    });
+
+    it.each(['INVITED', 'REVOKED'] as const)('un propietario con la membresía %s sale con su rol, no como ADMIN', async (status) => {
+      const member = await fixtures.createUser(`propietario-${status.toLowerCase()}`);
+      await db.membership.create({
+        data: { userId: member.id, organizationId: alpha.organization.id, role: 'OWNER', status },
+      });
+
+      const detail = await send('get', USER, owner, member.id);
+      const edited = await send('patch', USER, owner, member.id, { name: 'Sin acceso' });
+
+      expect(detail.body).toMatchObject({ id: member.id, role: 'OWNER' });
+      expect(edited.body).toMatchObject({ id: member.id, role: 'OWNER' });
+      // The next tests count the people of the organization.
+      await db.membership.deleteMany({ where: { userId: member.id } });
     });
 
     it('una persona de otra organización no existe y el administrador recibe 403', async () => {
@@ -319,6 +365,37 @@ describe('usuarios y membresías por HTTP', () => {
       expect((await lifecycleOf(target.member.id)).connections).toBe(0);
     });
 
+    it('restaurar da 409 si otra persona toma su correo mientras tanto', async () => {
+      const { id, email } = target.member;
+      await send('delete', USER, owner, id);
+      let other = '';
+
+      const res = await whileUncommitted(
+        async (tx) => ({ id: other } = await tx.user.create({ data: { name: 'Correo tomado', email } })),
+        () => send('post', RESTORE, owner, id),
+      );
+
+      await db.user.delete({ where: { id: other } });
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('Ya existe un usuario con ese email');
+      expect(await lifecycleOf(id)).toMatchObject({ userDeleted: true, membershipDeleted: true, sellerActive: false });
+    });
+
+    it('la baja y la restauración quedan en la auditoría, con quién y a quién', async () => {
+      const { id, name } = target.member;
+      await send('delete', USER, owner, id);
+      await send('post', RESTORE, owner, id);
+
+      const res = await request(app).get(AUDIT).query({ limit: 2 }).set('cookie', owner);
+      assertMatchesContract(contract, res, 'get', AUDIT);
+
+      const by = { id: alpha.owner.id, name: alpha.owner.name };
+      expect(res.body.data).toMatchObject([
+        { event: 'user.restored', eventLabel: 'Usuario restaurado', description: `${name} · Administrador`, user: by, channel: 'APP' },
+        { event: 'user.removed', eventLabel: 'Usuario dado de baja', description: `${name} · Administrador`, user: by, channel: 'APP' },
+      ]);
+    });
+
     it('solo se restaura a quien está dado de baja', async () => {
       expect((await send('post', RESTORE, owner, target.member.id)).status).toBe(404);
     });
@@ -355,6 +432,22 @@ describe('usuarios y membresías por HTTP', () => {
       expect((await send('delete', USER, owner, coOwner.id)).status).toBe(403);
       const membership = await db.membership.findFirstOrThrow({ where: { userId: shared.id, organizationId: alpha.organization.id } });
       expect(membership.deletedAt).toBeNull();
+    });
+
+    it('no da la baja a quien entra a otra organización mientras tanto', async () => {
+      const userId = target.member.id;
+      const before = await lifecycleOf(userId);
+
+      // What accepting an invitation of beta writes, still uncommitted.
+      const res = await whileUncommitted(
+        (tx) => tx.membership.create({ data: { userId, organizationId: beta.organization.id, role: 'ADMIN' } }),
+        () => send('delete', USER, owner, userId),
+      );
+
+      expect(res.status).toBe(409);
+      expect(await lifecycleOf(userId)).toEqual(before);
+      expect(await me(target.cookie)).toBe(200);
+      await db.membership.deleteMany({ where: { userId, organizationId: beta.organization.id } });
     });
 
     it('no toca personas de otra organización y el administrador recibe 403', async () => {

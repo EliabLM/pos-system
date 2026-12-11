@@ -82,17 +82,20 @@ const memberQuery = z.object({
     .describe('Sin él, las activas y las desactivadas; `deleted`, las dadas de baja'),
 });
 
-const toMember = (user: UserWithTenancy): z.output<typeof member> => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  // A listed person always has a membership in the organization.
-  role: user.role ?? 'ADMIN',
-  status: memberStatusOf(user),
-  store: user.store ? { id: user.store.id, name: user.store.name } : null,
-  lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
-  createdAt: user.createdAt.toISOString(),
-});
+const toMember = (user: UserWithTenancy): z.output<typeof member> => {
+  // Every person the core returns comes with their membership: never guess a role.
+  if (!user.role) throw new Error(`User ${user.id} without a membership in the organization`);
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    status: memberStatusOf(user),
+    store: user.store ? { id: user.store.id, name: user.store.name } : null,
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    createdAt: user.createdAt.toISOString(),
+  };
+};
 
 const TAG = 'Usuarios';
 const OWNER = { roles: ['OWNER'] } as const;

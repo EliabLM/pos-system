@@ -11,7 +11,7 @@ import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pendin
 import { cancelPurchase, createPurchase, receivePurchase } from '../purchase/purchase.actions';
 import { cancelSale, createSale } from '../sale/sale.actions';
 import { createStockMovement } from '../stock-movement/stock-movement.actions';
-import { updateUser } from '../user/user.actions';
+import { softDeleteUser, updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
 /**
@@ -231,6 +231,23 @@ test('cambiar la contraseña de un miembro queda registrado sin la contraseña',
   const account = await db.account.findFirstOrThrow({ where: { userId: member.id } });
   const stored = JSON.stringify(row);
   assert.ok(!stored.includes(newPassword) && !stored.includes(account.password!));
+});
+
+test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)', async () => {
+  const member = await createMember('baja', 'ADMIN');
+  const result = await softDeleteUser(member.id);
+  assert.equal(result.status, 200, result.message);
+
+  const row = await auditRow('user.removed', { targetId: member.id });
+  assert.equal(row.actorUserId, owner.id);
+  assert.equal(row.action, 'SOFT_DELETE');
+  assert.equal(row.storeId, storeId);
+  assert.deepEqual(row.newValues, { role: 'ADMIN' });
+
+  const screen = await getAuditLogs({ page: 1, limit: 50 });
+  const entry = screen.data?.entries.find((item) => item.id === row.id);
+  assert.equal(entry?.eventLabel, 'Usuario dado de baja');
+  assert.equal(entry?.description, `${TAG} baja · Administrador`);
 });
 
 test('cambiar el precio de un producto deja los precios anteriores y nuevos', async () => {

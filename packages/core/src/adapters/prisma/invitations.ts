@@ -3,7 +3,7 @@ import { MembershipRole } from '../../generated/prisma/enums.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { auditSafely } from './audit.js';
+import { audit, auditSafely } from './audit.js';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
 
 /**
@@ -14,6 +14,8 @@ import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
  * - only the OWNER invites, lists and cancels, and only in their organization;
  * - the role is always ADMIN and the store is required: active, not deleted and
  *   of the organization (#89, #93);
+ * - inviting an e-mail again cancels its pending invitation, and the audit
+ *   trail says so (#402);
  * - the id is the secret of the link `/invitacion/<id>` (there is no e-mail
  *   service): only the OWNER reads it and it is never logged.
  */
@@ -61,7 +63,7 @@ const pluginErrorCode = (error: unknown): string | undefined => {
   return typeof code === 'string' ? code : undefined;
 };
 
-type InvitationsDb = Pick<PrismaClient, 'store' | 'membership' | 'invitation' | 'auditLog'>;
+type InvitationsDb = Pick<PrismaClient, 'store' | 'membership' | 'invitation' | 'auditLog' | '$transaction'>;
 
 /**
  * Only the last invitation of an e-mail stays pending. The plugin cancels the
@@ -84,6 +86,45 @@ async function cancelOlderInvitations(db: Pick<PrismaClient, 'invitation'>, acto
     },
     data: { status: 'canceled' },
   });
+}
+
+/**
+ * Audits the invitations that inviting an e-mail again cancelled (#402): neither
+ * the plugin nor `cancelOlderInvitations` leaves a trace. They are the cancelled
+ * ones that were not so before. The lock keeps two requests at once from
+ * recording the same one twice.
+ */
+async function auditReplacedInvitations(db: InvitationsDb, actor: Actor, email: string, cancelledBefore: string[]) {
+  const { organizationId } = actor;
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invitation:${organizationId}:${email}`}, 0))`;
+      const cancelled = await tx.invitation.findMany({
+        where: { organizationId, email, status: 'canceled', id: { notIn: cancelledBefore } },
+        select: { id: true, email: true, role: true, storeId: true },
+      });
+      const audited = await tx.auditLog.findMany({
+        where: {
+          organizationId,
+          targetId: { in: cancelled.map(({ id }) => id) },
+          metadata: { path: ['event'], equals: 'invitation.cancelled' },
+        },
+        select: { targetId: true },
+      });
+      const known = new Set(audited.map(({ targetId }) => targetId));
+      for (const { id, storeId, ...invitation } of cancelled.filter(({ id }) => !known.has(id))) {
+        await audit(tx, actor, 'invitation.cancelled', {
+          targetType: 'invitation',
+          targetId: id,
+          storeId,
+          oldValues: { email: invitation.email, role: invitation.role },
+        });
+      }
+    });
+  } catch (error) {
+    // Like `auditSafely`: the invitation already happened.
+    console.error('Error writing audit event invitation.cancelled:', error);
+  }
 }
 
 /**
@@ -117,15 +158,27 @@ export async function createInvitation(
   const store = await findAssignableStore(db, storeId, actor.organizationId);
   if (!store) throw new RuleError('INVALID', STORE_NOT_AVAILABLE_MESSAGE);
 
-  const invitation = await auth.api
-    .createInvitation({
-      headers,
-      body: { email, role: MembershipRole.ADMIN, organizationId: actor.organizationId, storeId: store.id },
-    })
-    .catch(async (error: unknown) => {
-      throw await ruleOfPluginError(db, actor, email, error);
-    });
-  await cancelOlderInvitations(db, actor, invitation.email);
+  // The plugin stores the e-mail in lower case.
+  const address = email.toLowerCase();
+  const cancelledBefore = await db.invitation.findMany({
+    where: { organizationId: actor.organizationId, email: address, status: 'canceled' },
+    select: { id: true },
+  });
+  let invitation;
+  try {
+    invitation = await auth.api
+      .createInvitation({
+        headers,
+        body: { email, role: MembershipRole.ADMIN, organizationId: actor.organizationId, storeId: store.id },
+      })
+      .catch(async (error: unknown) => {
+        throw await ruleOfPluginError(db, actor, email, error);
+      });
+    await cancelOlderInvitations(db, actor, invitation.email);
+  } finally {
+    // Also when it fails: the plugin cancels the old one before creating.
+    await auditReplacedInvitations(db, actor, address, cancelledBefore.map(({ id }) => id));
+  }
 
   await auditSafely(db, actor, 'invitation.created', {
     targetType: 'invitation',

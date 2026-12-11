@@ -17,6 +17,8 @@ const EVENT_ACTIONS = {
   'invitation.accepted': 'CREATE',
   'user.role_changed': 'ROLE_CHANGE',
   'user.password_changed': 'PASSWORD_CHANGE',
+  'user.removed': 'SOFT_DELETE',
+  'user.restored': 'RESTORE',
   'sale.cancelled': 'UPDATE',
   'sale.discount_applied': 'UPDATE',
   'sale.price_raised': 'UPDATE',
