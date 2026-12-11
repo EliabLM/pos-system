@@ -13,12 +13,12 @@ const CORE_SRC = new URL('../../packages/core/src', import.meta.url).pathname;
 const ALLOWED = {
   'actions/auth/getCurrentUser.ts': 'vista del usuario de la sesión, filtrada por su id',
   'actions/organization/organization.action.ts': 'onboarding: la organización aún no existe y el NIT es global',
-  'actions/user/user.actions.ts': 'la identidad del usuario es global: otras membresías, ventas y vendedores',
   'lib/auth/invitation-view.ts': 'enlace público de invitación, por su id secreto',
   'core/adapters/auth/actor.ts': 'resuelve la organización del actor',
   'core/adapters/auth/auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',
   'core/adapters/auth/assistant-connections.ts': 'asistentes conectados (#336): las conexiones propias, de todas las organizaciones de la persona',
   'core/adapters/auth/assistant.ts': 'conectar un asistente (#332): las organizaciones de la persona y el asistente antes de elegir organización',
+  'core/adapters/prisma/users.ts': 'usuarios (#355): la identidad es global, se revisan sus otras membresías y sus ventas y movimientos',
   'core/scripts/sweep-orphan-images.ts': 'barrido de imágenes huérfanas (#384), que corre Ops: el bucket es de todas las organizaciones',
 };
 

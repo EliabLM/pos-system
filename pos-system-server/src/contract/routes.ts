@@ -21,6 +21,7 @@ import { createCashRegisterRoutes } from '../stores/cash-registers.route.js';
 import { createStockMovementRoutes } from '../stock/stock-movements.route.js';
 import { createStoreRoutes } from '../stores/stores.route.js';
 import { createSupplierRoutes } from '../suppliers/suppliers.route.js';
+import { createUserRoutes } from '../users/users.route.js';
 import type { ApiRoute } from './route.js';
 
 /** Every endpoint of `/api/v1`. A new one is added here. */
@@ -73,5 +74,6 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createSalePaymentRoutes(deps.actors),
   ...createPendingSaleRoutes(deps.actors),
   ...createAssistantConnectionRoutes(deps.actors),
+  ...createUserRoutes(deps.actors),
   ];
 };
