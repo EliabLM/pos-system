@@ -14,3 +14,7 @@ export const ALREADY_IN_ORGANIZATION_MESSAGE =
 /** Accepting an invitation after a baja: only the owner can undo it. */
 export const REMOVED_USER_MESSAGE =
   'Esta cuenta está dada de baja. Pide al propietario que la restaure antes de aceptar la invitación';
+
+/** Accepting an invitation whose store was deactivated or deleted since. */
+export const UNAVAILABLE_INVITATION_STORE_MESSAGE =
+  'La tienda de esta invitación ya no está disponible. Pide al propietario una invitación nueva';

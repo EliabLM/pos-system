@@ -47,8 +47,6 @@ export interface AuthOptionsInput {
     memberId: string;
     invitationId: string;
     inviterId: string;
-    /** Store chosen by the OWNER when inviting (#89); null for older invitations. */
-    storeId: string | null;
   }) => Promise<void>;
   /** Audit trail (#27): a session was created (sign-in or sign-up). */
   onSessionCreated?: (session: AuthSessionInfo) => Promise<void>;
@@ -233,7 +231,8 @@ export function buildAuthOptions(input: AuthOptionsInput) {
           invitation: {
             modelName: 'invitation',
             // #89: the OWNER invites with the store the administrator will
-            // operate; accepting copies it to memberships.default_store_id.
+            // operate; accepting copies it to memberships.default_store_id and
+            // is refused if the store is no longer available (member-guard.ts).
             additionalFields: { storeId: { type: 'string', required: false } },
           },
         },
@@ -249,12 +248,10 @@ export function buildAuthOptions(input: AuthOptionsInput) {
             if (denial) throw new APIError(denial.status, { message: denial.message });
           },
           afterAcceptInvitation: async ({ invitation, member }) => {
-            const storeId = (invitation as { storeId?: unknown }).storeId;
             await input.onInvitationAccepted?.({
               memberId: member.id,
               invitationId: invitation.id,
               inviterId: invitation.inviterId,
-              storeId: typeof storeId === 'string' && storeId.length > 0 ? storeId : null,
             });
           },
         },

@@ -344,6 +344,34 @@ describe('invitaciones por HTTP', () => {
       ).resolves.toBe(0);
       await expect(statusOf(id)).resolves.toBe('pending');
     });
+
+    it.each([
+      { gone: 'desactivada', data: { isActive: false } },
+      { gone: 'borrada', data: { isDeleted: true, deletedAt: new Date() } },
+    ])('con la tienda $gone después de invitar: 409, sin membresía y sigue pendiente', async ({ gone, data }) => {
+      const person = await fixtures.createUser(`tienda-${gone}`);
+      const store = await db.store.create({
+        data: { organizationId: alpha.organization.id, name: `Tienda ${gone} 414`, address: 'Calle 4' },
+      });
+      const { id } = await invited(owner, person.email, store.id);
+      await db.store.update({ where: { id: store.id }, data });
+
+      const { res } = await accept(person, id);
+
+      expect(res.status).toBe(409);
+      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+      const detail = 'La tienda de esta invitación ya no está disponible. Pide al propietario una invitación nueva';
+      expect(res.body).toMatchObject({
+        type: 'urn:pos-agil:problem:conflict',
+        title: 'Conflicto',
+        status: 409,
+        detail,
+        // The web's invitation page reads `message`.
+        message: detail,
+      });
+      await expect(db.membership.count({ where: { userId: person.id } })).resolves.toBe(0);
+      await expect(statusOf(id)).resolves.toBe('pending');
+    });
   });
 
   it('los registros no guardan el id de las invitaciones, que es el secreto del enlace', async () => {
