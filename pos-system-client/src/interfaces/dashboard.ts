@@ -74,6 +74,9 @@ export interface StockAlert {
   // Alert severity level
   severity: 'critical' | 'warning' | 'info';
 
+  // Units sold a day over the last 30 days
+  dailySalesAverage: number;
+
   // Optional - estimated days until out of stock
   daysUntilStockout?: number;
 

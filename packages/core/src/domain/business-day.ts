@@ -22,10 +22,20 @@ export function businessDayKey(date: Date): string {
   return new Date(date.getTime() - OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** The business day `days` after `day` (`YYYY-MM-DD`); negative goes back. */
+export function addDaysToBusinessDay(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** The business time zone, for SQL (`AT TIME ZONE`). */
 export const BUSINESS_TIME_ZONE = 'America/Bogota';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether a string is a business day as written (`YYYY-MM-DD`), not an instant. */
+export function isBusinessDay(value: string): boolean {
+  return DATE_ONLY.test(value);
+}
 
 /**
  * The business day of a report boundary: a `YYYY-MM-DD` string is that day as

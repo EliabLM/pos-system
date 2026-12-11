@@ -1,13 +1,11 @@
 'use server';
 
-import { addBusinessDays, businessDayRange } from '@/lib/time';
 import { DashboardKPIs, ActionResponse } from '@/interfaces';
-import { prisma } from '../utils';
-import { reportableSales } from '@pos/core/report-queries';
+import { getDashboardKpis } from '@pos/core/dashboard';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
-import { invalidInput, scopedStoreId } from '../common.schemas';
+import { invalidInput } from '../common.schemas';
+import { prisma } from '../utils';
 import { dashboardStoreSchema } from './dashboard.schemas';
-import { Prisma } from '@pos/core/prisma/client';
 
 /**
  * Calculates dashboard KPIs comparing today's sales with yesterday's.
@@ -25,96 +23,21 @@ export const getDashboardKPIs = async (
     const actor = await requireActor();
     const store = dashboardStoreSchema.safeParse(storeId);
     if (!store.success) return invalidInput('Tienda inválida');
-    const scopedStore = scopedStoreId(actor, store.data);
 
-    // Today and yesterday as America/Bogota business days
-    const now = new Date();
-    const { gte: todayStart, lte: todayEnd } = businessDayRange(now);
-    const { gte: yesterdayStart, lte: yesterdayEnd } = businessDayRange(
-      addBusinessDays(now, -1)
-    );
-
-    // Base where clause for queries
-    const baseWhereClause: Prisma.SaleWhereInput = {
-      organizationId: actor.organizationId,
-      ...reportableSales, // every sale but cancelled ones, as in the reports
-    };
-
-    if (scopedStore) {
-      baseWhereClause.storeId = scopedStore;
-    }
-
-    // Create where clauses for today and yesterday
-    const todayWhereClause: Prisma.SaleWhereInput = {
-      ...baseWhereClause,
-      saleDate: {
-        gte: todayStart,
-        lte: todayEnd,
-      },
-    };
-
-    const yesterdayWhereClause: Prisma.SaleWhereInput = {
-      ...baseWhereClause,
-      saleDate: {
-        gte: yesterdayStart,
-        lte: yesterdayEnd,
-      },
-    };
-
-    // Execute queries in parallel for performance
-    const [todayStats, yesterdayStats] = await Promise.all([
-      prisma.sale.aggregate({
-        where: todayWhereClause,
-        _count: { id: true },
-        _sum: { total: true },
-        _avg: { total: true },
-      }),
-      prisma.sale.aggregate({
-        where: yesterdayWhereClause,
-        _count: { id: true },
-        _sum: { total: true },
-        _avg: { total: true },
-      }),
-    ]);
-
-    // Extract today's metrics
-    const totalSales = Number(todayStats._sum.total ?? 0);
-    const totalTransactions = todayStats._count.id;
-    const averageTicket = Number(todayStats._avg.total ?? 0);
-
-    // Extract yesterday's metrics
-    const yesterdayTotalSales = Number(yesterdayStats._sum.total ?? 0);
-    const yesterdayTotalTransactions = yesterdayStats._count.id;
-    const yesterdayAverageTicket = Number(yesterdayStats._avg.total ?? 0);
-
-    // Calculate percentage changes (handle division by zero)
-    const salesChange = yesterdayTotalSales === 0
-      ? (totalSales > 0 ? 100 : 0)
-      : Number((((totalSales - yesterdayTotalSales) / yesterdayTotalSales) * 100).toFixed(2));
-
-    const transactionsChange = yesterdayTotalTransactions === 0
-      ? (totalTransactions > 0 ? 100 : 0)
-      : Number((((totalTransactions - yesterdayTotalTransactions) / yesterdayTotalTransactions) * 100).toFixed(2));
-
-    const averageTicketChange = yesterdayAverageTicket === 0
-      ? (averageTicket > 0 ? 100 : 0)
-      : Number((((averageTicket - yesterdayAverageTicket) / yesterdayAverageTicket) * 100).toFixed(2));
-
-    // Build response data
-    const kpiData: DashboardKPIs = {
-      totalSales,
-      totalRevenue: totalSales, // Alias for clarity
-      totalTransactions,
-      averageTicket,
-      salesChange,
-      transactionsChange,
-      averageTicketChange,
-    };
+    const { today, change } = await getDashboardKpis(prisma, actor, { storeId: store.data });
 
     return {
       status: 200,
       message: 'Indicadores del panel obtenidos exitosamente',
-      data: kpiData,
+      data: {
+        totalSales: today.revenue,
+        totalRevenue: today.revenue, // Alias for clarity
+        totalTransactions: today.salesCount,
+        averageTicket: today.averageTicket,
+        salesChange: change.revenue,
+        transactionsChange: change.salesCount,
+        averageTicketChange: change.averageTicket,
+      },
     };
   } catch (error) {
     const denied = actorErrorResponse(error);

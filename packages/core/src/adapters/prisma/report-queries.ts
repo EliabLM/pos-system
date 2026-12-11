@@ -78,6 +78,35 @@ function saleFiltersWhere(scope: SaleFilters): Prisma.SaleWhereInput {
   };
 }
 
+/** Number of sales of the scope, what they add up to and the average one (the dashboard). */
+export const salesTotals = async (db: Pick<PrismaClient, 'sale'>, scope: SaleScope) => {
+  const totals = await db.sale.aggregate({
+    where: saleWhere(scope),
+    _count: { id: true },
+    _sum: { total: true },
+    _avg: { total: true },
+  });
+  return {
+    sales: totals._count.id,
+    revenue: Number(totals._sum.total ?? 0),
+    average: Number(totals._avg.total ?? 0),
+  };
+};
+
+/** Units sold of each of these products in the scope (the stock alerts). A product without sales has no entry. */
+export const unitsSoldByProduct = async (
+  db: Pick<PrismaClient, 'saleItem'>,
+  scope: SaleScope,
+  productIds: string[],
+): Promise<Map<string, number>> => {
+  const groups = await db.saleItem.groupBy({
+    by: ['productId'],
+    where: { productId: { in: productIds }, isDeleted: false, sale: saleWhere(scope) },
+    _sum: { quantity: true },
+  });
+  return new Map(groups.map((group) => [group.productId, group._sum.quantity ?? 0]));
+};
+
 /** The key of the period (`YYYY-MM-DD`, its first business day) that contains a business day. */
 export const periodOfDay = (day: string, period: BusinessPeriod): string => businessPeriodStart(day, period);
 
