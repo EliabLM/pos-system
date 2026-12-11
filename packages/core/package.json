@@ -52,6 +52,7 @@
     "./shift-status": "./dist/adapters/prisma/shift-status.js",
     "./shifts": "./dist/adapters/prisma/shifts.js",
     "./stock": "./dist/adapters/prisma/stock.js",
+    "./stock-movements": "./dist/adapters/prisma/stock-movements.js",
     "./stores": "./dist/adapters/prisma/stores.js",
     "./suppliers": "./dist/adapters/prisma/suppliers.js",
     "./tenant": "./dist/application/tenant-context.js",
