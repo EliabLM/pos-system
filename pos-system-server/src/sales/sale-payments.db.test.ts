@@ -415,6 +415,21 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
     });
   });
 
+  it('un campo desconocido responde 422, al abonar y al corregir, y el abono queda igual', async () => {
+    const { cashier, saleId, paymentId } = await saleWithAbono('alfa-campo-de-mas');
+
+    const post = await pay(cashier, saleId, { paymentMethodId: alphaShop.cash, amount: 1_000, zzz: 1 });
+    // El medio de pago de un abono no se cambia: al corregir es un campo que no existe.
+    const patch = await edit(cashier, saleId, paymentId, { amount: 1_000, paymentMethodId: alphaShop.transfer });
+
+    for (const res of [post, patch]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await paymentsOf(saleId)).toBe(1);
+    expect((await db.salePayment.findUniqueOrThrow({ where: { id: paymentId } })).amount.toNumber()).toBe(4_000);
+  });
+
   describe('editar y borrar', () => {
     it('corregir el monto cambia el saldo y el efectivo esperado; completarlo deja la venta pagada', async () => {
       const { cashier, shiftId, saleId, paymentId } = await saleWithAbono('alfa-edita');

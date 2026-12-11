@@ -155,6 +155,16 @@ describe('turnos: cierre ciego con conteo fijo', { timeout: 20_000 }, () => {
     });
   });
 
+  it('contar con un campo desconocido responde 422 y el turno sigue abierto', async () => {
+    const { member, shiftId } = await withShift();
+
+    const res = await count(member, shiftId, { countedCash: 100_000, zzz: 1 });
+
+    expect(res.status).toBe(422);
+    expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    expect(await stored(shiftId)).toMatchObject({ status: 'OPEN', countedCash: null });
+  });
+
   describe('cerrar', () => {
     it('con solo la nota cierra con el conteo guardado', async () => {
       const { member, shiftId } = await withShift();

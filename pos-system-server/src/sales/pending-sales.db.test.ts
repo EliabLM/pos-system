@@ -181,6 +181,22 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     expect(res.body).toMatchObject({ saleStatus: 'CREDIT', dueDate: '2027-01-15', total: 12_000 });
   });
 
+  it('un campo desconocido, en el cuerpo, en un ítem o en un pago, responde 422 y no deja nada pendiente', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-campo-de-mas');
+    const { items, payments } = shortSale(alphaShop);
+
+    // La venta pendiente no lleva fecha: `saleDate` es un campo que no existe.
+    const inBody = await send(cashier, shortSale(alphaShop, { saleDate: new Date().toISOString() }));
+    const inItem = await send(cashier, shortSale(alphaShop, { items: items.map((item) => ({ ...item, zzz: 1 })) }));
+    const inPayment = await send(cashier, shortSale(alphaShop, { payments: payments.map((row) => ({ ...row, zzz: 1 })) }));
+
+    for (const res of [inBody, inItem, inPayment]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await db.pendingSale.count({ where: { shiftId } })).toBe(0);
+  });
+
   describe('reglas al enviar', () => {
     it('con stock suficiente responde 409: se registra la venta, sin aprobación', async () => {
       const { cashier } = await cashierWithShift(alpha, 'alfa-alcanza');

@@ -27,7 +27,7 @@ const saleStatus = z
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
 /** What a sale carries; a venta pendiente de aprobación carries the same but the date. */
-export const saleRequestFields = z.object({
+export const saleRequestFields = z.strictObject({
   sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
   customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
   status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial'),
@@ -39,7 +39,7 @@ export const saleRequestFields = z.object({
   notes: optionalText(2000),
   items: z
     .array(
-      z.object({
+      z.strictObject({
         productId: z.uuid(),
         quantity: z.int('La cantidad debe ser un número entero').min(1, 'La cantidad debe ser mayor a 0').max(1_000_000),
         unitPrice: money
@@ -52,7 +52,7 @@ export const saleRequestFields = z.object({
     .max(500),
   payments: z
     .array(
-      z.object({
+      z.strictObject({
         paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
         amount: money.positive('El monto del pago debe ser mayor a 0'),
         reference: optionalText(255),
@@ -199,7 +199,7 @@ const saleParams = z.object({ id: z.uuid().describe('Identificador de la venta')
 
 const cancelRequest = component(
   'CancelSaleRequest',
-  z.object({
+  z.strictObject({
     reason: z
       .string('Escribe el motivo')
       .trim()

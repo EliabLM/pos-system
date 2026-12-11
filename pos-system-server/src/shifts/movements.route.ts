@@ -31,7 +31,7 @@ const cashMovement = component(
 
 const movementRequest = component(
   'ShiftMovementRequest',
-  z.object({
+  z.strictObject({
     type: movementType,
     amount: z.number().positive('El monto debe ser mayor que cero').max(9_999_999_999.99),
     reason: z

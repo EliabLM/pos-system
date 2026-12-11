@@ -227,6 +227,18 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     expect(await expectedCashOf(cashier.member, cashier.shiftId)).toBe(100_000);
   });
 
+  it('un campo desconocido responde 422 y la venta no se anula', async () => {
+    const { member } = await withShift(alpha);
+    const sale = await sell(member, alphaShop, 2_000);
+    const stock = await stockOf(alphaShop.productId);
+
+    const res = await cancel(member, sale.id, { reason: 'Error al cobrar', zzz: 1 });
+
+    expect(res.status).toBe(422);
+    expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    await expectUntouched(sale.id, stock);
+  });
+
   describe('con abonos en efectivo', () => {
     /** A venta a crédito of one administrator and an abono of 3,000 collected by another. */
     const creditWithAbono = async () => {

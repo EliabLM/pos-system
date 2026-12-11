@@ -18,7 +18,7 @@ const abonoAmount = money.positive('El monto del abono debe ser mayor que cero')
 
 const abonoRequest = component(
   'SalePaymentRequest',
-  z.object({
+  z.strictObject({
     paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
     amount: abonoAmount.describe('No puede superar el saldo por cobrar'),
     reference: optionalText(255),
@@ -29,7 +29,7 @@ const abonoRequest = component(
 const abonoChange = component(
   'UpdateSalePaymentRequest',
   z
-    .object({
+    .strictObject({
       amount: abonoAmount.optional().describe('No puede superar el saldo por cobrar'),
       reference: optionalText(255),
       notes: optionalText(2000),
