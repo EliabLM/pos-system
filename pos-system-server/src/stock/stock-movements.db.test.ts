@@ -255,6 +255,18 @@ describe('movimientos de stock por HTTP', () => {
       expect(await stockOf(productId)).toBe(5);
       expect(await db.stockMovement.count({ where: { productId } })).toBe(0);
     });
+
+    it('lo rechaza también con la tilde escrita como carácter aparte (NFD)', async () => {
+      const productId = await newProduct(5);
+
+      const res = await write(ENTRIES, {
+        items: [{ productId, quantity: 1 }],
+        reason: 'Entrada automática por venta sin stock'.normalize('NFD'),
+      });
+
+      expect(res.status).toBe(422);
+      expect(await stockOf(productId)).toBe(5);
+    });
   });
 
   describe('concurrencia', () => {
