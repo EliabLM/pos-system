@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { softDeleteMember } from './membership-lifecycle';
+import { softDeleteMember } from '@pos/core/users';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
