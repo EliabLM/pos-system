@@ -73,13 +73,13 @@ const purchaseSummary = component(
 
 const createRequest = component(
   'CreatePurchaseRequest',
-  z.object({
+  z.strictObject({
     supplierId: z.uuid().describe('Proveedor de la organización'),
     purchaseDate: z.iso.datetime({ offset: true }).optional().describe('Fecha de la compra; sin ella, ahora'),
     notes: optionalText(2000),
     items: z
       .array(
-        z.object({
+        z.strictObject({
           productId: z.uuid().describe('Producto activo de la organización'),
           quantity: z.int().positive('La cantidad debe ser mayor a 0').max(1_000_000),
           unitCost: money.nonnegative('El costo no puede ser negativo').describe('Costo unitario'),
@@ -93,7 +93,7 @@ const createRequest = component(
 
 const cancelRequest = component(
   'CancelPurchaseRequest',
-  z.object({
+  z.strictObject({
     reason: z
       .string('Escribe el motivo')
       .trim()

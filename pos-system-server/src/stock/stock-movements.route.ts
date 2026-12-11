@@ -53,9 +53,9 @@ const optionalText = z
 const requestOf = (id: string, quantity: z.ZodInt, description: string) =>
   component(
     id,
-    z.object({
+    z.strictObject({
       items: z
-        .array(z.object({ productId: z.uuid(), quantity }))
+        .array(z.strictObject({ productId: z.uuid(), quantity }))
         .min(1, 'Envía al menos un producto')
         .max(MAX_MOVEMENT_ITEMS, `Como máximo ${MAX_MOVEMENT_ITEMS} productos`),
       reason: optionalText.describe('Motivo, como «Llegó sin compra» o «Producto dañado»'),

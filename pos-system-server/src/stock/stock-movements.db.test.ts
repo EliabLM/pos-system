@@ -127,6 +127,24 @@ describe('movimientos de stock por HTTP', () => {
     });
   });
 
+  it.each([ENTRIES, EXITS, ADJUSTMENTS] as const)(
+    '%s responde 422 a un campo desconocido, en el cuerpo o en un ítem, y no mueve nada',
+    async (path) => {
+      const productId = await newProduct(5);
+      const item = { productId, quantity: 1 };
+
+      const inBody = await write(path, { items: [item], zzz: 1 });
+      const inItem = await write(path, { items: [{ ...item, zzz: 1 }] });
+
+      for (const res of [inBody, inItem]) {
+        expect(res.status).toBe(422);
+        expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+      }
+      expect(await stockOf(productId)).toBe(5);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(0);
+    },
+  );
+
   describe('tope del stock', () => {
     const tooMuch = (name: string) => `El stock de ${name} pasaría de 2.147.483.647 unidades, el máximo que se puede registrar`;
 
@@ -470,7 +488,6 @@ describe('movimientos de stock por HTTP', () => {
       const sale = await post('/api/v1/sales', {
         sellerId: seller.id,
         customerId: customer.id,
-        storeId: alpha.store.id,
         status: 'CREDIT',
         dueDate: '2027-01-15',
         items: [{ productId, quantity: 2 }],
