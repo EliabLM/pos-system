@@ -1,7 +1,7 @@
 /**
  * Prueba guardián (CC-POS-33): ninguna acción escribe `products.current_stock`
- * por su cuenta. Solo `recordStockMovement` (y su helper `setProductStock`, en
- * el mismo módulo) cambia el stock; la creación inicial de un producto es la
+ * por su cuenta. El stock lo cambia solo el núcleo (`@pos/core/stock` y
+ * `@pos/core/stock-movements`, #352); la creación inicial de un producto es la
  * única excepción. Así el stock siempre deja su movimiento y pasa por la
  * comprobación de concurrencia.
  */
@@ -13,7 +13,6 @@ import ts from 'typescript';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const ACTIONS_DIR = join(ROOT, 'src', 'actions');
-const STOCK_WRITER = join('stock-movement', 'record-stock-movement.ts');
 
 const sourceFiles = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -52,22 +51,19 @@ const violations = [];
 for (const file of sourceFiles(ACTIONS_DIR)) {
   const relativePath = relative(ACTIONS_DIR, file);
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const isStockWriter = relativePath === STOCK_WRITER;
 
   const visit = (node) => {
     if (ts.isCallExpression(node)) {
       const method = productWrite(node);
-      if (method && writesCurrentStock(node) && !isStockWriter && method !== 'create') {
+      if (method && writesCurrentStock(node) && method !== 'create') {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart());
         violations.push(`${relativePath}:${line + 1} escribe products.currentStock con product.${method}()`);
       }
-      // SQL directo sobre el stock fuera del módulo de stock.
-      if (!isStockWriter) {
-        const text = node.getText(source);
-        if (/UPDATE\s+products[\s\S]*current_stock/i.test(text)) {
-          const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-          violations.push(`${relativePath}:${line + 1} actualiza products.current_stock con SQL directo`);
-        }
+      // SQL directo sobre el stock fuera del núcleo.
+      const text = node.getText(source);
+      if (/UPDATE\s+products[\s\S]*current_stock/i.test(text)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+        violations.push(`${relativePath}:${line + 1} actualiza products.current_stock con SQL directo`);
       }
     }
     ts.forEachChild(node, visit);
@@ -75,7 +71,7 @@ for (const file of sourceFiles(ACTIONS_DIR)) {
   visit(source);
 }
 
-test('solo recordStockMovement escribe products.currentStock (salvo la creación inicial)', () => {
+test('ninguna acción escribe products.currentStock (salvo la creación inicial)', () => {
   assert.deepEqual(violations, [], `escrituras de stock fuera del helper:\n${violations.join('\n')}`);
 });
 

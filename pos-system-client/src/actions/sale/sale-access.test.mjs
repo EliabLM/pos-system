@@ -211,9 +211,6 @@ const mocks = {
     export const lockSale = async () => true;
     export const manualStatusDenial = async () => null;`,
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
-  '../stock-movement/record-stock-movement': `
-    export class StockMovementError extends Error {}
-    export const recordStockMovement = async (tx, orgId, userId, data) => { globalThis.__saleTest.stock.push({ orgId, userId, data }); return {}; };`,
 };
 
 const sale = await loadWithMocks('src/actions/sale/sale.actions.ts', mocks);

@@ -1,9 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, mocks, prisma, reset, state } from '../../../test/catalog-harness.mjs';
+import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
 // Contrato de compras (#13): solo administración; tenant e identidad salen del actor.
-const purchase = await load('src/actions/purchase/purchase.actions.ts');
+// The Entradas of a recepción are the core's (`recordStockEntries`, #352): its
+// rules run against PostgreSQL in the db tests; here a double records the call.
+const purchase = await loadWithMocks('src/actions/purchase/purchase.actions.ts', {
+  ...mocks,
+  '@pos/core/stock-movements': `
+    export const recordStockEntries = async (tx, writer, entries) => {
+      globalThis.__catalogTest.writes.push({ model: 'stockEntries', method: 'recordStockEntries', writer, entries });
+      return [];
+    };`,
+});
 const item = () => ({ productId: ID.product, quantity: 2, unitPrice: 4 });
 
 const actions = {
@@ -60,13 +70,14 @@ test('purchase.receivePurchase: el admin de B recibe con su identidad y su organ
   reset(OWNER_B);
   const result = await purchase.receivePurchase(ID.purchase);
   assert.equal(result.status, 200);
-  const movement = state.writes.find((w) => w.model === 'stockMovement' && w.method === 'create').data;
-  assert.equal(movement.userId, 'admin-b');
-  assert.equal(movement.organizationId, 'org-b');
-  // Entrada relativa: suma la cantidad recibida (2) al stock en un solo UPDATE.
-  const stock = state.writes.find((w) => w.model === 'product' && w.method === 'updateMany');
-  assert.equal(stock.where.organizationId, 'org-b');
-  assert.deepEqual(stock.data, { currentStock: { increment: 2 } });
+  // Una Entrada por ítem, con la identidad y la organización del actor.
+  const { writer, entries } = state.writes.find((w) => w.model === 'stockEntries');
+  assert.equal(writer.userId, 'admin-b');
+  assert.equal(writer.organizationId, 'org-b');
+  assert.deepEqual(
+    entries.map(({ productId, quantity, storeId, reference }) => ({ productId, quantity, storeId, reference })),
+    [{ productId: ID.product, quantity: 2, storeId: null, reference: ID.purchase }]
+  );
 });
 
 test('purchase.getPurchases: el administrador no lista compras', async () => {

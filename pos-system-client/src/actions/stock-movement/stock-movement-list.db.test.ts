@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { STOCK_MOVEMENT_ORDER } from './stock-movement-list';
+import { LAST_MOVEMENT_FIRST } from '@pos/core/stock';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 /**
@@ -46,7 +46,7 @@ test('movimientos con el mismo created_at repartidos en páginas: ninguno se rep
   const pages = [];
   for (let skip = 0; skip < 6; skip += 2) {
     pages.push(await app.stockMovement.findMany({
-      where: { organizationId, productId }, orderBy: [...STOCK_MOVEMENT_ORDER], skip, take: 2,
+      where: { organizationId, productId }, orderBy: [...LAST_MOVEMENT_FIRST], skip, take: 2,
     }));
   }
   assert.deepEqual(pages.map((page) => page.length), [2, 2, 1]);
