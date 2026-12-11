@@ -2,7 +2,7 @@
 
 Con esta guía usted le pregunta a Claude por su negocio y le pide las cosas con sus palabras: "¿cuánto llevo hoy?" o "véndale dos camisetas a Carlos en efectivo". Conectarlo toma unos minutos y se hace una sola vez.
 
-_Guía para propietarios y administradores. Actualizada el 10 de diciembre de 2026._
+_Guía para propietarios y administradores. Actualizada el 11 de diciembre de 2026._
 
 ## Lo que necesita
 
@@ -33,11 +33,11 @@ Claude le abre una página de POS Ágil. Si no se abre sola, oprima **Connect**.
 
 ## Consultar u Operar
 
-**Consultar:** Claude solo mira. Le responde sobre productos y stock, clientes y lo que le deben, las ventas de hoy, los turnos y las ventas por aprobar. No puede registrar nada.
+**Consultar:** Claude solo mira. Le responde sobre productos y stock, clientes y lo que le deben, las ventas de hoy, las alertas de stock, los turnos y las ventas por aprobar. Si usted es propietario, también le resume las ventas de cualquier periodo y le dice qué compras tiene por recibir. No puede registrar nada.
 
 **Operar:** además de consultar, Claude puede registrar ventas, abonos, la apertura de su turno e ingresos y retiros de caja. Si usted es propietario, también puede aprobar o rechazar ventas sin stock.
 
-Con cualquiera de los dos, Claude puede lo mismo que usted y nada más. Si usted es administrador, solo ve y opera su tienda, y no ve los costos. Con ningún permiso puede anular ventas ni cerrar turnos: eso se hace en la web o en la app.
+Con cualquiera de los dos, Claude puede lo mismo que usted y nada más. Si usted es administrador, solo ve y opera su tienda, y no ve los costos, el resumen de ventas ni las compras. Con ningún permiso puede anular ventas ni cerrar turnos: eso se hace en la web o en la app.
 
 Si no está seguro, empiece con Consultar. Para cambiar de permiso después, desconéctelo en POS Ágil y conéctelo de nuevo.
 
@@ -49,10 +49,18 @@ Preguntas que puede hacer:
 
 - ¿Cuánto llevo vendido hoy?
 - ¿Qué productos se me están acabando?
+- ¿Qué tengo que pedir primero? ¿En cuántos días se me agota?
 - ¿Cuánto vale la camiseta negra y cuántas quedan?
 - ¿Cuánto me debe Carlos Pérez? ¿Tiene algo vencido?
 - ¿Tengo el turno abierto?
 - ¿Hay ventas por aprobar?
+
+Si usted es propietario, además:
+
+- ¿Qué fue lo que más vendí este mes?
+- ¿Quién vendió más la semana pasada?
+- ¿Cuánto me entró en efectivo y cuánto por transferencia en noviembre?
+- ¿Qué compras tengo pendientes por recibir?
 
 Cosas que puede pedir con el permiso Operar:
 
