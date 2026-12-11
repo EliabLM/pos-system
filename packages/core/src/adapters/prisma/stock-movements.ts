@@ -37,6 +37,7 @@ export const SALE_MOVEMENT_LOCKED_MESSAGE =
   'Este movimiento viene de una venta y no se puede eliminar. Para corregir el stock, registra un Ajuste';
 export const PURCHASE_MOVEMENT_LOCKED_MESSAGE =
   'Este movimiento viene de una compra y no se puede eliminar. Para corregir el stock, registra una Salida o un Ajuste';
+export const RESERVED_REASON_MESSAGE = `El motivo "${AUTOMATIC_ENTRY_REASON}" está reservado para el sistema. Escribe otro`;
 const PRODUCT_NOT_FOUND_MESSAGE = 'El producto especificado no existe o no pertenece a la organización';
 const STORE_NOT_FOUND_MESSAGE = 'La tienda especificada no existe';
 const REPEATED_ADJUSTMENT_MESSAGE = 'Un Ajuste no puede llevar el mismo producto dos veces';
@@ -107,6 +108,15 @@ function assertItems({ type, items }: ManualStockMovement): void {
   }
   if (type === 'ADJUSTMENT' && new Set(items.map((item) => item.productId)).size !== items.length) {
     throw new RuleError('INVALID', REPEATED_ADJUSTMENT_MESSAGE);
+  }
+}
+
+const comparable = (text: string) => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+/** That reason marks what the approval of a sale writes: nobody types it. */
+function assertReasonNotReserved(reason: string | null): void {
+  if (reason && comparable(reason) === comparable(AUTOMATIC_ENTRY_REASON)) {
+    throw new RuleError('INVALID', RESERVED_REASON_MESSAGE);
   }
 }
 
@@ -219,6 +229,7 @@ export async function recordStockMovements(
   await assertStore(tx, actor.organizationId, storeId);
   const reason = blankToNull(movement.reason) ?? null;
   const reference = blankToNull(movement.reference) ?? null;
+  assertReasonNotReserved(reason);
   const ids =
     movement.type === 'ADJUSTMENT'
       ? await recordAdjustments(tx, actor, { ...movement, reason, reference }, storeId)

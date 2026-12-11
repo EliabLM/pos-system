@@ -203,6 +203,25 @@ describe('movimientos de stock por HTTP', () => {
     });
   });
 
+  describe('motivo reservado', () => {
+    it('rechaza con 422 el motivo de la Entrada automática en lo que se registra a mano', async () => {
+      const productId = await newProduct(5);
+
+      for (const path of [ENTRIES, EXITS, ADJUSTMENTS] as const) {
+        const res = await write(path, {
+          items: [{ productId, quantity: 1 }],
+          reason: '  entrada AUTOMÁTICA por venta sin stock ',
+        });
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe(
+          'El motivo "Entrada automática por venta sin stock" está reservado para el sistema. Escribe otro',
+        );
+      }
+      expect(await stockOf(productId)).toBe(5);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(0);
+    });
+  });
+
   describe('concurrencia', () => {
     it('dos movimientos en paralelo sobre el mismo producto dejan el stock correcto', async () => {
       const productId = await newProduct(10);
