@@ -4,6 +4,7 @@ import { businessDayBounds, businessDayKey, businessDayStart } from '../../domai
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
+import { audit } from './audit.js';
 import { recordStockLines } from './stock.js';
 
 /**
@@ -15,7 +16,8 @@ import { recordStockLines } from './stock.js';
  * - receiving needs a pending purchase and records an Entrada per item; it does
  *   not change the cost of the product (#344);
  * - only a pending purchase is cancelled, with its reason: what a received one
- *   brought in is undone with a Salida or an Ajuste of stock (#353).
+ *   brought in is undone with a Salida or an Ajuste of stock (#353);
+ * - receiving and cancelling are audited, with the purchase number (#394).
  *
  * Writes run inside the caller's transaction (`runIdempotent()` in the API) and
  * check everything before their first write (ADR 0003). Only types are imported
@@ -178,12 +180,30 @@ async function findPurchaseOrThrow(tx: Prisma.TransactionClient, actor: Actor, i
 
 /** Locks the purchase for the rest of the transaction and reads its state. */
 async function lockPurchase(tx: Prisma.TransactionClient, actor: Actor, id: string) {
-  const [row] = await tx.$queryRaw<{ id: string; status: PurchaseStatus; purchase_number: string; notes: string | null }[]>`
-    SELECT id::text AS id, status, purchase_number, notes FROM purchases
+  const [row] = await tx.$queryRaw<
+    { id: string; status: PurchaseStatus; purchase_number: string; notes: string | null; total: { toString(): string } }[]
+  >`
+    SELECT id::text AS id, status, purchase_number, notes, total FROM purchases
     WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid AND is_deleted = false
     FOR UPDATE`;
   if (!row) throw notFound();
   return row;
+}
+
+/** Audit row of what happened to a pending purchase (#394). */
+function auditPurchase(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  event: 'purchase.received' | 'purchase.cancelled',
+  purchase: Awaited<ReturnType<typeof lockPurchase>>,
+  values: Prisma.InputJsonObject,
+): Promise<void> {
+  return audit(tx, actor, event, {
+    targetType: 'purchase',
+    targetId: purchase.id,
+    oldValues: { status: purchase.status },
+    newValues: { ...values, purchaseNumber: purchase.purchase_number, total: Number(purchase.total.toString()) },
+  });
 }
 
 /**
@@ -223,6 +243,7 @@ export async function receivePurchase(
     where: { id: purchase.id },
     data: { status: 'RECEIVED', receivedDate: now, updatedAt: now },
   });
+  await auditPurchase(tx, actor, 'purchase.received', purchase, { status: 'RECEIVED' });
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 
@@ -247,6 +268,7 @@ export async function cancelPurchase(
     where: { id: purchase.id },
     data: { status: 'CANCELLED', notes, updatedAt: new Date() },
   });
+  await auditPurchase(tx, actor, 'purchase.cancelled', purchase, { status: 'CANCELLED', reason: why || null });
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 

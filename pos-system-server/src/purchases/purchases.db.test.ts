@@ -354,6 +354,46 @@ describe('compras por HTTP', () => {
     });
   });
 
+  describe('auditoría', () => {
+    const auditsOf = (targetId: string) =>
+      db.auditLog.findMany({
+        where: { targetId },
+        select: { actorUserId: true, targetType: true, metadata: true, oldValues: true, newValues: true },
+      });
+
+    it('recibir deja quién, qué compra y su total', async () => {
+      const created = await create(order(alphaStock));
+
+      await receive(created.body.id);
+
+      expect(await auditsOf(created.body.id)).toEqual([
+        {
+          actorUserId: alpha.owner.id,
+          targetType: 'purchase',
+          metadata: { event: 'purchase.received' },
+          oldValues: { status: 'PENDING' },
+          newValues: { status: 'RECEIVED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5 },
+        },
+      ]);
+    });
+
+    it('cancelar deja quién, qué compra, su total y el motivo', async () => {
+      const created = await create(order(alphaStock));
+
+      await cancel(created.body.id, 'No llegó');
+
+      expect(await auditsOf(created.body.id)).toEqual([
+        {
+          actorUserId: alpha.owner.id,
+          targetType: 'purchase',
+          metadata: { event: 'purchase.cancelled' },
+          oldValues: { status: 'PENDING' },
+          newValues: { status: 'CANCELLED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5, reason: 'No llegó' },
+        },
+      ]);
+    });
+  });
+
   describe('GET /purchases y /purchases/{id}', () => {
     it('lista de la más reciente a la más antigua, por páginas, sin repetir ni saltar', async () => {
       const all = await send('get', PURCHASES, owner, { key: null, query: { limit: 100 } });
