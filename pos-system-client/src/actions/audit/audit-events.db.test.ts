@@ -8,6 +8,7 @@ import { getAuditLogs } from './audit.actions';
 import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
 import { updateProduct } from '../product/products.actions';
 import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
+import { cancelPurchase, createPurchase, receivePurchase } from '../purchase/purchase.actions';
 import { cancelSale, createSale } from '../sale/sale.actions';
 import { createStockMovement } from '../stock-movement/stock-movement.actions';
 import { updateUser } from '../user/user.actions';
@@ -124,6 +125,9 @@ after(async () => {
   await db.pendingSaleItem.deleteMany({ where: inOrg });
   await db.pendingSale.deleteMany({ where: inOrg });
   await db.stockMovement.deleteMany({ where: inOrg });
+  await db.purchaseItem.deleteMany({ where: inOrg });
+  await db.purchase.deleteMany({ where: inOrg });
+  await db.supplier.deleteMany({ where: inOrg });
   await db.saleItem.deleteMany({ where: { sale: inOrg } });
   await db.sale.deleteMany({ where: inOrg });
   await db.cashShift.deleteMany({ where: inOrg });
@@ -249,6 +253,29 @@ test('registrar un movimiento manual de stock deja su fila', async () => {
   assert.equal(row.actorUserId, owner.id);
   assert.deepEqual(row.oldValues, { stock: 20 });
   assert.deepEqual(row.newValues, { stock: 17, type: 'OUT', reason: 'Merma' });
+});
+
+test('recibir y cancelar una compra dejan su número, y cancelar el motivo (#394)', async () => {
+  const product = await createProductRow('comprado');
+  const supplier = await db.supplier.create({ data: { organizationId, name: `${TAG}-proveedor` } });
+  const order = async () => {
+    const created = await createPurchase({ supplierId: supplier.id }, [{ productId: product.id, quantity: 2, unitPrice: 600 }]);
+    assert.equal(created.status, 201, created.message);
+    return created.data!;
+  };
+  const received = await order();
+  const cancelled = await order();
+
+  assert.equal((await receivePurchase(received.id)).status, 200);
+  assert.equal((await cancelPurchase(cancelled.id, 'No llegó')).status, 200);
+
+  const receipt = await auditRow('purchase.received', { targetId: received.id });
+  assert.equal(receipt.actorUserId, owner.id);
+  assert.deepEqual(receipt.newValues, { status: 'RECEIVED', purchaseNumber: received.purchaseNumber, total: 1200 });
+  const cancellation = await auditRow('purchase.cancelled', { targetId: cancelled.id });
+  assert.deepEqual(cancellation.newValues, {
+    status: 'CANCELLED', purchaseNumber: cancelled.purchaseNumber, total: 1200, reason: 'No llegó',
+  });
 });
 
 test('anular una venta deja el estado anterior, el total y el motivo', async () => {
