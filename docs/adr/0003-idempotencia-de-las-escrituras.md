@@ -19,6 +19,7 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 - **Excepciones (spec #340):** las escrituras del propietario que administran el negocio no exigen la clave:
   - **Productos** (`POST` y `PATCH /products`, #350). Repetir una edición deja lo mismo (el cambio de precio se audita una sola vez) y repetir un alta con SKU o código de barras choca con ellos (409). Un producto sin ninguno de los dos sí puede quedar duplicado por un reintento: el propietario lo desactiva.
   - **Catálogos** (categorías, marcas, unidades de medida, métodos de pago y vendedores, #348) y **configuración** (tiendas, cajas, proveedores y claves de configuración, #349). Repetir un alta choca con el nombre o la clave únicos (409) y repetir una edición deja lo mismo. Un proveedor sin NIT ni correo es el otro caso que un reintento puede duplicar.
+  - **Usuarios y membresías** (`PATCH /users/{id}`, `/password`, `DELETE` y `/restore`, #355, spec #342): repetir una edición o una contraseña deja lo mismo (cerrar otra vez las sesiones no cambia nada), y repetir una baja o una restauración responde 404 sin tocar nada.
   - **Subir una imagen** (#347, [ADR 0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)): un reintento crea una imagen que ningún producto usa, que quita el barrido que Ops corre a mano (#384).
 
 ## Opciones consideradas
