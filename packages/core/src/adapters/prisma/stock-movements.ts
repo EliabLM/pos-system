@@ -19,8 +19,10 @@ import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, movementTimes, recordStock
  * - every movement keeps the stock before and after it;
  * - a batch locks its products in id order, so two batches cannot deadlock;
  * - every movement made by hand is audited;
- * - only the last movement of a product is deleted, and deleting it puts its
- *   stock back. The Entrada automática por venta sin stock is never deleted.
+ * - only the last movement of a product is deleted, and only if it was made by
+ *   hand; deleting it puts its stock back. What a sale, its anulación, a
+ *   compra or the Entrada automática por venta sin stock wrote is never
+ *   deleted: the stock would no longer match them.
  *
  * In messages they are Entrada, Salida and Ajuste: `IN`, `OUT` and
  * `ADJUSTMENT` are only the stored values.
@@ -31,6 +33,10 @@ export const STOCK_MOVEMENT_NOT_FOUND_MESSAGE = 'Movimiento de stock no encontra
 export const NOT_LAST_MOVEMENT_MESSAGE =
   'Solo se puede eliminar el último movimiento de stock del producto. Para corregir uno anterior, registra un Ajuste';
 export const AUTOMATIC_ENTRY_LOCKED_MESSAGE = 'La Entrada automática por venta sin stock no se puede eliminar';
+export const SALE_MOVEMENT_LOCKED_MESSAGE =
+  'Este movimiento viene de una venta y no se puede eliminar. Para corregir el stock, registra un Ajuste';
+export const PURCHASE_MOVEMENT_LOCKED_MESSAGE =
+  'Este movimiento viene de una compra y no se puede eliminar. Para corregir el stock, registra una Salida o un Ajuste';
 const PRODUCT_NOT_FOUND_MESSAGE = 'El producto especificado no existe o no pertenece a la organización';
 const STORE_NOT_FOUND_MESSAGE = 'La tienda especificada no existe';
 const REPEATED_ADJUSTMENT_MESSAGE = 'Un Ajuste no puede llevar el mismo producto dos veces';
@@ -78,6 +84,7 @@ export interface ManualStockMovement {
 }
 
 type Tx = Prisma.TransactionClient;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Writer = Pick<Actor, 'organizationId' | 'userId'>;
 
 const typeName: Record<StockMovementKind, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
@@ -267,6 +274,19 @@ export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]
 }
 
 /**
+ * Why a movement was not made by hand, or null if it was. A sale, its
+ * anulación and the recepción of a compra write the id of their record as the
+ * `reference`; a movement by hand carries free text there, or nothing.
+ */
+async function lockedBySource(tx: Tx, organizationId: string, reference: string | null): Promise<string | null> {
+  if (!reference || !UUID.test(reference)) return null;
+  const sale = await tx.sale.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
+  if (sale) return SALE_MOVEMENT_LOCKED_MESSAGE;
+  const purchase = await tx.purchase.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
+  return purchase ? PURCHASE_MOVEMENT_LOCKED_MESSAGE : null;
+}
+
+/**
  * Deletes the last movement of its product and puts the stock it had before
  * back, with the product locked, so nobody moves it meanwhile; the change is
  * audited. Gives the product's stock as it stays.
@@ -294,10 +314,12 @@ export async function deleteLastStockMovement(
       // Under the lock: another delete may have taken it while this one waited.
       const movement = await tx.stockMovement.findFirst({
         where: { id: movementId, organizationId },
-        select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true },
+        select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true, reference: true },
       });
       if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
       if (movement.reason === AUTOMATIC_ENTRY_REASON) throw new RuleError('CONFLICT', AUTOMATIC_ENTRY_LOCKED_MESSAGE);
+      const sourceMessage = await lockedBySource(tx, organizationId, movement.reference);
+      if (sourceMessage) throw new RuleError('CONFLICT', sourceMessage);
       const last = await tx.stockMovement.findFirst({
         where: { organizationId, productId: movement.productId },
         orderBy: [...LAST_MOVEMENT_FIRST],
@@ -339,8 +361,6 @@ const dateWhere = ({ from, to }: StockMovementFilters): Prisma.StockMovementWher
         },
       }
     : {};
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * One page of the movements, newest first. The cursor carries the id of the

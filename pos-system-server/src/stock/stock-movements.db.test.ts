@@ -373,6 +373,104 @@ describe('movimientos de stock por HTTP', () => {
       expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
     });
 
+    /** A real credit sale of 2 units, sold and cancelled through the API. */
+    const sellTwo = async (productId: string) => {
+      const organizationId = alpha.organization.id;
+      const post = async (path: string, body: object) => {
+        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+        return res.body as { id: string };
+      };
+      const caja = await db.cashRegister.create({
+        data: { organizationId, storeId: alpha.store.id, name: `Caja ${randomUUID()}` },
+      });
+      const seller = await db.seller.create({ data: { organizationId, name: `Vendedora ${randomUUID().slice(0, 6)}` } });
+      const customer = await db.customer.create({ data: { organizationId, firstName: 'Cliente', lastName: 'Prueba' } });
+      const current = await request(app).get('/api/v1/shifts/current').set('cookie', owner);
+      if (!current.body.shift) await post('/api/v1/shifts', { cashRegisterId: caja.id, base: 0 });
+      const sale = await post('/api/v1/sales', {
+        sellerId: seller.id,
+        customerId: customer.id,
+        storeId: alpha.store.id,
+        status: 'CREDIT',
+        dueDate: '2027-01-15',
+        items: [{ productId, quantity: 2 }],
+        payments: [],
+      });
+      return { cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
+    };
+
+    const lastMovementOf = async (productId: string) => {
+      const page = await request(app).get(MOVEMENTS).query({ productId, limit: 1 }).set('cookie', owner);
+      return page.body.data[0] as { id: string };
+    };
+
+    it('rechaza con 409 borrar la Salida de una venta y la Entrada de su anulación, sin mover el stock', async () => {
+      const productId = await newProduct(5);
+      const sale = await sellTwo(productId);
+
+      const sold = await remove((await lastMovementOf(productId)).id);
+
+      expect(sold.status).toBe(409);
+      expect(sold.headers['content-type']).toMatch(/application\/problem\+json/);
+      expect(sold.body.detail).toBe(
+        'Este movimiento viene de una venta y no se puede eliminar. Para corregir el stock, registra un Ajuste',
+      );
+      expect(await stockOf(productId)).toBe(3);
+
+      await sale.cancel();
+      const cancelled = await remove((await lastMovementOf(productId)).id);
+
+      expect(cancelled.status).toBe(409);
+      expect(cancelled.body.detail).toBe(sold.body.detail);
+      expect(await stockOf(productId)).toBe(5);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(2);
+    });
+
+    it('rechaza con 409 borrar la Entrada de la recepción de una compra, sin mover el stock', async () => {
+      const productId = await newProduct(5);
+      const organizationId = alpha.organization.id;
+      const supplier = await db.supplier.create({ data: { organizationId, name: `Proveedor ${randomUUID()}` } });
+      const purchase = await db.purchase.create({
+        data: {
+          organizationId,
+          supplierId: supplier.id,
+          purchaseNumber: `C-${randomUUID().slice(0, 8)}`,
+          status: 'RECEIVED',
+          total: 2000,
+        },
+      });
+      const entry = await db.stockMovement.create({
+        data: {
+          organizationId,
+          productId,
+          type: 'IN',
+          quantity: 2,
+          previousStock: 3,
+          newStock: 5,
+          reason: `Recepción de compra ${purchase.purchaseNumber}`,
+          reference: purchase.id,
+        },
+      });
+
+      const res = await remove(entry.id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe(
+        'Este movimiento viene de una compra y no se puede eliminar. Para corregir el stock, registra una Salida o un Ajuste',
+      );
+      expect(await stockOf(productId)).toBe(5);
+    });
+
+    it('borra un movimiento a mano aunque su referencia sea un texto o un id cualquiera', async () => {
+      const productId = await newProduct(1);
+      for (const reference of ['Factura 123', randomUUID()]) {
+        const entry = await write(ENTRIES, { items: [{ productId, quantity: 1 }], reference });
+        expect((await remove(entry.body.movements[0].id)).status).toBe(200);
+      }
+      expect(await stockOf(productId)).toBe(1);
+    });
+
     it('404 si el movimiento es de otra organización o no existe', async () => {
       const productId = await newProduct(1);
       const mine = await write(ENTRIES, { items: [{ productId, quantity: 1 }] });
