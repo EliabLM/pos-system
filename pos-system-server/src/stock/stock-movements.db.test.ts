@@ -495,32 +495,22 @@ describe('movimientos de stock por HTTP', () => {
     });
 
     it('rechaza con 409 borrar la Entrada de la recepción de una compra, sin mover el stock', async () => {
-      const productId = await newProduct(5);
-      const organizationId = alpha.organization.id;
-      const supplier = await db.supplier.create({ data: { organizationId, name: `Proveedor ${randomUUID()}` } });
-      const purchase = await db.purchase.create({
-        data: {
-          organizationId,
-          supplierId: supplier.id,
-          purchaseNumber: `C-${randomUUID().slice(0, 8)}`,
-          status: 'RECEIVED',
-          total: 2000,
-        },
+      const productId = await newProduct(3);
+      const supplier = await db.supplier.create({
+        data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID()}` },
       });
-      const entry = await db.stockMovement.create({
-        data: {
-          organizationId,
-          productId,
-          type: 'IN',
-          quantity: 2,
-          previousStock: 3,
-          newStock: 5,
-          reason: `Recepción de compra ${purchase.purchaseNumber}`,
-          reference: purchase.id,
-        },
+      const post = async (path: string, body?: object) => {
+        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+        return res.body as { id: string };
+      };
+      const purchase = await post('/api/v1/purchases', {
+        supplierId: supplier.id,
+        items: [{ productId, quantity: 2, unitCost: 1000 }],
       });
+      await post(`/api/v1/purchases/${purchase.id}/receive`);
 
-      const res = await remove(entry.id);
+      const res = await remove((await lastMovementOf(productId)).id);
 
       expect(res.status).toBe(409);
       expect(res.body.detail).toBe(
