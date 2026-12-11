@@ -32,6 +32,8 @@
     "./images": "./dist/adapters/images/index.js",
     "./invitations": "./dist/adapters/prisma/invitations.js",
     "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
+    "./nit": "./dist/domain/nit.js",
+    "./organizations": "./dist/adapters/prisma/organizations.js",
     "./own-seller": "./dist/adapters/prisma/own-seller.js",
     "./pagination": "./dist/domain/pagination.js",
     "./pending-sales": "./dist/adapters/prisma/pending-sales.js",

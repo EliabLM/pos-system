@@ -23,7 +23,7 @@ El server importa `@pos/core` desde su `dist/`: después de editar el núcleo, c
 `pnpm --filter @pos/core build`. Las pruebas usan además `@pos/api-client`; compila todos los paquetes
 desde la raíz con `pnpm -r --filter './packages/*' build`.
 
-Salvo la administración de los catálogos (spec #340, ADR 0003), una escritura se declara con `idempotent: true` (y `body`, `problems`) en `defineRoute()`, lee la clave con
+Salvo la administración de los catálogos (spec #340, ADR 0003) y el alta de la organización (#357), una escritura se declara con `idempotent: true` (y `body`, `problems`) en `defineRoute()`, lee la clave con
 `idempotencyKeyOf()` y corre su caso de uso dentro de `runIdempotent()` de `@pos/core/idempotency` (ADR 0003).
 
 `test:db` necesita una base desechable en localhost, migrada y con los roles de
@@ -37,6 +37,7 @@ del seed.
 |------|----------|
 | `/api/auth/*` | Better Auth (inicio y cierre de sesión, sesión), con el plugin de Expo. Va antes del parser de JSON y conserva su propio formato de error. |
 | `GET /api/v1/me` | `{ user, organization, role, store }` de la sesión. |
+| `POST /api/v1/organizations` | Crear mi organización (#357): `{ name, nit, businessType, email?, phone?, address?, city?, department?, taxId? }`, con `businessType` `liquor_store` o `shoe_store`. En una sola transacción: la organización, la membresía de propietario, su vendedor, el giro y los catálogos iniciales del giro; si algo falla no queda nada. 201 con la organización y la sesión ya trabaja en ella. Es la única ruta para quien no tiene organización: exige sesión (el token de un asistente es 401) y ninguna membresía, tampoco suspendida (403). 409 con el NIT de otro negocio, en cualquier formato y también con dos altas a la vez; 422 sin nombre, NIT o giro, o con un campo que no existe. Sin `Idempotency-Key`: repetirla responde 403. |
 | `GET /api/v1/products` | Productos de la organización por nombre, paginados. `search` (nombre, descripción, SKU, código de barras) y `status` (`active` por defecto, `inactive`, `all`; el administrador siempre recibe solo los activos). Cada uno trae precio, stock, stock mínimo e `imageUrl` absoluta: la de la API (`/api/v1/images/…`) con el bucket configurado; sin él, la de la web (`WEB_URL`), como antes de #347. `costPrice` solo para el propietario. `categoryId` y `brandId` (uuid) filtran por categoría, por marca o por las dos, combinados con `search` y `status` (#293). |
 | `GET /api/v1/payment-methods`, `/sellers`, `/stores`, `/cash-registers`, `/categories`, `/brands` | Los catálogos de la venta (#295) y las categorías y marcas con que se filtran los productos (#293), por nombre y paginados con el mismo formato que productos. `search` (nombre) y `status` (como en productos; el administrador siempre recibe solo los activos). El administrador recibe solo su tienda y sus cajas (ninguna sin tienda asignada); el propietario, todas, y las cajas aceptan `storeId`. |
 | `GET /api/v1/audit-logs` | La auditoría, de lo más reciente a lo más antiguo, solo para el propietario (#358). Filtros `event`, `userId`, `from` y `to` (días de Colombia). Cada entrada trae la acción y su descripción en español, quién la hizo y el canal (`WEB`, `APP` o `ASSISTANT` con el nombre del asistente). Ver [auditoría](../docs/features/auditoria/README.md). |
