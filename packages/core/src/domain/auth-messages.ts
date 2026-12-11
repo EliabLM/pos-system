@@ -10,3 +10,7 @@ export const SIGN_IN_DENIED_CODE = 'SIGN_IN_DENIED';
 
 export const ALREADY_IN_ORGANIZATION_MESSAGE =
   'Ya perteneces a una organización. Una cuenta solo puede estar en una organización';
+
+/** Accepting an invitation after a baja: only the owner can undo it. */
+export const REMOVED_USER_MESSAGE =
+  'Esta cuenta está dada de baja. Pide al propietario que la restaure antes de aceptar la invitación';
