@@ -372,7 +372,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                   </thead>
                   <tbody>
                     {categories.map((category, index) => (
-                      <tr key={category.categoryId} className="border-b hover:bg-muted/50">
+                      <tr key={category.categoryId ?? 'sin-categoria'} className="border-b hover:bg-muted/50">
                         <td className="p-2">{index + 1}</td>
                         <td className="p-2 font-medium">{category.categoryName}</td>
                         <td className="p-2 text-right">{category.salesCount}</td>

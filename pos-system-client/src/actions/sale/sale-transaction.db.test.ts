@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Actor } from '@/lib/auth/actor';
 import { runAsTenant } from '@pos/core/tenant';
+import { prisma } from '../utils';
 import { businessDayKey } from '@/lib/time';
-import { dailyPaymentsByMethod } from '../reports/report-sql';
+import { dailyPaymentsByMethod } from '@pos/core/report-queries';
 import { addSalePaymentForActor } from '../sale-payment/sale-payment-transaction';
 import type { CreateSaleInput } from './sale.schemas';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
@@ -768,7 +769,7 @@ const sellDated = async (saleDate: Date, status: 'PAID' | 'PENDING' = 'PAID', am
 const cashFlowOf = async (day: Date) => {
   const key = businessDayKey(day);
   const rows = await runAsTenant(actor.organizationId, () =>
-    dailyPaymentsByMethod({ organizationId: actor.organizationId, storeId, startDate: key, endDate: key })
+    dailyPaymentsByMethod(prisma, { organizationId: actor.organizationId, storeId, startDate: key, endDate: key })
   );
   return rows.reduce((sum, row) => sum + row.amount, 0);
 };

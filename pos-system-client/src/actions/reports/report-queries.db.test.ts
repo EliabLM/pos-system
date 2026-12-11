@@ -9,8 +9,9 @@ import {
   reportableSales,
   salePaymentsByMethod,
   topProductsByRevenue,
-} from './report-sql';
+} from '@pos/core/report-queries';
 import { runAsTenant } from '@pos/core/tenant';
+import { prisma } from '../utils';
 import { ownerDb } from '../../../test/db-clients';
 
 /**
@@ -122,7 +123,7 @@ const test = (name: string, work: () => Promise<void>) => nodeTest(name, () => r
 const scope = (startDate: string, endDate: string) => ({ organizationId, storeId, startDate, endDate });
 
 test('ventas por día de negocio: las 23:30 Bogotá quedan en su día, con ingresos, unidades y costo', async () => {
-  const days = await dailySales(scope('2026-11-14', '2026-11-15'));
+  const days = await dailySales(prisma, scope('2026-11-14', '2026-11-15'));
   assert.deepEqual(
     days.sort((a, b) => a.day.localeCompare(b.day)).map((d) => [d.day, d.sales, d.revenue, d.items, d.cost]),
     [
@@ -130,29 +131,29 @@ test('ventas por día de negocio: las 23:30 Bogotá quedan en su día, con ingre
       ['2026-11-15', 2, 4500, 7, 1300],
     ]
   );
-  assert.deepEqual(await dailySales(scope('2026-11-16', '2026-11-16')), [], 'la venta de las 20:00 del 15 no es del 16');
+  assert.deepEqual(await dailySales(prisma, scope('2026-11-16', '2026-11-16')), [], 'la venta de las 20:00 del 15 no es del 16');
 });
 
 test('el SQL solo lee la organización pedida y la tienda pedida', async () => {
-  assert.deepEqual(await dailySales({ ...scope('2026-11-01', '2026-12-31'), organizationId: foreignOrgId }), []);
+  assert.deepEqual(await dailySales(prisma, { ...scope('2026-11-01', '2026-12-31'), organizationId: foreignOrgId }), []);
   const otherStore = await db.store.findFirstOrThrow({ where: { organizationId, id: { not: storeId } } });
-  const days = await dailySales({ ...scope('2026-11-14', '2026-11-15'), storeId: otherStore.id });
+  const days = await dailySales(prisma, { ...scope('2026-11-14', '2026-11-15'), storeId: otherStore.id });
   assert.ok(days.every((d) => d.day !== '2026-11-14' || d.revenue !== 1000));
 });
 
 test('vendedor, medios de pago y top productos se agregan en la BD', async () => {
-  const sellers = await salesBySeller(scope('2026-11-01', '2026-12-31'));
+  const sellers = await salesBySeller(prisma, scope('2026-11-01', '2026-12-31'));
   assert.deepEqual(sellers.map((s) => [s.sellerId, s.sellerName, s.sales, s.revenue, s.items]), [
     [sellerId, `${TAG}-vendedor`, 4, 6000, 9],
   ]);
 
-  const payments = await dailyPaymentsByMethod(scope('2026-11-14', '2026-11-15'));
+  const payments = await dailyPaymentsByMethod(prisma, scope('2026-11-14', '2026-11-15'));
   assert.deepEqual(
     payments.map((p) => [p.day, p.method, p.amount]).sort(),
     [['2026-11-14', 'Efectivo', 1000], ['2026-11-15', 'Efectivo', 2500], ['2026-11-15', 'Tarjeta', 2000]]
   );
 
-  const { rows, totalRevenue } = await topProductsByRevenue(scope('2026-11-01', '2026-12-31'), 1);
+  const { rows, totalRevenue } = await topProductsByRevenue(prisma, scope('2026-11-01', '2026-12-31'), 1);
   assert.equal(totalRevenue, 6000, 'el total cuenta todos los productos aunque el ranking traiga uno');
   assert.deepEqual(rows, [{ productId: productIds[0], quantity: 3, revenue: 3000, sales: 2 }]);
 });
@@ -160,31 +161,31 @@ test('vendedor, medios de pago y top productos se agregan en la BD', async () =>
 test('cubetas por hora, día y mes usan las claves de businessPeriodKey en Bogotá', async () => {
   const range = { gte: new Date('2026-11-14T00:00:00.000Z'), lte: new Date('2026-12-02T00:00:00.000Z') };
   const base = { organizationId, storeId };
-  const hours = await salesTotalsByBucket(base, range, 'hour');
+  const hours = await salesTotalsByBucket(prisma, base, range, 'hour');
   assert.deepEqual(hours.map((h) => h.key).sort(), ['2026-11-14 23:00', '2026-11-15 00:00', '2026-11-15 20:00', '2026-12-01 00:00']);
-  const months = await salesTotalsByBucket(base, range, 'month');
+  const months = await salesTotalsByBucket(prisma, base, range, 'month');
   assert.deepEqual(months.map((m) => [m.key, m.sales, m.total]).sort(), [['2026-11-01', 3, 5500], ['2026-12-01', 1, 500]]);
 });
 
 test('meses con compra por cliente en hora de Bogotá', async () => {
-  const months = (await customerPurchaseMonths(organizationId)).filter((m) => m.customerId === customerId);
+  const months = (await customerPurchaseMonths(prisma, organizationId)).filter((m) => m.customerId === customerId);
   assert.deepEqual(months.map((m) => m.month).sort(), ['2026-11', '2026-12']);
-  assert.deepEqual((await customerPurchaseMonths(foreignOrgId)).filter((m) => m.customerId === customerId), []);
+  assert.deepEqual((await customerPurchaseMonths(prisma, foreignOrgId)).filter((m) => m.customerId === customerId), []);
 });
 
 test('#124: las ventas anuladas no suman en ventas, vendedores, pagos, productos ni cohortes', async () => {
   // fixture: 2026-11-15 20:00 tiene una venta CANCELLED de 5000 que no debe contar
-  const days = await dailySales(scope('2026-11-15', '2026-11-15'));
+  const days = await dailySales(prisma, scope('2026-11-15', '2026-11-15'));
   assert.deepEqual(days.map((d) => [d.sales, d.revenue]), [[2, 4500]]);
-  const [seller] = await salesBySeller(scope('2026-11-01', '2026-12-31'));
+  const [seller] = await salesBySeller(prisma, scope('2026-11-01', '2026-12-31'));
   assert.deepEqual([seller.sales, seller.revenue], [4, 6000]);
-  const payments = await dailyPaymentsByMethod(scope('2026-11-15', '2026-11-15'));
+  const payments = await dailyPaymentsByMethod(prisma, scope('2026-11-15', '2026-11-15'));
   assert.equal(payments.reduce((sum, p) => sum + p.amount, 0), 4500);
-  const { totalRevenue } = await topProductsByRevenue(scope('2026-11-01', '2026-12-31'), 5);
+  const { totalRevenue } = await topProductsByRevenue(prisma, scope('2026-11-01', '2026-12-31'), 5);
   assert.equal(totalRevenue, 6000);
-  const months = await salesTotalsByBucket({ organizationId, storeId }, { gte: new Date('2026-10-01T00:00:00Z'), lte: new Date('2026-12-31T00:00:00Z') }, 'month');
+  const months = await salesTotalsByBucket(prisma, { organizationId, storeId }, { gte: new Date('2026-10-01T00:00:00Z'), lte: new Date('2026-12-31T00:00:00Z') }, 'month');
   assert.deepEqual(months.map((m) => [m.key, m.sales, m.total]).sort(), [['2026-11-01', 3, 5500], ['2026-12-01', 1, 500]]);
-  const cohort = (await customerPurchaseMonths(organizationId)).filter((m) => m.customerId === customerId);
+  const cohort = (await customerPurchaseMonths(prisma, organizationId)).filter((m) => m.customerId === customerId);
   assert.ok(!cohort.some((m) => m.month === '2026-10'), 'una venta anulada no cuenta como mes de compra');
 });
 
@@ -209,11 +210,11 @@ test('#124: una venta Pendiente cuenta en reportes y tablero; la anulada no', as
   await make(8, 'CANCELLED', 9000);
   const septScope = scope('2026-09-10', '2026-09-10');
 
-  assert.deepEqual((await dailySales(septScope)).map((d) => [d.sales, d.revenue]), [[1, 700]]);
-  const { rows, totalRevenue } = await topProductsByRevenue(septScope, 5); // top productos del tablero
+  assert.deepEqual((await dailySales(prisma, septScope)).map((d) => [d.sales, d.revenue]), [[1, 700]]);
+  const { rows, totalRevenue } = await topProductsByRevenue(prisma, septScope, 5); // top productos del tablero
   assert.equal(totalRevenue, 700);
   assert.deepEqual(rows.map((r) => [r.productId, r.sales]), [[productIds[0], 1]]);
-  const buckets = await salesTotalsByBucket({ organizationId, storeId }, { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') }, 'day'); // ventas por periodo del tablero
+  const buckets = await salesTotalsByBucket(prisma, { organizationId, storeId }, { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') }, 'day'); // ventas por periodo del tablero
   assert.deepEqual(buckets.map((b) => [b.sales, b.total]), [[1, 700]]);
   // KPIs y alertas de stock del tablero leen con Prisma y reportableSales
   const kpi = await db.sale.aggregate({
@@ -244,16 +245,16 @@ test('#177: lo cobrado por método no suma además el total de la venta a crédi
   await sell(22, 'PENDING', 5000, []); // a crédito sin abonos, como se guarda hoy
   await sell(23, 'PAID', 30000, [[creditId, 30000], [cashId, 10000], [cashId, 20000]]); // a crédito abonada
 
-  const cashFlow = await dailyPaymentsByMethod(scope('2026-08-10', '2026-08-10'));
+  const cashFlow = await dailyPaymentsByMethod(prisma, scope('2026-08-10', '2026-08-10'));
   assert.deepEqual(cashFlow.map((row) => [row.method, row.amount]), [['Efectivo', 50000]]);
 
   const day = scope('2026-08-10', '2026-08-10');
-  const byMethod = await salePaymentsByMethod(day);
+  const byMethod = await salePaymentsByMethod(prisma, day);
   assert.deepEqual(
     byMethod.map((group) => [group.paymentMethodId, Number(group._sum.amount), group._count._all]),
     [[cashId, 50000, 3]]
   );
-  assert.deepEqual(await salePaymentsByMethod(day, creditId), [], 'filtrar por Crédito no inventa cobros');
+  assert.deepEqual(await salePaymentsByMethod(prisma, day, creditId), [], 'filtrar por Crédito no inventa cobros');
 });
 
 test('#184: cada abono cuenta en el día de Bogotá del pago, no en el de la venta', async () => {
@@ -274,8 +275,8 @@ test('#184: cada abono cuenta en el día de Bogotá del pago, no en el de la ven
   await sell(31, 'CANCELLED', june, [[lateJuly20, 9000]]); // anulada: no cuenta en ningún periodo
 
   const collected = async (date: string) => {
-    const flow = await dailyPaymentsByMethod(scope(date, date));
-    const byMethod = await salePaymentsByMethod(scope(date, date));
+    const flow = await dailyPaymentsByMethod(prisma, scope(date, date));
+    const byMethod = await salePaymentsByMethod(prisma, scope(date, date));
     return {
       flow: flow.map((row) => [row.day, row.amount]),
       byMethod: byMethod.map((group) => [Number(group._sum.amount), group._count._all]),

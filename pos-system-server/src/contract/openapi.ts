@@ -256,6 +256,10 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
       { name: 'Ventas', description: 'Crear venta, pagada o a crédito; lista, detalle y abonos' },
       { name: 'Proveedores', description: 'Proveedores de la organización, solo para el propietario' },
       { name: 'Configuración', description: 'Giro y configuración del negocio' },
+      {
+        name: 'Reportes',
+        description: 'Reportes del negocio, solo para el propietario: montos en COP y días en hora de Colombia',
+      },
       { name: 'Auditoría', description: 'Quién hizo qué en la organización, solo para el propietario' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],

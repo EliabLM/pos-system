@@ -320,52 +320,17 @@ export interface SalesReportFilters extends ReportFilters {
 }
 
 /**
- * Sales summary data
+ * The sales reports' rows (#359) are the core's: the web and the API give the
+ * same report.
  */
-export interface SalesSummary {
-  totalSales: number;
-  totalRevenue: number;
-  totalCost: number;
-  totalProfit: number;
-  profitMargin: number;
-  averageTicket: number;
-  totalItems: number;
-}
-
-/**
- * Sales period data
- */
-export interface SalesPeriodData {
-  period: string;
-  date: Date;
-  salesCount: number;
-  revenue: number;
-  cost: number;
-  profit: number;
-  profitMargin: number;
-  itemsSold: number;
-}
-
-/**
- * Top product data
- */
-export interface TopProductData {
-  productId: string;
-  productName: string;
-  quantity: number;
-  revenue: number;
-  cost: number;
-  profit: number;
-  profitMargin: number;
-  category?: string;
-  brand?: string;
-  unitMeasure?: string; // Unit measure abbreviation
-  // Business-specific fields
-  volume?: number | null; // For liquor stores (ml)
-  alcoholGrade?: number | null; // For liquor stores (%)
-  size?: string | null; // For shoe stores
-  color?: string | null; // For shoe stores
-}
+export type {
+  SalesSummary,
+  SalesPeriodRow as SalesPeriodData,
+  ProductSalesReportRow as TopProductData,
+  CategorySalesReportRow,
+  PaymentMethodSalesReportRow,
+  SellerSalesReportRow,
+} from '@pos/core/sales-reports';
 
 // ===========================
 // INVENTORY REPORT INTERFACES

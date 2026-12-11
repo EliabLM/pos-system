@@ -1,7 +1,7 @@
 'use server';
 
 import { businessDayRange } from '@/lib/time';
-import { SaleScope, dailyPaymentsByMethod, dailySales, periodOfDay, reportableSales, salesPerProduct } from './report-sql';
+import { SaleScope, dailyPaymentsByMethod, dailySales, periodOfDay, reportableSales, salesPerProduct } from '@pos/core/report-queries';
 import { ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -224,7 +224,7 @@ export async function getProfitLossReport(
     const period = determinePeriod(startDate, endDate);
 
     // One row per business day, aggregated in the database
-    const days = await dailySales(saleScope(filters));
+    const days = await dailySales(prisma, saleScope(filters));
 
     let totalRevenue = 0;
     let totalCOGS = 0;
@@ -320,6 +320,7 @@ export async function getProfitabilityReport(
 
     // Units and revenue per product, grouped in the database
     const rows = await salesPerProduct(
+      prisma,
       { isDeleted: false, sale: whereClause },
       (ids) =>
         prisma.product.findMany({
@@ -444,7 +445,7 @@ export async function getCashFlowReport(
     const period = determinePeriod(startDate, endDate);
 
     // Payments per business day of the payment and method, aggregated in the database
-    const rows = await dailyPaymentsByMethod(saleScope(filters));
+    const rows = await dailyPaymentsByMethod(prisma, saleScope(filters));
 
     let totalInflows = 0;
     const methodMap = new Map<string, number>();

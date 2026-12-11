@@ -15,6 +15,7 @@ import { createOrganizationRoute } from '../organizations/organizations.route.js
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createPurchaseRoutes } from '../purchases/purchases.route.js';
+import { createSalesReportRoutes } from '../reports/sales-reports.route.js';
 import { createPendingSaleRoutes } from '../sales/pending-sales.route.js';
 import { createSalePaymentRoutes } from '../sales/sale-payments.route.js';
 import { createSaleRoutes } from '../sales/sales.route.js';
@@ -83,6 +84,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createAssistantConnectionRoutes(deps.actors),
   ...createUserRoutes(deps.actors),
   ...createAuditLogRoutes(deps.actors),
+  ...createSalesReportRoutes(deps.actors),
   ...createInvitationRoutes(deps.actors, deps.auth),
   ];
 };

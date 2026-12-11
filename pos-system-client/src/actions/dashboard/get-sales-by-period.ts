@@ -4,7 +4,8 @@ import { SalesByPeriod, ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { salesByPeriodInputSchema } from './dashboard.schemas';
-import { salesTotalsByBucket } from '../reports/report-sql';
+import { salesTotalsByBucket } from '@pos/core/report-queries';
+import { prisma } from '../utils';
 import {
   addBusinessDays,
   businessDateTime,
@@ -126,6 +127,7 @@ export const getSalesByPeriod = async (
 
     // Totals per bucket, aggregated in the database (every sale but cancelled ones)
     const buckets = await salesTotalsByBucket(
+      prisma,
       { organizationId: actor.organizationId, storeId: scopedStore },
       { gte: startDate, lte: endDate },
       BUCKET_OF_PERIOD[period]

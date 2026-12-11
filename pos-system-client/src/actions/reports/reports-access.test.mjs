@@ -91,12 +91,13 @@ test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async 
 
 // #113: las ventas ya no traen el costo del producto, pero los reportes de utilidad
 // del propietario lo siguen leyendo. El costo por día sale del SQL de `dailySales`
-// (report-sql.db.test.ts); el costo por producto, del producto que carga `salesPerProduct`.
+// (report-queries.db.test.ts); el costo por producto, del producto que carga `salesPerProduct`, y el
+// de cada categoría, del SQL de `salesByCategory` (#359).
 test('reports: los reportes de utilidad por producto del propietario siguen leyendo el costo', async () => {
   const groupBy = prisma.saleItem.groupBy;
   prisma.saleItem.groupBy = async () => [{ productId: ID.product, _sum: { quantity: 3, subtotal: 6 }, _count: { _all: 1 } }];
   try {
-    for (const name of ['getSalesByProduct', 'getSalesByCategory', 'getProfitabilityReport']) {
+    for (const name of ['getSalesByProduct', 'getProfitabilityReport']) {
       reset(OWNER_B);
       const result = await run[name]();
       assert.equal(result.status, 200, name);
@@ -104,6 +105,11 @@ test('reports: los reportes de utilidad por producto del propietario siguen leye
       assert.ok(load, `${name}: carga los productos vendidos`);
       assert.ok(load.select ? load.select.costPrice === true : true, `${name}: pide costPrice`);
     }
+    reset(OWNER_B);
+    assert.equal((await run.getSalesByCategory()).status, 200);
+    const category = state.calls.find((c) => c.model === RAW);
+    assert.match(category.sql, /si\.quantity \* p\.cost_price/, 'getSalesByCategory: el costo sale del producto');
+    assert.deepEqual(rawOrganizations(category), ['org-b']);
     reset(OWNER_B);
     const [row] = (await run.getSalesByProduct()).data;
     assert.equal(row.cost, 3, 'costo = unidades × costPrice (3 × 1)');

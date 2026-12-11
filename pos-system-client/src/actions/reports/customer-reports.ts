@@ -24,7 +24,7 @@ import {
   customerReportFiltersSchema,
 } from './reports.schemas';
 import { Prisma } from '@pos/core/prisma/client';
-import { customerPurchaseMonths, reportableSales } from './report-sql';
+import { customerPurchaseMonths, reportableSales } from '@pos/core/report-queries';
 
 /**
  * Customer Reports Server Actions
@@ -507,7 +507,7 @@ export async function getCohortAnalysis(
 
     // Get all customers with their first purchase date
     // Months with purchases per customer, grouped in the database
-    const months = await customerPurchaseMonths(filters.organizationId);
+    const months = await customerPurchaseMonths(prisma, filters.organizationId);
     const monthsByCustomer = new Map<string, Set<string>>();
     for (const row of months) {
       const set = monthsByCustomer.get(row.customerId) ?? new Set<string>();

@@ -22,7 +22,7 @@ import {
   IconChartLine,
 } from '@tabler/icons-react';
 import { subDays } from 'date-fns';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   Area,
@@ -79,7 +79,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item) => ({
-      period: format(new Date(item.period), 'dd MMM', { locale: es }),
+      period: format(parseISO(item.period), 'dd MMM', { locale: es }),
       revenue: item.revenue,
       profit: item.profit,
       sales: item.salesCount,
@@ -90,7 +90,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'salesDetailed'> => ({
-      periodo: format(new Date(item.period), 'dd/MM/yyyy', { locale: es }),
+      periodo: format(parseISO(item.period), 'dd/MM/yyyy', { locale: es }),
       ventas: item.salesCount,
       ingresos: formatCurrency(item.revenue),
       costo: formatCurrency(item.cost),
