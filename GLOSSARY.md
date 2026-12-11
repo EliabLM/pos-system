@@ -103,6 +103,36 @@ _Evitar_: cuota, pago parcial
 Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial.
 _Evitar_: cancelar (la web todavía lo dice en algunos textos), borrar, eliminar
 
+### Inventario
+
+**Compra**:
+Pedido de mercancía a un proveedor, con sus productos, cantidades y costos. Está **pendiente**, **recibida** o **cancelada**. Solo una pendiente se puede recibir o cancelar; una recibida se deshace con una Salida o un Ajuste. La maneja solo el propietario.
+_Evitar_: orden de compra, pedido
+
+**Recepción**:
+Llegada de la mercancía de una compra pendiente: la compra queda recibida y cada producto suma su cantidad al stock como una Entrada. Se recibe completa y no cambia el costo del producto.
+_Evitar_: ingreso de mercancía
+
+**Movimiento de stock**:
+Cambio en las unidades que hay de un producto en la organización; guarda cuántas había antes y cuántas quedaron. Es una **Entrada**, una **Salida** o un **Ajuste**.
+_Evitar_: movimiento (a secas, que se confunde con los de efectivo de la caja)
+
+**Entrada**:
+Movimiento de stock que suma unidades: mercancía que llega, con compra o sin ella.
+_Evitar_: ingreso (es de efectivo)
+
+**Salida**:
+Movimiento de stock que resta unidades: una venta, un daño, una pérdida o un consumo. No puede sacar más de lo que hay.
+_Evitar_: retiro (es de efectivo), egreso
+
+**Ajuste**:
+Movimiento de stock que fija las unidades en la cantidad contada, aunque sea 0.
+_Evitar_: corrección de stock
+
+**Alerta de stock**:
+Aviso de que un producto está en su stock mínimo o por debajo.
+_Evitar_: faltante (es de efectivo)
+
 ### Asistente
 
 **Asistente**:
