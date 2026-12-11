@@ -18,6 +18,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.approval_approved': 'Venta sin stock aprobada',
   'sale.approval_rejected': 'Venta pendiente rechazada',
   'stock.adjusted': 'Ajuste de stock',
+  'purchase.received': 'Compra recibida',
+  'purchase.cancelled': 'Compra cancelada',
   'product.price_changed': 'Cambio de precio',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
@@ -59,6 +61,13 @@ export const describeAuditEntry = (entry: AuditEntry): string => {
       return `${target}: ${role(before.role)} → ${role(after.role)}`;
     case 'user.password_changed':
       return `${target} · sesiones cerradas: ${text(after.closedSessions)}`;
+    case 'purchase.received':
+      return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
+    case 'purchase.cancelled':
+      return [
+        `${text(after.purchaseNumber)} por ${amount(after.total)}`,
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
     case 'sale.cancelled':
       return [
         `${text(after.saleNumber)} por ${amount(after.total)}`,

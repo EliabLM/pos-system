@@ -127,6 +127,41 @@ describe('movimientos de stock por HTTP', () => {
     });
   });
 
+  describe('tope del stock', () => {
+    const tooMuch = (name: string) => `El stock de ${name} pasaría de 2.147.483.647 unidades, el máximo que se puede registrar`;
+
+    it('rechaza con 422 la Entrada o el lote que pasaría el stock del máximo, sin mover ningún producto', async () => {
+      const other = await newProduct(1);
+      const full = await newProduct(2_147_483_000, alpha, 'Tornillo');
+      const batch = await newProduct(0, alpha, 'Arandela');
+
+      const entry = await write(ENTRIES, {
+        items: [
+          { productId: other, quantity: 1 },
+          { productId: full, quantity: 648 },
+        ],
+      });
+      const repeated = await write(ENTRIES, {
+        items: Array.from({ length: 3 }, () => ({ productId: batch, quantity: 1_000_000_000 })),
+      });
+
+      expect(entry.status).toBe(422);
+      expect(entry.body.detail).toBe(tooMuch('Tornillo'));
+      expect(repeated.status).toBe(422);
+      expect(repeated.body.detail).toBe(tooMuch('Arandela'));
+      expect([await stockOf(other), await stockOf(full), await stockOf(batch)]).toEqual([1, 2_147_483_000, 0]);
+    });
+
+    it('acepta la Entrada que llega justo al máximo', async () => {
+      const productId = await newProduct(2_147_483_000);
+
+      const res = await write(ENTRIES, { items: [{ productId, quantity: 647 }] });
+
+      expect(res.status).toBe(201);
+      expect(await stockOf(productId)).toBe(2_147_483_647);
+    });
+  });
+
   describe('POST /stock-movements/exits', () => {
     it('una Salida resta del stock', async () => {
       const productId = await newProduct(5);
@@ -203,6 +238,25 @@ describe('movimientos de stock por HTTP', () => {
     });
   });
 
+  describe('motivo reservado', () => {
+    it('rechaza con 422 el motivo de la Entrada automática en lo que se registra a mano', async () => {
+      const productId = await newProduct(5);
+
+      for (const path of [ENTRIES, EXITS, ADJUSTMENTS] as const) {
+        const res = await write(path, {
+          items: [{ productId, quantity: 1 }],
+          reason: '  entrada AUTOMÁTICA por venta sin stock ',
+        });
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe(
+          'El motivo "Entrada automática por venta sin stock" está reservado para el sistema. Escribe otro',
+        );
+      }
+      expect(await stockOf(productId)).toBe(5);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(0);
+    });
+  });
+
   describe('concurrencia', () => {
     it('dos movimientos en paralelo sobre el mismo producto dejan el stock correcto', async () => {
       const productId = await newProduct(10);
@@ -227,6 +281,19 @@ describe('movimientos de stock por HTTP', () => {
         expect(chain[index]?.previousStock).toBe(chain[index - 1]?.newStock);
       }
       expect(await stockOf(productId)).toBe(chain.at(-1)?.newStock);
+    });
+
+    it('de dos Salidas que compiten por el mismo stock solo pasa una', async () => {
+      const productId = await newProduct(5);
+
+      const results = await Promise.all([
+        write(EXITS, { items: [{ productId, quantity: 3 }] }),
+        write(EXITS, { items: [{ productId, quantity: 3 }] }),
+      ]);
+
+      expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
+      expect(await stockOf(productId)).toBe(2);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
     });
 
     it('dos lotes con los mismos productos en orden contrario no se traban', async () => {
@@ -371,6 +438,94 @@ describe('movimientos de stock por HTTP', () => {
       expect(res.status).toBe(409);
       expect(res.body.detail).toBe('La Entrada automática por venta sin stock no se puede eliminar');
       expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
+    });
+
+    /** A real credit sale of 2 units, sold and cancelled through the API. */
+    const sellTwo = async (productId: string) => {
+      const organizationId = alpha.organization.id;
+      const post = async (path: string, body: object) => {
+        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+        return res.body as { id: string };
+      };
+      const caja = await db.cashRegister.create({
+        data: { organizationId, storeId: alpha.store.id, name: `Caja ${randomUUID()}` },
+      });
+      const seller = await db.seller.create({ data: { organizationId, name: `Vendedora ${randomUUID().slice(0, 6)}` } });
+      const customer = await db.customer.create({ data: { organizationId, firstName: 'Cliente', lastName: 'Prueba' } });
+      const current = await request(app).get('/api/v1/shifts/current').set('cookie', owner);
+      if (!current.body.shift) await post('/api/v1/shifts', { cashRegisterId: caja.id, base: 0 });
+      const sale = await post('/api/v1/sales', {
+        sellerId: seller.id,
+        customerId: customer.id,
+        storeId: alpha.store.id,
+        status: 'CREDIT',
+        dueDate: '2027-01-15',
+        items: [{ productId, quantity: 2 }],
+        payments: [],
+      });
+      return { cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
+    };
+
+    const lastMovementOf = async (productId: string) => {
+      const page = await request(app).get(MOVEMENTS).query({ productId, limit: 1 }).set('cookie', owner);
+      return page.body.data[0] as { id: string };
+    };
+
+    it('rechaza con 409 borrar la Salida de una venta y la Entrada de su anulación, sin mover el stock', async () => {
+      const productId = await newProduct(5);
+      const sale = await sellTwo(productId);
+
+      const sold = await remove((await lastMovementOf(productId)).id);
+
+      expect(sold.status).toBe(409);
+      expect(sold.headers['content-type']).toMatch(/application\/problem\+json/);
+      expect(sold.body.detail).toBe(
+        'Este movimiento viene de una venta y no se puede eliminar. Para corregir el stock, registra un Ajuste',
+      );
+      expect(await stockOf(productId)).toBe(3);
+
+      await sale.cancel();
+      const cancelled = await remove((await lastMovementOf(productId)).id);
+
+      expect(cancelled.status).toBe(409);
+      expect(cancelled.body.detail).toBe(sold.body.detail);
+      expect(await stockOf(productId)).toBe(5);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(2);
+    });
+
+    it('rechaza con 409 borrar la Entrada de la recepción de una compra, sin mover el stock', async () => {
+      const productId = await newProduct(3);
+      const supplier = await db.supplier.create({
+        data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID()}` },
+      });
+      const post = async (path: string, body?: object) => {
+        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+        return res.body as { id: string };
+      };
+      const purchase = await post('/api/v1/purchases', {
+        supplierId: supplier.id,
+        items: [{ productId, quantity: 2, unitCost: 1000 }],
+      });
+      await post(`/api/v1/purchases/${purchase.id}/receive`);
+
+      const res = await remove((await lastMovementOf(productId)).id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe(
+        'Este movimiento viene de una compra y no se puede eliminar. Para corregir el stock, registra una Salida o un Ajuste',
+      );
+      expect(await stockOf(productId)).toBe(5);
+    });
+
+    it('borra un movimiento a mano aunque su referencia sea un texto o un id cualquiera', async () => {
+      const productId = await newProduct(1);
+      for (const reference of ['Factura 123', randomUUID()]) {
+        const entry = await write(ENTRIES, { items: [{ productId, quantity: 1 }], reference });
+        expect((await remove(entry.body.movements[0].id)).status).toBe(200);
+      }
+      expect(await stockOf(productId)).toBe(1);
     });
 
     it('404 si el movimiento es de otra organización o no existe', async () => {

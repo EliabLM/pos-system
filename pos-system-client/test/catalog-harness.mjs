@@ -108,11 +108,11 @@ const visibleToB = (model, where = {}) => {
 };
 const matches = (model, rec, where = {}) => {
   // Scalar filters the fake knows how to compare: id and, when the record has
-  // them, name/storeId/userId. Records without the field keep the old
+  // them, name/storeId/userId/isDeleted. Records without the field keep the old
   // permissive match.
   const scalar = (key) =>
     where[key] === undefined || typeof where[key] === 'object' || rec[key] === undefined || where[key] === rec[key];
-  return visibleToB(model, where) && scalar('id') && scalar('name') && scalar('storeId') && scalar('userId');
+  return visibleToB(model, where) && ['id', 'name', 'storeId', 'userId', 'isDeleted'].every(scalar);
 };
 
 // Como Prisma con `select`: el resultado solo trae las claves pedidas.

@@ -158,6 +158,31 @@ describe('compras por HTTP', () => {
       }
     });
 
+    it('un total que no cabe en la base es 422 y no crea la compra', async () => {
+      const organizationId = alpha.organization.id;
+      const before = await db.purchase.count({ where: { organizationId } });
+      const line = (quantity: number, unitCost: number) => ({ productId: alphaStock.rice, quantity, unitCost });
+
+      // One line alone, past MAX_SAFE_INTEGER in cents; and two that only pass added up.
+      const huge = await create(order(alphaStock, { items: [line(1_000_000, 9_999_999_999.99)] }));
+      const added = await create(order(alphaStock, { items: [line(1, 6_000_000_000), line(1, 4_000_000_000)] }));
+
+      for (const res of [huge, added]) {
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe('El total de la compra no puede pasar de 9.999.999.999,99');
+      }
+      expect(await db.purchase.count({ where: { organizationId } })).toBe(before);
+    });
+
+    it('acepta una compra que llega justo al total máximo', async () => {
+      const res = await create(
+        order(alphaStock, { items: [{ productId: alphaStock.rice, quantity: 1, unitCost: 9_999_999_999.99 }] }),
+      );
+
+      expect(res.status).toBe(201);
+      expect(res.body.total).toBe(9_999_999_999.99);
+    });
+
     it('el proveedor o el producto de otra organización se rechazan', async () => {
       const foreignSupplier = await create(order(alphaStock, { supplierId: betaStock.supplierId }));
       expect(foreignSupplier.status).toBe(422);
@@ -233,6 +258,23 @@ describe('compras por HTTP', () => {
       expect(await stockOf(alphaStock.rice)).toBe(rice + 3);
     });
 
+    it('recibir y cancelar a la vez la misma compra deja pasar solo una', async () => {
+      // Several rounds: who gets the lock first changes from one to the next.
+      for (let round = 0; round < 5; round++) {
+        const created = await create(order(alphaStock));
+        const before = await stockOf(alphaStock.rice);
+
+        const [received, cancelled] = await Promise.all([receive(created.body.id), cancel(created.body.id, 'No llegó')]);
+
+        expect([received.status, cancelled.status].sort()).toEqual([200, 409]);
+        const after = (await send('get', PURCHASE, owner, { id: created.body.id })).body.status;
+        expect(after).toBe(received.status === 200 ? 'RECEIVED' : 'CANCELLED');
+        expect(await stockOf(alphaStock.rice)).toBe(before + (after === 'RECEIVED' ? 3 : 0));
+        expect(await db.stockMovement.count({ where: { reference: created.body.id } })).toBe(after === 'RECEIVED' ? 2 : 0);
+        expect(await db.auditLog.count({ where: { targetId: created.body.id } })).toBe(1);
+      }
+    });
+
     it('dos compras del mismo producto recibidas a la vez suman las dos', async () => {
       const first = (await create(order(alphaStock))).body;
       const second = (await create(order(alphaStock))).body;
@@ -255,6 +297,42 @@ describe('compras por HTTP', () => {
       expect([first.status, again.status]).toEqual([200, 200]);
       expect(again.body).toEqual(first.body);
       expect(await stockOf(alphaStock.rice)).toBe(rice + 3);
+    });
+
+    it('si la Entrada pasaría el stock del máximo es 422 y la compra sigue pendiente', async () => {
+      const full = await db.product.create({
+        data: { organizationId: alpha.organization.id, name: 'Tornillo', costPrice: 1, salePrice: 2, currentStock: 2_147_483_647 },
+      });
+      const created = await create(order(alphaStock, { items: [{ productId: full.id, quantity: 1, unitCost: 1 }] }));
+
+      const res = await receive(created.body.id);
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe('El stock de Tornillo pasaría de 2.147.483.647 unidades, el máximo que se puede registrar');
+      expect((await send('get', PURCHASE, owner, { id: created.body.id })).body.status).toBe('PENDING');
+    });
+
+    it('con un producto eliminado dice cuál impide recibirla y no suma nada', async () => {
+      const gone = async (name: string) =>
+        db.product.create({ data: { organizationId: alpha.organization.id, name, costPrice: 1, salePrice: 2 } });
+      const soap = await gone('Jabón azul');
+      const salt = await gone('Sal marina');
+      const items = [alphaStock.rice, soap.id, salt.id].map((productId) => ({ productId, quantity: 1, unitCost: 1 }));
+      const created = await create(order(alphaStock, { items }));
+      const remove = (id: string) => db.product.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
+      const before = await stockOf(alphaStock.rice);
+
+      await remove(soap.id);
+      const one = await receive(created.body.id);
+      await remove(salt.id);
+      const two = await receive(created.body.id);
+
+      expect([one.status, two.status]).toEqual([422, 422]);
+      expect(one.body.detail).toBe('No se puede recibir la compra porque este producto fue eliminado: Jabón azul');
+      expect(two.body.detail).toBe(
+        'No se puede recibir la compra porque estos productos fueron eliminados: Jabón azul, Sal marina',
+      );
+      expect(await stockOf(alphaStock.rice)).toBe(before);
     });
 
     it('una compra cancelada no se recibe', async () => {
@@ -313,6 +391,46 @@ describe('compras por HTTP', () => {
 
       expect(again.status).toBe(409);
       expect(again.body.detail).toBe('La compra ya está cancelada');
+    });
+  });
+
+  describe('auditoría', () => {
+    const auditsOf = (targetId: string) =>
+      db.auditLog.findMany({
+        where: { targetId },
+        select: { actorUserId: true, targetType: true, metadata: true, oldValues: true, newValues: true },
+      });
+
+    it('recibir deja quién, qué compra y su total', async () => {
+      const created = await create(order(alphaStock));
+
+      await receive(created.body.id);
+
+      expect(await auditsOf(created.body.id)).toEqual([
+        {
+          actorUserId: alpha.owner.id,
+          targetType: 'purchase',
+          metadata: { event: 'purchase.received' },
+          oldValues: { status: 'PENDING' },
+          newValues: { status: 'RECEIVED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5 },
+        },
+      ]);
+    });
+
+    it('cancelar deja quién, qué compra, su total y el motivo', async () => {
+      const created = await create(order(alphaStock));
+
+      await cancel(created.body.id, 'No llegó');
+
+      expect(await auditsOf(created.body.id)).toEqual([
+        {
+          actorUserId: alpha.owner.id,
+          targetType: 'purchase',
+          metadata: { event: 'purchase.cancelled' },
+          oldValues: { status: 'PENDING' },
+          newValues: { status: 'CANCELLED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5, reason: 'No llegó' },
+        },
+      ]);
     });
   });
 

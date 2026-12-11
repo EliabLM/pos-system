@@ -19,8 +19,10 @@ import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, movementTimes, recordStock
  * - every movement keeps the stock before and after it;
  * - a batch locks its products in id order, so two batches cannot deadlock;
  * - every movement made by hand is audited;
- * - only the last movement of a product is deleted, and deleting it puts its
- *   stock back. The Entrada automática por venta sin stock is never deleted.
+ * - only the last movement of a product is deleted, and only if it was made by
+ *   hand; deleting it puts its stock back. What a sale, its anulación, a
+ *   compra or the Entrada automática por venta sin stock wrote is never
+ *   deleted: the stock would no longer match them.
  *
  * In messages they are Entrada, Salida and Ajuste: `IN`, `OUT` and
  * `ADJUSTMENT` are only the stored values.
@@ -31,6 +33,11 @@ export const STOCK_MOVEMENT_NOT_FOUND_MESSAGE = 'Movimiento de stock no encontra
 export const NOT_LAST_MOVEMENT_MESSAGE =
   'Solo se puede eliminar el último movimiento de stock del producto. Para corregir uno anterior, registra un Ajuste';
 export const AUTOMATIC_ENTRY_LOCKED_MESSAGE = 'La Entrada automática por venta sin stock no se puede eliminar';
+export const SALE_MOVEMENT_LOCKED_MESSAGE =
+  'Este movimiento viene de una venta y no se puede eliminar. Para corregir el stock, registra un Ajuste';
+export const PURCHASE_MOVEMENT_LOCKED_MESSAGE =
+  'Este movimiento viene de una compra y no se puede eliminar. Para corregir el stock, registra una Salida o un Ajuste';
+export const RESERVED_REASON_MESSAGE = `El motivo "${AUTOMATIC_ENTRY_REASON}" está reservado para el sistema. Escribe otro`;
 const PRODUCT_NOT_FOUND_MESSAGE = 'El producto especificado no existe o no pertenece a la organización';
 const STORE_NOT_FOUND_MESSAGE = 'La tienda especificada no existe';
 const REPEATED_ADJUSTMENT_MESSAGE = 'Un Ajuste no puede llevar el mismo producto dos veces';
@@ -78,6 +85,7 @@ export interface ManualStockMovement {
 }
 
 type Tx = Prisma.TransactionClient;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Writer = Pick<Actor, 'organizationId' | 'userId'>;
 
 const typeName: Record<StockMovementKind, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
@@ -100,6 +108,15 @@ function assertItems({ type, items }: ManualStockMovement): void {
   }
   if (type === 'ADJUSTMENT' && new Set(items.map((item) => item.productId)).size !== items.length) {
     throw new RuleError('INVALID', REPEATED_ADJUSTMENT_MESSAGE);
+  }
+}
+
+const comparable = (text: string) => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+/** That reason marks what the approval of a sale writes: nobody types it. */
+function assertReasonNotReserved(reason: string | null): void {
+  if (reason && comparable(reason) === comparable(AUTOMATIC_ENTRY_REASON)) {
+    throw new RuleError('INVALID', RESERVED_REASON_MESSAGE);
   }
 }
 
@@ -212,6 +229,7 @@ export async function recordStockMovements(
   await assertStore(tx, actor.organizationId, storeId);
   const reason = blankToNull(movement.reason) ?? null;
   const reference = blankToNull(movement.reference) ?? null;
+  assertReasonNotReserved(reason);
   const ids =
     movement.type === 'ADJUSTMENT'
       ? await recordAdjustments(tx, actor, { ...movement, reason, reference }, storeId)
@@ -254,9 +272,10 @@ export interface StockEntry {
 
 /**
  * Records Entradas inside a transaction the caller already opened (and
- * authorized), with the same lock and stock rules as the rest: what the
- * recepción of a compra writes. Not audited: the use case that calls it
- * audits what it does. Gives the ids of the movements.
+ * authorized), with the same lock and stock rules as the rest. They get no
+ * `stock.adjusted` row, as nothing a sale or a compra moves does: the use case
+ * that calls it audits what it does, if it needs to. Gives the ids of the
+ * movements.
  */
 export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]): Promise<string[]> {
   return recordStockLines(
@@ -264,6 +283,19 @@ export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]
     writer,
     entries.map((entry) => ({ ...entry, type: 'IN' as const })),
   );
+}
+
+/**
+ * Why a movement was not made by hand, or null if it was. A sale, its
+ * anulación and the recepción of a compra write the id of their record as the
+ * `reference`; a movement by hand carries free text there, or nothing.
+ */
+async function lockedBySource(tx: Tx, organizationId: string, reference: string | null): Promise<string | null> {
+  if (!reference || !UUID.test(reference)) return null;
+  const sale = await tx.sale.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
+  if (sale) return SALE_MOVEMENT_LOCKED_MESSAGE;
+  const purchase = await tx.purchase.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
+  return purchase ? PURCHASE_MOVEMENT_LOCKED_MESSAGE : null;
 }
 
 /**
@@ -294,10 +326,12 @@ export async function deleteLastStockMovement(
       // Under the lock: another delete may have taken it while this one waited.
       const movement = await tx.stockMovement.findFirst({
         where: { id: movementId, organizationId },
-        select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true },
+        select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true, reference: true },
       });
       if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
       if (movement.reason === AUTOMATIC_ENTRY_REASON) throw new RuleError('CONFLICT', AUTOMATIC_ENTRY_LOCKED_MESSAGE);
+      const sourceMessage = await lockedBySource(tx, organizationId, movement.reference);
+      if (sourceMessage) throw new RuleError('CONFLICT', sourceMessage);
       const last = await tx.stockMovement.findFirst({
         where: { organizationId, productId: movement.productId },
         orderBy: [...LAST_MOVEMENT_FIRST],
@@ -339,8 +373,6 @@ const dateWhere = ({ from, to }: StockMovementFilters): Prisma.StockMovementWher
         },
       }
     : {};
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * One page of the movements, newest first. The cursor carries the id of the

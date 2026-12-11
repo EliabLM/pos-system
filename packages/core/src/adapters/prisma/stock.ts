@@ -29,6 +29,9 @@ export class InsufficientStockError extends RuleError {
  */
 export const AUTOMATIC_ENTRY_REASON = 'Entrada automática por venta sin stock';
 
+/** Most units `products.current_stock` (int4) holds. */
+export const MAX_STOCK = 2_147_483_647;
+
 /** Entry or exit of a sale or purchase line. */
 export interface StockLine {
   productId: string;
@@ -64,7 +67,7 @@ export const LAST_MOVEMENT_FIRST = [{ createdAt: 'desc' }, { id: 'desc' }] as co
  * Moves the stock of a batch of lines inside the caller's transaction, in a
  * fixed number of queries whatever the number of lines (#28): locks the
  * products in id order (two batches over the same products cannot deadlock),
- * checks that every exit fits, applies the net change per product in one
+ * checks that every exit fits and no stock passes `MAX_STOCK`, applies the net change per product in one
  * UPDATE and writes the movements in one insert, with previous and new stock
  * chained when a product repeats.
  *
@@ -111,6 +114,12 @@ export async function recordStockLines(
     if (newStock < 0) {
       shortIds.add(line.productId);
       shortMessage ??= `Stock insuficiente para ${productOf(line.productId).name}. Disponible: ${previousStock}, Requerido: ${line.quantity}`;
+    }
+    if (newStock > MAX_STOCK) {
+      throw new RuleError(
+        'INVALID',
+        `El stock de ${productOf(line.productId).name} pasaría de ${MAX_STOCK.toLocaleString('es-CO')} unidades, el máximo que se puede registrar`,
+      );
     }
     running.set(line.productId, newStock);
     return { line, previousStock, newStock };
