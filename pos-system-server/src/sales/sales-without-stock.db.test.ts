@@ -183,7 +183,7 @@ describe('ventas: el propietario vende sin stock', { timeout: 20_000 }, () => {
     const audit = await db.auditLog.findMany({ where: { targetId: record?.id ?? '' } });
     expect(audit).toMatchObject([
       {
-        metadata: { event: 'sale.approval_approved' },
+        metadata: { event: 'sale.approval_approved', channel: 'APP' },
         actorUserId: alpha.owner.id,
         newValues: { saleId: res.body.id, saleNumber: res.body.saleNumber, entries: [{ productId: sal.id, quantity: 4 }] },
       },

@@ -7,6 +7,7 @@ import { createAuth } from '@pos/core/auth';
  * not start without its env (see src/instrumentation.ts).
  */
 export const auth = createAuth({
+  channel: 'WEB',
   // nextCookies lets server actions (logout) set and clear the session cookie.
   plugins: [nextCookies()],
 });

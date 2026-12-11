@@ -297,7 +297,7 @@ describe('escrituras de productos en /api/v1', () => {
           actorUserId: alpha.owner.id,
           action: 'UPDATE',
           targetType: 'product',
-          metadata: { event: 'product.price_changed' },
+          metadata: { event: 'product.price_changed', channel: 'APP' },
           oldValues: { salePrice: 2500, costPrice: 1000 },
           newValues: { salePrice: 3000, costPrice: 1000 },
         }),

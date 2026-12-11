@@ -378,8 +378,8 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
           metadata: entry.metadata,
           when: entry.createdAt instanceof Date,
         }));
-      expect(await eventsOf(approved)).toEqual([{ metadata: { event: 'sale.approval_approved' }, when: true }]);
-      expect(await eventsOf(rejected)).toEqual([{ metadata: { event: 'sale.approval_rejected' }, when: true }]);
+      expect(await eventsOf(approved)).toEqual([{ metadata: { event: 'sale.approval_approved', channel: 'APP' }, when: true }]);
+      expect(await eventsOf(rejected)).toEqual([{ metadata: { event: 'sale.approval_rejected', channel: 'APP' }, when: true }]);
     });
   });
 

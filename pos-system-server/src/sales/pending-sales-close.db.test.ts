@@ -149,7 +149,7 @@ describe('cierre de turno: cancela las ventas pendientes de aprobación', { time
     });
     expect(await db.auditLog.findMany({ where: { targetId: id, actorUserId: alpha.owner.id } })).toEqual([
       expect.objectContaining({
-        metadata: { event: 'sale.approval_cancelled' },
+        metadata: { event: 'sale.approval_cancelled', channel: 'APP' },
         newValues: { status: 'CANCELLED', reason: REASON },
       }),
     ]);

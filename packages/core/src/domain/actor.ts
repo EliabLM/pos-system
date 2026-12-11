@@ -13,14 +13,19 @@ export interface Actor {
   /** Default store of the membership (null = not bound to a store). */
   storeId: string | null;
   /**
-   * How the actor reaches the core when it is not the person in the web or the
-   * app: an assistant acting on their behalf (#334). The audit trail records it.
+   * How the actor reaches the core: the person in the web or the app, or an
+   * assistant acting on their behalf (#334). The audit trail records it.
    */
   channel?: ActorChannel | undefined;
 }
 
+/** Where a person signs in from. Each entry says which one it is in `createAuth()`. */
+export type EntryChannel = 'WEB' | 'APP';
+
+export type ActorChannel = { kind: EntryChannel } | AssistantChannel;
+
 /** An assistant (GLOSSARY.md) acting for the person over its connection. */
-export interface ActorChannel {
+export interface AssistantChannel {
   kind: 'ASSISTANT';
   /** The assistant's `client_id` (the URL of its metadata document). */
   clientId: string;

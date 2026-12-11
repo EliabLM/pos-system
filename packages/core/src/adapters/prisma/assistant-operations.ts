@@ -1,5 +1,5 @@
 import { CashShiftStatus, PaymentType, type Prisma, type PrismaClient } from '../../generated/prisma/client.js';
-import type { Actor, ActorChannel } from '../../domain/actor.js';
+import type { Actor, AssistantChannel } from '../../domain/actor.js';
 import { businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { audit } from './audit.js';
@@ -748,7 +748,7 @@ export async function prepareDecision(
 // ---------------------------------------------------------------------------
 
 /** An actor that acts through an assistant: its audit rows carry the channel. */
-export type AssistantActor = Actor & { channel: ActorChannel };
+export type AssistantActor = Actor & { channel: AssistantChannel };
 
 /** Prices and stock as the preview saw them, or a rule that asks to prepare again. */
 async function assertSaleUnchanged(tx: Tx, actor: Actor, operation: SaleOperation): Promise<void> {

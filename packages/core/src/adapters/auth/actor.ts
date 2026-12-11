@@ -1,4 +1,5 @@
 import { buildActorResolver, type ActorResolver } from '../../application/resolve-actor.js';
+import type { EntryChannel } from '../../domain/actor.js';
 import { systemDb } from '../prisma/db.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
 
@@ -6,6 +7,7 @@ export type { ActorResolver, HeadersSource } from '../../application/resolve-act
 
 /** What the actor needs from the Better Auth instance of an entry (see auth.ts). */
 export interface SessionApi {
+  entryChannel?: EntryChannel | undefined;
   api: {
     getSession: (input: { headers: Headers }) => Promise<{
       user: { id: string };
@@ -21,6 +23,7 @@ export interface SessionApi {
  */
 export function createActorResolver(auth: SessionApi): ActorResolver {
   return buildActorResolver({
+    channel: auth.entryChannel,
     readSession: async (headers) => {
       const session = await auth.api.getSession({ headers });
       if (!session) return null;
