@@ -16,7 +16,7 @@ async function openApp() {
 
 /** The app's real routes (the router turns on jest's fake timers; `findBy…` advances them). */
 async function render() {
-  await renderRouter('./src/app');
+  await renderRouter('./src/app', { initialUrl: '/products' });
 }
 
 beforeEach(async () => {
@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 
 describe('pestañas', () => {
-  it('muestra Productos y Perfil, y abre en Productos', async () => {
+  it('muestra Productos y Perfil', async () => {
     api.products = [product('Arroz')];
 
     await openApp();

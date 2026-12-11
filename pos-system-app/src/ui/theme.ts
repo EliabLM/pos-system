@@ -15,6 +15,8 @@ const palettes = {
     // amber-100 / amber-800 of Tailwind, as the web marks low stock.
     warning: '#fef3c7',
     warningText: '#92400e',
+    // red-700: a drop against yesterday, readable in small type.
+    down: '#c10007',
   },
   dark: {
     page: '#09090b',
@@ -29,6 +31,7 @@ const palettes = {
     // amber-900 / amber-200 of Tailwind.
     warning: '#78350f',
     warningText: '#fde68a',
+    down: '#ff6467',
   },
 };
 

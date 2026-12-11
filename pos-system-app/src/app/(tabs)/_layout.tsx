@@ -26,6 +26,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Inicio',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'house', android: 'home' }} {...props} />,
+        }}
+      />
+      <Tabs.Screen
+        name="products"
+        options={{
           title: 'Productos',
           tabBarIcon: (props) => <TabIcon name={{ ios: 'shippingbox', android: 'inventory_2' }} {...props} />,
         }}

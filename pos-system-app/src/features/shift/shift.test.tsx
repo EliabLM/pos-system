@@ -178,7 +178,7 @@ describe('pestaña Turno', () => {
     api.shiftOptions = [shiftOption('Caja 1')];
     await signIn(ME.user.email, PASSWORD);
     await renderRouter('./src/app');
-    await screen.findByText('No hay productos');
+    await screen.findByText('Ningún producto está en su stock mínimo.');
 
     api.offline = true;
     await fireEvent.press(screen.getByRole('button', { name: /^Turno, tab/ }));

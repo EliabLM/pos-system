@@ -7,6 +7,8 @@ import type {
   Customer,
   CustomerBalance,
   CustomerDetail,
+  DashboardKpis,
+  DashboardStockAlerts,
   PaymentMethod,
   PendingSale,
   Product,
@@ -71,6 +73,16 @@ export function fakeApi() {
     meStatus: 200,
     /** The role of the person signed in. */
     role: 'OWNER' as 'OWNER' | 'ADMIN',
+    /** The store of the person signed in, as `/me` says it: an owner has none. */
+    store: null as { id: string; name: string } | null,
+    /** The indicators of all stores, and those of one when the owner asks for it. */
+    kpis: dashboardKpis(),
+    kpisByStore: new Map<string, DashboardKpis>(),
+    /** The alerts of `/dashboard/stock-alerts`, in the API's order, and those of one store. */
+    stockAlerts: [] as StockAlert[],
+    stockAlertsByStore: new Map<string, StockAlert[]>(),
+    /** Answers every `/dashboard` request with a server error. */
+    failDashboard: false,
     /** The shifts of other people still open or in closing, as `/shifts/unclosed` lists them. */
     unclosedShifts: [] as Shift[],
     /** The catalogue of the organization, already in the API's order. */
@@ -240,7 +252,16 @@ export function fakeApi() {
       if (pathname === '/api/v1/me') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
-        return Response.json({ ...ME, role: api.role });
+        return Response.json({ ...ME, role: api.role, store: api.store });
+      }
+      if (pathname === '/api/v1/dashboard/kpis' || pathname === '/api/v1/dashboard/stock-alerts') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.failDashboard) return problem(500, 'Error interno');
+        const storeId = new URL(request.url).searchParams.get('storeId');
+        if (pathname === '/api/v1/dashboard/kpis') {
+          return Response.json((storeId && api.kpisByStore.get(storeId)) || api.kpis);
+        }
+        return Response.json({ data: (storeId && api.stockAlertsByStore.get(storeId)) || api.stockAlerts });
       }
       if (pathname === '/api/v1/assistant-connections') {
         if (!valid) return problem(401, 'No autenticado');
@@ -904,6 +925,38 @@ export const ME = {
   role: 'OWNER' as const,
   store: null,
 };
+
+export type StockAlert = DashboardStockAlerts['data'][number];
+
+type Day = DashboardKpis['today'];
+
+/** The indicators as the API gives them: today against yesterday, with the change already computed. */
+export function dashboardKpis(
+  today: Day = { revenue: 0, salesCount: 0, averageTicket: 0 },
+  yesterday: Day = { revenue: 0, salesCount: 0, averageTicket: 0 },
+  change: Day = { revenue: 0, salesCount: 0, averageTicket: 0 },
+): DashboardKpis {
+  return { date: '2026-12-11', today, yesterday, change };
+}
+
+/** An alert of a product at or under its minimum stock. */
+export const stockAlert = (productName: string, fields: Partial<StockAlert> = {}): StockAlert => ({
+  productId: `p-${productName}`,
+  productName,
+  productImage: null,
+  currentStock: 2,
+  minStock: 10,
+  stockDifference: -8,
+  percentageRemaining: 20,
+  severity: 'warning',
+  dailySalesAverage: 1,
+  daysUntilStockout: 2,
+  categoryName: null,
+  brandName: null,
+  sku: null,
+  barcode: null,
+  ...fields,
+});
 
 /** The four methods of expo-secure-store that the session needs, in memory. */
 export function memoryStorage() {

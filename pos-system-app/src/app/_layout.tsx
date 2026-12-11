@@ -55,14 +55,15 @@ function SessionGate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="products/[id]"
-          options={{
+          options={({ route }) => ({
             headerShown: true,
             title: 'Producto',
-            headerBackTitle: 'Productos',
+            // Opened from the list or from an alert of the home screen.
+            headerBackTitle: (route.params as { from?: string } | undefined)?.from === 'home' ? 'Inicio' : 'Productos',
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerShadowVisible: false,
-          }}
+          })}
         />
         <Stack.Screen
           name="customers/[id]"

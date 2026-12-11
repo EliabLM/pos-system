@@ -13,7 +13,7 @@ async function openDetailOf(shown: ReturnType<typeof detail>) {
   api.products = [product(shown.name, { ...shown })];
   api.details.set(shown.id, shown);
   await signIn(ME.user.email, PASSWORD);
-  await renderRouter('./src/app');
+  await renderRouter('./src/app', { initialUrl: '/products' });
   await fireEvent.press(await screen.findByLabelText(new RegExp(`^${shown.name}(,|$)`)));
 }
 
@@ -97,7 +97,7 @@ describe('detalle del producto', () => {
     api.products = [product('Arroz', { id: shown.id })];
     api.details.set(shown.id, shown);
     await signIn(ME.user.email, PASSWORD);
-    await renderRouter('./src/app');
+    await renderRouter('./src/app', { initialUrl: '/products' });
     await screen.findByText('Arroz');
     api.failProducts = true;
     await fireEvent.press(screen.getByLabelText('Arroz'));
