@@ -21,7 +21,11 @@ la web: la API responde solo JSON.
 ## Reportes de ventas en la API
 
 Todos con `from` y `to` (días `AAAA-MM-DD`, ambos incluidos) y `storeId` opcional.
-Un rango invertido o una fecha mal escrita responden 422.
+Responden 422 (RFC 9457, con el campo que falla) con una fecha mal escrita, un rango
+invertido, una fecha fuera de los años 2000 a 2100 o un `to` más de 366 días después de
+`from` (cabe un año completo hacia atrás, aunque tenga 29 de febrero). El tope lo pone
+`readReportQuery()`, así lo heredan todos los reportes. La web no tiene ese tope:
+sus atajos piden como mucho un año.
 
 | Endpoint | Qué da | Filtros propios |
 |----------|--------|-----------------|
