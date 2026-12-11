@@ -6,7 +6,7 @@ import { prisma } from '../utils';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { topProductsInputSchema } from './dashboard.schemas';
-import { topProductsByRevenue } from '../reports/report-sql';
+import { topProductsByRevenue } from '@pos/core/report-queries';
 
 /**
  * Retrieves the best-selling products with detailed metrics for a given period.
@@ -55,6 +55,7 @@ export const getTopProducts = async (
 
     // Ranking aggregated in the database: only the top `limit` products come back
     const { rows, totalRevenue } = await topProductsByRevenue(
+      prisma,
       {
         organizationId: actor.organizationId,
         startDate,

@@ -24,7 +24,7 @@ import {
 } from './reports.schemas';
 import { Prisma } from '@pos/core/prisma/client';
 import { LAST_MOVEMENT_FIRST } from '@pos/core/stock';
-import { reportableSales } from './report-sql';
+import { reportableSales } from '@pos/core/report-queries';
 
 /**
  * Inventory Reports Server Actions

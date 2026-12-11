@@ -2,7 +2,7 @@
 
 import { CashStatus, ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
-import { salePaymentsByMethod } from '../reports/report-sql';
+import { salePaymentsByMethod } from '@pos/core/report-queries';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { cashStatusInputSchema } from './dashboard.schemas';
@@ -37,7 +37,7 @@ export const getCashStatus = async (
     // The same payments the reports count (#200): collected money only, on the
     // America/Bogota business day it was paid. A YYYY-MM-DD date is that day.
     const day = input.date ?? new Date();
-    const groups = await salePaymentsByMethod({
+    const groups = await salePaymentsByMethod(prisma, {
       organizationId: actor.organizationId,
       storeId: scopedStore ?? undefined,
       startDate: day,

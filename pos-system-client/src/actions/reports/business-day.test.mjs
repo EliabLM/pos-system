@@ -24,14 +24,16 @@ const sales = [
   sale('hoy-2330', '2026-11-16T04:30:00.000Z'), // 23:30 Bogotá del 15
   sale('manana-0030', '2026-11-16T05:30:00.000Z'), // 00:30 Bogotá del 16
 ];
-const inRange = (s, range) => (!range?.gte || s.saleDate >= range.gte) && (!range?.lte || s.saleDate <= range.lte);
+const inRange = (s, range) =>
+  (!range?.gte || s.saleDate >= range.gte) && (!range?.lte || s.saleDate <= range.lte) && (!range?.lt || s.saleDate < range.lt);
 const match = where => sales.filter(s => inRange(s, where.saleDate) && (!where.status || (where.status.not ? s.status !== where.status.not : s.status === where.status)));
 const calls = [];
 const rawQueries = [];
 const prisma = {
   // Reports aggregate per business day in SQL (#28): the fake records the
-  // bound values and answers with the rows a test prepares.
-  $queryRaw: async (query) => { rawQueries.push(query); return state.rawRows ?? []; },
+  // bound values and answers with the rows a test prepares. The core calls it
+  // as a tagged template (#359).
+  $queryRaw: async (strings, ...values) => { rawQueries.push({ text: strings.join('?'), values }); return state.rawRows ?? []; },
   sale: {
     aggregate: async ({ where }) => {
       calls.push(where.saleDate);
@@ -104,10 +106,11 @@ test('P0 zona horaria: reporte de ventas "hoy" (instante actual) pide el día de
   state.rawRows = [{ day: '2026-11-15', sales: 3, revenue: 300, items: 0, cost: 0 }];
   const res = await getSalesReport({ dateRange: { startDate: now, endDate: now }, period: 'day' });
   assert.equal(res.status, 200);
-  // The SQL reads the whole Bogota day (00:00 to 23:59:59.999) and groups in that zone
+  // The SQL reads the whole Bogota day (from 00:00 to 00:00 of the next one) and groups in that zone
   const [query] = rawQueries;
   assert.ok(query.values.includes('2026-11-15T05:00:00.000Z'), query.values.join(' | '));
-  assert.ok(query.values.includes('2026-11-16T04:59:59.999Z'));
+  assert.ok(query.values.includes('2026-11-16T05:00:00.000Z'));
+  assert.match(query.text, /s\.sale_date < \?::timestamptz/);
   assert.ok(query.values.includes('America/Bogota'));
   assert.equal(res.data.summary.totalSales, 3);
   assert.deepEqual(res.data.data.map(d => d.period), ['2026-11-15']);

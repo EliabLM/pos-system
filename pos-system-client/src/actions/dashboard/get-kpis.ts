@@ -3,7 +3,7 @@
 import { addBusinessDays, businessDayRange } from '@/lib/time';
 import { DashboardKPIs, ActionResponse } from '@/interfaces';
 import { prisma } from '../utils';
-import { reportableSales } from '../reports/report-sql';
+import { reportableSales } from '@pos/core/report-queries';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { invalidInput, scopedStoreId } from '../common.schemas';
 import { dashboardStoreSchema } from './dashboard.schemas';

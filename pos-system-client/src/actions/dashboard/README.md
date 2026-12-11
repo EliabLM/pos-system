@@ -477,7 +477,7 @@ Result for this sale:
 ```
 
 **Data Retrieval:**
-- `salePaymentsByMethod` (`../reports/report-sql.ts`) sums and counts the payments per method in the database
+- `salePaymentsByMethod` (`@pos/core/report-queries`) sums and counts the payments per method in the database
 - A second query reads the name and type of those methods
 - Both are filtered by the session's organization; results are sorted by `totalAmount` descending
 
