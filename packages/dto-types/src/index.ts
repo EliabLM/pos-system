@@ -1484,6 +1484,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/customers/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumen de clientes: cuántos hay, cuántos compraron o son nuevos y cuánto compraron. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCustomerSummaryReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mejores clientes: cuánto y cada cuánto compra cada uno. Solo el propietario; el administrador recibe 403 */
+        get: operations["getTopCustomersReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes por nivel de gasto: VIP, Premium, Regular y Ocasional. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCustomerSegmentsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retención: clientes activos, inactivos, nuevos y recurrentes. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCustomerRetentionReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes según hace cuánto compraron. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCustomerActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cohortes: cuántos clientes vuelven cada mes, sobre toda la historia. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCustomerCohortReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -2373,6 +2475,105 @@ export interface components {
         CancelPurchaseRequest: {
             /** @description Por qué se cancela; queda en las notas de la compra */
             reason: string;
+        };
+        CustomerSummaryReport: {
+            /** @description Clientes del negocio */
+            totalCustomers: number;
+            /** @description Clientes con al menos una compra en el rango */
+            activeCustomers: number;
+            /** @description Clientes creados en el rango */
+            newCustomers: number;
+            /** @description Ventas a clientes en el rango (las anuladas no cuentan; las a crédito sí) */
+            totalPurchases: number;
+            /** @description Compra promedio, en pesos colombianos (COP) */
+            averagePurchaseValue: number;
+            /** @description Lo vendido a clientes dividido entre los clientes activos, en pesos colombianos (COP) */
+            customerLifetimeValue: number;
+        };
+        TopCustomersReport: {
+            /** @description Clientes que compraron en el rango, del que más gastó al que menos */
+            data: {
+                customerId: string;
+                customerName: string;
+                email: string | null;
+                /** @description Compras en el rango */
+                totalPurchases: number;
+                /** @description Lo que compró, en pesos colombianos (COP) */
+                totalSpent: number;
+                /** @description Compra promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /**
+                 * Format: date
+                 * @description Día de su última compra (AAAA-MM-DD, hora de Colombia)
+                 */
+                lastPurchaseDay: string;
+                /** @description Compras por cada 30 días del rango, con dos decimales */
+                frequency: number;
+            }[];
+        };
+        CustomerSegmentsReport: {
+            /** @description Los 4 segmentos, o ninguno si nadie compró. Ordenados por gasto, VIP es el 10 % de los clientes, Premium el 20 % siguiente, Regular el 40 % siguiente (cada uno al menos un cliente) y Ocasional el resto */
+            data: {
+                /** @enum {string} */
+                segment: "VIP" | "Premium" | "Regular" | "Ocasional";
+                customerCount: number;
+                /** @description Lo que compró el segmento, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Lo que compró en promedio cada cliente, en pesos colombianos (COP) */
+                averageSpent: number;
+                /** @description Parte de lo comprado por todos los segmentos, en porcentaje con dos decimales */
+                percentage: number;
+            }[];
+        };
+        CustomerRetentionReport: {
+            /** @description Clientes activos sobre todos los clientes, en porcentaje con dos decimales */
+            retentionRate: number;
+            /** @description Tasa de abandono: lo que falta para 100, en porcentaje con dos decimales */
+            churnRate: number;
+            /** @description Su última compra del rango fue hace 30 días o menos, contados desde hoy */
+            activeCustomers: number;
+            /** @description Todos los demás, hayan comprado o no */
+            inactiveCustomers: number;
+            /** @description Con una sola compra en el rango */
+            newCustomers: number;
+            /** @description Con más de una compra en el rango */
+            returningCustomers: number;
+            /** @description Días entre compras de los recurrentes, con un decimal */
+            averageDaysBetweenPurchases: number;
+        };
+        CustomerActivityReport: {
+            /** @description Los 5 grupos según los días desde la última compra: 0-30, 30-90, 90-180, más de 180 y sin compras en el rango */
+            data: {
+                /** @description Nombre del grupo */
+                segment: string;
+                customerCount: number;
+                /** @description Parte de todos los clientes, en porcentaje con dos decimales */
+                percentage: number;
+                /** @description Lo que gastó en el rango cada cliente, en promedio, en pesos colombianos (COP) */
+                averageSpent: number;
+                /** @description Referencia fija del grupo (su punto medio), no un promedio; `null` en los que no compraron */
+                daysSinceLastPurchase: number | null;
+            }[];
+        };
+        CustomerCohortsReport: {
+            /** @description Las 12 cohortes más recientes, de la más nueva a la más antigua */
+            data: {
+                /** @description Mes de la primera compra (AAAA-MM, hora de Colombia) */
+                cohortMonth: string;
+                /** @description Clientes que compraron por primera vez ese mes */
+                cohortSize: number;
+                /** @description 13 meses: el de la primera compra y los 12 siguientes */
+                retentionByMonth: {
+                    /** @description Meses después de la primera compra; 0 es el mismo mes */
+                    month: number;
+                    /** @description Ese mes (AAAA-MM) */
+                    calendarMonth: string;
+                    /** @description Cuántos del grupo compraron ese mes */
+                    retainedCustomers: number;
+                    /** @description Parte del grupo que compró ese mes, en porcentaje con dos decimales */
+                    retentionRate: number;
+                }[];
+            }[];
         };
         SalesReport: {
             summary: {
@@ -11546,6 +11747,434 @@ export interface operations {
             };
         };
     };
+    getCustomerSummaryReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSummaryReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTopCustomersReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopCustomersReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerSegmentsReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSegmentsReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerRetentionReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRetentionReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerActivityReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerActivityReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerCohortReport: {
+        parameters: {
+            query?: {
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCohortsReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -11794,9 +12423,14 @@ export type CreatedOrganization = components['schemas']['CreatedOrganization'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
+export type CustomerActivityReport = components['schemas']['CustomerActivityReport'];
 export type CustomerBalance = components['schemas']['CustomerBalance'];
+export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type CustomerRetentionReport = components['schemas']['CustomerRetentionReport'];
+export type CustomerSegmentsReport = components['schemas']['CustomerSegmentsReport'];
+export type CustomerSummaryReport = components['schemas']['CustomerSummaryReport'];
 export type DashboardCashStatus = components['schemas']['DashboardCashStatus'];
 export type DashboardDayIndicators = components['schemas']['DashboardDayIndicators'];
 export type DashboardKpis = components['schemas']['DashboardKpis'];
@@ -11875,6 +12509,7 @@ export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
 export type Supplier = components['schemas']['Supplier'];
 export type SupplierPage = components['schemas']['SupplierPage'];
+export type TopCustomersReport = components['schemas']['TopCustomersReport'];
 export type Unavailable = components['schemas']['Unavailable'];
 export type UnclosedShiftList = components['schemas']['UnclosedShiftList'];
 export type UnitMeasure = components['schemas']['UnitMeasure'];
