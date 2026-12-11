@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
@@ -290,6 +290,58 @@ describe('invitaciones por HTTP', () => {
       expect((await cancel(admin, id)).status).toBe(403);
       expect((await cancel('', id)).status).toBe(401);
       expect((await cancel(owner, 'no-es-uuid')).status).toBe(422);
+      await expect(statusOf(id)).resolves.toBe('pending');
+    });
+  });
+
+  describe('aceptar', () => {
+    it('quien fue dado de baja mientras aceptaba recibe 409 y no entra a la otra organización', async () => {
+      const person = await fixtures.createUser('baja-y-acepta');
+      await db.membership.create({ data: { userId: person.id, organizationId: alpha.organization.id, role: 'ADMIN' } });
+      const { id } = await invited(betaOwner, person.email, beta.store.id);
+      const cookie = await signIn(app, person.email);
+
+      // The request is let in with its session and then held at the invitation,
+      // so the baja commits before it goes on.
+      const pending = await db.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`LOCK TABLE invitations IN ACCESS EXCLUSIVE MODE`;
+          const response = request(app)
+            .post(ACCEPT)
+            .set({ ...APP_HEADERS, cookie })
+            .send({ invitationId: id })
+            .then((res) => res);
+          await vi.waitFor(
+            async () => {
+              const [row] = await db.$queryRaw<{ waiting: number }[]>`
+                SELECT count(*)::int AS waiting FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+              expect(row?.waiting).toBeGreaterThan(0);
+            },
+            { timeout: 20_000, interval: 50 },
+          );
+          const removed = await request(app).delete(`/api/v1/users/${person.id}`).set('cookie', owner);
+          expect(removed.status).toBe(200);
+          // Wrapped: returning the promise itself would hold the commit until it answers.
+          return { response };
+        },
+        { timeout: 30_000 },
+      );
+      const res = await pending.response;
+
+      expect(res.status).toBe(409);
+      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+      expect(res.body).toMatchObject({
+        type: 'urn:pos-agil:problem:conflict',
+        title: 'Conflicto',
+        status: 409,
+        detail: 'Esta cuenta está dada de baja. Pide al propietario que la restaure antes de aceptar la invitación',
+      });
+      // The web's invitation page reads `message`.
+      expect(res.body.message).toBe(res.body.detail);
+      await expect(
+        db.membership.count({ where: { userId: person.id, organizationId: beta.organization.id } }),
+      ).resolves.toBe(0);
       await expect(statusOf(id)).resolves.toBe('pending');
     });
   });

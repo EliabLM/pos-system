@@ -6,6 +6,7 @@ import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
 import { withJsonListNulls } from './json-lists.js';
+import { problemContentType, withoutRemovedMembers } from './member-guard.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
 import { createOwnSeller, ensureOwnSellers } from '../prisma/own-seller.js';
 import {
@@ -237,7 +238,7 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
-    database: prismaAdapter(withJsonListNulls(systemDb), { provider: 'postgresql' }),
+    database: prismaAdapter(withoutRemovedMembers(withJsonListNulls(systemDb)), { provider: 'postgresql' }),
     secret: process.env.BETTER_AUTH_SECRET,
     // Outside production it may be missing: Better Auth infers it per request.
     baseURL: baseURL ?? process.env.BETTER_AUTH_URL,
@@ -258,7 +259,7 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
     ...(trustedOrigins ? { trustedOrigins } : {}),
     ...(disabledPaths ? { disabledPaths } : {}),
-    plugins: [...options.plugins, ...plugins],
+    plugins: [...options.plugins, problemContentType, ...plugins],
   });
   // The actor resolver reads it, so an entry names itself only once.
   return Object.assign(auth, { entryChannel: channel });
