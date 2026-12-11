@@ -15,6 +15,7 @@ asistente dan lo mismo:
 | `@pos/core/sales-reports` | Los 5 reportes de ventas como casos de uso: reciben el actor y rechazan a quien no es propietario. |
 | `@pos/core/financial-reports` | Flujo de caja, pérdidas y ganancias y rentabilidad (#360). |
 | `@pos/core/inventory-reports` | Estado del stock, valorización, rotación y movimientos (#360). |
+| `@pos/core/customer-reports` | Los 6 reportes de clientes (#361), igual: casos de uso solo del propietario. |
 
 La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
 y la API desde `pos-system-server/src/reports/`. Exportar a Excel o PDF se queda en
@@ -81,6 +82,28 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   `totalAdjustments` suma las cantidades de los ajustes, y cada una es el stock que dejó
   el ajuste.
 
+## Reportes de clientes en la API
+
+`from`, `to` y `storeId` como en los de ventas, salvo las cohortes, que leen toda la
+historia y solo aceptan `storeId`.
+
+| Endpoint | Qué da |
+|----------|--------|
+| `GET /api/v1/reports/customers/summary` | Clientes del negocio, cuántos compraron y cuántos se crearon en el rango, compra promedio y lo vendido por cliente activo |
+| `GET /api/v1/reports/customers/top` | Compras, gasto, ticket, última compra y frecuencia (compras por cada 30 días) de cada cliente que compró |
+| `GET /api/v1/reports/customers/segments` | Los clientes que compraron, por gasto: VIP (10 %), Premium (20 %), Regular (40 %) y Ocasional (el resto); cada uno de los tres primeros tiene al menos un cliente |
+| `GET /api/v1/reports/customers/retention` | Activos (compraron hace 30 días o menos, contados desde hoy), inactivos, nuevos (una sola compra en el rango), recurrentes y días entre compras |
+| `GET /api/v1/reports/customers/activity` | Los clientes según los días desde su última compra del rango: 0-30, 30-90, 90-180, más de 180 y sin compras |
+| `GET /api/v1/reports/customers/cohorts` | Los clientes por el mes de su primera compra y cuántos vuelven en los 12 meses siguientes; las 12 cohortes más recientes |
+
+Reglas:
+
+- Solo cuentan los clientes que no están borrados. Una venta sin cliente no es de
+  ningún reporte de clientes; las anuladas tampoco y las a crédito sí.
+- La tienda filtra las compras. Los clientes son del negocio, no de una tienda: el
+  total de clientes no cambia, y quien no compró en ella cuenta como inactivo o sin
+  compras.
+
 ## Dashboard (#362)
 
 El dashboard es de **cualquier miembro**. El propietario ve todas las tiendas o la que
@@ -111,7 +134,7 @@ Alertas de stock:
 - El stock es de la organización, no de cada tienda: con `storeId` (y para el
   administrador) solo la media cuenta las ventas de la tienda.
 
-## Cómo añadir un reporte (#361)
+## Cómo añadir un reporte
 
 1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:
    una plantilla de `$queryRaw` por consulta, con los filtros opcionales como
