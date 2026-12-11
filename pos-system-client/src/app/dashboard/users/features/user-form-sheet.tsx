@@ -64,8 +64,9 @@ export default function UserFormSheet({
   const updateMutation = useUpdateUser();
   const { data: activeStores } = useActiveStores();
 
+  const isAdmin = itemSelected?.role === 'ADMIN';
   // #183: `updateUser` rejects an owner's password, one's own included.
-  const canChangePassword = itemSelected?.role === 'ADMIN';
+  const canChangePassword = isAdmin;
   // #193: an active owner is never deactivated from here; an inactive one can be reactivated.
   const canChangeStatus = !(itemSelected?.role === 'OWNER' && itemSelected.isActive);
 
@@ -103,7 +104,8 @@ export default function UserFormSheet({
         userId: itemSelected.id,
         updateData: {
           name: data.name,
-          storeId: data.storeId,
+          // #410: an administrator who already has no store keeps being editable.
+          ...(isAdmin && !data.storeId ? {} : { storeId: data.storeId }),
           ...(canChangeStatus ? { isActive: data.active } : {}),
           ...(data.password ? { password: data.password } : {}),
         },
@@ -327,15 +329,15 @@ export default function UserFormSheet({
                       <FormLabel>
                         <div className="flex items-center gap-2">
                           <IconBuildingStore className="size-4" />
-                          Tienda (opcional)
+                          {isAdmin ? 'Tienda' : 'Tienda (opcional)'}
                         </div>
                       </FormLabel>
                       <Select
                         onValueChange={(value) => {
                           field.onChange(value === 'none' ? null : value);
                         }}
-                        defaultValue={field.value ?? 'none'}
-                        value={field.value ?? 'none'}
+                        // '' shows the placeholder: an administrator has no "Ninguna".
+                        value={field.value ?? (isAdmin ? '' : 'none')}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -343,7 +345,7 @@ export default function UserFormSheet({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="none">Ninguna</SelectItem>
+                          {!isAdmin && <SelectItem value="none">Ninguna</SelectItem>}
                           {activeStores?.map((store) => (
                             <SelectItem key={store.id} value={store.id}>
                               {store.name}

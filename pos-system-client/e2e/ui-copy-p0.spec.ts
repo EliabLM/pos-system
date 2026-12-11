@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { OWNER, loginUI } from './fixtures/auth';
+import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
 // #216: textos que solo se ven en paneles y menús abiertos en el navegador.
 test.beforeEach(async ({ page }) => loginUI(page, OWNER));
@@ -15,6 +15,22 @@ test('P0 editar a un propietario muestra su rol', async ({ page }) => {
   await expect(sheet.getByText('Acceso completo al negocio')).toBeVisible();
   await expect(sheet.getByText(/Administrador|Acceso limitado|nuevos usuarios/)).toHaveCount(0);
 });
+
+// #410: un administrador no puede quedar sin tienda; un propietario sí.
+for (const { who, email, none } of [
+  { who: 'administrador', email: ADMIN.email, none: 0 },
+  { who: 'propietario', email: OWNER.email, none: 1 },
+]) {
+  test(`P0 editar a un ${who} ${none ? 'ofrece' : 'no ofrece'} Ninguna en la tienda`, async ({ page }) => {
+    await page.goto('/dashboard/users');
+    await page.getByRole('row').filter({ hasText: email }).getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: 'Editar' }).click();
+    await page.getByRole('dialog').getByRole('combobox').click();
+
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Ninguna' })).toHaveCount(none);
+  });
+}
 
 test('P0 el menú Columnas de Compras está en español', async ({ page }) => {
   await page.goto('/dashboard/purchases');
