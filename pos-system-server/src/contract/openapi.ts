@@ -260,6 +260,11 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
         name: 'Reportes',
         description: 'Reportes del negocio, solo para el propietario: montos en COP y días en hora de Colombia',
       },
+      {
+        name: 'Dashboard',
+        description:
+          'Cómo va el negocio, para cualquier miembro (el administrador solo con su tienda): montos en COP y días en hora de Colombia',
+      },
       { name: 'Auditoría', description: 'Quién hizo qué en la organización, solo para el propietario' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],

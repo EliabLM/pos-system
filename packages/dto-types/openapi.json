@@ -44,6 +44,10 @@
       "description": "Reportes del negocio, solo para el propietario: montos en COP y días en hora de Colombia"
     },
     {
+      "name": "Dashboard",
+      "description": "Cómo va el negocio, para cualquier miembro (el administrador solo con su tienda): montos en COP y días en hora de Colombia"
+    },
+    {
       "name": "Auditoría",
       "description": "Quién hizo qué en la organización, solo para el propietario"
     },
@@ -9692,6 +9696,514 @@
         }
       }
     },
+    "/api/v1/dashboard/kpis": {
+      "get": {
+        "operationId": "getDashboardKpis",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Ventas de hoy comparadas con las de ayer. Cualquier miembro; el administrador solo ve su tienda",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Los indicadores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardKpis"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/sales-by-period": {
+      "get": {
+        "operationId": "getDashboardSalesByPeriod",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Ventas por hora, día o mes, para el gráfico. Cualquier miembro; el administrador solo ve su tienda",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "`day`: las últimas 24 horas, por hora. `week` (por defecto) y `month`: hoy y los 7 o 30 días anteriores, por día. `year`: este mes y los 12 anteriores, por mes",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "El gráfico termina este día (AAAA-MM-DD, hora de Colombia). Por defecto, hoy",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las ventas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSalesByPeriod"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/top-products": {
+      "get": {
+        "operationId": "getDashboardTopProducts",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Los productos que más vendieron. Cualquier miembro; el administrador solo ve su tienda",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Hoy, o hoy y los 7 (por defecto), 30 o 365 días anteriores",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "week",
+                "month",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Cuántos productos (10 por defecto)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Los productos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardTopProducts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/cash-status": {
+      "get": {
+        "operationId": "getDashboardCashStatus",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Lo cobrado un día por medio de pago. Cualquier miembro; el administrador solo ve su tienda",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Lo cobrado este día (AAAA-MM-DD, hora de Colombia). Por defecto, hoy",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La caja del día",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardCashStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/stock-alerts": {
+      "get": {
+        "operationId": "getDashboardStockAlerts",
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Alertas de stock, con los días que faltan para agotarse. Cualquier miembro; el administrador solo ve su tienda",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las alertas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStockAlerts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations": {
       "get": {
         "operationId": "listInvitations",
@@ -11602,6 +12114,382 @@
           "balance",
           "sales",
           "payments"
+        ]
+      },
+      "DashboardDayIndicators": {
+        "type": "object",
+        "properties": {
+          "revenue": {
+            "type": "number",
+            "description": "Total vendido, en pesos colombianos (COP)"
+          },
+          "salesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Número de ventas (las anuladas no cuentan; las a crédito sí)"
+          },
+          "averageTicket": {
+            "type": "number",
+            "description": "Venta promedio, en pesos colombianos (COP)"
+          }
+        },
+        "required": [
+          "revenue",
+          "salesCount",
+          "averageTicket"
+        ]
+      },
+      "DashboardKpis": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Hoy (AAAA-MM-DD, hora de Colombia)"
+          },
+          "today": {
+            "$ref": "#/components/schemas/DashboardDayIndicators"
+          },
+          "yesterday": {
+            "$ref": "#/components/schemas/DashboardDayIndicators"
+          },
+          "change": {
+            "type": "object",
+            "properties": {
+              "revenue": {
+                "type": "number",
+                "description": "Cambio del total vendido, en porcentaje con dos decimales"
+              },
+              "salesCount": {
+                "type": "number",
+                "description": "Cambio del número de ventas, en porcentaje con dos decimales"
+              },
+              "averageTicket": {
+                "type": "number",
+                "description": "Cambio de la venta promedio, en porcentaje con dos decimales"
+              }
+            },
+            "required": [
+              "revenue",
+              "salesCount",
+              "averageTicket"
+            ],
+            "description": "Hoy contra ayer. Si ayer fue 0 y hoy no, 100"
+          }
+        },
+        "required": [
+          "date",
+          "today",
+          "yesterday",
+          "change"
+        ]
+      },
+      "DashboardSalesByPeriod": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "description": "`AAAA-MM-DD HH:00` con `day`, `AAAA-MM-DD` con `week` y `month`, `AAAA-MM-01` con `year` (hora de Colombia)"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "salesCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "averageTicket": {
+                  "type": "number",
+                  "description": "Venta promedio, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "revenue",
+                "salesCount",
+                "averageTicket"
+              ]
+            },
+            "description": "Del más antiguo al más reciente, también los periodos sin ventas"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DashboardTopProducts": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "productImage": {
+                  "description": "URL de la foto",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantitySold": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                },
+                "totalRevenue": {
+                  "type": "number",
+                  "description": "Total vendido del producto, en pesos colombianos (COP)"
+                },
+                "numberOfSales": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Ventas en las que está"
+                },
+                "percentageOfTotal": {
+                  "type": "number",
+                  "description": "Parte de todo lo vendido en el periodo, en porcentaje con dos decimales"
+                },
+                "categoryName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brandName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "currentStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades que quedan"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "productImage",
+                "quantitySold",
+                "totalRevenue",
+                "numberOfSales",
+                "percentageOfTotal",
+                "categoryName",
+                "brandName",
+                "currentStock"
+              ]
+            },
+            "description": "Del que más vendió al que menos"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DashboardCashStatus": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "El día consultado (hora de Colombia)"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paymentMethodId": {
+                  "type": "string"
+                },
+                "paymentMethodName": {
+                  "type": "string"
+                },
+                "paymentType": {
+                  "type": "string",
+                  "enum": [
+                    "CASH",
+                    "CARD",
+                    "TRANSFER",
+                    "CREDIT",
+                    "CHECK",
+                    "OTHER"
+                  ]
+                },
+                "totalAmount": {
+                  "type": "number",
+                  "description": "Lo cobrado, en pesos colombianos (COP)"
+                },
+                "transactionCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Pagos recibidos con el medio, abonos incluidos"
+                },
+                "percentageOfTotal": {
+                  "type": "number",
+                  "description": "Parte de todo lo cobrado ese día, en porcentaje con dos decimales"
+                },
+                "averageTransactionAmount": {
+                  "type": "number",
+                  "description": "Pago promedio, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "paymentMethodId",
+                "paymentMethodName",
+                "paymentType",
+                "totalAmount",
+                "transactionCount",
+                "percentageOfTotal",
+                "averageTransactionAmount"
+              ]
+            },
+            "description": "Del que más cobró al que menos. El medio Crédito no sale: es deuda, no dinero"
+          }
+        },
+        "required": [
+          "date",
+          "data"
+        ]
+      },
+      "DashboardStockAlerts": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "productImage": {
+                  "description": "URL de la foto",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "currentStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades que quedan"
+                },
+                "minStock": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Stock mínimo"
+                },
+                "stockDifference": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`currentStock - minStock`: cero o negativo"
+                },
+                "percentageRemaining": {
+                  "type": "number",
+                  "description": "Stock sobre el mínimo (0 si el mínimo es 0), en porcentaje con dos decimales"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "warning",
+                    "info"
+                  ],
+                  "description": "`critical`: agotado o bajo el 20 % del mínimo; `warning`: bajo el 50 %; `info`: el resto"
+                },
+                "dailySalesAverage": {
+                  "type": "number",
+                  "description": "Unidades vendidas por día en los últimos 30 días, hoy incluido"
+                },
+                "daysUntilStockout": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Días que faltan para agotarse a ese ritmo; `null` si no se vendió"
+                },
+                "categoryName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brandName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sku": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "barcode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "productImage",
+                "currentStock",
+                "minStock",
+                "stockDifference",
+                "percentageRemaining",
+                "severity",
+                "dailySalesAverage",
+                "daysUntilStockout",
+                "categoryName",
+                "brandName",
+                "sku",
+                "barcode"
+              ]
+            },
+            "description": "Lo más grave primero (y luego lo que tiene menos unidades). Como mucho 50"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "Health": {

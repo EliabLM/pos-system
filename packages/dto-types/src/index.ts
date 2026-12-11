@@ -1280,6 +1280,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas de hoy comparadas con las de ayer. Cualquier miembro; el administrador solo ve su tienda */
+        get: operations["getDashboardKpis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/sales-by-period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas por hora, día o mes, para el gráfico. Cualquier miembro; el administrador solo ve su tienda */
+        get: operations["getDashboardSalesByPeriod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los productos que más vendieron. Cualquier miembro; el administrador solo ve su tienda */
+        get: operations["getDashboardTopProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/cash-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo cobrado un día por medio de pago. Cualquier miembro; el administrador solo ve su tienda */
+        get: operations["getDashboardCashStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/stock-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alertas de stock, con los días que faltan para agotarse. Cualquier miembro; el administrador solo ve su tienda */
+        get: operations["getDashboardStockAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -1746,6 +1831,117 @@ export interface components {
                     id: string;
                     saleNumber: string;
                 };
+            }[];
+        };
+        DashboardDayIndicators: {
+            /** @description Total vendido, en pesos colombianos (COP) */
+            revenue: number;
+            /** @description Número de ventas (las anuladas no cuentan; las a crédito sí) */
+            salesCount: number;
+            /** @description Venta promedio, en pesos colombianos (COP) */
+            averageTicket: number;
+        };
+        DashboardKpis: {
+            /**
+             * Format: date
+             * @description Hoy (AAAA-MM-DD, hora de Colombia)
+             */
+            date: string;
+            today: components["schemas"]["DashboardDayIndicators"];
+            yesterday: components["schemas"]["DashboardDayIndicators"];
+            /** @description Hoy contra ayer. Si ayer fue 0 y hoy no, 100 */
+            change: {
+                /** @description Cambio del total vendido, en porcentaje con dos decimales */
+                revenue: number;
+                /** @description Cambio del número de ventas, en porcentaje con dos decimales */
+                salesCount: number;
+                /** @description Cambio de la venta promedio, en porcentaje con dos decimales */
+                averageTicket: number;
+            };
+        };
+        DashboardSalesByPeriod: {
+            /** @description Del más antiguo al más reciente, también los periodos sin ventas */
+            data: {
+                /** @description `AAAA-MM-DD HH:00` con `day`, `AAAA-MM-DD` con `week` y `month`, `AAAA-MM-01` con `year` (hora de Colombia) */
+                period: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                salesCount: number;
+                /** @description Venta promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+            }[];
+        };
+        DashboardTopProducts: {
+            /** @description Del que más vendió al que menos */
+            data: {
+                productId: string;
+                productName: string;
+                /** @description URL de la foto */
+                productImage: string | null;
+                /** @description Unidades vendidas */
+                quantitySold: number;
+                /** @description Total vendido del producto, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Ventas en las que está */
+                numberOfSales: number;
+                /** @description Parte de todo lo vendido en el periodo, en porcentaje con dos decimales */
+                percentageOfTotal: number;
+                categoryName: string | null;
+                brandName: string | null;
+                /** @description Unidades que quedan */
+                currentStock: number;
+            }[];
+        };
+        DashboardCashStatus: {
+            /**
+             * Format: date
+             * @description El día consultado (hora de Colombia)
+             */
+            date: string;
+            /** @description Del que más cobró al que menos. El medio Crédito no sale: es deuda, no dinero */
+            data: {
+                paymentMethodId: string;
+                paymentMethodName: string;
+                /** @enum {string} */
+                paymentType: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                /** @description Lo cobrado, en pesos colombianos (COP) */
+                totalAmount: number;
+                /** @description Pagos recibidos con el medio, abonos incluidos */
+                transactionCount: number;
+                /** @description Parte de todo lo cobrado ese día, en porcentaje con dos decimales */
+                percentageOfTotal: number;
+                /** @description Pago promedio, en pesos colombianos (COP) */
+                averageTransactionAmount: number;
+            }[];
+        };
+        DashboardStockAlerts: {
+            /** @description Lo más grave primero (y luego lo que tiene menos unidades). Como mucho 50 */
+            data: {
+                productId: string;
+                productName: string;
+                /** @description URL de la foto */
+                productImage: string | null;
+                /** @description Unidades que quedan */
+                currentStock: number;
+                /** @description Stock mínimo */
+                minStock: number;
+                /** @description `currentStock - minStock`: cero o negativo */
+                stockDifference: number;
+                /** @description Stock sobre el mínimo (0 si el mínimo es 0), en porcentaje con dos decimales */
+                percentageRemaining: number;
+                /**
+                 * @description `critical`: agotado o bajo el 20 % del mínimo; `warning`: bajo el 50 %; `info`: el resto
+                 * @enum {string}
+                 */
+                severity: "critical" | "warning" | "info";
+                /** @description Unidades vendidas por día en los últimos 30 días, hoy incluido */
+                dailySalesAverage: number;
+                /** @description Días que faltan para agotarse a ese ritmo; `null` si no se vendió */
+                daysUntilStockout: number | null;
+                categoryName: string | null;
+                brandName: string | null;
+                sku: string | null;
+                barcode: string | null;
             }[];
         };
         Health: {
@@ -10121,6 +10317,356 @@ export interface operations {
             };
         };
     };
+    getDashboardKpis: {
+        parameters: {
+            query?: {
+                /** @description Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los indicadores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardKpis"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDashboardSalesByPeriod: {
+        parameters: {
+            query?: {
+                /** @description Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida */
+                storeId?: string;
+                /** @description `day`: las últimas 24 horas, por hora. `week` (por defecto) y `month`: hoy y los 7 o 30 días anteriores, por día. `year`: este mes y los 12 anteriores, por mes */
+                period?: "day" | "week" | "month" | "year";
+                /** @description El gráfico termina este día (AAAA-MM-DD, hora de Colombia). Por defecto, hoy */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las ventas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSalesByPeriod"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDashboardTopProducts: {
+        parameters: {
+            query?: {
+                /** @description Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida */
+                storeId?: string;
+                /** @description Hoy, o hoy y los 7 (por defecto), 30 o 365 días anteriores */
+                period?: "today" | "week" | "month" | "year";
+                /** @description Cuántos productos (10 por defecto) */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los productos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardTopProducts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDashboardCashStatus: {
+        parameters: {
+            query?: {
+                /** @description Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida */
+                storeId?: string;
+                /** @description Lo cobrado este día (AAAA-MM-DD, hora de Colombia). Por defecto, hoy */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La caja del día */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardCashStatus"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDashboardStockAlerts: {
+        parameters: {
+            query?: {
+                /** @description Solo esta tienda (sin él, todas). El administrador siempre recibe la suya, pida lo que pida */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las alertas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardStockAlerts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -10371,6 +10917,12 @@ export type Customer = components['schemas']['Customer'];
 export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type DashboardCashStatus = components['schemas']['DashboardCashStatus'];
+export type DashboardDayIndicators = components['schemas']['DashboardDayIndicators'];
+export type DashboardKpis = components['schemas']['DashboardKpis'];
+export type DashboardSalesByPeriod = components['schemas']['DashboardSalesByPeriod'];
+export type DashboardStockAlerts = components['schemas']['DashboardStockAlerts'];
+export type DashboardTopProducts = components['schemas']['DashboardTopProducts'];
 export type DeletedStockMovement = components['schemas']['DeletedStockMovement'];
 export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
 export type Health = components['schemas']['Health'];
