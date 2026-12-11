@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/table';
 import { useAuditLogs } from '@/hooks/useAuditLogs';
 import { BUSINESS_TIME_ZONE } from '@/lib/time';
-import { describeAuditEntry, EVENT_LABELS } from './describe-audit-entry';
 
 const PAGE_SIZE = 50;
 
@@ -79,19 +78,19 @@ const AuditList = () => {
                       <TableRow key={entry.id}>
                         <TableCell>{dateTime.format(new Date(entry.createdAt))}</TableCell>
                         <TableCell>
-                          {entry.actorName ?? 'Usuario eliminado'}
+                          {entry.user?.name ?? 'Usuario eliminado'}
                           {entry.assistant && (
                             <span className='block text-xs text-muted-foreground'>
-                              Canal: Asistente ({entry.assistant}
-                              {entry.assistantDomain && ` · ${entry.assistantDomain}`})
+                              Canal: Asistente ({entry.assistant.name}
+                              {entry.assistant.domain && ` · ${entry.assistant.domain}`})
                             </span>
                           )}
                         </TableCell>
                         <TableCell className='font-medium'>
-                          {entry.event ? EVENT_LABELS[entry.event] : '—'}
+                          {entry.eventLabel ?? '—'}
                         </TableCell>
                         <TableCell className='whitespace-normal'>
-                          {describeAuditEntry(entry)}
+                          {entry.description}
                         </TableCell>
                       </TableRow>
                     ))}

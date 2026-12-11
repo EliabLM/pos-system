@@ -1161,6 +1161,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quién hizo qué en la organización, de lo más reciente a lo más antiguo. Solo el propietario */
+        get: operations["listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1240,6 +1257,31 @@ export interface components {
         };
         AssistantConnectionRemoved: {
             id: string;
+        };
+        AuditLogEntry: {
+            id: string;
+            /** @description Fecha y hora (ISO 8601) */
+            createdAt: string;
+            /** @description Identificador de la acción, como `sale.cancelled` */
+            event: string | null;
+            /** @description La acción en español, como «Venta anulada» */
+            eventLabel: string | null;
+            /** @description Los datos clave en una línea; vacía cuando la acción lo dice todo */
+            description: string;
+            /** @description Quién lo hizo; `null` si ya no existe */
+            user: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Desde dónde: `WEB`, `APP` o `ASSISTANT` (un asistente). `null` en lo registrado antes de guardar el canal */
+            channel: ("WEB" | "APP" | "ASSISTANT") | null;
+            /** @description Solo con `channel` = `ASSISTANT` */
+            assistant: {
+                /** @description El nombre que el asistente se puso */
+                name: string;
+                /** @description Dominio de su `client_id`: de dónde viene de verdad */
+                domain: string | null;
+            } | null;
         };
         BusinessSetting: {
             key: string;
@@ -2517,6 +2559,10 @@ export interface components {
         };
         MemberPage: {
             data: components["schemas"]["Member"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        AuditLogPage: {
+            data: components["schemas"]["AuditLogEntry"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
     };
@@ -9225,11 +9271,91 @@ export interface operations {
             };
         };
     };
+    listAuditLogs: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Solo esta acción */
+                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                /** @description Solo lo que hizo esta persona */
+                userId?: string;
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from?: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de la auditoría */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }
 
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
 export type AssistantConnectionRemoved = components['schemas']['AssistantConnectionRemoved'];
+export type AuditLogEntry = components['schemas']['AuditLogEntry'];
+export type AuditLogPage = components['schemas']['AuditLogPage'];
 export type AuthError = components['schemas']['AuthError'];
 export type Brand = components['schemas']['Brand'];
 export type BrandPage = components['schemas']['BrandPage'];

@@ -1,5 +1,9 @@
-import type { AuditEntry } from '@/actions/audit';
-import type { AuditEvent } from '@pos/core/audit';
+import type { AuditEvent } from './audit.js';
+
+/**
+ * How the audit trail reads in Spanish (#27, #358): the label of each event and
+ * one line with its key data. Every entry (web, API) shows these.
+ */
 
 export const EVENT_LABELS: Record<AuditEvent, string> = {
   'auth.login': 'Inicio de sesión',
@@ -45,8 +49,17 @@ const amount = (value: unknown) => (typeof value === 'number' ? money.format(val
 const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '—');
 const role = (value: unknown) => ROLE_LABELS[text(value)] ?? text(value);
 
+export interface AuditFacts {
+  event: AuditEvent | null;
+  /** Name of the affected product or user, when the event is about one. */
+  targetName: string | null;
+  /** `old_values` and `new_values` of the row, as stored. */
+  oldValues: unknown;
+  newValues: unknown;
+}
+
 /** One Spanish line with the key data of an audit entry. */
-export const describeAuditEntry = (entry: AuditEntry): string => {
+export const describeAuditEntry = (entry: AuditFacts): string => {
   const before = asValues(entry.oldValues);
   const after = asValues(entry.newValues);
   const target = entry.targetName ?? '—';
