@@ -24,6 +24,19 @@ export const DEFAULT_CASH_REGISTER_NAME = 'Caja principal';
 export const STORE_NOT_FOUND_MESSAGE = 'Tienda no encontrada';
 export const DUPLICATE_STORE_NAME_MESSAGE = 'Ya existe una tienda con ese nombre en la organización';
 
+/** Message shared by the flows that assign a store to a member (#93). */
+export const STORE_NOT_AVAILABLE_MESSAGE = 'La tienda no existe, está inactiva o no es de tu organización';
+
+/**
+ * Store the OWNER may assign to a member: same organization, active and not
+ * deleted. Invitations (#89) and user updates (#93) share this rule.
+ */
+export const findAssignableStore = (db: Pick<PrismaClient, 'store'>, storeId: string, organizationId: string) =>
+  db.store.findFirst({
+    where: { id: storeId, organizationId, isActive: true, isDeleted: false },
+    select: { id: true, name: true },
+  });
+
 const notFound = () => new RuleError('NOT_FOUND', STORE_NOT_FOUND_MESSAGE);
 const duplicateName = () => new RuleError('CONFLICT', DUPLICATE_STORE_NAME_MESSAGE);
 

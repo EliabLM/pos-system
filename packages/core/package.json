@@ -58,6 +58,7 @@
     "./suppliers": "./dist/adapters/prisma/suppliers.js",
     "./tenant": "./dist/application/tenant-context.js",
     "./tenant-db": "./dist/adapters/prisma/tenant-db.js",
+    "./users": "./dist/adapters/prisma/users.js",
     "./validation": "./dist/domain/validation.js",
     "./violated-constraint": "./dist/adapters/prisma/violated-constraint.js"
   },
