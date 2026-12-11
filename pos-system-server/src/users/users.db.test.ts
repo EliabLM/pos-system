@@ -11,6 +11,7 @@ const USER = '/api/v1/users/{id}';
 const PASSWORD_PATH = '/api/v1/users/{id}/password';
 const RESTORE = '/api/v1/users/{id}/restore';
 const ME = '/api/v1/me';
+const AUDIT = '/api/v1/audit-logs';
 const NEW_PASSWORD = 'Otra#Clave2026';
 const CLIENT_ID = 'https://assistant.example.com/oauth/355-client.json';
 
@@ -378,6 +379,21 @@ describe('usuarios y membresías por HTTP', () => {
       expect(res.status).toBe(409);
       expect(res.body.detail).toBe('Ya existe un usuario con ese email');
       expect(await lifecycleOf(id)).toMatchObject({ userDeleted: true, membershipDeleted: true, sellerActive: false });
+    });
+
+    it('la baja y la restauración quedan en la auditoría, con quién y a quién', async () => {
+      const { id, name } = target.member;
+      await send('delete', USER, owner, id);
+      await send('post', RESTORE, owner, id);
+
+      const res = await request(app).get(AUDIT).query({ limit: 2 }).set('cookie', owner);
+      assertMatchesContract(contract, res, 'get', AUDIT);
+
+      const by = { id: alpha.owner.id, name: alpha.owner.name };
+      expect(res.body.data).toMatchObject([
+        { event: 'user.restored', eventLabel: 'Usuario restaurado', description: `${name} · Administrador`, user: by, channel: 'APP' },
+        { event: 'user.removed', eventLabel: 'Usuario dado de baja', description: `${name} · Administrador`, user: by, channel: 'APP' },
+      ]);
     });
 
     it('solo se restaura a quien está dado de baja', async () => {

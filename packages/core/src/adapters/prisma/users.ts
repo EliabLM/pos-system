@@ -28,7 +28,8 @@ import { isUniqueViolation } from './unique-violation.js';
  * - the baja (soft delete) checks sales and stock movements first, and in one
  *   transaction deactivates the linked seller (#90), closes the sessions and
  *   revokes the assistant connections in the organization (#336);
- * - restoring brings the person and their seller back, not their assistants.
+ * - restoring brings the person and their seller back, not their assistants;
+ * - the baja and the restoring are audited (#402).
  */
 export const USER_NOT_FOUND_MESSAGE = 'Usuario no encontrado';
 const OTHER_OWNER_MESSAGE = 'No puedes cambiar el rol, desactivar ni eliminar a otro propietario';
@@ -247,6 +248,22 @@ async function auditRoleChange(tx: Prisma.TransactionClient, actor: Actor, userI
   });
 }
 
+/** Audit row of a baja or its undo (#402), with the role the person has in the organization. */
+const auditLifecycle = (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  event: 'user.removed' | 'user.restored',
+  user: UserWithMemberships,
+) => {
+  const membership = user.memberships[0];
+  return audit(tx, actor, event, {
+    targetType: 'user',
+    targetId: user.id,
+    storeId: membership?.defaultStoreId ?? null,
+    newValues: { role: membership?.role ?? null },
+  });
+};
+
 /**
  * Edits a person: identity fields on the user, role and store on the
  * membership of the organization. A password closes all their sessions.
@@ -434,7 +451,7 @@ export async function softDeleteMember(
 export async function removeMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
-  await requireOrgUser(db, actor, userId);
+  const existing = await requireOrgUser(db, actor, userId);
   if (await isOrgOwner(db, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
 
   const sales = await systemDb.sale.count({ where: { userId } });
@@ -452,6 +469,7 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
     await assertOwnIdentity(userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
+    await auditLifecycle(tx, actor, 'user.removed', existing);
     return tx.user.findUniqueOrThrow({
       where: { id: userId },
       include: { memberships: orgMembershipInclude(actor.organizationId, true) },
@@ -491,10 +509,12 @@ export async function restoreMember(db: UsersDb, actor: Actor, userId: string): 
         where: { organizationId, userId, isDeleted: false },
         data: { isActive: true },
       });
-      return tx.user.findUniqueOrThrow({
+      const user = await tx.user.findUniqueOrThrow({
         where: { id: userId },
         include: { memberships: orgMembershipInclude(organizationId) },
       });
+      await auditLifecycle(tx, actor, 'user.restored', user);
+      return user;
     });
     return composeUser(restored);
   } catch (error) {

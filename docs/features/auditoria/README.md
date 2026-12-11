@@ -15,6 +15,8 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `invitation.accepted` | El invitado acepta | correo, rol, quién invitó |
 | `user.role_changed` | Cambia el rol de un miembro | rol anterior y nuevo |
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones) | número de sesiones cerradas; nunca la contraseña |
+| `user.removed` | El propietario da de baja a una persona (#402) | rol y tienda que tenía |
+| `user.restored` | El propietario restaura a una persona dada de baja (#402), por la API | rol y tienda con que vuelve |
 | `sale.cancelled` | Se anula una venta | número, total, estado anterior, motivo |
 | `sale.discount_applied` | El propietario vende por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
 | `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | precio de lista, precio aplicado, cantidad |
