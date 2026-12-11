@@ -25,6 +25,7 @@
     "./catalog-writes": "./dist/adapters/prisma/catalog-writes.js",
     "./catalogs": "./dist/adapters/prisma/catalogs.js",
     "./customer-balance": "./dist/adapters/prisma/customer-balance.js",
+    "./customer-reports": "./dist/adapters/prisma/customer-reports.js",
     "./customers": "./dist/adapters/prisma/customers.js",
     "./dashboard": "./dist/adapters/prisma/dashboard.js",
     "./db": "./dist/adapters/prisma/db.js",

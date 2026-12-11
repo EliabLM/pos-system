@@ -391,8 +391,15 @@ export interface CustomerMonthRow {
   month: string;
 }
 
-/** Months (business time) in which each live customer of the organization bought (cancelled sales excluded). */
-export const customerPurchaseMonths = (db: RawDb, organizationId: string): Promise<CustomerMonthRow[]> =>
+/**
+ * Months (business time) in which each live customer of the organization bought
+ * (cancelled sales excluded), optionally only in one store.
+ */
+export const customerPurchaseMonths = (
+  db: RawDb,
+  organizationId: string,
+  storeId: string | null = null,
+): Promise<CustomerMonthRow[]> =>
   db.$queryRaw<CustomerMonthRow[]>`
     SELECT s.customer_id::text AS "customerId",
            to_char(s.sale_date AT TIME ZONE ${BUSINESS_TIME_ZONE}, 'YYYY-MM') AS month
@@ -400,6 +407,7 @@ export const customerPurchaseMonths = (db: RawDb, organizationId: string): Promi
     JOIN customers c ON c.id = s.customer_id AND c.organization_id = s.organization_id AND c.is_deleted = false
     WHERE s.organization_id = ${organizationId}::uuid AND s.is_deleted = false
       AND s.status <> 'CANCELLED'::sale_status
+      AND (${storeId}::uuid IS NULL OR s.store_id = ${storeId}::uuid)
     GROUP BY 1, 2`;
 
 /**

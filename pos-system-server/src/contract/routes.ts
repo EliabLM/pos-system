@@ -16,6 +16,7 @@ import { createOrganizationRoute } from '../organizations/organizations.route.js
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createPurchaseRoutes } from '../purchases/purchases.route.js';
+import { createCustomerReportRoutes } from '../reports/customer-reports.route.js';
 import { createSalesReportRoutes } from '../reports/sales-reports.route.js';
 import { createFinancialReportRoutes } from '../reports/financial-reports.route.js';
 import { createInventoryReportRoutes } from '../reports/inventory-reports.route.js';
@@ -91,6 +92,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createDashboardRoutes(deps.actors, productImageUrl),
   ...createFinancialReportRoutes(deps.actors),
   ...createInventoryReportRoutes(deps.actors),
+  ...createCustomerReportRoutes(deps.actors),
   ...createInvitationRoutes(deps.actors, deps.auth),
   ];
 };

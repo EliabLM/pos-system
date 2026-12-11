@@ -24,7 +24,7 @@ import {
   IconTable,
   IconChartPie,
 } from '@tabler/icons-react';
-import { subMonths, format } from 'date-fns';
+import { subMonths, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   Line,
@@ -477,7 +477,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                     {cohorts.slice(0, 6).map((cohort) => (
                       <tr key={cohort.cohortMonth} className="border-b hover:bg-muted/50">
                         <td className="p-2 font-medium sticky left-0 bg-background">
-                          {format(new Date(cohort.cohortMonth), 'MMM yyyy', { locale: es })}
+                          {format(parseISO(`${cohort.cohortMonth}-01`), 'MMM yyyy', { locale: es })}
                         </td>
                         <td className="p-2 text-right">{cohort.cohortSize}</td>
                         {cohort.retentionByMonth.slice(0, 6).map((month) => {

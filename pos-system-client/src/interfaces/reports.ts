@@ -473,6 +473,8 @@ export interface CohortData {
   cohortSize: number;
   retentionByMonth: Array<{
     month: number;
+    /** `YYYY-MM`. */
+    calendarMonth: string;
     monthLabel: string;
     retainedCustomers: number;
     retentionRate: number;
