@@ -453,10 +453,33 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       ['con una fecha mal escrita', { from: '15/11/2026', to: '2026-11-15' }],
       ['con una tienda que no es un id', { ...DAY_15, storeId: 'centro' }],
       ['con un periodo desconocido', { ...DAY_15, period: 'quarter' }],
+      ['con más de 366 días', { from: '2025-01-01', to: '2026-01-03' }],
+      ['con todas las ventas desde el 2000', { from: '2000-01-01', to: '2026-12-31' }],
+      ['con un año anterior al 2000', { from: '1999-12-31', to: '2000-01-01' }],
+      ['con un año posterior al 2100', { from: '9999-12-30', to: '9999-12-31' }],
     ])('%s responde 422', async (_case, query) => {
       const res = await get('detailed', query);
 
       expect(res.status).toBe(422);
+      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    });
+
+    it('el rango largo dice el tope y señala `to`', async () => {
+      const res = await get('by-seller', { from: '2025-01-01', to: '2026-01-03' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors).toEqual([{ field: 'to', message: expect.stringContaining('366 días') }]);
+    });
+
+    it.each(REPORTS_LIST)('%s: un año completo hacia atrás, con 29 de febrero, cabe (367 días)', async (report) => {
+      const res = await get(report, { from: '2027-03-01', to: '2028-03-01' });
+
+      expect(res.status).toBe(200);
+    });
+
+    it('los años 2000 y 2100 caben', async () => {
+      expect((await get('by-product', { from: '2000-01-01', to: '2000-01-01' })).status).toBe(200);
+      expect((await get('by-product', { from: '2100-12-31', to: '2100-12-31' })).status).toBe(200);
     });
   });
 });
