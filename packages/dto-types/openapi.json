@@ -10204,6 +10204,339 @@
         }
       }
     },
+    "/api/v1/reports/financial/cash-flow": {
+      "get": {
+        "operationId": "getCashFlowReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Flujo de caja: lo cobrado por periodo y por medio de pago. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlowReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profit-loss": {
+      "get": {
+        "operationId": "getProfitLossReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitLossReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profitability": {
+      "get": {
+        "operationId": "getProfitabilityReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Rentabilidad por producto y por categoría. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitabilityReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations": {
       "get": {
         "operationId": "listInvitations",
@@ -14141,6 +14474,308 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "CashFlowReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "cashInflows": {
+                "type": "number",
+                "description": "Lo cobrado, en pesos colombianos (COP)"
+              },
+              "cashOutflows": {
+                "type": "number",
+                "description": "Salidas: hoy no se registra ninguna, siempre 0, en pesos colombianos (COP)"
+              },
+              "netCashFlow": {
+                "type": "number",
+                "description": "Entradas menos salidas, en pesos colombianos (COP)"
+              },
+              "cashByMethod": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "description": "Nombre del medio de pago"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo cobrado, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "amount"
+                  ]
+                },
+                "description": "Lo cobrado con cada medio de pago, del mayor al menor"
+              }
+            },
+            "required": [
+              "cashInflows",
+              "cashOutflows",
+              "netCashFlow",
+              "cashByMethod"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "inflows": {
+                  "type": "number",
+                  "description": "Entradas, en pesos colombianos (COP)"
+                },
+                "outflows": {
+                  "type": "number",
+                  "description": "Salidas, en pesos colombianos (COP)"
+                },
+                "net": {
+                  "type": "number",
+                  "description": "Neto, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "inflows",
+                "outflows",
+                "net"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitLossReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number",
+                "description": "Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP)"
+              },
+              "costOfGoodsSold": {
+                "type": "number",
+                "description": "Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP)"
+              },
+              "grossProfit": {
+                "type": "number",
+                "description": "Ganancia bruta: vendido menos costo, en pesos colombianos (COP)"
+              },
+              "grossMargin": {
+                "type": "number",
+                "description": "Ganancia bruta sobre lo vendido, en porcentaje con dos decimales"
+              },
+              "operatingExpenses": {
+                "type": "number",
+                "description": "Gastos de operación: hoy no se registran, siempre 0, en pesos colombianos (COP)"
+              },
+              "netProfit": {
+                "type": "number",
+                "description": "Ganancia neta, en pesos colombianos (COP)"
+              },
+              "netMargin": {
+                "type": "number",
+                "description": "Ganancia neta sobre lo vendido, en porcentaje con dos decimales"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "costOfGoodsSold",
+              "grossProfit",
+              "grossMargin",
+              "operatingExpenses",
+              "netProfit",
+              "netMargin"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cogs": {
+                  "type": "number",
+                  "description": "Costo de lo vendido, en pesos colombianos (COP)"
+                },
+                "grossProfit": {
+                  "type": "number",
+                  "description": "Ganancia bruta, en pesos colombianos (COP)"
+                },
+                "netProfit": {
+                  "type": "number",
+                  "description": "Ganancia neta, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "revenue",
+                "cogs",
+                "grossProfit",
+                "netProfit"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitabilityReport": {
+        "type": "object",
+        "properties": {
+          "byProduct": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "units": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin",
+                "units"
+              ]
+            },
+            "description": "Productos vendidos, del de mayor margen al de menor"
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "description": "`null`: los productos sin categoría",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "categoryName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                }
+              },
+              "required": [
+                "categoryId",
+                "categoryName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin"
+              ]
+            },
+            "description": "Categorías, de la que más vendió a la que menos"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "averageMargin": {
+                "type": "number",
+                "description": "Promedio de los márgenes de los productos, en porcentaje con dos decimales"
+              },
+              "topMarginProduct": {
+                "description": "El de mayor margen; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "topRevenueProduct": {
+                "description": "El que más vendió; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "averageMargin",
+              "topMarginProduct",
+              "topRevenueProduct"
+            ]
+          }
+        },
+        "required": [
+          "byProduct",
+          "byCategory",
+          "summary"
         ]
       },
       "CreatePendingSaleRequest": {

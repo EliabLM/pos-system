@@ -29,6 +29,7 @@
     "./dashboard": "./dist/adapters/prisma/dashboard.js",
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",
+    "./financial-reports": "./dist/adapters/prisma/financial-reports.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",
     "./images": "./dist/adapters/images/index.js",
     "./invitations": "./dist/adapters/prisma/invitations.js",

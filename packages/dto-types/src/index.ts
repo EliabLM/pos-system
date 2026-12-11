@@ -1365,6 +1365,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/financial/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Flujo de caja: lo cobrado por periodo y por medio de pago. Solo el propietario; el administrador recibe 403 */
+        get: operations["getCashFlowReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403 */
+        get: operations["getProfitLossReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/profitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rentabilidad por producto y por categoría. Solo el propietario; el administrador recibe 403 */
+        get: operations["getProfitabilityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -2371,6 +2422,110 @@ export interface components {
                 /** @description Unidades vendidas */
                 totalItems: number;
             }[];
+        };
+        CashFlowReport: {
+            summary: {
+                /** @description Lo cobrado, en pesos colombianos (COP) */
+                cashInflows: number;
+                /** @description Salidas: hoy no se registra ninguna, siempre 0, en pesos colombianos (COP) */
+                cashOutflows: number;
+                /** @description Entradas menos salidas, en pesos colombianos (COP) */
+                netCashFlow: number;
+                /** @description Lo cobrado con cada medio de pago, del mayor al menor */
+                cashByMethod: {
+                    /** @description Nombre del medio de pago */
+                    method: string;
+                    /** @description Lo cobrado, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
+            };
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                /** @description Entradas, en pesos colombianos (COP) */
+                inflows: number;
+                /** @description Salidas, en pesos colombianos (COP) */
+                outflows: number;
+                /** @description Neto, en pesos colombianos (COP) */
+                net: number;
+            }[];
+        };
+        ProfitLossReport: {
+            summary: {
+                /** @description Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP) */
+                costOfGoodsSold: number;
+                /** @description Ganancia bruta: vendido menos costo, en pesos colombianos (COP) */
+                grossProfit: number;
+                /** @description Ganancia bruta sobre lo vendido, en porcentaje con dos decimales */
+                grossMargin: number;
+                /** @description Gastos de operación: hoy no se registran, siempre 0, en pesos colombianos (COP) */
+                operatingExpenses: number;
+                /** @description Ganancia neta, en pesos colombianos (COP) */
+                netProfit: number;
+                /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
+                netMargin: number;
+            };
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo de lo vendido, en pesos colombianos (COP) */
+                cogs: number;
+                /** @description Ganancia bruta, en pesos colombianos (COP) */
+                grossProfit: number;
+                /** @description Ganancia neta, en pesos colombianos (COP) */
+                netProfit: number;
+            }[];
+        };
+        ProfitabilityReport: {
+            /** @description Productos vendidos, del de mayor margen al de menor */
+            byProduct: {
+                productId: string;
+                productName: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo actual de cada producto, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Ganancia, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
+                margin: number;
+                /** @description Unidades vendidas */
+                units: number;
+            }[];
+            /** @description Categorías, de la que más vendió a la que menos */
+            byCategory: {
+                /** @description `null`: los productos sin categoría */
+                categoryId: string | null;
+                categoryName: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo actual de cada producto, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Ganancia, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
+                margin: number;
+            }[];
+            summary: {
+                /** @description Promedio de los márgenes de los productos, en porcentaje con dos decimales */
+                averageMargin: number;
+                /** @description El de mayor margen; `null` si no hubo ventas */
+                topMarginProduct: string | null;
+                /** @description El que más vendió; `null` si no hubo ventas */
+                topRevenueProduct: string | null;
+            };
         };
         CreatePendingSaleRequest: {
             /**
@@ -10667,6 +10822,222 @@ export interface operations {
             };
         };
     };
+    getCashFlowReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashFlowReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProfitLossReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitLossReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProfitabilityReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitabilityReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -10891,6 +11262,7 @@ export type BusinessConfig = components['schemas']['BusinessConfig'];
 export type BusinessSetting = components['schemas']['BusinessSetting'];
 export type CancelPurchaseRequest = components['schemas']['CancelPurchaseRequest'];
 export type CancelSaleRequest = components['schemas']['CancelSaleRequest'];
+export type CashFlowReport = components['schemas']['CashFlowReport'];
 export type CashMovement = components['schemas']['CashMovement'];
 export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
@@ -10946,6 +11318,8 @@ export type Product = components['schemas']['Product'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type ProductRequest = components['schemas']['ProductRequest'];
+export type ProfitLossReport = components['schemas']['ProfitLossReport'];
+export type ProfitabilityReport = components['schemas']['ProfitabilityReport'];
 export type Purchase = components['schemas']['Purchase'];
 export type PurchaseItem = components['schemas']['PurchaseItem'];
 export type PurchasePage = components['schemas']['PurchasePage'];
