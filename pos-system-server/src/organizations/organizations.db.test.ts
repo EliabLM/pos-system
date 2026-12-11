@@ -274,6 +274,31 @@ describe('crear la organización por HTTP', () => {
     expect((await create(person.cookie, body)).status).toBe(201);
   });
 
+  it('si el alta de otra persona no suelta el turno, responde 503 pronto y se puede reintentar', async () => {
+    const person = await newcomer();
+    const body = input();
+
+    await db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
+
+        // Answered while the lock is still held: it did not wait for it.
+        const res = await create(person.cookie, body);
+
+        expect(res.status).toBe(503);
+        expect(res.headers['content-type']).toContain('application/problem+json');
+        expect(res.body).toMatchObject({
+          type: 'urn:pos-agil:problem:unavailable',
+          detail: 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos',
+        });
+      },
+      { timeout: 60_000 },
+    );
+
+    expect(await leftovers(person, body.name)).toEqual(NOTHING);
+    expect((await create(person.cookie, body)).status).toBe(201);
+  });
+
   it('se crea con @pos/api-client', async () => {
     const person = await newcomer();
     const api = createApiClient({ baseUrl: server.url, getCookie: () => person.cookie });

@@ -38,6 +38,9 @@ export interface NewOrganization {
 }
 
 const ALREADY_MEMBER_MESSAGE = 'El usuario ya pertenece a una organización';
+const BUSY_MESSAGE = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
+/** How long a creation waits for its turn: each one waiting holds a connection of the pool (#405). */
+const TURN_TIMEOUT = '5s';
 
 export async function createOrganization(userId: string, input: NewOrganization): Promise<Organization> {
   try {
@@ -57,9 +60,7 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
   const nit = normalizeNit(input.nit);
   return systemDb.$transaction(
     async (tx) => {
-      // One creation at a time: the NIT check below and the slug the database
-      // derives from the name are only safe when nobody else is inserting.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
+      await takeTurn(tx);
       // The same person twice at once creates one organization, not two. Any
       // membership counts, also a suspended one (as `requireOnboardingUser()`).
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
@@ -97,6 +98,28 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
     { maxWait: 10_000, timeout: 20_000 },
   );
 }
+
+/**
+ * One creation at a time: the NIT check and the slug the database derives from
+ * the name are only safe when nobody else is inserting.
+ */
+async function takeTurn(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRaw`SELECT set_config('lock_timeout', ${TURN_TIMEOUT}, true)`;
+  try {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
+  } catch (error) {
+    if (isLockTimeout(error)) throw new RuleError('UNAVAILABLE', BUSY_MESSAGE);
+    throw error;
+  }
+  // The limit is for the turn only, not for the writes that follow.
+  await tx.$executeRaw`SET LOCAL lock_timeout TO DEFAULT`;
+}
+
+/** PostgreSQL's `lock_not_available` (55P03), as the driver adapter reports it on a raw query. */
+const isLockTimeout = (error: unknown): boolean => {
+  const { meta } = (error ?? {}) as { meta?: { driverAdapterError?: { cause?: { originalCode?: string } } } };
+  return meta?.driverAdapterError?.cause?.originalCode === '55P03';
+};
 
 /** The giro and its catalogues, written by the new owner with the catalogue use cases. */
 async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: BusinessType | null): Promise<void> {

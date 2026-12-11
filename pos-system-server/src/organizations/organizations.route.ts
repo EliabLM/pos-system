@@ -63,7 +63,7 @@ export const createOrganizationRoute = (actors: ActorResolver) =>
       'Crear mi organización, con sus catálogos según el giro, y quedar como propietario. Solo quien tiene sesión y no pertenece a ninguna (403)',
     access: 'session',
     body: createRequest,
-    problems: [409],
+    problems: [409, 503],
     responses: { 201: { description: 'La organización creada', schema: organization } },
   }).handle(async (req) => {
     const { userId } = await actors.requireOnboardingUser(fromNodeHeaders(req.headers));
