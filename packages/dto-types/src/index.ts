@@ -525,6 +525,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario */
+        get: operations["listPurchases"];
+        put?: never;
+        /** Crear una compra pendiente a un proveedor. El número y el total los calcula el servidor; no cambia el stock. Solo el propietario */
+        post: operations["createPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una compra con su proveedor y sus productos. Solo el propietario */
+        get: operations["getPurchase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. No cambia el costo del producto. 409 si no está pendiente. Solo el propietario */
+        post: operations["receivePurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar una compra pendiente con su motivo. 409 si ya está cancelada o si fue recibida: para deshacer una recibida se registra una Salida o un Ajuste de stock. Solo el propietario */
+        post: operations["cancelPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business-config": {
         parameters: {
             query?: never;
@@ -1597,6 +1666,85 @@ export interface components {
             /** @description `false` lo desactiva y `true` lo reactiva */
             isActive?: boolean;
         };
+        PurchaseSupplier: {
+            id: string;
+            name: string;
+        };
+        PurchaseItem: {
+            id: string;
+            productId: string;
+            productName: string;
+            quantity: number;
+            /** @description Costo unitario de la compra */
+            unitCost: number;
+            subtotal: number;
+        };
+        Purchase: {
+            id: string;
+            /** @description `COMP-AAAAMMDD-0001`, por día de Colombia */
+            purchaseNumber: string;
+            /**
+             * @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada
+             * @enum {string}
+             */
+            status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /** @description Suma de los subtotales, calculada por el servidor */
+            total: number;
+            /** Format: date-time */
+            purchaseDate: string;
+            receivedDate: string | null;
+            /** @description Al cancelarla, termina con `CANCELADO: <motivo>` */
+            notes: string | null;
+            supplier: components["schemas"]["PurchaseSupplier"];
+            items: components["schemas"]["PurchaseItem"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PurchaseSummary: {
+            id: string;
+            purchaseNumber: string;
+            /**
+             * @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada
+             * @enum {string}
+             */
+            status: "PENDING" | "RECEIVED" | "CANCELLED";
+            total: number;
+            /** Format: date-time */
+            purchaseDate: string;
+            receivedDate: string | null;
+            supplier: components["schemas"]["PurchaseSupplier"];
+            /** @description Cuántos productos tiene */
+            itemCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreatePurchaseRequest: {
+            /**
+             * Format: uuid
+             * @description Proveedor de la organización
+             */
+            supplierId: string;
+            /**
+             * Format: date-time
+             * @description Fecha de la compra; sin ella, ahora
+             */
+            purchaseDate?: string;
+            notes?: string | null;
+            items: {
+                /**
+                 * Format: uuid
+                 * @description Producto activo de la organización
+                 */
+                productId: string;
+                quantity: number;
+                /** @description Costo unitario */
+                unitCost: number;
+            }[];
+        };
+        CancelPurchaseRequest: {
+            /** @description Por qué se cancela; queda en las notas de la compra */
+            reason: string;
+        };
         CreatePendingSaleRequest: {
             /**
              * Format: uuid
@@ -2233,6 +2381,10 @@ export interface components {
         };
         StockMovementPage: {
             data: components["schemas"]["StockMovement"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        PurchasePage: {
+            data: components["schemas"]["PurchaseSummary"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPage: {
@@ -5448,6 +5600,412 @@ export interface operations {
             };
         };
     };
+    listPurchases: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada */
+                status?: "PENDING" | "RECEIVED" | "CANCELLED";
+                /** @description Solo las de este proveedor */
+                supplierId?: string;
+                /** @description Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia) */
+                from?: string;
+                /** @description Hasta este día de compra, incluido (AAAA-MM-DD, hora de Colombia) */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de compras */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description La compra creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    receivePurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra recibida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description La compra cancelada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getBusinessConfig: {
         parameters: {
             query?: never;
@@ -8057,6 +8615,7 @@ export type BrandPage = components['schemas']['BrandPage'];
 export type BrandRequest = components['schemas']['BrandRequest'];
 export type BusinessConfig = components['schemas']['BusinessConfig'];
 export type BusinessSetting = components['schemas']['BusinessSetting'];
+export type CancelPurchaseRequest = components['schemas']['CancelPurchaseRequest'];
 export type CancelSaleRequest = components['schemas']['CancelSaleRequest'];
 export type CashMovement = components['schemas']['CashMovement'];
 export type CashRegister = components['schemas']['CashRegister'];
@@ -8070,6 +8629,7 @@ export type CountShiftRequest = components['schemas']['CountShiftRequest'];
 export type CreateBusinessSettingRequest = components['schemas']['CreateBusinessSettingRequest'];
 export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];
 export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
+export type CreatePurchaseRequest = components['schemas']['CreatePurchaseRequest'];
 export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CreateStoreRequest = components['schemas']['CreateStoreRequest'];
 export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
@@ -8098,6 +8658,11 @@ export type Product = components['schemas']['Product'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type ProductRequest = components['schemas']['ProductRequest'];
+export type Purchase = components['schemas']['Purchase'];
+export type PurchaseItem = components['schemas']['PurchaseItem'];
+export type PurchasePage = components['schemas']['PurchasePage'];
+export type PurchaseSummary = components['schemas']['PurchaseSummary'];
+export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type Ready = components['schemas']['Ready'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type Sale = components['schemas']['Sale'];

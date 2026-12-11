@@ -27,15 +27,15 @@ const evaluate = (strings, values) => {
 };
 const tx = {
   $queryRaw: async (strings, ...values) => evaluate(strings, values),
+  supplier: { findFirst: async () => ({ id: 'supplier' }) },
+  product: { count: async ({ where }) => where.id.in.length },
   purchase: {
     create: async ({ data }) => { const row = { id: crypto.randomUUID(), ...data }; state.purchases.push(row); return row; },
-    findUnique: async ({ where }) => state.purchases.find(p => p.id === where.id),
+    findFirst: async ({ where }) => state.purchases.find(p => p.id === where.id && p.organizationId === where.organizationId),
   },
-  purchaseItem: { create: async () => ({}) },
+  purchaseItem: { createMany: async ({ data }) => ({ count: data.length }) },
 };
 const prisma = {
-  supplier: { findFirst: async () => ({ id: 'supplier' }) },
-  product: { findMany: async ({ where }) => where.id.in.map(id => ({ id })) },
   purchase: { count: async () => state.purchases.length },
   $transaction: async fn => fn(tx),
 };

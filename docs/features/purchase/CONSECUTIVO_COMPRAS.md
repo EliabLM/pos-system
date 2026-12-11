@@ -1,5 +1,7 @@
 # Consecutivo de órdenes de compra (POS-02a)
 
+> **Desde #353:** el consecutivo vive en el núcleo (`nextPurchaseNumber` de `@pos/core/purchases`) y lo usan la web y `POST /api/v1/purchases`. El día es el de negocio de Colombia (America/Bogota), no el UTC. La concurrencia se prueba contra PostgreSQL real en `pos-system-server/src/purchases/purchases.db.test.ts`.
+
 **Objetivo:** definir la numeración del flujo `createPurchase` existente. **Estado:** implementado en el cliente; pendiente revisión y validación de integración en CI. **Fecha:** 2026-11-15.
 
 - Formato `COMP-YYYYMMDD-NNNN`: día UTC del instante de creación, **no** `purchaseDate` editable. Se guarda exactamente ese instante en `createdAt` para evitar discrepancias al cruzar medianoche o ejecutar en otra zona horaria. El sufijo tiene mínimo cuatro dígitos; después de 9999 crece sin truncamiento.
