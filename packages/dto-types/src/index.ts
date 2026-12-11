@@ -1195,6 +1195,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/sales/detailed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reporte detallado de ventas: totales y una fila por día, semana, mes o año. Solo el propietario; el administrador recibe 403 */
+        get: operations["getSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas por producto: unidades, total, costo y utilidad. Solo el propietario; el administrador recibe 403 */
+        get: operations["getSalesByProductReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas por categoría de producto. Solo el propietario; el administrador recibe 403 */
+        get: operations["getSalesByCategoryReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-payment-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo cobrado por medio de pago, por el día del pago. Solo el propietario; el administrador recibe 403 */
+        get: operations["getSalesByPaymentMethodReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas por vendedor atribuido. Solo el propietario; el administrador recibe 403 */
+        get: operations["getSalesBySellerReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -1973,6 +2058,123 @@ export interface components {
         CancelPurchaseRequest: {
             /** @description Por qué se cancela; queda en las notas de la compra */
             reason: string;
+        };
+        SalesReport: {
+            summary: {
+                /** @description Número de ventas (las anuladas no cuentan; las a crédito sí) */
+                totalSales: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP) */
+                totalCost: number;
+                /** @description Utilidad: vendido menos costo, en pesos colombianos (COP) */
+                totalProfit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Venta promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Unidades vendidas */
+                totalItems: number;
+            };
+            /** @description Una fila por periodo con ventas, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Unidades vendidas */
+                itemsSold: number;
+            }[];
+        };
+        SalesByProductReport: {
+            /** @description Productos vendidos, del que más vendió al que menos */
+            data: {
+                productId: string;
+                productName: string;
+                /** @description Unidades vendidas */
+                quantity: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo actual del producto, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                category: string | null;
+                brand: string | null;
+                /** @description Abreviatura de la unidad de medida */
+                unitMeasure: string | null;
+                /** @description Volumen en ml (licorera) */
+                volume: number | null;
+                /** @description Grado de alcohol en % (licorera) */
+                alcoholGrade: number | null;
+                /** @description Talla (zapatería) */
+                size: string | null;
+                /** @description Color (zapatería) */
+                color: string | null;
+            }[];
+        };
+        SalesByCategoryReport: {
+            /** @description Categorías, de la que más vendió a la que menos */
+            data: {
+                /** @description `null`: los productos sin categoría */
+                categoryId: string | null;
+                categoryName: string;
+                /** @description Ventas con al menos un producto de la categoría */
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Parte del total vendido de todas las categorías, en porcentaje con dos decimales */
+                percentage: number;
+            }[];
+        };
+        SalesByPaymentMethodReport: {
+            /** @description Lo cobrado por medio de pago, del mayor al menor. Cada pago cuenta el día en que se pagó, no el de la venta, y el medio Crédito no cuenta: es deuda, no dinero */
+            data: {
+                paymentMethodId: string;
+                paymentMethodName: string;
+                /** @enum {string} */
+                paymentType: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                /** @description Pagos recibidos con el medio, abonos incluidos */
+                transactionCount: number;
+                /** @description Lo cobrado, en pesos colombianos (COP) */
+                totalAmount: number;
+                /** @description Pago promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Parte de todo lo cobrado, en porcentaje con dos decimales */
+                percentage: number;
+            }[];
+        };
+        SalesBySellerReport: {
+            /** @description Vendedores, del que más vendió al que menos */
+            data: {
+                sellerId: string;
+                sellerName: string;
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Venta promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Unidades vendidas */
+                totalItems: number;
+            }[];
         };
         CreatePendingSaleRequest: {
             /**
@@ -9553,6 +9755,372 @@ export interface operations {
             };
         };
     };
+    getSalesReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Cómo agrupar las filas: por día (por defecto), semana (de lunes a domingo), mes o año */
+                period?: "day" | "week" | "month" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSalesByProductReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesByProductReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSalesByCategoryReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Solo esta categoría */
+                categoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesByCategoryReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSalesByPaymentMethodReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Solo este medio de pago */
+                paymentMethodId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesByPaymentMethodReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSalesBySellerReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesBySellerReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -9837,6 +10405,11 @@ export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
 export type SalePaymentRequest = components['schemas']['SalePaymentRequest'];
 export type SaleSummary = components['schemas']['SaleSummary'];
+export type SalesByCategoryReport = components['schemas']['SalesByCategoryReport'];
+export type SalesByPaymentMethodReport = components['schemas']['SalesByPaymentMethodReport'];
+export type SalesByProductReport = components['schemas']['SalesByProductReport'];
+export type SalesBySellerReport = components['schemas']['SalesBySellerReport'];
+export type SalesReport = components['schemas']['SalesReport'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type SellerRequest = components['schemas']['SellerRequest'];
