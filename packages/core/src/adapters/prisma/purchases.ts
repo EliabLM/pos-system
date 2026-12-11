@@ -35,6 +35,11 @@ export const TOTAL_TOO_LARGE_MESSAGE = 'El total de la compra no puede pasar de 
 /** Most a `Decimal(12,2)` holds, in cents. */
 const MAX_TOTAL_CENTS = 999_999_999_999;
 
+const deletedProductsMessage = (names: string[]) =>
+  `No se puede recibir la compra porque ${
+    names.length === 1 ? 'este producto fue eliminado' : 'estos productos fueron eliminados'
+  }: ${names.join(', ')}`;
+
 const notFound = () => new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
 
 /** What the web and the API show of a purchase: supplier and items with their product. */
@@ -225,6 +230,12 @@ export async function receivePurchase(
     select: { productId: true, quantity: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
+  const deleted = await tx.product.findMany({
+    where: { id: { in: items.map((item) => item.productId) }, organizationId: actor.organizationId, isDeleted: true },
+    select: { name: true },
+    orderBy: { name: 'asc' },
+  });
+  if (deleted.length > 0) throw new RuleError('INVALID', deletedProductsMessage(deleted.map((product) => product.name)));
   // Purchases are of the organization, not of a store.
   await recordStockLines(
     tx,
