@@ -96,7 +96,7 @@ describe('crear la organización por HTTP', () => {
   });
 
   describe('siembra de catálogos según el giro', () => {
-    const PAYMENT_METHODS = ['Cheque', 'Crédito', 'Efectivo', 'Otro', 'Tarjeta', 'Transferencia'];
+    const PAYMENT_METHODS = ['Cheque', 'Efectivo', 'Otro', 'Tarjeta', 'Transferencia'];
     const GIROS = {
       shoe_store: {
         categories: [
@@ -144,6 +144,16 @@ describe('crear la organización por HTTP', () => {
       );
       expect(await names('payment-methods')).toEqual([...PAYMENT_METHODS].sort());
       expect((await read(person.cookie, '/api/v1/business-config')).businessType).toBe(businessType);
+    });
+
+    // Sales reject it (#325): a venta a crédito is a status, not a way of paying.
+    it('no siembra el medio de pago Crédito', async () => {
+      const person = await newcomer();
+
+      await create(person.cookie, input());
+
+      const methods = (await read(person.cookie, '/api/v1/payment-methods?limit=100')).data as { type: string }[];
+      expect(methods.map(({ type }) => type)).not.toContain('CREDIT');
     });
   });
 
