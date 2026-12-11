@@ -99,7 +99,7 @@ describe('compras por HTTP', () => {
 
   describe('POST /purchases', () => {
     it('crea la compra pendiente con su número y el total que calcula el servidor', async () => {
-      const res = await create(order(alphaStock, { notes: 'Pedido de la semana', total: 1, status: 'RECEIVED' }));
+      const res = await create(order(alphaStock, { notes: 'Pedido de la semana' }));
 
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
@@ -115,6 +115,22 @@ describe('compras por HTTP', () => {
         { id: expect.any(String), productId: alphaStock.rice, productName: 'Arroz', quantity: 3, unitCost: 1_500.5, subtotal: 4_501.5 },
         { id: expect.any(String), productId: alphaStock.oil, productName: 'Aceite', quantity: 2, unitCost: 8_000, subtotal: 16_000 },
       ]);
+    });
+
+    it('un campo desconocido, en el cuerpo o en un ítem, responde 422 y no crea la compra', async () => {
+      const count = () => db.purchase.count({ where: { organizationId: alpha.organization.id } });
+      const before = await count();
+      const item = { productId: alphaStock.rice, quantity: 1, unitCost: 1_000 };
+
+      // El total y el estado los pone el servidor: enviarlos es un campo que no existe.
+      const inBody = await create(order(alphaStock, { total: 1, status: 'RECEIVED' }));
+      const inItem = await create(order(alphaStock, { items: [{ ...item, unitPrice: 1 }] }));
+
+      for (const res of [inBody, inItem]) {
+        expect(res.status).toBe(422);
+        expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+      }
+      expect(await count()).toBe(before);
     });
 
     it('crear no cambia el stock', async () => {
@@ -380,6 +396,16 @@ describe('compras por HTTP', () => {
       });
       expect(await stockOf(alphaStock.rice)).toBe(rice);
       expect((await send('get', PURCHASE, owner, { id: purchase.id })).body.status).toBe('RECEIVED');
+    });
+
+    it('un campo desconocido responde 422 y la compra sigue pendiente', async () => {
+      const { body: purchase } = await create(order(alphaStock));
+
+      const res = await send('post', CANCEL, owner, { id: purchase.id, body: { reason: 'No llegó', zzz: 1 }, key: null });
+
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+      expect((await send('get', PURCHASE, owner, { id: purchase.id })).body).toMatchObject({ status: 'PENDING', notes: null });
     });
 
     it('cancelar dos veces es 409, y sin motivo es 422', async () => {

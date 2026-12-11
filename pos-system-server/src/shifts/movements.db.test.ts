@@ -204,6 +204,16 @@ describe('turnos: ingresos y retiros', () => {
     });
   });
 
+  it('un campo desconocido responde 422 y no registra el movimiento', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-campo-de-mas');
+
+    const res = await record(cashier, shiftId, { ...withdrawal(1_000), zzz: 1 });
+
+    expect(res.status).toBe(422);
+    expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    expect(await movementsOf(shiftId)).toBe(0);
+  });
+
   describe('Idempotency-Key al registrar un movimiento', () => {
     it('es obligatoria', async () => {
       const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-sin-clave');

@@ -339,6 +339,17 @@ describe('turnos: actual, opciones de caja y apertura', () => {
     });
   });
 
+  it('un campo desconocido responde 422 y no abre el turno', async () => {
+    const caja = await register(alpha, 'Caja campo de más');
+    const cashier = await admin(alpha, 'alfa-campo-de-mas');
+
+    const res = await open(cashier, { cashRegisterId: caja.id, base: 1_000, zzz: 1 });
+
+    expect(res.status).toBe(422);
+    expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    expect(await shiftsOf(caja.id)).toBe(0);
+  });
+
   describe('Idempotency-Key en POST /api/v1/shifts', () => {
     it('es obligatoria y debe ser un UUID', async () => {
       const caja = await register(alpha, 'Caja sin clave');

@@ -104,7 +104,7 @@ const optionsQuery = z.object({
 
 const openShiftRequest = component(
   'OpenShiftRequest',
-  z.object({
+  z.strictObject({
     cashRegisterId: z.uuid().describe('Caja libre donde abrir'),
     base: z.number().min(0).max(9_999_999_999.99).describe('Efectivo contado en la caja; no se propone'),
   }),
@@ -117,10 +117,9 @@ const closingNote = z.string().trim().max(2000).nullish().describe('Obligatoria 
 
 const countShiftRequest = component(
   'CountShiftRequest',
-  z.object({ countedCash: countedCash.describe('Efectivo contado en la caja, sin ver el esperado') }),
+  z.strictObject({ countedCash: countedCash.describe('Efectivo contado en la caja, sin ver el esperado') }),
 );
 
-// Strict: a close that sends another amount is refused, not silently ignored.
 const closeShiftRequest = component(
   'CloseShiftRequest',
   z.strictObject({ note: closingNote }),

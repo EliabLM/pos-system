@@ -182,6 +182,23 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
     expect(unpaid.body).toMatchObject({ paid: 0, balance: 17_000.5 });
   });
 
+  it('un campo desconocido, en el cuerpo, en un ítem o en un pago, responde 422 y no vende nada', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-campo-de-mas');
+    const rice = await stockOf(alphaShop.rice.id);
+    const { items, payments } = paidSale(alphaShop);
+
+    const inBody = await sell(cashier, paidSale(alphaShop, { zzz: 1 }));
+    const inItem = await sell(cashier, paidSale(alphaShop, { items: items.map((item) => ({ ...item, zzz: 1 })) }));
+    const inPayment = await sell(cashier, paidSale(alphaShop, { payments: payments.map((row) => ({ ...row, zzz: 1 })) }));
+
+    for (const res of [inBody, inItem, inPayment]) {
+      expect(res.status).toBe(422);
+      expect(res.body.type).toBe('urn:pos-agil:problem:validation');
+    }
+    expect(await salesOf(shiftId)).toBe(0);
+    expect(await stockOf(alphaShop.rice.id)).toBe(rice);
+  });
+
   describe('las tres reglas nuevas', () => {
     it.each([
       ['pagada sin pagos', { payments: [] }, 'Una venta pagada necesita sus pagos: registra con qué pagó el cliente'],
