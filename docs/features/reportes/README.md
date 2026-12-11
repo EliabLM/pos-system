@@ -46,7 +46,37 @@ Reglas que conviene tener presentes:
   categoría (antes la web contaba líneas). Un producto borrado después de venderse
   sigue contando.
 
-## Cómo añadir un reporte (#360, #361, #362)
+## Dashboard (#362)
+
+El dashboard es de **cualquier miembro**. El propietario ve todas las tiendas o la que
+elija con `storeId`; el administrador recibe siempre la suya, pida la que pida, y sin
+tienda asignada recibe 403. El cálculo está en `@pos/core/dashboard`, que llaman las
+server actions de la web (`pos-system-client/src/actions/dashboard/`) y la API
+(`pos-system-server/src/dashboard/`).
+
+| Endpoint | Qué da | Filtros propios |
+|----------|--------|-----------------|
+| `GET /api/v1/dashboard/kpis` | Vendido, número de ventas y venta promedio de hoy, de ayer y el cambio en % (si ayer fue 0 y hoy no, 100) | — |
+| `GET /api/v1/dashboard/sales-by-period` | Una fila por hora, día o mes, también las que no vendieron | `period`: `day` (últimas 24 horas), `week` (por defecto: hoy y los 7 días anteriores), `month` (hoy y los 30 anteriores) o `year` (este mes y los 12 anteriores); `date`: el día en que termina |
+| `GET /api/v1/dashboard/top-products` | Los productos que más vendieron, con su parte del total | `period`: `today`, `week` (por defecto), `month` o `year`; `limit`: 1 a 100 (10) |
+| `GET /api/v1/dashboard/cash-status` | Lo cobrado un día por medio de pago, con las mismas reglas que el reporte | `date` (hoy) |
+| `GET /api/v1/dashboard/stock-alerts` | Productos activos en su stock mínimo o por debajo | — |
+
+Todos aceptan `storeId` y responden 422 con un filtro mal escrito. No tienen `from` y
+`to`: los periodos son fijos y como mucho de un año.
+
+Alertas de stock:
+
+- `severity`: `critical` (agotado o bajo el 20 % del mínimo), `warning` (bajo el 50 %) o
+  `info`. Van de lo más grave a lo menos y, dentro de cada nivel, de menos a más unidades.
+  Salen como mucho 50, las más graves.
+- `dailySalesAverage` son las unidades vendidas en los últimos 30 días de Colombia (hoy
+  incluido) entre 30; `daysUntilStockout`, las unidades que quedan entre esa media,
+  redondeado, y `null` si no se vendió.
+- El stock es de la organización, no de cada tienda: con `storeId` (y para el
+  administrador) solo la media cuenta las ventas de la tienda.
+
+## Cómo añadir un reporte (#360, #361)
 
 1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:
    una plantilla de `$queryRaw` por consulta, con los filtros opcionales como
