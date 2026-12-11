@@ -17,6 +17,7 @@ import { createShiftMovementRoutes } from '../shifts/movements.route.js';
 import { createShiftHistoryRoutes } from '../shifts/shift-history.route.js';
 import { createShiftRoutes } from '../shifts/shifts.route.js';
 import { createCashRegisterRoutes } from '../stores/cash-registers.route.js';
+import { createStockMovementRoutes } from '../stock/stock-movements.route.js';
 import { createStoreRoutes } from '../stores/stores.route.js';
 import { createSupplierRoutes } from '../suppliers/suppliers.route.js';
 import type { ApiRoute } from './route.js';
@@ -60,6 +61,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createStoreRoutes(deps.actors),
   ...createCashRegisterRoutes(deps.actors),
   ...createSupplierRoutes(deps.actors),
+  ...createStockMovementRoutes(deps.actors),
   ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),

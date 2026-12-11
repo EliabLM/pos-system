@@ -1,10 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
+import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, mocks, reset, state } from '../../../test/catalog-harness.mjs';
+import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
 // Contrato de inventario (#12): movimientos, resúmenes y analíticas son de
 // administración (también las lecturas); tenant y usuario salen del actor.
-const stock = await load('src/actions/stock-movement/stock-movement.actions.ts');
+// The core records the movement (#352); its rules (lock, stock, store of the
+// organization) run against PostgreSQL in the db tests. Here a double stands
+// for `recordStockMovements` and the reads are the core's own.
+const CORE_DOUBLE = `
+  export * from '../../../../packages/core/dist/adapters/prisma/stock-movements.js';
+  import { RuleError } from '@pos/core/errors';
+  export const recordStockMovements = async (tx, actor, movement) => {
+    // The product of the fakes is org-b's: for anyone else the core writes nothing.
+    if (actor.organizationId !== 'org-b') throw new RuleError('INVALID', 'El producto especificado no existe o no pertenece a la organización');
+    globalThis.__catalogTest.writes.push({ model: 'stockMovement', method: 'recordStockMovements', actor, movement });
+    return [{ id: '${ID.stockMovement}' }];
+  };`;
+const stock = await loadWithMocks('src/actions/stock-movement/stock-movement.actions.ts', {
+  ...mocks,
+  '@pos/core/stock-movements': CORE_DOUBLE,
+});
 
 const actions = {
   createStockMovement: {
@@ -22,13 +38,6 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `stockMovement.${name}`, spec);
 
-test('createStockMovement: tienda de otra organización 400 sin escrituras', async () => {
-  reset(OWNER_B);
-  const result = await stock.createStockMovement({ productId: ID.product, type: 'IN', quantity: 1, storeId: ID.storeA });
-  assert.equal(result.status, 400);
-  assert.deepEqual(state.writes, []);
-});
-
 test('createStockMovement: organización y usuario salen del actor, no del cliente', async () => {
   reset(OWNER_B);
   const result = await stock.createStockMovement({
@@ -36,15 +45,13 @@ test('createStockMovement: organización y usuario salen del actor, no del clien
     organizationId: 'org-a', userId: 'admin-a', previousStock: 0, newStock: 999,
   });
   assert.equal(result.status, 201);
-  const movement = state.writes.find((w) => w.model === 'stockMovement' && w.method === 'create').data;
-  assert.equal(movement.organizationId, 'org-b');
-  assert.equal(movement.userId, 'admin-b');
-  // El doble devuelve stock 5 tras el UPDATE relativo: 3 + 2 = 5, nunca el 999 del cliente.
-  assert.equal(movement.previousStock, 3);
-  assert.equal(movement.newStock, 5);
-  const productUpdate = state.writes.find((w) => w.model === 'product' && w.method === 'updateMany');
-  assert.deepEqual(productUpdate.where, { id: ID.product, organizationId: 'org-b', isDeleted: false });
-  assert.deepEqual(productUpdate.data, { currentStock: { increment: 2 } });
+  const { actor, movement } = state.writes.find((w) => w.method === 'recordStockMovements');
+  assert.equal(actor.organizationId, 'org-b');
+  assert.equal(actor.userId, 'admin-b');
+  // Solo lo de la lista blanca llega al núcleo: nunca el stock ni la identidad del cliente.
+  assert.deepEqual(movement, {
+    type: 'IN', items: [{ productId: ID.product, quantity: 2 }], reason: 'Compra', reference: null, storeId: ID.storeB,
+  });
   assertScopedTo('org-b');
 });
 

@@ -440,6 +440,91 @@ export interface paths {
         patch: operations["updateSupplier"];
         trace?: never;
     };
+    "/api/v1/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Movimientos de stock, del más reciente al más antiguo. Solo el propietario */
+        get: operations["listStockMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-movements/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar una Entrada: suma las unidades al stock de cada producto. Solo el propietario */
+        post: operations["recordStockEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-movements/exits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar una Salida (daño, pérdida, consumo): resta las unidades. 409 si a algún producto no le alcanza el stock. Solo el propietario */
+        post: operations["recordStockExit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-movements/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un Ajuste: el stock de cada producto queda en la cantidad contada, aunque sea 0. Solo el propietario */
+        post: operations["recordStockAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-movements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar el último movimiento de un producto y devolverle el stock que tenía antes. 409 si no es el último o es una Entrada automática por venta sin stock. Solo el propietario */
+        delete: operations["deleteStockMovement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business-config": {
         parameters: {
             query?: never;
@@ -1935,6 +2020,88 @@ export interface components {
             /** @description `false` la desactiva, `true` la reactiva */
             isActive?: boolean;
         };
+        StockMovement: {
+            id: string;
+            /**
+             * @description `IN` Entrada, `OUT` Salida, `ADJUSTMENT` Ajuste. En la interfaz se dice Entrada, Salida y Ajuste
+             * @enum {string}
+             */
+            type: "IN" | "OUT" | "ADJUSTMENT";
+            /** @description Unidades que entraron o salieron; en un Ajuste, las contadas */
+            quantity: number;
+            /** @description Stock del producto antes del movimiento */
+            previousStock: number;
+            /** @description Stock del producto después del movimiento */
+            newStock: number;
+            /** @description Motivo */
+            reason: string | null;
+            /** @description Referencia, como el número de una venta o de una compra */
+            reference: string | null;
+            /** @description Tienda donde ocurrió, si se indicó */
+            storeId: string | null;
+            /** @description Fecha y hora del registro (ISO 8601) */
+            createdAt: string;
+            product: {
+                id: string;
+                name: string;
+            };
+            /** @description Quién lo registró */
+            user: {
+                id: string;
+                name: string;
+            } | null;
+        };
+        RecordedStockMovements: {
+            /** @description Un movimiento por producto */
+            movements: components["schemas"]["StockMovement"][];
+        };
+        StockEntryRequest: {
+            items: {
+                /** Format: uuid */
+                productId: string;
+                /** @description Unidades que entran */
+                quantity: number;
+            }[];
+            /** @description Motivo, como «Llegó sin compra» o «Producto dañado» */
+            reason?: string | null;
+            /** @description Referencia libre */
+            reference?: string | null;
+            /** @description Tienda donde ocurre, opcional: el stock es de la organización */
+            storeId?: string | null;
+        };
+        StockExitRequest: {
+            items: {
+                /** Format: uuid */
+                productId: string;
+                /** @description Unidades que salen */
+                quantity: number;
+            }[];
+            /** @description Motivo, como «Llegó sin compra» o «Producto dañado» */
+            reason?: string | null;
+            /** @description Referencia libre */
+            reference?: string | null;
+            /** @description Tienda donde ocurre, opcional: el stock es de la organización */
+            storeId?: string | null;
+        };
+        StockAdjustmentRequest: {
+            items: {
+                /** Format: uuid */
+                productId: string;
+                /** @description Unidades contadas: el stock queda en este número */
+                quantity: number;
+            }[];
+            /** @description Motivo, como «Llegó sin compra» o «Producto dañado» */
+            reason?: string | null;
+            /** @description Referencia libre */
+            reference?: string | null;
+            /** @description Tienda donde ocurre, opcional: el stock es de la organización */
+            storeId?: string | null;
+        };
+        DeletedStockMovement: {
+            productId: string;
+            /** @description Stock del producto tras revertir el movimiento */
+            currentStock: number;
+        };
         StoreDetail: {
             id: string;
             name: string;
@@ -2062,6 +2229,10 @@ export interface components {
         };
         SupplierPage: {
             data: components["schemas"]["Supplier"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        StockMovementPage: {
+            data: components["schemas"]["StockMovement"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPage: {
@@ -4870,6 +5041,413 @@ export interface operations {
             };
         };
     };
+    listStockMovements: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Solo los de este producto */
+                productId?: string;
+                /** @description Solo los de este tipo */
+                type?: "IN" | "OUT" | "ADJUSTMENT";
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from?: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de movimientos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordStockEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Los movimientos registrados */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedStockMovements"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordStockExit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockExitRequest"];
+            };
+        };
+        responses: {
+            /** @description Los movimientos registrados */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedStockMovements"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordStockAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Los movimientos registrados */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedStockMovements"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteStockMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del movimiento */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El stock del producto como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedStockMovement"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getBusinessConfig: {
         parameters: {
             query?: never;
@@ -7501,6 +8079,7 @@ export type Customer = components['schemas']['Customer'];
 export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type DeletedStockMovement = components['schemas']['DeletedStockMovement'];
 export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
 export type Health = components['schemas']['Health'];
 export type ImageUpload = components['schemas']['ImageUpload'];
@@ -7520,6 +8099,7 @@ export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductPage = components['schemas']['ProductPage'];
 export type ProductRequest = components['schemas']['ProductRequest'];
 export type Ready = components['schemas']['Ready'];
+export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
 export type SalePaymentRequest = components['schemas']['SalePaymentRequest'];
@@ -7539,6 +8119,11 @@ export type ShiftSummary = components['schemas']['ShiftSummary'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];
+export type StockAdjustmentRequest = components['schemas']['StockAdjustmentRequest'];
+export type StockEntryRequest = components['schemas']['StockEntryRequest'];
+export type StockExitRequest = components['schemas']['StockExitRequest'];
+export type StockMovement = components['schemas']['StockMovement'];
+export type StockMovementPage = components['schemas']['StockMovementPage'];
 export type StockShortage = components['schemas']['StockShortage'];
 export type Store = components['schemas']['Store'];
 export type StoreDetail = components['schemas']['StoreDetail'];

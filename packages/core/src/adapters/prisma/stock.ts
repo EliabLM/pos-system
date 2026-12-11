@@ -36,9 +36,29 @@ export interface StockLine {
   type: 'IN' | 'OUT';
   /** A positive whole number. */
   quantity: number;
-  reason: string;
-  reference: string;
+  reason: string | null;
+  reference: string | null;
 }
+
+/**
+ * When each movement of a batch happened, taken once its products are locked:
+ * the default `now()` would be the start of the transaction, and one that
+ * waited on the lock would look older than the one it waited for. A product
+ * that repeats in the batch gets one more millisecond per line, so the last
+ * movement of a product (`LAST_MOVEMENT_FIRST`) is always the last one written.
+ */
+export function movementTimes(productIds: readonly string[]): Date[] {
+  const now = Date.now();
+  const seen = new Map<string, number>();
+  return productIds.map((productId) => {
+    const index = seen.get(productId) ?? 0;
+    seen.set(productId, index + 1);
+    return new Date(now + index);
+  });
+}
+
+/** Newest first: the first movement of a product in this order is its last one. */
+export const LAST_MOVEMENT_FIRST = [{ createdAt: 'desc' }, { id: 'desc' }] as const satisfies Prisma.StockMovementOrderByWithRelationInput[];
 
 /**
  * Moves the stock of a batch of lines inside the caller's transaction, in a
@@ -50,14 +70,15 @@ export interface StockLine {
  *
  * Every check happens before the first write and no statement can fail on a
  * rule, so a rejection leaves the transaction usable (ADR 0003). Throws
- * `InsufficientStockError` with every short product.
+ * `InsufficientStockError` with every short product. Gives the ids of the
+ * movements it wrote.
  */
 export async function recordStockLines(
   tx: Prisma.TransactionClient,
   actor: { organizationId: string; userId: string },
   lines: StockLine[],
-): Promise<void> {
-  if (lines.length === 0) return;
+): Promise<string[]> {
+  if (lines.length === 0) return [];
   for (const line of lines) {
     if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
       throw new RuleError('INVALID', 'La cantidad debe ser mayor a 0');
@@ -114,8 +135,10 @@ export async function recordStockLines(
     FROM unnest(${productIds}::uuid[], ${deltas}::int[]) AS d(id, delta)
     WHERE p.id = d.id AND p.organization_id = ${organizationId}::uuid`;
 
-  await tx.stockMovement.createMany({
-    data: rows.map(({ line, previousStock, newStock }) => ({
+  const createdAt = movementTimes(lines.map((line) => line.productId));
+  const created = await tx.stockMovement.createManyAndReturn({
+    select: { id: true },
+    data: rows.map(({ line, previousStock, newStock }, index) => ({
       productId: line.productId,
       storeId: line.storeId,
       type: line.type,
@@ -126,8 +149,10 @@ export async function recordStockLines(
       organizationId,
       previousStock,
       newStock,
+      createdAt: createdAt[index],
     })),
   });
+  return created.map((row) => row.id);
 }
 
 /**

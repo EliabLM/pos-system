@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { StockMovementWithRelations } from '@/actions/stock-movement/stock-movement.include';
+import type { StockMovementWithRelations } from '@pos/core/stock-movements';
 import { getColumns } from './columns';
 
 // tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").

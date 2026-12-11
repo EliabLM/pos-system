@@ -1,11 +1,13 @@
 'use server';
 
 import { MembershipRole, Prisma, Purchase } from '@pos/core/prisma/client';
+import { RuleError } from '@pos/core/errors';
+import { recordStockEntries } from '@pos/core/stock-movements';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { businessDayCompact } from '@/lib/time';
 import { prisma, serializeDecimals } from '../utils';
-import { recordStockMovement, StockMovementError } from '../stock-movement/record-stock-movement';
+import { ruleErrorResponse } from '../transaction-errors';
 import {
   firstIssue,
   idSchema,
@@ -82,8 +84,8 @@ const invalidPurchaseId = () => invalidInput('ID de compra es requerido');
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
-  // Stock rule violations inside a transaction (the whole receive rolls back), returned as 400.
-  if (error instanceof StockMovementError) return invalidInput(error.message);
+  // Stock rule violations inside a transaction (the whole receive rolls back).
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${context}:`, error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') return { status: 409, message: 'Ya existe una compra con ese número', data: null } as const;
@@ -304,19 +306,20 @@ export const receivePurchase = async (purchaseId: string): Promise<ActionRespons
           data: { status: 'RECEIVED', receivedDate: new Date(), updatedAt: new Date() },
         });
 
-        // Entrada relativa (current_stock + q) en la misma transacción: dos
-        // recepciones simultáneas del mismo producto suman las dos.
-        const orderedItems = [...existing.purchaseItems].sort((a, b) => a.productId.localeCompare(b.productId));
-        for (const item of orderedItems) {
-          await recordStockMovement(tx, organizationId, actor.userId, {
+        // Una Entrada relativa por ítem en la misma transacción (el núcleo
+        // bloquea los productos en orden de id): dos recepciones simultáneas
+        // del mismo producto suman las dos.
+        await recordStockEntries(
+          tx,
+          actor,
+          existing.purchaseItems.map((item) => ({
             productId: item.productId,
             storeId: null, // Las compras son a nivel de organización, no de tienda
-            type: 'IN',
             quantity: item.quantity,
             reason: `Recepción de compra ${existing.purchaseNumber}`,
             reference: existing.id,
-          });
-        }
+          }))
+        );
 
         return tx.purchase.findUnique({ where, include: purchaseInclude });
       },

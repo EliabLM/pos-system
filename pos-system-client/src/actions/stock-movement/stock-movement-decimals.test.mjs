@@ -15,15 +15,18 @@ const realUtils = {
   '@pos/core/prisma/client': mocks['@pos/core/prisma/client'].replace('Decimal: class Decimal {}', 'Decimal: globalThis.__Decimal'),
 };
 delete realUtils['../utils'];
-const stock = await loadWithMocks('src/actions/stock-movement/stock-movement.actions.ts', realUtils);
+// The core records the movement (#352); the reads that follow are the core's own.
+const stock = await loadWithMocks('src/actions/stock-movement/stock-movement.actions.ts', {
+  ...realUtils,
+  '@pos/core/stock-movements': `
+    export * from '../../../../packages/core/dist/adapters/prisma/stock-movements.js';
+    export const recordStockMovements = async () => [{ id: '${ID.stockMovement}' }];`,
+});
 const products = await loadWithMocks('src/actions/product/products.actions.ts', realUtils);
 
 const prices = () => ({ costPrice: new Decimal('1.50'), salePrice: new Decimal('2.25') });
 const movement = () => ({ id: ID.stockMovement, product: { id: ID.product, ...prices() } });
 
-// The harness fakes echo the input on writes; return the row Prisma would, with its product.
-prisma.stockMovement.create = async () => movement();
-prisma.stockMovement.update = async () => movement();
 
 const assertNoDecimal = (value, path = 'data') => {
   assert.ok(!Decimal.isDecimal(value), `${path} es un Decimal`);
