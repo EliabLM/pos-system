@@ -157,6 +157,20 @@ describe('crear la organización por HTTP', () => {
     });
   });
 
+  /** Resolves once some statement like `query` is waiting for a lock in PostgreSQL. */
+  async function waitForLock(query: string) {
+    await expect
+      .poll(
+        async () => {
+          const [row] = await db.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ${query}`;
+          return row?.waiting;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
+  }
+
   /** Everything the creation writes for a person: none of it may be left after a failure. */
   const leftovers = async (person: Member, name: string) => ({
     organizations: await db.organization.count({ where: { name } }),
@@ -197,6 +211,28 @@ describe('crear la organización por HTTP', () => {
         expect(await db.membership.count({ where: { userId: { in: [first.id, second.id] } } })).toBe(1);
       },
     );
+
+    // The check passes (the other change is not committed yet) and the unique index decides.
+    it('si otra ruta toma el NIT mientras se crea, responde 409 y no deja nada', async () => {
+      const person = await newcomer();
+      const other = await fixtures.createTenant('toma-nit');
+      const body = input();
+      let creation: ReturnType<typeof create> | undefined;
+
+      await db.$transaction(
+        async (tx) => {
+          await tx.organization.update({ where: { id: other.organization.id }, data: { nit: body.nit } });
+          creation = create(person.cookie, body);
+          await waitForLock('%INSERT INTO%organizations%');
+        },
+        { timeout: 30_000 },
+      );
+      const res = await creation!;
+
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ type: 'urn:pos-agil:problem:conflict', detail: NIT_TAKEN });
+      expect(await leftovers(person, body.name)).toEqual(NOTHING);
+    });
 
     it('dos negocios con el mismo nombre y NIT distintos, a la vez, se crean los dos', async () => {
       const [first, second] = [await newcomer(), await newcomer()];

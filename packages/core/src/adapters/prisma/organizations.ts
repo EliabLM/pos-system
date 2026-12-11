@@ -9,6 +9,8 @@ import { BUSINESS_TYPE_KEY } from './business-config.js';
 import { createBrand, createCategory, createPaymentMethod, createUnitMeasure } from './catalog-writes.js';
 import { systemDb } from './db.js';
 import { createOwnSeller } from './own-seller.js';
+import { isUniqueViolation } from './unique-violation.js';
+import { violatedConstraint } from './violated-constraint.js';
 
 /**
  * A new organization (#357), shared by the onboarding of the web and the API
@@ -38,6 +40,20 @@ export interface NewOrganization {
 const ALREADY_MEMBER_MESSAGE = 'El usuario ya pertenece a una organización';
 
 export async function createOrganization(userId: string, input: NewOrganization): Promise<Organization> {
+  try {
+    return await create(userId, input);
+  } catch (error) {
+    // Another write took the NIT after the check below: the unique index says so.
+    if (takesNit(error)) throw new RuleError('CONFLICT', NIT_DUPLICATE_MESSAGE);
+    throw error;
+  }
+}
+
+/** The index (`organizations_nit_key`) or its column, whichever the driver names. */
+const takesNit = (error: unknown) =>
+  isUniqueViolation(error) && /\bnit\b|organizations_nit_key/.test(violatedConstraint((error as { meta?: Record<string, unknown> }).meta));
+
+function create(userId: string, input: NewOrganization): Promise<Organization> {
   const nit = normalizeNit(input.nit);
   return systemDb.$transaction(
     async (tx) => {
