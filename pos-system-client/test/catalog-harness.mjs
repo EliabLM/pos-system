@@ -141,6 +141,10 @@ function modelFake(model) {
     groupBy: read(model, 'groupBy', () => []),
     create: write(model, 'create'),
     createMany: write(model, 'createMany'),
+    createManyAndReturn: async (args = {}) => {
+      state.writes.push({ model, method: 'createManyAndReturn', data: args.data, where: args.where });
+      return args.data.map((row, index) => ({ id: `new-${model}-${index}`, ...row }));
+    },
     update: write(model, 'update'),
     // Escritura condicional (p. ej. stock relativo): solo escribe si el registro cumple el
     // filtro; si no, es una consulta sin filas afectadas (y su filtro de organización se audita).
@@ -167,9 +171,18 @@ export const prisma = {
   // Aggregations in SQL (#28): the call keeps the text and bound values so the
   // tests can check the organization and store it is filtered by. No rows
   // unless a test sets `state.overrides.$queryRaw(query)`.
-  $queryRaw: async (query) => {
-    state.calls.push({ model: RAW, method: 'queryRaw', sql: query.text, values: query.values, where: {} });
-    return state.overrides?.$queryRaw?.(query) ?? [];
+  // Also as a tagged template ($queryRaw`...`), as the core calls it.
+  $queryRaw: async (query, ...values) => {
+    const sql = Array.isArray(query) ? { text: query.join('?'), values } : query;
+    state.calls.push({ model: RAW, method: 'queryRaw', sql: sql.text, values: sql.values, where: {} });
+    return state.overrides?.$queryRaw?.(sql) ?? [];
+  },
+  // Raw writes (the stock batch of the core): recorded, with the organization they are bound to.
+  $executeRaw: async (query, ...values) => {
+    const sql = Array.isArray(query) ? { text: query.join('?'), values } : query;
+    state.calls.push({ model: RAW, method: 'executeRaw', sql: sql.text, values: sql.values, where: {} });
+    state.writes.push({ model: RAW, method: 'executeRaw', sql: sql.text, values: sql.values });
+    return 1;
   },
 };
 prisma.product.fields = { minStock: 'minStock' };

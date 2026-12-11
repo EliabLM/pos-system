@@ -59,8 +59,8 @@ export default function PurchaseActions({ purchase }: PurchaseActionsProps) {
           onSuccess: () => {
             toast.success("Compra cancelada correctamente")
           },
-          onError: () => {
-            toast.error("Error al cancelar la compra")
+          onError: (error) => {
+            toast.error(error.message || "Error al cancelar la compra")
           },
         }
       )

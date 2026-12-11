@@ -6,7 +6,7 @@ export {
   cancelPurchase,
 } from './purchase.actions';
 
-export type { PurchaseWithRelations } from './purchase.actions';
+export type { PurchaseWithRelations } from '@pos/core/purchases';
 export type {
   CreatePurchaseInput,
   PurchaseFiltersInput,
