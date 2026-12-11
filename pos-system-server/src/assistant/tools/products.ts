@@ -74,7 +74,8 @@ export const lowStockTool = defineTool({
   title: 'Productos por agotarse',
   description:
     'Lista los productos a la venta cuyo stock está en el mínimo o por debajo, incluidos los agotados, por ' +
-    'nombre. Úsala cuando pregunten qué se está acabando o qué hay que pedir.',
+    'nombre, con su precio. Úsala cuando pregunten qué se está acabando. Para saber qué pedir primero o en cuántos ' +
+    'días se agota, usa `alertas_stock`.',
   access: 'read',
   input: z.object({ ...pageInput({ defaultSize: 20, maxSize: 50 }) }),
   output: z.object({ products: z.array(lowStockProduct), nextCursor }),

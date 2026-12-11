@@ -9,10 +9,13 @@ import {
   prepareSaleTool,
   prepareWithdrawalTool,
 } from './operations.js';
+import { pendingPurchasesTool } from './pending-purchases.js';
 import { pendingSalesTool } from './pending-sales.js';
 import { lowStockTool, searchProductsTool } from './products.js';
+import { salesSummaryTool } from './sales-summary.js';
 import { salesTodayTool } from './sales-today.js';
 import { shiftStatusTool } from './shift-status.js';
+import { stockAlertsTool } from './stock-alerts.js';
 
 /** Every tool of the assistant. A new tool is a `defineTool()` listed here (#331). */
 export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
@@ -22,6 +25,9 @@ export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
   searchCustomersTool as unknown as AnyAssistantTool,
   customerDetailTool as unknown as AnyAssistantTool,
   salesTodayTool as unknown as AnyAssistantTool,
+  salesSummaryTool as unknown as AnyAssistantTool,
+  stockAlertsTool as unknown as AnyAssistantTool,
+  pendingPurchasesTool as unknown as AnyAssistantTool,
   pendingSalesTool as unknown as AnyAssistantTool,
   prepareSaleTool as unknown as AnyAssistantTool,
   preparePaymentTool as unknown as AnyAssistantTool,

@@ -152,7 +152,7 @@ catálogo de `ASSISTANT_TOOLS`: al cambiar una herramienta, `pnpm contract:gener
   automática; las que esperan se leen con `ventas_por_aprobar` y el propietario las decide con
   `preparar_aprobacion` (#335). La auditoría guarda `metadata.channel = ASSISTANT` y el asistente en cada fila.
 
-### Herramientas de consulta (#332, #333)
+### Herramientas de consulta (#332, #333, #364)
 
 Todas son de solo lectura (`readOnlyHint`), sirven con Consultar y responden texto y datos
 estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mismas de `/api/v1`.
@@ -165,6 +165,9 @@ estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mis
 | `buscar_clientes` | `search`; `limit` (10, máx. 20), `cursor` | Clientes activos por nombre, documento, teléfono o correo, con su `id`. |
 | `detalle_cliente` | `customerId` | Saldo por cobrar y cuánto está vencido, hasta 20 ventas a crédito con saldo (la que vence primero, primero) y los últimos 10 abonos. El administrador, solo lo de su tienda. |
 | `ventas_de_hoy` | `store` (nombre, opcional); `limit` (20, máx. 50), `cursor` | Total del día sin anuladas, lo cobrado por medio de pago, lo que quedó a crédito y la lista de ventas. El administrador, solo su tienda; el propietario, todas o la que nombre. |
+| `resumen_ventas` | `from`, `to` (AAAA-MM-DD; sin ellas, este mes hasta hoy; máx. 366 días), `groupBy` (`product`, por defecto; `seller`; `payment_method`), `store`; `limit` (10, máx. 50) | Solo el propietario (#364): total, número de ventas, venta promedio, unidades, utilidad y el desglose. Las cifras de `/api/v1/reports/sales`; por medio de pago cuenta lo cobrado en el periodo, abonos incluidos. |
+| `alertas_stock` | `store`; `limit` (20, máx. 50) | Las alertas de `/api/v1/dashboard/stock-alerts` (#364): severidad, ventas por día y días hasta agotarse. El stock es de la organización; el ritmo de venta, de la tienda del administrador (o la que nombre el propietario). |
+| `compras_pendientes` | `limit` (10, máx. 20), `cursor` | Solo el propietario (#364): compras sin recibir, de la más reciente a la más antigua, con proveedor, productos y total. |
 | `ventas_por_aprobar` | `status` (opcional: `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `ALL`), `store`; `limit` (10, máx. 20), `cursor` | Ventas sin stock enviadas a aprobación (#335), con productos, pagos propuestos y lo que falta. El propietario, por defecto las pendientes de todas las tiendas; el administrador, en qué quedaron las que envió desde su tienda. |
 
 ### Herramientas que escriben (#334)
