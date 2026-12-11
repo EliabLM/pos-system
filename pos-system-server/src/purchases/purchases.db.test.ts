@@ -258,6 +258,23 @@ describe('compras por HTTP', () => {
       expect(await stockOf(alphaStock.rice)).toBe(rice + 3);
     });
 
+    it('recibir y cancelar a la vez la misma compra deja pasar solo una', async () => {
+      // Several rounds: who gets the lock first changes from one to the next.
+      for (let round = 0; round < 5; round++) {
+        const created = await create(order(alphaStock));
+        const before = await stockOf(alphaStock.rice);
+
+        const [received, cancelled] = await Promise.all([receive(created.body.id), cancel(created.body.id, 'No llegó')]);
+
+        expect([received.status, cancelled.status].sort()).toEqual([200, 409]);
+        const after = (await send('get', PURCHASE, owner, { id: created.body.id })).body.status;
+        expect(after).toBe(received.status === 200 ? 'RECEIVED' : 'CANCELLED');
+        expect(await stockOf(alphaStock.rice)).toBe(before + (after === 'RECEIVED' ? 3 : 0));
+        expect(await db.stockMovement.count({ where: { reference: created.body.id } })).toBe(after === 'RECEIVED' ? 2 : 0);
+        expect(await db.auditLog.count({ where: { targetId: created.body.id } })).toBe(1);
+      }
+    });
+
     it('dos compras del mismo producto recibidas a la vez suman las dos', async () => {
       const first = (await create(order(alphaStock))).body;
       const second = (await create(order(alphaStock))).body;
