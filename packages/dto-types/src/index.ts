@@ -1416,6 +1416,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/inventory/stock-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado del stock: cada producto frente a su mínimo, con alertas. Solo el propietario; el administrador recibe 403 */
+        get: operations["getStockStatusReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Valorización: cuánto vale el stock al costo, por producto, categoría y marca. Solo el propietario; el administrador recibe 403 */
+        get: operations["getInventoryValuationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/rotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rotación: qué tan rápido se vende cada producto, con clasificación ABC. Solo el propietario; el administrador recibe 403 */
+        get: operations["getInventoryRotationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Movimientos de inventario del rango y sus totales por tipo. Solo el propietario; el administrador recibe 403 */
+        get: operations["getStockMovementsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -2526,6 +2594,148 @@ export interface components {
                 /** @description El que más vendió; `null` si no hubo ventas */
                 topRevenueProduct: string | null;
             };
+        };
+        StockStatusProduct: {
+            productId: string;
+            productName: string;
+            sku: string | null;
+            /** @description Stock de hoy */
+            currentStock: number;
+            category: string | null;
+            brand: string | null;
+            /** @description Abreviatura de la unidad de medida */
+            unitMeasure: string | null;
+            /** @description Stock mínimo */
+            minStock: number;
+            /** @description Costo actual, en pesos colombianos (COP) */
+            costPrice: number;
+            /** @description Stock por costo, en pesos colombianos (COP) */
+            stockValue: number;
+            /**
+             * @description `OUT`: agotado. `LOW`: en el mínimo o por debajo. `OK`: por encima
+             * @enum {string}
+             */
+            status: "OK" | "LOW" | "OUT";
+        };
+        StockStatusReport: {
+            /** @description De los productos que pasan los filtros */
+            summary: {
+                totalProducts: number;
+                /** @description Valor del stock al costo, en pesos colombianos (COP) */
+                totalStockValue: number;
+                /** @description Con stock bajo, sin contar los agotados */
+                lowStockCount: number;
+                /** @description Agotados */
+                outOfStockCount: number;
+                /** @description Unidades en stock por producto, en promedio */
+                averageStockLevel: number;
+            };
+            /** @description Productos activos, por nombre */
+            data: components["schemas"]["StockStatusProduct"][];
+            /** @description Los agotados y después los de stock bajo */
+            alerts: components["schemas"]["StockStatusProduct"][];
+        };
+        InventoryValuationReport: {
+            summary: {
+                /** @description Valor del stock al costo, en pesos colombianos (COP) */
+                totalInventoryValue: number;
+                totalProducts: number;
+                /** @description Valor en COP por nombre de categoría */
+                valueByCategory: {
+                    [key: string]: number;
+                };
+                /** @description Valor en COP por nombre de marca */
+                valueByBrand: {
+                    [key: string]: number;
+                };
+            };
+            /** @description Productos activos, del de mayor valor al de menor */
+            data: {
+                productId: string;
+                productName: string;
+                sku: string | null;
+                /** @description Stock de hoy */
+                currentStock: number;
+                category: string | null;
+                brand: string | null;
+                /** @description Abreviatura de la unidad de medida */
+                unitMeasure: string | null;
+                /** @description Costo actual, en pesos colombianos (COP) */
+                costPrice: number;
+                /** @description Stock por costo, en pesos colombianos (COP) */
+                totalValue: number;
+            }[];
+        };
+        InventoryRotationReport: {
+            summary: {
+                /** @description Rotación anual promedio de los productos */
+                averageRotationRate: number;
+                /** @description Con rotación de 10 o más */
+                fastMovingCount: number;
+                /** @description Con ventas y rotación menor de 10 */
+                slowMovingCount: number;
+                /** @description Sin ventas en el rango */
+                noMovementCount: number;
+            };
+            /** @description Productos activos, del de mayor rotación al de menor */
+            data: {
+                productId: string;
+                productName: string;
+                sku: string | null;
+                /** @description Stock de hoy */
+                currentStock: number;
+                category: string | null;
+                brand: string | null;
+                /** @description Abreviatura de la unidad de medida */
+                unitMeasure: string | null;
+                /** @description Unidades vendidas en el rango */
+                totalSold: number;
+                /** @description 365 dividido por la rotación; 0 sin ventas */
+                daysInInventory: number;
+                /** @description Veces al año que se vende el inventario promedio (stock de hoy más lo vendido, entre 2), al ritmo del rango */
+                rotationRate: number;
+                /**
+                 * @description A: 10 o más. B: 5 o más. C: menos de 5
+                 * @enum {string}
+                 */
+                classification: "A" | "B" | "C";
+            }[];
+        };
+        StockMovementsReport: {
+            /** @description De todos los movimientos del rango */
+            summary: {
+                totalMovements: number;
+                /** @description Unidades de las entradas */
+                totalIn: number;
+                /** @description Unidades de las salidas */
+                totalOut: number;
+                /** @description Suma de las cantidades de los ajustes (cada una es el stock que dejó) */
+                totalAdjustments: number;
+            };
+            /** @description Los 1.000 más recientes, del más nuevo al más antiguo */
+            data: {
+                movementId: string;
+                productId: string;
+                productName: string;
+                /**
+                 * @description Entrada, salida o ajuste
+                 * @enum {string}
+                 */
+                type: "IN" | "OUT" | "ADJUSTMENT";
+                /** @description Unidades que entraron o salieron; en un ajuste, el stock que dejó */
+                quantity: number;
+                previousStock: number;
+                newStock: number;
+                /** @description Vacío si no se anotó */
+                reason: string;
+                /**
+                 * Format: date-time
+                 * @description Cuándo se hizo (ISO 8601, en UTC)
+                 */
+                date: string;
+                /** @description Quién lo hizo; `Sistema` si no quedó nadie */
+                userName: string;
+            }[];
         };
         CreatePendingSaleRequest: {
             /**
@@ -11038,6 +11248,304 @@ export interface operations {
             };
         };
     };
+    getStockStatusReport: {
+        parameters: {
+            query?: {
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+                /** @description `true`: solo los productos con stock bajo o agotados */
+                lowStock?: "true" | "false";
+                /** @description `true`: solo los agotados */
+                outOfStock?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockStatusReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getInventoryValuationReport: {
+        parameters: {
+            query?: {
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValuationReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getInventoryRotationReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRotationReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getStockMovementsReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo los movimientos de esta tienda */
+                storeId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reporte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementsReport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -11300,6 +11808,8 @@ export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftReque
 export type Health = components['schemas']['Health'];
 export type ImageUpload = components['schemas']['ImageUpload'];
 export type InvalidField = components['schemas']['InvalidField'];
+export type InventoryRotationReport = components['schemas']['InventoryRotationReport'];
+export type InventoryValuationReport = components['schemas']['InventoryValuationReport'];
 export type Invitation = components['schemas']['Invitation'];
 export type InvitationList = components['schemas']['InvitationList'];
 export type Me = components['schemas']['Me'];
@@ -11356,7 +11866,10 @@ export type StockEntryRequest = components['schemas']['StockEntryRequest'];
 export type StockExitRequest = components['schemas']['StockExitRequest'];
 export type StockMovement = components['schemas']['StockMovement'];
 export type StockMovementPage = components['schemas']['StockMovementPage'];
+export type StockMovementsReport = components['schemas']['StockMovementsReport'];
 export type StockShortage = components['schemas']['StockShortage'];
+export type StockStatusProduct = components['schemas']['StockStatusProduct'];
+export type StockStatusReport = components['schemas']['StockStatusReport'];
 export type Store = components['schemas']['Store'];
 export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];

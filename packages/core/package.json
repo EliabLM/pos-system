@@ -32,6 +32,7 @@
     "./financial-reports": "./dist/adapters/prisma/financial-reports.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",
     "./images": "./dist/adapters/images/index.js",
+    "./inventory-reports": "./dist/adapters/prisma/inventory-reports.js",
     "./invitations": "./dist/adapters/prisma/invitations.js",
     "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
     "./nit": "./dist/domain/nit.js",
