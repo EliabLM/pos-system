@@ -473,24 +473,29 @@ export async function restoreMember(db: UsersDb, actor: Actor, userId: string): 
   });
   if (taken) throw new RuleError('CONFLICT', DUPLICATE_EMAIL_MESSAGE);
 
-  const restored = await db.$transaction(async (tx) => {
-    const now = new Date();
-    await tx.user.update({
-      where: { id: userId },
-      data: { isDeleted: false, deletedAt: null, isActive: true, updatedAt: now },
+  try {
+    const restored = await db.$transaction(async (tx) => {
+      const now = new Date();
+      await tx.user.update({
+        where: { id: userId },
+        data: { isDeleted: false, deletedAt: null, isActive: true, updatedAt: now },
+      });
+      await tx.membership.updateMany({
+        where: { userId, organizationId, deletedAt: { not: null } },
+        data: { deletedAt: null },
+      });
+      await tx.seller.updateMany({
+        where: { organizationId, userId, isDeleted: false },
+        data: { isActive: true },
+      });
+      return tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        include: { memberships: orgMembershipInclude(organizationId) },
+      });
     });
-    await tx.membership.updateMany({
-      where: { userId, organizationId, deletedAt: { not: null } },
-      data: { deletedAt: null },
-    });
-    await tx.seller.updateMany({
-      where: { organizationId, userId, isDeleted: false },
-      data: { isActive: true },
-    });
-    return tx.user.findUniqueOrThrow({
-      where: { id: userId },
-      include: { memberships: orgMembershipInclude(organizationId) },
-    });
-  });
-  return composeUser(restored);
+    return composeUser(restored);
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new RuleError('CONFLICT', DUPLICATE_EMAIL_MESSAGE);
+    throw error;
+  }
 }

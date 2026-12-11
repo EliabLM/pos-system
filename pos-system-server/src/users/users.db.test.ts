@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
@@ -63,6 +63,36 @@ describe('usuarios y membresías por HTTP', () => {
     await db.oauthConsent.create({ data: { ...connection, scopes: ['pos:read'], createdAt: new Date() } });
     await db.oauthRefreshToken.create({ data: { ...connection, token: `355-${member.id}` } });
     return { member, cookie };
+  };
+
+  /**
+   * Races `call` against a write of another connection: the write is committed
+   * only when the call is waiting on it (or has already answered).
+   */
+  const whileUncommitted = async <T>(
+    write: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<unknown>,
+    call: () => Promise<T>,
+  ): Promise<T> => {
+    const pending = await db.$transaction(
+      async (tx) => {
+        await write(tx);
+        let answered = false;
+        const response = call().finally(() => (answered = true));
+        await vi.waitFor(
+          async () => {
+            const [row] = await db.$queryRaw<{ waiting: number }[]>`
+              SELECT count(*)::int AS waiting FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            expect(answered || (row?.waiting ?? 0) > 0).toBe(true);
+          },
+          { timeout: 20_000, interval: 50 },
+        );
+        // Wrapped: returning the promise itself would hold the commit until it answers.
+        return { response };
+      },
+      { timeout: 30_000 },
+    );
+    return pending.response;
   };
 
   /** What a baja changes, to compare before and after. */
@@ -332,6 +362,22 @@ describe('usuarios y membresías por HTTP', () => {
       expect(await signInStatus(target.member.email, 'Registro#2026')).toBe(200);
       // Restoring does not bring the assistant back: it connects again.
       expect((await lifecycleOf(target.member.id)).connections).toBe(0);
+    });
+
+    it('restaurar da 409 si otra persona toma su correo mientras tanto', async () => {
+      const { id, email } = target.member;
+      await send('delete', USER, owner, id);
+      let other = '';
+
+      const res = await whileUncommitted(
+        async (tx) => ({ id: other } = await tx.user.create({ data: { name: 'Correo tomado', email } })),
+        () => send('post', RESTORE, owner, id),
+      );
+
+      await db.user.delete({ where: { id: other } });
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('Ya existe un usuario con ese email');
+      expect(await lifecycleOf(id)).toMatchObject({ userDeleted: true, membershipDeleted: true, sellerActive: false });
     });
 
     it('solo se restaura a quien está dado de baja', async () => {
