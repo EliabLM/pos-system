@@ -1,0 +1,61 @@
+# Reportes
+
+Los reportes del negocio son solo del propietario: el administrador recibe 403 en la
+web y en la API. Los montos van en pesos colombianos (COP, con dos decimales como
+mucho) y los días son días de negocio de Colombia (America/Bogota, UTC-5 todo el año).
+
+## Dónde se calculan
+
+Desde #359 los números salen del núcleo, así la web, la API, el dashboard y el
+asistente dan lo mismo:
+
+| Módulo | Qué tiene |
+|--------|-----------|
+| `@pos/core/report-queries` | Las consultas compartidas: qué venta cuenta (`reportableSales`: ni anuladas ni borradas; las a crédito sí), ventas por día (`dailySales`), por producto (`salesPerProduct`), por categoría (`salesByCategory`), por vendedor (`salesBySeller`), lo cobrado por medio de pago (`dailyPaymentsByMethod`, `salePaymentsByMethod`), los más vendidos y las cubetas del dashboard (`topProductsByRevenue`, `salesTotalsByBucket`) y los meses con compra de cada cliente (`customerPurchaseMonths`). Reciben el cliente de Prisma de la entrada y la organización ya autorizada. |
+| `@pos/core/sales-reports` | Los 5 reportes de ventas como casos de uso: reciben el actor y rechazan a quien no es propietario. |
+
+La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
+y la API desde `pos-system-server/src/reports/`. Exportar a Excel o PDF se queda en
+la web: la API responde solo JSON.
+
+## Reportes de ventas en la API
+
+Todos con `from` y `to` (días `AAAA-MM-DD`, ambos incluidos) y `storeId` opcional.
+Un rango invertido o una fecha mal escrita responden 422.
+
+| Endpoint | Qué da | Filtros propios |
+|----------|--------|-----------------|
+| `GET /api/v1/reports/sales/detailed` | Totales del rango (ventas, vendido, costo, utilidad, margen, venta promedio, unidades) y una fila por periodo | `period`: `day` (por defecto), `week` (de lunes a domingo), `month` o `year` |
+| `GET /api/v1/reports/sales/by-product` | Unidades, vendido, costo y utilidad de cada producto | — |
+| `GET /api/v1/reports/sales/by-category` | Lo mismo por categoría, con las ventas que llevan la categoría y su parte del total | `categoryId` |
+| `GET /api/v1/reports/sales/by-payment-method` | Lo cobrado con cada medio de pago | `paymentMethodId` |
+| `GET /api/v1/reports/sales/by-seller` | Ventas, vendido y unidades por vendedor atribuido | — |
+
+Reglas que conviene tener presentes:
+
+- El costo es el costo **actual** de cada producto por las unidades vendidas (el costo
+  promedio va aparte, en el backlog).
+- Lo cobrado por medio de pago cuenta cada pago el día en que se pagó, no el de la
+  venta (#184), y no cuenta el medio Crédito, que es deuda (#177). Los demás reportes
+  van por la fecha de la venta.
+- En el reporte por categoría, «ventas» son las ventas con al menos un producto de la
+  categoría (antes la web contaba líneas). Un producto borrado después de venderse
+  sigue contando.
+
+## Cómo añadir un reporte (#360, #361, #362)
+
+1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:
+   una plantilla de `$queryRaw` por consulta, con los filtros opcionales como
+   `(${valor}::uuid IS NULL OR …)` y solo tipos importados de Prisma (las pruebas
+   unitarias de la web empaquetan el núcleo).
+2. El caso de uso en un módulo de reportes del núcleo (como `sales-reports.ts`), con
+   `assertOwner(actor)` y el redondeo a dos decimales.
+3. La web lo llama desde su server action; la API, con una ruta en
+   `pos-system-server/src/reports/` que extiende `reportQuery` de `report-query.ts` y
+   la lee con `readReportQuery()` (comprueba el rango). Se lista en
+   `src/contract/routes.ts`, y `pnpm --filter @pos/server contract:generate`
+   actualiza el contrato y `@pos/api-client`.
+4. Pruebas en `*.db.test.ts` del server: datos sembrados con totales calculados a mano,
+   bordes de día en hora de Colombia, filtros, 403 del administrador, aislamiento
+   entre organizaciones y la paridad con la web (la server action corre de verdad,
+   solo con la sesión reemplazada; ver `sales-reports.db.test.ts`).
