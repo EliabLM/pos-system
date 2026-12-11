@@ -215,7 +215,8 @@ Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
 
 **Escrituras:** llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
 y el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.
-Las excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos,
+Crear la organización no lo lleva: una persona solo puede crear una, así que repetirlo responde 403.
+Las demás excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos,
 administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago, vendedores, tiendas, cajas y
 proveedores) y la configuración del negocio.
 

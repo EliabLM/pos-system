@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
+import { BUSINESS_TYPES, type BusinessType } from '../../domain/business-type.js';
 import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
@@ -13,8 +14,7 @@ import { isUniqueViolation } from './unique-violation.js';
  *   never created or changed afterwards.
  */
 export const BUSINESS_TYPE_KEY = 'business_type';
-export const BUSINESS_TYPES = ['liquor_store', 'shoe_store'] as const;
-export type BusinessType = (typeof BUSINESS_TYPES)[number];
+export { BUSINESS_TYPES, type BusinessType };
 
 export const BUSINESS_TYPE_LOCKED_MESSAGE = 'No se puede cambiar el tipo de negocio después del onboarding';
 export const SETTING_NOT_FOUND_MESSAGE = 'Configuración no encontrada';

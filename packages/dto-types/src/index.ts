@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear mi organización, con sus catálogos según el giro, y quedar como propietario. Solo quien tiene sesión y no pertenece a ninguna (403) */
+        post: operations["createOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -1714,6 +1731,42 @@ export interface components {
                 name: string;
             } | null;
         };
+        CreateOrganizationRequest: {
+            name: string;
+            /** @description Se guarda sin puntos ni espacios: `900.123.456-7` queda `900123456-7` */
+            nit: string;
+            /**
+             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Decide los catálogos iniciales y no cambia después
+             * @enum {string}
+             */
+            businessType: "liquor_store" | "shoe_store";
+            /**
+             * Format: email
+             * @description El de la cuenta si no se envía
+             */
+            email?: string;
+            phone?: string | null;
+            address?: string | null;
+            city?: string | null;
+            department?: string | null;
+            taxId?: string | null;
+        };
+        CreatedOrganization: {
+            id: string;
+            name: string;
+            email: string;
+            nit: string | null;
+            /**
+             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería
+             * @enum {string}
+             */
+            businessType: "liquor_store" | "shoe_store";
+            phone: string | null;
+            address: string | null;
+            city: string | null;
+            department: string | null;
+            taxId: string | null;
+        };
         Product: {
             id: string;
             name: string;
@@ -2841,6 +2894,84 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrganizationRequest"];
+            };
+        };
+        responses: {
+            /** @description La organización creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOrganization"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9650,11 +9781,13 @@ export type CountShiftRequest = components['schemas']['CountShiftRequest'];
 export type CreateBusinessSettingRequest = components['schemas']['CreateBusinessSettingRequest'];
 export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];
 export type CreateInvitationRequest = components['schemas']['CreateInvitationRequest'];
+export type CreateOrganizationRequest = components['schemas']['CreateOrganizationRequest'];
 export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
 export type CreatePurchaseRequest = components['schemas']['CreatePurchaseRequest'];
 export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CreateStoreRequest = components['schemas']['CreateStoreRequest'];
 export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
+export type CreatedOrganization = components['schemas']['CreatedOrganization'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];

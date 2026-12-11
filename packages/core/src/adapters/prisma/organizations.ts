@@ -1,0 +1,103 @@
+import type { Organization, Prisma } from '../../generated/prisma/client.js';
+import type { Actor } from '../../domain/actor.js';
+import type { BusinessType } from '../../domain/business-type.js';
+import { RuleError } from '../../domain/errors.js';
+import { INITIAL_CATALOGS, INITIAL_PAYMENT_METHODS } from '../../domain/initial-catalog.js';
+import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '../../domain/nit.js';
+import { blankToNull } from '../../domain/optional-text.js';
+import { BUSINESS_TYPE_KEY } from './business-config.js';
+import { createBrand, createCategory, createPaymentMethod, createUnitMeasure } from './catalog-writes.js';
+import { systemDb } from './db.js';
+import { createOwnSeller } from './own-seller.js';
+
+/**
+ * A new organization (#357), shared by the onboarding of the web and the API
+ * (ADR 0002). In ONE transaction: the organization, the creator's OWNER
+ * membership and own seller, the giro and the initial catalogues of that giro.
+ * If anything fails, nothing is left.
+ *
+ * It runs on `systemDb`: the organization does not exist yet and the NIT is
+ * unique across all of them. The entry calls it after `requireOnboardingUser()`
+ * with that user id, never one that came from the client.
+ */
+export interface NewOrganization {
+  name: string;
+  /** Stored normalized; blank or `null` = without NIT. */
+  nit: string | null;
+  /** The giro. `null` = none is stored and the catalogues are the shoe store's. */
+  businessType: BusinessType | null;
+  /** Contact e-mail; without one, the creator's. */
+  email?: string | undefined;
+  phone?: string | null | undefined;
+  address?: string | null | undefined;
+  city?: string | null | undefined;
+  department?: string | null | undefined;
+  taxId?: string | null | undefined;
+}
+
+const ALREADY_MEMBER_MESSAGE = 'El usuario ya pertenece a una organización';
+
+export async function createOrganization(userId: string, input: NewOrganization): Promise<Organization> {
+  const nit = normalizeNit(input.nit);
+  return systemDb.$transaction(
+    async (tx) => {
+      // One creation at a time: the NIT check below and the slug the database
+      // derives from the name are only safe when nobody else is inserting.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
+      // The same person twice at once creates one organization, not two. Any
+      // membership counts, also a suspended one (as `requireOnboardingUser()`).
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+      if (await tx.membership.findFirst({ where: { userId, deletedAt: null }, select: { id: true } })) {
+        throw new RuleError('CONFLICT', ALREADY_MEMBER_MESSAGE);
+      }
+      if (nit && (await tx.organization.findFirst({ where: { nit, isDeleted: false, deletedAt: null }, select: { id: true } }))) {
+        throw new RuleError('CONFLICT', NIT_DUPLICATE_MESSAGE);
+      }
+
+      const creator = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true } });
+      const organization = await tx.organization.create({
+        data: {
+          name: input.name,
+          email: input.email ?? creator.email,
+          nit,
+          phone: blankToNull(input.phone) ?? null,
+          address: blankToNull(input.address) ?? null,
+          city: blankToNull(input.city) ?? null,
+          department: blankToNull(input.department) ?? null,
+          taxId: blankToNull(input.taxId) ?? null,
+        },
+      });
+      await tx.membership.create({
+        data: { userId, organizationId: organization.id, role: 'OWNER', status: 'ACTIVE', acceptedAt: new Date() },
+      });
+      // #75: the owner's own seller, so the quick sale can default to it.
+      await createOwnSeller(tx, { organizationId: organization.id, userId, name: creator.name });
+      // The creator's sessions work in the new organization (#20).
+      await tx.session.updateMany({ where: { userId }, data: { activeOrganizationId: organization.id } });
+      await seed(tx, { userId, organizationId: organization.id, role: 'OWNER', storeId: null }, input.businessType);
+      return organization;
+    },
+    // The catalogues are some 60 inserts, and a creation may wait for another.
+    { maxWait: 10_000, timeout: 20_000 },
+  );
+}
+
+/** The giro and its catalogues, written by the new owner with the catalogue use cases. */
+async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: BusinessType | null): Promise<void> {
+  if (businessType) {
+    await tx.systemConfig.create({
+      data: {
+        organizationId: owner.organizationId,
+        key: BUSINESS_TYPE_KEY,
+        value: businessType,
+        type: 'STRING',
+        description: 'Tipo de negocio de la organización',
+      },
+    });
+  }
+  const catalog = INITIAL_CATALOGS[businessType ?? 'shoe_store'];
+  for (const category of catalog.categories) await createCategory(tx, owner, category);
+  for (const method of INITIAL_PAYMENT_METHODS) await createPaymentMethod(tx, owner, method);
+  for (const brand of catalog.brands) await createBrand(tx, owner, brand);
+  for (const unit of catalog.unitMeasures) await createUnitMeasure(tx, owner, unit);
+}

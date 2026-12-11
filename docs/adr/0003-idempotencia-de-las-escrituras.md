@@ -23,6 +23,8 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
   - **Invitaciones** (`POST /invitations` y `DELETE /invitations/{id}`, #356, spec #342): reinvitar reemplaza la invitación pendiente, así que un reintento deja una sola (con otro enlace), y cancelar dos veces responde 404 sin tocar nada.
   - **Subir una imagen** (#347, [ADR 0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)): un reintento crea una imagen que ningún producto usa, que quita el barrido que Ops corre a mano (#384).
 
+- **Excepción (spec #342, #357):** crear la organización (`POST /organizations`) no exige la clave. Las claves se guardan por organización y quien llama todavía no tiene una. Una persona solo puede crear una organización: repetir la petición responde 403 y dos a la vez se esperan en la base (la segunda recibe 409). El cliente que no recibió la respuesta pregunta `GET /me`.
+
 ## Opciones consideradas
 
 - **Encabezado opcional**: descartada. Un cliente que lo olvida queda sin protección justo en el caso que la regla quiere cubrir; obligatorio, el error aparece en desarrollo.

@@ -11,6 +11,7 @@ import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.
 import { createImageRoutes } from '../images/images.route.js';
 import { createInvitationRoutes } from '../invitations/invitations.route.js';
 import { createMeRoute } from '../me/me.route.js';
+import { createOrganizationRoute } from '../organizations/organizations.route.js';
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createPurchaseRoutes } from '../purchases/purchases.route.js';
@@ -55,6 +56,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   return [
   ...createHealthRoutes(deps.checkDatabase),
   createMeRoute(deps.actors),
+  createOrganizationRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
   ...createProductWriteRoutes(deps.actors, { storage: deps.imageStorage, imageUrl: productImageUrl }),
   ...createImageRoutes(deps.actors, {
