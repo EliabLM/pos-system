@@ -16,7 +16,8 @@ y tiene tres pestañas:
   avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades que llegaron
   sin compra, `POST /api/v1/stock-movements/entries`) o un **Ajuste** (la cantidad contada, aunque
   sea 0, `/adjustments`), con una nota opcional; el stock nuevo se ve al instante. Sin red,
-  «Reintentar» envía la misma `Idempotency-Key`. El administrador no ve estas opciones.
+  «Reintentar» envía la misma `Idempotency-Key`; mientras no se sepa si se guardó, la cantidad y la
+  nota no se pueden cambiar: solo «Reintentar» o «Descartar». El administrador no ve estas opciones.
 - **Compras pendientes** (propietario, botón en Productos): las compras por recibir
   (`GET /api/v1/purchases?status=PENDING`). El detalle muestra proveedor, productos y total
   (`GET /api/v1/purchases/{id}`) y **Recibir**, después de confirmar

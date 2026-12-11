@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { styles as form } from '@/features/sell/styles';
+import { queryClient } from '@/features/session/app-session';
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -53,6 +54,13 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   const record = open === 'entry' ? entry : adjustment;
   const copy = COPY[open];
 
+  /** Gives up on a write in doubt: the stock is read again, and says whether it was saved. */
+  function discard() {
+    show(null);
+    void queryClient.invalidateQueries({ queryKey: ['product', product.id] });
+    void queryClient.invalidateQueries({ queryKey: ['products'] });
+  }
+
   /** Other figures are another attempt: what happened to the last one no longer applies. */
   function edit(set: (text: string) => void, text: string) {
     set(text);
@@ -67,7 +75,10 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   }
 
   const failure = invalid ? copy.invalid : record.isError ? failureOf(record.error) : null;
-  const retry = !invalid && record.isError && isOutcomeUnknown(record.error);
+  // Nobody knows whether it was saved. Other figures, or another note, would go
+  // with another key and could save it twice: only retry or give up.
+  const inDoubt = record.isError && isOutcomeUnknown(record.error);
+  const locked = record.isPending || inDoubt;
 
   return (
     <Card>
@@ -82,7 +93,7 @@ export function StockEditor({ product }: { product: ProductDetail }) {
           accessibilityLabel={copy.label}
           keyboardType="number-pad"
           autoFocus
-          editable={!record.isPending}
+          editable={!locked}
           value={quantity}
           onChangeText={(text) => edit(setQuantity, text)}
           style={[form.input, { borderColor: colors.border, color: colors.text }]}
@@ -93,7 +104,7 @@ export function StockEditor({ product }: { product: ProductDetail }) {
         <TextInput
           accessibilityLabel="Nota (opcional)"
           maxLength={255}
-          editable={!record.isPending}
+          editable={!locked}
           value={reason}
           onChangeText={(text) => edit(setReason, text)}
           style={[form.input, { borderColor: colors.border, color: colors.text }]}
@@ -104,8 +115,18 @@ export function StockEditor({ product }: { product: ProductDetail }) {
           {failure}
         </Text>
       )}
-      <Button title={retry ? 'Reintentar' : copy.save} loading={record.isPending} onPress={save} />
-      {!record.isPending && <Button title="Cancelar" variant="outline" onPress={() => show(null)} />}
+      {inDoubt && (
+        <Text style={{ color: colors.textMuted }}>
+          No sabemos si se guardó. Reintenta, o descártalo y revisa el stock antes de registrarlo otra vez.
+        </Text>
+      )}
+      <Button title={inDoubt ? 'Reintentar' : copy.save} loading={record.isPending} onPress={save} />
+      {!record.isPending &&
+        (inDoubt ? (
+          <Button title="Descartar" variant="outline" onPress={discard} />
+        ) : (
+          <Button title="Cancelar" variant="outline" onPress={() => show(null)} />
+        ))}
     </Card>
   );
 }

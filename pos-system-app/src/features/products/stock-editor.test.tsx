@@ -93,7 +93,33 @@ describe('con mala señal', () => {
     expect(api.details.get(ARROZ.id)?.currentStock).toBe(Number(stock));
   });
 
-  it('cancelar y volver a escribir lo mismo después del corte sigue sin duplicar', async () => {
+  it('mientras no se sepa si se guardó, no deja cambiar la cantidad ni la nota: solo reintentar o descartar', async () => {
+    await openArroz();
+    api.dropNextStockAnswer = true;
+    await press('Entrada');
+    await type('Unidades que entran', '5');
+    await type('Nota (opcional)', 'Llegó sin compra');
+    await press('Guardar entrada');
+    await screen.findByText(OFFLINE_MESSAGE);
+
+    // Another note would go with another key, and the 5 units could be added twice.
+    await type('Nota (opcional)', 'Otra nota');
+    await type('Unidades que entran', '6');
+
+    expect(screen.getByLabelText('Nota (opcional)').props.value).toBe('Llegó sin compra');
+    expect(screen.getByLabelText('Unidades que entran').props.value).toBe('5');
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('15')).toBeTruthy();
+    expect(api.stockRequests[1]).toEqual(api.stockRequests[0]);
+    expect(api.details.get(ARROZ.id)?.currentStock).toBe(15);
+  });
+
+  it('descartar cierra el formulario y vuelve a leer el stock, que dice si se guardó', async () => {
     await openArroz();
     api.dropNextStockAnswer = true;
     await press('Entrada');
@@ -101,7 +127,23 @@ describe('con mala señal', () => {
     await press('Guardar entrada');
     await screen.findByText(OFFLINE_MESSAGE);
 
-    await press('Cancelar');
+    api.offline = false;
+    await press('Descartar');
+
+    expect(await screen.findByText('15')).toBeTruthy();
+    expect(screen.queryByLabelText('Unidades que entran')).toBeNull();
+    expect(api.stockRequests).toHaveLength(1);
+  });
+
+  it('descartar y volver a escribir lo mismo sigue sin duplicar', async () => {
+    await openArroz();
+    api.dropNextStockAnswer = true;
+    await press('Entrada');
+    await type('Unidades que entran', '5');
+    await press('Guardar entrada');
+    await screen.findByText(OFFLINE_MESSAGE);
+
+    await press('Descartar');
     api.offline = false;
     await press('Entrada');
     await type('Unidades que entran', '5');
