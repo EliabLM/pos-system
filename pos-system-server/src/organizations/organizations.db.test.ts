@@ -281,6 +281,37 @@ describe('crear la organización por HTTP', () => {
     expect((await create(person.cookie, body)).status).toBe(201);
   });
 
+  it('quien fue dado de baja mientras creaba su negocio recibe 403 y no queda nada', async () => {
+    const person = await newcomer();
+    const body = input();
+
+    // The request is let in with its session and then held at the person's row,
+    // so the baja commits before it goes on.
+    const pending = await db.$transaction(
+      async (tx) => {
+        await tx.user.update({
+          where: { id: person.id },
+          data: { isDeleted: true, deletedAt: new Date(), isActive: false },
+        });
+        const response = create(person.cookie, body).then((res) => res);
+        await waitForLock('%FROM users%FOR UPDATE%');
+        // Wrapped: returning the promise itself would hold the commit until it answers.
+        return { response };
+      },
+      { timeout: 30_000 },
+    );
+    const res = await pending.response;
+
+    expect(res.status).toBe(403);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.body).toMatchObject({
+      type: 'urn:pos-agil:problem:forbidden',
+      status: 403,
+      detail: 'Esta cuenta está dada de baja y no puede crear un negocio',
+    });
+    expect(await leftovers(person, body.name)).toEqual(NOTHING);
+  }, 60_000);
+
   it('si el alta de otra persona no suelta el turno, responde 503 pronto y se puede reintentar', async () => {
     const person = await newcomer();
     const body = input();

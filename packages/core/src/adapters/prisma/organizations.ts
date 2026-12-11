@@ -38,6 +38,7 @@ export interface NewOrganization {
 }
 
 const ALREADY_MEMBER_MESSAGE = 'El usuario ya pertenece a una organización';
+const REMOVED_CREATOR_MESSAGE = 'Esta cuenta está dada de baja y no puede crear un negocio';
 const BUSY_MESSAGE = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
 /** How long a creation waits for its turn: each one waiting holds a connection of the pool (#405). */
 const TURN_TIMEOUT = '5s';
@@ -69,6 +70,12 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
       // The same person twice at once creates one organization, not two. Any
       // membership counts, also a suspended one (as `requireOnboardingUser()`).
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+      // A baja may have committed after the session check (#411).
+      const creator = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { name: true, email: true, isDeleted: true },
+      });
+      if (creator.isDeleted) throw new RuleError('FORBIDDEN', REMOVED_CREATOR_MESSAGE);
       if (await tx.membership.findFirst({ where: { userId, deletedAt: null }, select: { id: true } })) {
         throw new RuleError('CONFLICT', ALREADY_MEMBER_MESSAGE);
       }
@@ -76,7 +83,6 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
         throw new RuleError('CONFLICT', NIT_DUPLICATE_MESSAGE);
       }
 
-      const creator = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true } });
       const organization = await tx.organization.create({
         data: {
           name: input.name,
