@@ -127,6 +127,41 @@ describe('movimientos de stock por HTTP', () => {
     });
   });
 
+  describe('tope del stock', () => {
+    const tooMuch = (name: string) => `El stock de ${name} pasaría de 2.147.483.647 unidades, el máximo que se puede registrar`;
+
+    it('rechaza con 422 la Entrada o el lote que pasaría el stock del máximo, sin mover ningún producto', async () => {
+      const other = await newProduct(1);
+      const full = await newProduct(2_147_483_000, alpha, 'Tornillo');
+      const batch = await newProduct(0, alpha, 'Arandela');
+
+      const entry = await write(ENTRIES, {
+        items: [
+          { productId: other, quantity: 1 },
+          { productId: full, quantity: 648 },
+        ],
+      });
+      const repeated = await write(ENTRIES, {
+        items: Array.from({ length: 3 }, () => ({ productId: batch, quantity: 1_000_000_000 })),
+      });
+
+      expect(entry.status).toBe(422);
+      expect(entry.body.detail).toBe(tooMuch('Tornillo'));
+      expect(repeated.status).toBe(422);
+      expect(repeated.body.detail).toBe(tooMuch('Arandela'));
+      expect([await stockOf(other), await stockOf(full), await stockOf(batch)]).toEqual([1, 2_147_483_000, 0]);
+    });
+
+    it('acepta la Entrada que llega justo al máximo', async () => {
+      const productId = await newProduct(2_147_483_000);
+
+      const res = await write(ENTRIES, { items: [{ productId, quantity: 647 }] });
+
+      expect(res.status).toBe(201);
+      expect(await stockOf(productId)).toBe(2_147_483_647);
+    });
+  });
+
   describe('POST /stock-movements/exits', () => {
     it('una Salida resta del stock', async () => {
       const productId = await newProduct(5);
