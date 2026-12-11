@@ -10,6 +10,7 @@ import { createImageRoutes } from '../images/images.route.js';
 import { createMeRoute } from '../me/me.route.js';
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
+import { createPurchaseRoutes } from '../purchases/purchases.route.js';
 import { createPendingSaleRoutes } from '../sales/pending-sales.route.js';
 import { createSalePaymentRoutes } from '../sales/sale-payments.route.js';
 import { createSaleRoutes } from '../sales/sales.route.js';
@@ -62,6 +63,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createCashRegisterRoutes(deps.actors),
   ...createSupplierRoutes(deps.actors),
   ...createStockMovementRoutes(deps.actors),
+  ...createPurchaseRoutes(deps.actors),
   ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),

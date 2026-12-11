@@ -1,0 +1,254 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { prisma } from '@pos/core/db';
+import { RuleError } from '@pos/core/errors';
+import { runIdempotent } from '@pos/core/idempotency';
+import {
+  cancelPurchase,
+  createPurchase,
+  findPurchase,
+  listPurchases,
+  PURCHASE_NOT_FOUND_MESSAGE,
+  receivePurchase,
+  type PurchaseListItem,
+  type PurchaseWithRelations,
+} from '@pos/core/purchases';
+import { defineRoute } from '../contract/route.js';
+import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
+import { validate } from '../shared/infra/http/validate.js';
+import { money, optionalText } from '../sales/sales.route.js';
+
+const statusSchema = z
+  .enum(['PENDING', 'RECEIVED', 'CANCELLED'])
+  .describe('`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada');
+
+const supplierRef = component('PurchaseSupplier', z.object({ id: z.string(), name: z.string() }));
+
+const purchaseItem = component(
+  'PurchaseItem',
+  z.object({
+    id: z.string(),
+    productId: z.string(),
+    productName: z.string(),
+    quantity: z.int(),
+    unitCost: z.number().describe('Costo unitario de la compra'),
+    subtotal: z.number(),
+  }),
+);
+
+const purchaseSchema = component(
+  'Purchase',
+  z.object({
+    id: z.string(),
+    purchaseNumber: z.string().describe('`COMP-AAAAMMDD-0001`, por día de Colombia'),
+    status: statusSchema,
+    total: z.number().describe('Suma de los subtotales, calculada por el servidor'),
+    purchaseDate: z.iso.datetime(),
+    receivedDate: z.iso.datetime().nullable(),
+    notes: z.string().nullable().describe('Al cancelarla, termina con `CANCELADO: <motivo>`'),
+    supplier: supplierRef,
+    items: z.array(purchaseItem),
+    createdAt: z.iso.datetime(),
+  }),
+  'Compra a un proveedor con sus productos',
+);
+
+const purchaseSummary = component(
+  'PurchaseSummary',
+  z.object({
+    id: z.string(),
+    purchaseNumber: z.string(),
+    status: statusSchema,
+    total: z.number(),
+    purchaseDate: z.iso.datetime(),
+    receivedDate: z.iso.datetime().nullable(),
+    supplier: supplierRef,
+    itemCount: z.int().describe('Cuántos productos tiene'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Compra de una lista',
+);
+
+const createRequest = component(
+  'CreatePurchaseRequest',
+  z.object({
+    supplierId: z.uuid().describe('Proveedor de la organización'),
+    purchaseDate: z.iso.datetime({ offset: true }).optional().describe('Fecha de la compra; sin ella, ahora'),
+    notes: optionalText(2000),
+    items: z
+      .array(
+        z.object({
+          productId: z.uuid().describe('Producto activo de la organización'),
+          quantity: z.int().positive('La cantidad debe ser mayor a 0').max(1_000_000),
+          unitCost: money.nonnegative('El costo no puede ser negativo').describe('Costo unitario'),
+        }),
+      )
+      .min(1, 'La compra debe tener al menos un artículo')
+      .max(500),
+  }),
+  'Compra nueva: el número, el estado y los totales los pone el servidor',
+);
+
+const cancelRequest = component(
+  'CancelPurchaseRequest',
+  z.object({
+    reason: z
+      .string('Escribe el motivo')
+      .trim()
+      .min(1, 'Escribe el motivo')
+      .max(500, 'No puede superar 500 caracteres')
+      .describe('Por qué se cancela; queda en las notas de la compra'),
+  }),
+);
+
+const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
+
+const listFilters = z.object({
+  status: statusSchema.optional(),
+  supplierId: z.uuid().optional().describe('Solo las de este proveedor'),
+  from: businessDay.optional().describe('Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
+  to: businessDay.optional().describe('Hasta este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
+});
+
+const listQuery = pageQuerySchema.extend(listFilters.shape);
+
+const purchaseParams = z.object({ id: z.uuid().describe('Identificador de la compra') });
+
+const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSchema> => ({
+  id: purchase.id,
+  purchaseNumber: purchase.purchaseNumber,
+  status: purchase.status,
+  total: purchase.total.toNumber(),
+  purchaseDate: purchase.purchaseDate.toISOString(),
+  receivedDate: purchase.receivedDate?.toISOString() ?? null,
+  notes: purchase.notes,
+  supplier: { id: purchase.supplier.id, name: purchase.supplier.name },
+  items: purchase.purchaseItems.map((item) => ({
+    id: item.id,
+    productId: item.productId,
+    productName: item.product.name,
+    quantity: item.quantity,
+    unitCost: item.unitPrice.toNumber(),
+    subtotal: item.subtotal.toNumber(),
+  })),
+  createdAt: purchase.createdAt.toISOString(),
+});
+
+const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary> => ({
+  id: purchase.id,
+  purchaseNumber: purchase.purchaseNumber,
+  status: purchase.status,
+  total: purchase.total.toNumber(),
+  purchaseDate: purchase.purchaseDate.toISOString(),
+  receivedDate: purchase.receivedDate?.toISOString() ?? null,
+  supplier: purchase.supplier,
+  itemCount: purchase._count.purchaseItems,
+  createdAt: purchase.createdAt.toISOString(),
+});
+
+const TAG = 'Compras';
+const OWNER = { roles: ['OWNER'] } as const;
+
+/** Compras a proveedores (spec #341, #353): administration only. */
+export const createPurchaseRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/purchases',
+    operationId: 'listPurchases',
+    tag: TAG,
+    summary: 'Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario',
+    access: 'session',
+    paginated: true,
+    query: listFilters,
+    responses: { 200: { description: 'Una página de compras', schema: pageOf('PurchasePage', purchaseSummary) } },
+  }).handle(async (req) => {
+    // First await of the handler: the tenant the actor opens reaches the query below (#26).
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { cursor, limit, ...filters } = validate(listQuery, req.query);
+    const page = await listPurchases(prisma, actor, filters, { cursor, limit });
+    return { status: 200, body: { data: page.data.map(toSummary), pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/purchases/:id',
+    operationId: 'getPurchase',
+    tag: TAG,
+    summary: 'Una compra con su proveedor y sus productos. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    responses: { 200: { description: 'La compra', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const purchase = await findPurchase(prisma, actor, id);
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases',
+    operationId: 'createPurchase',
+    tag: TAG,
+    summary:
+      'Crear una compra pendiente a un proveedor. El número y el total los calcula el servidor; no cambia el stock. Solo el propietario',
+    access: 'session',
+    body: createRequest,
+    idempotent: true,
+    responses: { 201: { description: 'La compra creada', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const input = validate(createRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'createPurchase', payload: input }, async (tx) => {
+      const purchase = await createPurchase(tx, actor, {
+        supplierId: input.supplierId,
+        purchaseDate: input.purchaseDate ? new Date(input.purchaseDate) : undefined,
+        notes: input.notes,
+        items: input.items.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitCost })),
+      });
+      return { status: 201 as const, body: toPurchase(purchase) };
+    });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/receive',
+    operationId: 'receivePurchase',
+    tag: TAG,
+    summary:
+      'Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. No cambia el costo del producto. 409 si no está pendiente. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    idempotent: true,
+    problems: [409],
+    responses: { 200: { description: 'La compra recibida', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(purchaseParams, req.params);
+    return runIdempotent(prisma, actor, { key, operation: 'receivePurchase', payload: { id } }, async (tx) => ({
+      status: 200 as const,
+      body: toPurchase(await receivePurchase(tx, actor, id)),
+    }));
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/cancel',
+    operationId: 'cancelPurchase',
+    tag: TAG,
+    summary:
+      'Cancelar una compra pendiente con su motivo. 409 si ya está cancelada o si fue recibida: para deshacer una recibida se registra una Salida o un Ajuste de stock. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    body: cancelRequest,
+    problems: [409],
+    responses: { 200: { description: 'La compra cancelada', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const { reason } = validate(cancelRequest, req.body);
+    const purchase = await prisma.$transaction((tx) => cancelPurchase(tx, actor, id, reason));
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+];
