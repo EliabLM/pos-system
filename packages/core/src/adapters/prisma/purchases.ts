@@ -29,6 +29,9 @@ export const RECEIVED_CANCEL_MESSAGE =
 export const ALREADY_CANCELLED_MESSAGE = 'La compra ya está cancelada';
 export const ALREADY_RECEIVED_MESSAGE = 'La compra ya fue recibida';
 export const CANCELLED_RECEIVE_MESSAGE = 'No se puede recibir una compra cancelada';
+export const TOTAL_TOO_LARGE_MESSAGE = 'El total de la compra no puede pasar de 9.999.999.999,99';
+/** Most a `Decimal(12,2)` holds, in cents. */
+const MAX_TOTAL_CENTS = 999_999_999_999;
 
 const notFound = () => new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
 
@@ -123,6 +126,8 @@ export async function createPurchase(
 
   const lines = input.items.map((item) => ({ ...item, subtotal: item.quantity * cents(item.unitPrice) }));
   const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
+  // No cost is negative, so a total that fits means every subtotal fits.
+  if (total > MAX_TOTAL_CENTS) throw new RuleError('INVALID', TOTAL_TOO_LARGE_MESSAGE);
 
   const { purchaseNumber, createdAt } = await nextPurchaseNumber(tx, organizationId);
   const purchase = await tx.purchase.create({
