@@ -476,7 +476,7 @@ describe('movimientos de stock por HTTP', () => {
         items: [{ productId, quantity: 2 }],
         payments: [],
       });
-      return { cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
+      return { id: sale.id, cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
     };
 
     const lastMovementOf = async (productId: string) => {
@@ -504,6 +504,18 @@ describe('movimientos de stock por HTTP', () => {
       expect(cancelled.body.detail).toBe(sold.body.detail);
       expect(await stockOf(productId)).toBe(5);
       expect(await db.stockMovement.count({ where: { productId } })).toBe(2);
+    });
+
+    it('un movimiento a mano con el id de una venta como referencia queda sin poder borrarse', async () => {
+      const sale = await sellTwo(await newProduct(5));
+      const productId = await newProduct(1);
+      const manual = await write(ENTRIES, { items: [{ productId, quantity: 4 }], reference: sale.id });
+
+      const res = await remove(manual.body.movements[0].id);
+
+      // The reference is what says where a movement comes from: in doubt, it stays.
+      expect(res.status).toBe(409);
+      expect(await stockOf(productId)).toBe(5);
     });
 
     it('rechaza con 409 borrar la Entrada de la recepción de una compra, sin mover el stock', async () => {
