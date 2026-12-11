@@ -247,6 +247,29 @@ describe('usuarios y membresías por HTTP', () => {
       }
     });
 
+    it('no deja a un administrador sin tienda, ni cambia nada de lo que venía con ello', async () => {
+      const { member } = await newAdmin('sin-tienda');
+
+      for (const body of [{ storeId: null }, { storeId: null, role: 'ADMIN', name: 'Otro nombre' }]) {
+        const res = await send('patch', USER, owner, member.id, body);
+
+        expect(res.status).toBe(422);
+        expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+        expect(res.body.detail).toBe('Un administrador no puede quedar sin tienda');
+      }
+      const after = await send('get', USER, owner, member.id);
+      expect(after.body).toMatchObject({ name: member.name, store: { id: alpha.store.id } });
+    });
+
+    it('a un propietario sí lo deja sin tienda', async () => {
+      await db.membership.updateMany({ where: { userId: coOwner.id }, data: { defaultStoreId: alpha.store.id } });
+
+      const res = await send('patch', USER, owner, coOwner.id, { storeId: null });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ role: 'OWNER', store: null });
+    });
+
     it('el propietario no se quita su rol ni cambia el de otro propietario', async () => {
       expect((await send('patch', USER, owner, alpha.owner.id, { role: 'ADMIN' })).status).toBe(422);
       expect((await send('patch', USER, owner, coOwner.id, { role: 'ADMIN' })).status).toBe(403);
