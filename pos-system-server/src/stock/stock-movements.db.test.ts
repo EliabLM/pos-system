@@ -283,6 +283,19 @@ describe('movimientos de stock por HTTP', () => {
       expect(await stockOf(productId)).toBe(chain.at(-1)?.newStock);
     });
 
+    it('de dos Salidas que compiten por el mismo stock solo pasa una', async () => {
+      const productId = await newProduct(5);
+
+      const results = await Promise.all([
+        write(EXITS, { items: [{ productId, quantity: 3 }] }),
+        write(EXITS, { items: [{ productId, quantity: 3 }] }),
+      ]);
+
+      expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
+      expect(await stockOf(productId)).toBe(2);
+      expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
+    });
+
     it('dos lotes con los mismos productos en orden contrario no se traban', async () => {
       const first = await newProduct(0);
       const second = await newProduct(0);
