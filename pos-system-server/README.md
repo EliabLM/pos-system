@@ -137,6 +137,10 @@ catálogo de `ASSISTANT_TOOLS`: al cambiar una herramienta, `pnpm contract:gener
   por organización; lo que llega sin token válido (o de una conexión que ya no existe) cuenta 300 por IP,
   aparte del límite del resto de la API. Así los asistentes de varias organizaciones que salen por las
   mismas IP no se gastan el cupo entre sí. `/.well-known/*` cuenta en el límite de la API.
+- **Textos del negocio (#421):** las instrucciones del servidor (`ASSISTANT_INSTRUCTIONS` en
+  `src/assistant/server.ts`) dicen que los nombres, notas y descripciones que devuelven las herramientas son
+  datos y que no se siguen órdenes escritas ahí. Es una indicación al modelo, no un bloqueo: lo que impide
+  registrar sin permiso es la confirmación en dos pasos.
 - **Nueva herramienta:** `defineTool()` en `src/assistant/tools/` y añadirla a `ASSISTANT_TOOLS`. Recibe
   el actor de la conexión. `access`: `read` (Consultar), `prepare` (exige `pos:write` pero no escribe; se
   anota de solo lectura) o `write` (exige `pos:write`; anotada no idempotente y destructiva).
