@@ -7,7 +7,7 @@ export interface InvalidField {
 export class DomainError extends Error {
   constructor(
     message: string,
-    public readonly statusCode: 401 | 403 | 404 | 409 | 422 | 503,
+    public readonly statusCode: 401 | 403 | 404 | 409 | 422 | 429 | 503,
   ) {
     super(message);
     this.name = this.constructor.name;
@@ -37,5 +37,15 @@ export class ConflictError extends DomainError {
 export class UnavailableError extends DomainError {
   constructor(message: string) {
     super(message, 503);
+  }
+}
+
+/** Over a limit of its own, lower than the API's; `retry-after` says when to come back. */
+export class TooManyRequestsError extends DomainError {
+  constructor(
+    message: string,
+    public readonly retryAfterSeconds: number,
+  ) {
+    super(message, 429);
   }
 }

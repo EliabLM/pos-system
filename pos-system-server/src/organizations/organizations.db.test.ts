@@ -8,7 +8,7 @@ import { createApp } from '../app.js';
 import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
-import { createTenantFixtures, signIn, type Member } from '../test/fixtures.js';
+import { createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
 
 const ORGANIZATIONS = '/api/v1/organizations';
 
@@ -37,8 +37,9 @@ describe('crear la organización por HTTP', () => {
     ...extra,
   });
 
-  async function create(cookie: string, body: object) {
-    const res = await request(app).post(ORGANIZATIONS).set('cookie', cookie).send(body);
+  /** Each request comes from its own IP, as Traefik reports it, unless `forwarded` says otherwise: the route limits per IP. */
+  async function create(cookie: string, body: object, forwarded: Record<string, string> = { 'x-forwarded-for': nextIp() }) {
+    const res = await request(app).post(ORGANIZATIONS).set({ cookie, ...forwarded }).send(body);
     assertMatchesContract(contract, res, 'post', ORGANIZATIONS);
     return res;
   }
@@ -392,6 +393,50 @@ describe('crear la organización por HTTP', () => {
     expect(mine).toHaveLength(10);
     const theirs = (await read(otherCookie, '/api/v1/categories?limit=100')).data as { name: string }[];
     expect(theirs.map(({ name }) => name)).toEqual([`Secreta ${run}`]);
+  });
+
+  // #405: far below the API's limit, since creations go one at a time and a 409 tells which NIT has a business.
+  describe('límite de altas: 10 por hora', () => {
+    /** A NIT that already has a business: each attempt answers 409 and creates nothing. */
+    async function takenNit() {
+      const nit = nextNit();
+      await create((await newcomer()).cookie, input({ nit }));
+      return nit;
+    }
+
+    it('por persona, aunque cambie de IP: la undécima responde 429 y las demás personas siguen', async () => {
+      const nit = await takenNit();
+      const person = await newcomer();
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        expect((await create(person.cookie, input({ nit }))).status).toBe(409);
+      }
+
+      const res = await create(person.cookie, input());
+
+      expect(res.status).toBe(429);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body).toMatchObject({
+        type: 'urn:pos-agil:problem:rate-limited',
+        detail: 'Hiciste demasiados intentos de registrar un negocio. Intenta de nuevo más tarde',
+      });
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(await db.membership.count({ where: { userId: person.id } })).toBe(0);
+      expect((await create((await newcomer()).cookie, input())).status).toBe(201);
+    });
+
+    it('por IP, aunque cambien la cuenta y las cabeceras que envía el cliente; otra IP sigue', async () => {
+      const nit = await takenNit();
+      const people = [await newcomer(), await newcomer(), await newcomer()] as const;
+      const ip = nextIp();
+      // Traefik appends the address it saw after whatever the client sent.
+      const spoofing = () => ({ 'x-forwarded-for': `${nextIp()}, ${ip}`, 'x-real-ip': nextIp() });
+      for (let attempt = 0; attempt < 10; attempt++) {
+        expect((await create(people[attempt % 2]!.cookie, input({ nit }), spoofing())).status).toBe(409);
+      }
+
+      expect((await create(people[2].cookie, input(), spoofing())).status).toBe(429);
+      expect((await create(people[2].cookie, input())).status).toBe(201);
+    });
   });
 
   describe('datos inválidos', () => {
