@@ -1,12 +1,3 @@
-/**
- * useExport Hook
- *
- * Custom hooks for exporting reports to PDF and Excel.
- * Handles loading states, error handling, and user feedback.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import { useCallback, useState } from 'react';
@@ -18,11 +9,6 @@ import type {
   ExcelGeneratorOptions,
 } from '@/interfaces/reports';
 
-/**
- * Combined hook for both PDF and Excel export
- *
- * @returns Object with both export functions and combined loading state
- */
 export function useExport<
   T extends Record<string, string | number | boolean | null>
 >(): {

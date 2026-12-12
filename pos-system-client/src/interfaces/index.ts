@@ -1,13 +1,6 @@
-// Types only (erased): the browser entry has no `Prisma.Decimal` type.
 import type { Prisma, Product } from "@pos/core/prisma/client";
 import type { AdminProduct } from "@/actions/product/product.include";
 
-/**
- * Mapea recursivamente `Prisma.Decimal` → `number` en un tipo Prisma.
- * Las server actions devuelven entidades pasadas por `serializeDecimals`
- * (ver `@/actions/utils`), así que hooks y UI siempre ven `number` para
- * los campos de dinero.
- */
 export type Serialized<T> = T extends Prisma.Decimal
   ? number
   : T extends Date
@@ -28,8 +21,6 @@ export interface TempUser {
   organizationId: string;
 }
 
-// Vista compuesta que devuelven las auth actions: identidad global + tenancy
-// del membership ACTIVO (D3.3). organizationId null = usuario en onboarding.
 export interface User {
   id: string;
   organizationId: string | null;
@@ -87,16 +78,13 @@ export interface ActionResponse<T = unknown> {
   data: T | null;
 }
 
-/** A product a sale asked more units of than there are (#230). */
 export interface StockShortage {
   productId: string;
   productName: string;
-  /** Units of the product in the whole sale. */
   requested: number;
   available: number;
 }
 
-/** What registering a sale answers: a rejection for stock also says what is short. */
 export type CreateSaleResponse<T> = ActionResponse<T> & {
   stockShortages?: StockShortage[];
 };
@@ -139,18 +127,12 @@ export type ProductWithIncludes = Prisma.ProductGetPayload<{
   include: typeof productInclude;
 }>;
 
-// Producto (con includes) tal como lo devuelven las actions: todos los
-// Prisma.Decimal (precios propios y de saleItems/purchaseItems anidados)
-// ya convertidos a number por `serializeDecimals`.
 export type ProductWithIncludesNumberPrice = Serialized<ProductWithIncludes>;
 
-// Product as an ADMIN (non-OWNER member) receives it: no cost, purchases, stock movements or organization.
 export type AdminProductNumberPrice = Serialized<AdminProduct>;
 
-/** What the catalogue returns: full detail (OWNER) or reduced (ADMIN). */
 export type CatalogProduct = ProductWithIncludesNumberPrice | AdminProductNumberPrice;
 
-/** `true` when the product carries the full detail (cost, purchases, stock movements). */
 export const hasProductDetail = (product: CatalogProduct): product is ProductWithIncludesNumberPrice =>
   'costPrice' in product;
 
@@ -158,8 +140,6 @@ export type Metadata = {
   onboardingComplete: boolean
 }
 
-// Export dashboard interfaces
 export * from './dashboard';
 
-// Export reports interfaces
 export * from './reports';

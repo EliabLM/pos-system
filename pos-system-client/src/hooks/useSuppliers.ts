@@ -12,7 +12,6 @@ import {
 import { useStore } from '@/store';
 import { Supplier } from '@pos/core/prisma/browser';
 
-// Tipos para los filtros de suppliers
 interface SupplierFilters {
   search?: string;
   isActive?: boolean;
@@ -52,7 +51,6 @@ interface UpdateSupplierParams {
   >;
 }
 
-// Hook principal para obtener suppliers por organización
 export const useSuppliers = (
   filters?: SupplierFilters,
   includeDeleted: boolean = false,
@@ -86,16 +84,11 @@ export const useSuppliers = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// ===========================
-// HOOKS DE MUTACIÓN
-// ===========================
-
-// Hook para crear supplier
 export const useCreateSupplier = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -115,7 +108,6 @@ export const useCreateSupplier = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['suppliers', user?.organizationId],
       });
@@ -132,7 +124,6 @@ export const useCreateSupplier = () => {
   });
 };
 
-// Hook para actualizar supplier
 export const useUpdateSupplier = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -152,7 +143,6 @@ export const useUpdateSupplier = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['suppliers', user?.organizationId],
       });
@@ -160,14 +150,12 @@ export const useUpdateSupplier = () => {
         queryKey: ['supplier', variables.supplierId],
       });
 
-      // Invalidar queries por taxId si existe
       if (data?.taxId) {
         queryClient.invalidateQueries({
           queryKey: ['supplier', 'taxId', user?.organizationId, data.taxId],
         });
       }
 
-      // Invalidar queries por email si existe
       if (data?.email) {
         queryClient.invalidateQueries({
           queryKey: ['supplier', 'email', user?.organizationId, data.email],
@@ -187,7 +175,6 @@ export const useUpdateSupplier = () => {
   });
 };
 
-// Hook para eliminar supplier (soft delete)
 export const useSoftDeleteSupplier = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -226,7 +213,6 @@ export const useSoftDeleteSupplier = () => {
   });
 };
 
-// Hook para toggle active status
 export const useToggleSupplierActiveStatus = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -269,11 +255,6 @@ export const useToggleSupplierActiveStatus = () => {
   });
 };
 
-// ===========================
-// HOOKS ANALÍTICOS
-// ===========================
-
-// Hook para obtener historial de compras del supplier
 export const useSupplierPurchaseHistory = (
   supplierId: string,
   pagination?: SupplierPagination
@@ -294,12 +275,11 @@ export const useSupplierPurchaseHistory = (
       return response.data;
     },
     enabled: !!supplierId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
+    staleTime: 2 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para obtener estadísticas del supplier
 export const useSupplierStatistics = (supplierId: string) => {
   return useQuery({
     queryKey: ['supplier', supplierId, 'statistics'],
@@ -317,16 +297,11 @@ export const useSupplierStatistics = (supplierId: string) => {
       return response.data;
     },
     enabled: !!supplierId,
-    staleTime: 5 * 60 * 1000, // 5 minutos (estadísticas pueden ser menos frecuentes)
+    staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
 };
 
-// ===========================
-// HOOKS DE CONVENIENCIA
-// ===========================
-
-// Hook para obtener solo suppliers activos
 export const useActiveSuppliers = (
   filters?: Omit<SupplierFilters, 'isActive'>,
   pagination?: SupplierPagination
@@ -334,7 +309,6 @@ export const useActiveSuppliers = (
   return useSuppliers({ ...filters, isActive: true }, false, pagination);
 };
 
-// Hook para obtener todos los suppliers (activos e inactivos)
 export const useAllSuppliers = (
   filters?: SupplierFilters,
   pagination?: SupplierPagination

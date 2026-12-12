@@ -14,7 +14,6 @@ export const useBrands = (isActive?: boolean) => {
 
       const response = await getBrands(isActive)
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message)
       }
@@ -27,7 +26,6 @@ export const useBrands = (isActive?: boolean) => {
   })
 }
 
-// Create brand hook
 export const useCreateBrand = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);
@@ -57,17 +55,14 @@ export const useCreateBrand = () => {
   })
 }
 
-// Hook adicional para obtener categorías activas (caso común)
 export const useActiveBrands = () => {
   return useBrands(true)
 }
 
-// Hook adicional para obtener todas las categorías (activas e inactivas)
 export const useAllBrands = () => {
   return useBrands()
 }
 
-// Hook para eliminar marcas (soft)
 export const useSoftDeleteBrand = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);

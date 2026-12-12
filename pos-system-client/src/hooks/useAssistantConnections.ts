@@ -5,7 +5,6 @@ import { useStore } from '@/store';
 
 const ASSISTANT_CONNECTIONS = ['assistant-connections'] as const;
 
-/** The assistants the signed-in person connected (#336). */
 export const useAssistantConnections = () => {
   const userId = useStore((state) => state.user?.id);
   return useQuery({
@@ -16,7 +15,6 @@ export const useAssistantConnections = () => {
       return response.data ?? [];
     },
     enabled: !!userId,
-    // An assistant connects from outside: look again every time it is opened.
     staleTime: 0,
   });
 };

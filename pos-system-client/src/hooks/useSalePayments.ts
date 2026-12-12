@@ -7,7 +7,6 @@ import {
 import { useStore } from '@/store';
 import type { SalePaymentInput, UpdateSalePaymentInput } from '@/actions/sale/sale.schemas';
 
-// Tipos para los parámetros de sale payments
 interface AddSalePaymentParams {
   saleId: string;
   paymentData: SalePaymentInput;
@@ -18,7 +17,6 @@ interface UpdateSalePaymentParams {
   updateData: UpdateSalePaymentInput;
 }
 
-// Hook para agregar pago a una venta
 export const useAddSalePayment = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -38,22 +36,18 @@ export const useAddSalePayment = () => {
       return response.data;
     },
     onSuccess: (_data, variables) => {
-      // Invalidar pagos de la venta específica
       queryClient.invalidateQueries({
         queryKey: ['salePayments', variables.saleId],
       });
 
-      // Invalidar la venta para actualizar su estado
       queryClient.invalidateQueries({
         queryKey: ['sale', variables.saleId],
       });
 
-      // Invalidar lista de ventas para reflejar cambios de estado
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
 
-      // Invalidar métricas de ventas y pagos
       queryClient.invalidateQueries({
         queryKey: ['salesMetrics'],
       });
@@ -68,7 +62,6 @@ export const useAddSalePayment = () => {
   });
 };
 
-// Hook para actualizar un pago de venta
 export const useUpdateSalePayment = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -88,24 +81,20 @@ export const useUpdateSalePayment = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidar pagos de la venta específica
       if (data?.saleId) {
         queryClient.invalidateQueries({
           queryKey: ['salePayments', data.saleId],
         });
 
-        // Invalidar la venta para actualizar su estado
         queryClient.invalidateQueries({
           queryKey: ['sale', data.saleId],
         });
       }
 
-      // Invalidar lista de ventas
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
 
-      // Invalidar métricas
       queryClient.invalidateQueries({
         queryKey: ['salesMetrics'],
       });
@@ -120,7 +109,6 @@ export const useUpdateSalePayment = () => {
   });
 };
 
-// Hook para eliminar un pago de venta
 export const useDeleteSalePayment = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -140,23 +128,18 @@ export const useDeleteSalePayment = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Necesitamos obtener el saleId del pago eliminado para invalidar las queries correctas
-      // Como no lo tenemos directamente, invalidamos todas las queries de pagos
       queryClient.invalidateQueries({
         queryKey: ['salePayments'],
       });
 
-      // Invalidar todas las ventas para actualizar sus estados
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
 
-      // Invalidar ventas individuales
       queryClient.invalidateQueries({
         queryKey: ['sale'],
       });
 
-      // Invalidar métricas
       queryClient.invalidateQueries({
         queryKey: ['salesMetrics'],
       });

@@ -21,20 +21,18 @@ export const useUnitMeasures = (isActive?: boolean) => {
 
       const response = await getUnitMeasures(isActive);
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message);
       }
 
       return response.data;
     },
-    enabled: !!user?.organizationId, // Solo ejecutar si hay orgId
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    enabled: !!user?.organizationId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
-// Hook para crear unidad de medida
 export const useCreateUnitMeasure = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -56,7 +54,6 @@ export const useCreateUnitMeasure = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar todas las queries de unidades de medida para esta organización
       queryClient.invalidateQueries({
         queryKey: ['unit-measures', user?.organizationId],
       });
@@ -67,7 +64,6 @@ export const useCreateUnitMeasure = () => {
   });
 };
 
-// Hook para actualizar unidad de medida
 export const useUpdateUnitMeasure = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -93,7 +89,6 @@ export const useUpdateUnitMeasure = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar todas las queries de unidades de medida para esta organización
       queryClient.invalidateQueries({
         queryKey: ['unit-measures', user?.organizationId],
       });
@@ -104,7 +99,6 @@ export const useUpdateUnitMeasure = () => {
   });
 };
 
-// Hook para eliminar unidad de medida (soft delete)
 export const useSoftDeleteUnitMeasure = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -124,7 +118,6 @@ export const useSoftDeleteUnitMeasure = () => {
       return response;
     },
     onSuccess: () => {
-      // Invalidar todas las queries de unidades de medida para esta organización
       queryClient.invalidateQueries({
         queryKey: ['unit-measures', user?.organizationId],
       });
@@ -135,12 +128,10 @@ export const useSoftDeleteUnitMeasure = () => {
   });
 };
 
-// Hook adicional para obtener unidades de medida activas (caso común)
 export const useActiveUnitMeasures = () => {
   return useUnitMeasures(true);
 };
 
-// Hook adicional para obtener todas las unidades de medida (activas e inactivas)
 export const useAllUnitMeasures = () => {
-  return useUnitMeasures(); // sin parámetro = todas
+  return useUnitMeasures();
 };

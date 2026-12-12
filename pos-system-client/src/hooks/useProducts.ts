@@ -11,7 +11,6 @@ import {
 import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
 
-// Tipos para los filtros de productos
 interface ProductFilters {
   isActive?: boolean;
   categoryId?: string;
@@ -21,13 +20,10 @@ interface ProductFilters {
 }
 
 interface ProductsRefresh {
-  /** The sale screens ask for stock more often than the rest (spec #227). */
   screen?: 'sale' | 'products';
-  /** Off while the screen that needs the products is closed. */
   enabled?: boolean;
 }
 
-// Hook principal para obtener productos por organización
 export const useProducts = (
   filters?: ProductFilters,
   includeDeleted: boolean = false,
@@ -44,7 +40,6 @@ export const useProducts = (
 
       const response = await getProducts(filters, includeDeleted);
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message);
       }
@@ -52,12 +47,11 @@ export const useProducts = (
       return response.data;
     },
     enabled: enabled && !!user?.organizationId,
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    gcTime: 10 * 60 * 1000,
     ...liveQuery(screen),
   });
 };
 
-// Hook para obtener un producto específico por ID
 export const useProductById = (productId: string, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['product', productId],
@@ -75,12 +69,11 @@ export const useProductById = (productId: string, enabled: boolean = true) => {
       return response.data;
     },
     enabled: enabled && !!productId,
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 5 * 60 * 1000,
     ...liveQuery('products'),
   });
 };
 
-// Hook para crear producto
 export const useCreateProduct = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -100,7 +93,6 @@ export const useCreateProduct = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -114,7 +106,6 @@ export const useCreateProduct = () => {
   });
 };
 
-// Hook para actualizar producto
 export const useUpdateProduct = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -142,7 +133,6 @@ export const useUpdateProduct = () => {
     onSuccess: (data, variables) => {
       const product = data;
 
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -153,7 +143,6 @@ export const useUpdateProduct = () => {
         queryKey: ['products', 'lowStock'],
       });
 
-      // Invalidar búsquedas por barcode y SKU si se actualizaron
       if (product?.barcode) {
         queryClient.invalidateQueries({
           queryKey: ['product', 'barcode', product.barcode],
@@ -171,7 +160,6 @@ export const useUpdateProduct = () => {
   });
 };
 
-// Hook para eliminar producto (soft delete)
 export const useSoftDeleteProduct = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -194,7 +182,6 @@ export const useSoftDeleteProduct = () => {
       console.error('Error eliminando el producto:', error);
     },
     onSettled: (_, __, variables) => {
-      // CRITICAL: Always invalidate queries to stop loading state
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -208,9 +195,6 @@ export const useSoftDeleteProduct = () => {
   });
 };
 
-// Hooks de conveniencia para casos comunes
-
-// Hook para obtener solo productos activos
 export const useActiveProducts = (
   filters?: Omit<ProductFilters, 'isActive'>,
   refresh?: ProductsRefresh

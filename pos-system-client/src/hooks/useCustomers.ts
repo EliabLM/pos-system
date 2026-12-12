@@ -11,7 +11,6 @@ import {
 import { useStore } from '@/store';
 import { Customer } from '@pos/core/prisma/browser';
 
-// Tipos para los filtros de customers
 interface CustomerFilters {
   search?: string;
   isActive?: boolean;
@@ -51,7 +50,6 @@ interface UpdateCustomerParams {
   >;
 }
 
-// Hook principal para obtener customers por organización
 export const useCustomers = (
   filters?: CustomerFilters,
   includeDeleted: boolean = false,
@@ -85,12 +83,11 @@ export const useCustomers = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para crear customer
 export const useCreateCustomer = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -110,7 +107,6 @@ export const useCreateCustomer = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['customers', user?.organizationId],
       });
@@ -121,7 +117,6 @@ export const useCreateCustomer = () => {
   });
 };
 
-// Hook para actualizar customer
 export const useUpdateCustomer = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -141,7 +136,6 @@ export const useUpdateCustomer = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['customers', user?.organizationId],
       });
@@ -149,14 +143,12 @@ export const useUpdateCustomer = () => {
         queryKey: ['customer', variables.customerId],
       });
 
-      // Invalidar queries por email si existe
       if (data?.email) {
         queryClient.invalidateQueries({
           queryKey: ['customer', 'email', user?.organizationId, data.email],
         });
       }
 
-      // Invalidar queries por documento si existe
       if (data?.document) {
         queryClient.invalidateQueries({
           queryKey: ['customer', 'document', user?.organizationId, data.document],
@@ -169,7 +161,6 @@ export const useUpdateCustomer = () => {
   });
 };
 
-// Hook para eliminar customer (soft delete)
 export const useSoftDeleteCustomer = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -202,7 +193,6 @@ export const useSoftDeleteCustomer = () => {
   });
 };
 
-// Hook para toggle active status
 export const useToggleCustomerActiveStatus = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -235,7 +225,6 @@ export const useToggleCustomerActiveStatus = () => {
   });
 };
 
-// Hook para obtener historial de compras
 export const useCustomerPurchaseHistory = (
   customerId: string,
   pagination?: CustomerPagination
@@ -256,12 +245,11 @@ export const useCustomerPurchaseHistory = (
       return response.data;
     },
     enabled: !!customerId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
+    staleTime: 2 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para obtener estadísticas del customer
 export const useCustomerStatistics = (customerId: string) => {
   return useQuery({
     queryKey: ['customer', customerId, 'statistics'],
@@ -279,16 +267,11 @@ export const useCustomerStatistics = (customerId: string) => {
       return response.data;
     },
     enabled: !!customerId,
-    staleTime: 5 * 60 * 1000, // 5 minutos (estadísticas pueden ser menos frecuentes)
+    staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
 };
 
-// ===========================
-// HOOKS DE CONVENIENCIA
-// ===========================
-
-// Hook para obtener solo customers activos
 export const useActiveCustomers = (
   filters?: Omit<CustomerFilters, 'isActive'>,
   pagination?: CustomerPagination
@@ -296,7 +279,6 @@ export const useActiveCustomers = (
   return useCustomers({ ...filters, isActive: true }, false, pagination);
 };
 
-// Hook para obtener todos los customers (activos e inactivos)
 export const useAllCustomers = (
   filters?: CustomerFilters,
   pagination?: CustomerPagination

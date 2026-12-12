@@ -67,13 +67,11 @@ test('marca un producto agotado y no marca el que no trae stock conocido', () =>
   assert.deepEqual([...marked], [['soda', 0]]);
 });
 
-// #326: an administrator sees what is missing before sending the sale for approval.
 test('dice cuántas unidades faltan de una línea y cuántas quedan', () => {
   assert.equal(missingLabel(3, 1), 'Faltan 2 (quedan 1)');
   assert.equal(missingLabel(1, 0), 'Falta 1 (quedan 0)');
 });
 
-// #328: the popup the owner approves a sale short of stock with.
 test('dice la entrada automática que se creará para vender lo que falta', () => {
   assert.equal(automaticEntryLabel(2), 'Se creará una entrada automática de 2 unidades para poder venderlo');
   assert.equal(automaticEntryLabel(1), 'Se creará una entrada automática de 1 unidad para poder venderlo');

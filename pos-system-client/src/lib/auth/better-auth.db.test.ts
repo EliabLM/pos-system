@@ -3,11 +3,6 @@ import { after, test } from 'node:test';
 import { auth } from './better-auth';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-11 (#19): Better Auth over the real tables (users, sessions,
- * accounts) with the Prisma adapter and the migrations. Runs in CI
- * on the migrated and seeded throwaway database (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -21,7 +16,6 @@ const createdEmails: string[] = [];
 let ipCounter = 0;
 
 after(async () => {
-  // #75: invitations create the member's own seller (FK RESTRICT on users).
   const createdUsers = await db.user.findMany({
     where: { email: { in: createdEmails } },
     select: { id: true },
@@ -107,10 +101,6 @@ test('usuario desactivado o eliminado: no inicia sesión ni crea sesión', async
   assert.equal(await db.session.count({ where: { userId: user.id } }), 0);
 });
 
-// ---------------------------------------------------------------------------
-// #20: organization plugin over organizations, memberships and invitations.
-// ---------------------------------------------------------------------------
-
 const signInAs = async (email: string, password: string) => {
   const res = await call('/sign-in/email', { body: { email, password } });
   assert.equal(res.status, 200, JSON.stringify(res.json));
@@ -149,7 +139,6 @@ test('invitación real: el propietario invita, el administrador se registra con 
   assert.equal(membership.status, 'ACTIVE');
   assert.ok(membership.acceptedAt);
   assert.equal(membership.invitedBy, row.inviterId);
-  // #75: the accepted invitation creates the member's own seller.
   const ownSeller = await db.seller.findFirstOrThrow({
     where: { organizationId: org.id, userId: user.id, isDeleted: false },
   });
@@ -186,7 +175,6 @@ test('#89: la invitación lleva la tienda elegida y al aceptar queda como defaul
   const user = await db.user.findFirstOrThrow({ where: { email } });
   const membership = await db.membership.findFirstOrThrow({ where: { userId: user.id } });
   assert.equal(membership.defaultStoreId, store.id);
-  // The seeded administrator already works in Store Central: sharing is valid.
   assert.ok(
     (await db.membership.count({
       where: { organizationId: org.id, defaultStoreId: store.id, role: 'ADMIN', deletedAt: null },
@@ -245,7 +233,6 @@ test('reparación: un miembro ACTIVE sin vendedor propio lo recupera al iniciar 
   await db.session.deleteMany({ where: { userId: user.id } });
   const org = await demoOrg();
   const isolation = await db.organization.findFirstOrThrow({ where: { name: 'Pos Isolation Org' } });
-  // Simulates the invitation hook failing after Better Auth created the membership.
   await db.membership.create({ data: { userId: user.id, organizationId: org.id, role: 'ADMIN', status: 'ACTIVE' } });
   await db.membership.create({ data: { userId: user.id, organizationId: isolation.id, role: 'ADMIN', status: 'INVITED' } });
   assert.equal(await db.seller.count({ where: { userId: user.id } }), 0);

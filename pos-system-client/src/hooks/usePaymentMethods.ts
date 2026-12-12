@@ -15,7 +15,6 @@ export const usePaymentMethods = (isActive?: boolean) => {
 
       const response = await getPaymentMethods(isActive)
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message)
       }
@@ -28,7 +27,6 @@ export const usePaymentMethods = (isActive?: boolean) => {
   })
 }
 
-// Create payment-method hook
 export const useCreatePaymentMethod = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);
@@ -58,17 +56,14 @@ export const useCreatePaymentMethod = () => {
   })
 }
 
-// Hook adicional para obtener métodos de pago activos
 export const useActivePaymentMethods = () => {
   return usePaymentMethods(true)
 }
 
-// Hook adicional para obtener todos los métodos de pago
 export const useAllPaymentMethods = () => {
   return usePaymentMethods()
 }
 
-// Hook para eliminar métodos de pago (soft)
 export const useSoftDeletePaymentMethod = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);

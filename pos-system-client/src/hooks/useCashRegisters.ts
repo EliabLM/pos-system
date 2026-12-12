@@ -3,8 +3,6 @@ import { createCashRegister, getCashRegisters, updateCashRegister } from '@/acti
 import type { CreateCashRegisterInput, UpdateCashRegisterInput } from '@/actions/cash-register/cash-register.schemas';
 import { useStore } from '@/store';
 
-// Cash registers of the organization: the owner may filter by store; an ADMIN
-// only receives the ones of its assigned store.
 export const useCashRegisters = (storeId?: string) => {
   const user = useStore((state) => state.user);
 

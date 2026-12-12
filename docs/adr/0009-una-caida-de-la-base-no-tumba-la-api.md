@@ -16,3 +16,5 @@ Si PostgreSQL se reinicia o la red se corta, la API sigue viva y `/api/v1/ready`
 Ampliado en la limpieza de comentarios (#432, spec #424).
 
 La web reparte igual las dos preguntas. `/api/health` no consulta la base, y es la que usa la comprobación de salud de su imagen: con PostgreSQL caído el contenedor no se reinicia. `/api/ready` corre `SELECT 1` y responde 503 sin el error del driver.
+
+El middleware de la web deja pasar las dos sin cookie: las consulta la infraestructura (Docker, Coolify), no una persona.

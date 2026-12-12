@@ -11,7 +11,6 @@ export const useStore = create<AppState>()(
             (set, get, api) => ({
                 ...createLoginSlice(set, get, api),
                 ...createAuthSlice(set, get, api)
-                // ...otros slices
             }),
             {
                 name: 'pos-system-storage',

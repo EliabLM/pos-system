@@ -6,9 +6,6 @@ import { useTable } from '@tanstack/react-table';
 
 import { features, type AppColumnDef } from './table-features';
 
-// react-table 9 only runs what is registered: a missing feature or function
-// leaves a table unfiltered or unsorted without any error.
-
 type Item = { id: string; code: string; date: Date; total: number };
 
 const item = (n: number): Item => ({

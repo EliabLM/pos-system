@@ -29,3 +29,13 @@ En Usuarios de la web, la hoja de editar sigue montada cuando está cerrada. Por
 - En producción la entrada no arranca sin `BETTER_AUTH_URL`, que es el origen de confianza, ni sin `BETTER_AUTH_SECRET`. La comprobación se salta en `next build`, que también corre con `NODE_ENV=production` y puede no tener esas variables.
 - `env.ts` no importa nada: la web lo llama desde `src/instrumentation.ts`, que Next también carga en el runtime edge.
 - Las acciones de la web que escriben la cookie dependen del plugin `nextCookies`, que va siempre de último.
+
+## En la web
+
+Ampliado en la limpieza de comentarios (#434, spec #424).
+
+- **El middleware solo mira que exista la cookie de sesión.** No consulta la base ni lee roles, y no añade cabeceras de identidad. Quien decide el acceso a los datos es el servidor: los layouts de `dashboard` y de `onboarding` redirigen según la membresía (según el rol redirige `dashboard-shell`, en el navegador), y las server actions y las rutas que leen o escriben datos de una organización resuelven el actor ([0016](./0016-el-actor-abre-el-aislamiento.md)). La excepción es la lectura de imágenes, que es pública ([0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)).
+- **El formulario de entrada no dice si la cuenta existe:** correo desconocido y contraseña errada dan el mismo mensaje.
+- Los mensajes de Better Auth están en inglés y los de nuestros hooks en español. Cuando `authErrorMessage` no reconoce el estado ni el código, muestra el mensaje del error solo si parece uno de los nuestros; si no, uno general.
+- **Al cerrar sesión se borra lo que la web guardó**, para que la siguiente persona en la misma pestaña no vea datos de la anterior: la caché de TanStack Query y el store persistido en `sessionStorage` (`performLogoutCleanup`). La salida desde una invitación borra el store y recarga la página.
+

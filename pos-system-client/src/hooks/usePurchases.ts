@@ -11,7 +11,6 @@ import { useStore } from '@/store';
 import { Purchase, PurchaseItem, PurchaseStatus } from '@pos/core/prisma/browser';
 import { Serialized } from '@/interfaces';
 
-// Tipos para los filtros de purchases
 interface PurchaseFilters {
   supplierId?: string;
   status?: PurchaseStatus;
@@ -50,11 +49,6 @@ interface CreatePurchaseParams {
   >[];
 }
 
-// ===========================
-// HOOKS PRINCIPALES
-// ===========================
-
-// Hook principal para obtener purchases por organización
 export const usePurchases = (
   filters?: PurchaseFilters,
   includeDeleted: boolean = false,
@@ -88,12 +82,11 @@ export const usePurchases = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para obtener una purchase específica por ID
 export const usePurchaseById = (purchaseId: string | null) => {
   return useQuery({
     queryKey: ['purchase', purchaseId],
@@ -111,16 +104,11 @@ export const usePurchaseById = (purchaseId: string | null) => {
       return response.data;
     },
     enabled: !!purchaseId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// ===========================
-// HOOKS DE MUTACIÓN
-// ===========================
-
-// Hook para crear purchase
 export const useCreatePurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -143,7 +131,6 @@ export const useCreatePurchase = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['purchases', user?.organizationId],
       });
@@ -154,7 +141,6 @@ export const useCreatePurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // Si se creó con número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -174,7 +160,6 @@ export const useCreatePurchase = () => {
   });
 };
 
-// Hook para recibir purchase (CRÍTICO - actualiza stock)
 export const useReceivePurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -194,7 +179,6 @@ export const useReceivePurchase = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar purchases
       queryClient.invalidateQueries({
         queryKey: ['purchases', user?.organizationId],
       });
@@ -208,7 +192,6 @@ export const useReceivePurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // ¡CRÍTICO! Invalidar productos para reflejar nuevo stock
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -216,12 +199,10 @@ export const useReceivePurchase = () => {
         queryKey: ['products', 'lowStock'],
       });
 
-      // Invalidar stock movements
       queryClient.invalidateQueries({
         queryKey: ['stockMovements'],
       });
 
-      // Si tiene número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
@@ -241,7 +222,6 @@ export const useReceivePurchase = () => {
   });
 };
 
-// Hook para cancelar purchase
 export const useCancelPurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -261,7 +241,6 @@ export const useCancelPurchase = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['purchases', user?.organizationId],
       });
@@ -275,7 +254,6 @@ export const useCancelPurchase = () => {
         queryKey: ['purchases', 'analytics'],
       });
 
-      // Si tiene número de compra, invalidar búsqueda por número
       if (data?.purchaseNumber) {
         queryClient.invalidateQueries({
           queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],

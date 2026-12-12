@@ -15,10 +15,6 @@ import { useStore } from '@/store';
 
 const PENDING_SALES = ['pending-sales'] as const;
 
-/**
- * Ventas pendientes de aprobación (#326): an administrator's own, every one for
- * the owner. They stay up to date on their own, as the owner decides on them.
- */
 export const usePendingSales = (enabled = true) => {
   const user = useStore((state) => state.user);
   return useQuery({
@@ -33,7 +29,6 @@ export const usePendingSales = (enabled = true) => {
   });
 };
 
-/** Sends a sale short of stock for the owner's approval: nothing is collected or taken from stock. */
 export const useRequestSaleApproval = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -46,7 +41,6 @@ export const useRequestSaleApproval = () => {
   });
 };
 
-/** Whoever asked for the approval withdraws it while it waits. */
 export const useWithdrawPendingSale = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -61,7 +55,6 @@ export const useWithdrawPendingSale = () => {
   });
 };
 
-/** The sales waiting for the owner, up to date on their own (bandeja «Ventas por aprobar», #327). */
 export const useSalesToApprove = () => {
   const user = useStore((state) => state.user);
   return useQuery({
@@ -76,7 +69,6 @@ export const useSalesToApprove = () => {
   });
 };
 
-/** How many sales wait for the owner: the counter of the menu. */
 export const useSalesToApproveCount = () => {
   const user = useStore((state) => state.user);
   return useQuery({
@@ -91,7 +83,6 @@ export const useSalesToApproveCount = () => {
   });
 };
 
-/** The owner approves or rejects a pending sale. Approving moves sales, stock and the shift's cash. */
 export const useDecidePendingSale = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -102,7 +93,6 @@ export const useDecidePendingSale = () => {
     },
     onSuccess: (message) => toast.success(message),
     onError: (error) => toast.error(error.message),
-    // Approving changes sales, stock, movements and shifts: ask for everything again.
     onSettled: () => queryClient.invalidateQueries(),
   });
 };

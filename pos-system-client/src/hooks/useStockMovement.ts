@@ -8,7 +8,6 @@ import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
 import { StockMovementType } from '@pos/core/prisma/browser';
 
-// Tipos para los filtros y parámetros
 interface StockMovementFilters {
   productId?: string;
   type?: StockMovementType;
@@ -33,7 +32,6 @@ interface CreateStockMovementData {
   storeId?: string;
 }
 
-// Hook principal para obtener movimientos de stock por organización
 export const useStockMovements = (
   filters?: StockMovementFilters,
   pagination?: StockMovementPagination
@@ -56,12 +54,11 @@ export const useStockMovements = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 5 * 60 * 1000,
     ...liveQuery('movements'),
   });
 };
 
-// Hook para obtener un movimiento de stock específico por ID
 export const useStockMovementById = (movementId: string) => {
   return useQuery({
     queryKey: ['stockMovement', movementId],
@@ -79,12 +76,11 @@ export const useStockMovementById = (movementId: string) => {
       return response.data;
     },
     enabled: !!movementId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para crear movimiento de stock
 export const useCreateStockMovement = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -104,12 +100,10 @@ export const useCreateStockMovement = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidar queries relacionadas con movimientos de stock
       queryClient.invalidateQueries({
         queryKey: ['stockMovements', user?.organizationId],
       });
 
-      // Invalidar resumen de stock del producto específico
       if (data?.productId) {
         queryClient.invalidateQueries({
           queryKey: ['stockSummary', 'product', data.productId],
@@ -118,7 +112,6 @@ export const useCreateStockMovement = () => {
           queryKey: ['stockMovements', 'product', data.productId],
         });
 
-        // Invalidar queries de productos para reflejar el nuevo stock
         queryClient.invalidateQueries({
           queryKey: ['products', user?.organizationId],
         });
@@ -130,7 +123,6 @@ export const useCreateStockMovement = () => {
         });
       }
 
-      // Invalidar analíticas
       queryClient.invalidateQueries({
         queryKey: ['stockAnalytics'],
       });
@@ -141,9 +133,6 @@ export const useCreateStockMovement = () => {
   });
 };
 
-// Hooks de utilidad para operaciones específicas
-
-// Hook para crear entrada de stock
 export const useCreateStockIn = () => {
   const createMovement = useCreateStockMovement();
 
@@ -173,7 +162,6 @@ export const useCreateStockIn = () => {
   });
 };
 
-// Hook para crear salida de stock
 export const useCreateStockOut = () => {
   const createMovement = useCreateStockMovement();
 
@@ -203,7 +191,6 @@ export const useCreateStockOut = () => {
   });
 };
 
-// Hook para crear ajuste de stock
 export const useCreateStockAdjustment = () => {
   const createMovement = useCreateStockMovement();
 

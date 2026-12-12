@@ -10,7 +10,6 @@ import { useStore } from '@/store';
 import { MembershipRole } from '@pos/core/prisma/browser';
 import type { UpdateUserInput } from '@/actions/user/user.actions';
 
-// Tipos para los filtros de usuarios
 interface UserFilters {
   isActive?: boolean;
   role?: MembershipRole;
@@ -23,7 +22,6 @@ interface UserStatusToggleParams {
   isActive: boolean;
 }
 
-// Hook principal para obtener usuarios por organización
 export const useUsers = (
   filters?: UserFilters,
   includeDeleted: boolean = false
@@ -39,7 +37,6 @@ export const useUsers = (
 
       const response = await getUsers(filters, includeDeleted);
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message);
       }
@@ -47,12 +44,11 @@ export const useUsers = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
-// Hook para obtener un usuario específico por ID
 export const useUserById = (userId: string) => {
   return useQuery({
     queryKey: ['user', userId],
@@ -70,12 +66,11 @@ export const useUserById = (userId: string) => {
       return response.data;
     },
     enabled: !!userId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para actualizar usuario
 export const useUpdateUser = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -103,7 +98,6 @@ export const useUpdateUser = () => {
     onSuccess: (data, variables) => {
       const updatedUser = data;
 
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['users', user?.organizationId],
       });
@@ -111,7 +105,6 @@ export const useUpdateUser = () => {
         queryKey: ['user', variables.userId],
       });
 
-      // Invalidar búsqueda por email si se actualizó
       if (updatedUser?.email) {
         queryClient.invalidateQueries({
           queryKey: ['user', 'email', updatedUser.email],
@@ -124,7 +117,6 @@ export const useUpdateUser = () => {
   });
 };
 
-// Hook para activar/desactivar usuario
 export const useToggleUserStatus = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -144,7 +136,6 @@ export const useToggleUserStatus = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['users', user?.organizationId],
       });
@@ -161,7 +152,6 @@ export const useToggleUserStatus = () => {
   });
 };
 
-// Hook para eliminar usuario (soft delete)
 export const useSoftDeleteUser = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -197,9 +187,6 @@ export const useSoftDeleteUser = () => {
   });
 };
 
-// Hooks de conveniencia para casos comunes
-
-// Hook para obtener solo usuarios activos
 export const useActiveUsers = (filters?: Omit<UserFilters, 'isActive'>) => {
   return useUsers({ ...filters, isActive: true });
 };

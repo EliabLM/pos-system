@@ -11,7 +11,6 @@ import { SaleStatus } from '@pos/core/prisma/browser';
 import type { CreateSaleInput, UpdateSaleInput } from '@/actions/sale/sale.schemas';
 import type { StockShortage } from '@/interfaces';
 
-/** The charge was rejected for stock: the screen adjusts its cart with `shortages`. */
 export class SaleStockError extends Error {
   constructor(
     message: string,
@@ -21,7 +20,6 @@ export class SaleStockError extends Error {
   }
 }
 
-// Tipos para los filtros de ventas
 interface SaleFilters {
   storeId?: string;
   customerId?: string;
@@ -41,7 +39,6 @@ interface UpdateSaleParams {
   updateData: UpdateSaleInput;
 }
 
-// Hook principal: las ventas de la organización, de a una página por cursor
 export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false) => {
   const user = useStore((state) => state.user);
 
@@ -52,7 +49,6 @@ export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false)
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      // Organización, usuario y rol los deriva el servidor de la sesión.
       const response = await getSales(filters, includeDeleted, { cursor: pageParam });
 
       if (response.status !== 200 || !response.data) {
@@ -64,12 +60,11 @@ export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false)
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !!user?.organizationId && !!user?.id && !!user?.role,
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para obtener una venta específica por ID
 export const useSaleById = (saleId: string | null) => {
   return useQuery({
     queryKey: ['sale', saleId],
@@ -87,12 +82,11 @@ export const useSaleById = (saleId: string | null) => {
       return response.data;
     },
     enabled: !!saleId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para crear venta
 export const useCreateSale = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -115,7 +109,6 @@ export const useCreateSale = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
@@ -125,7 +118,6 @@ export const useCreateSale = () => {
       queryClient.invalidateQueries({
         queryKey: ['sales', 'analytics'],
       });
-      // Invalidar productos para actualizar stock
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -133,7 +125,6 @@ export const useCreateSale = () => {
         queryKey: ['products', 'lowStock'],
       });
 
-      // Si se creó con número de venta, invalidar búsqueda por número
       if (data?.saleNumber && data?.storeId) {
         queryClient.invalidateQueries({
           queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],
@@ -142,7 +133,6 @@ export const useCreateSale = () => {
     },
     onError: (error) => {
       console.error('Error creando la venta:', error);
-      // The stock on screen was old: ask for it again before the cart is adjusted.
       if (error instanceof SaleStockError) {
         return queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
       }
@@ -150,7 +140,6 @@ export const useCreateSale = () => {
   });
 };
 
-// Hook para actualizar venta
 export const useUpdateSale = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -170,7 +159,6 @@ export const useUpdateSale = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
@@ -187,7 +175,6 @@ export const useUpdateSale = () => {
         queryKey: ['sales', 'analytics'],
       });
 
-      // Si se actualizó el número de venta, invalidar búsqueda por número
       if (data?.saleNumber && data?.storeId) {
         queryClient.invalidateQueries({
           queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],
@@ -200,7 +187,6 @@ export const useUpdateSale = () => {
   });
 };
 
-// Hook para cancelar venta
 export const useCancelSale = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -220,7 +206,6 @@ export const useCancelSale = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
@@ -236,7 +221,6 @@ export const useCancelSale = () => {
       queryClient.invalidateQueries({
         queryKey: ['sales', 'analytics'],
       });
-      // Invalidar productos para actualizar stock restaurado
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
@@ -244,7 +228,6 @@ export const useCancelSale = () => {
         queryKey: ['products', 'lowStock'],
       });
 
-      // Invalidar búsqueda por número si existe
       if (data?.saleNumber && data?.storeId) {
         queryClient.invalidateQueries({
           queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],

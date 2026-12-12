@@ -9,19 +9,16 @@ import {
 } from '@tanstack/react-query';
 import { liveQuery, updatedAgo } from './refresh';
 
-// TanStack skips refetch intervals on the server; these tests stand for the browser.
 environmentManager.setIsServer(() => false);
 after(() => environmentManager.setIsServer(() => typeof window === 'undefined'));
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-/** Mounts a live query with the app defaults and counts the requests it makes. */
 const watch = async (t: TestContext) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   focusManager.setFocused(true);
   onlineManager.setOnline(true);
 
-  // Same default as app/providers: focus refetch is off unless a query turns it on.
   const client = new QueryClient({
     defaultOptions: { queries: { refetchOnWindowFocus: false } },
   });
@@ -87,7 +84,6 @@ test('la antigüedad de los datos se dice en segundos', () => {
   assert.equal(updatedAgo(1_000_000, 1_012_900), 'Actualizado hace 12 s');
 });
 
-// Only reachable after a long spell offline or with the tab in the background.
 test('pasado un minuto se dice en minutos y pasada una hora en horas', () => {
   assert.equal(updatedAgo(0, 59_999), 'Actualizado hace 59 s');
   assert.equal(updatedAgo(0, 60_000), 'Actualizado hace 1 min');

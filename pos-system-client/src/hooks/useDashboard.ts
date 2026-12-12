@@ -9,13 +9,6 @@ import {
 } from '@/actions/dashboard';
 import { liveQuery } from '@/lib/refresh';
 
-/**
- * Hook para obtener los KPIs del dashboard (métricas principales)
- *
- * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
- * @param storeId - ID de la tienda (opcional)
- * @returns Query con datos de KPIs del dashboard
- */
 export function useKPIs(organizationId?: string, storeId?: string | null) {
   return useQuery({
     queryKey: ['dashboard', 'kpis', organizationId, storeId],
@@ -34,15 +27,6 @@ export function useKPIs(organizationId?: string, storeId?: string | null) {
   });
 }
 
-/**
- * Hook para obtener las ventas agrupadas por periodo
- *
- * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
- * @param period - Periodo de agrupación ('day' | 'week' | 'month' | 'year')
- * @param storeId - ID de la tienda (opcional)
- * @param referenceDate - Fecha de referencia en formato ISO (opcional)
- * @returns Query con array de ventas por periodo
- */
 export function useSalesByPeriod(
   organizationId?: string,
   period: 'day' | 'week' | 'month' | 'year' = 'week',
@@ -66,15 +50,6 @@ export function useSalesByPeriod(
   });
 }
 
-/**
- * Hook para obtener los productos más vendidos
- *
- * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
- * @param period - Periodo de análisis ('today' | 'week' | 'month' | 'year')
- * @param storeId - ID de la tienda (opcional)
- * @param limit - Número máximo de productos a retornar (default: 10)
- * @returns Query con array de productos más vendidos
- */
 export function useTopProducts(
   organizationId?: string,
   period: 'today' | 'week' | 'month' | 'year' = 'week',
@@ -98,13 +73,6 @@ export function useTopProducts(
   });
 }
 
-/**
- * Hook para obtener alertas de stock bajo
- *
- * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
- * @param storeId - ID de la tienda (opcional)
- * @returns Query con array de alertas de productos con stock bajo
- */
 export function useStockAlerts(organizationId?: string, storeId?: string | null) {
   return useQuery({
     queryKey: ['dashboard', 'stock-alerts', organizationId, storeId],
@@ -123,14 +91,6 @@ export function useStockAlerts(organizationId?: string, storeId?: string | null)
   });
 }
 
-/**
- * Hook para obtener los cobros del día (ingresos por método de pago)
- *
- * @param organizationId - Organización del usuario: solo clave de caché y habilita la consulta (el servidor usa la de la sesión)
- * @param storeId - ID de la tienda (opcional)
- * @param date - Fecha en formato ISO (opcional, default: hoy)
- * @returns Query con array de cobros por método de pago
- */
 export function useCashStatus(
   organizationId?: string,
   storeId?: string | null,
@@ -153,10 +113,6 @@ export function useCashStatus(
   });
 }
 
-/**
- * When the data on screen was fetched: the oldest among the dashboard queries in
- * use, so one that stops refreshing is not hidden by the others. 0 while none has data.
- */
 export function useDashboardUpdatedAt(): number {
   const cache = useQueryClient().getQueryCache();
   return useSyncExternalStore(
@@ -175,11 +131,6 @@ export function useDashboardUpdatedAt(): number {
   );
 }
 
-/**
- * Hook de utilidad para invalidar todas las queries del dashboard
- *
- * @returns Función para invalidar queries del dashboard
- */
 export function useInvalidateDashboard() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: ['dashboard'] });

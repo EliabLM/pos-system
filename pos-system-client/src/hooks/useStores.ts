@@ -10,11 +10,9 @@ import {
 import type { CreateStoreInput, UpdateStoreInput } from '@/actions/store/store.schemas';
 import { useStore } from '@/store';
 
-/** A store change also changes what the Cajas screen shows: its registers and their store. */
 const invalidateCashRegisters = (queryClient: QueryClient, organizationId?: string | null) =>
   queryClient.invalidateQueries({ queryKey: ['cash-registers', organizationId] });
 
-// Hook principal para obtener tiendas por organización
 export const useStores = (
   isActive?: boolean,
   includeDeleted: boolean = false
@@ -30,7 +28,6 @@ export const useStores = (
 
       const response = await getStores(isActive, includeDeleted);
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message);
       }
@@ -38,12 +35,11 @@ export const useStores = (
       return response.data;
     },
     enabled: !!user?.organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
-// Hook para obtener una tienda específica por ID
 export const useStoreById = (storeId: string) => {
   return useQuery({
     queryKey: ['store', storeId],
@@ -61,12 +57,11 @@ export const useStoreById = (storeId: string) => {
       return response.data;
     },
     enabled: !!storeId,
-    staleTime: 3 * 60 * 1000, // 3 minutos
-    gcTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 3 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 
-// Hook para crear tienda
 export const useCreateStore = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -86,7 +81,6 @@ export const useCreateStore = () => {
       return response.data;
     },
     onSuccess: () => {
-      // Invalidar múltiples queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['stores', user?.organizationId],
       });
@@ -98,7 +92,6 @@ export const useCreateStore = () => {
   });
 };
 
-// Hook para actualizar tienda
 export const useUpdateStore = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -124,7 +117,6 @@ export const useUpdateStore = () => {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Invalidar queries relacionadas
       queryClient.invalidateQueries({
         queryKey: ['stores', user?.organizationId],
       });
@@ -139,7 +131,6 @@ export const useUpdateStore = () => {
   });
 };
 
-// Hook para eliminar tienda (soft delete)
 export const useSoftDeleteStore = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -173,7 +164,6 @@ export const useSoftDeleteStore = () => {
   });
 };
 
-// Hooks de conveniencia para casos comunes
 export const useActiveStores = () => {
   return useStores(true);
 };
