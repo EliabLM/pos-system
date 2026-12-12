@@ -80,14 +80,24 @@ export function ShiftScreen() {
   );
 }
 
-function Failure({ message, loading, onRetry }: { message: string; loading: boolean; onRetry: () => void }) {
+function Failure({
+  message,
+  action = 'Reintentar',
+  loading,
+  onRetry,
+}: {
+  message: string;
+  action?: string;
+  loading: boolean;
+  onRetry: () => void;
+}) {
   const colors = useColors();
   return (
     <Card>
       <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
         {message}
       </Text>
-      <Button title="Reintentar" loading={loading} onPress={onRetry} />
+      <Button title={action} loading={loading} onPress={onRetry} />
     </Card>
   );
 }
@@ -143,9 +153,15 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
   const [invalid, setInvalid] = useState<string | null>(null);
 
   if (options.isPending) return <ActivityIndicator color={colors.primary} />;
-  if (options.isError && !(open.locked && options.data)) {
-    return <Failure message={failureOf(options.error)} loading={options.isFetching} onRetry={onRetry} />;
-  }
+  const notice = options.isError && (
+    <Failure
+      message={failureOf(options.error)}
+      action={open.inDoubt ? 'Reintentar cajas' : 'Reintentar'}
+      loading={options.isFetching}
+      onRetry={onRetry}
+    />
+  );
+  if (!options.data) return notice;
 
   const selected = options.data.find((option) => option.id === cashRegisterId && !option.openShift) ?? null;
   const base = parseAmount(baseText);
@@ -162,81 +178,84 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
   const failure = invalid ?? (open.isError ? failureOf(open.error) : null);
 
   return (
-    <Card>
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          No tienes un turno abierto
-        </Text>
-        <Text style={{ color: colors.textMuted }}>Elige una caja libre y cuenta la base.</Text>
-      </View>
-
-      {options.data.length === 0 ? (
-        <Text style={{ color: colors.textMuted }}>No hay cajas activas donde abrir un turno</Text>
-      ) : (
-        <View accessibilityRole="radiogroup" accessibilityLabel="Caja" style={styles.options}>
-          {options.data.map((option) => (
-            <RegisterOption
-              key={option.id}
-              option={option}
-              checked={option.id === selected?.id}
-              locked={open.locked}
-              onPress={() => {
-                setCashRegisterId(option.id);
-                setInvalid(null);
-                open.reset();
-              }}
-            />
-          ))}
+    <>
+      {notice}
+      <Card>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+            No tienes un turno abierto
+          </Text>
+          <Text style={{ color: colors.textMuted }}>Elige una caja libre y cuenta la base.</Text>
         </View>
-      )}
 
-      {selected?.lastCountedCash != null && (
-        <Text style={{ color: colors.textMuted }}>
-          Último cierre de esta caja: {money.format(selected.lastCountedCash)} (solo referencia)
-        </Text>
-      )}
+        {options.data.length === 0 ? (
+          <Text style={{ color: colors.textMuted }}>No hay cajas activas donde abrir un turno</Text>
+        ) : (
+          <View accessibilityRole="radiogroup" accessibilityLabel="Caja" style={styles.options}>
+            {options.data.map((option) => (
+              <RegisterOption
+                key={option.id}
+                option={option}
+                checked={option.id === selected?.id}
+                locked={open.locked}
+                onPress={() => {
+                  setCashRegisterId(option.id);
+                  setInvalid(null);
+                  open.reset();
+                }}
+              />
+            ))}
+          </View>
+        )}
 
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Base contada</Text>
-        <TextInput
-          accessibilityLabel="Base contada"
-          keyboardType="decimal-pad"
-          placeholder="$ 0"
-          placeholderTextColor={colors.textMuted}
-          editable={!open.locked}
-          value={baseText}
-          onChangeText={(text) => {
-            if (open.locked) return;
-            setBaseText(text);
-            open.reset();
-          }}
-          style={[styles.input, { borderColor: colors.border, color: colors.text }]}
-        />
-      </View>
+        {selected?.lastCountedCash != null && (
+          <Text style={{ color: colors.textMuted }}>
+            Último cierre de esta caja: {money.format(selected.lastCountedCash)} (solo referencia)
+          </Text>
+        )}
 
-      {difference !== null && difference !== 0 && (
-        <Text style={{ color: colors.warningText }}>Diferencia de apertura: {money.format(difference)}</Text>
-      )}
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Base contada</Text>
+          <TextInput
+            accessibilityLabel="Base contada"
+            keyboardType="decimal-pad"
+            placeholder="$ 0"
+            placeholderTextColor={colors.textMuted}
+            editable={!open.locked}
+            value={baseText}
+            onChangeText={(text) => {
+              if (open.locked) return;
+              setBaseText(text);
+              open.reset();
+            }}
+            style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+          />
+        </View>
 
-      {failure && (
-        <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
-          {failure}
-        </Text>
-      )}
-      {open.inDoubt ? (
-        <InDoubt
-          write={open}
-          review="si el turno quedó abierto"
-          reread={rereadShift}
-          onDiscarded={() => {
-            setCashRegisterId(null);
-            setBaseText('');
-          }}
-        />
-      ) : (
-        <Button title="Abrir turno" loading={open.isPending} onPress={submit} />
-      )}
-    </Card>
+        {difference !== null && difference !== 0 && (
+          <Text style={{ color: colors.warningText }}>Diferencia de apertura: {money.format(difference)}</Text>
+        )}
+
+        {failure && (
+          <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
+            {failure}
+          </Text>
+        )}
+        {open.inDoubt ? (
+          <InDoubt
+            write={open}
+            review="si el turno quedó abierto"
+            reread={rereadShift}
+            onDiscarded={() => {
+              setCashRegisterId(null);
+              setBaseText('');
+            }}
+          />
+        ) : (
+          <Button title="Abrir turno" loading={open.isPending} onPress={submit} />
+        )}
+      </Card>
+    </>
   );
 }
 

@@ -1,9 +1,9 @@
-import { ApiClientError } from '@pos/api-client';
 import type { CustomerDetail } from '@pos/dto-types';
 import { useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { CustomerBalanceSection } from './customer-balance';
@@ -24,25 +24,26 @@ export function CustomerDetailScreen() {
       </View>
     );
   }
-  if (customer.isError) {
-    const failure = customer.error instanceof ApiClientError ? customer.error.message : OFFLINE_MESSAGE;
-    return (
-      <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
-        <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
-          {failure}
-        </Text>
-        <Button title="Reintentar" loading={customer.isFetching} onPress={() => void customer.refetch()} />
-      </View>
-    );
+  const failure = customer.isError && (
+    <>
+      <Text accessibilityRole="alert" style={[styles.messageText, { color: colors.destructive }]}>
+        {failureOf(customer.error)}
+      </Text>
+      <Button title="Reintentar" loading={customer.isFetching} onPress={() => void customer.refetch()} />
+    </>
+  );
+  if (!customer.data) {
+    return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  return <Detail customer={customer.data} />;
+  return <Detail customer={customer.data} notice={failure} />;
 }
 
-function Detail({ customer }: { customer: CustomerDetail }) {
+function Detail({ customer, notice }: { customer: CustomerDetail; notice: ReactNode }) {
   const colors = useColors();
 
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.content}>
+      {notice}
       <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
         {fullName(customer)}
       </Text>

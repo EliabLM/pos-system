@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -184,6 +184,31 @@ describe('pestaña Turno', () => {
 
     expect(screen.getByLabelText('Base contada').props.value).toBe('10000');
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reintentar cajas' }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+
+  it('si falla la lectura de las cajas al refrescar, el formulario sigue y el error va encima', async () => {
+    api.shiftOptions = [shiftOption('Caja 1')];
+    await openShiftTab();
+    await fill('Caja 1', '10000');
+
+    api.offlinePaths.add('/api/v1/shifts/options');
+    await act(async () => {
+      void queryClient.refetchQueries({ queryKey: ['shift', 'options'] });
+    });
+
+    expect(await screen.findByText(OFFLINE, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Caja 1/ })).toBeChecked();
+    expect(screen.getByLabelText('Base contada').props.value).toBe('10000');
+
+    api.offlinePaths.clear();
+    api.shiftOptions = [shiftOption('Caja 1'), shiftOption('Caja 2')];
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByRole('radio', { name: /^Caja 2/ })).toBeTruthy();
+    expect(screen.queryByText(OFFLINE)).toBeNull();
+    expect(screen.getByLabelText('Base contada').props.value).toBe('10000');
   });
 
   it('descartar vuelve a leer el turno y la apertura corregida lleva otra clave', async () => {
