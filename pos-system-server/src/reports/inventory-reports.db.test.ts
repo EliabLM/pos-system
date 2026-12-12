@@ -295,19 +295,19 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     const rows = (body: { data: Array<Record<string, unknown>> }) =>
       body.data.map((row) => [row.productName, row.totalSold, row.rotationRate, row.daysInInventory, row.classification]);
 
-    it('anualiza lo vendido en los 10 días del rango sobre el inventario medio', async () => {
+    it('anualiza lo vendido en los 10 días del rango sobre el promedio del stock inicial y final', async () => {
       const res = await get('rotation', NOV_1_10);
 
       expect(res.status).toBe(200);
       expect(rows(res.body)).toEqual([
-        ['Ron', 1, 73, 5, 'A'],
-        ['Cerveza', 10, 36.5, 10, 'A'],
-        ['Agua', 11, 7.3, 50, 'B'],
+        ['Cerveza', 10, 73, 5, 'A'],
+        ['Ron', 1, 18.25, 20, 'A'],
+        ['Agua', 11, 4.06, 90, 'C'],
         ['Pan', 0, 0, 0, 'C'],
         ['Vino', 0, 0, 0, 'C'],
       ]);
       expect(res.body.summary).toEqual({
-        averageRotationRate: 23.36,
+        averageRotationRate: 19.06,
         fastMovingCount: 2,
         slowMovingCount: 1,
         noMovementCount: 2,
@@ -317,14 +317,104 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     it('un solo día: la venta de las 23:30 es de ese día y la de las 00:05 siguientes no', async () => {
       const res = await get('rotation', { from: '2026-11-10', to: '2026-11-10', productId: ids.beer });
 
-      expect(rows(res.body)).toEqual([['Cerveza', 6, 273.75, 1, 'A']]);
+      expect(rows(res.body)).toEqual([['Cerveza', 6, 219, 2, 'A']]);
     });
 
     it('con una categoría solo sus productos', async () => {
       const res = await get('rotation', { ...NOV_1_10, categoryId: ids.liquor });
 
       expect(res.body.data.map((row: { productName: string }) => row.productName)).toEqual(['Ron', 'Vino']);
-      expect(res.body.summary).toEqual({ averageRotationRate: 36.5, fastMovingCount: 1, slowMovingCount: 0, noMovementCount: 1 });
+      expect(res.body.summary).toEqual({ averageRotationRate: 9.13, fastMovingCount: 1, slowMovingCount: 0, noMovementCount: 1 });
+    });
+  });
+
+  describe('rotación con el stock al empezar y al terminar el rango', () => {
+    let gamma: Tenant;
+    let cookie: string;
+
+    beforeAll(async () => {
+      gamma = await fixtures.createTenant('gamma-rotacion');
+      cookie = await signIn(app, gamma.owner.email);
+      const organizationId = gamma.organization.id;
+      const register = await db.cashRegister.create({ data: { organizationId, storeId: gamma.store.id, name: 'Caja rotación' } });
+      const shift = await db.cashShift.create({
+        data: { organizationId, cashRegisterId: register.id, openedById: gamma.admin.id, base: 0 },
+      });
+      const seller = await db.seller.create({ data: { organizationId, name: 'Ana' } });
+
+      type Movement = [day: string, type: 'IN' | 'OUT' | 'ADJUSTMENT', previousStock: number, newStock: number];
+      let n = 0;
+      const product = async (name: string, currentStock: number, sold: number, movements: Movement[]) => {
+        const { id: productId } = await db.product.create({
+          data: { organizationId, name, costPrice: 100, salePrice: 200, currentStock, minStock: 0 },
+        });
+        if (sold > 0) {
+          await db.sale.create({
+            data: {
+              organizationId,
+              storeId: gamma.store.id,
+              shiftId: shift.id,
+              userId: gamma.admin.id,
+              sellerId: seller.id,
+              saleNumber: `R-${++n}`,
+              subtotal: sold * 200,
+              total: sold * 200,
+              status: 'PAID',
+              saleDate: new Date('2026-11-05T12:00:00-05:00'),
+              saleItems: { create: [{ productId, quantity: sold, unitPrice: 200, subtotal: sold * 200 }] },
+            },
+          });
+        }
+        for (const [day, type, previousStock, newStock] of movements) {
+          await db.stockMovement.create({
+            data: {
+              organizationId,
+              productId,
+              type,
+              quantity: type === 'ADJUSTMENT' ? newStock : Math.abs(newStock - previousStock),
+              previousStock,
+              newStock,
+              createdAt: new Date(`${day}T12:00:00-05:00`),
+            },
+          });
+        }
+      };
+
+      await product('Solo ventas', 90, 10, [['2026-11-05', 'OUT', 100, 90]]);
+      await product('Con entrada', 5, 30, [
+        ['2026-10-20', 'IN', 0, 20],
+        ['2026-11-02', 'IN', 20, 80],
+        ['2026-11-05', 'OUT', 80, 50],
+        ['2026-11-20', 'OUT', 50, 5],
+      ]);
+      await product('Con ajuste', 40, 10, [
+        ['2026-11-05', 'OUT', 80, 70],
+        ['2026-11-08', 'ADJUSTMENT', 70, 40],
+      ]);
+      await product('Registrada después', 45, 5, [['2026-11-20', 'OUT', 50, 45]]);
+      await product('Agotado en el rango', 0, 10, [
+        ['2026-11-03', 'IN', 0, 10],
+        ['2026-11-05', 'OUT', 10, 0],
+      ]);
+      await product('Sin nada', 0, 0, []);
+    }, 60_000);
+
+    it.each([
+      ['solo ventas: (100 + 90) / 2', 'Solo ventas', 10, 3.84, 95, 'C'],
+      ['con una entrada y el rango ya pasado: (20 + 50) / 2', 'Con entrada', 30, 31.29, 12, 'A'],
+      ['con un ajuste: (80 + 40) / 2', 'Con ajuste', 10, 6.08, 60, 'B'],
+      ['sin movimientos hasta después del rango: el stock que encontró el primero', 'Registrada después', 5, 3.65, 100, 'C'],
+      ['empieza y termina sin stock pero vendió: la mitad de lo vendido', 'Agotado en el rango', 10, 73, 5, 'A'],
+      ['sin stock ni ventas, en cero', 'Sin nada', 0, 0, 0, 'C'],
+    ])('%s', async (_case, name, totalSold, rotationRate, daysInInventory, classification) => {
+      const res = await get('rotation', NOV_1_10, cookie);
+
+      expect(res.body.data.find((row: { productName: string }) => row.productName === name)).toMatchObject({
+        totalSold,
+        rotationRate,
+        daysInInventory,
+        classification,
+      });
     });
   });
 

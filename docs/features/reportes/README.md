@@ -76,8 +76,13 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
 
 - Estado del stock y valorización son el stock de hoy: no reciben fechas. El stock es de
   la organización, no de una tienda, así que la tienda solo filtra los movimientos.
-- Rotación = unidades vendidas ÷ ((stock de hoy + vendidas) ÷ 2) × (365 ÷ días del
-  rango, ambos extremos incluidos). A: 10 o más; B: 5 o más; C: menos de 5.
+- Rotación = unidades vendidas ÷ ((stock al empezar el rango + stock al terminarlo) ÷ 2)
+  × (365 ÷ días del rango, ambos extremos incluidos). A: 10 o más; B: 5 o más; C: menos
+  de 5. Sin ventas es 0.
+- El stock al empezar y al terminar sale de los movimientos, así que un rango que ya
+  pasó no depende del stock de hoy (salvo en un producto sin ningún movimiento, que
+  tiene el actual). Si ambos son 0 y hubo ventas, se divide entre la mitad de lo
+  vendido. La columna de stock del reporte sigue siendo la de hoy.
 - Los movimientos detallan los 1.000 más recientes; el resumen cuenta todos.
   `totalAdjustments` suma las cantidades de los ajustes, y cada una es el stock que dejó
   el ajuste.

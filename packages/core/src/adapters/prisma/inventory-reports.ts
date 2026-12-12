@@ -2,10 +2,10 @@ import type { Prisma, PrismaClient, StockMovementType } from '../../generated/pr
 import type { Actor } from '../../domain/actor.js';
 import { businessDayStart, toBusinessDay } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { saleWhere, scopeBounds } from './report-queries.js';
+import { scopeBounds, unitsSoldByProduct } from './report-queries.js';
 import { LAST_MOVEMENT_FIRST } from './stock.js';
 
-export type InventoryReportDb = Pick<PrismaClient, 'product' | 'saleItem' | 'stockMovement'>;
+export type InventoryReportDb = Pick<PrismaClient, '$queryRaw' | 'product' | 'saleItem' | 'stockMovement'>;
 
 export interface InventoryProductFilters {
   productId?: string | undefined;
@@ -199,6 +199,44 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysInRange = ({ startDate, endDate }: InventoryRange): number =>
   (businessDayStart(toBusinessDay(endDate)).getTime() - businessDayStart(toBusinessDay(startDate)).getTime()) / DAY_MS + 1;
 
+interface StockBounds {
+  productId: string;
+  startStock: number;
+  endStock: number;
+}
+
+function stockAtRangeBounds(
+  db: InventoryReportDb,
+  organizationId: string,
+  productIds: string[],
+  range: InventoryRange,
+): Promise<StockBounds[]> {
+  const { gte, lt } = scopeBounds(range);
+  return db.$queryRaw<StockBounds[]>`
+    SELECT p.id::text AS "productId",
+      COALESCE(
+        (SELECT m.new_stock FROM stock_movements m
+          WHERE m.organization_id = p.organization_id AND m.product_id = p.id AND m.created_at < ${gte}::timestamptz
+          ORDER BY m.created_at DESC, m.id DESC LIMIT 1),
+        (SELECT m.previous_stock FROM stock_movements m
+          WHERE m.organization_id = p.organization_id AND m.product_id = p.id AND m.created_at >= ${gte}::timestamptz
+          ORDER BY m.created_at, m.id LIMIT 1),
+        p.current_stock) AS "startStock",
+      COALESCE(
+        (SELECT m.new_stock FROM stock_movements m
+          WHERE m.organization_id = p.organization_id AND m.product_id = p.id AND m.created_at < ${lt}::timestamptz
+          ORDER BY m.created_at DESC, m.id DESC LIMIT 1),
+        (SELECT m.previous_stock FROM stock_movements m
+          WHERE m.organization_id = p.organization_id AND m.product_id = p.id AND m.created_at >= ${lt}::timestamptz
+          ORDER BY m.created_at, m.id LIMIT 1),
+        p.current_stock) AS "endStock"
+    FROM products p
+    WHERE p.organization_id = ${organizationId}::uuid AND p.id = ANY(${productIds}::uuid[])`;
+}
+
+const averageInventoryOf = ({ startStock, endStock }: StockBounds, totalSold: number): number =>
+  (startStock + endStock) / 2 || totalSold / 2;
+
 export async function getInventoryRotationReport(
   db: InventoryReportDb,
   actor: Actor,
@@ -206,23 +244,19 @@ export async function getInventoryRotationReport(
 ): Promise<RotationReport> {
   assertOwner(actor);
   const products = await reportedProducts(db, actor, filters);
-  const sold = products.length
-    ? await db.saleItem.groupBy({
-        by: ['productId'],
-        where: {
-          isDeleted: false,
-          productId: { in: products.map(({ labels }) => labels.productId) },
-          sale: saleWhere({ organizationId: actor.organizationId, startDate: filters.startDate, endDate: filters.endDate }),
-        },
-        _sum: { quantity: true },
-      })
-    : [];
-  const soldByProduct = new Map(sold.map((group) => [group.productId, group._sum.quantity ?? 0]));
+  const productIds = products.map(({ labels }) => labels.productId);
+  const scope = { organizationId: actor.organizationId, startDate: filters.startDate, endDate: filters.endDate };
+  const [soldByProduct, bounds] = await Promise.all([
+    unitsSoldByProduct(db, scope, productIds),
+    stockAtRangeBounds(db, actor.organizationId, productIds, filters),
+  ]);
+  const boundsByProduct = new Map(bounds.map((row) => [row.productId, row]));
   const days = daysInRange(filters);
 
   const rates = products.map(({ labels }) => {
     const totalSold = soldByProduct.get(labels.productId) ?? 0;
-    const averageInventory = (labels.currentStock + totalSold) / 2;
+    const stock = boundsByProduct.get(labels.productId);
+    const averageInventory = stock ? averageInventoryOf(stock, totalSold) : 0;
     const rate = averageInventory > 0 ? (totalSold / averageInventory) * (365 / days) : 0;
     return { labels, totalSold, rate };
   });

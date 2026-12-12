@@ -1,6 +1,6 @@
 # Qué miden los reportes de clientes y de inventario
 
-> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #360 y #361; escrita aquí en la limpieza de comentarios (#428, spec #424).
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #360 y #361 (la rotación cambió en #450); escrita aquí en la limpieza de comentarios (#428, spec #424).
 > **Aplica a:** `customer-reports.ts` e `inventory-reports.ts` en `packages/core/src/adapters/prisma/`, y las pantallas y rutas que los muestran.
 
 La web y la API llaman a las mismas funciones para dar los mismos números. Varias cifras se pueden calcular de otra forma; estas son las definiciones elegidas.
@@ -19,7 +19,10 @@ La web y la API llaman a las mismas funciones para dar los mismos números. Vari
 ## Inventario
 
 - Estado y valoración son el stock **de hoy** al costo de hoy, de los productos activos. No hay foto de una fecha pasada.
-- La rotación divide lo vendido en el rango entre el inventario promedio y la lleva a un año. Ese promedio es el stock de hoy más lo vendido, dividido en dos. No mira el stock que había al empezar el rango, y la rotación sale más alta de lo real: está en [#450](https://github.com/EliabLM/pos-system/issues/450).
+- La rotación divide lo vendido en el rango entre el inventario promedio y la lleva a un año. El promedio es la mitad de la suma del stock al empezar y al terminar el rango, no el de hoy. Lo que pasó entre esos dos momentos no lo cambia.
+- Ese stock sale de los movimientos ([ADR 0014](./0014-el-stock-es-una-cadena-de-movimientos.md)): en un instante es el que dejó el último movimiento anterior; si no hay ninguno, el que encontró el primero posterior, y sin movimientos, el stock de hoy.
+- Si un producto empieza y termina el rango sin stock y aun así vendió, el promedio es la mitad de lo vendido, para que no salga como producto sin movimiento.
+- Lo vendido va por la fecha de la venta y los movimientos por la fecha en que se registraron: una venta registrada con fecha anterior cuenta como vendida ese día, pero el stock bajó cuando se registró.
 - En los movimientos, el resumen cuenta todos los del rango y el detalle solo los 1.000 más recientes.
 - La cantidad de un Ajuste es el stock que quedó, no la diferencia. El total de ajustes suma esas cantidades.
 
