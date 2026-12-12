@@ -6,20 +6,11 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 import { isUniqueViolation } from './unique-violation.js';
 
-/**
- * Suppliers, shared by the web and the API (ADR 0002). Administration only:
- * - only the OWNER reads and writes them;
- * - email and tax id are unique among the suppliers of the organization that
- *   were not deleted;
- * - the search looks at name, contact, email, phone and tax id;
- * - a supplier with purchases is deactivated, never deleted.
- */
 export const SUPPLIER_NOT_FOUND_MESSAGE = 'Proveedor no encontrado';
 const DUPLICATE_SUPPLIER_MESSAGE = 'Ya existe un proveedor con esos datos únicos';
 
 const notFound = () => new RuleError('NOT_FOUND', SUPPLIER_NOT_FOUND_MESSAGE);
 
-/** What the web shows with a supplier: its latest purchases and how many it has. */
 const supplierInclude = {
   purchases: {
     where: { isDeleted: false },
@@ -52,7 +43,6 @@ function supplierWhere(actor: Actor, filters: SupplierFilters, includeDeleted = 
   return where;
 }
 
-/** A supplier of a list: who it is and how to reach it. */
 export interface SupplierListItem {
   id: string;
   name: string;
@@ -81,7 +71,6 @@ const listSelect = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Suppliers after the cursor's `[name, id]`: the list is ordered by them. */
 function afterCursor(cursor: string | undefined): Prisma.SupplierWhereInput {
   if (!cursor) return {};
   const [name = '', id = ''] = decodeCursor(cursor, 2);
@@ -89,7 +78,6 @@ function afterCursor(cursor: string | undefined): Prisma.SupplierWhereInput {
   return { OR: [{ name: { gt: name } }, { name, id: { gt: id } }] };
 }
 
-/** One page of the suppliers, by name and id. `active` by default. */
 export async function listSuppliers(
   db: Pick<PrismaClient, 'supplier'>,
   actor: Actor,
@@ -112,7 +100,6 @@ export async function listSuppliers(
   );
 }
 
-/** The suppliers as the web reads them: numbered pages, newest first. */
 export async function findSuppliers(
   db: Pick<PrismaClient, 'supplier'>,
   actor: Actor,
@@ -150,7 +137,6 @@ export type NewSupplier = SupplierChanges & { name: string };
 
 const OPTIONAL = ['contactName', 'email', 'phone', 'address', 'city', 'department', 'taxId'] as const;
 
-/** Only the fields a person may edit, as they are stored. */
 function editable(input: SupplierChanges) {
   const data: Partial<Record<(typeof OPTIONAL)[number], string | null>> & { name?: string; isActive?: boolean } = {};
   if (input.name !== undefined) data.name = input.name;
@@ -205,7 +191,6 @@ async function findLive(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: st
   return { where, existing };
 }
 
-/** Edits, deactivates or reactivates a supplier. */
 export async function updateSupplier(
   db: Pick<PrismaClient, 'supplier'>,
   actor: Actor,
@@ -216,7 +201,6 @@ export async function updateSupplier(
   const { where, existing } = await findLive(db, actor, id);
   const email = blankToNull(changes.email);
   const taxId = blankToNull(changes.taxId);
-  // Only what changes is checked: an old duplicate does not block editing the rest.
   await assertUnique(
     db,
     actor,
@@ -235,7 +219,6 @@ export async function updateSupplier(
   }
 }
 
-/** The switch of the web: active becomes inactive and back. */
 export async function toggleSupplierActive(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: string) {
   assertOwner(actor);
   const { where, existing } = await findLive(db, actor, id);
@@ -246,7 +229,6 @@ export async function toggleSupplierActive(db: Pick<PrismaClient, 'supplier'>, a
   });
 }
 
-/** Deletes (soft) a supplier without purchases. Only the web offers it; the API deactivates. */
 export async function deleteSupplier(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
   const { where, existing } = await findLive(db, actor, id);

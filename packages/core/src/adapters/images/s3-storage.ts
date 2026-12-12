@@ -18,22 +18,12 @@ export interface S3Config {
   secretAccessKey: string;
 }
 
-/** `NoSuchKey`, `NotFound` or a bare 404 (a HEAD has no body to name it). */
 const isNotFound = (error: unknown) =>
   error instanceof S3ServiceException &&
   (error.name === 'NoSuchKey' || error.name === 'NotFound' || error.$metadata.httpStatusCode === 404);
 
-/**
- * The object that remembers a deleted image, next to where it was. Not an image
- * key, so it is never served.
- */
 const deletionMark = (key: string) => `${key}.deleted`;
 
-/**
- * OCI Object Storage through its S3-compatible API (ADR 0005), with Customer
- * Secret Keys. The bucket is private: images reach people only through the
- * API and the web, never by a URL of the provider.
- */
 export class S3ImageStorage implements ListableImageStorage {
   private readonly client: S3Client;
   private readonly bucket: string;
@@ -46,10 +36,7 @@ export class S3ImageStorage implements ListableImageStorage {
         endpoint: config.endpoint,
         region: config.region,
         credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
-        // OCI answers on `<namespace>.compat.objectstorage.<region>.oraclecloud.com/<bucket>`:
-        // there are no virtual-hosted bucket names.
         forcePathStyle: true,
-        // OCI does not take the default CRC32 checksums of recent SDKs: send and check them only when required.
         requestChecksumCalculation: 'WHEN_REQUIRED',
         responseChecksumValidation: 'WHEN_REQUIRED',
         maxAttempts: 3,
@@ -82,7 +69,6 @@ export class S3ImageStorage implements ListableImageStorage {
 
   async delete(key: string): Promise<void> {
     assertValidKey(key);
-    // The mark first: if the deletion fails halfway, deleting again finishes it.
     await this.client.send(
       new PutObjectCommand({ Bucket: this.bucket, Key: deletionMark(key), Body: Buffer.alloc(0), ContentLength: 0 }),
     );

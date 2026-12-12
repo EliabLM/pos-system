@@ -13,25 +13,6 @@ import { syncOwnSellerName } from './own-seller.js';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
 import { isUniqueViolation } from './unique-violation.js';
 
-/**
- * Users and memberships (#355), shared by the web and the API (ADR 0002).
- * `users` is a global identity; role and store live on the membership of each
- * organization. Rules:
- * - only the OWNER manages people, and only those of their own organization:
- *   a person of another one does not exist (404);
- * - an administrator is never left without a store (#410);
- * - an owner does not take their own role away, and does not change the role
- *   of, deactivate, remove or change the password of another owner (#193, #183);
- * - the identity (name, email, avatar, password, active switch, deletion) is
- *   global: it is not changed for a person who also belongs to another
- *   organization, since that would change them there too (409);
- * - changing the password closes every session of the person (#176);
- * - the baja (soft delete) checks sales and stock movements first, and in one
- *   transaction deactivates the linked seller (#90), closes the sessions and
- *   revokes the assistant connections in the organization (#336);
- * - restoring brings the person and their seller back, not their assistants;
- * - the baja and the restoring are audited (#402).
- */
 export const USER_NOT_FOUND_MESSAGE = 'Usuario no encontrado';
 const OTHER_OWNER_MESSAGE = 'No puedes cambiar el rol, desactivar ni eliminar a otro propietario';
 const OWNER_PASSWORD_MESSAGE = 'La contraseña de un propietario no se puede cambiar desde Usuarios';
@@ -42,7 +23,6 @@ const ADMIN_NEEDS_STORE_MESSAGE = 'Un administrador no puede quedar sin tienda';
 
 const notFound = () => new RuleError('NOT_FOUND', USER_NOT_FOUND_MESSAGE);
 
-/** What the web shows of a person: the user with the membership of the actor's organization. */
 export type UserWithTenancy = User & {
   role: MembershipRole | null;
   organizationId: string | null;
@@ -51,17 +31,11 @@ export type UserWithTenancy = User & {
   store: Store | null;
 };
 
-/** Where a person stands in the organization. */
 export type MemberStatus = 'ACTIVE' | 'INACTIVE' | 'DELETED';
 
 export const memberStatusOf = (user: Pick<UserWithTenancy, 'isActive' | 'isDeleted'>): MemberStatus =>
   user.isDeleted ? 'DELETED' : user.isActive ? 'ACTIVE' : 'INACTIVE';
 
-/**
- * The membership of the organization (the oldest), deleted ones only when
- * `includeDeleted`. Whatever its status (#402): an INVITED or REVOKED owner is
- * still shown as an owner.
- */
 const orgMembershipInclude = (organizationId: string, includeDeleted = false) => ({
   where: { organizationId, ...(includeDeleted ? {} : { deletedAt: null }) },
   orderBy: { createdAt: 'asc' as const },
@@ -104,7 +78,6 @@ const composeUser = (user: UserWithMemberships): UserWithTenancy => {
 
 type UsersDb = Pick<PrismaClient, 'user' | 'membership' | 'store' | '$transaction'>;
 
-/** A person of the actor's organization; one of another organization does not exist. */
 const findOrgUser = (
   db: Pick<PrismaClient, 'user'>,
   userId: string,
@@ -126,7 +99,6 @@ async function requireOrgUser(db: Pick<PrismaClient, 'user'>, actor: Actor, user
   return user;
 }
 
-/** Read with `systemDb`: the memberships of other organizations are not the tenant's. */
 const belongsToAnotherOrg = async (userId: string, organizationId: string) =>
   (await systemDb.membership.count({
     where: { userId, organizationId: { not: organizationId }, deletedAt: null },
@@ -136,7 +108,6 @@ const assertOwnIdentity = async (userId: string, organizationId: string) => {
   if (await belongsToAnotherOrg(userId, organizationId)) throw new RuleError('CONFLICT', SHARED_IDENTITY_MESSAGE);
 };
 
-/** Whatever the membership status, deleted included: that owner is still an owner. */
 const isOrgOwner = async (db: Pick<PrismaClient, 'membership'>, userId: string, organizationId: string) =>
   (await db.membership.findFirst({
     where: { userId, organizationId, role: MembershipRole.OWNER },
@@ -170,7 +141,6 @@ function memberWhere(actor: Actor, filters: MemberFilters, deleted: boolean | 'a
   return where;
 }
 
-/** The people of the organization as the web reads them: newest first. */
 export async function findMembers(
   db: Pick<PrismaClient, 'user'>,
   actor: Actor,
@@ -188,7 +158,6 @@ export async function findMembers(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** People after the cursor's `[name, id]`: the list is ordered by them. */
 function afterCursor(cursor: string | undefined): Prisma.UserWhereInput {
   if (!cursor) return {};
   const [name = '', id = ''] = decodeCursor(cursor, 2);
@@ -196,10 +165,6 @@ function afterCursor(cursor: string | undefined): Prisma.UserWhereInput {
   return { OR: [{ name: { gt: name } }, { name, id: { gt: id } }] };
 }
 
-/**
- * One page of the people of the organization, by name and id. Without
- * `status`, those with access or deactivated; `deleted`, those given a baja.
- */
 export async function listMembers(
   db: Pick<PrismaClient, 'user'>,
   actor: Actor,
@@ -218,7 +183,6 @@ export async function listMembers(
   return toPage(rows, page, (row) => [row.name, row.id], composeUser);
 }
 
-/** A person of the organization. The ADMIN only sees themself (the web's profile). */
 export async function getMember(db: Pick<PrismaClient, 'user'>, actor: Actor, userId: string): Promise<UserWithTenancy> {
   if (actor.role !== MembershipRole.OWNER && userId !== actor.userId) throw notFound();
   return composeUser(await requireOrgUser(db, actor, userId));
@@ -231,11 +195,9 @@ export interface MemberChanges {
   isActive?: boolean | undefined;
   password?: string | undefined;
   role?: MembershipRole | undefined;
-  /** `null` leaves the membership without a store; only an owner's. */
   storeId?: string | null | undefined;
 }
 
-/** Audit row of a role change (#27), read before writing the new role. */
 async function auditRoleChange(tx: Prisma.TransactionClient, actor: Actor, userId: string, role: MembershipRole) {
   const membership = await tx.membership.findFirst({
     where: { userId, organizationId: actor.organizationId, deletedAt: null },
@@ -250,7 +212,6 @@ async function auditRoleChange(tx: Prisma.TransactionClient, actor: Actor, userI
   });
 }
 
-/** Audit row of a baja or its undo (#402), with the role the person has in the organization. */
 const auditLifecycle = (
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -266,10 +227,6 @@ const auditLifecycle = (
   });
 };
 
-/**
- * Edits a person: identity fields on the user, role and store on the
- * membership of the organization. A password closes all their sessions.
- */
 export async function updateMember(
   db: UsersDb,
   actor: Actor,
@@ -288,7 +245,6 @@ export async function updateMember(
     throw new RuleError('INVALID', 'No puedes desactivar tu propio usuario');
   }
 
-  // The e-mail is what the other owner signs in with: changing it deactivates them.
   const restrictsOtherOwner =
     !isSelf &&
     ((changes.role !== undefined && changes.role !== MembershipRole.OWNER) ||
@@ -297,7 +253,6 @@ export async function updateMember(
   if (restrictsOtherOwner && (await isOrgOwner(db, userId, organizationId))) {
     throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
   }
-  // #183: a password change closes the sessions, so between owners it would take the account over.
   if (changes.password !== undefined && (await isOrgOwner(db, userId, organizationId))) {
     throw new RuleError('FORBIDDEN', OWNER_PASSWORD_MESSAGE);
   }
@@ -322,9 +277,7 @@ export async function updateMember(
     if (taken) throw new RuleError('CONFLICT', DUPLICATE_EMAIL_MESSAGE);
   }
 
-  // Several administrators may share a store (#89).
   const membership = existing.memberships[0] ?? null;
-  // #410: an administrator always works in a store.
   if (changes.storeId === null && (changes.role ?? membership?.role) === MembershipRole.ADMIN) {
     throw new RuleError('INVALID', ADMIN_NEEDS_STORE_MESSAGE);
   }
@@ -334,7 +287,6 @@ export async function updateMember(
     }
   }
 
-  // Hashed before the transaction: bcrypt is slow on purpose.
   const passwordHash = changes.password !== undefined ? await bcrypt.hash(changes.password, 12) : null;
 
   try {
@@ -346,16 +298,13 @@ export async function updateMember(
       if (changes.image !== undefined) userChanges.image = changes.image;
       if (changes.isActive !== undefined) userChanges.isActive = changes.isActive;
       if (passwordHash !== null) {
-        // #69: Better Auth reads the password from the credential account.
         await tx.account.upsert({
           where: { providerId_accountId: { providerId: 'credential', accountId: userId } },
           create: { userId, providerId: 'credential', accountId: userId, password: passwordHash },
           update: { password: passwordHash },
         });
         userChanges.passwordChangedAt = now;
-        // #176: whoever was signed in with the old password is out at once.
         const { count } = await tx.session.deleteMany({ where: { userId } });
-        // Never the password nor its hash.
         await audit(tx, actor, 'user.password_changed', {
           targetType: 'user',
           targetId: userId,
@@ -364,7 +313,6 @@ export async function updateMember(
       }
       await tx.user.update({ where: { id: userId }, data: userChanges });
 
-      // #75: the account-linked seller follows the user's name.
       if (changes.name !== undefined) {
         await syncOwnSellerName(tx, { organizationId, userId, name: changes.name });
       }
@@ -390,12 +338,10 @@ export async function updateMember(
   }
 }
 
-/** Changes the password of a person and closes all their sessions (#176, #183). */
 export async function changeMemberPassword(db: UsersDb, actor: Actor, userId: string, password: string): Promise<void> {
   await updateMember(db, actor, userId, { password });
 }
 
-/** The web's switch: activates or deactivates the account (global, so only of a single-organization person). */
 export async function setMemberActive(
   db: UsersDb,
   actor: Actor,
@@ -422,12 +368,6 @@ type MembershipLifecycleDb = Pick<
   'user' | 'membership' | 'seller' | 'session' | 'oauthConsent' | 'oauthRefreshToken' | 'oauthAccessToken'
 >;
 
-/**
- * The writes of a baja (#90), inside the caller's transaction: the user and
- * their membership are marked deleted, the linked seller is deactivated (never
- * deleted: its sales and name stay), their sessions are closed and their
- * assistant connections in the organization revoked (#336).
- */
 export async function softDeleteMember(
   db: MembershipLifecycleDb,
   input: { userId: string; organizationId: string; now?: Date },
@@ -445,15 +385,10 @@ export async function softDeleteMember(
     where: { organizationId: input.organizationId, userId: input.userId, isDeleted: false },
     data: { isActive: false },
   });
-  // Only a single-organization person gets a baja: their sessions are all of this one.
   await db.session.deleteMany({ where: { userId: input.userId } });
   await revokeAssistantConnections(db, input);
 }
 
-/**
- * Baja of a person of the organization. Rejected for oneself, another owner,
- * a person of several organizations and anyone with sales or stock movements.
- */
 export async function removeMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
@@ -470,8 +405,6 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
   }
 
   const removed = await db.$transaction(async (tx) => {
-    // #402: a new membership (an accepted invitation) references this row, so it
-    // either committed before the lock, and the check sees it, or waits for the baja.
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
     await assertOwnIdentity(userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
@@ -484,10 +417,6 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
   return composeUser(removed);
 }
 
-/**
- * Undoes a baja: the person, their membership and their linked seller are
- * active again. Their assistants are not: they connect again.
- */
 export async function restoreMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   const { organizationId } = actor;

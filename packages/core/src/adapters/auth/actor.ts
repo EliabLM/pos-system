@@ -5,7 +5,6 @@ import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/memb
 
 export type { ActorResolver, HeadersSource } from '../../application/resolve-actor.js';
 
-/** What the actor needs from the Better Auth instance of an entry (see auth.ts). */
 export interface SessionApi {
   entryChannel?: EntryChannel | undefined;
   api: {
@@ -16,11 +15,6 @@ export interface SessionApi {
   };
 }
 
-/**
- * Actor over Better Auth and the database. The session cookie is looked up in
- * the `sessions` table on every call (no cookie cache), so a session closed with
- * logout or deleted in the database stops authenticating immediately (#19).
- */
 export function createActorResolver(auth: SessionApi): ActorResolver {
   return buildActorResolver({
     channel: auth.entryChannel,

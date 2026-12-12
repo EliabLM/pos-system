@@ -6,13 +6,6 @@ import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { isUniqueViolation } from './unique-violation.js';
 
-/**
- * Configuration of the business, shared by the web and the API (ADR 0002):
- * - any member reads the giro: sales and products depend on it;
- * - only the OWNER reads the other keys, and creates and edits them;
- * - the giro (`business_type`) is set once, when the business is created: it is
- *   never created or changed afterwards.
- */
 export const BUSINESS_TYPE_KEY = 'business_type';
 export { BUSINESS_TYPES, type BusinessType };
 
@@ -38,7 +31,6 @@ function assertNotBusinessType(key: string) {
   if (key === BUSINESS_TYPE_KEY) throw new RuleError('FORBIDDEN', BUSINESS_TYPE_LOCKED_MESSAGE);
 }
 
-/** The giro of the actor's business, or `null` when it has none. */
 export async function getBusinessType(db: ConfigDb, actor: Actor): Promise<BusinessType | null> {
   const config = await db.systemConfig.findFirst({
     where: { organizationId: actor.organizationId, key: BUSINESS_TYPE_KEY, isDeleted: false },
@@ -47,7 +39,6 @@ export async function getBusinessType(db: ConfigDb, actor: Actor): Promise<Busin
   return toBusinessType(config?.value);
 }
 
-/** The giro, and the configuration by key: all of it for the OWNER, only the giro for anyone else. */
 export async function getBusinessConfig(
   db: ConfigDb,
   actor: Actor,
@@ -88,7 +79,6 @@ export async function createBusinessSetting(
   }
 }
 
-/** Changes the value of a key that exists. */
 export async function updateBusinessSetting(
   db: ConfigDb,
   actor: Actor,

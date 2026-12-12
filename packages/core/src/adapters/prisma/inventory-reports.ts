@@ -5,17 +5,6 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { saleWhere, scopeBounds } from './report-queries.js';
 import { LAST_MOVEMENT_FIRST } from './stock.js';
 
-/**
- * The four inventory reports (#360): stock status, valuation, rotation and
- * movements. The owner's only, as in the web. The web's actions and the API
- * call these, so both give the same numbers.
- *
- * Stock status and valuation are today's stock; rotation and movements take a
- * range of business days of America/Bogota. Amounts are COP rounded to two
- * decimals.
- */
-
-/** The read access the four reports need. */
 export type InventoryReportDb = Pick<PrismaClient, 'product' | 'saleItem' | 'stockMovement'>;
 
 export interface InventoryProductFilters {
@@ -25,9 +14,7 @@ export interface InventoryProductFilters {
 }
 
 export interface InventoryRange {
-  /** First business day, `YYYY-MM-DD` (or an instant: its business day). */
   startDate: Date | string;
-  /** Last business day, included. */
   endDate: Date | string;
 }
 
@@ -43,11 +30,9 @@ interface ProductLabels {
   currentStock: number;
   category: string | null;
   brand: string | null;
-  /** Abbreviation of its unit of measure. */
   unitMeasure: string | null;
 }
 
-/** Live, active products of the organization (they are not per store), by name. */
 async function reportedProducts(db: InventoryReportDb, actor: Actor, filters: InventoryProductFilters) {
   const products = await db.product.findMany({
     where: {
@@ -86,22 +71,16 @@ async function reportedProducts(db: InventoryReportDb, actor: Actor, filters: In
   }));
 }
 
-// ---------------------------------------------------------------------------
-// Stock status
-
 export type StockStatus = 'OK' | 'LOW' | 'OUT';
 
 export interface StockStatusRow extends ProductLabels {
   minStock: number;
   costPrice: number;
-  /** Stock × cost price. */
   stockValue: number;
-  /** OUT: no stock. LOW: at or under the minimum. */
   status: StockStatus;
 }
 
 export interface StockStatusReport {
-  /** Of the products in `data`. */
   summary: {
     totalProducts: number;
     totalStockValue: number;
@@ -109,9 +88,7 @@ export interface StockStatusReport {
     outOfStockCount: number;
     averageStockLevel: number;
   };
-  /** By name. */
   data: StockStatusRow[];
-  /** The LOW and OUT ones, out of stock first. */
   alerts: StockStatusRow[];
 }
 
@@ -120,7 +97,6 @@ const stockStatus = (currentStock: number, minStock: number): StockStatus => {
   return currentStock <= minStock ? 'LOW' : 'OK';
 };
 
-/** Today's stock of each product against its minimum. `lowStock` keeps LOW and OUT; `outOfStock`, OUT. */
 export async function getStockStatusReport(
   db: InventoryReportDb,
   actor: Actor,
@@ -154,12 +130,8 @@ export async function getStockStatusReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Valuation
-
 export interface ValuationRow extends ProductLabels {
   costPrice: number;
-  /** Stock × cost price. */
   totalValue: number;
 }
 
@@ -170,11 +142,9 @@ export interface ValuationReport {
     valueByCategory: Record<string, number>;
     valueByBrand: Record<string, number>;
   };
-  /** The largest value first. */
   data: ValuationRow[];
 }
 
-/** What today's stock is worth at cost: per product, per category and per brand. */
 export async function getInventoryValuationReport(
   db: InventoryReportDb,
   actor: Actor,
@@ -207,44 +177,28 @@ export async function getInventoryValuationReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Rotation
-
 export interface RotationRow extends ProductLabels {
-  /** Units sold in the range. */
   totalSold: number;
-  /** 365 ÷ rotation rate; 0 without sales. */
   daysInInventory: number;
-  /** Times a year the average inventory is sold, at the pace of the range. */
   rotationRate: number;
-  /** A: 10 or more a year. B: 5 or more. C: under 5. */
   classification: 'A' | 'B' | 'C';
 }
 
 export interface RotationReport {
   summary: {
     averageRotationRate: number;
-    /** Rate of 10 or more. */
     fastMovingCount: number;
-    /** Sold, with a rate under 10. */
     slowMovingCount: number;
-    /** Nothing sold in the range. */
     noMovementCount: number;
   };
-  /** The fastest first. */
   data: RotationRow[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Business days of the range, both ends included. */
 const daysInRange = ({ startDate, endDate }: InventoryRange): number =>
   (businessDayStart(toBusinessDay(endDate)).getTime() - businessDayStart(toBusinessDay(startDate)).getTime()) / DAY_MS + 1;
 
-/**
- * How fast each product sells: units sold over the average inventory (today's
- * stock plus what was sold, halved), annualized by the days of the range.
- */
 export async function getInventoryRotationReport(
   db: InventoryReportDb,
   actor: Actor,
@@ -292,10 +246,6 @@ export async function getInventoryRotationReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Movements
-
-/** Movements the report lists in detail (the summary counts all of them). */
 export const MOVEMENTS_REPORT_LIMIT = 1000;
 
 export interface MovementReportRow {
@@ -303,25 +253,19 @@ export interface MovementReportRow {
   productId: string;
   productName: string;
   type: StockMovementType;
-  /** Units that came in or went out; for an Ajuste, the stock it left. */
   quantity: number;
   previousStock: number;
   newStock: number;
-  /** Empty without one. */
   reason: string;
   date: Date;
-  /** `Sistema` when no person is recorded. */
   userName: string;
 }
 
 export interface StockMovementsReport {
-  /** Of every movement of the range: how many, and the sum of `quantity` per type. */
   summary: { totalMovements: number; totalIn: number; totalOut: number; totalAdjustments: number };
-  /** The `MOVEMENTS_REPORT_LIMIT` most recent, newest first. */
   data: MovementReportRow[];
 }
 
-/** The stock movements of the range, optionally of one store or one product. */
 export async function getStockMovementsReport(
   db: InventoryReportDb,
   actor: Actor,

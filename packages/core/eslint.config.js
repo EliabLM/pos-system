@@ -18,7 +18,6 @@ export default [
       '@typescript-eslint': tseslint,
     },
     rules: {
-      // ── Project policy: strict TS, no escape hatches ──
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['error', { allow: ['warn', 'error'] }],
