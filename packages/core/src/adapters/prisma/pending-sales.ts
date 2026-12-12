@@ -4,7 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
 import { checkSale, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
-import { AUTOMATIC_ENTRY_REASON, recordStockLines, stockShortages, type StockShortage } from './stock.js';
+import { AUTOMATIC_ENTRY_REASON, lockProducts, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
 export const PENDING_SALE_NOT_FOUND_MESSAGE = 'Venta pendiente no encontrada';
 export const ONLY_ADMIN_REQUESTS_MESSAGE = 'Solo un administrador envía una venta para aprobación';
@@ -368,11 +368,7 @@ async function recordMissingEntries(
   const requested = new Map<string, number>();
   for (const line of sale.lines) requested.set(line.productId, (requested.get(line.productId) ?? 0) + line.quantity);
   const productIds = [...requested.keys()].sort();
-  const locked = await tx.$queryRaw<{ id: string; current_stock: number }[]>`
-    SELECT id::text AS id, current_stock FROM products
-    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${actor.organizationId}::uuid AND is_deleted = false
-    ORDER BY id
-    FOR UPDATE`;
+  const locked = await lockProducts(tx, actor.organizationId, productIds);
   if (locked.length !== productIds.length) throw new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE);
   const entries = locked.flatMap((product) => {
     const missing = (requested.get(product.id) ?? 0) - product.current_stock;
