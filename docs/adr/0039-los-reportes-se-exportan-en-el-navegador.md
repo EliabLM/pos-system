@@ -14,7 +14,7 @@ La página ya tiene los datos del reporte, así que el archivo se arma en el nav
 ## PDF
 
 - El PDF es una captura de la pantalla con `html2canvas`. Esa librería no lee colores `oklch`, el formato de las variables del tema. El botón de los reportes está deshabilitado ([#465](https://github.com/EliabLM/pos-system/issues/465)).
-- Las barras de ventas por producto y por vendedor usan colores HSL fijos, no variables del tema.
+- Las series y porciones de las gráficas de los reportes usan colores fijos (HSL o hexadecimales), no variables del tema. La excepción es el color de la serie en la leyenda de las barras de segmentos de clientes.
 
 ## Versiones que fija la raíz
 

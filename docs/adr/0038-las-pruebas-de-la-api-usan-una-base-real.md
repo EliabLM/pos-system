@@ -1,7 +1,7 @@
 # Las pruebas de la API usan una base real y el contrato publicado
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #242, #243, #332, #355, #357 y #359; escrita aquí en la limpieza de comentarios (#429, spec #424).
-> **Aplica a:** `pos-system-server/src/test/`, los `*.db.test.ts` de `pos-system-server/src` `pos-system-server/vitest.config.ts` y los `*.db.test.ts` de `pos-system-client/src/actions`.
+> **Aplica a:** `pos-system-server/src/test/`, los `*.db.test.ts` de `pos-system-server/src`, `pos-system-server/vitest.config.ts` y los `*.db.test.ts` de `pos-system-client/src/actions`.
 
 Los `*.db.test.ts` corren la app contra un PostgreSQL descartable y migrado. La app se conecta como `pos_app`, con RLS, igual que en producción. Los datos de prueba se escriben como superusuario, con `DIRECT_URL`.
 

@@ -47,3 +47,5 @@ Ampliado en la limpieza de comentarios (#428, spec #424).
 - **El barrido conserva la imagen ante la duda**, porque lo que borra no se recupera. Cuenta cualquier producto de cualquier organización, también inactivo o borrado. No toca una imagen cuya organización no encuentra en la base, sea porque la `DATABASE_URL` es de otra o porque el rol no ve las filas. Vuelve a preguntar justo antes de borrar, y sin `--delete` solo muestra la lista.
 - **Los dos scripts importan solo lo que usan**, sin el procesamiento (`sharp`).
 - En disco se escribe a un archivo temporal y se renombra, para que nadie lea una imagen a medias.
+- **La web resuelve el almacenamiento al primer uso** (`getStorage`), y las escrituras de productos solo cuando hay una imagen que buscar o borrar.
+- **`/api/images/<clave>` de la web es pública por su URL.** El middleware no la toca, porque su `matcher` deja fuera las extensiones de imagen, y así el optimizador de `next/image` la pide sin la cookie de la persona.

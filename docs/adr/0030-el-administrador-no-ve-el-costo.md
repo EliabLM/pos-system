@@ -1,7 +1,7 @@
 # El administrador ve lo que puede vender, y nunca el costo
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #291, #293, #295, #349, #358 y #451; escrita aquí en la limpieza de comentarios (#428, spec #424).
-> **Aplica a:** `products.ts`, `catalogs.ts`, `stores.ts`, `business-config.ts`, `users.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`; `cash-registers.ts` del mismo sitio la pantalla de Cajas de la web y, en `pos-system-client/src/actions/`, las ventas (`sale.include.ts`), los clientes, las compras, los proveedores y los movimientos de stock.
+> **Aplica a:** `products.ts`, `catalogs.ts`, `stores.ts`, `business-config.ts`, `users.ts`, `shift-history.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`; `cash-registers.ts` del mismo sitio, la pantalla de Cajas de la web y, en `pos-system-client/src/actions/`, las ventas (`sale.include.ts`), los clientes, las compras, los proveedores y los movimientos de stock.
 
 Un administrador lee los productos sin el costo, sin compras y sin movimientos de stock. Los lee con un `select` explícito (`adminProductSelect`): una columna nueva de `Product` no le llega hasta que alguien la añada ahí. Cambiarlo por un `include` o por quitar campos al final volvería a exponer lo que se agregue después.
 
@@ -9,6 +9,7 @@ Un administrador lee los productos sin el costo, sin compras y sin movimientos d
 
 - En los catálogos, solo lo activo, pida el estado que pida. De las tiendas y las cajas, solo su tienda y las cajas de ella; sin tienda asignada, ninguna. En la web, `getStore` con otra tienda responde que no existe.
 - En la lista de cajas (`listCashRegisters`), una caja cuenta como activa solo si su tienda también lo está. Las de una tienda borrada no salen para nadie.
+- De los turnos, el historial y el reporte solo de los que abrió.
 - De la configuración del negocio, solo el giro: las ventas y los productos dependen de él.
 - Los clientes los lee y los crea, porque los registra al vender. En la web, las últimas ventas de cada uno, su historial y sus cifras son del propietario, que también es el único que los edita, desactiva o borra desde ahí.
 - De Usuarios, solo su propia ficha.
