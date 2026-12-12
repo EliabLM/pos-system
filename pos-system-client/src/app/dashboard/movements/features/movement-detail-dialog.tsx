@@ -45,7 +45,6 @@ export function MovementDetailDialog({
     error,
   } = useStockMovementById(movementId || '');
 
-  // Loading state
   if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -66,7 +65,6 @@ export function MovementDetailDialog({
     );
   }
 
-  // Error state
   if (error) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,7 +93,6 @@ export function MovementDetailDialog({
     );
   }
 
-  // No movement found
   if (!movement) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -132,7 +129,6 @@ export function MovementDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        {/* Header */}
         <DialogHeader className="p-3 sm:p-6 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
@@ -153,10 +149,8 @@ export function MovementDetailDialog({
 
         <Separator className="shrink-0" />
 
-        {/* Content */}
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-            {/* Información del Producto */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconPackage
@@ -191,7 +185,6 @@ export function MovementDetailDialog({
               </div>
             </section>
 
-            {/* Cambio de Stock */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconArrowsExchange
@@ -243,7 +236,6 @@ export function MovementDetailDialog({
               </div>
             </section>
 
-            {/* Detalles del Movimiento */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconFileText
@@ -281,7 +273,6 @@ export function MovementDetailDialog({
               </div>
             </section>
 
-            {/* Razón */}
             {movement.reason && (
               <section className="space-y-3 sm:space-y-4">
                 <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -301,7 +292,6 @@ export function MovementDetailDialog({
           </div>
         </ScrollArea>
 
-        {/* Footer */}
         <Separator className="shrink-0" />
         <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
           <DialogClose asChild>

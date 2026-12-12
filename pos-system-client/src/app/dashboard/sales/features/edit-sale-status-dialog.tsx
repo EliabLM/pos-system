@@ -35,7 +35,6 @@ interface EditSaleStatusDialogProps {
   onSuccess?: () => void;
 }
 
-// Helper function to get status badge info
 const getStatusBadge = (status: string) => {
   switch (status) {
     case 'PAID':
@@ -82,7 +81,6 @@ const getStatusBadge = (status: string) => {
   }
 };
 
-// Helper function to get detailed status info
 const getStatusInfo = (status: SaleStatus) => {
   switch (status) {
     case 'PAID':
@@ -136,14 +134,12 @@ export function EditSaleStatusDialog({
 
   const [selectedStatus, setSelectedStatus] = useState<SaleStatus | null>(null);
 
-  // Reset selected status when dialog opens
   useEffect(() => {
     if (open && sale) {
       setSelectedStatus(sale.status);
     }
   }, [open, sale]);
 
-  // Loading state
   if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -164,7 +160,6 @@ export function EditSaleStatusDialog({
     );
   }
 
-  // Error state
   if (error) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -189,7 +184,6 @@ export function EditSaleStatusDialog({
     );
   }
 
-  // No sale found
   if (!sale) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -249,7 +243,6 @@ export function EditSaleStatusDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        {/* Header */}
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <IconEdit className="size-5" aria-hidden="true" />
@@ -262,9 +255,7 @@ export function EditSaleStatusDialog({
 
         <Separator />
 
-        {/* Sale Info */}
         <div className="space-y-4">
-          {/* Current Status */}
           <div className="p-4 bg-muted/50 rounded-lg space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">Estado Actual</p>
@@ -297,7 +288,6 @@ export function EditSaleStatusDialog({
             </div>
           </div>
 
-          {/* Status Selection */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Nuevo Estado</Label>
             <div
@@ -367,7 +357,6 @@ export function EditSaleStatusDialog({
           </div>
         </div>
 
-        {/* Footer */}
         <Separator />
         <DialogFooter className="gap-2">
           <Button

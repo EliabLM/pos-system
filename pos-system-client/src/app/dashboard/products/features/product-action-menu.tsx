@@ -131,7 +131,6 @@ export const ProductActionMenu: React.FC<ProductActionMenuProps> = ({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Product Detail Dialog */}
       <ProductDetailDialog
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}

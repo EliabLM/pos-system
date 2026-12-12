@@ -40,7 +40,6 @@ const money = (value: number) => (
   />
 );
 
-/** Why an abono cannot be edited or deleted, or null when it can. */
 export const paymentLockReason = (
   payment: Pick<SectionPayment, 'shift'>,
   actor: { id?: string; role: string }
@@ -72,7 +71,6 @@ export function SalePaymentsSection({
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EditablePayment | undefined>();
 
-  // A payment with the Crédito method (older sales) is not money collected.
   const paid = payments
     .filter((payment) => payment.paymentMethod.type !== 'CREDIT')
     .reduce((sum, payment) => sum + payment.amount, 0);
@@ -95,7 +93,6 @@ export function SalePaymentsSection({
     setFormOpen(true);
   };
 
-  // Inline confirmation: a SweetAlert opened over this modal dialog cannot be clicked.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const handleDelete = async (payment: SectionPayment) => {

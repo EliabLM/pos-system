@@ -31,7 +31,6 @@ export function ProductFieldsLiquor({ form, businessType }: ProductFieldsLiquorP
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Campo: Grado Alcohólico */}
           <FormField
             control={form.control}
             name="alcoholGrade"
@@ -62,7 +61,6 @@ export function ProductFieldsLiquor({ form, businessType }: ProductFieldsLiquorP
             )}
           />
 
-          {/* Campo: Volumen */}
           <FormField
             control={form.control}
             name="volume"

@@ -58,7 +58,6 @@ import { useBusinessType } from '@/hooks/useSystemConfig';
 import { ProductFieldsLiquor } from './product-fields-liquor';
 import { ProductFieldsFootwear } from './product-fields-footwear';
 
-// Base schema shared by all business types
 const baseSchema = {
   name: yup
     .string()
@@ -98,7 +97,6 @@ const baseSchema = {
   active: yup.bool().default(true),
 };
 
-// Liquor store specific fields (optional for non-liquor stores)
 const liquorFieldsOptional = {
   alcoholGrade: yup
     .number()
@@ -116,7 +114,6 @@ const liquorFieldsOptional = {
     .min(1, 'El volumen mínimo es 1ml'),
 };
 
-// Liquor store specific fields (REQUIRED for liquor stores)
 const liquorFieldsRequired = {
   alcoholGrade: yup
     .number()
@@ -133,16 +130,13 @@ const liquorFieldsRequired = {
 };
 
 
-// Comprehensive form type that includes all possible fields
-// This avoids union type issues with React Hook Form
 type StoreFormData = {
-  // Base fields (always present)
   name: string;
   description: string | null;
   image: string | null;
   barcode: string | null;
   sku: string | null;
-  categoryId: string; // REQUIRED for all business types
+  categoryId: string;
   brandId: string;
   unitMeasureId: string;
   costPrice: number;
@@ -150,21 +144,18 @@ type StoreFormData = {
   minStock: number;
   currentStock: number;
   active: boolean;
-  // Liquor fields (conditional)
   alcoholGrade?: number | null;
   volume?: number | null;
-  // Footwear fields (conditional)
   size?: string | null;
   color?: string | null;
   model?: string | null;
 };
 
-// Function to create schema based on business type
 const createSchema = (businessType: 'liquor_store' | 'shoe_store' | null) => {
   if (businessType === 'liquor_store') {
     return yup.object().shape({
       ...baseSchema,
-      ...liquorFieldsRequired, // REQUIRED fields for liquor stores
+      ...liquorFieldsRequired,
     });
   } else if (businessType === 'shoe_store') {
     return yup.object().shape({
@@ -172,10 +163,9 @@ const createSchema = (businessType: 'liquor_store' | 'shoe_store' | null) => {
       ...footwearFields,
     });
   }
-  // Default to base schema with optional liquor fields
   return yup.object().shape({
     ...baseSchema,
-    ...liquorFieldsOptional, // Optional for backwards compatibility
+    ...liquorFieldsOptional,
   });
 };
 
@@ -200,12 +190,10 @@ const NewProduct = ({
   const [isLoading, setIsLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
 
-  // Create dynamic schema based on business type
   const schema = React.useMemo(() => {
     return createSchema(businessType ?? null);
   }, [businessType]);
 
-  // Create dynamic default values based on business type
   const defaultValues = React.useMemo(() => {
     const baseValues = {
       name: itemSelected?.name ?? '',
@@ -249,11 +237,9 @@ const NewProduct = ({
     resolver: yupResolver(schema as unknown as yup.ObjectSchema<StoreFormData>) as unknown as Resolver<StoreFormData>,
   });
 
-  // Watch cost and sale price for margin calculation
   const costPrice = form.watch('costPrice');
   const salePrice = form.watch('salePrice');
 
-  // Calculate margin
   const margin = (salePrice || 0) - (costPrice || 0);
   const marginPercentage =
     costPrice && costPrice > 0 ? ((margin / costPrice) * 100).toFixed(2) : '0';
@@ -266,7 +252,6 @@ const NewProduct = ({
     try {
       setIsLoading(true);
 
-      //* Upload image and get the url
       if (file) {
         try {
           imageUrl = await uploadProductImageFile(file);
@@ -276,13 +261,11 @@ const NewProduct = ({
         }
       }
 
-      //* Create product
       if (itemSelected) {
-        // Build update data with conditional fields based on business type
         const updateData = {
           name: data.name,
           description: data.description,
-          image: imageUrl ?? data.image ?? null, // Update image if uploaded, otherwise keep existing
+          image: imageUrl ?? data.image ?? null,
           barcode: data.barcode,
           sku: data.sku,
           categoryId: data.categoryId,
@@ -291,7 +274,6 @@ const NewProduct = ({
           costPrice: data.costPrice,
           salePrice: data.salePrice,
           isActive: data.active,
-          // Conditional fields based on business type - with explicit typing
           alcoholGrade: (businessType === 'liquor_store' && 'alcoholGrade' in data ? data.alcoholGrade : null) as number | null,
           volume: (businessType === 'liquor_store' && 'volume' in data ? data.volume : null) as number | null,
           size: (businessType === 'shoe_store' && 'size' in data ? data.size : null) as string | null,
@@ -306,7 +288,6 @@ const NewProduct = ({
 
         toast.success('Producto actualizado exitosamente');
       } else {
-        // Build product data based on business type
         const productData = {
           name: data.name,
           description: data.description,
@@ -321,7 +302,6 @@ const NewProduct = ({
           image: imageUrl ?? null,
           unitMeasureId: data.unitMeasureId,
           isActive: data.active,
-          // Conditional fields based on business type - with explicit typing
           alcoholGrade: (businessType === 'liquor_store' && 'alcoholGrade' in data ? data.alcoholGrade : null) as number | null,
           volume: (businessType === 'liquor_store' && 'volume' in data ? data.volume : null) as number | null,
           size: (businessType === 'shoe_store' && 'size' in data ? data.size : null) as string | null,
@@ -348,7 +328,6 @@ const NewProduct = ({
       form.resetField('brandId');
       form.resetField('active');
 
-      // Reset conditional fields based on business type
       if (businessType === 'liquor_store') {
         form.resetField('alcoholGrade' as keyof StoreFormData);
         form.resetField('volume' as keyof StoreFormData);
@@ -390,7 +369,6 @@ const NewProduct = ({
       form.resetField('unitMeasureId');
       form.resetField('active');
 
-      // Reset conditional fields based on business type
       if (businessType === 'liquor_store') {
         form.resetField('alcoholGrade' as keyof StoreFormData);
         form.resetField('volume' as keyof StoreFormData);
@@ -417,7 +395,6 @@ const NewProduct = ({
     form.setValue('unitMeasureId', itemSelected.unitMeasureId ?? '');
     form.setValue('active', itemSelected.isActive);
 
-    // Set conditional fields based on business type
     if (businessType === 'liquor_store') {
       form.setValue('alcoholGrade' as keyof StoreFormData, itemSelected.alcoholGrade ?? null);
       form.setValue('volume' as keyof StoreFormData, itemSelected.volume ?? null);
@@ -442,7 +419,6 @@ const NewProduct = ({
             </SheetDescription>
           </SheetHeader>
           <div className="flex-1 space-y-6 px-4 py-6">
-            {/* SECTION 1: Basic Information */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -630,7 +606,6 @@ const NewProduct = ({
               </CardContent>
             </Card>
 
-            {/* SECTION 2: Pricing */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -650,7 +625,6 @@ const NewProduct = ({
                           <NumericFormat
                             value={moneyInputValue(field.value)}
                             onValueChange={(values: NumberFormatValues) => {
-                              // `undefined` would restore the saved price (#263).
                               field.onChange(values.floatValue ?? NaN);
                             }}
                             customInput={Input}
@@ -674,7 +648,6 @@ const NewProduct = ({
                           <NumericFormat
                             value={moneyInputValue(field.value)}
                             onValueChange={(values: NumberFormatValues) => {
-                              // `undefined` would restore the saved price (#263).
                               field.onChange(values.floatValue ?? NaN);
                             }}
                             customInput={Input}
@@ -689,7 +662,6 @@ const NewProduct = ({
                   />
                 </div>
 
-                {/* Margin Calculation Feedback */}
                 {costPrice > 0 && salePrice > 0 && (
                   <div className="space-y-3">
                     <Separator />
@@ -725,7 +697,6 @@ const NewProduct = ({
                       </div>
                     </div>
 
-                    {/* Warnings */}
                     {hasNegativeMargin && (
                       <Alert variant="destructive">
                         <IconAlertTriangle className="h-4 w-4" />
@@ -750,7 +721,6 @@ const NewProduct = ({
               </CardContent>
             </Card>
 
-            {/* SECTION 3: Inventory */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -840,7 +810,6 @@ const NewProduct = ({
               </CardContent>
             </Card>
 
-            {/* SECTION 4: Business-Specific Fields (Conditional) */}
             {businessType === 'liquor_store' && (
               <ProductFieldsLiquor form={form} businessType={businessType} />
             )}

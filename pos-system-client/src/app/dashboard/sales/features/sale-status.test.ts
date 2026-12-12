@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shownSaleStatus } from './sale-status';
 
-// #366: the badge says what the core computes, not the stored status.
 test('una venta a crédito vencida se muestra Vencida', () => {
   assert.equal(shownSaleStatus({ status: 'PENDING', overdue: true }), 'OVERDUE');
 });

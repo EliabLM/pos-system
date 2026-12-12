@@ -74,10 +74,8 @@ import type { Serialized } from '@/interfaces';
 import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
 
-// Tipo de venta con relaciones incluidas
 type SaleWithRelations = Serialized<Sale> & {
   overdue: boolean;
-  /** Present only in a sale Aprobada sin stock. */
   pendingSale?: { id: string } | null;
   user?: {
     id: string;
@@ -341,12 +339,10 @@ export function DataTable({
   data: SaleWithRelations[];
   loading: boolean;
   filtered?: boolean;
-  /** Changes with the filters: the table goes back to its first page. */
   filtersKey: string;
   showFilters: boolean;
   refreshing: boolean;
   onRefresh: () => void;
-  /** The server has older sales than the ones in `data`. */
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -359,7 +355,7 @@ export function DataTable({
     []
   );
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: 'saleDate', desc: true }, // Ordenar por fecha descendente por defecto
+    { id: 'saleDate', desc: true },
   ]);
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -380,8 +376,6 @@ export function DataTable({
     [data]
   );
 
-  // Stable column defs: a new cell function on every render remounts the row
-  // actions, which closes the detail dialog whenever the list refetches.
   const columns = React.useMemo(() => getColumns(), []);
 
   const table = useTable({
@@ -402,11 +396,9 @@ export function DataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
-    // Loading more sales must not send the user back to the first page.
     autoResetPageIndex: false,
   });
 
-  // A refresh may leave fewer pages than the one being shown.
   const lastPageIndex = Math.max(table.getPageCount() - 1, 0);
   React.useEffect(() => {
     if (!loading && pagination.pageIndex > lastPageIndex) {
@@ -417,7 +409,6 @@ export function DataTable({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-      // Implementar reordenamiento si es necesario
     }
   }
 

@@ -7,10 +7,8 @@ const LABELS: Record<PendingSaleStatus, string> = {
   CANCELLED: 'Cancelada',
 };
 
-/** What a venta pendiente de aprobación is called on screen, by its status (#326). */
 export const pendingStatusLabel = (status: PendingSaleStatus): string => LABELS[status];
 
-/** What closing a shift says about the ventas pendientes it cancelled (#329); null when there were none. */
 export const cancelledOnCloseNotice = (count: number): string | null => {
   if (count === 0) return null;
   return count === 1

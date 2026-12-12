@@ -33,13 +33,12 @@ import { useActiveStores } from '@/hooks/useStores';
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { DataTable } from './data-table';
 
-// Interfaces para filtros locales
 interface SaleFiltersState {
   search?: string;
   status?: SaleStatus;
   storeId?: string;
   customerId?: string;
-  dateFrom?: string; // ISO string para inputs de tipo date
+  dateFrom?: string;
   dateTo?: string;
   minTotal?: number;
   maxTotal?: number;
@@ -50,10 +49,8 @@ export const SaleList = () => {
 
   const [showFilters, setShowFilters] = useState(false);
 
-  // Estado local de filtros
   const [filters, setFilters] = useState<SaleFiltersState>({});
 
-  // Convertir filtros locales al formato esperado por el hook
   const salesFilters = {
     search: filters.search,
     status: filters.status,
@@ -69,7 +66,6 @@ export const SaleList = () => {
   const stores = useActiveStores();
   const customers = useActiveCustomers();
 
-  // Las ventas de todas las páginas cargadas
   const salesData = useMemo(
     () => sales.data?.pages.flatMap((page) => page.sales) ?? [],
     [sales.data]
@@ -129,7 +125,6 @@ export const SaleList = () => {
             {showFilters && (
               <div className="border-t border-border bg-muted/50 px-6 py-4">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {/* Búsqueda de texto */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-search">Buscar</Label>
                     <Input
@@ -149,7 +144,6 @@ export const SaleList = () => {
                     </span>
                   </div>
 
-                  {/* Estado de venta */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-status">Estado</Label>
                     <Select
@@ -175,7 +169,6 @@ export const SaleList = () => {
                     </Select>
                   </div>
 
-                  {/* Tienda */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-store">Tienda</Label>
                     <Select
@@ -201,7 +194,6 @@ export const SaleList = () => {
                     </Select>
                   </div>
 
-                  {/* Cliente */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-customer">Cliente</Label>
                     <Select
@@ -227,7 +219,6 @@ export const SaleList = () => {
                     </Select>
                   </div>
 
-                  {/* Fecha desde */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-date-from">Fecha desde</Label>
                     <Input
@@ -248,7 +239,6 @@ export const SaleList = () => {
                     </span>
                   </div>
 
-                  {/* Fecha hasta */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-date-to">Fecha hasta</Label>
                     <Input
@@ -269,7 +259,6 @@ export const SaleList = () => {
                     </span>
                   </div>
 
-                  {/* Monto mínimo */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-min-total">Monto mínimo</Label>
                     <NumericFormat
@@ -291,7 +280,6 @@ export const SaleList = () => {
                     </span>
                   </div>
 
-                  {/* Monto máximo */}
                   <div className="space-y-2">
                     <Label htmlFor="filter-max-total">Monto máximo</Label>
                     <NumericFormat
@@ -313,7 +301,6 @@ export const SaleList = () => {
                     </span>
                   </div>
 
-                  {/* Botón limpiar filtros */}
                   <div className="flex items-end sm:col-span-2 lg:col-span-3 xl:col-span-1">
                     <Button
                       variant="ghost"

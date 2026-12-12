@@ -26,7 +26,6 @@ import {
 } from '@/hooks/useCustomers';
 import { Customer } from '@pos/core/prisma/browser';
 
-// Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {
   sales?: unknown[];
   _count?: {

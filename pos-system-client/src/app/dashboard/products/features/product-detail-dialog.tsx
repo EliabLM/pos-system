@@ -50,10 +50,8 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
   const { data: rawProduct, isLoading, error } = useProductById(productId, open);
   const [stockAdjustmentOpen, setStockAdjustmentOpen] = useState(false);
 
-  // Cast to ProductWithIncludes since the API includes relations
   const product = rawProduct as ProductWithIncludes | null | undefined;
 
-  // Calculate margin
   const margin = React.useMemo(() => {
     if (!product) return null;
     const salePrice = Number(product.salePrice);
@@ -66,7 +64,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
     };
   }, [product]);
 
-  // Get stock status
   const getStockStatus = () => {
     if (!product) return null;
     const { currentStock, minStock } = product;
@@ -142,7 +139,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
 
         {isLoading ? (
           <div className="space-y-6 py-4">
-            {/* Image and main info skeleton */}
             <div className="flex gap-6">
               <Skeleton className="h-64 w-64 rounded-lg" />
               <div className="flex-1 space-y-4">
@@ -156,7 +152,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
               </div>
             </div>
             <Separator />
-            {/* Additional info skeleton */}
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="space-y-2">
                 <Skeleton className="h-5 w-32" />
@@ -167,7 +162,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
         ) : product ? (
           <ScrollArea className="max-h-[calc(90vh-180px)] pr-4">
             <div className="space-y-6 py-4">
-              {/* Image and Main Info */}
               <div className="flex flex-col gap-6 md:flex-row">
                 <div className="flex items-center justify-center md:w-64">
                   <div className="relative h-64 w-64 overflow-hidden rounded-lg border">
@@ -227,7 +221,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
 
               <Separator />
 
-              {/* Información Básica */}
               <div className="space-y-3">
                 <h4 className="font-semibold">Información Básica</h4>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -263,7 +256,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
 
               <Separator />
 
-              {/* Precios y Margen */}
               <div className="space-y-3">
                 <h4 className="font-semibold">Precios y Margen</h4>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -338,7 +330,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
 
               <Separator />
 
-              {/* Inventario */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold">Inventario</h4>
@@ -396,7 +387,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
 
               <Separator />
 
-              {/* Información del Sistema */}
               <div className="space-y-3">
                 <h4 className="font-semibold">Información del Sistema</h4>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -440,7 +430,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                 </div>
               </div>
 
-              {/* Últimos Movimientos de Stock */}
               {product.stockMovements && product.stockMovements.length > 0 && (
                 <>
                   <Separator />
@@ -509,7 +498,6 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
         </DialogFooter>
       </DialogContent>
 
-      {/* Stock Adjustment Dialog */}
       {product && (
         <StockAdjustmentDialog
           open={stockAdjustmentOpen}

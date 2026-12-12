@@ -42,7 +42,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useCreateCustomer } from '@/hooks/useCustomers';
 
-// Document types
 const DOCUMENT_TYPES = [
   { value: 'CC', label: 'Cédula de Ciudadanía (CC)' },
   { value: 'NIT', label: 'NIT' },
@@ -50,7 +49,6 @@ const DOCUMENT_TYPES = [
   { value: 'Passport', label: 'Pasaporte' },
 ];
 
-// Validation schema
 const schema = yup.object().shape({
   firstName: yup
     .string()
@@ -122,7 +120,6 @@ export function CreateCustomerDialog({
     mode: 'onBlur',
   });
 
-  // Reset form when dialog opens/closes
   React.useEffect(() => {
     if (!open) {
       form.reset();
@@ -179,7 +176,6 @@ export function CreateCustomerDialog({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Personal Information Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 <IconUser className="h-4 w-4" />
@@ -233,7 +229,6 @@ export function CreateCustomerDialog({
               </div>
             </div>
 
-            {/* Contact Information Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 <IconMail className="h-4 w-4" />
@@ -289,7 +284,6 @@ export function CreateCustomerDialog({
               </div>
             </div>
 
-            {/* Document Information Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 <IconFileText className="h-4 w-4" />

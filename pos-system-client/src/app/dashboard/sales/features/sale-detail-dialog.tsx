@@ -99,11 +99,9 @@ export function SaleDetailDialog({
   onOpenChange,
   saleId,
 }: SaleDetailDialogProps) {
-  // Usar el hook real para traer los datos
   const { data: sale, isLoading, error } = useSaleById(open ? saleId : null);
   const { data: businessType } = useBusinessType();
 
-  // Loading state
   if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -124,7 +122,6 @@ export function SaleDetailDialog({
     );
   }
 
-  // Error state
   if (error) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -153,7 +150,6 @@ export function SaleDetailDialog({
     );
   }
 
-  // No sale found
   if (!sale) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -190,7 +186,6 @@ export function SaleDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-4xl lg:max-w-xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        {/* Header: the right padding leaves room for the dialog's X. */}
         <DialogHeader className="p-3 pr-12 sm:p-6 sm:pr-12 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
@@ -219,10 +214,8 @@ export function SaleDetailDialog({
 
         <Separator className="shrink-0" />
 
-        {/* Content */}
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-            {/* Información General */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconFileText
@@ -292,7 +285,6 @@ export function SaleDetailDialog({
               </div>
             </section>
 
-            {/* Cliente */}
             {sale.customer && (
               <section className="space-y-3 sm:space-y-4">
                 <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -335,7 +327,6 @@ export function SaleDetailDialog({
               </section>
             )}
 
-            {/* Productos Vendidos */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconShoppingCart
@@ -345,7 +336,6 @@ export function SaleDetailDialog({
                 Productos Vendidos
               </h3>
 
-              {/* Mobile: Card Layout */}
               <div className="flex flex-col gap-3 sm:hidden">
                 {sale.saleItems.map((item) => (
                   <div
@@ -370,14 +360,12 @@ export function SaleDetailDialog({
                             {item.product.description}
                           </span>
                         )}
-                        {/* Información adicional de producto */}
                         <div className="flex flex-wrap gap-1 mt-1">
                           {item.product.unitMeasure && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
                               📦 {item.product.unitMeasure.abbreviation}
                             </span>
                           )}
-                          {/* Campos para LICORERAS */}
                           {businessType === 'liquor_store' && (
                             <>
                               {item.product.volume && (
@@ -392,7 +380,6 @@ export function SaleDetailDialog({
                               )}
                             </>
                           )}
-                          {/* Campos para ZAPATERÍAS */}
                           {businessType === 'shoe_store' && (
                             <>
                               {item.product.size && (
@@ -450,7 +437,6 @@ export function SaleDetailDialog({
                 ))}
               </div>
 
-              {/* Desktop: Table Layout */}
               <div className="hidden sm:block border rounded-lg overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted">
@@ -483,14 +469,12 @@ export function SaleDetailDialog({
                                   {item.product.description}
                                 </span>
                               )}
-                              {/* Información adicional de producto */}
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {item.product.unitMeasure && (
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
                                     📦 {item.product.unitMeasure.abbreviation}
                                   </span>
                                 )}
-                                {/* Campos para LICORERAS */}
                                 {businessType === 'liquor_store' && (
                                   <>
                                     {item.product.volume && (
@@ -505,7 +489,6 @@ export function SaleDetailDialog({
                                     )}
                                   </>
                                 )}
-                                {/* Campos para ZAPATERÍAS */}
                                 {businessType === 'shoe_store' && (
                                   <>
                                     {item.product.size && (
@@ -560,7 +543,6 @@ export function SaleDetailDialog({
               </div>
             </section>
 
-            {/* Pagos y abonos */}
             <SalePaymentsSection
               saleId={sale.id}
               saleStatus={sale.status}
@@ -568,7 +550,6 @@ export function SaleDetailDialog({
               payments={sale.salePayments}
             />
 
-            {/* Totales Finales */}
             <section className="space-y-2 sm:space-y-3">
               <Separator />
               <div className="flex flex-col gap-2 p-3 sm:p-4 bg-primary/5 rounded-lg">
@@ -604,7 +585,6 @@ export function SaleDetailDialog({
               </div>
             </section>
 
-            {/* Notas */}
             {sale.notes && (
               <section className="space-y-3 sm:space-y-4">
                 <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -624,7 +604,6 @@ export function SaleDetailDialog({
           </div>
         </ScrollArea>
 
-        {/* Footer */}
         <Separator className="shrink-0" />
         <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
           <DialogClose asChild>

@@ -38,7 +38,6 @@ import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { documentTypeLabel } from '@/lib/labels';
 
-// Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {
   sales?: unknown[];
   _count?: {
@@ -57,7 +56,6 @@ export default function CustomerDetailSheet({
   onOpenChange,
   customer,
 }: CustomerDetailSheetProps) {
-  // Fetch customer statistics and purchase history
   const {
     data: statistics,
     isLoading: statsLoading,
@@ -69,10 +67,8 @@ export default function CustomerDetailSheet({
     isLoading: historyLoading,
   } = useCustomerPurchaseHistory(customer?.id ?? '', { page: 1, limit: 5 });
 
-  // Extract sales array from response
   const purchaseHistory = purchaseHistoryResponse?.sales ?? [];
 
-  // Loading state
   if (!customer && open) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -93,7 +89,6 @@ export default function CustomerDetailSheet({
     );
   }
 
-  // No customer found
   if (!customer) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -124,7 +119,6 @@ export default function CustomerDetailSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-2xl lg:max-w-3xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        {/* Header */}
         <DialogHeader className="p-3 sm:p-6 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
@@ -165,10 +159,8 @@ export default function CustomerDetailSheet({
 
         <Separator className="shrink-0" />
 
-        {/* Content */}
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-            {/* Personal Information */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconUser
@@ -219,7 +211,6 @@ export default function CustomerDetailSheet({
               </div>
             </section>
 
-            {/* Location Information */}
             {(customer.address || customer.city || customer.department) && (
               <section className="space-y-3 sm:space-y-4">
                 <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -257,7 +248,6 @@ export default function CustomerDetailSheet({
               </section>
             )}
 
-            {/* Purchase Statistics */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconChartBar
@@ -281,7 +271,6 @@ export default function CustomerDetailSheet({
                 </div>
               ) : statistics ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                  {/* Total Purchases */}
                   <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-primary/10 p-2">
@@ -298,7 +287,6 @@ export default function CustomerDetailSheet({
                     </div>
                   </div>
 
-                  {/* Total Spent */}
                   <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-green-500/10 p-2">
@@ -315,7 +303,6 @@ export default function CustomerDetailSheet({
                     </div>
                   </div>
 
-                  {/* Average Purchase */}
                   <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-blue-500/10 p-2">
@@ -339,7 +326,6 @@ export default function CustomerDetailSheet({
                     </div>
                   </div>
 
-                  {/* Last Purchase Date */}
                   <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-purple-500/10 p-2">
@@ -373,7 +359,6 @@ export default function CustomerDetailSheet({
               )}
             </section>
 
-            {/* Recent Purchases */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconShoppingCart
@@ -445,7 +430,6 @@ export default function CustomerDetailSheet({
               )}
             </section>
 
-            {/* Timestamps */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconCalendar
@@ -485,7 +469,6 @@ export default function CustomerDetailSheet({
           </div>
         </ScrollArea>
 
-        {/* Footer */}
         <Separator className="shrink-0" />
         <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
           <DialogClose asChild>

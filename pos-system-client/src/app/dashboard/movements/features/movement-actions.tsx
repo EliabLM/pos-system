@@ -64,7 +64,6 @@ export function MovementActions({ movement }: MovementActionsProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Movement Detail Dialog */}
       <MovementDetailDialog
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}

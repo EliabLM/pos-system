@@ -49,7 +49,6 @@ export function MovementsFilters({
 }: MovementsFiltersProps) {
   const users = useActiveUsers();
 
-  // Count active filters
   const activeFiltersCount = [
     searchTerm,
     typeFilter !== 'all' ? typeFilter : null,
@@ -63,7 +62,6 @@ export function MovementsFilters({
 
   return (
     <div className="space-y-4">
-      {/* Filter Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <IconFilter className="size-4 text-muted-foreground" />
@@ -87,9 +85,7 @@ export function MovementsFilters({
         </Button>
       </div>
 
-      {/* Filter Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {/* Búsqueda de texto */}
         <div className="space-y-2">
           <Label htmlFor="filter-search">Buscar</Label>
           <Input
@@ -104,7 +100,6 @@ export function MovementsFilters({
           </span>
         </div>
 
-        {/* Tipo de movimiento */}
         <div className="space-y-2">
           <Label htmlFor="filter-type">Tipo de movimiento</Label>
           <Select
@@ -125,7 +120,6 @@ export function MovementsFilters({
           </Select>
         </div>
 
-        {/* Producto */}
         <div className="space-y-2">
           <ProductFilterCombobox
             selectedProductId={productFilter || undefined}
@@ -133,7 +127,6 @@ export function MovementsFilters({
           />
         </div>
 
-        {/* Usuario */}
         <div className="space-y-2">
           <Label htmlFor="filter-user">Usuario</Label>
           <Select
@@ -156,7 +149,6 @@ export function MovementsFilters({
           </Select>
         </div>
 
-        {/* Fecha desde */}
         <div className="space-y-2">
           <Label htmlFor="filter-date-from">Fecha desde</Label>
           <Input
@@ -172,7 +164,6 @@ export function MovementsFilters({
           </span>
         </div>
 
-        {/* Fecha hasta */}
         <div className="space-y-2">
           <Label htmlFor="filter-date-to">Fecha hasta</Label>
           <Input

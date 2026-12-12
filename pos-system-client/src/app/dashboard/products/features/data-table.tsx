@@ -408,7 +408,6 @@ export function DataTable({
   data: ProductWithIncludesNumberPrice[];
   loading: boolean;
   filtered?: boolean;
-  /** Changes when the filters do: the table goes back to its first page. */
   filtersKey: string;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<
@@ -435,8 +434,6 @@ export function DataTable({
     [data]
   );
 
-  // Stable column defs: a new cell function on every render remounts the row
-  // actions, which closes the detail dialog whenever the list refetches.
   const columns = React.useMemo(
     () => getColumns({ setItemSelected, setSheetOpen }),
     [setItemSelected, setSheetOpen]
@@ -466,7 +463,6 @@ export function DataTable({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-      //
     }
   }
 

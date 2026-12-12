@@ -85,7 +85,6 @@ export default function PurchaseDetailDialog({
           </div>
         ) : purchase ? (
           <div className="space-y-6">
-            {/* Supplier Information */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Información del Proveedor</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -116,7 +115,6 @@ export default function PurchaseDetailDialog({
 
             <Separator />
 
-            {/* Purchase Information */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Información de la Compra</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -139,7 +137,6 @@ export default function PurchaseDetailDialog({
 
             <Separator />
 
-            {/* Purchase Items */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Productos</h3>
               <div className="rounded-md border">
@@ -172,7 +169,6 @@ export default function PurchaseDetailDialog({
 
             <Separator />
 
-            {/* Totals */}
             <div className="space-y-2">
               <div className="flex justify-between text-base font-semibold">
                 <span>Total</span>
@@ -180,7 +176,6 @@ export default function PurchaseDetailDialog({
               </div>
             </div>
 
-            {/* Notes */}
             {purchase.notes && (
               <>
                 <Separator />
@@ -193,7 +188,6 @@ export default function PurchaseDetailDialog({
 
             <Separator />
 
-            {/* Metadata */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Información Adicional</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">

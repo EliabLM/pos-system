@@ -39,14 +39,11 @@ interface SalePaymentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   saleId: string;
-  /** Pending balance of the sale (for an edit: the balance plus the payment being edited). */
   maxAmount: number;
-  /** Present → edit mode; absent → register a new abono. */
   payment?: EditablePayment;
 }
 
 export function SalePaymentFormDialog(props: SalePaymentFormDialogProps) {
-  // Remount on every open so the form always starts from the payment (or empty).
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       {props.open && <SalePaymentForm {...props} />}
@@ -72,7 +69,6 @@ function SalePaymentForm({
   const [notes, setNotes] = useState(payment?.notes ?? '');
   const [serverError, setServerError] = useState<string | null>(null);
 
-  // CREDIT is not an abono: the server rejects it, so it is not offered.
   const selectableMethods = (methods.data ?? []).filter((m) => m.type !== 'CREDIT');
 
   const amountError =
@@ -109,7 +105,6 @@ function SalePaymentForm({
       }
       onOpenChange(false);
     } catch (error) {
-      // 409 (sin turno / turno cerrado), 400 (sobrepago) and 403 come as the server message.
       setServerError(error instanceof Error ? error.message : 'No se pudo guardar el abono');
     }
   };

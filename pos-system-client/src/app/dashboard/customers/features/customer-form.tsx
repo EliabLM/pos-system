@@ -201,7 +201,6 @@ const CustomerForm = ({
           </SheetHeader>
 
           <div className="grid flex-1 auto-rows-min gap-6 px-4">
-            {/* First Name */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -223,7 +222,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Last Name */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -245,7 +243,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Email */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -268,7 +265,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Phone */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -291,7 +287,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Document Type */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -322,7 +317,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Document */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -345,7 +339,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Address */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -367,7 +360,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* City */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -390,7 +382,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Department */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -413,7 +404,6 @@ const CustomerForm = ({
               />
             </div>
 
-            {/* Active Status */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}

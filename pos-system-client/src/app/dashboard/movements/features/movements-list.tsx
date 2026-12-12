@@ -23,7 +23,6 @@ const MovementsList = () => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<StockMovementType | 'all'>(
@@ -34,7 +33,6 @@ const MovementsList = () => {
   const [dateFromFilter, setDateFromFilter] = useState('');
   const [dateToFilter, setDateToFilter] = useState('');
 
-  // Debounce search term (400ms)
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -45,7 +43,6 @@ const MovementsList = () => {
     };
   }, [searchTerm]);
 
-  // Build filters for API
   const apiFilters = useMemo(() => {
     const filters: {
       productId?: string;
@@ -160,7 +157,6 @@ const MovementsList = () => {
             </CardHeader>
 
             <CardContent className="space-y-6">
-              {/* Filters */}
               {showFilters && (
                 <MovementsFilters
                   searchTerm={searchTerm}
@@ -179,7 +175,6 @@ const MovementsList = () => {
                 />
               )}
 
-              {/* Data Table */}
               <MovementsDataTable
                 loading={movements.isLoading}
                 onRefresh={() => movements.refetch()}

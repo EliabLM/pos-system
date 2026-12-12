@@ -69,7 +69,6 @@ import { Customer } from '@pos/core/prisma/browser';
 import { CustomerActions } from './customer-actions';
 import CustomerDetailSheet from './customer-detail-sheet';
 
-// Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {
   sales?: unknown[];
   _count?: {
@@ -247,8 +246,8 @@ export function DataTable({
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({
-      department: false, // Hide department by default on mobile
-      document: false, // Hide document by default on mobile
+      department: false,
+      document: false,
     });
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
@@ -275,12 +274,10 @@ export function DataTable({
     [data]
   );
 
-  // Handle detail sheet open/close
   const handleDetailSheetOpen = React.useCallback(
     (open: boolean) => {
       setDetailSheetOpen(open);
       if (!open) {
-        // Clear detail customer when sheet closes
         setDetailCustomer(null);
       }
     },
@@ -315,7 +312,6 @@ export function DataTable({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-      // Handle row reordering if needed
     }
   }
 
@@ -514,7 +510,6 @@ export function DataTable({
         </div>
       </div>
 
-      {/* Customer Detail Dialog */}
       <CustomerDetailSheet
         open={detailSheetOpen}
         onOpenChange={handleDetailSheetOpen}
