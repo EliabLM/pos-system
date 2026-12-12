@@ -32,6 +32,7 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { buildMovementsChartData } from './chart-data';
+import { formatDailyAverage } from './daily-average';
 
 export default function StockMovementsReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
@@ -295,7 +296,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
         )}
 
         {reportData?.summary && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Balance Neto</CardTitle>
@@ -316,26 +317,14 @@ export default function StockMovementsReportPage(): React.ReactElement {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">
-                  {Math.round(reportData.summary.totalMovements / 30)}
+                  {formatDailyAverage({
+                    totalMovements: reportData.summary.totalMovements,
+                    dateRange,
+                    movements: reportData.data,
+                  })}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   Movimientos por día
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Rotación</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-primary">
-                  {reportData.summary.totalOut > 0
-                    ? ((reportData.summary.totalOut / reportData.summary.totalIn) * 100).toFixed(1)
-                    : 0}%
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Salidas vs Entradas
                 </p>
               </CardContent>
             </Card>
