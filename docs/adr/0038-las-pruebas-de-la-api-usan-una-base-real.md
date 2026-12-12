@@ -18,7 +18,7 @@ Los `*.db.test.ts` corren la app contra un PostgreSQL descartable y migrado. La 
 
 Corren con `pnpm test:db` en `pos-system-client`, con las mismas dos conexiones. Ampliado en la limpieza de comentarios (#433).
 
-- **A lo que recibe el cliente de Prisma se le pasa `appDb()`**, con el rol de la app y la organización del actor. Con `ownerDb()` la prueba no probaría RLS; ese queda para sembrar, comprobar y limpiar.
+- **El código bajo prueba corre con el rol de la app.** A una función que recibe el cliente de Prisma se le pasa `appDb()`, o el `prisma` de la app dentro de `runAsTenant`. Con `ownerDb()` la prueba no probaría RLS; ese queda para sembrar, comprobar y limpiar. La excepción es `own-seller-backfill.db.test.ts`, que prueba el `INSERT` de una migración.
 - **Una carrera que no se provoca con un bloqueo se repite varias rondas** (dos altas con el mismo código), porque en una sola las dos peticiones pueden no cruzarse.
 - **Una espera que demuestra un límite tiene que superarlo.** La prueba de ajustes sobre un producto ocupado retiene el bloqueo más de los 5 segundos que Prisma da por defecto a una transacción. Con menos pasaría aunque la action perdiera su `TRANSACTION_OPTIONS`.
 
