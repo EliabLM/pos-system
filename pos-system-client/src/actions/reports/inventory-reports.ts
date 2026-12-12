@@ -24,21 +24,10 @@ import {
   inventoryReportFiltersSchema,
 } from './reports.schemas';
 
-/**
- * Inventory reports (#360): the numbers come from `@pos/core/inventory-reports`,
- * the same functions the API calls, so the web and the API give the same report.
- * Here: the session, the filters of the web and the response.
- */
-
 type Filters = ScopedReportFilters<InventoryReportInput>;
 
-/** The product filters of a web report. Products are not per store. */
 const productFilters = ({ productId, categoryId, brandId }: Filters) => ({ productId, categoryId, brandId });
 
-/**
- * Runs a report for the actor each action asks for: the action calls
- * `requireActor` itself, before any await, so the tenant reaches the queries.
- */
 async function runInventoryReport<T>(
   session: Promise<Actor>,
   rawFilters: InventoryReportFilters,
@@ -58,7 +47,6 @@ async function runInventoryReport<T>(
   }
 }
 
-/** Today's stock levels and alerts. */
 export async function getStockStatusReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<StockStatusReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -69,7 +57,6 @@ export async function getStockStatusReport(rawFilters: InventoryReportFilters): 
   );
 }
 
-/** Stock movements of the range. */
 export async function getStockMovementsReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<StockMovementsReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -83,7 +70,6 @@ export async function getStockMovementsReport(rawFilters: InventoryReportFilters
   );
 }
 
-/** What the stock is worth, by category and brand. */
 export async function getInventoryValuationReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<ValuationReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -96,7 +82,6 @@ export async function getInventoryValuationReport(rawFilters: InventoryReportFil
   );
 }
 
-/** How fast each product sells, with its ABC class. */
 export async function getInventoryRotationReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<RotationReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),

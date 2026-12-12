@@ -1,8 +1,3 @@
-/**
- * Excel column headers of every report, keyed by the property of the exported
- * row. They use the wording of the on-screen table; reports without a table use
- * the labels of their lists and charts.
- */
 export const REPORT_COLUMNS = {
   salesDetailed: {
     periodo: 'Período',
@@ -17,10 +12,8 @@ export const REPORT_COLUMNS = {
     categoria: 'Categoría',
     unidad: 'Unidad',
     marca: 'Marca',
-    // Liquor stores only
     volumen: 'Volumen',
     graduacion: 'Alcohol',
-    // Shoe stores only
     talla: 'Talla',
     color: 'Color',
     cantidad: 'Cantidad',
@@ -139,7 +132,6 @@ export const REPORT_COLUMNS = {
   },
 };
 
-/** Row of a report: one value per column of its header set */
 export type ReportRow<Report extends keyof typeof REPORT_COLUMNS> = Record<
   keyof (typeof REPORT_COLUMNS)[Report],
   string | number | null

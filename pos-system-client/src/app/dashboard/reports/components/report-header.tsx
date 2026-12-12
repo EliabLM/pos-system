@@ -1,11 +1,3 @@
-/**
- * Report Header Component
- *
- * Reusable header for all reports with title, description, and export buttons.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React from 'react';
@@ -74,11 +66,6 @@ export function ReportHeader({
   );
 }
 
-/**
- * Report Header Skeleton
- *
- * Loading state for ReportHeader component
- */
 export function ReportHeaderSkeleton(): React.ReactElement {
   return (
     <div className="flex flex-col gap-4 border-b pb-4 md:flex-row md:items-center md:justify-between">

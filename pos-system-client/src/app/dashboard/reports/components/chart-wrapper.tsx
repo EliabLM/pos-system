@@ -1,11 +1,3 @@
-/**
- * Chart Wrapper Component
- *
- * Reusable wrapper for Recharts with loading, error, and empty states.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React from 'react';
@@ -34,7 +26,6 @@ export function ChartWrapper({
       </CardHeader>
 
       <CardContent>
-        {/* Loading State */}
         {loading && (
           <div className="space-y-3">
             <Skeleton className="h-[300px] w-full" />
@@ -46,14 +37,12 @@ export function ChartWrapper({
           </div>
         )}
 
-        {/* Error State */}
         {!loading && error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
-        {/* Empty State */}
         {!loading && !error && isEmpty && (
           <div className="flex h-[300px] flex-col items-center justify-center text-center">
             <IconChartBar className="mb-4 size-12 text-muted-foreground" />
@@ -61,18 +50,12 @@ export function ChartWrapper({
           </div>
         )}
 
-        {/* Chart Content */}
         {!loading && !error && !isEmpty && children}
       </CardContent>
     </Card>
   );
 }
 
-/**
- * Chart Wrapper Skeleton
- *
- * Loading state for ChartWrapper
- */
 export function ChartWrapperSkeleton(): React.ReactElement {
   return (
     <Card>

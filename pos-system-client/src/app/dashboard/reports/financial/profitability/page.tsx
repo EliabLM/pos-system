@@ -1,16 +1,3 @@
-/**
- * Profitability Analysis Report Page
- *
- * Comprehensive profitability analysis with:
- * - Top products by profit margin
- * - Category profitability comparison
- * - Bar charts showing margins and revenues
- * - Data tables for products and categories
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -43,30 +30,22 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 
-/**
- * Profitability Analysis Report Page Component
- */
 export default function ProfitabilityReportPage(): React.ReactElement {
-  // Date range state (default: last 30 days)
   const [dateRange, setDateRange] = useState({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Store filter state
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  // Fetch profitability report data
   const { data: reportData, isLoading, error } = useProfitabilityReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitability'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -75,13 +54,11 @@ export default function ProfitabilityReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Top 10 products by margin
   const topProductsByMargin = useMemo(() => {
     if (!reportData?.byProduct) return [];
     return reportData.byProduct.slice(0, 10);
   }, [reportData]);
 
-  // Top 10 products by revenue
   const topProductsByRevenue = useMemo(() => {
     if (!reportData?.byProduct) return [];
     return [...reportData.byProduct]
@@ -89,17 +66,15 @@ export default function ProfitabilityReportPage(): React.ReactElement {
       .slice(0, 10);
   }, [reportData]);
 
-  // Chart colors
   const chartColors = [
-    'hsl(142 76% 36%)', // green
-    'hsl(217 91% 60%)', // blue
-    'hsl(262 83% 58%)', // purple
-    'hsl(47 96% 53%)',  // yellow
-    'hsl(0 84% 60%)',   // red
+    'hsl(142 76% 36%)',
+    'hsl(217 91% 60%)',
+    'hsl(262 83% 58%)',
+    'hsl(47 96% 53%)',
+    'hsl(0 84% 60%)',
   ];
 
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'profitability-report-content',
@@ -131,7 +106,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Análisis de Rentabilidad"
         description="Rentabilidad por producto y categoría con identificación de mejores márgenes"
@@ -140,7 +114,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
@@ -149,9 +122,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      {/* Report Content */}
       <div id="profitability-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -186,7 +157,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Top Products by Margin Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -267,7 +237,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Top Products by Revenue Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -346,7 +315,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Products Table */}
         {reportData?.byProduct && reportData.byProduct.length > 0 && (
           <Card>
             <CardHeader>
@@ -399,7 +367,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Categories Table */}
         {reportData?.byCategory && reportData.byCategory.length > 0 && (
           <Card>
             <CardHeader>
@@ -450,7 +417,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

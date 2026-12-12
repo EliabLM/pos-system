@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, RAW, assertContract, assertScopedTo, foreign, load, prisma, rawOrganizations, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de reportes (#15): son del propietario (lib/rbac.ts), siempre de su organización
-// y siempre con un rango de fechas.
 const reports = await load('src/actions/reports/index.ts');
 
 const dateRange = { startDate: new Date('2026-11-01T12:00:00Z'), endDate: new Date('2026-11-15T12:00:00Z') };
@@ -89,10 +87,6 @@ test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async 
   }
 });
 
-// #113: las ventas ya no traen el costo del producto, pero los reportes de utilidad
-// del propietario lo siguen leyendo. El costo por día sale del SQL de `dailySales`
-// (report-queries.db.test.ts); el costo por producto, del producto que carga `salesPerProduct`, y el
-// de cada categoría, del SQL de `salesByCategory` (#359).
 test('reports: los reportes de utilidad por producto del propietario siguen leyendo el costo', async () => {
   const groupBy = prisma.saleItem.groupBy;
   prisma.saleItem.groupBy = async () => [{ productId: ID.product, _sum: { quantity: 3, subtotal: 6 }, _count: { _all: 1 } }];

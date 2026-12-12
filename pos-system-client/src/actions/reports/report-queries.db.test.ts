@@ -14,12 +14,6 @@ import { runAsTenant } from '@pos/core/tenant';
 import { prisma } from '../utils';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #28: the SQL aggregations of reports and dashboard against real PostgreSQL.
- * Business days and months are America/Bogota (UTC-5): a sale at 23:30 of the
- * 14th is 04:30 UTC of the 15th and must land on the 14th. Creates its own
- * store, products and sales in the demo organization and deletes them.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -38,7 +32,6 @@ let cashId: string;
 let cardId: string;
 const productIds: string[] = [];
 
-// 23:30 Bogotá del 14, 00:05 y 20:00 Bogotá del 15, 00:30 Bogotá del 1 de diciembre
 const AT = {
   late14: new Date('2026-11-15T04:30:00.000Z'),
   early15: new Date('2026-11-15T05:05:00.000Z'),
@@ -93,13 +86,12 @@ before(async () => {
       },
     });
   };
-  await sell(AT.late14, [[0, 1]], cashId, 1); // 1000, costo 400
-  await sell(AT.early15, [[0, 2], [1, 1]], cashId, 2); // 2500, costo 900
-  await sell(AT.evening15, [[1, 4]], cardId, 3); // 2000, costo 400
-  await sell(AT.dec1, [[1, 1]], cashId, 4); // 500, costo 100
-  // #124: una venta anulada no suma en ningún reporte
-  await sell(AT.evening15, [[0, 5]], cashId, 5, 'CANCELLED'); // 5000
-  await sell(new Date('2026-10-15T15:00:00.000Z'), [[1, 1]], cashId, 6, 'CANCELLED'); // solo en octubre
+  await sell(AT.late14, [[0, 1]], cashId, 1);
+  await sell(AT.early15, [[0, 2], [1, 1]], cashId, 2);
+  await sell(AT.evening15, [[1, 4]], cardId, 3);
+  await sell(AT.dec1, [[1, 1]], cashId, 4);
+  await sell(AT.evening15, [[0, 5]], cashId, 5, 'CANCELLED');
+  await sell(new Date('2026-10-15T15:00:00.000Z'), [[1, 1]], cashId, 6, 'CANCELLED');
 });
 
 after(async () => {
@@ -117,7 +109,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-/** The reports run inside the actor's organization, as the app role (#26). */
 const test = (name: string, work: () => Promise<void>) => nodeTest(name, () => runAsTenant(organizationId, work));
 
 const scope = (startDate: string, endDate: string) => ({ organizationId, storeId, startDate, endDate });
@@ -174,7 +165,6 @@ test('meses con compra por cliente en hora de Bogotá', async () => {
 });
 
 test('#124: las ventas anuladas no suman en ventas, vendedores, pagos, productos ni cohortes', async () => {
-  // fixture: 2026-11-15 20:00 tiene una venta CANCELLED de 5000 que no debe contar
   const days = await dailySales(prisma, scope('2026-11-15', '2026-11-15'));
   assert.deepEqual(days.map((d) => [d.sales, d.revenue]), [[2, 4500]]);
   const [seller] = await salesBySeller(prisma, scope('2026-11-01', '2026-12-31'));
@@ -206,17 +196,16 @@ test('#124: una venta Pendiente cuenta en reportes y tablero; la anulada no', as
         saleItems: { create: [{ productId: productIds[0], quantity: 1, unitPrice: total, subtotal: total }] },
       },
     });
-  await make(7, 'PENDING', 700); // a crédito, sin pago: es una venta
+  await make(7, 'PENDING', 700);
   await make(8, 'CANCELLED', 9000);
   const septScope = scope('2026-09-10', '2026-09-10');
 
   assert.deepEqual((await dailySales(prisma, septScope)).map((d) => [d.sales, d.revenue]), [[1, 700]]);
-  const { rows, totalRevenue } = await topProductsByRevenue(prisma, septScope, 5); // top productos del tablero
+  const { rows, totalRevenue } = await topProductsByRevenue(prisma, septScope, 5);
   assert.equal(totalRevenue, 700);
   assert.deepEqual(rows.map((r) => [r.productId, r.sales]), [[productIds[0], 1]]);
-  const buckets = await salesTotalsByBucket(prisma, { organizationId, storeId }, { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') }, 'day'); // ventas por periodo del tablero
+  const buckets = await salesTotalsByBucket(prisma, { organizationId, storeId }, { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') }, 'day');
   assert.deepEqual(buckets.map((b) => [b.sales, b.total]), [[1, 700]]);
-  // KPIs y alertas de stock del tablero leen con Prisma y reportableSales
   const kpi = await db.sale.aggregate({
     where: { organizationId, storeId, ...reportableSales, saleDate: { gte: new Date('2026-09-01T05:00:00Z'), lte: new Date('2026-09-30T05:00:00Z') } },
     _count: { id: true },
@@ -239,11 +228,10 @@ test('#177: lo cobrado por método no suma además el total de la venta a crédi
         },
       },
     });
-  // Las filas con método Crédito son de ventas anteriores a #120: hoy ya no se guardan.
-  await sell(20, 'PAID', 20000, [[cashId, 20000]]); // contado
-  await sell(21, 'PENDING', 15000, [[creditId, 15000]]); // a crédito sin abonos
-  await sell(22, 'PENDING', 5000, []); // a crédito sin abonos, como se guarda hoy
-  await sell(23, 'PAID', 30000, [[creditId, 30000], [cashId, 10000], [cashId, 20000]]); // a crédito abonada
+  await sell(20, 'PAID', 20000, [[cashId, 20000]]);
+  await sell(21, 'PENDING', 15000, [[creditId, 15000]]);
+  await sell(22, 'PENDING', 5000, []);
+  await sell(23, 'PAID', 30000, [[creditId, 30000], [cashId, 10000], [cashId, 20000]]);
 
   const cashFlow = await dailyPaymentsByMethod(prisma, scope('2026-08-10', '2026-08-10'));
   assert.deepEqual(cashFlow.map((row) => [row.method, row.amount]), [['Efectivo', 50000]]);
@@ -270,9 +258,9 @@ test('#184: cada abono cuenta en el día de Bogotá del pago, no en el de la ven
       },
     });
   const june = new Date('2026-06-10T15:00:00.000Z');
-  const lateJuly20 = new Date('2026-07-21T04:30:00.000Z'); // 23:30 Bogotá del 20
+  const lateJuly20 = new Date('2026-07-21T04:30:00.000Z');
   await sell(30, 'PENDING', june, [[june, 4000], [lateJuly20, 7000]]);
-  await sell(31, 'CANCELLED', june, [[lateJuly20, 9000]]); // anulada: no cuenta en ningún periodo
+  await sell(31, 'CANCELLED', june, [[lateJuly20, 9000]]);
 
   const collected = async (date: string) => {
     const flow = await dailyPaymentsByMethod(prisma, scope(date, date));

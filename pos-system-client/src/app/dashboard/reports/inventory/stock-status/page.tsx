@@ -1,16 +1,3 @@
-/**
- * Stock Status Report Page
- *
- * Comprehensive stock status report with:
- * - KPI summary cards (total products, low stock, out of stock, total value)
- * - Bar chart showing stock value by category
- * - Data table with all products and their stock levels
- * - Alerts section for low/out of stock items
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -43,25 +30,18 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-/**
- * Stock Status Report Page Component
- */
 export default function StockStatusReportPage(): React.ReactElement {
-  // Date range state (not used for stock status but required for filters)
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Fetch stock status report data
   const { data: reportData, isLoading, error } = useStockStatusReport({
     dateRange,
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -70,7 +50,6 @@ export default function StockStatusReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Get stock status badge
   const getStatusBadge = (status: 'OK' | 'LOW' | 'OUT'): React.ReactElement => {
     if (status === 'OUT') {
       return <Badge variant="destructive">Agotado</Badge>;
@@ -81,7 +60,6 @@ export default function StockStatusReportPage(): React.ReactElement {
     return <Badge variant="default">Normal</Badge>;
   };
 
-  // Format chart data - aggregate by category
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
 
@@ -99,10 +77,9 @@ export default function StockStatusReportPage(): React.ReactElement {
         value: Number(value.toFixed(2)),
       }))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 10); // Top 10 categories
+      .slice(0, 10);
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'inventoryStockStatus'> => ({
@@ -119,7 +96,6 @@ export default function StockStatusReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'stock-status-report-content',
@@ -140,7 +116,6 @@ export default function StockStatusReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Estado de Inventario"
         description="Análisis completo del estado actual del inventario con alertas y valoración"
@@ -149,16 +124,13 @@ export default function StockStatusReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         showStoreFilter={false}
       />
 
-      {/* Report Content */}
       <div id="stock-status-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -201,7 +173,6 @@ export default function StockStatusReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Stock Value by Category Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -277,7 +248,6 @@ export default function StockStatusReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Stock Alerts */}
         {reportData?.alerts && reportData.alerts.length > 0 && (
           <Card className="border-yellow-500/50">
             <CardHeader>
@@ -319,7 +289,6 @@ export default function StockStatusReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
@@ -368,7 +337,6 @@ export default function StockStatusReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

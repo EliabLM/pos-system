@@ -1,13 +1,3 @@
-/**
- * Inventory Reports Dashboard
- *
- * Main page displaying all available inventory reports:
- * - Stock Status Report
- * - Stock Movements Report
- * - Inventory Valuation Report
- * - Inventory Rotation Report
- */
-
 'use client';
 
 import React from 'react';
@@ -22,9 +12,6 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
-/**
- * Report card interface
- */
 interface ReportCardProps {
   title: string;
   description: string;
@@ -32,9 +19,6 @@ interface ReportCardProps {
   href: string;
 }
 
-/**
- * Report card component
- */
 function ReportCard({ title, description, icon, href }: ReportCardProps): React.ReactElement {
   return (
     <Card className="group hover:shadow-lg transition-all duration-200">
@@ -58,13 +42,9 @@ function ReportCard({ title, description, icon, href }: ReportCardProps): React.
   );
 }
 
-/**
- * Inventory Reports Dashboard Page
- */
 export default function InventoryReportsPage(): React.ReactElement {
   return (
     <div className="space-y-6 p-6">
-      {/* Page Header */}
       <div>
         <div className="flex items-center gap-3 mb-2">
           <div className="rounded-lg bg-primary/10 p-2">
@@ -78,9 +58,7 @@ export default function InventoryReportsPage(): React.ReactElement {
         </p>
       </div>
 
-      {/* Report Cards Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
-        {/* Stock Status Report */}
         <ReportCard
           title="Estado de Inventario"
           description="Visualiza el estado actual de tu inventario con niveles de stock, alertas de productos con bajo stock y valoración total."
@@ -88,7 +66,6 @@ export default function InventoryReportsPage(): React.ReactElement {
           href="/dashboard/reports/inventory/stock-status"
         />
 
-        {/* Stock Movements Report */}
         <ReportCard
           title="Movimientos de Inventario"
           description="Consulta el historial completo de movimientos de inventario: entradas, salidas y ajustes con detalle de usuario y fecha."
@@ -96,7 +73,6 @@ export default function InventoryReportsPage(): React.ReactElement {
           href="/dashboard/reports/inventory/movements"
         />
 
-        {/* Inventory Valuation Report */}
         <ReportCard
           title="Valoración de Inventario"
           description="Analiza el valor total de tu inventario distribuido por categorías y marcas para una mejor gestión financiera."
@@ -104,7 +80,6 @@ export default function InventoryReportsPage(): React.ReactElement {
           href="/dashboard/reports/inventory/valuation"
         />
 
-        {/* Inventory Rotation Report */}
         <ReportCard
           title="Rotación de Inventario"
           description="Identifica productos de alta, media y baja rotación con clasificación ABC para optimizar tu inventario."
@@ -113,7 +88,6 @@ export default function InventoryReportsPage(): React.ReactElement {
         />
       </div>
 
-      {/* Info Section */}
       <Card className="border-primary/20 bg-primary/5">
         <CardHeader>
           <div className="flex items-start gap-3">

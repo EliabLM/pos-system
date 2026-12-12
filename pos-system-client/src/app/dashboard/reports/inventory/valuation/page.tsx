@@ -1,16 +1,3 @@
-/**
- * Inventory Valuation Report Page
- *
- * Comprehensive inventory valuation report with:
- * - KPI summary cards (total value, average value, categories, brands)
- * - Pie chart showing value distribution by category
- * - Bar chart showing value by brand
- * - Data table with all products and their valuations
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -46,9 +33,6 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-/**
- * Chart colors for pie/bar charts
- */
 const CHART_COLORS = [
   '#3b82f6',
   '#8b5cf6',
@@ -62,25 +46,18 @@ const CHART_COLORS = [
   '#a78bfa',
 ];
 
-/**
- * Inventory Valuation Report Page Component
- */
 export default function InventoryValuationReportPage(): React.ReactElement {
-  // Date range state (not used for valuation but required for filters)
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Fetch inventory valuation report data
   const { data: reportData, isLoading, error } = useInventoryValuationReport({
     dateRange,
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -89,7 +66,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Format category chart data
   const categoryChartData = useMemo(() => {
     if (!reportData?.summary.valueByCategory) return [];
 
@@ -99,10 +75,9 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         value: Number(value.toFixed(2)),
       }))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 8); // Top 8 categories
+      .slice(0, 8);
   }, [reportData]);
 
-  // Format brand chart data
   const brandChartData = useMemo(() => {
     if (!reportData?.summary.valueByBrand) return [];
 
@@ -112,10 +87,9 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         value: Number(value.toFixed(2)),
       }))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 10); // Top 10 brands
+      .slice(0, 10);
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'inventoryValuation'> => ({
@@ -129,7 +103,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'valuation-report-content',
@@ -150,7 +123,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Valoración de Inventario"
         description="Análisis completo del valor del inventario por categorías y marcas"
@@ -159,16 +131,13 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         showStoreFilter={false}
       />
 
-      {/* Report Content */}
       <div id="valuation-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -211,9 +180,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Charts Row */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Category Distribution Pie Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -285,7 +252,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
             </CardContent>
           </Card>
 
-          {/* Brand Value Bar Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -363,7 +329,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {/* Top Products by Value */}
         {reportData?.data && reportData.data.length > 0 && (
           <Card>
             <CardHeader>
@@ -408,7 +373,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
@@ -463,7 +427,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

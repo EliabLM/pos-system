@@ -1,10 +1,3 @@
-/**
- * Customers Reports Main Page
- *
- * Overview page with navigation cards to different customer reports.
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React from 'react';

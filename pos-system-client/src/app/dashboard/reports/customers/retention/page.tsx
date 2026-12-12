@@ -1,16 +1,3 @@
-/**
- * Customer Retention Report Page
- *
- * Report showing:
- * - KPI cards for retention metrics
- * - Line chart showing retention rate over time
- * - Cohort analysis heatmap
- * - Customer activity segments
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -55,11 +42,11 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const SEGMENT_COLORS = [
-  'hsl(142, 76%, 36%)',  // Green - Active
-  'hsl(220, 90%, 56%)',  // Blue - Occasional
-  'hsl(24, 95%, 53%)',   // Orange - Dormant
-  'hsl(346, 87%, 43%)',  // Red - Inactive
-  'hsl(220, 14%, 71%)',  // Gray - New
+  'hsl(142, 76%, 36%)',
+  'hsl(220, 90%, 56%)',
+  'hsl(24, 95%, 53%)',
+  'hsl(346, 87%, 43%)',
+  'hsl(220, 14%, 71%)',
 ];
 
 export default function CustomerRetentionReportPage(): React.ReactElement {
@@ -87,7 +74,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
 
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
 
-  // Pie chart data for activity segments
   const activityPieData = useMemo(() => {
     if (!activitySegments) return [];
     return activitySegments.map((segment) => ({
@@ -97,7 +83,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     }));
   }, [activitySegments]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!activitySegments) return [];
     return activitySegments.map((segment): ReportRow<'customersRetention'> => ({
@@ -147,7 +132,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
       />
 
       <div id="retention-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -190,7 +174,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Additional Metrics */}
         {retention && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
@@ -233,9 +216,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Charts Row */}
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Activity Segments Pie Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -312,7 +293,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
             </CardContent>
           </Card>
 
-          {/* Cohort Retention Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -387,7 +367,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {/* Activity Segments Table */}
         {activitySegments && activitySegments.length > 0 && (
           <Card>
             <CardHeader>
@@ -448,7 +427,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Cohort Heatmap Table */}
         {cohorts && cohorts.length > 0 && (
           <Card>
             <CardHeader>

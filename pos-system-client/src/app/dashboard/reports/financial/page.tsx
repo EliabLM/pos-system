@@ -1,12 +1,3 @@
-/**
- * Financial Reports Dashboard Page
- *
- * Overview page displaying all available financial reports as cards.
- * Acts as a navigation hub for the different financial report types.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 import React from 'react';
 import Link from 'next/link';
 import {
@@ -17,9 +8,6 @@ import {
 } from '@tabler/icons-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-/**
- * Financial Report Card Configuration
- */
 interface FinancialReportCard {
   id: string;
   title: string;
@@ -52,9 +40,6 @@ const financialReports: FinancialReportCard[] = [
   },
 ];
 
-/**
- * Financial Report Card Component
- */
 function FinancialReportCard({ report }: { report: FinancialReportCard }): React.ReactElement {
   const Icon = report.icon;
 
@@ -81,13 +66,9 @@ function FinancialReportCard({ report }: { report: FinancialReportCard }): React
   );
 }
 
-/**
- * Financial Reports Dashboard Page
- */
 export default function FinancialReportsPage(): React.ReactElement {
   return (
     <div className="space-y-6 p-6">
-      {/* Page Header */}
       <div className="flex items-center gap-4">
         <div className="rounded-lg bg-primary/10 p-3">
           <IconChartLine className="size-8 text-primary" />
@@ -100,14 +81,12 @@ export default function FinancialReportsPage(): React.ReactElement {
         </div>
       </div>
 
-      {/* Reports Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
         {financialReports.map((report) => (
           <FinancialReportCard key={report.id} report={report} />
         ))}
       </div>
 
-      {/* Info Card */}
       <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
         <CardContent className="pt-6">
           <div className="flex items-start gap-4">

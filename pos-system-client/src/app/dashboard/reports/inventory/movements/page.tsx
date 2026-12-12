@@ -1,15 +1,3 @@
-/**
- * Stock Movements Report Page
- *
- * Comprehensive stock movements report with:
- * - KPI summary cards (total movements, entries, exits, adjustments)
- * - Stacked bar chart showing movements by type over time
- * - Data table with all stock movements
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -44,25 +32,18 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-/**
- * Stock Movements Report Page Component
- */
 export default function StockMovementsReportPage(): React.ReactElement {
-  // Date range state
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Fetch stock movements report data
   const { data: reportData, isLoading, error } = useStockMovementsReport({
     dateRange,
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryMovements'>>();
 
-  // Get movement type badge
   const getTypeBadge = (type: 'IN' | 'OUT' | 'ADJUSTMENT'): React.ReactElement => {
     if (type === 'IN') {
       return (
@@ -88,7 +69,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
     );
   };
 
-  // Format chart data - aggregate by date and type
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
 
@@ -116,10 +96,9 @@ export default function StockMovementsReportPage(): React.ReactElement {
         salidas: values.out,
         ajustes: values.adjustment,
       }))
-      .slice(0, 30); // Last 30 days
+      .slice(0, 30);
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'inventoryMovements'> => ({
@@ -134,7 +113,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'movements-report-content',
@@ -155,7 +133,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Movimientos de Inventario"
         description="Historial completo de entradas, salidas y ajustes de inventario"
@@ -164,16 +141,13 @@ export default function StockMovementsReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         showStoreFilter={false}
       />
 
-      {/* Report Content */}
       <div id="movements-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -217,7 +191,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Movements Trend Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -310,7 +283,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Recent Movements Table */}
         {reportData?.data && reportData.data.length > 0 && (
           <Card>
             <CardHeader>
@@ -359,7 +331,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
@@ -408,7 +379,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

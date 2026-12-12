@@ -1,15 +1,3 @@
-/**
- * Top Customers Report Page
- *
- * Report showing:
- * - KPI cards for customer metrics
- * - Bar chart showing top customers by revenue
- * - Data table with customer details
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -73,7 +61,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Top 10 customers for chart
   const chartData = useMemo(() => {
     if (!customers) return [];
     return customers.slice(0, 10).map((customer) => ({
@@ -84,7 +71,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
     }));
   }, [customers]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!customers) return [];
     return customers.map((customer): ReportRow<'customersTop'> => ({
@@ -136,7 +122,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
       />
 
       <div id="top-customers-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -177,7 +162,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Top Customers Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -249,7 +233,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Customers Table */}
         {customers && customers.length > 0 && (
           <Card>
             <CardHeader>

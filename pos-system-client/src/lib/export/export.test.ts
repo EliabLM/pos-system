@@ -10,7 +10,6 @@ import { generateExcel } from './excel-generator';
 import { generateSimplePDF } from './pdf-generator';
 import { REPORT_COLUMNS } from './report-columns';
 
-// Runs the browser export and reads back the file it would download.
 async function exportAndRead(
   t: TestContext,
   data: Parameters<typeof generateExcel>[0],
@@ -101,7 +100,6 @@ test('ningún reporte exporta claves técnicas como encabezado', async (t) => {
       const headers = file.rows[0] as string[];
       assert.equal(headers.length, Object.keys(columns).length);
       for (const header of headers) {
-        // Starts like a label, with no snake_case or camelCase inside
         assert.match(header, /^(%|SKU|\p{Lu})/u);
         assert.doesNotMatch(header, /_|\p{Ll}\p{Lu}/u);
       }
@@ -109,7 +107,6 @@ test('ningún reporte exporta claves técnicas como encabezado', async (t) => {
   }
 });
 
-// A page that exported without its column set would not be covered above
 test('cada página de reporte usa su propio juego de columnas', () => {
   const reports = join(import.meta.dirname, '../../app/dashboard/reports');
   const used = readdirSync(reports, { recursive: true, encoding: 'utf8' })
@@ -122,8 +119,6 @@ test('cada página de reporte usa su propio juego de columnas', () => {
   assert.deepEqual([...used].sort(), Object.keys(REPORT_COLUMNS).sort());
 });
 
-// The app only writes workbooks in memory. The streaming writer and reader are
-// what load `archiver` and `unzipper`: this covers their version overrides.
 test('ExcelJS escribe y lee en flujo un archivo real', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'pos-export-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -155,7 +150,6 @@ test('ExcelJS escribe y lee en flujo un archivo real', async (t) => {
   ]);
 });
 
-// ExcelJS only calls `uuid` for data bars: this covers the version override.
 test('ExcelJS genera los identificadores de formato condicional', async () => {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Datos');

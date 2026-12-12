@@ -1,16 +1,3 @@
-/**
- * Sales by Category Report Page
- *
- * Report showing:
- * - KPI cards for category metrics
- * - Pie chart showing category distribution
- * - Bar chart for category comparison
- * - Data table with category breakdowns
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -47,14 +34,14 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
-  'hsl(220, 90%, 56%)',  // Blue
-  'hsl(142, 76%, 36%)',  // Green
-  'hsl(221, 83%, 53%)',  // Blue variant
-  'hsl(262, 83%, 58%)',  // Purple
-  'hsl(24, 95%, 53%)',   // Orange
-  'hsl(142, 71%, 45%)',  // Green variant
-  'hsl(346, 87%, 43%)',  // Red
-  'hsl(48, 96%, 53%)',   // Yellow
+  'hsl(220, 90%, 56%)',
+  'hsl(142, 76%, 36%)',
+  'hsl(221, 83%, 53%)',
+  'hsl(262, 83%, 58%)',
+  'hsl(24, 95%, 53%)',
+  'hsl(142, 71%, 45%)',
+  'hsl(346, 87%, 43%)',
+  'hsl(48, 96%, 53%)',
 ];
 
 export default function SalesByCategoryReportPage(): React.ReactElement {
@@ -80,7 +67,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Pie chart data
   const pieChartData = useMemo(() => {
     if (!categories) return [];
     return categories.map((cat) => ({
@@ -90,7 +76,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     }));
   }, [categories]);
 
-  // Bar chart data
   const barChartData = useMemo(() => {
     if (!categories) return [];
     return categories.map((cat) => ({
@@ -102,7 +87,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     }));
   }, [categories]);
 
-  // Summary metrics
   const summary = useMemo(() => {
     if (!categories) return { totalCategories: 0, totalRevenue: 0, totalProfit: 0 };
     return {
@@ -112,7 +96,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     };
   }, [categories]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!categories) return [];
     return categories.map((cat): ReportRow<'salesByCategory'> => ({
@@ -161,7 +144,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
       />
 
       <div id="category-sales-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -196,9 +178,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Charts Row */}
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Pie Chart - Distribution */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -277,7 +257,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
             </CardContent>
           </Card>
 
-          {/* Bar Chart - Comparison */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -347,7 +326,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {/* Categories Table */}
         {categories && categories.length > 0 && (
           <Card>
             <CardHeader>

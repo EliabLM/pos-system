@@ -1,15 +1,3 @@
-/**
- * Profit & Loss Report Page
- *
- * Comprehensive P&L report with:
- * - Revenue, COGS, gross profit, and net profit metrics
- * - Area chart showing P&L trends over time
- * - Margin percentages and financial ratios
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -42,30 +30,22 @@ import { useProfitLossReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
-/**
- * Profit & Loss Report Page Component
- */
 export default function ProfitLossReportPage(): React.ReactElement {
-  // Date range state (default: last 30 days)
   const [dateRange, setDateRange] = useState({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Store filter state
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  // Fetch P&L report data
   const { data: reportData, isLoading, error } = useProfitLossReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -74,7 +54,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Format chart data
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item) => ({
@@ -86,7 +65,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'financialProfitLoss'> => ({
@@ -98,7 +76,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'pl-report-content',
@@ -119,7 +96,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Estado de Resultados (P&L)"
         description="Análisis de ingresos, costos, ganancia bruta y neta"
@@ -128,7 +104,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
@@ -137,9 +112,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      {/* Report Content */}
       <div id="pl-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -179,7 +152,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* P&L Trend Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -289,7 +261,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
@@ -337,7 +308,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* P&L Breakdown Card */}
         {reportData?.summary && (
           <Card>
             <CardHeader>
@@ -400,7 +370,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

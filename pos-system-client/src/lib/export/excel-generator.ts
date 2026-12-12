@@ -1,12 +1,3 @@
-/**
- * Excel Generator Utility
- *
- * Generates Excel files from data arrays using ExcelJS.
- * Client-side only - uses dynamic imports for browser compatibility.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import type { ExcelGeneratorOptions } from '@/interfaces/reports';
@@ -15,9 +6,6 @@ type ExcelRow = Record<string, string | number | boolean | null>;
 type ExcelJSModule = typeof import('exceljs');
 type ExcelWorkbook = InstanceType<ExcelJSModule['Workbook']>;
 
-/**
- * Load ExcelJS on demand (client-side only, keeps it out of the main bundle)
- */
 async function loadExcelJS(): Promise<ExcelJSModule> {
   const mod = (await import('exceljs')) as ExcelJSModule & {
     default?: ExcelJSModule;
@@ -25,9 +13,6 @@ async function loadExcelJS(): Promise<ExcelJSModule> {
   return mod.default ?? mod;
 }
 
-/**
- * Build the metadata line ("Generado: <fecha>") placed above the table
- */
 function buildGeneratedLine(): string {
   const currentDate = new Date().toLocaleDateString('es-ES', {
     year: 'numeric',
@@ -39,9 +24,6 @@ function buildGeneratedLine(): string {
   return `Generado: ${currentDate}`;
 }
 
-/**
- * Readable header of a column; a technical key must never reach the file
- */
 function headerOf(columns: Record<string, string>, key: string): string {
   const header = columns[key];
   if (!header) {
@@ -50,9 +32,6 @@ function headerOf(columns: Record<string, string>, key: string): string {
   return header;
 }
 
-/**
- * Calculate optimal column widths based on header and data content
- */
 function calculateColumnWidths(
   data: ExcelRow[],
   keys: string[],
@@ -64,14 +43,10 @@ function calculateColumnWidths(
       headers[index].length
     );
 
-    // Add padding and set max width
     return Math.min(maxWidth + 2, 50);
   });
 }
 
-/**
- * Serialize the workbook and trigger the browser download
- */
 async function downloadWorkbook(
   workbook: ExcelWorkbook,
   filename: string
@@ -90,15 +65,6 @@ async function downloadWorkbook(
   URL.revokeObjectURL(url);
 }
 
-/**
- * Generate an Excel file from an array of data
- *
- * Layout: generation date, blank row, header row and the data right below it.
- *
- * @param data - Array of objects to export
- * @param options - Excel generation options
- * @throws Error if generation fails
- */
 export async function generateExcel<T extends ExcelRow>(
   data: T[],
   options: ExcelGeneratorOptions
@@ -113,14 +79,12 @@ export async function generateExcel<T extends ExcelRow>(
   } = options;
 
   try {
-    // Dynamic import for client-side only library
     const ExcelJS = await loadExcelJS();
 
     if (data.length === 0) {
       throw new Error('No hay datos para exportar');
     }
 
-    // Column keys in order of first appearance
     const keys = [...new Set(data.flatMap((row) => Object.keys(row)))];
     const headers = keys.map((key) => headerOf(columns, key));
 
@@ -155,12 +119,6 @@ export async function generateExcel<T extends ExcelRow>(
   }
 }
 
-/**
- * Convert table data to Excel-friendly format
- *
- * @param tableData - Array of objects with mixed types
- * @returns Array of objects with Excel-safe values
- */
 export function prepareDataForExcel<T extends Record<string, unknown>>(
   tableData: T[]
 ): Array<Record<string, string | number | boolean | null>> {
@@ -168,7 +126,6 @@ export function prepareDataForExcel<T extends Record<string, unknown>>(
     const excelRow: Record<string, string | number | boolean | null> = {};
 
     Object.entries(row).forEach(([key, value]) => {
-      // Handle different value types
       if (value === null || value === undefined) {
         excelRow[key] = null;
       } else if (typeof value === 'boolean') {
@@ -180,10 +137,8 @@ export function prepareDataForExcel<T extends Record<string, unknown>>(
       } else if (value instanceof Date) {
         excelRow[key] = value.toLocaleDateString('es-ES');
       } else if (typeof value === 'object') {
-        // Stringify objects
         excelRow[key] = JSON.stringify(value);
       } else {
-        // Fallback to string conversion
         excelRow[key] = String(value);
       }
     });
@@ -192,22 +147,10 @@ export function prepareDataForExcel<T extends Record<string, unknown>>(
   });
 }
 
-/**
- * Check if Excel generation is supported in the current environment
- *
- * @returns true if Excel generation is supported
- */
 export function isExcelSupported(): boolean {
   return typeof window !== 'undefined';
 }
 
-/**
- * Format numbers for Excel export (ensure proper number type)
- *
- * @param value - Value to format
- * @param decimals - Number of decimal places
- * @returns Formatted number or null
- */
 export function formatNumberForExcel(
   value: unknown,
   decimals: number = 2
@@ -220,23 +163,10 @@ export function formatNumberForExcel(
   return Number(num.toFixed(decimals));
 }
 
-/**
- * Format currency for Excel export
- *
- * @param value - Value to format
- * @returns Formatted number or null
- */
 export function formatCurrencyForExcel(value: unknown): number | null {
   return formatNumberForExcel(value, 2);
 }
 
-/**
- * Format date for Excel export
- *
- * @param date - Date to format
- * @param includeTime - Whether to include time
- * @returns Formatted date string
- */
 export function formatDateForExcel(
   date: unknown,
   includeTime: boolean = false

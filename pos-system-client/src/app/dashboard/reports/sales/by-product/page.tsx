@@ -1,15 +1,3 @@
-/**
- * Sales by Product Report Page
- *
- * Report showing:
- * - Top products by revenue with KPI cards
- * - Horizontal bar chart showing top 10 products
- * - Data table with all product sales details
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -47,18 +35,17 @@ import { REPORT_COLUMNS } from '@/lib/export/report-columns';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-// Colores para el gráfico de barras - Solo HSL hardcodeados
 const CHART_COLORS = [
-  'hsl(220, 90%, 56%)', // Blue
-  'hsl(142, 71%, 45%)', // Green
-  'hsl(280, 65%, 60%)', // Purple
-  'hsl(25, 95%, 53%)', // Orange
-  'hsl(340, 75%, 55%)', // Pink
-  'hsl(199, 89%, 48%)', // Cyan
-  'hsl(48, 96%, 53%)', // Yellow
-  'hsl(160, 60%, 45%)', // Teal
-  'hsl(0, 84%, 60%)', // Red
-  'hsl(262, 52%, 47%)', // Deep Purple
+  'hsl(220, 90%, 56%)',
+  'hsl(142, 71%, 45%)',
+  'hsl(280, 65%, 60%)',
+  'hsl(25, 95%, 53%)',
+  'hsl(340, 75%, 55%)',
+  'hsl(199, 89%, 48%)',
+  'hsl(48, 96%, 53%)',
+  'hsl(160, 60%, 45%)',
+  'hsl(0, 84%, 60%)',
+  'hsl(262, 52%, 47%)',
 ];
 
 export default function SalesByProductReportPage(): React.ReactElement {
@@ -91,7 +78,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Top 10 products for chart
   const chartData = useMemo(() => {
     if (!products) return [];
     return products.slice(0, 10).map((product) => ({
@@ -104,13 +90,11 @@ export default function SalesByProductReportPage(): React.ReactElement {
     }));
   }, [products]);
 
-  // Top 3 products for KPI cards
   const topProducts = useMemo(() => {
     if (!products || products.length === 0) return [];
     return products.slice(0, 3);
   }, [products]);
 
-  // Summary metrics
   const summary = useMemo(() => {
     if (!products) return { totalProducts: 0, totalRevenue: 0, totalProfit: 0 };
     return {
@@ -120,7 +104,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
     };
   }, [products]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!products) return [];
     return products.map((product) => {
@@ -131,7 +114,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
         marca: product.brand || 'Sin marca',
       };
 
-      // Agregar campos específicos según tipo de negocio
       const specificData: Record<string, string | number> =
         businessType === 'liquor_store'
           ? {
@@ -194,7 +176,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
       />
 
       <div id="product-sales-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -229,7 +210,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Top 3 Products Cards */}
         {topProducts.length > 0 && (
           <div>
             <h3 className="text-lg font-semibold mb-4">Los 3 productos con más ingresos</h3>
@@ -277,7 +257,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Top 10 Products Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -371,7 +350,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Products Table */}
         {products && products.length > 0 && (
           <Card>
             <CardHeader>
@@ -389,7 +367,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
                       <th className="text-left p-2 font-medium">Producto</th>
                       <th className="text-left p-2 font-medium">Categoría</th>
                       <th className="text-left p-2 font-medium">Unidad</th>
-                      {/* Columnas dinámicas para licoreras */}
                       {businessType === 'liquor_store' && (
                         <>
                           <th className="text-right p-2 font-medium">
@@ -400,7 +377,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
                           </th>
                         </>
                       )}
-                      {/* Columnas dinámicas para zapaterías */}
                       {businessType === 'shoe_store' && (
                         <>
                           <th className="text-left p-2 font-medium">Talla</th>
@@ -429,7 +405,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
                         <td className="p-2 text-muted-foreground">
                           {product.unitMeasure || '-'}
                         </td>
-                        {/* Datos dinámicos para licoreras */}
                         {businessType === 'liquor_store' && (
                           <>
                             <td className="p-2 text-right">
@@ -442,7 +417,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
                             </td>
                           </>
                         )}
-                        {/* Datos dinámicos para zapaterías */}
                         {businessType === 'shoe_store' && (
                           <>
                             <td className="p-2 text-left">
