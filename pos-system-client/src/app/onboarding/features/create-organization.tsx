@@ -9,9 +9,7 @@ import {
   Phone,
   MapPin,
   FileText,
-  Globe,
   Loader2,
-  Check,
 } from 'lucide-react';
 import { IconBottle, IconLogout, IconShoe } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -26,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   Form,
   FormControl,
@@ -47,7 +44,6 @@ import {
 import { useCreateOrganization } from '@/hooks/useOrganizations';
 
 import { GENERIC_ERROR_MESSAGE } from '@/constants';
-import { createSlug } from '@/utils/createSlug';
 import { getCurrentUser, logoutUser } from '@/actions/auth';
 import { User } from '@pos/core/prisma/browser';
 import { useStore } from '@/store';
@@ -95,15 +91,6 @@ const onboardingSchema = yup.object({
     )
     .min(8, 'El NIT debe tener al menos 8 caracteres')
     .max(15, 'El NIT no puede tener más de 15 caracteres'),
-  subdomain: yup
-    .string()
-    .required('El subdominio es requerido')
-    .min(3, 'El subdominio debe tener al menos 3 caracteres')
-    .max(30, 'El subdominio no puede tener más de 30 caracteres')
-    .matches(
-      /^[a-z0-9-]+$/,
-      'El subdominio solo puede contener letras minúsculas, números y guiones'
-    ),
 });
 
 type SignUpFormData = yup.InferType<typeof onboardingSchema>;
@@ -117,8 +104,6 @@ const RegisterOrganizationPage = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoadingUser, setIsLoadingUser] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isCheckingSubdomain] = useState(false);
-  const [subdomainAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -153,7 +138,6 @@ const RegisterOrganizationPage = () => {
       companyName: '',
       nit: '',
       phone: '',
-      subdomain: '',
     },
     mode: 'onChange',
   });
@@ -205,18 +189,6 @@ const RegisterOrganizationPage = () => {
       setIsSubmitting(false);
     }
   };
-
-  const watchedCompanyName = form.watch('companyName');
-  const watchedSubdomain = form.watch('subdomain');
-
-  useEffect(() => {
-    if (watchedCompanyName && watchedCompanyName.length >= 2) {
-      const newSubdomain = createSlug(watchedCompanyName);
-      if (newSubdomain !== watchedSubdomain) {
-        form.setValue('subdomain', newSubdomain, { shouldValidate: true });
-      }
-    }
-  }, [watchedCompanyName, form, watchedSubdomain]);
 
   const handleLogout = async () => {
     try {
@@ -348,63 +320,6 @@ const RegisterOrganizationPage = () => {
 
               <FormField
                 control={form.control}
-                name="subdomain"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Globe className="h-4 w-4" />
-                      Subdominio de tu empresa
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          {...field}
-                          readOnly
-                          disabled
-                          className="bg-gray-50 text-gray-700 pr-20"
-                        />
-                      </FormControl>
-                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
-                        {isCheckingSubdomain && (
-                          <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                        )}
-                        {!isCheckingSubdomain &&
-                          subdomainAvailable === true && (
-                            <Badge
-                              variant="outline"
-                              className="bg-green-50 text-green-700 border-green-200"
-                            >
-                              <Check className="h-3 w-3 mr-1" />
-                              Disponible
-                            </Badge>
-                          )}
-                        {!isCheckingSubdomain &&
-                          subdomainAvailable === false && (
-                            <Badge
-                              variant="outline"
-                              className="bg-red-50 text-red-700 border-red-200"
-                            >
-                              No disponible
-                            </Badge>
-                          )}
-                      </div>
-                    </div>
-                    <FormDescription>
-                      Tu empresa será accesible en:{' '}
-                      <strong>{field.value}.pos-system.com</strong>
-                      <br />
-                      <span className="text-xs text-gray-500">
-                        Este campo se genera automáticamente desde el nombre de
-                        la empresa
-                      </span>
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
@@ -502,11 +417,7 @@ const RegisterOrganizationPage = () => {
               <Button
                 type="submit"
                 className="w-full text-lg py-6"
-                disabled={
-                  isSubmitting ||
-                  !form.formState.isValid ||
-                  subdomainAvailable === false
-                }
+                disabled={isSubmitting || !form.formState.isValid}
                 size="lg"
               >
                 {isSubmitting ? (
