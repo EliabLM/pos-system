@@ -28,8 +28,10 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
   await page.getByRole('option', { name: /Zapatería/ }).click();
   await page.getByPlaceholder('Ej: Tecnología Innovadora S.A.S').fill('Negocio Onboarding');
   await page.getByPlaceholder('Ej: +57 300 123 4567').fill('+57 300 123 4567');
-  await page.getByPlaceholder('Ej: Calle 123 #45-67, Cartagena, Colombia').fill('Calle 10 #20-30, Cartagena');
+  await page.getByPlaceholder('Ej: Calle 123 #45-67').fill('Calle 10 #20-30, Cartagena');
   await page.getByPlaceholder('Ej: 900.123.456-7').fill(nit);
+  await page.getByLabel('Ciudad').fill('Medellín');
+  await page.getByLabel('Departamento').fill('Antioquia');
   await page.getByRole('button', { name: 'Crear mi empresa' }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 
@@ -41,6 +43,40 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
   expect(org.name).toBe('Negocio Onboarding');
   expect(org.nit).toBe(nit);
   expect(org.isActive).toBe(true);
+  expect(org).toMatchObject({ city: 'Medellín', department: 'Antioquia' });
+
+  const storeNamed = (name: string) =>
+    db.store.findFirstOrThrow({ where: { organizationId: org.id, name, isDeleted: false } });
+  const createStore = async (name: string, place?: { city: string; department: string }) => {
+    await page.getByRole('button', { name: 'Crear nueva tienda' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.locator('input[name="name"]').fill(name);
+    await sheet.locator('input[name="address"]').fill('Carrera 5 #10-15');
+    if (place) {
+      await sheet.getByLabel('Ciudad').fill(place.city);
+      await sheet.getByLabel('Departamento').fill(place.department);
+    }
+    await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(sheet).toBeHidden();
+  };
+
+  await page.goto('/dashboard/stores');
+  await createStore('Tienda sin ciudad');
+  expect(await storeNamed('Tienda sin ciudad')).toMatchObject({ city: null, department: null });
+
+  await createStore('Tienda de Cali', { city: 'Cali', department: 'Valle del Cauca' });
+  expect(await storeNamed('Tienda de Cali')).toMatchObject({ city: 'Cali', department: 'Valle del Cauca' });
+
+  await page.getByRole('row', { name: /Tienda de Cali/ }).getByRole('button').click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('Ciudad')).toHaveValue('Cali');
+  await expect(sheet.getByLabel('Departamento')).toHaveValue('Valle del Cauca');
+  await sheet.getByLabel('Ciudad').fill('Palmira');
+  await sheet.getByLabel('Departamento').fill('');
+  await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(sheet).toBeHidden();
+  expect(await storeNamed('Tienda de Cali')).toMatchObject({ city: 'Palmira', department: null });
 });
 
 test('NIT repetido: el formulario muestra el mensaje junto al campo y conserva lo escrito', async ({ browser }) => {
@@ -67,7 +103,7 @@ test('NIT repetido: el formulario muestra el mensaje junto al campo y conserva l
     await page.getByRole('option', { name: /Zapatería/ }).click();
     await page.getByPlaceholder('Ej: Tecnología Innovadora S.A.S').fill(name);
     await page.getByPlaceholder('Ej: +57 300 123 4567').fill('+57 300 123 4567');
-    await page.getByPlaceholder('Ej: Calle 123 #45-67, Cartagena, Colombia').fill('Calle 10 #20-30, Cartagena');
+    await page.getByPlaceholder('Ej: Calle 123 #45-67').fill('Calle 10 #20-30, Cartagena');
     await page.getByPlaceholder('Ej: 900.123.456-7').fill(nit);
     await page.getByRole('button', { name: 'Crear mi empresa' }).click();
   };
@@ -75,6 +111,8 @@ test('NIT repetido: el formulario muestra el mensaje junto al campo y conserva l
   const first = await register(`p0-nit-a-${crypto.randomUUID()}@pos.test`);
   await fillAndSubmit(first.page, 'Negocio NIT Uno', formatted);
   await expect(first.page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
+  expect(await db.organization.findFirstOrThrow({ where: { nit: plain, isDeleted: false } }))
+    .toMatchObject({ city: null, department: null });
   await first.context.close();
 
   const second = await register(`p0-nit-b-${crypto.randomUUID()}@pos.test`);
