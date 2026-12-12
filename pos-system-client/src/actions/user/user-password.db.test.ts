@@ -117,6 +117,39 @@ test('#176: el cambio cierra las sesiones abiertas del vendedor y no la del prop
   assert.ok(await auth.api.getSession({ headers: request.headers }), 'la sesión del propietario sigue');
 });
 
+test('#449: el cambio desconecta los asistentes de la persona', async () => {
+  const { organizationId } = await db.membership.findFirstOrThrow({ where: { userId } });
+  const clientId = `https://assistant.example.com/oauth/449-${Date.now()}.json`;
+  await db.oauthClient.create({ data: { clientId, name: 'Asistente 449' } });
+  try {
+    const connection = { clientId, userId, referenceId: organizationId };
+    await db.oauthConsent.create({ data: { ...connection, scopes: ['pos:read'], createdAt: new Date() } });
+    await db.oauthRefreshToken.create({ data: { ...connection, token: `449-${userId}` } });
+
+    const result = await updateUser(userId, { password: 'Cortada#Clave2026' });
+    assert.equal(result.status, 200, result.message);
+
+    assert.equal(await db.oauthConsent.count({ where: { userId } }), 0);
+    assert.equal(await db.oauthRefreshToken.count({ where: { userId } }), 0);
+  } finally {
+    await db.oauthRefreshToken.deleteMany({ where: { clientId } });
+    await db.oauthConsent.deleteMany({ where: { clientId } });
+    await db.oauthClient.deleteMany({ where: { clientId } });
+    await updateUser(userId, { password: 'Rotada#Clave2026' });
+  }
+});
+
+test('#449: la web tampoco deja cambiar la contraseña por Better Auth', async () => {
+  const cookie = await openSession('Rotada#Clave2026');
+  const res = await call(
+    '/change-password',
+    { currentPassword: 'Rotada#Clave2026', newPassword: 'Propia#Clave2026' },
+    cookie,
+  );
+  assert.equal(res.status, 404);
+  assert.equal(await signInStatus('Rotada#Clave2026'), 200);
+});
+
 test('#176: editar sin contraseña conserva las sesiones del vendedor', async () => {
   const cookie = await openSession('Rotada#Clave2026');
   const result = await updateUser(userId, { name: 'Invitado 176', isActive: true });

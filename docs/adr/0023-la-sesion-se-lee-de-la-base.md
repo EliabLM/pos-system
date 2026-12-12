@@ -1,11 +1,18 @@
 # La sesión se lee de la base en cada petición
 
-> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #19, #69, #176 y #242; escrita aquí en la limpieza de comentarios (#428, spec #424).
-> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`) y toda entrada que crea su instancia con `createAuth()`.
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #19, #69, #176 y #242; escrita aquí en la limpieza de comentarios (#428, spec #424). El cambio de contraseña corta los asistentes desde #449.
+> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`), `updateMember` de `packages/core/src/adapters/prisma/users.ts` y toda entrada que crea su instancia con `createAuth()`.
 
 El actor busca la sesión en la tabla `sessions` cada vez, sin la caché en cookie de Better Auth. Así, cerrar la sesión o borrar su fila deja fuera a esa persona en la siguiente petición. Cambiar una contraseña desde Usuarios y dar de baja a alguien se apoyan en eso: borran sus sesiones.
 
-**La excepción es el asistente.** `/mcp` no mira `sessions`: identifica a la persona por su token y obtiene el actor con `getConnectionActor`, que comprueba en cada llamada que la persona y su membresía sigan activas. La baja también borra sus conexiones ([0026](./0026-la-baja-conserva-el-historial.md)), pero cambiar la contraseña no: sus asistentes siguen conectados. Cambiarlo está en [#449](https://github.com/EliabLM/pos-system/issues/449).
+**El asistente va aparte.** `/mcp` no mira `sessions`: identifica a la persona por su token y obtiene el actor con `getConnectionActor`, que comprueba en cada llamada que la persona y su membresía sigan activas. Borrar sesiones no lo desconecta. Por eso la baja ([0026](./0026-la-baja-conserva-el-historial.md)) y el cambio de contraseña borran además sus conexiones en la organización ([0029](./0029-las-conexiones-de-asistente-se-borran.md)).
+
+## Cambiar una contraseña
+
+- Una contraseña se cambia desde Usuarios, en la web o en la API, y las dos pasan por `updateMember`.
+- En una sola transacción guarda la contraseña, borra las sesiones, borra las conexiones de asistente y lo registra en la auditoría con cuántas sesiones y cuántos asistentes fueron.
+- `createAuth` cierra `/change-password` de Better Auth: cambiaría la contraseña sin cortar los asistentes ni dejar auditoría. Ninguna pantalla lo usaba. Quien lo abra hace antes esas dos cosas en la misma transacción.
+- No hay restablecimiento por correo. Quien lo configure hace lo mismo.
 
 ## Quién puede entrar
 

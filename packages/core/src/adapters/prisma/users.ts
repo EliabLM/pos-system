@@ -305,10 +305,11 @@ export async function updateMember(
         });
         userChanges.passwordChangedAt = now;
         const { count } = await tx.session.deleteMany({ where: { userId } });
+        const disconnectedAssistants = await revokeAssistantConnections(tx, { userId, organizationId });
         await audit(tx, actor, 'user.password_changed', {
           targetType: 'user',
           targetId: userId,
-          newValues: { closedSessions: count },
+          newValues: { closedSessions: count, disconnectedAssistants },
         });
       }
       await tx.user.update({ where: { id: userId }, data: userChanges });

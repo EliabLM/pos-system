@@ -113,7 +113,7 @@ export default function UserFormSheet({
 
       toast.success(
         data.password
-          ? 'Contraseña cambiada y sesiones del usuario cerradas'
+          ? 'Contraseña cambiada: se cerraron las sesiones y se desconectaron los asistentes del usuario'
           : 'Usuario actualizado exitosamente'
       );
 

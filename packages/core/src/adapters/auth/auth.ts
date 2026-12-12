@@ -27,6 +27,7 @@ export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
 }
 
 const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
+const PASSWORD_CHANGE_PATH = '/change-password';
 
 function signInMaxAttempts(): number {
   const value = Number(process.env.AUTH_SIGN_IN_MAX_ATTEMPTS);
@@ -186,7 +187,7 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     ...options,
     advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
     ...(trustedOrigins ? { trustedOrigins } : {}),
-    ...(disabledPaths ? { disabledPaths } : {}),
+    disabledPaths: [PASSWORD_CHANGE_PATH, ...(disabledPaths ?? [])],
     plugins: [...options.plugins, problemContentType, ...plugins],
   });
   return Object.assign(auth, { entryChannel: channel });

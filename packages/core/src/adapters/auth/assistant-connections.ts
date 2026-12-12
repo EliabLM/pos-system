@@ -51,7 +51,8 @@ type ConnectionTables = Pick<Prisma.TransactionClient, 'oauthConsent' | 'oauthRe
 async function removeConnections(db: ConnectionTables, where: { userId: string; referenceId: string; clientId?: string }) {
   await db.oauthAccessToken.deleteMany({ where });
   await db.oauthRefreshToken.deleteMany({ where });
-  await db.oauthConsent.deleteMany({ where });
+  const { count } = await db.oauthConsent.deleteMany({ where });
+  return count;
 }
 
 async function disconnect(db: ConnectionTables, actor: Actor, connectionId: string): Promise<void> {
@@ -86,8 +87,8 @@ export function disconnectAssistantOnce<Response extends { status: number; body:
 export async function revokeAssistantConnections(
   db: ConnectionTables,
   { userId, organizationId }: { userId: string; organizationId: string },
-): Promise<void> {
-  await removeConnections(db, { userId, referenceId: organizationId });
+): Promise<number> {
+  return removeConnections(db, { userId, referenceId: organizationId });
 }
 
 const LAST_USE_PRECISION_MS = 60 * 1000;

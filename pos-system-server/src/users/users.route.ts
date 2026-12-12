@@ -157,12 +157,12 @@ export const createUserRoutes = (actors: ActorResolver) => {
       path: '/users/:id/password',
       operationId: 'changeMemberPassword',
       tag: TAG,
-      summary: 'Cambiar la contraseña de una persona; cierra todas sus sesiones. Solo el propietario',
+      summary: 'Cambiar la contraseña de una persona; cierra todas sus sesiones y desconecta sus asistentes. Solo el propietario',
       access: 'session',
       params: memberParams,
       body: passwordRequest,
       problems: [409],
-      responses: { 204: { description: 'Contraseña cambiada y sesiones cerradas', empty: true } },
+      responses: { 204: { description: 'Contraseña cambiada, sesiones cerradas y asistentes desconectados', empty: true } },
     }).handle(async (req) => {
       const actor = await requireOwner(req);
       const { id } = validate(memberParams, req.params);
