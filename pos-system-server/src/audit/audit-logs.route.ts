@@ -44,7 +44,6 @@ const toEntry = (entry: AuditEntryView): z.output<typeof auditLog> => ({
   createdAt: entry.createdAt.toISOString(),
 });
 
-/** Auditoría (#358): supervising the organization is the owner's. */
 export const createAuditLogRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -57,7 +56,6 @@ export const createAuditLogRoutes = (actors: ActorResolver) => [
     query: auditQuery,
     responses: { 200: { description: 'Una página de la auditoría', schema: pageOf('AuditLogPage', auditLog) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(auditQuery.shape), req.query);
     const page = await listAuditLogs(prisma, actor, filters, { cursor, limit });

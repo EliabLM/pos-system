@@ -148,7 +148,6 @@ const countOf = ({ status, countedCash, expectedCash, difference }: ShiftWithRel
         difference: difference.toNumber(),
       };
 
-/** A shift as the API publishes it: amounts as numbers, dates as ISO text. */
 const toShift = (found: ShiftWithRelations): z.output<typeof shift> => ({
   id: found.id,
   status: found.status,
@@ -169,10 +168,6 @@ const toCloseResult = (found: ClosedShift): z.output<typeof shiftCloseResult> =>
 
 const TAG = 'Turnos';
 
-/**
- * The shift of the session, the opening (#305), the blind close (#307) and the
- * cierre forzado (#308). Every write is idempotent (ADR 0003).
- */
 export const createShiftRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -183,7 +178,6 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     access: 'session',
     responses: { 200: { description: 'El turno sin cerrar, o `null`', schema: currentShift } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const found = await findCurrentShift(prisma, actor);
     return { status: 200, body: { shift: found && toShift(found) } };

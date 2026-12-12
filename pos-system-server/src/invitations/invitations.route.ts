@@ -54,15 +54,8 @@ const toInvitation = ({ id, email, store, expiresAt }: Invitation): z.output<typ
 const TAG = 'Usuarios';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/**
- * Invitations (#356): the owner adds administrators with Better Auth, as the web
- * does. Accepting goes through `/api/auth/organization/accept-invitation`.
- * Administration, without `Idempotency-Key` (ADR 0003): inviting again replaces
- * the pending invitation.
- */
 export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAuth) => {
   const requireOwner = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers), OWNER);
-  /** Better Auth acts as the same session the actor came from. */
   const sessionOf = (req: Request) => ({ auth, headers: fromNodeHeaders(req.headers) });
   return [
     defineRoute({
@@ -74,7 +67,6 @@ export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAu
       access: 'session',
       responses: { 200: { description: 'Las invitaciones pendientes', schema: invitationList } },
     }).handle(async (req) => {
-      // First await of the handler: the tenant the actor opens reaches the query below (#26).
       const actor = await requireOwner(req);
       return { status: 200, body: { data: (await findPendingInvitations(prisma, actor)).map(toInvitation) } };
     }),
@@ -90,7 +82,6 @@ export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAu
       problems: [409],
       responses: { 201: { description: 'La invitación creada', schema: invitation } },
     }).handle(async (req) => {
-      // First await of the handler: the tenant the actor opens reaches the queries below (#26).
       const actor = await requireOwner(req);
       const input = validate(createRequest, req.body);
       return { status: 201, body: toInvitation(await createInvitation(prisma, actor, sessionOf(req), input)) };

@@ -25,7 +25,6 @@ describe('auditoría por HTTP (#358)', () => {
     return res;
   };
 
-  /** A row as the writes of the system leave it, with a date the test chooses. */
   const record = async (
     event: string,
     data: Partial<Prisma.AuditLogUncheckedCreateInput> = {},
@@ -45,7 +44,6 @@ describe('auditoría por HTTP (#358)', () => {
       })
     ).id;
 
-  /** The entry of a row, wherever it is in the trail. */
   const entryOf = async (id: string, query: Record<string, string> = {}) => {
     const res = await read({ limit: 100, ...query });
     expect(res.status).toBe(200);
@@ -135,14 +133,12 @@ describe('auditoría por HTTP (#358)', () => {
   });
 
   describe('filtros y paginación', () => {
-    // Days nothing else of this suite writes in.
     let older: string;
     let lateAtNight: string;
     let newer: string;
 
     beforeAll(async () => {
       older = await record('sale.cancelled', { createdAt: new Date('2025-01-10T12:00:00.000Z') });
-      // 23:30 of 11 January in Colombia, already the 12th in UTC.
       lateAtNight = await record('purchase.received', {
         actorUserId: alpha.admin.id,
         createdAt: new Date('2025-01-12T04:30:00.000Z'),

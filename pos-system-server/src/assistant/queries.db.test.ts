@@ -6,13 +6,8 @@ import { createApp } from '../app.js';
 import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
-/** Today in Colombia (UTC-5 all year). */
 const today = () => new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/**
- * The tools of the assistant that read (#333), through the official MCP client:
- * what an OWNER and an ADMIN get in two organizations.
- */
 describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000 }, () => {
   let api: Awaited<ReturnType<typeof listenFirst>>;
   let server: ReturnType<typeof createApp>;
@@ -21,13 +16,10 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
   let beta: Tenant;
   const clients = new Map<string, Client>();
   let northStore: { id: string; name: string };
-  /** Alpha's customer who owes in both stores, and beta's. */
   let carlos: string;
   let foreignCustomer: string;
-  /** Sale numbers of alpha, by name. */
   const sales = {} as Record<'cash' | 'credit' | 'overdue' | 'cancelled' | 'northCredit' | 'northTransfer', string>;
 
-  /** The assistant of a person, connected once with Consultar: reading needs no more. */
   const assistantOf = async (member: Member): Promise<Client> => {
     const cached = clients.get(member.email);
     if (cached) return cached;
@@ -47,7 +39,6 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
     };
   };
 
-  /** A cashier with its open shift in a store, and what it needs to sell. */
   const counter = async (tenant: Tenant, cashier: Member, storeId: string, label: string, type: 'CASH' | 'TRANSFER') => {
     const organizationId = tenant.organization.id;
     const cookie = await signIn(server, cashier.email);
@@ -65,7 +56,6 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
     const method = await fixtures.db.paymentMethod.create({
       data: { organizationId, name: type === 'CASH' ? `Efectivo ${label}` : `Transferencia ${label}`, type },
     });
-    /** Sells 2 units ($5.000) now; paid in full unless it is on credit. */
     return ({ customerId, dueDate, paid, saleDate }: { customerId?: string; dueDate?: string; paid?: number; saleDate?: string } = {}) => {
       const amount = paid ?? (dueDate ? 0 : 5_000);
       return post('/api/v1/sales', {
@@ -365,7 +355,6 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
         { method: 'Efectivo centro', amount: 6_000 },
         { method: 'Transferencia norte', amount: 5_000 },
       ]);
-      // Newest first; the cancelled one is listed but does not add up, and March is not today.
       expect(data.sales.map((sale) => [sale.saleNumber, sale.status])).toEqual([
         [sales.northTransfer, 'PAID'],
         [sales.northCredit, 'CREDIT'],

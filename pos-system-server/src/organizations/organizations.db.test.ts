@@ -19,7 +19,6 @@ const ORGANIZATIONS = '/api/v1/organizations';
 const BUSY = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
 
 describe('crear la organización por HTTP', () => {
-  // On a real port: the assistant's client and `@pos/api-client` speak HTTP.
   let server: Awaited<ReturnType<typeof listenFirst>>;
   const app = express();
   const fixtures = createTenantFixtures(app);
@@ -28,7 +27,6 @@ describe('crear la organización por HTTP', () => {
   let contract: OpenApiDocument;
   let people = 0;
 
-  /** A person who just signed up: signed in, without any organization. */
   async function newcomer(): Promise<Member & { cookie: string }> {
     const member = await fixtures.createUser(`nueva-${++people}`);
     return { ...member, cookie: await signIn(app, member.email) };
@@ -43,7 +41,6 @@ describe('crear la organización por HTTP', () => {
     ...extra,
   });
 
-  /** Each request comes from its own IP, as Traefik reports it, unless `forwarded` says otherwise: the route limits per IP. */
   async function create(cookie: string, body: object, forwarded: Record<string, string> = { 'x-forwarded-for': nextIp() }) {
     const res = await request(app).post(ORGANIZATIONS).set({ cookie, ...forwarded }).send(body);
     assertMatchesContract(contract, res, 'post', ORGANIZATIONS);
@@ -59,7 +56,6 @@ describe('crear la organización por HTTP', () => {
     contract = await readContract(app);
   });
   afterAll(async () => {
-    // Organizations created through the API: the fixtures do not know them.
     const created = await db.organization.findMany({
       where: { name: { contains: run }, slug: { not: { startsWith: 'api-242-' } } },
       select: { id: true },
@@ -93,7 +89,6 @@ describe('crear la organización por HTTP', () => {
       phone: '300 123 4567',
       address: null,
     });
-    // The same session already works in the new organization.
     expect(await read(person.cookie, '/api/v1/me')).toMatchObject({
       organization: { id: res.body.id, name },
       role: 'OWNER',
@@ -153,7 +148,6 @@ describe('crear la organización por HTTP', () => {
       expect((await read(person.cookie, '/api/v1/business-config')).businessType).toBe(businessType);
     });
 
-    // Sales reject it (#325): a venta a crédito is a status, not a way of paying.
     it('no siembra el medio de pago Crédito', async () => {
       const person = await newcomer();
 
@@ -164,7 +158,6 @@ describe('crear la organización por HTTP', () => {
     });
   });
 
-  /** Resolves once some statement like `query` is waiting for a lock in PostgreSQL. */
   async function waitForLock(query: string) {
     await expect
       .poll(
@@ -178,7 +171,6 @@ describe('crear la organización por HTTP', () => {
       .toBeGreaterThan(0);
   }
 
-  /** Everything the creation writes for a person: none of it may be left after a failure. */
   const leftovers = async (person: Member, name: string) => ({
     organizations: await db.organization.count({ where: { name } }),
     memberships: await db.membership.count({ where: { userId: person.id } }),
@@ -202,7 +194,6 @@ describe('crear la organización por HTTP', () => {
       expect(await leftovers(second, body.name)).toEqual(NOTHING);
     });
 
-    // Same name too: the database derives a unique slug from it, which also collides.
     it.each(['con nombres distintos', 'con el mismo nombre'])(
       'dos altas a la vez %s: una se crea y la otra recibe 409',
       async (variant) => {
@@ -219,7 +210,6 @@ describe('crear la organización por HTTP', () => {
       },
     );
 
-    // The check passes (the other change is not committed yet) and the unique index decides.
     it('si otra ruta toma el NIT mientras se crea, responde 409 y no deja nada', async () => {
       const person = await newcomer();
       const other = await fixtures.createTenant('toma-nit');
@@ -257,7 +247,6 @@ describe('crear la organización por HTTP', () => {
   it('si falla la siembra no queda nada, y se puede reintentar', async () => {
     const person = await newcomer();
     const body = input({ name: `Negocio que falla ${run}`, businessType: 'liquor_store' });
-    // The units are the last thing the seeding writes: everything else is already in.
     await db.$executeRawUnsafe(`
       CREATE FUNCTION fail_seed_${run}() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN
@@ -285,8 +274,6 @@ describe('crear la organización por HTTP', () => {
     const person = await newcomer();
     const body = input();
 
-    // The request is let in with its session and then held at the person's row,
-    // so the baja commits before it goes on.
     const pending = await db.$transaction(
       async (tx) => {
         await tx.user.update({
@@ -295,7 +282,6 @@ describe('crear la organización por HTTP', () => {
         });
         const response = create(person.cookie, body).then((res) => res);
         await waitForLock('%FROM users%FOR UPDATE%');
-        // Wrapped: returning the promise itself would hold the commit until it answers.
         return { response };
       },
       { timeout: 30_000 },
@@ -320,7 +306,6 @@ describe('crear la organización por HTTP', () => {
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('organizations:create'))`;
 
-        // Answered while the lock is still held: it did not wait for it.
         const res = await create(person.cookie, body);
 
         expect(res.status).toBe(503);
@@ -335,19 +320,16 @@ describe('crear la organización por HTTP', () => {
 
     expect(await leftovers(person, body.name)).toEqual(NOTHING);
     expect((await create(person.cookie, body)).status).toBe(201);
-    // The wait for the turn alone is 5 s, the default of a test.
   }, 20_000);
 
   it('con todas las conexiones del pool ocupadas, responde 503 y no 500', async () => {
     const person = await newcomer();
     const body = input();
-    // The route without the lookup of the session, which would wait for a connection too.
     const actors = { requireOnboardingUser: async () => ({ userId: person.id }) } as unknown as ActorResolver;
     const route = express().use(express.json(), createContractRouter([createOrganizationRoute(actors)]), errorHandler);
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));
     let held = 0;
-    // The 10 connections of the pool the app writes with.
     const holders = Array.from({ length: 10 }, () =>
       systemDb.$transaction(
         async () => {
@@ -419,7 +401,6 @@ describe('crear la organización por HTTP', () => {
     it('el token de un asistente conectado no sirve: 401', async () => {
       const tenant = await fixtures.createTenant('con-asistente');
       const { provider } = await connectAssistant(server.url, { email: tenant.owner.email, connect: false });
-      // Even without a membership left, which is what would let a session create one.
       await db.membership.updateMany({ where: { userId: tenant.owner.id }, data: { deletedAt: new Date() } });
       const body = input();
 
@@ -439,7 +420,6 @@ describe('crear la organización por HTTP', () => {
 
       const statuses = results.map(({ status }) => status).sort();
       expect(statuses[0]).toBe(201);
-      // 409 if both passed the session check at once; 403 if the second came after.
       expect([403, 409]).toContain(statuses[1]);
       expect(await db.membership.count({ where: { userId: person.id } })).toBe(1);
     });
@@ -468,9 +448,7 @@ describe('crear la organización por HTTP', () => {
     expect(theirs.map(({ name }) => name)).toEqual([`Secreta ${run}`]);
   });
 
-  // #405: far below the API's limit, since creations go one at a time and a 409 tells which NIT has a business.
   describe('límite de altas: 10 por hora', () => {
-    /** A NIT that already has a business: each attempt answers 409 and creates nothing. */
     async function takenNit() {
       const nit = nextNit();
       await create((await newcomer()).cookie, input({ nit }));
@@ -501,7 +479,6 @@ describe('crear la organización por HTTP', () => {
       const nit = await takenNit();
       const people = [await newcomer(), await newcomer(), await newcomer()] as const;
       const ip = nextIp();
-      // Traefik appends the address it saw after whatever the client sent.
       const spoofing = () => ({ 'x-forwarded-for': `${nextIp()}, ${ip}`, 'x-real-ip': nextIp() });
       for (let attempt = 0; attempt < 10; attempt++) {
         expect((await create(people[attempt % 2]!.cookie, input({ nit }), spoofing())).status).toBe(409);
@@ -530,7 +507,6 @@ describe('crear la organización por HTTP', () => {
       expect(await db.membership.count({ where: { userId: person.id } })).toBe(0);
     });
 
-    // The identity and the tenancy come from the session, never from the body.
     it.each(['userId', 'organizationId', 'role', 'isActive', 'slug'])(
       'un campo que no existe (%s) responde 422 y no crea nada',
       async (field) => {

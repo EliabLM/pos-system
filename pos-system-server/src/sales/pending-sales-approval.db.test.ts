@@ -28,14 +28,12 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
     return cookie;
   };
 
-  /** A product of alpha, 3.000 a unit, with the stock it says. */
   const product = (name: string, currentStock: number) =>
     db.product.create({
       data: { organizationId: alpha.organization.id, name, costPrice: 1_000, salePrice: 3_000, currentStock },
       select: { id: true, name: true },
     });
 
-  /** A new administrator of alpha with its own shift, opened with 100.000. */
   const cashierWithShift = async (label: string) => {
     const cashier = await fixtures.createUser(label);
     await db.membership.create({
@@ -53,7 +51,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
     return { cashier, shiftId: res.body.id as string };
   };
 
-  /** Sends for approval `quantity` units of each product, paid in cash. */
   const sendSale = async (
     cashier: Member,
     lines: { id: string; quantity: number }[],
@@ -102,7 +99,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
   const stockOf = async (productId: string) =>
     (await db.product.findUniqueOrThrow({ where: { id: productId }, select: { currentStock: true } })).currentStock;
 
-  /** The stock movements of a sale, in the order they happened. */
   const movementsOf = (saleId: string) =>
     db.stockMovement.findMany({
       where: { reference: saleId },
@@ -110,7 +106,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
       select: { productId: true, type: true, quantity: true, previousStock: true, newStock: true, reason: true, userId: true },
     });
 
-  /** Cash the shift expects: counting it is the way a consumer reads it. */
   const expectedCashAfterCounting = async (cashier: Member, shiftId: string) => {
     const res = await request(app)
       .post(`/api/v1/shifts/${shiftId}/count`)
@@ -169,7 +164,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
       expect(await stockOf(panela.id)).toBe(0);
       expect(await stockOf(arroz.id)).toBe(9);
       const movements = await movementsOf(saleId);
-      // Only the Panela was short, and by one.
       expect(movements.filter((movement) => movement.type === 'IN')).toEqual([
         {
           productId: panela.id,
@@ -182,7 +176,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
         },
       ]);
       expect(movements.filter((movement) => movement.type === 'OUT')).toHaveLength(2);
-      // The payment counts in the cash the administrator's shift expects.
       expect(await expectedCashAfterCounting(cashier, shiftId)).toBe(112_000);
     });
 
@@ -205,7 +198,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
       const { cashier } = await cashierWithShift('alfa-alcanza-ya');
       const cafe = await product('Café repuesto', 1);
       const id = await sendSale(cashier, [{ id: cafe.id, quantity: 3 }]);
-      // A purchase arrived while the sale waited.
       await db.product.update({ where: { id: cafe.id }, data: { currentStock: 8 } });
 
       const res = await approve(alpha.owner, id);
@@ -267,7 +259,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
           .set('idempotency-key', randomUUID())
           .send({ note: 'Cierre de prueba' });
         if (closed.status !== 200) throw new Error(`close ${closed.status}: ${closed.text}`);
-        // Closing cancels what waited (#329): put it back to try the approval itself.
         await db.pendingSale.update({
           where: { id },
           data: { status: 'PENDING', reason: null, resolvedById: null, resolvedAt: null },
@@ -394,7 +385,6 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
 
       await reject(alpha.owner, first);
       expect((await count(alpha.owner)).body).toEqual({ pending: before + 1 });
-      // Another organization counts only its own.
       expect((await count(beta.owner)).body).toEqual({ pending: 0 });
     });
   });

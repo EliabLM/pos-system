@@ -56,7 +56,6 @@ const productQuery = z.object({
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);
 
-/** A product as the API answers it: its stored image path (`/api/images/…`) becomes an absolute URL. */
 export const withImageUrl =
   (imageUrl: (stored: string) => string) =>
   <Item extends { image: string | null }>({ image, ...item }: Item) => ({
@@ -64,7 +63,6 @@ export const withImageUrl =
     imageUrl: image ? imageUrl(image) : null,
   });
 
-/** `imageUrl`: the absolute URL of a stored image path (`/api/images/…`). */
 export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: string) => string) => {
   const absoluteImage = withImageUrl(imageUrl);
   return [
@@ -79,7 +77,6 @@ export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: st
     query: productQuery,
     responses: { 200: { description: 'Una página de productos', schema: pageOf('ProductPage', product) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listProducts(prisma, actor, filters, { cursor, limit });

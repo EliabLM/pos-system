@@ -9,7 +9,6 @@ import { buildOpenApi } from './openapi.js';
 import { createContractRouter, defineRoute } from './route.js';
 import { component, pageOf, pageQuerySchema } from './schemas.js';
 
-/** No endpoint of /api/v1 is a list yet: one made for the test. */
 const items = defineRoute({
   method: 'get',
   path: '/items',

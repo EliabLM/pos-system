@@ -37,7 +37,6 @@ export interface OpenApiDocument {
 
 export const SESSION_SECURITY = [{ sessionCookie: [] }];
 
-/** The schema behind each reference `ref()` hands out. */
 const referenced = new WeakMap<JsonSchema, z.ZodType>();
 
 export function ref(schema: z.ZodType): JsonSchema {
@@ -56,7 +55,6 @@ function schemaComponents(): Record<string, JsonSchema> {
   const { schemas } = z.toJSONSchema(components, {
     uri: (id) => `#/components/schemas/${id}`,
     override: ({ jsonSchema }) => {
-      // Within v1 a response may gain fields: consumers must not reject them.
       if (jsonSchema.additionalProperties === false) delete jsonSchema.additionalProperties;
     },
   });
@@ -65,7 +63,6 @@ function schemaComponents(): Record<string, JsonSchema> {
   );
 }
 
-/** What each component reachable from `schema` would publish; the ones nested in it stay as references. */
 function definitionsIn(schema: z.ZodType): [name: string, definition: JsonSchema][] {
   const definitions: [string, JsonSchema][] = [];
   z.toJSONSchema(schema, {
@@ -80,10 +77,6 @@ function definitionsIn(schema: z.ZodType): [name: string, definition: JsonSchema
   return definitions;
 }
 
-/**
- * The registry keeps one schema per name, so a second definition would silently
- * replace the first in the contract and in `@pos/dto-types`.
- */
 function assertOneDefinitionPerName(paths: OpenApiDocument['paths']): void {
   const published = new Map<string, { definition: JsonSchema; operation: string }>();
   for (const [path, methods] of Object.entries(paths)) {
@@ -119,7 +112,6 @@ function pageParameters(): Record<string, JsonSchema> {
   );
 }
 
-/** The query parameters a route declares, one by one. */
 function queryParameters(query: z.ZodObject): JsonSchema[] {
   const schema = z.toJSONSchema(query, { io: 'input' });
   const required = new Set(schema.required ?? []);
@@ -129,7 +121,6 @@ function queryParameters(query: z.ZodObject): JsonSchema[] {
   });
 }
 
-/** The path parameters a route declares: always required. */
 function pathParameters(params: z.ZodObject): JsonSchema[] {
   const schema = z.toJSONSchema(params, { io: 'input' });
   return Object.entries(schema.properties ?? {}).map(([name, property]) => {
@@ -138,17 +129,14 @@ function pathParameters(params: z.ZodObject): JsonSchema[] {
   });
 }
 
-/** `/products/:id` as OpenAPI writes it: `/products/{id}`. A wildcard (`/images/*key`) too. */
 const openApiPath = (path: string) => path.replace(/[:*](\w+)/g, '{$1}');
 
-/** The body of a response as the contract describes it. */
 function responseContent(spec: ApiRoute['responses'][number]): { content?: Content } {
   if ('schema' in spec) return { content: jsonContent(spec.schema) };
   if ('mediaType' in spec) return { content: { [spec.mediaType]: { schema: { type: 'string', contentMediaType: spec.mediaType } } } };
   return {};
 }
 
-/** A multipart body with one required file. */
 function uploadContent({ field, description }: UploadSpec): Content {
   return {
     'multipart/form-data': {
@@ -224,11 +212,9 @@ proveedores) y la configuración del negocio.
 
 Dentro de \`v1\` solo hay cambios compatibles: las respuestas pueden ganar campos.`;
 
-/** The OpenAPI 3.1 contract of the routes the API serves. */
 export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
   const paths: OpenApiDocument['paths'] = authPaths();
   for (const route of routes) {
-    // Better to fail than to publish a path whose `:name` has no documented parameter.
     if (/[:*]/.test(route.path) !== Boolean(route.params)) {
       throw new Error(`Los parámetros de ruta de ${route.path} y su \`params\` no coinciden`);
     }

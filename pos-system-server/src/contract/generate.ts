@@ -6,13 +6,9 @@ import type { InvitationAuth } from '@pos/core/invitations';
 import { buildOpenApi } from './openapi.js';
 import { createV1Routes } from './routes.js';
 
-// Development only (excluded from the build): writes what `@pos/dto-types` publishes.
-
 const target = (file: string) => fileURLToPath(new URL(`../../../packages/dto-types/${file}`, import.meta.url));
 
-/** Each generated file with its content. */
 export async function generateContractFiles(): Promise<[file: string, content: string][]> {
-  // The contract only reads the definitions: no handler runs.
   const routes = createV1Routes({
     actors: {} as unknown as ActorResolver,
     auth: {} as unknown as InvitationAuth,

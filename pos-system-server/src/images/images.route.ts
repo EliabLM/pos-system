@@ -27,31 +27,24 @@ const imageUpload = component(
 );
 
 export interface ImageRoutesOptions {
-  /** `null` when this deployment has no bucket: the routes answer 503. */
   storage: ImageStorage | null;
-  /** Largest file accepted, in bytes. */
   maxBytes: number;
-  /** The public URL of an image the API serves. */
   imageUrl: (key: string) => string;
-  /** Uploads an organization may try per hour (#384): each one stores an object, used or not. */
   uploadsPerHour: number;
 }
 
 const NOT_CONFIGURED = 'El almacenamiento de imágenes no está configurado';
 
-/** The key of `/images/*key`: Express decodes each segment, so an encoded `/` or `..` never becomes a valid key. */
 const keyOf = (req: Request): string => {
   const parts: unknown = req.params.key;
   return Array.isArray(parts) ? parts.join('/') : String(parts);
 };
 
-/** The request as the core reads an upload: a web stream, never buffered whole before the limit. */
 const uploadRequest = (req: Request) => ({
   headers: fromNodeHeaders(req.headers),
   body: Readable.toWeb(req) as NodeReadableStream<Uint8Array> as unknown as ReadableStream<Uint8Array>,
 });
 
-/** Product images (#347, ADR 0005): the owner uploads them, anyone with the URL sees them. */
 export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => {
   const quota = createImageUploadQuota(options.uploadsPerHour);
   return [
@@ -102,7 +95,6 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
     const headers = {
       'cache-control': IMAGE_CACHE_CONTROL,
       etag,
-      // Shown from other origins (the web, the app): helmet's default would block them.
       'cross-origin-resource-policy': 'cross-origin',
       'content-security-policy': "default-src 'none'",
     };

@@ -4,7 +4,6 @@ import { createApp } from './app.js';
 
 const checkDatabase = async () => undefined;
 
-/** What Traefik does: the address it saw goes last in x-forwarded-for. */
 const through = (ip: string, sentByClient?: string) => ({
   'x-forwarded-for': sentByClient ? `${sentByClient}, ${ip}` : ip,
 });
@@ -19,7 +18,6 @@ async function fillApiLimit(app: ReturnType<typeof createApp>, ip: string): Prom
   }
 }
 
-/** A sign-in without password: counts against the limit and reads no database. */
 const attempt = (app: ReturnType<typeof createApp>, headers: Record<string, string>) =>
   request(app).post('/api/auth/sign-in/email').set(headers).send({ email: 'nadie@pos.test' });
 
@@ -69,7 +67,6 @@ describe('límite de peticiones de la API', () => {
     for (const path of ['/api/v1/health', '/api/v1/ready']) {
       expect((await request(app).get(path).set(through(ip))).status).toBe(200);
     }
-    // /api/auth has Better Auth's own counters.
     expect((await attempt(app, through(ip))).status).toBe(400);
   });
 });

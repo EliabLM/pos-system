@@ -87,7 +87,6 @@ describe('comprobación de readiness contra la BD', () => {
   });
 
   it('con un puerto cerrado falla (SELECT 1 no llega a Postgres)', async () => {
-    // 127.0.0.1:1 (puerto sin servicio) → conexión rechazada en milisegundos.
     const check = createDatabaseCheck('postgresql://pos:pos@127.0.0.1:1/pos', 1000);
     await expect(check()).rejects.toThrow();
   });

@@ -29,7 +29,6 @@ describe('copiar las imágenes del volumen al bucket', () => {
     await file(A, 'imagen A');
     await file(B, 'imagen B');
     await file(C, 'imagen C');
-    // Not images of the shape the server generates: left alone.
     await file(`${ORG}/products/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp.1234.tmp`, 'a medias');
     await file('notas.txt', 'x');
   });
@@ -80,7 +79,6 @@ describe('copiar las imágenes del volumen al bucket', () => {
     const web = new FallbackImageStorage(bucket, new DiskImageStorage(root));
     await copyImagesToStorage(root, bucket);
 
-    // As the API deletes it: straight from the bucket.
     await bucket.delete(A);
     const again = await copyImagesToStorage(root, bucket);
 
@@ -88,7 +86,6 @@ describe('copiar las imágenes del volumen al bucket', () => {
     expect(await bucket.exists(A)).toBe(false);
     expect(await web.get(A)).toBeNull();
     expect(await web.exists(A)).toBe(false);
-    // The volume itself stays as it was.
     expect(await readFile(path.join(root, A), 'utf8')).toBe('imagen A');
   });
 

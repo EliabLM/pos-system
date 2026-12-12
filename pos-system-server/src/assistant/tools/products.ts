@@ -18,7 +18,6 @@ const product = z.object({
   minStock: z.number().describe('Stock mínimo: en él o por debajo, el producto se está agotando'),
 });
 
-// The core only brings `costPrice` for an OWNER (#291): the tool never decides it.
 const toProduct = (item: ProductListItem): z.output<typeof product> => ({
   id: item.id,
   name: item.name,

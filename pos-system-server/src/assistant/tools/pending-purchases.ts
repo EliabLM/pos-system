@@ -7,13 +7,8 @@ import { bogotaDay, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
 import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
 
-/**
- * Compras pendientes (GLOSSARY.md) through the assistant (#364): what the owner
- * ordered and has not received, as `/api/v1/purchases?status=PENDING`.
- */
 const OWNER_ONLY = 'Las compras a proveedores son solo para el propietario.';
 
-/** Items the text names per purchase; the data brings them all. */
 const ITEMS_IN_TEXT = 10;
 
 const purchase = z.object({
@@ -56,11 +51,9 @@ function lineOf(found: PurchaseWithRelations): string {
   );
 }
 
-/** The page of the list, each purchase with its items. */
 async function pendingPage(actor: Actor, page: { cursor?: string | undefined; limit: number }) {
   const list = await listPurchases(prisma, actor, { status: 'PENDING' }, page);
   const found = await Promise.all(list.data.map((row) => findPurchase(prisma, actor, row.id)));
-  // One deleted between both reads is no longer there to show.
   return { data: found.filter((row) => row !== null), nextCursor: list.nextCursor };
 }
 

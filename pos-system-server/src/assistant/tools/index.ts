@@ -17,7 +17,6 @@ import { salesTodayTool } from './sales-today.js';
 import { shiftStatusTool } from './shift-status.js';
 import { stockAlertsTool } from './stock-alerts.js';
 
-/** Every tool of the assistant. A new tool is a `defineTool()` listed here (#331). */
 export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
   shiftStatusTool as unknown as AnyAssistantTool,
   searchProductsTool as unknown as AnyAssistantTool,

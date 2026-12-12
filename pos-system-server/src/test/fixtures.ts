@@ -3,15 +3,9 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { createPrismaClient } from '@pos/core/prisma-client';
 
-/**
- * Fixtures for the `*.db.test.ts` suite: a throwaway local PostgreSQL, migrated,
- * with the app connected as `pos_app` (DATABASE_URL, subject to RLS) and the
- * fixtures written as superuser (DIRECT_URL).
- */
 const local = (value: string | undefined) =>
   ['127.0.0.1', 'localhost'].includes(new URL(value ?? 'postgresql://invalid').hostname);
 
-/** Checked before writing, not on import: `vitest list` also loads the suite. */
 function assertDisposableDatabase(): void {
   if (process.env.NODE_ENV !== 'test' || !local(process.env.DATABASE_URL) || !local(process.env.DIRECT_URL)) {
     throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -19,11 +13,9 @@ function assertDisposableDatabase(): void {
 }
 
 export const PASSWORD = 'Registro#2026';
-/** What @better-auth/expo sends: the app has no Origin header of its own. */
 export const APP_HEADERS = { 'expo-origin': 'possystemapp://' };
 
 let ip = 0;
-/** Better Auth limits attempts per client IP: each request comes from its own. */
 export const nextIp = () => `10.242.${Math.floor(++ip / 250)}.${ip % 250}`;
 
 export const cookieOf = (res: request.Response): string =>
@@ -57,7 +49,6 @@ export function createTenantFixtures(app: Express) {
   const userIds: string[] = [];
   const organizationIds: string[] = [];
 
-  /** An account without any organization, registered through the API. */
   async function createUser(label: string): Promise<Member> {
     assertDisposableDatabase();
     const name = `Prueba ${label}`;
@@ -96,7 +87,6 @@ export function createTenantFixtures(app: Express) {
 
   async function cleanUp(): Promise<void> {
     await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
-    // Assistant connections (#332): tokens first, they point at each other and at sessions.
     await db.oauthAccessToken.deleteMany({ where: { userId: { in: userIds } } });
     await db.oauthRefreshToken.deleteMany({ where: { userId: { in: userIds } } });
     await db.oauthConsent.deleteMany({ where: { userId: { in: userIds } } });

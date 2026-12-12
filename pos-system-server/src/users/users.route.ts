@@ -86,7 +86,6 @@ const memberQuery = z.object({
 });
 
 const toMember = (user: UserWithTenancy): z.output<typeof member> => {
-  // Every person the core returns comes with their membership: never guess a role.
   if (!user.role) throw new Error(`User ${user.id} without a membership in the organization`);
   return {
     id: user.id,
@@ -103,10 +102,6 @@ const toMember = (user: UserWithTenancy): z.output<typeof member> => {
 const TAG = 'Usuarios';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/**
- * Users and memberships (#355): the owner manages the people of the
- * organization. Administration, without `Idempotency-Key` (ADR 0003).
- */
 export const createUserRoutes = (actors: ActorResolver) => {
   const requireOwner = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers), OWNER);
   return [
@@ -121,7 +116,6 @@ export const createUserRoutes = (actors: ActorResolver) => {
       query: memberQuery,
       responses: { 200: { description: 'Una página de personas', schema: pageOf('MemberPage', member) } },
     }).handle(async (req) => {
-      // First await of the handler: the tenant the actor opens reaches the query below (#26).
       const actor = await requireOwner(req);
       const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(memberQuery.shape), req.query);
       const page = await listMembers(prisma, actor, filters, { cursor, limit });

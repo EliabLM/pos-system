@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
-// Same trick as origin.test.ts, but looking like the production server: there
-// the Expo plugin must not add the `exp://` origin of Expo Go.
 vi.hoisted(() => {
   process.env.NODE_ENV = 'production';
   process.env.TEST = '';

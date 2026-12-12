@@ -7,7 +7,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 
 const SHIFTS = '/api/v1/shifts';
 
-/** An instant of the business's wall clock (America/Bogota, UTC-5). */
 const bogota = (local: string) => new Date(`${local}-05:00`);
 
 describe('turnos: historial y reporte de cierre', () => {
@@ -33,7 +32,6 @@ describe('turnos: historial y reporte de cierre', () => {
       select: { id: true, name: true },
     });
 
-  /** A shift written as superuser: closed and balanced when `closedAt` is given, open otherwise. */
   const shift = (tenant: Tenant, cashRegisterId: string, by: Member, openedAt: string, closedAt: string | null) =>
     db.cashShift.create({
       data: {
@@ -72,7 +70,6 @@ describe('turnos: historial y reporte de cierre', () => {
   describe('GET /api/v1/shifts', () => {
     let caja1: { id: string; name: string };
     let caja2: { id: string; name: string };
-    /** Newest first: open (alpha.admin, day 11), owners (day 10, caja 2), morning and night of alpha.admin (day 10 and 9). */
     let open: { id: string };
     let owners: { id: string };
     let morning: { id: string };
@@ -258,7 +255,6 @@ describe('turnos: historial y reporte de cierre', () => {
         await movement('WITHDRAWAL', 15000, 'A la caja fuerte', '11:00:00'),
         await movement('REFUND', 7000, 'Devolución de una venta anterior', '12:00:00'),
       ];
-      // The owner closes it (forced): base 50000 + cash 38000 + 10000 - 15000 - 7000 = 76000.
       await db.cashShift.update({
         where: { id: closed.id },
         data: {
@@ -303,7 +299,6 @@ describe('turnos: historial y reporte de cierre', () => {
           difference: -999.5,
           closingNote: 'Faltó vuelto',
         },
-        // V-4 was cancelled after the close: the closed shift still counts it (ADR 0001).
         salesCount: 3,
         paymentTotals: [
           { paymentMethodId: cash.id, name: 'Efectivo', type: 'CASH', total: 38000 },

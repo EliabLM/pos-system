@@ -300,7 +300,6 @@ describe('movimientos de stock por HTTP', () => {
       ]);
 
       expect(results.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
-      // Each movement starts where the previous one left the stock: no update was lost.
       const chain = await db.stockMovement.findMany({
         where: { productId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -470,7 +469,6 @@ describe('movimientos de stock por HTTP', () => {
       expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
     });
 
-    /** A real credit sale of 2 units, sold and cancelled through the API. */
     const sellTwo = async (productId: string) => {
       const organizationId = alpha.organization.id;
       const post = async (path: string, body: object) => {
@@ -530,7 +528,6 @@ describe('movimientos de stock por HTTP', () => {
 
       const res = await remove(manual.body.movements[0].id);
 
-      // The reference is what says where a movement comes from: in doubt, it stays.
       expect(res.status).toBe(409);
       expect(await stockOf(productId)).toBe(5);
     });

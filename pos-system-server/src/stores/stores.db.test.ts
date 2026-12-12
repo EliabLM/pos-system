@@ -42,7 +42,6 @@ describe('administrar tiendas por HTTP', () => {
 
   it('un campo desconocido responde 422, al crear y al editar, y no guarda nada', async () => {
     const post = await send('post', STORES, owner, { name: 'Con campo de más', address: 'Calle 1', lastSaleNumber: 99 });
-    // El prefijo se fija al crear: al editar es un campo que no existe.
     const patch = await send('patch', STORE, owner, { name: 'Editada de más', saleNumberPrefix: 'OTRO' }, alpha.store.id);
 
     for (const res of [post, patch]) {

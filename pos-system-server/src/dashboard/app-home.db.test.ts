@@ -4,11 +4,6 @@ import { createApp } from '../app.js';
 import { createTenantFixtures, signIn, type Tenant } from '../test/fixtures.js';
 import { listen } from '../test/listen.js';
 
-/**
- * The E2E of spec #343: what a person does on the home screen of the app (#363),
- * with the same client and the same calls, over real HTTP against the real API
- * and database. The screens are tested in pos-system-app.
- */
 describe('E2E: abrir la portada, tocar una alerta y llegar al producto', () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -42,7 +37,6 @@ describe('E2E: abrir la portada, tocar una alerta y llegar al producto', () => {
     const api = await signedIn(tenant.owner.email);
     const alerts = async () => (await unwrap(api.GET('/api/v1/dashboard/stock-alerts', { params: { query: {} } }))).data;
 
-    // The home screen: the indicators, the stores of the picker and the alerts.
     expect(await unwrap(api.GET('/api/v1/dashboard/kpis', { params: { query: {} } }))).toMatchObject({
       today: { revenue: 0, salesCount: 0 },
     });
@@ -53,7 +47,6 @@ describe('E2E: abrir la portada, tocar una alerta y llegar al producto', () => {
     expect(alert).toMatchObject({ productName: 'Arroz de la portada', currentStock: 0, minStock: 10, severity: 'critical' });
     expect(rest).toEqual([]);
 
-    // The tap on the alert.
     const id = alert!.productId;
     expect(id).toBe(productId);
     expect(await unwrap(api.GET('/api/v1/products/{id}', { params: { path: { id } } }))).toMatchObject({
@@ -61,7 +54,6 @@ describe('E2E: abrir la portada, tocar una alerta y llegar al producto', () => {
       currentStock: 0,
     });
 
-    // «Entrada», and back on the home screen.
     await unwrap(
       api.POST('/api/v1/stock-movements/entries', {
         params: { header: { 'Idempotency-Key': newIdempotencyKey() } },

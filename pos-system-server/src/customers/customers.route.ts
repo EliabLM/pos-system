@@ -97,7 +97,6 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     query: customerQuery,
     responses: { 200: { description: 'Una página de clientes', schema: pageOf('CustomerPage', customer) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listCustomers(prisma, actor, filters, { cursor, limit });

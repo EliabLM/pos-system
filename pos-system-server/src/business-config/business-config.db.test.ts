@@ -142,7 +142,6 @@ describe('configuración del negocio por HTTP', () => {
       await send('post', SETTINGS, owner, { key: 'sin_tocar', value: '1' });
 
       const post = await send('post', SETTINGS, owner, { key: 'de_mas', value: '1', noExiste: true });
-      // Al editar solo cambia el valor: `type` es un campo que no existe.
       const patch = await send('patch', SETTING, owner, { value: '2', type: 'NUMBER' }, 'sin_tocar');
 
       for (const res of [post, patch]) {

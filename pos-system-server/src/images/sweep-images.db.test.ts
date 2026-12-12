@@ -17,7 +17,6 @@ describe('barrido de imágenes huérfanas del bucket', () => {
 
   const keyOf = (organizationId: string) => `${organizationId}/products/${randomUUID()}.webp`;
 
-  /** An image uploaded `hoursAgo`. */
   const uploaded = async (organizationId: string, hoursAgo = 25) => {
     const key = keyOf(organizationId);
     clock = new Date(Date.now() - hoursAgo * HOUR);
@@ -86,7 +85,6 @@ describe('barrido de imágenes huérfanas del bucket', () => {
   it('no borra la que un producto toma mientras el barrido la revisa', async () => {
     const key = await uploaded(alpha.organization.id);
     let taken = false;
-    // The product is saved right after the first look found nobody using the image.
     const db = {
       organization: systemDb.organization,
       product: {

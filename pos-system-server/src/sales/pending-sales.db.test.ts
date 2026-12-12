@@ -8,7 +8,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 
 const PENDING = '/api/v1/pending-sales';
 
-/** What a tenant sells with: a product with 2 units, one with plenty, cash and a seller. */
 interface Shop {
   scarce: { id: string; name: string };
   plenty: { id: string; name: string };
@@ -63,7 +62,6 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     return res.body.id as string;
   };
 
-  /** A new administrator of `tenant` with its own open shift. */
   const cashierWithShift = async (tenant: Tenant, label: string) => {
     const cashier = await fixtures.createUser(label);
     await db.membership.create({
@@ -102,7 +100,6 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     return res;
   };
 
-  /** 3 Panela (2 in stock) and 1 Arroz, 12,000 paid in cash. */
   const shortSale = (shop: Shop, overrides: Record<string, unknown> = {}) => ({
     sellerId: shop.seller,
     status: 'PAID',
@@ -159,13 +156,11 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     expect(res.body.payments).toEqual([
       { id: expect.any(String), amount: 12_000, reference: null, paymentMethod: { id: alphaShop.cash, name: 'Efectivo', type: 'CASH' } },
     ]);
-    // Nothing was sold, taken from stock or collected in the shift.
     expect(await stockOf(alphaShop.scarce.id)).toBe(2);
     expect(await db.sale.count({ where: { shiftId } })).toBe(0);
     expect(await db.salePayment.count({ where: { shiftId } })).toBe(0);
     const summary = await request(app).get('/api/v1/shifts/current/summary').set('cookie', await as(cashier));
     expect(summary.body.summary.salesCount).toBe(0);
-    // The audit log keeps who asked and when.
     const audit = await db.auditLog.findFirst({ where: { targetId: res.body.id, actorUserId: cashier.id } });
     expect(audit?.metadata).toEqual({ event: 'sale.approval_requested', channel: 'APP' });
     expect(audit?.createdAt).toBeInstanceOf(Date);
@@ -185,7 +180,6 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-campo-de-mas');
     const { items, payments } = shortSale(alphaShop);
 
-    // La venta pendiente no lleva fecha: `saleDate` es un campo que no existe.
     const inBody = await send(cashier, shortSale(alphaShop, { saleDate: new Date().toISOString() }));
     const inItem = await send(cashier, shortSale(alphaShop, { items: items.map((item) => ({ ...item, zzz: 1 })) }));
     const inPayment = await send(cashier, shortSale(alphaShop, { payments: payments.map((row) => ({ ...row, zzz: 1 })) }));

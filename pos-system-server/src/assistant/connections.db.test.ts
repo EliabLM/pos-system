@@ -52,13 +52,11 @@ describe('asistentes conectados (#336)', () => {
     await api.close();
   });
 
-  /** Connects the test assistant and returns what it keeps (its tokens). */
   const connect = async (member: Member, choices: { operate?: boolean; organizationId?: string } = {}) => {
     const { provider } = await connectAssistant(api.url, { email: member.email, connect: false, ...choices });
     return provider;
   };
 
-  /** The status `/mcp` answers to the assistant's next request. */
   const mcpStatus = async (provider: TestAssistantProvider, url = api.url) => {
     const res = await fetch(`${url}/mcp`, {
       method: 'POST',
@@ -85,7 +83,6 @@ describe('asistentes conectados (#336)', () => {
     return res.status;
   };
 
-  /** The assistant asks for a new access token with the refresh token it keeps. */
   const refresh = async (provider: TestAssistantProvider) =>
     fetch(`${api.url}/api/auth/oauth2/token`, {
       method: 'POST',
@@ -144,7 +141,6 @@ describe('asistentes conectados (#336)', () => {
     expect(Date.parse(connection!.lastUsedAt!)).toBeGreaterThanOrEqual(before - 1000);
   });
 
-  /** Another instance of the API, with its own limits and logs. */
   const withOwnApi = async (
     options: Partial<Parameters<typeof createApp>[0]>,
     work: (url: string, app: ReturnType<typeof createApp>) => Promise<void>,
@@ -164,7 +160,6 @@ describe('asistentes conectados (#336)', () => {
     const lines: string[] = [];
     await withOwnApi({ log: { level: 'error', stream: { write: (line) => void lines.push(line) } } }, async (url) => {
       const { provider } = await connectAssistant(url, { email: tenant.owner.email, connect: false });
-      // The database refuses this one write, and nothing else.
       await fixtures.db.$executeRawUnsafe(`
         CREATE FUNCTION test_refuse_last_use() RETURNS trigger LANGUAGE plpgsql
         AS $$ BEGIN RAISE EXCEPTION 'sin último uso'; END $$`);
@@ -212,10 +207,8 @@ describe('asistentes conectados (#336)', () => {
     expect((await refresh(provider)).ok).toBe(false);
     expect(await list(cookie)).toEqual([]);
 
-    // Connecting again asks for the permission again and works.
     const again = await connect(tenant.owner);
     expect(await mcpStatus(again)).toBe(200);
-    // What was disconnected does not come back with the new connection.
     expect((await refresh(provider)).ok).toBe(false);
   });
 
@@ -238,7 +231,6 @@ describe('asistentes conectados (#336)', () => {
     const provider = await connect(tenant.admin);
     const [connection] = await list(await signIn(app, tenant.admin.email));
 
-    // Not even the owner of the same organization, nor someone of another one.
     for (const email of [tenant.owner.email, beta.owner.email]) {
       const res = await disconnect(await signIn(app, email), connection!.id);
 

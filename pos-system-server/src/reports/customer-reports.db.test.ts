@@ -12,18 +12,11 @@ import { listen } from '../test/listen.js';
 
 const REPORTS = '/api/v1/reports/customers';
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Noon of the business day that was `days` ago. */
 const daysAgo = (days: number) => new Date(`${businessDayKey(new Date(Date.now() - days * DAY_MS))}T12:00:00-05:00`);
 const REPORTS_LIST = ['summary', 'top', 'segments', 'retention', 'activity', 'cohorts'] as const;
 type Report = (typeof REPORTS_LIST)[number];
-/** Cohorts read the whole history: they take no date range. */
 const RANGED = REPORTS_LIST.filter((report) => report !== 'cohorts');
 
-/**
- * Web-API parity: the web's server actions run for real, with only the session
- * replaced (Next is not here) by the actor the test sets. A variable path, so
- * the typecheck of the API does not compile the web.
- */
 const web = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock('@/lib/auth/actor', () => ({
   requireActor: async () => {
@@ -43,32 +36,6 @@ const WEB_ACTION = {
   cohorts: 'getCohortAnalysis',
 } as const satisfies Record<Report, string>;
 
-/**
- * The customer reports by HTTP (#361) against known sales, with every number
- * worked out by hand. Days are business days of Bogotá (UTC-5): a sale at 23:30
- * of March 31st is 04:30 UTC of April 1st and belongs to March.
- *
- * Customers of alfa: Carla, Diego (created on March 1st at 00:30), Elena
- * (created on February 29th at 23:30), Fabio (never bought) and Gina (deleted).
- *
- * Sales, `[Bogotá] customer store = total`:
- *
- * - [Feb 29 23:30] Carla centro = 500
- * - [Mar 01 00:05] Carla centro = 10,000
- * - [Mar 31 23:30] Carla centro = 20,000
- * - [Apr 01 00:05] Carla centro = 700
- * - [Mar 10 12:00] Diego centro = 6,000
- * - [Mar 15 12:00] Elena norte = 4,000, on credit (counts)
- * - [Mar 15 13:00] no customer, centro = 99,000: not a customer's purchase
- * - [Mar 20 12:00] Diego centro = 50,000 — CANCELLED, never counts
- * - [Mar 12 12:00] Gina (deleted) centro = 70,000: not in the customer reports
- *
- * Beta's customer buys 9,999 on March 15th: never in alfa's reports.
- *
- * Retention and activity look back from today, so gama has sales some days
- * ago: A 100 (1,000) and 10 (3,000); B 45 (2,000); C 120 (5,000, norte);
- * D 220 (200) and 200 (800); E never bought.
- */
 describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -91,11 +58,9 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
   };
   const MARCH = { from: '2024-03-01', to: '2024-03-31' };
 
-  /** A tenant's store with an open shift, and `sell` for its sales. */
   const seller = async (tenant: Tenant) => {
     const organizationId = tenant.organization.id;
     const sellerId = (await db.seller.create({ data: { organizationId, name: 'Ana' } })).id;
-    /** One open shift per person: the owner opens the second one. */
     const shiftIn = async (storeId: string, openedById: string) => {
       const register = await db.cashRegister.create({
         data: { organizationId, storeId, name: `Caja ${storeId.slice(0, 4)}` },
@@ -197,7 +162,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
       const res = await get('summary', MARCH);
 
       expect(res.status).toBe(200);
-      // 10,000 + 20,000 + 6,000 + 4,000 in 4 sales of 3 customers; Diego is the new one.
       expect(res.body).toEqual({
         totalCustomers: 4,
         activeCustomers: 3,
@@ -222,7 +186,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
       const res = await get('top', MARCH);
 
       expect(res.status).toBe(200);
-      // 31 days are 31/30 months: 2 purchases → 1.94 a month, 1 purchase → 0.97.
       expect(res.body.data).toEqual([
         { customerId: ids.carla, customerName: 'Carla Prueba', email: 'carla@pos.test', totalPurchases: 2, totalSpent: 30_000, averageTicket: 15_000, lastPurchaseDay: '2024-03-31', frequency: 1.94 },
         { customerId: ids.diego, customerName: 'Diego Prueba', email: null, totalPurchases: 1, totalSpent: 6_000, averageTicket: 6_000, lastPurchaseDay: '2024-03-10', frequency: 0.97 },
@@ -248,7 +211,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
       const res = await get('segments', MARCH);
 
       expect(res.status).toBe(200);
-      // 3 customers: VIP, Premium and Regular take one each (at least one per segment, in order).
       expect(res.body.data).toEqual([
         { segment: 'VIP', customerCount: 1, totalRevenue: 30_000, averageSpent: 30_000, percentage: 75 },
         { segment: 'Premium', customerCount: 1, totalRevenue: 6_000, averageSpent: 6_000, percentage: 15 },
@@ -264,7 +226,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
     });
   });
 
-  /** The last 300 days, as the retention page asks. */
   const recentRange = () => ({ from: businessDayKey(daysAgo(300)), to: businessDayKey(new Date()) });
 
   describe('retención', () => {
@@ -272,7 +233,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
       const res = await get('retention', recentRange(), gammaOwner);
 
       expect(res.status).toBe(200);
-      // Only A of 5 is active. A's purchases are 90 days apart and D's 20: 55 on average.
       expect(res.body).toEqual({
         retentionRate: 20,
         churnRate: 80,
@@ -333,13 +293,11 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
 
       expect(res.status).toBe(200);
       const cohorts = res.body.data as Cohort[];
-      // Carla's first purchase is February 29th at 23:30; Diego's and Elena's are in March.
       expect(cohorts.map((c) => [c.cohortMonth, c.cohortSize])).toEqual([
         ['2024-03', 2],
         ['2024-02', 1],
       ]);
       expect(retained(cohorts[0]!)).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-      // Carla buys in February, March and April.
       expect(retained(cohorts[1]!)).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect(cohorts[1]!.retentionByMonth[1]).toEqual({ month: 1, calendarMonth: '2024-03', retainedCustomers: 1, retentionRate: 100 });
       expect(cohorts[1]!.retentionByMonth[12]).toEqual({ month: 12, calendarMonth: '2025-02', retainedCustomers: 0, retentionRate: 0 });
@@ -428,7 +386,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
       web.actor = { userId: tenant.owner.id, organizationId: tenant.organization.id, role: 'OWNER', storeId: null };
       return runAsTenant(tenant.organization.id, () => actions[WEB_ACTION[report]](filters));
     };
-    /** The API's JSON of the web's answer: days instead of instants and `null` instead of absent. */
     const asJson = (report: Report, data: unknown): unknown => {
       const json = JSON.parse(JSON.stringify(data)) as unknown;
       if (report === 'summary' || report === 'retention') return json;
@@ -459,13 +416,11 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
     it.each(REPORTS_LIST.flatMap((report) => [[report, false], [report, true]] as const))(
       '%s (con tienda: %s): la web y la API dan lo mismo',
       async (report, byStore) => {
-        // Retention and activity look back from today: gama's recent sales.
         const recent = report === 'retention' || report === 'activity';
         const tenant = recent ? gamma : alpha;
         const range = recent ? recentRange() : MARCH;
         const store = byStore ? { storeId: recent ? gammaNorth : ids.north } : {};
         const api = await get(report, report === 'cohorts' ? store : { ...range, ...store }, recent ? gammaOwner : owner);
-        // What the web's page sends: instants of the browser, any hour of the first and last day.
         const fromWeb = await runWeb(tenant, report, {
           dateRange: { startDate: new Date(`${range.from}T08:30:00-05:00`), endDate: new Date(`${range.to}T21:15:00-05:00`) },
           ...store,

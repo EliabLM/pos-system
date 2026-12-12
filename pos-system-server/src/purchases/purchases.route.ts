@@ -151,7 +151,6 @@ const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary>
 const TAG = 'Compras';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Compras a proveedores (spec #341, #353): administration only. */
 export const createPurchaseRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -164,7 +163,6 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     query: listFilters,
     responses: { 200: { description: 'Una página de compras', schema: pageOf('PurchasePage', purchaseSummary) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listPurchases(prisma, actor, filters, { cursor, limit });

@@ -9,7 +9,6 @@ function start(): Server {
     console.log(`pos-system-server listening on :${env.PORT} (${env.NODE_ENV})`);
   });
 
-  // Graceful shutdown (goldberg 2.6).
   const shutdown = (signal: string) => {
     // eslint-disable-next-line no-console
     console.log(`${signal} received, closing server…`);
@@ -25,7 +24,6 @@ function start(): Server {
   return server;
 }
 
-// Only boot when run directly (not when imported by tests).
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   start();

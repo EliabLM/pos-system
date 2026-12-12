@@ -4,11 +4,6 @@ import { prisma } from '@pos/core/db';
 import { findSalesStore } from '@pos/core/sales-day';
 import { defineTool } from '../tool.js';
 
-/**
- * The stock alerts of the dashboard through the assistant (#364): the same list
- * as `/api/v1/dashboard/stock-alerts`. Stock belongs to the organization; the
- * daily sales, to the store the person sees.
- */
 const SEVERITY_LABEL = { critical: 'crítico', warning: 'advertencia', info: 'bajo' } as const;
 
 const alert = z.object({

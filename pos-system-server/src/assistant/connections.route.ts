@@ -41,7 +41,6 @@ const toConnection = (found: OwnAssistantConnection): z.output<typeof assistantC
 
 const TAG = 'Asistentes';
 
-/** Asistentes conectados (#336): each person sees and disconnects only their own. */
 export const createAssistantConnectionRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',

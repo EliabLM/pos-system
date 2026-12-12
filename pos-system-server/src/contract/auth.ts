@@ -2,9 +2,6 @@ import { z } from 'zod';
 import { jsonContent, problemContent, SESSION_SECURITY, type OpenApiDocument } from './openapi.js';
 import { component } from './schemas.js';
 
-// Better Auth serves these routes itself. This describes the part a consumer
-// uses; `me.db.test.ts` checks its answers against it.
-
 const signInRequest = component('SignInRequest', z.object({ email: z.string(), password: z.string() }));
 
 const signInResponse = component(
@@ -25,7 +22,6 @@ const authError = component(
 
 const failure = (description: string) => ({ description, content: jsonContent(authError) });
 
-/** Better Auth limits sign-in attempts and the API limits every request. */
 const rateLimited = () => ({
   description: 'Demasiados intentos',
   content: { ...jsonContent(authError), ...problemContent() },

@@ -11,15 +11,6 @@ import { sendProblem } from '../shared/infra/http/problem.js';
 import { CONSENT_PAGE, LOGIN_PAGE, ORGANIZATION_PAGE, WRITE_SCOPE } from './authorization.js';
 import { CONNECT_SCRIPT } from './pages-script.js';
 
-/**
- * The pages the API serves to connect an assistant (#332): sign in with the
- * POS account, pick the organization (only with several) and accept or reject
- * the permission. They keep the web's look (spec 7 decides on sharing its
- * cookie) and only talk to the API's own Better Auth: the OAuth parameters
- * travel signed in the query string (`oauth_query`), never trusted otherwise.
- *
- * CSP of helmet: the script is a file of this origin, never inline.
- */
 const SCRIPT_PATH = '/api/oauth/connect.js';
 
 const escapeHtml = (value: string) =>
@@ -58,7 +49,6 @@ const STYLE = `
     padding: 0.75rem; }
 `;
 
-/** Host of an absolute https or http URL, or null. */
 function hostOf(value: string): string | null {
   if (!URL.canParse(value)) return null;
   const url = new URL(value);
@@ -87,7 +77,6 @@ ${body}
 }
 
 const sendPage = (res: Response, status: number, html: string) => {
-  // Never cached: it carries a signed, short-lived authorization request.
   res.status(status).set('cache-control', 'no-store').type('html').send(html);
 };
 
@@ -96,7 +85,6 @@ const notice = (res: Response, status: number, title: string, text: string) =>
 
 const EXPIRED = 'El enlace venció o no es válido. Vuelve a conectar el asistente desde su aplicación.';
 
-/** The signed authorization request the page received; the script sends it back. */
 const hasSignedQuery = (req: Request) => typeof req.query.sig === 'string' && typeof req.query.client_id === 'string';
 
 const loginPage = () =>
@@ -179,7 +167,6 @@ export function createConnectPages(auth: ApiAuth): Router {
     const organization = organizations.find((candidate) => candidate.id === session.session.activeOrganizationId);
     if (!client || !organization) return notice(res, 400, 'Enlace no válido', EXPIRED);
 
-    // The name is whatever the client's metadata document says: the domains are what identify it.
     const clientHost = hostOf(client.clientId);
     const redirectHost = hostOf(String(req.query.redirect_uri ?? ''));
     if (!clientHost || !redirectHost) return notice(res, 400, 'Enlace no válido', EXPIRED);

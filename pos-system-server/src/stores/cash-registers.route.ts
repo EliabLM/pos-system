@@ -38,7 +38,6 @@ const toCashRegister = (
 const TAG = 'Catálogo';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Administration of the cajas (#349). There is no way to delete one: it is deactivated. */
 export const createCashRegisterRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'post',

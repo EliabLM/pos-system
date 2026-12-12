@@ -104,7 +104,6 @@ const shiftReport = component(
   'Reporte de cierre de un turno',
 );
 
-/** A closed shift always has its arqueo: the close writes all of it at once. */
 function arqueo(value: { toNumber(): number } | null): number {
   if (value === null) throw new Error('Turno cerrado sin arqueo');
   return value.toNumber();
@@ -150,7 +149,6 @@ const reportParams = z.object({ id: z.uuid().describe('Identificador del turno')
 
 const TAG = 'Turnos';
 
-/** The historial of the shifts and the close report (#309). */
 export const createShiftHistoryRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -164,7 +162,6 @@ export const createShiftHistoryRoutes = (actors: ActorResolver) => [
     query: historyQuery,
     responses: { 200: { description: 'Una página de turnos', schema: pageOf('ShiftPage', historyItem) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listShifts(prisma, actor, filters, { cursor, limit });

@@ -13,11 +13,6 @@ const REPORTS = '/api/v1/reports/inventory';
 type Report = 'stock-status' | 'valuation' | 'rotation' | 'movements';
 const REPORTS_LIST: Report[] = ['stock-status', 'valuation', 'rotation', 'movements'];
 
-/**
- * Web-API parity: the web's server actions run for real, with only the session
- * replaced (Next is not here) by the actor the test sets. A variable path, so
- * the typecheck of the API does not compile the web.
- */
 const web = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock('@/lib/auth/actor', () => ({
   requireActor: async () => {
@@ -36,28 +31,6 @@ const WEB_ACTION = {
 } as const;
 type WebInventoryReports = Record<(typeof WEB_ACTION)[Report], WebAction>;
 
-/**
- * The four inventory reports by HTTP (#360) against known products, sales and
- * stock movements, with every total worked out by hand below.
- *
- * Active products of alfa (`cost × stock = value`, minimum):
- *
- * | Product | Category | Brand   | Cost    | Stock | Min | Value | Status |
- * |---------|----------|---------|---------|-------|-----|-------|--------|
- * | Agua    | —        | —       | 10      | 99    | 0   | 990   | OK     |
- * | Cerveza | Bebidas  | Bavaria | 400     | 10    | 5   | 4,000 | OK     |
- * | Pan     | —        | —       | 100     | 3     | 5   | 300   | LOW    |
- * | Ron     | Licores  | Caldas  | 4,000   | 0     | 2   | 0     | OUT    |
- * | Vino    | Licores  | —       | 1,000.5 | 4     | 4   | 4,002 | LOW    |
- *
- * Plus one inactive and one deleted product, which no report of stock counts.
- *
- * Sales (days of Bogotá, UTC-5), for the rotation from November 1st to 10th:
- * Cerveza 4 (1st 00:05) + 6 (10th 23:30), Ron 1 and Agua 11 (5th). Outside it:
- * 3 Cerveza on October 31st 23:59, 7 on November 11th 00:05 and 50 cancelled.
- *
- * Movements: see `MOVEMENTS` below.
- */
 describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -79,7 +52,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     return res;
   };
   const NOV_1_10 = { from: '2026-11-01', to: '2026-11-10' };
-  /** The reports of a range need one; the ones of today's stock take none. */
   const queryOf = (report: Report): Record<string, string> =>
     report === 'rotation' || report === 'movements' ? NOV_1_10 : {};
   const names = (rows: Array<{ productName: string }>) => rows.map((row) => row.productName);
@@ -160,7 +132,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
           data: { organizationId, productId, type, quantity, previousStock, newStock, createdAt: new Date(at), ...extra },
         })
       ).id;
-    // MOVEMENTS: outside November 1st to 10th, one the evening before and one just after.
     await move('2026-10-31T23:59:00-05:00', ids.rum, 'IN', 2, 0, 2);
     ids.entry = await move('2026-11-01T00:00:00-05:00', ids.beer, 'IN', 20, 0, 20, {
       storeId: alpha.store.id,
@@ -172,11 +143,9 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
       userId: alpha.owner.id,
       reason: 'Venta',
     });
-    // The Ajuste's quantity is the stock it leaves.
     ids.adjustment = await move('2026-11-10T23:30:00-05:00', ids.bread, 'ADJUSTMENT', 3, 5, 3, { storeId: ids.north });
     await move('2026-11-11T00:00:00-05:00', ids.rum, 'OUT', 2, 2, 0);
 
-    // Beta: one product, one movement of the same days.
     const betaId = beta.organization.id;
     const foreign = await db.product.create({
       data: { organizationId: betaId, name: 'Ajeno', costPrice: 5, salePrice: 10, currentStock: 2, minStock: 0 },
@@ -216,7 +185,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('stock-status', {});
 
       expect(res.status).toBe(200);
-      // Value 990 + 4,000 + 300 + 0 + 4,002. Average level (99 + 10 + 3 + 0 + 4) / 5.
       expect(res.body.summary).toEqual({
         totalProducts: 5,
         totalStockValue: 9_292,
@@ -250,7 +218,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('stock-status', { lowStock: 'true' });
 
       expect(names(res.body.data)).toEqual(['Pan', 'Ron', 'Vino']);
-      // Value 300 + 0 + 4,002; average (3 + 0 + 4) / 3.
       expect(res.body.summary).toEqual({
         totalProducts: 3,
         totalStockValue: 4_302,
@@ -332,7 +299,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('rotation', NOV_1_10);
 
       expect(res.status).toBe(200);
-      // rate = sold / ((stock + sold) / 2) × 365 / 10. Ron 1 / 0.5, Cerveza 10 / 10, Agua 11 / 55.
       expect(rows(res.body)).toEqual([
         ['Ron', 1, 73, 5, 'A'],
         ['Cerveza', 10, 36.5, 10, 'A'],
@@ -340,7 +306,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
         ['Pan', 0, 0, 0, 'C'],
         ['Vino', 0, 0, 0, 'C'],
       ]);
-      // (73 + 36.5 + 7.3) / 5
       expect(res.body.summary).toEqual({
         averageRotationRate: 23.36,
         fastMovingCount: 2,
@@ -352,7 +317,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     it('un solo día: la venta de las 23:30 es de ese día y la de las 00:05 siguientes no', async () => {
       const res = await get('rotation', { from: '2026-11-10', to: '2026-11-10', productId: ids.beer });
 
-      // 6 / ((10 + 6) / 2) × 365 / 1
       expect(rows(res.body)).toEqual([['Cerveza', 6, 273.75, 1, 'A']]);
     });
 
@@ -483,7 +447,6 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
   });
 
   describe('paridad con la web', () => {
-    /** What the web's pages send: always a range, with instants of the browser. */
     const dateRange = {
       startDate: new Date('2026-11-01T08:30:00-05:00'),
       endDate: new Date('2026-11-10T21:15:00-05:00'),

@@ -4,11 +4,6 @@ import { createApp } from '../app.js';
 import { createTenantFixtures, signIn, type Tenant } from '../test/fixtures.js';
 import { listen } from '../test/listen.js';
 
-/**
- * The E2E of spec #341: what the owner does in the app (#354), with the same
- * client and the same calls, over real HTTP against the real API and database.
- * The screens are tested in pos-system-app.
- */
 describe('E2E: el propietario recibe una compra y ajusta un producto desde la app', () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -47,7 +42,6 @@ describe('E2E: el propietario recibe una compra y ajusta un producto desde la ap
       (await unwrap(api.GET('/api/v1/products/{id}', { params: { path: { id: productId } } }))).currentStock;
     const pending = async () =>
       (await unwrap(api.GET('/api/v1/purchases', { params: { query: { status: 'PENDING', limit: 20 } } }))).data;
-    // The purchase is created in the web.
     const { id } = await unwrap(
       api.POST('/api/v1/purchases', {
         params: { header: { 'Idempotency-Key': newIdempotencyKey() } },
@@ -55,13 +49,11 @@ describe('E2E: el propietario recibe una compra y ajusta un producto desde la ap
       }),
     );
 
-    // «Compras pendientes» → the detail.
     expect(await pending()).toMatchObject([{ id, total: 17000, supplier: { name: 'Distribuidora de la app' } }]);
     expect(await unwrap(api.GET('/api/v1/purchases/{id}', { params: { path: { id } } }))).toMatchObject({
       items: [{ productName: 'Arroz de la app', quantity: 10, unitCost: 1700 }],
     });
 
-    // «Recibir», and the retry of a lost answer with the same key.
     const receiveKey = newIdempotencyKey();
     const receive = () =>
       unwrap(api.POST('/api/v1/purchases/{id}/receive', { params: { path: { id }, header: { 'Idempotency-Key': receiveKey } } }));
@@ -70,7 +62,6 @@ describe('E2E: el propietario recibe una compra y ajusta un producto desde la ap
     expect(await stock()).toBe(13);
     expect(await pending()).toEqual([]);
 
-    // «Ajuste» with the counted quantity, also retried.
     const adjustmentKey = newIdempotencyKey();
     const adjust = () =>
       unwrap(

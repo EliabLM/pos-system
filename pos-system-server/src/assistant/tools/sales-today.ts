@@ -9,7 +9,6 @@ import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
 
 const STATUS_LABEL = { PAID: 'pagada', CREDIT: 'a crédito', CANCELLED: 'anulada' } as const;
 
-// OVERDUE is an old stored status of a venta a crédito.
 const statusOf = (sale: SaleListItem): keyof typeof STATUS_LABEL =>
   sale.status === 'PAID' || sale.status === 'CANCELLED' ? sale.status : 'CREDIT';
 

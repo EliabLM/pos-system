@@ -33,27 +33,19 @@ import { createSupplierRoutes } from '../suppliers/suppliers.route.js';
 import { createUserRoutes } from '../users/users.route.js';
 import type { ApiRoute } from './route.js';
 
-/** Every endpoint of `/api/v1`. A new one is added here. */
 export interface V1Dependencies {
   actors: ActorResolver;
-  /** Better Auth of the API: it stores the invitations. */
   auth: InvitationAuth;
   checkDatabase: ReadinessCheck;
-  /** Public origin of the web, which served the product images before the bucket. */
   webUrl: string;
-  /** Public origin of the API, which serves the product images from the bucket. */
   apiUrl: string;
-  /** The images' bucket; `null` when this deployment has none (the web keeps serving them). */
   imageStorage: ImageStorage | null;
-  /** Largest image upload, in bytes. */
   maxImageUploadBytes: number;
-  /** Image uploads per hour and organization. */
   imageUploadsPerHour: number;
 }
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   const apiImageUrl = (key: string) => new URL(`/api/v1/images/${key}`, deps.apiUrl).href;
-  /** What a product stores (`/api/images/<key>`) as the URL a client loads. */
   const productImageUrl = (stored: string) => {
     const key = deps.imageStorage ? keyFromProductImagePath(stored) : null;
     return key ? apiImageUrl(key) : new URL(stored, deps.webUrl).href;

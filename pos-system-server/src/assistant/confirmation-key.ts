@@ -2,21 +2,6 @@ import { createHmac, hkdfSync, randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { AssistantOperation } from '@pos/core/assistant-operations';
 
-/**
- * The confirmation key of the assistant (#334, ADR 0004): what `preparar_*`
- * returns and `confirmar` receives, alone. Nothing is stored between the two
- * steps; the key carries it, signed by the API:
- *
- * - the normalized operation (ids, prices and the stock missing at the preview);
- * - who prepared it: the person, the organization and the connection;
- * - when it expires: 10 minutes after the preview;
- * - a UUID of its own, the `Idempotency-Key` of the operation (ADR 0003).
- *
- * Format: `pos1.<payload>.<signature>`, the payload JSON in base64url and its
- * HMAC-SHA256. The signing key is derived (HKDF) from `BETTER_AUTH_SECRET`, so
- * there is no new secret to deploy; rotating that secret voids the keys still
- * pending, which last 10 minutes at most.
- */
 export const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
 
 const VERSION = 'pos1';
@@ -54,13 +39,10 @@ const operationSchema = z.discriminatedUnion('kind', [
 ]) satisfies z.ZodType<AssistantOperation>;
 
 const claimsSchema = z.object({
-  /** The `Idempotency-Key` of the operation. */
   key: z.uuid(),
   userId: id,
   organizationId: id,
-  /** The assistant connection (the stored consent) it was prepared in. */
   connectionId: id,
-  /** Milliseconds since the epoch. */
   expiresAt: z.int(),
   operation: operationSchema,
 });
@@ -68,11 +50,8 @@ const claimsSchema = z.object({
 export type ConfirmationClaims = z.output<typeof claimsSchema>;
 
 export interface ConfirmationKeys {
-  /** Signs an operation prepared now for this person and connection. */
   issue: (claims: Omit<ConfirmationClaims, 'key' | 'expiresAt'>) => { token: string; claims: ConfirmationClaims };
-  /** The claims of a key signed by this API, expired or not; null if it was altered or is not one. */
   read: (token: string) => ConfirmationClaims | null;
-  /** True once the key may no longer be confirmed. */
   expired: (claims: ConfirmationClaims) => boolean;
 }
 

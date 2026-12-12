@@ -6,12 +6,6 @@ import { bogota, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
 import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
 
-/**
- * Ventas pendientes de aprobación (GLOSSARY.md) through the assistant (#335):
- * the OWNER reads the ones that wait; an ADMIN, what happened with the ones it
- * sent. Deciding one is a write, in two steps (`preparar_aprobacion`, see
- * `operations.ts`).
- */
 const STATUS_LABEL = { PENDING: 'pendiente', APPROVED: 'aprobada', REJECTED: 'rechazada', CANCELLED: 'cancelada' } as const;
 
 const pendingSale = z.object({
@@ -102,7 +96,6 @@ export const pendingSalesTool = defineTool({
   run: async ({ actor }, { status, store: storeName, limit, cursor }) => {
     const owner = actor.role === 'OWNER';
     const wanted = status ?? (owner ? 'PENDING' : 'ALL');
-    // An ADMIN is held to its own store, and may not name another.
     const store = await findSalesStore(prisma, actor, storeName);
     const page = await listPendingSales(
       prisma,

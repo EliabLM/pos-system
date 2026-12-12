@@ -13,11 +13,6 @@ const DASHBOARD = '/api/v1/dashboard';
 type Section = 'kpis' | 'sales-by-period' | 'top-products' | 'cash-status' | 'stock-alerts';
 const SECTIONS: Section[] = ['kpis', 'sales-by-period', 'top-products', 'cash-status', 'stock-alerts'];
 
-/**
- * Web-API parity: the web's server actions run for real, with only the session
- * replaced (Next is not here) by the actor the test sets. A variable path, so
- * the typecheck of the API does not compile the web.
- */
 const web = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock('@/lib/auth/actor', () => ({
   requireActor: async () => {
@@ -30,28 +25,8 @@ const WEB_DASHBOARD = new URL('../../../pos-system-client/src/actions/dashboard/
 type WebAction = (...args: unknown[]) => Promise<{ status: number; data: unknown }>;
 type WebDashboard = Record<'getDashboardKPIs' | 'getSalesByPeriod' | 'getTopProducts' | 'getCashStatus' | 'getStockAlerts', WebAction>;
 
-/** 23:45 of Sunday 15 November 2026 in Bogotá, already the 16th in UTC. */
 const NOW = new Date('2026-11-15T23:45:00-05:00');
 
-/**
- * The dashboard by HTTP (#362) against known sales, with every number worked
- * out by hand. "Today" is the 15th in Bogotá (UTC-5) and the clock is fixed.
- *
- * Sales of alfa, `[Bogotá] store: lines = total, payments`:
- *
- * - old [16 Oct 23:59] centro: 100 Cerveza = 100,000 (31 days ago: out of the 30-day average)
- * - s0  [17 Oct 00:00] norte: 19 Cerveza = 19,000 (first instant of those 30 days)
- * - s1  [13th 23:59] centro: 1 Arroz = 3,000, Efectivo
- * - s2  [14th 00:00] centro: 2 Cerveza = 2,000, Efectivo 2,000
- * - s3  [14th 23:30] norte: 1 Leche = 2,000, Tarjeta 2,000
- * - s4  [15th 00:00] centro: 3 Cerveza + 2 Pan = 4,000, Efectivo 4,000
- * - s5  [15th 12:00] norte: 6 Cerveza = 6,000, Tarjeta 6,000
- * - s6  [15th 23:30] centro: 1 Leche = 2,000 on credit, with an abono of Efectivo 500 at 23:40
- * - s7  [15th 13:00] centro: 10 Pan = 5,000 — CANCELLED, never counts
- * - s8  [16th 00:30] centro: 7 Cerveza = 7,000, Efectivo (tomorrow)
- *
- * Beta sells 9,999 today: never in alfa's dashboard.
- */
 describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -104,11 +79,10 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
     const milk = await product('Leche', 8, 10);
     const rice = await product('Arroz', 50, 10);
     ids.beer = beer;
-    // The edges of the alert rules.
     await product('Sal', 0, 0);
-    await product('Huevos', 2, 10); // exactly 20 %
-    await product('Queso', 5, 10); // exactly 50 %
-    await product('Café', 10, 10); // at its minimum
+    await product('Huevos', 2, 10);
+    await product('Queso', 5, 10);
+    await product('Café', 10, 10);
     await product('Descontinuado', 0, 5, { isActive: false });
     await product('Borrado', 0, 5, { isDeleted: true });
 
@@ -175,7 +149,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
     await sell('2026-11-15T13:00:00', centro, [[bread, 10, 500]], [[ids.cash, 5_000]], 'CANCELLED');
     await sell('2026-11-16T00:30:00', centro, [[beer, 7, 1_000]], [[ids.cash, 7_000]]);
 
-    // Beta, today.
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
     const betaSeller = await db.seller.create({ data: { organizationId: betaId, name: 'Beta' } });
@@ -210,7 +183,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       api.GET('/api/v1/dashboard/stock-alerts', { params: { query: { storeId: ids.north } } }),
     ).finally(server.close);
 
-    // norte sold 19 Cerveza in the 30 days, plus 6 today: 4 / (25/30) = 5 days.
     expect(alerts.data.find((alert) => alert.productName === 'Cerveza')?.daysUntilStockout).toBe(5);
   });
 
@@ -274,7 +246,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
 
   describe('paridad con la web', () => {
     type Rows = { data: Record<string, unknown>[] };
-    /** What each web action should answer, written from the API's response. */
     const asWeb: Record<Section, (body: never) => unknown> = {
       kpis: ({ today, change }: { today: Record<string, number>; change: Record<string, number> }) => ({
         totalSales: today.revenue,
@@ -296,7 +267,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       'cash-status': ({ data }: Rows) => data,
       'stock-alerts': ({ data }: Rows) => data.map(withoutEmpty),
     };
-    /** The web leaves out what the API sends as null, and keeps the stored image path. */
     const withoutEmpty = (row: Record<string, unknown>) =>
       Object.fromEntries(
         Object.entries(row)
@@ -335,7 +305,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       const res = await get('cash-status');
 
       expect(res.status).toBe(200);
-      // Efectivo: s4 4,000 + the abono 500. Tarjeta: s5 6,000. 10,500 in all.
       expect(res.body).toEqual({
         date: '2026-11-15',
         data: [
@@ -375,9 +344,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       const res = await get('stock-alerts');
 
       expect(res.status).toBe(200);
-      // 30 days: 17 October to today. Cerveza: 19 + 2 + 3 + 6 = 30 units (not the
-      // 100 of the 16th) → 1 a day → 4 days. Pan: 2 (not the cancelled 10) →
-      // 1 unit / (2/30) = 15 days. Leche: 2 → 8 / (2/30) = 120 days.
       expect(summary(res.body.data)).toEqual([
         ['Sal', 'critical', 0, null],
         ['Pan', 'critical', 0.07, 15],
@@ -408,7 +374,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
     it('el administrador calcula la media solo con las ventas de su tienda', async () => {
       const res = await get('stock-alerts', { storeId: ids.north }, admin);
 
-      // centro sold 5 Cerveza → 4 / (5/30) = 24 days; 1 Leche → 240.
       const byName = new Map(res.body.data.map((a: Alert) => [a.productName, a]));
       expect(byName.get('Cerveza')).toMatchObject({ dailySalesAverage: 0.17, daysUntilStockout: 24 });
       expect(byName.get('Leche')).toMatchObject({ dailySalesAverage: 0.03, daysUntilStockout: 240 });
@@ -420,7 +385,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       await db.product.createMany({
         data: [
           ...Array.from({ length: 50 }, (_, i) => ({ organizationId, name: `Justo ${i}`, costPrice: 1, salePrice: 2, currentStock: 1, minStock: 1 })),
-          // 5 % of its minimum: the most urgent, with more units than the others.
           { organizationId, name: 'Urgente', costPrice: 1, salePrice: 2, currentStock: 5, minStock: 100 },
         ],
       });
@@ -437,7 +401,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       const res = await get('kpis');
 
       expect(res.status).toBe(200);
-      // Today: s4 + s5 + s6 = 12,000 in 3 sales. Yesterday: s2 + s3 = 4,000 in 2.
       expect(res.body).toEqual({
         date: '2026-11-15',
         today: { revenue: 12_000, salesCount: 3, averageTicket: 4_000 },
@@ -503,7 +466,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
     it('el día son las últimas 24 horas, hora por hora de Bogotá', async () => {
       const res = await get('sales-by-period', { period: 'day' });
 
-      // From 23:45 of the 14th: s3, at 23:30, is already out.
       expect(res.body.data).toHaveLength(25);
       expect(res.body.data[0]).toMatchObject({ period: '2026-11-14 23:00', salesCount: 0 });
       expect(res.body.data[24].period).toBe('2026-11-15 23:00');
@@ -550,7 +512,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       expect(res.body.data[0].period).toBe('2025-11-01');
       expect(withSales(res.body.data)).toEqual([
         ['2026-10-01', 119_000, 2],
-        // s1 to s6: 3,000 + 4,000 + 12,000.
         ['2026-11-01', 19_000, 6],
       ]);
     });
@@ -571,7 +532,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       const res = await get('top-products', { period: 'today' });
 
       expect(res.status).toBe(200);
-      // Cerveza s4 3 + s5 6; Leche s6; Pan s4 (s7 is cancelled). 12,000 in all.
       expect(res.body.data).toEqual([
         {
           productId: ids.beer,
@@ -593,7 +553,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
     it('la semana con límite 2: la parte sigue siendo sobre todo lo vendido', async () => {
       const res = await get('top-products', { period: 'week', limit: '2' });
 
-      // Cerveza 11,000 and Leche 4,000 of 19,000.
       expect(res.body.data.map((row: { productName: string; totalRevenue: number; percentageOfTotal: number }) => [row.productName, row.totalRevenue, row.percentageOfTotal])).toEqual([
         ['Cerveza', 11_000, 57.89],
         ['Leche', 4_000, 21.05],

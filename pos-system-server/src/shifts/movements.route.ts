@@ -64,7 +64,6 @@ const shiftParams = z.object({ id: z.uuid().describe('Turno abierto de quien pre
 const toMovement = (found: CashMovementWithCreator): z.output<typeof cashMovement> => ({
   id: found.id,
   shiftId: found.shiftId,
-  // A devolución is never recorded through here.
   type: found.type as z.output<typeof movementType>,
   amount: found.amount.toNumber(),
   reason: found.reason,
@@ -74,7 +73,6 @@ const toMovement = (found: CashMovementWithCreator): z.output<typeof cashMovemen
 
 const TAG = 'Turnos';
 
-/** Retiros e ingresos of the shift and how it is going (#306). There is no way to edit or delete a movement. */
 export const createShiftMovementRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',

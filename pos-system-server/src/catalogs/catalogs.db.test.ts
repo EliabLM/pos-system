@@ -102,7 +102,6 @@ describe('catálogos de venta por HTTP', () => {
     {
       path: SELLERS,
       label: 'vendedores',
-      // The fixtures give the owner and the administrator their own seller.
       active: ['Ana', 'Beto', 'Prueba alfa-administrador', 'Prueba alfa-propietario'],
       inactive: ['Carla'],
       all: ['Ana', 'Beto', 'Carla', 'Prueba alfa-administrador', 'Prueba alfa-propietario'],
@@ -259,7 +258,7 @@ describe('catálogos de venta por HTTP', () => {
       await db.cashRegister.create({
         data: { organizationId: zeta.organization.id, storeId: zeta.store.id, name: 'Caja zeta' },
       });
-      await as(zeta.admin.email); // signing in is denied once the store is off
+      await as(zeta.admin.email);
       await db.store.update({ where: { id: zeta.store.id }, data: { isActive: false } });
 
       expect(names(await list(CASH_REGISTERS, zeta.owner.email))).toEqual([]);
@@ -366,7 +365,6 @@ describe('catálogos de venta por HTTP', () => {
       pages += 1;
     } while (cursor);
 
-    // The fixtures add the own seller of the account on top of the seven.
     expect(pages).toBe(3);
     expect(new Set(seen).size).toBe(seen.length);
     expect(seen).toHaveLength(created.length + 1);

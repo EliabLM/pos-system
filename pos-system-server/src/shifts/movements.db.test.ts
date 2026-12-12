@@ -26,7 +26,6 @@ describe('turnos: ingresos y retiros', () => {
     return cookie;
   };
 
-  /** A new administrator of `tenant` with its own open shift, in its own caja. */
   const cashierWithShift = async (tenant: Tenant, label: string, base = 100_000) => {
     const cashier = await fixtures.createUser(label);
     await db.membership.create({
@@ -102,7 +101,6 @@ describe('turnos: ingresos y retiros', () => {
       expect(tooMuch.body.detail).toBe('El retiro supera el efectivo esperado del turno: dejaría la caja en negativo');
       expect(await movementsOf(shiftId)).toBe(0);
 
-      // An ingreso raises what can be taken out.
       expect((await record(cashier, shiftId, deposit(500))).status).toBe(201);
       expect((await record(cashier, shiftId, withdrawal(1_500))).status).toBe(201);
       expect((await record(cashier, shiftId, withdrawal(0.01))).status).toBe(422);
@@ -133,7 +131,6 @@ describe('turnos: ingresos y retiros', () => {
         expect(res.status).toBe(422);
         expect(res.body.errors.map((error: { field: string }) => error.field)).toEqual([field]);
       }
-      // Positive, but nothing once rounded to cents.
       const dust = await record(cashier, shiftId, deposit(0.001));
       expect(dust.status).toBe(422);
       expect(dust.body.detail).toBe('El monto debe ser mayor que cero');
@@ -265,7 +262,6 @@ describe('turnos: ingresos y retiros', () => {
       return res;
     };
 
-    /** A sale of the shift paid in cash, written as superuser: selling is still of the web. */
     const sale = async (shiftId: string, cashier: Member, status: 'PAID' | 'CANCELLED', total: number) => {
       const organizationId = alpha.organization.id;
       const method = await db.paymentMethod.create({
@@ -305,7 +301,6 @@ describe('turnos: ingresos y retiros', () => {
       const res = await summary(cashier);
 
       expect(res.status).toBe(200);
-      // Exactly these fields: the expected cash is not among them.
       expect(res.body).toEqual({ summary: { shiftId, deposits: 5_000, withdrawals: 31_000.5, salesCount: 2 } });
     });
 

@@ -18,7 +18,6 @@ describe('GET /api/v1/products', () => {
   let contract: OpenApiDocument;
   const cookies = new Map<string, string>();
 
-  /** A product of `tenant`, written as superuser. */
   async function product(
     tenant: Tenant,
     name: string,
@@ -137,7 +136,6 @@ describe('GET /api/v1/products', () => {
 
   it('la paginación por cursor recorre toda la lista sin repetir ni saltar', async () => {
     const gamma = await fixtures.createTenant('gamma');
-    // Same names on purpose: the order must still be total.
     const created = await Promise.all(
       Array.from({ length: 7 }, (_, index) => product(gamma, index < 4 ? 'Igual' : `Producto ${index}`)),
     );

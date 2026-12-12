@@ -1,9 +1,3 @@
-/**
- * The script of the connect pages (`pages.ts`), served as a file of the API so
- * the CSP needs no inline script. It sends back the signed authorization
- * request (`oauth_query`) with each step and follows the URL Better Auth
- * answers: the next page or the assistant's callback.
- */
 export const CONNECT_SCRIPT = `'use strict';
 (function () {
   var oauthQuery = window.location.search.slice(1);

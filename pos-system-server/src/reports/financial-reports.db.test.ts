@@ -13,11 +13,6 @@ const REPORTS = '/api/v1/reports/financial';
 type Report = 'cash-flow' | 'profit-loss' | 'profitability';
 const REPORTS_LIST: Report[] = ['cash-flow', 'profit-loss', 'profitability'];
 
-/**
- * Web-API parity: the web's server actions run for real, with only the session
- * replaced (Next is not here) by the actor the test sets. A variable path, so
- * the typecheck of the API does not compile the web.
- */
 const web = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock('@/lib/auth/actor', () => ({
   requireActor: async () => {
@@ -35,25 +30,6 @@ const WEB_ACTION = {
 } as const;
 type WebFinancialReports = Record<(typeof WEB_ACTION)[Report], WebAction>;
 
-/**
- * The three financial reports by HTTP (#360) against known sales, with every
- * total worked out by hand below. Days are business days of Bogotá (UTC-5): a
- * sale at 23:30 of November 1st is 04:30 UTC of the 2nd and belongs to the 1st.
- *
- * Products: Cerveza (Bebidas, cost 400, price 1,000), Pan (no category, cost
- * 100, price 500) and Ron (Licores, cost 4,000, price 5,000). Sales of alfa,
- * `[day Bogotá] store: lines = total, payments`:
- *
- * - s1 [Sun 1 23:30] centro: 1 Cerveza = 1,000, Efectivo 1,000
- * - s2 [Mon 2 00:05] centro: 2 Cerveza + 1 Pan = 2,500, Efectivo 2,500
- * - s3 [Mon 2 20:00] norte: 1 Ron = 5,000, Tarjeta 5,000
- * - s4 [Mon 2 13:00] centro: 5 Cerveza = 5,000, Efectivo — CANCELLED, never counts
- * - s5 [Tue 10 10:00] centro: 4 Pan = 2,000 on credit: Crédito 2,000 (debt, not
- *   money) and an abono of Efectivo 500 on Thu 12 09:00
- *
- * A purchase of 8,000 received on the 2nd: today's reports count no outflows.
- * Beta sells 9,999 on the 2nd: never in alfa's reports.
- */
 describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -97,7 +73,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     ids.bread = await product('Pan', 100, 500, null);
     ids.rum = await product('Ron', 4_000, 5_000, ids.liquor);
 
-    /** One open shift per person: the owner opens the second one. */
     const shiftIn = async (tenant: Tenant, storeId: string, openedById = tenant.admin.id) => {
       const register = await db.cashRegister.create({
         data: { organizationId: tenant.organization.id, storeId, name: `Caja ${storeId.slice(0, 4)}` },
@@ -175,7 +150,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       },
     });
 
-    // Beta, the same day.
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
     const betaSeller = await db.seller.create({ data: { organizationId: betaId, name: 'Beta' } });
@@ -210,7 +184,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('cash-flow', NOV_1_15);
 
       expect(res.status).toBe(200);
-      // Efectivo 1,000 + 2,500 + 500 (abono); Tarjeta 5,000. The purchase is not an outflow today.
       expect(res.body).toEqual({
         summary: {
           cashInflows: 9_000,
@@ -250,7 +223,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('profit-loss', NOV_1_15);
 
       expect(res.status).toBe(200);
-      // Sold: 1,000 + 2,500 + 5,000 + 2,000. Cost: 400 + 900 + 4,000 + 400. No operating expenses today.
       expect(res.body).toEqual({
         summary: {
           totalRevenue: 10_500,
@@ -307,7 +279,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('profitability', NOV_1_15);
 
       expect(res.status).toBe(200);
-      // Pan 1 + 4 units; Cerveza 1 + 2; Ron 1. Average margin (80 + 60 + 20) / 3.
       expect(res.body).toEqual({
         byProduct: [
           { productId: ids.bread, productName: 'Pan', revenue: 2_500, cost: 500, profit: 2_000, margin: 80, units: 5 },
@@ -390,7 +361,6 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   });
 
   describe('paridad con la web', () => {
-    /** What the web's pages send: instants of the browser, any hour of the first and last day. */
     const webFilters = (from: string, to: string, storeId?: string) => ({
       startDate: new Date(`${from}T08:30:00-05:00`).toISOString(),
       endDate: new Date(`${to}T21:15:00-05:00`).toISOString(),

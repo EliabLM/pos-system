@@ -15,10 +15,6 @@ import { businessDay, LONG_RANGE_MESSAGE, MAX_REPORT_SPAN_DAYS, REVERSED_RANGE_M
 import { bogotaDay, cop } from '../format.js';
 import { defineTool } from '../tool.js';
 
-/**
- * The sales reports through the assistant (#364): the totals of a period and
- * what makes them up. The numbers are those of `/api/v1/reports/sales`.
- */
 const OWNER_ONLY =
   'El resumen de ventas es solo para el propietario. Puedo decirte cuánto se ha vendido hoy en tu tienda.';
 
@@ -36,7 +32,6 @@ const groupByInput = z.enum(['product', 'seller', 'payment_method']);
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Each way of splitting the period: the report it reads and how a row is said. */
 const GROUPINGS: Record<
   z.output<typeof groupByInput>,
   {
@@ -77,7 +72,6 @@ const GROUPINGS: Record<
 
 const HEADING = { product: 'Por producto:', seller: 'Por vendedor:' } as const;
 
-/** The days asked for; without them, this month until today. */
 function periodOf(from: string | undefined, to: string | undefined) {
   const last = to ?? businessDayKey(new Date());
   const first = from ?? `${last.slice(0, 7)}-01`;
@@ -139,7 +133,6 @@ export const salesSummaryTool = defineTool({
         : `Vendiste ${cop(summary.totalRevenue)} en ${count(summary.totalSales, 'venta', 'ventas')} ` +
             `(promedio ${cop(summary.averageTicket)}). Utilidad: ${cop(summary.totalProfit)}.`,
     );
-    // A period without sales may still have collected older ones.
     if (rows.length > 0) {
       lines.push(
         groupBy === 'payment_method' ? `Cobrado por medio de pago: ${cop(collected ?? 0)}.` : HEADING[groupBy],

@@ -13,11 +13,6 @@ import { component } from '../contract/schemas.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { readReportQuery, reportQuery, reportRange } from './report-query.js';
 
-/**
- * Reportes de inventario (#360): the four of the web, the owner's only. The
- * numbers come from `@pos/core/inventory-reports`, the same functions the web
- * calls. Stock status and valuation are today's stock, so they take no dates.
- */
 const TAG = 'Reportes';
 const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
 const cop = (description: string) => z.number().describe(`${description}, en pesos colombianos (COP)`);
@@ -155,7 +150,6 @@ const movementsReport = component(
 );
 
 export const createInventoryReportRoutes = (actors: ActorResolver) => {
-  /** First await of every handler: the tenant the actor opens reaches the queries (#26). */
   const owner = (req: Parameters<typeof fromNodeHeaders>[0]) =>
     actors.requireActor(fromNodeHeaders(req), { roles: ['OWNER'] });
 

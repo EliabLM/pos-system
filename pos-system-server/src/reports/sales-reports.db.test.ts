@@ -13,11 +13,6 @@ const REPORTS = '/api/v1/reports/sales';
 type Report = 'detailed' | 'by-product' | 'by-category' | 'by-payment-method' | 'by-seller';
 const REPORTS_LIST: Report[] = ['detailed', 'by-product', 'by-category', 'by-payment-method', 'by-seller'];
 
-/**
- * Web-API parity: the web's server actions run for real, with only the session
- * replaced (Next is not here) by the actor the test sets. A variable path, so
- * the typecheck of the API does not compile the web.
- */
 const web = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock('@/lib/auth/actor', () => ({
   requireActor: async () => {
@@ -37,24 +32,6 @@ const WEB_ACTION: Record<Report, keyof WebSalesReports> = {
   'by-seller': 'getSalesBySeller',
 };
 
-/**
- * The five sales reports by HTTP (#359) against known sales, with every total
- * worked out by hand below. Days are business days of Bogotá (UTC-5): a sale
- * at 23:30 of the 14th is 04:30 UTC of the 15th and belongs to the 14th.
- *
- * Products: Cerveza (Bebidas, cost 400, price 1,000) and Pan (no category,
- * cost 100, price 500). Sales of alfa, `[day Bogotá] store seller: lines = total, payments`:
- *
- * - s1 [14th 23:30] centro Ana: 1 Cerveza = 1,000, Efectivo 1,000
- * - s2 [15th 00:05] centro Ana: 2 Cerveza + 1 Pan = 2,500, Efectivo 2,500
- * - s3 [15th 20:00] centro Beto: 4 Pan = 2,000, Tarjeta 2,000
- * - s4 [15th 12:00] norte Beto: 1 Cerveza = 1,000, Tarjeta 1,000
- * - s5 [15th 13:00] centro Ana: 5 Cerveza = 5,000, Efectivo — CANCELLED, never counts
- * - s6 [16th 10:00] centro Ana: 2 Pan = 1,000 on credit: Crédito 1,000 (debt, not
- *   money) and an abono of Efectivo 300 on the 17th 09:00
- *
- * Beta sells 9,999 on the 15th: never in alfa's reports.
- */
 describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
@@ -102,7 +79,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       await db.product.create({ data: { organizationId, name: 'Pan', costPrice: 100, salePrice: 500, currentStock: 100 } })
     ).id;
 
-    /** One open shift per person: the owner opens the second one. */
     const shiftIn = async (tenant: Tenant, storeId: string, openedById = tenant.admin.id) => {
       const register = await db.cashRegister.create({
         data: { organizationId: tenant.organization.id, storeId, name: `Caja ${storeId.slice(0, 4)}` },
@@ -170,7 +146,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       'PENDING',
     );
 
-    // Beta, the same day.
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
     const betaSeller = await db.seller.create({ data: { organizationId: betaId, name: 'Beta' } });
@@ -205,7 +180,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('detailed', DAY_15);
 
       expect(res.status).toBe(200);
-      // s2 + s3 + s4: 2,500 + 2,000 + 1,000; cost 900 + 400 + 400; units 3 + 4 + 1.
       expect(res.body).toEqual({
         summary: {
           totalSales: 3,
@@ -284,7 +258,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('by-product', DAYS_14_16);
 
       expect(res.status).toBe(200);
-      // Cerveza: s1 1 + s2 2 + s4 1 = 4 → 4,000, cost 1,600. Pan: s2 1 + s3 4 + s6 2 = 7 → 3,500, cost 700.
       expect(res.body.data).toEqual([
         {
           productId: ids.beer,
@@ -318,7 +291,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('by-category', DAYS_14_16);
 
       expect(res.status).toBe(200);
-      // Bebidas in s1, s2, s4; sin categoría (Pan) in s2, s3, s6.
       expect(res.body.data).toEqual([
         { categoryId: ids.drinks, categoryName: 'Bebidas', salesCount: 3, revenue: 4_000, cost: 1_600, profit: 2_400, profitMargin: 60, percentage: 53.33 },
         { categoryId: null, categoryName: 'Sin categoría', salesCount: 3, revenue: 3_500, cost: 700, profit: 2_800, profitMargin: 80, percentage: 46.67 },
@@ -342,7 +314,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('by-payment-method', { from: '2026-11-14', to: '2026-11-17' });
 
       expect(res.status).toBe(200);
-      // Efectivo: 1,000 (s1) + 2,500 (s2) + 300 (abono of s6 on the 17th). Tarjeta: 2,000 + 1,000.
       expect(res.body.data).toEqual([
         { paymentMethodId: ids.cash, paymentMethodName: 'Efectivo', paymentType: 'CASH', transactionCount: 3, totalAmount: 3_800, averageTicket: 1_266.67, percentage: 55.88 },
         { paymentMethodId: ids.card, paymentMethodName: 'Tarjeta', paymentType: 'CARD', transactionCount: 2, totalAmount: 3_000, averageTicket: 1_500, percentage: 44.12 },
@@ -370,7 +341,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('by-seller', DAYS_14_16);
 
       expect(res.status).toBe(200);
-      // Ana: s1, s2, s6 = 1,000 + 2,500 + 1,000, units 1 + 3 + 2. Beto: s3, s4 = 2,000 + 1,000, units 4 + 1.
       expect(res.body.data).toEqual([
         { sellerId: ids.ana, sellerName: 'Ana', salesCount: 3, totalRevenue: 4_500, averageTicket: 1_500, totalItems: 6 },
         { sellerId: ids.beto, sellerName: 'Beto', salesCount: 2, totalRevenue: 3_000, averageTicket: 1_500, totalItems: 5 },
@@ -416,13 +386,11 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
   });
 
   describe('paridad con la web', () => {
-    /** What the web's page sends: instants of the browser, any hour of the first and last day. */
     const webFilters = (from: string, to: string, storeId?: string) => ({
       dateRange: { startDate: new Date(`${from}T08:30:00-05:00`), endDate: new Date(`${to}T21:15:00-05:00`) },
       period: 'day',
       ...(storeId ? { storeId } : {}),
     });
-    /** The API's JSON of the web's answer: its dates as text, without the instant of each period. */
     const asJson = (report: Report, data: unknown): unknown => {
       const json = JSON.parse(JSON.stringify(data)) as { data: Record<string, unknown>[] };
       if (report === 'detailed') json.data = json.data.map(({ date: _date, ...row }) => row);

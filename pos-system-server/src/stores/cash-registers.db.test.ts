@@ -44,7 +44,6 @@ describe('administrar cajas por HTTP', () => {
     const { id } = (await create('Intacta')).body as { id: string };
 
     const post = await send('post', CASH_REGISTERS, owner, { storeId: alpha.store.id, name: 'De más', isActive: false });
-    // La caja no cambia de tienda: al editar, `storeId` es un campo que no existe.
     const patch = await send('patch', CASH_REGISTER, owner, { name: 'Editada de más', storeId: beta.store.id }, id);
 
     for (const res of [post, patch]) {
