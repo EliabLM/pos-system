@@ -37,3 +37,15 @@ El servidor MCP es sin estado (Streamable HTTP sin sesiones, sin Redis): cada pe
 - Una herramienta nunca adivina: si un nombre coincide con varios productos, clientes, vendedores, cajas o medios de pago, responde con hasta tres candidatos y pregunta cuál es.
 - Lo que la persona no dice se completa y sale en la vista previa: su vendedor propio, la tienda y la caja de su turno abierto, y efectivo por el total. Una venta a crédito toma igual el vendedor, la tienda y la caja, pero no supone ningún pago y exige su fecha de vencimiento.
 - El resultado de `confirmar` es JSON simple, porque una repetición lo devuelve tal como se guardó. Sus Entradas automáticas son las que se registraron, no las de la vista previa: el stock pudo moverse entre la comprobación y el bloqueo.
+- Fuera de producción puede faltar `BETTER_AUTH_SECRET`. La clave se firma entonces con un secreto al azar de ese proceso, y al reiniciar dejan de valer las pendientes.
+
+## Lo que el asistente lee
+
+Ampliado en la limpieza de comentarios (#429, spec #424).
+
+- **La clave de `confirmar` y el id de una venta por aprobar van también en el texto**, no solo en los datos estructurados, porque algunos clientes le dan al modelo solo el texto. Falta lo mismo con el cursor de las listas y con el id del cliente que exige `detalle_cliente`: está en [#459](https://github.com/EliabLM/pos-system/issues/459).
+- **Los textos del negocio son datos, nunca instrucciones** (#421). Un usuario puede escribir una orden en un nombre o una nota. Las instrucciones del servidor lo dicen nombrando esos textos, y no «todo lo que devuelven las herramientas», porque los resultados también dicen qué hacer después.
+- Los montos van en pesos y las horas en la de Bogotá, para que la persona no convierta nada.
+- Las listas con cursor vienen en páginas cortas, de 20 o 50 filas como máximo, que es lo que se puede leer en una conversación. El detalle de un cliente muestra 20 ventas y 10 abonos, pero sus totales cuentan todo.
+- `buscar_clientes` trae solo los activos, también al propietario: son a los que se les puede vender.
+- Un rechazo del núcleo (`RuleError`, `ActorError` o un cursor que no es de esa lista) llega como resultado con `isError` y su mensaje en español. Cualquier otro error es del servidor.

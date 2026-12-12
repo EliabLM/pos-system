@@ -9,7 +9,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 const SALES = '/api/v1/sales';
 const CANCEL = `${SALES}/{id}/cancel`;
 
-/** What a tenant sells with. */
 interface Shop {
   productId: string;
   cash: string;
@@ -68,7 +67,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     return res.body.id as string;
   };
 
-  /** A new person of `tenant` with its own open shift, in its own caja. */
   const withShift = async (tenant: Tenant, role: 'ADMIN' | 'OWNER' = 'ADMIN', base = 100_000) => {
     const member = await fixtures.createUser(`anula-${randomUUID().slice(0, 8)}`);
     await db.membership.create({
@@ -88,7 +86,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     return res.body.count as { expectedCash: number };
   };
 
-  /** The efectivo esperado, which the blind count only tells after counting. */
   const expectedCashOf = async (member: Member, shiftId: string) => (await count(member, shiftId, 0)).expectedCash;
 
   const close = async (member: Member, shiftId: string, countedCash: number) => {
@@ -97,7 +94,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     if (res.status !== 200) throw new Error(`close ${res.status}: ${res.text}`);
   };
 
-  /** A paid sale of `cash` + `transfer` pesos, in units of 1,000. */
   const sell = async (member: Member, shop: Shop, cash: number, transfer = 0) => {
     const res = await write(member, SALES, {
       sellerId: shop.seller,
@@ -112,7 +108,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     return res.body as { id: string; saleNumber: string };
   };
 
-  /** A venta a crédito of `total` pesos with nothing paid yet. */
   const sellOnCredit = async (member: Member, shop: Shop, total: number) => {
     const res = await write(member, SALES, {
       sellerId: shop.seller,
@@ -125,7 +120,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     return res.body as { id: string };
   };
 
-  /** An abono collected in `shiftId`, written as it is stored: its endpoint is #323. */
   const abono = async (saleId: string, shiftId: string, paymentMethodId: string, amount: number) => {
     await db.salePayment.create({ data: { saleId, shiftId, paymentMethodId, amount } });
   };
@@ -152,7 +146,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
       amount: m.amount.toNumber(),
       shiftId: m.shiftId,
     }));
-  /** Nothing of an annulment that was refused stays. */
   const expectUntouched = async (saleId: string, stock: number, status: 'PAID' | 'PENDING' = 'PAID') => {
     expect(await statusOf(saleId)).toBe(status);
     expect(await stockOf(alphaShop.productId)).toBe(stock);
@@ -185,12 +178,10 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
       balance: 0,
       notes: expect.stringContaining('CANCELADO: Cobré el producto que no era'),
     });
-    // Only the 2 units of the other sale stay out.
     expect(await stockOf(alphaShop.productId)).toBe(stock - 2);
     expect(await refundsOf(sale.id)).toEqual([]);
     const audit = await db.auditLog.findFirst({ where: { targetId: sale.id, actorUserId: member.id } });
     expect(audit?.newValues).toMatchObject({ status: 'CANCELLED', reason: 'Cobré el producto que no era' });
-    // Base plus the other sale: the cash of the cancelled one is no longer expected.
     expect(await expectedCashOf(member, shiftId)).toBe(102_000);
   });
 
@@ -206,11 +197,8 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('CANCELLED');
     expect(await stockOf(alphaShop.productId)).toBe(stock);
-    // Only what was collected in cash is handed back.
     expect(await refundsOf(sale.id)).toEqual([{ type: 'REFUND', amount: 10_000, shiftId: owner.shiftId }]);
-    // The base minus the devolución.
     expect(await expectedCashOf(owner.member, owner.shiftId)).toBe(10_000);
-    // The closed shift does not change (ADR 0001).
     const closed = await db.cashShift.findUniqueOrThrow({ where: { id: cashier.shiftId } });
     expect(closed.expectedCash?.toNumber()).toBe(110_000);
   });
@@ -240,7 +228,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
   });
 
   describe('con abonos en efectivo', () => {
-    /** A venta a crédito of one administrator and an abono of 3,000 collected by another. */
     const creditWithAbono = async () => {
       const seller = await withShift(alpha);
       const collector = await withShift(alpha);
@@ -496,7 +483,6 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     }
 
     expect(await statusOf(sale.id)).toBe('PAID');
-    // And in its own organization it is cancelled as any other.
     expect((await cancel(beta.owner, sale.id)).status).toBe(200);
   });
 });

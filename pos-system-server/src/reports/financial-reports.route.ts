@@ -7,11 +7,6 @@ import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { readReportQuery, reportQuery, reportRange } from './report-query.js';
 
-/**
- * Reportes financieros (#360): the three of the web, the owner's only. The
- * numbers come from `@pos/core/financial-reports`, the same functions the web
- * calls.
- */
 const TAG = 'Reportes';
 const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
 const GROUPING =
@@ -97,7 +92,6 @@ const profitabilityReport = component(
 );
 
 export const createFinancialReportRoutes = (actors: ActorResolver) => {
-  /** First await of every handler: the tenant the actor opens reaches the queries (#26). */
   const owner = (req: Parameters<typeof fromNodeHeaders>[0]) =>
     actors.requireActor(fromNodeHeaders(req), { roles: ['OWNER'] });
 

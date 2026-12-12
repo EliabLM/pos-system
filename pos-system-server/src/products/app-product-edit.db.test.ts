@@ -9,11 +9,6 @@ import { listen } from '../test/listen.js';
 
 const API_URL = 'https://api.example.test';
 
-/**
- * The E2E of spec #340: what the owner does in the app (#351), with the same
- * client and the same calls, over real HTTP against the real API and database.
- * Only the bucket is in memory. The screens are tested in pos-system-app.
- */
 describe('E2E: el propietario cambia el precio y la foto de un producto desde la app', () => {
   const app = createApp({ apiUrl: API_URL, imageStorage: new MemoryImageStorage() });
   const fixtures = createTenantFixtures(app);
@@ -42,13 +37,11 @@ describe('E2E: el propietario cambia el precio y la foto de un producto desde la
       return page.data.find((item) => item.id === id);
     };
 
-    // «Editar» → «Guardar».
     await unwrap(api.PATCH('/api/v1/products/{id}', { params: { path: { id } }, body: { salePrice: 3100 } }));
 
     expect(await detail()).toMatchObject({ salePrice: 3100, imageUrl: null });
     expect(await listed()).toMatchObject({ salePrice: 3100 });
 
-    // «Cambiar foto»: first the upload, then the product points to it.
     const photo = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#c33' } })
       .jpeg()
       .toBuffer();
@@ -59,7 +52,6 @@ describe('E2E: el propietario cambia el precio y la foto de un producto desde la
 
     expect(await detail()).toMatchObject({ salePrice: 3100, imageUrl: url });
     expect(await listed()).toMatchObject({ imageUrl: url });
-    // The address the app loads the photo from, without a session.
     const image = await request(app).get(new URL(url).pathname);
     expect(image.status).toBe(200);
     expect(image.headers['content-type']).toBe('image/webp');

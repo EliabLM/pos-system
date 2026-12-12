@@ -18,7 +18,6 @@ const MAX_BYTES = 256 * 1024;
 const png = (width = 64, height = 48) =>
   sharp({ create: { width, height, channels: 3, background: '#c33' } }).png().toBuffer();
 
-/** Random bytes as a PNG: no compression shrinks it, so it stays over the limit. */
 async function noisyPng(width: number, height: number): Promise<Buffer> {
   const raw = Buffer.alloc(width * height * 3);
   for (let index = 0; index < raw.length; index++) raw[index] = (index * 2654435761) >>> 24;
@@ -56,7 +55,6 @@ describe('imágenes de producto en la API', () => {
       stream.on('data', (chunk: Buffer) => chunks.push(chunk));
       stream.on('end', () => {
         const bytes = Buffer.concat(chunks);
-        // Problems stay JSON; an image stays bytes.
         done(null, String(stream.headers['content-type']).includes('json') ? JSON.parse(bytes.toString()) : bytes);
       });
     });
@@ -120,7 +118,6 @@ describe('imágenes de producto en la API', () => {
   });
 
   it('una imagen de 24 megapíxeles se procesa; una de más responde 422', async () => {
-    // WebP: a PNG of this size would not fit under the upload limit of the test.
     const solid = (width: number, height: number) =>
       sharp({ create: { width, height, channels: 3, background: '#c33' } }).webp().toBuffer();
 
@@ -134,7 +131,6 @@ describe('imágenes de producto en la API', () => {
       type: 'urn:pos-agil:problem:validation',
       detail: 'La imagen supera el máximo de 24 megapíxeles',
     });
-    // Encoding 24 megapixels takes seconds on a small machine.
   }, 30_000);
 
   it('respeta la orientación de la cámara y la transparencia', async () => {

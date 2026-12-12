@@ -14,12 +14,6 @@ import {
 } from '../test/assistant.js';
 import { createConfirmationKeys } from './confirmation-key.js';
 
-/**
- * Ventas por aprobar through the assistant (#335): the official MCP client
- * against the API on a throwaway PostgreSQL, with an owner and administrators in
- * two organizations. What a test checks is what the assistant reads and what
- * stays in the database.
- */
 const SECRET = 'test-confirmation-secret-0123456789abcdef';
 const ELEVEN_MINUTES = 11 * 60 * 1000;
 
@@ -49,7 +43,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
   let alpha: Tenant;
   let beta: Tenant;
   let alphaShop: Shop;
-  /** A second administrator of Alpha, in another store. */
   let north: { admin: Member; storeName: string };
   const clients: Client[] = [];
   const connections = new Map<string, Client>();
@@ -98,7 +91,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
 
   const salesOf = (tenant: Tenant) => db().sale.count({ where: { organizationId: tenant.organization.id } });
 
-  /** A product with 1 unit, cash, a seller for each person and an open shift for whoever sells. */
   const shopOf = async (tenant: Tenant): Promise<Shop> => {
     const organizationId = tenant.organization.id;
     for (const member of [tenant.owner, tenant.admin]) {
@@ -120,7 +112,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
     });
   };
 
-  /** The administrator asks for more units than there are: the sale waits for the owner. */
   const sendForApproval = async (member: Member, quantity = 3) => {
     const client = await as(member);
     const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Nike Zoom', quantity }] });
@@ -186,7 +177,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
         shortages: [{ product: 'Nike Zoom', requested: 3, available: 1, missing: 2 }],
         saleNumber: null,
       });
-      // The id is in the text too: it is how the owner names the sale to decide it.
       expect(answer.text).toContain(central);
       expect(answer.text).toContain('$360.000');
       expect(answer.text).not.toContain(foreign);
@@ -268,7 +258,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
         actorUserId: alpha.owner.id,
         metadata: { channel: 'ASSISTANT', assistant: { clientId: ASSISTANT_CLIENT_ID, name: ASSISTANT_NAME } },
       });
-      // #402: no row names whoever asked together with the channel of whoever approved.
       const mixed = await db().auditLog.findMany({
         where: {
           actorUserId: alpha.admin.id,
@@ -278,7 +267,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       });
       expect(mixed).toEqual([]);
 
-      // Whoever asked reads that they can deliver.
       const mine = await call(await as(alpha.admin), 'ventas_por_aprobar', { status: 'APPROVED' });
       expect(listed(mine).find((sale) => sale.id === id)).toMatchObject({ saleNumber: first.data.saleNumber });
       await setStock(alphaShop.shoeId, 1);
@@ -348,7 +336,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
         expect(answer.isError, name).toBe(true);
         expect(answer.text, name).toContain('Con el permiso Consultar');
       }
-      // It still reads them.
       expect(idsOf(await call(consultar, 'ventas_por_aprobar'))).toContain(id);
       expect((await pendingOf(id)).status).toBe('PENDING');
     });
@@ -410,7 +397,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       expect(again.text).toContain('ya fue rechazada');
     });
 
-    // Last: a shift in closing cannot be reopened.
     it('con el turno de quien la pidió en cierre no aprueba, pero sí deja rechazar', async () => {
       const id = await sendForApproval(north.admin);
       const { shiftId } = await pendingOf(id);
@@ -427,12 +413,7 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
     });
   });
 
-  /** The five points of the review of #378. */
   describe('ajustes de la revisión de #378', () => {
-    /**
-     * Runs `work` while another transaction holds what `lock` took, and returns
-     * `release` to commit it. Releases by itself so a failing test does not hang.
-     */
     const whileLocked = async <T>(
       lock: (tx: Prisma.TransactionClient) => Promise<unknown>,
       work: (release: () => void) => Promise<T>,
@@ -460,7 +441,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       }
     };
 
-    /** Resolves once some query of the API waits for a lock. */
     const untilBlocked = async () => {
       for (let attempt = 0; attempt < 200; attempt += 1) {
         const [row] = await db().$queryRaw<{ waiting: bigint }[]>`
@@ -525,7 +505,6 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       const { prepared, text } = await prepare(owner, 'preparar_venta', { items: [{ product: 'Nike Zoom', quantity: 3 }] });
       expect(text).toContain('2 de Nike Zoom');
 
-      // The last unit leaves between the check of the confirmation and the record.
       const done = await whileLocked(
         (tx) => tx.product.update({ where: { id: alphaShop.shoeId }, data: { currentStock: 0 } }),
         async (release) => {

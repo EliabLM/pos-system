@@ -71,23 +71,15 @@ const productChange = component(
 const productParams = z.object({ id: z.uuid().describe('Identificador del producto') });
 
 export interface ProductWriteRoutesOptions {
-  /** Where an image must be and a replaced one is deleted from; `null` when this deployment has no bucket. */
   storage: ImageStorage | null;
-  /** The absolute URL of a stored image path (`/api/images/…`). */
   imageUrl: (stored: string) => string;
 }
 
 const TAG = 'Catálogo';
 
-/**
- * The owner manages the products (#350). No `Idempotency-Key`: the writes of the
- * catalogue do not need one (spec #340).
- */
 export const createProductWriteRoutes = (actors: ActorResolver, options: ProductWriteRoutesOptions) => {
-  // First await of every handler: the tenant the actor opens reaches its queries (#26).
   const requireOwner = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
 
-  /** The request as the core reads it: the image by its stored path. */
   const toInput = <Body extends { imageKey?: string | null | undefined }>({ imageKey, ...rest }: Body) => ({
     ...rest,
     image: imageKey && `${PRODUCT_IMAGE_PATH}/${imageKey}`,

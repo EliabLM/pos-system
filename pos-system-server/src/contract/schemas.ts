@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import type { Problem } from '../shared/infra/http/problem.js';
 
-/**
- * The named schemas of the contract: each one is a `components.schemas` entry,
- * and a type of the same name in `@pos/dto-types`.
- */
 export const components = z.registry<{ id: string; description?: string }>();
 
 export function component<Schema extends z.ZodType>(id: string, schema: Schema, description?: string): Schema {
@@ -41,7 +37,6 @@ export const problemSchema = component(
   'Formato único de error de /api/v1 (RFC 9457)',
 );
 
-/** Query of every paginated list. */
 export const pageQuerySchema = z.object({
   cursor: z.string().min(1).optional().describe('`pageInfo.nextCursor` de la página anterior; sin él, la primera'),
   limit: z.coerce.number().int().min(1).max(100).default(20).describe('Cuántos elementos traer'),
@@ -56,6 +51,5 @@ const pageInfoSchema = component(
   }),
 );
 
-/** The response of a paginated list of `item`, published as `<name>`. */
 export const pageOf = <Item extends z.ZodType>(name: string, item: Item) =>
   component(name, z.object({ data: z.array(item), pageInfo: pageInfoSchema }));

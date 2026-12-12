@@ -3,11 +3,9 @@ import { createApp } from '../app.js';
 import { ASSISTANT_TOOLS } from '../assistant/tools/index.js';
 import { readContract } from '../test/contract.js';
 
-/** What `/api/v1/docs` says about the assistant (#337). */
 const description = async () =>
   (await readContract(createApp({ checkDatabase: async () => undefined }))).info.description;
 
-/** The text under one `###` heading. */
 const section = (text: string, heading: string) => text.split(`### ${heading}\n`)[1]?.split(/\n##/)[0] ?? '';
 
 describe('asistente por MCP en la documentación de la API', () => {

@@ -9,7 +9,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 const PAYMENTS = '/api/v1/sales/{id}/payments';
 const PAYMENT = '/api/v1/sales/{id}/payments/{paymentId}';
 
-/** What a tenant sells with: a product of 2,500, its payment methods and a seller. */
 interface Shop {
   product: string;
   cash: string;
@@ -67,7 +66,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
     return res.body.id as string;
   };
 
-  /** A new administrator of a store of `tenant`, with its own open shift. */
   const cashierWithShift = async (tenant: Tenant, label: string, storeId = tenant.store.id) => {
     const cashier = await fixtures.createUser(label);
     await db.membership.create({
@@ -76,7 +74,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
     return { cashier, shiftId: await openShift(tenant, cashier, label, storeId) };
   };
 
-  /** Sells `quantity` units (2,500 each) a crédito; returns the id of the sale. */
   const sellOnCredit = async (
     member: Member,
     shop: Shop,
@@ -130,7 +127,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
   const remove = (member: Member, saleId: string, paymentId: string, key?: string | null) =>
     change('delete', member, saleId, paymentId, undefined, key);
 
-  /** A venta a crédito of 10,000 with one abono recorded by a new administrator in its own shift. */
   const saleWithAbono = async (label: string, amount = 4_000) => {
     const { cashier, shiftId } = await cashierWithShift(alpha, label);
     const saleId = await sellOnCredit(cashier, alphaShop);
@@ -142,7 +138,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
   const saleOf = async (member: Member, id: string) =>
     (await request(app).get(`/api/v1/sales/${id}`).set('cookie', await as(member))).body;
 
-  /** The expected cash of a shift, as its responsible's blind count reveals it. */
   const expectedCashOf = async (member: Member, shiftId: string) => {
     const res = await request(app)
       .post(`/api/v1/shifts/${shiftId}/count`)
@@ -419,7 +414,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
     const { cashier, saleId, paymentId } = await saleWithAbono('alfa-campo-de-mas');
 
     const post = await pay(cashier, saleId, { paymentMethodId: alphaShop.cash, amount: 1_000, zzz: 1 });
-    // El medio de pago de un abono no se cambia: al corregir es un campo que no existe.
     const patch = await edit(cashier, saleId, paymentId, { amount: 1_000, paymentMethodId: alphaShop.transfer });
 
     for (const res of [post, patch]) {
@@ -441,7 +435,6 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       expect(less.body.payments).toEqual([expect.objectContaining({ id: paymentId, amount: 3_000, reference: 'corregido' })]);
       const all = await edit(cashier, saleId, paymentId, { amount: 10_000 });
       expect(all.body).toMatchObject({ status: 'PAID', balance: 0 });
-      // The reference it had stays when the change does not say it.
       expect(all.body.payments[0].reference).toBe('corregido');
       const back = await edit(cashier, saleId, paymentId, { amount: 2_000 });
       expect(back.body).toMatchObject({ status: 'CREDIT', balance: 8_000 });

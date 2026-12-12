@@ -10,7 +10,6 @@ import { createTenantFixtures, signIn, type Tenant } from '../test/fixtures.js';
 
 const V1 = '/api/v1';
 
-/** Another valid entry of the same catalogue: only units have an abbreviation, which is unique too. */
 const otherThan = (input: object, name: string, abbreviation: string) => ({
   ...input,
   name,
@@ -34,7 +33,6 @@ describe('escrituras de los catálogos por HTTP', () => {
     return cookie;
   };
 
-  /** A call by `email`, checked against the contract. `path` is the contract's, with `{id}`. */
   const call = async (method: HttpMethod, path: string, email: string, body?: object, id = '') => {
     const pending = request(app)[method](path.replace('{id}', id)).set('cookie', await as(email));
     const res = await (body ? pending.send(body) : pending);

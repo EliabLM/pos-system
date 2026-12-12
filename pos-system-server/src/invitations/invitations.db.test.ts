@@ -27,7 +27,6 @@ describe('invitaciones por HTTP', () => {
     assertMatchesContract(contract, res, 'post', INVITATIONS);
     return res;
   };
-  /** A pending invitation made through the API. */
   const invited = async (cookie: string, email: string, storeId: string) => {
     const res = await invite(cookie, { email, storeId });
     expect(res.status).toBe(201);
@@ -43,7 +42,6 @@ describe('invitaciones por HTTP', () => {
     assertMatchesContract(contract, res, 'delete', INVITATION);
     return res;
   };
-  /** The invitations the audit trail says were cancelled, among those of an e-mail. */
   const auditedAsCancelled = async (email: string) => {
     const ids = (await db.invitation.findMany({ where: { email }, select: { id: true } })).map((row) => row.id);
     const rows = await db.auditLog.findMany({
@@ -54,7 +52,6 @@ describe('invitaciones por HTTP', () => {
   };
   const statusOf = async (id: string) => (await db.invitation.findUniqueOrThrow({ where: { id } })).status;
   const idsOf = (res: request.Response) => (res.body.data as { id: string }[]).map((item) => item.id);
-  /** The invited person signs in and accepts, as the web's invitation page does. */
   const accept = async (person: Member, invitationId: string) => {
     const cookie = await signIn(app, person.email);
     const res = await request(app)
@@ -220,7 +217,6 @@ describe('invitaciones por HTTP', () => {
 
       expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
       await expect(db.invitation.count({ where: { email, status: 'pending' } })).resolves.toBe(1);
-      // Each of the other four is in the audit trail, once.
       const cancelled = await db.invitation.findMany({ where: { email, status: 'canceled' }, select: { id: true } });
       expect(cancelled).toHaveLength(4);
       await expect(auditedAsCancelled(email)).resolves.toEqual(cancelled.map((row) => row.id).sort());
@@ -301,8 +297,6 @@ describe('invitaciones por HTTP', () => {
       const { id } = await invited(betaOwner, person.email, beta.store.id);
       const cookie = await signIn(app, person.email);
 
-      // The request is let in with its session and then held at the invitation,
-      // so the baja commits before it goes on.
       const pending = await db.$transaction(
         async (tx) => {
           await tx.$executeRaw`LOCK TABLE invitations IN ACCESS EXCLUSIVE MODE`;
@@ -322,7 +316,6 @@ describe('invitaciones por HTTP', () => {
           );
           const removed = await request(app).delete(`/api/v1/users/${person.id}`).set('cookie', owner);
           expect(removed.status).toBe(200);
-          // Wrapped: returning the promise itself would hold the commit until it answers.
           return { response };
         },
         { timeout: 30_000 },
@@ -337,7 +330,6 @@ describe('invitaciones por HTTP', () => {
         status: 409,
         detail: 'Esta cuenta está dada de baja. Pide al propietario que la restaure antes de aceptar la invitación',
       });
-      // The web's invitation page reads `message`.
       expect(res.body.message).toBe(res.body.detail);
       await expect(
         db.membership.count({ where: { userId: person.id, organizationId: beta.organization.id } }),
@@ -366,7 +358,6 @@ describe('invitaciones por HTTP', () => {
         title: 'Conflicto',
         status: 409,
         detail,
-        // The web's invitation page reads `message`.
         message: detail,
       });
       await expect(db.membership.count({ where: { userId: person.id } })).resolves.toBe(0);
@@ -385,7 +376,6 @@ describe('invitaciones por HTTP', () => {
     const { id } = created.body as { id: string };
 
     await request(logging).get(INVITATIONS).set('cookie', cookie);
-    // Also written with other casing or a query: Express routes them the same.
     await request(logging).delete(`/API/v1/Invitations/${id}/?x=1`).set('cookie', cookie);
 
     await expect(statusOf(id)).resolves.toBe('canceled');

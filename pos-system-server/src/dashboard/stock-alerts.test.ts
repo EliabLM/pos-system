@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDashboardStockAlerts, type DashboardDb } from '@pos/core/dashboard';
 
-/**
- * Stock below zero (#362). The database rejects it (`products_current_stock_check`),
- * so it cannot be seeded in the HTTP tests: the use case runs on a fake database.
- */
 describe('alertas de stock con stock negativo', () => {
   const product = {
     id: 'p1',
@@ -19,7 +15,6 @@ describe('alertas de stock con stock negativo', () => {
   };
   const db = {
     product: { fields: { minStock: 'minStock' }, findMany: async () => [product] },
-    // 30 units in the 30 days: one a day.
     saleItem: { groupBy: async () => [{ productId: 'p1', _sum: { quantity: 30 } }] },
   } as unknown as DashboardDb;
 

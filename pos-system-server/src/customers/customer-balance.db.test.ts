@@ -8,7 +8,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 
 const BALANCE = '/api/v1/customers/{id}/balance';
 
-/** A store of a tenant with an administrator selling in its open shift. */
 interface Counter {
   cashier: Member;
   storeId: string;
@@ -64,7 +63,6 @@ describe('clientes: saldo por cobrar', { timeout: 20_000 }, () => {
     (await db.customer.create({ data: { organizationId: tenant.organization.id, firstName, lastName: 'Pérez', isActive } }))
       .id;
 
-  /** 4 units (10,000) to `customerId`: a crédito if it has a due date, paid in full otherwise. */
   const sell = async (
     counter: Counter,
     customerId: string,
@@ -112,7 +110,6 @@ describe('clientes: saldo por cobrar', { timeout: 20_000 }, () => {
     const settled = await sell(main, customerId, { dueDate: '2999-01-15' });
     await abonar(main, settled.id, 10_000);
     await abonar(main, overdue.id, 2_000);
-    // Neither a sale paid at once nor a cancelled one is owed.
     await sell(main, customerId);
     const cancelled = await sell(main, customerId, { dueDate: '2999-01-15', initial: 500 });
     await db.sale.update({ where: { id: cancelled.id }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
@@ -121,12 +118,10 @@ describe('clientes: saldo por cobrar', { timeout: 20_000 }, () => {
 
     expect(res.status).toBe(200);
     expect(res.body.balance).toBe(17_000);
-    // The one that fell due first goes first.
     expect(res.body.sales).toEqual([
       expect.objectContaining({ id: overdue.id, overdue: true, dueDate: '2026-01-15', total: 10_000, balance: 8_000 }),
       expect.objectContaining({ id: later.id, overdue: false, status: 'CREDIT', balance: 9_000 }),
     ]);
-    // The abonos, newest first, also the first payment and the ones of a sale already settled.
     expect(
       res.body.payments.map((payment: { amount: number; sale: { id: string } }) => [payment.sale.id, payment.amount]),
     ).toEqual([

@@ -61,7 +61,6 @@ const supplierQuery = z.object({
   status: z.enum(['active', 'inactive', 'all']).default('active').describe('Cuáles traer según su estado'),
 });
 
-/** Only what the contract publishes: the core also returns the latest purchases, for the web. */
 const toSupplier = (row: SupplierListItem): z.output<typeof supplier> => ({
   id: row.id,
   name: row.name,
@@ -78,7 +77,6 @@ const toSupplier = (row: SupplierListItem): z.output<typeof supplier> => ({
 const TAG = 'Proveedores';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Suppliers (#349): administration only. */
 export const createSupplierRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -91,7 +89,6 @@ export const createSupplierRoutes = (actors: ActorResolver) => [
     query: supplierQuery,
     responses: { 200: { description: 'Una página de proveedores', schema: pageOf('SupplierPage', supplier) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(supplierQuery.shape), req.query);
     const page = await listSuppliers(prisma, actor, filters, { cursor, limit });

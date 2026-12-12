@@ -1,18 +1,10 @@
 import { z } from 'zod';
 import { validate } from '../shared/infra/http/validate.js';
 
-/**
- * The filters every report of `/api/v1/reports` takes (#359): a range of
- * business days of Colombia, both included, and optionally one store. A report
- * adds its own with `reportQuery.extend()`; reading them with `readReportQuery`
- * checks the range too.
- */
 export const MIN_REPORT_YEAR = 2000;
 export const MAX_REPORT_YEAR = 2100;
-/** `to` at most this many days after `from`: a whole year back from today, leap years included. */
 export const MAX_REPORT_SPAN_DAYS = 366;
 
-/** A day of Colombia (`AAAA-MM-DD`) within the years the API reads. */
 export const businessDay = z.iso
   .date('Usa el formato AAAA-MM-DD')
   .refine(
@@ -33,11 +25,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysBetween = (from: string, to: string) =>
   (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
 
-/**
- * The query of a report, with `from` no later than `to` and at most
- * `MAX_REPORT_SPAN_DAYS` apart, so one request never reads years of sales; a
- * 422 otherwise.
- */
 export function readReportQuery<Query extends z.ZodObject<Pick<typeof reportQuery.shape, 'from' | 'to'>>>(
   query: Query,
   input: unknown,
@@ -56,7 +43,6 @@ export function readReportQuery<Query extends z.ZodObject<Pick<typeof reportQuer
   );
 }
 
-/** The report filters of the core, from the query. */
 export const reportRange = ({ from, to, storeId }: z.output<typeof reportQuery>) => ({
   startDate: from,
   endDate: to,

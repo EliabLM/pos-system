@@ -2,12 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { imageStorageFromEnv, productImageKey } from '@pos/core/images';
 
-/**
- * The real OCI adapter against the bucket (#347). Outside the CI: it needs the
- * S3_* variables and writes and deletes one object.
- *
- *   S3_ENDPOINT=… S3_REGION=… S3_BUCKET=… S3_ACCESS_KEY_ID=… S3_SECRET_ACCESS_KEY=… pnpm test:oci
- */
 const bucket = imageStorageFromEnv();
 
 describe.skipIf(!bucket)('adaptador de OCI Object Storage (con credenciales)', () => {
@@ -26,7 +20,6 @@ describe.skipIf(!bucket)('adaptador de OCI Object Storage (con credenciales)', (
       await bucket.delete(key);
     }
     expect(await bucket.exists(key)).toBe(false);
-    // Deleting what is not there is not an error.
     await bucket.delete(key);
   });
 });

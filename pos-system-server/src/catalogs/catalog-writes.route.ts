@@ -26,7 +26,6 @@ const description = z.string().trim().max(2000).nullish();
 const abbreviation = z.string().trim().min(1, 'La abreviación es requerida').max(20);
 const isActive = z.boolean().optional().describe('`false` lo desactiva y `true` lo reactiva');
 
-/** The body of an edit: any of the fields, at least one. */
 const changes = <Shape extends z.ZodRawShape>(id: string, shape: Shape) =>
   component(
     id,
@@ -91,19 +90,13 @@ const toUnitMeasure = ({ id, name, abbreviation, isActive }: z.output<typeof uni
 
 const TAG = 'Catálogo';
 
-/** What every write of a catalogue shares: owner only, and no `Idempotency-Key` (spec #340). */
 const write = { tag: TAG, access: 'session', problems: [409] } satisfies {
   tag: string;
   access: 'session';
   problems: [409];
 };
 
-/**
- * The owner manages the simple catalogues (#348). Deactivating and reactivating
- * is an edit of `isActive`; only unit measures can also be deleted.
- */
 export const createCatalogWriteRoutes = (actors: ActorResolver) => {
-  // First await of every handler: the tenant the actor opens reaches its queries (#26).
   const requireOwner = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
 
   return [

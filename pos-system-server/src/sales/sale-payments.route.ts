@@ -44,14 +44,12 @@ const paymentParams = saleParams.extend({ paymentId: z.uuid().describe('Identifi
 
 const TAG = 'Ventas';
 
-/** The sale as it stands after a write on one of its abonos, in the same transaction. */
 async function saleAfter(tx: Prisma.TransactionClient, actor: Actor, saleId: string) {
   const sale = await findSale(tx, actor, saleId);
   if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
   return toSale(sale);
 }
 
-/** Abonos of a venta a crédito (spec #317, #323). */
 export const createSalePaymentRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'post',

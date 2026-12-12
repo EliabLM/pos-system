@@ -17,7 +17,6 @@ describe('turnos: actual, opciones de caja y apertura', () => {
   let alpha: Tenant;
   let beta: Tenant;
   let contract: OpenApiDocument;
-  /** A second store of alpha, with its own caja. */
   let northStore: { id: string; name: string };
   const cookies = new Map<string, string>();
 
@@ -29,7 +28,6 @@ describe('turnos: actual, opciones de caja y apertura', () => {
     return cookie;
   };
 
-  /** Another administrator of `tenant`, bound to `storeId` (none: without a store). */
   const admin = async (tenant: Tenant, label: string, storeId: string | null = tenant.store.id) => {
     const member = await fixtures.createUser(label);
     await db.membership.create({
@@ -44,7 +42,6 @@ describe('turnos: actual, opciones de caja y apertura', () => {
       select: { id: true, name: true },
     });
 
-  /** A closed shift of the caja, counted `countedCash`, written as superuser. */
   const closedShift = (tenant: Tenant, cashRegisterId: string, by: Member, countedCash: number, closedAt: Date) =>
     db.cashShift.create({
       data: {

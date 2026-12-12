@@ -9,7 +9,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 const SALES = '/api/v1/sales';
 const ENTRY_REASON = 'Entrada automática por venta sin stock';
 
-/** What a tenant's owner sells with, with its own shift open. */
 interface Shop {
   cash: string;
   seller: string;
@@ -57,14 +56,12 @@ describe('ventas: el propietario vende sin stock', { timeout: 20_000 }, () => {
     };
   };
 
-  /** A product of the tenant, 3.000 a unit, with the stock it says. */
   const product = (name: string, currentStock: number, tenant: Tenant = alpha) =>
     db.product.create({
       data: { organizationId: tenant.organization.id, name, costPrice: 1_000, salePrice: 3_000, currentStock },
       select: { id: true, name: true },
     });
 
-  /** A sale of `quantity` units of each product, paid in cash. */
   const saleOfUnits = (shop: Shop, lines: { id: string; quantity: number }[], overrides: Record<string, unknown> = {}) => ({
     sellerId: shop.seller,
     status: 'PAID',
@@ -86,7 +83,6 @@ describe('ventas: el propietario vende sin stock', { timeout: 20_000 }, () => {
   const stockOf = async (productId: string) =>
     (await db.product.findUniqueOrThrow({ where: { id: productId }, select: { currentStock: true } })).currentStock;
 
-  /** The stock movements of a sale, in the order they happened. */
   const movementsOf = (saleId: string) =>
     db.stockMovement.findMany({
       where: { reference: saleId },

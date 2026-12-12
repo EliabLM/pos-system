@@ -50,7 +50,6 @@ const settingParams = z.object({ key: keyField.describe('Clave de la configuraci
 const TAG = 'Configuración';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Configuration of the business (#349): any member reads the giro; the rest is the owner's. */
 export const createBusinessConfigRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -61,7 +60,6 @@ export const createBusinessConfigRoutes = (actors: ActorResolver) => [
     access: 'session',
     responses: { 200: { description: 'La configuración', schema: businessConfig } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     return { status: 200, body: await getBusinessConfig(prisma, actor) };
   }),

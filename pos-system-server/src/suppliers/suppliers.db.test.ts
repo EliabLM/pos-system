@@ -116,7 +116,6 @@ describe('proveedores por HTTP', () => {
       expect(await db.supplier.findUniqueOrThrow({ where: { id: res.body.id } })).toMatchObject({
         organizationId: alpha.organization.id,
       });
-      // Dos sin NIT no chocan entre sí.
       expect((await create({ name: 'Otro sin NIT', taxId: '' })).status).toBe(201);
     });
 

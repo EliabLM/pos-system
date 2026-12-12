@@ -18,7 +18,6 @@ describe('GET /api/v1/customers', () => {
   let contract: OpenApiDocument;
   const cookies = new Map<string, string>();
 
-  /** A customer of `tenant`, written as superuser. */
   const customer = (
     tenant: Tenant,
     firstName: string,
@@ -131,7 +130,6 @@ describe('GET /api/v1/customers', () => {
 
   it('la paginación por cursor recorre toda la lista sin repetir ni saltar', async () => {
     const gamma = await fixtures.createTenant('gamma-clientes');
-    // Same names on purpose: the order must still be total.
     const created = await Promise.all(
       Array.from({ length: 7 }, (_, index) => customer(gamma, index < 4 ? 'Igual' : `Cliente ${index}`, 'Mismo')),
     );

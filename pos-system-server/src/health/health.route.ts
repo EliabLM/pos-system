@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 
-/** `SELECT 1` against Postgres: resolves when the database answers. */
 export type ReadinessCheck = () => Promise<void>;
 
 const health = component('Health', z.object({ status: z.literal('ok') }));
@@ -11,7 +10,6 @@ const unavailable = component('Unavailable', z.object({ status: z.literal('unava
 
 export function createHealthRoutes(checkDatabase: ReadinessCheck) {
   return [
-    // Liveness: the process answers. No database, no dependencies.
     defineRoute({
       method: 'get',
       path: '/health',
@@ -22,8 +20,6 @@ export function createHealthRoutes(checkDatabase: ReadinessCheck) {
       unlimited: true,
       responses: { 200: { description: 'El proceso responde', schema: health } },
     }).handle(async () => ({ status: 200, body: { status: 'ok' } })),
-    // Readiness: 200 only when the database answers. 503 otherwise (no driver
-    // details in the body: they carry host/port/credential hints).
     defineRoute({
       method: 'get',
       path: '/ready',

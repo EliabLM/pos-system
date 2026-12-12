@@ -38,7 +38,6 @@ describe('escrituras de productos en /api/v1', () => {
     return res;
   };
 
-  /** A valid body whose name no other test uses. */
   const body = (fields: Record<string, unknown> = {}) => ({
     name: `Producto ${randomUUID().slice(0, 8)}`,
     costPrice: 1000,
@@ -48,7 +47,6 @@ describe('escrituras de productos en /api/v1', () => {
 
   const keyOf = (tenant: Tenant) => `${tenant.organization.id}/products/${randomUUID()}.webp`;
 
-  /** An image already in the bucket, as `POST /images` leaves it. */
   const storedImage = async (tenant: Tenant) => {
     const key = keyOf(tenant);
     await storage.put(key, Buffer.from('webp'), 'image/webp');
@@ -63,7 +61,6 @@ describe('escrituras de productos en /api/v1', () => {
     return res;
   };
 
-  /** A product of `tenant` created through the API. */
   const existing = async (tenant: Tenant, fields: Record<string, unknown> = {}) => {
     const res = await create(tenant.owner.email, body(fields));
     expect(res.status).toBe(201);
@@ -75,7 +72,6 @@ describe('escrituras de productos en /api/v1', () => {
 
   const countNamed = (name: string) => fixtures.db.product.count({ where: { name } });
 
-  /** A category, brand or unit measure of `tenant`, by the field of a product that points at it. */
   const referenceOf = (tenant: Tenant, field: string) => {
     const organizationId = tenant.organization.id;
     const suffix = randomUUID().slice(0, 8);
@@ -211,7 +207,6 @@ describe('escrituras de productos en /api/v1', () => {
 
       expect(repeated.status).toBe(409);
       expect(repeated.body.detail).toBe(message);
-      // Another organization may use it.
       expect((await create(beta.owner.email, body({ [field]: value }))).status).toBe(201);
     });
 
@@ -368,7 +363,6 @@ describe('escrituras de productos en /api/v1', () => {
 
       const changed = await update(alpha.owner.email, product.id, { imageKey: second });
       expect(changed.body.imageUrl).toBe(`${API_URL}/api/v1/images/${second}`);
-      // The twin still shows it.
       expect(await storage.exists(first)).toBe(true);
 
       await update(alpha.owner.email, twin.id, { imageKey: null });

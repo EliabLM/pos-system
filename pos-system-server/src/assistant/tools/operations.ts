@@ -18,14 +18,6 @@ import { findStoredResponse, runIdempotent } from '@pos/core/idempotency';
 import { bogota, bogotaIso, cop } from '../format.js';
 import { defineTool, type AssistantContext } from '../tool.js';
 
-/**
- * The tools that write (#334, ADR 0004), always in two steps: a `preparar_*`
- * validates with the core, writes nothing and returns the summary and a key;
- * `confirmar` receives only that key and records. See `confirmation-key.ts`
- * and `@pos/core/assistant-operations`.
- */
-
-/** The operation of `runIdempotent`: the key is the confirmation's, the payload the signed operation. */
 const CONFIRM_OPERATION = 'assistant.confirm';
 
 export const KEY_INVALID_MESSAGE =
@@ -40,7 +32,6 @@ export const KEY_EXPIRED_MESSAGE =
 const money = z.number().max(9_999_999_999.99, 'El monto es demasiado grande');
 const text = (max: number) => z.string().trim().max(max, `No puede superar ${max} caracteres`);
 
-/** What every `preparar_*` answers: the summary to show and the key to confirm it. */
 const prepared = <Summary extends z.ZodObject>(summary: Summary) =>
   z.object({
     key: z.string().describe('Clave para `confirmar`. Úsala tal cual, solo después de que la persona acepte el resumen'),
@@ -48,7 +39,6 @@ const prepared = <Summary extends z.ZodObject>(summary: Summary) =>
     summary,
   });
 
-/** Signs what was prepared for this person and connection, and the closing lines of its text. */
 function sign(context: AssistantContext, operation: AssistantOperation) {
   const { token, claims } = context.keys.issue({
     userId: context.actor.userId,
@@ -60,16 +50,11 @@ function sign(context: AssistantContext, operation: AssistantOperation) {
   return {
     key: token,
     expiresAt: bogotaIso(expiresAt),
-    // In the text too: a client may give the model only the text, not the structured data.
     footer:
       `Todavía no se ha registrado nada. Si la persona está de acuerdo, llama a confirmar con esta clave ` +
       `(vence ${bogota(expiresAt)}):\n${token}`,
   };
 }
-
-// ---------------------------------------------------------------------------
-// preparar_venta
-// ---------------------------------------------------------------------------
 
 const saleSummary = z.object({
   store: z.string().describe('Tienda del turno abierto'),
@@ -190,10 +175,6 @@ export const prepareSaleTool = defineTool({
   },
 });
 
-// ---------------------------------------------------------------------------
-// preparar_abono
-// ---------------------------------------------------------------------------
-
 export const preparePaymentTool = defineTool({
   name: 'preparar_abono',
   title: 'Preparar abono',
@@ -233,10 +214,6 @@ export const preparePaymentTool = defineTool({
     };
   },
 });
-
-// ---------------------------------------------------------------------------
-// preparar_apertura
-// ---------------------------------------------------------------------------
 
 export const prepareOpeningTool = defineTool({
   name: 'preparar_apertura',
@@ -278,10 +255,6 @@ export const prepareOpeningTool = defineTool({
   },
 });
 
-// ---------------------------------------------------------------------------
-// preparar_ingreso y preparar_retiro
-// ---------------------------------------------------------------------------
-
 const MOVEMENT_LABEL = { DEPOSIT: 'ingreso', WITHDRAWAL: 'retiro' } as const;
 
 const movementTool = (type: 'DEPOSIT' | 'WITHDRAWAL') =>
@@ -322,10 +295,6 @@ const movementTool = (type: 'DEPOSIT' | 'WITHDRAWAL') =>
 
 export const prepareDepositTool = movementTool('DEPOSIT');
 export const prepareWithdrawalTool = movementTool('WITHDRAWAL');
-
-// ---------------------------------------------------------------------------
-// preparar_aprobacion
-// ---------------------------------------------------------------------------
 
 function decisionText(preview: DecisionPreview, footer: string): string {
   const approve = preview.decision === 'APPROVE';
@@ -390,10 +359,6 @@ export const prepareDecisionTool = defineTool({
   },
 });
 
-// ---------------------------------------------------------------------------
-// confirmar
-// ---------------------------------------------------------------------------
-
 const confirmedSchema = z.object({
   kind: z
     .enum(['sale', 'approval', 'payment', 'opening', 'movement', 'approved', 'rejected'])
@@ -423,7 +388,6 @@ const confirmedSchema = z.object({
   shortages: z.array(z.object({ product: z.string(), missing: z.int() })).optional(),
 });
 
-/** The constancy of what was recorded. */
 function confirmedText(done: ConfirmedOperation): string {
   switch (done.kind) {
     case 'sale':
@@ -492,7 +456,6 @@ export const confirmTool = defineTool({
 
     const request = { key: claims.key, operation: CONFIRM_OPERATION, payload: claims.operation };
     if (keys.expired(claims)) {
-      // A retry of a confirmation that went through still gets its answer.
       const stored = await findStoredResponse(prisma, actor, request);
       if (stored) return answerOf(stored.body as unknown as ConfirmedOperation);
       throw new RuleError('CONFLICT', KEY_EXPIRED_MESSAGE);
@@ -507,7 +470,6 @@ export const confirmTool = defineTool({
       status: 200,
       body: await confirmAssistantOperation(tx, assistantActor, claims.operation),
     }));
-    // What `runIdempotent` stored is the JSON of a `ConfirmedOperation` this tool wrote.
     return answerOf(body as unknown as ConfirmedOperation);
   },
 });

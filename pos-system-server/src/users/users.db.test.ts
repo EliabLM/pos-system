@@ -21,9 +21,7 @@ describe('usuarios y membresías por HTTP', () => {
   const { db } = fixtures;
   let alpha: Tenant;
   let beta: Tenant;
-  /** Admin of alpha that is also admin of beta: their identity is shared. */
   let shared: Member;
-  /** Second owner of alpha (#193). */
   let coOwner: Member;
   let owner: string;
   let admin: string;
@@ -51,7 +49,6 @@ describe('usuarios y membresías por HTTP', () => {
         .send({ email, password })
     ).status;
 
-  /** A fresh admin of alpha with their own seller, a session and an assistant connection. */
   const newAdmin = async (label: string) => {
     const member = await fixtures.createUser(label);
     const organizationId = alpha.organization.id;
@@ -66,10 +63,6 @@ describe('usuarios y membresías por HTTP', () => {
     return { member, cookie };
   };
 
-  /**
-   * Races `call` against a write of another connection: the write is committed
-   * only when the call is waiting on it (or has already answered).
-   */
   const whileUncommitted = async <T>(
     write: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<unknown>,
     call: () => Promise<T>,
@@ -88,7 +81,6 @@ describe('usuarios y membresías por HTTP', () => {
           },
           { timeout: 20_000, interval: 50 },
         );
-        // Wrapped: returning the promise itself would hold the commit until it answers.
         return { response };
       },
       { timeout: 30_000 },
@@ -96,7 +88,6 @@ describe('usuarios y membresías por HTTP', () => {
     return pending.response;
   };
 
-  /** What a baja changes, to compare before and after. */
   const lifecycleOf = async (userId: string) => {
     const organizationId = alpha.organization.id;
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
@@ -204,7 +195,6 @@ describe('usuarios y membresías por HTTP', () => {
 
       expect(detail.body).toMatchObject({ id: member.id, role: 'OWNER' });
       expect(edited.body).toMatchObject({ id: member.id, role: 'OWNER' });
-      // The next tests count the people of the organization.
       await db.membership.deleteMany({ where: { userId: member.id } });
     });
 
@@ -384,7 +374,6 @@ describe('usuarios y membresías por HTTP', () => {
       expect(res.body).toMatchObject({ id: target.member.id, status: 'ACTIVE', role: 'ADMIN' });
       expect(await lifecycleOf(target.member.id)).toMatchObject(ALIVE);
       expect(await signInStatus(target.member.email, 'Registro#2026')).toBe(200);
-      // Restoring does not bring the assistant back: it connects again.
       expect((await lifecycleOf(target.member.id)).connections).toBe(0);
     });
 
@@ -461,7 +450,6 @@ describe('usuarios y membresías por HTTP', () => {
       const userId = target.member.id;
       const before = await lifecycleOf(userId);
 
-      // What accepting an invitation of beta writes, still uncommitted.
       const res = await whileUncommitted(
         (tx) => tx.membership.create({ data: { userId, organizationId: beta.organization.id, role: 'ADMIN' } }),
         () => send('delete', USER, owner, userId),

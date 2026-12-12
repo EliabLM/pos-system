@@ -33,7 +33,6 @@ describe('compras por HTTP', () => {
   let alphaStock: Stock;
   let betaStock: Stock;
 
-  /** A request checked against the contract. `key: null` sends no `Idempotency-Key`. */
   const send = async (
     method: HttpMethod,
     path: string,
@@ -136,7 +135,6 @@ describe('compras por HTTP', () => {
       const before = await count();
       const item = { productId: alphaStock.rice, quantity: 1, unitCost: 1_000 };
 
-      // El total y el estado los pone el servidor: enviarlos es un campo que no existe.
       const inBody = await create(order(alphaStock, { total: 1, status: 'RECEIVED' }));
       const inItem = await create(order(alphaStock, { items: [{ ...item, unitPrice: 1 }] }));
 
@@ -193,7 +191,6 @@ describe('compras por HTTP', () => {
       const before = await db.purchase.count({ where: { organizationId } });
       const line = (quantity: number, unitCost: number) => ({ productId: alphaStock.rice, quantity, unitCost });
 
-      // One line alone, past MAX_SAFE_INTEGER in cents; and two that only pass added up.
       const huge = await create(order(alphaStock, { items: [line(1_000_000, 9_999_999_999.99)] }));
       const added = await create(order(alphaStock, { items: [line(1, 6_000_000_000), line(1, 4_000_000_000)] }));
 
@@ -289,7 +286,6 @@ describe('compras por HTTP', () => {
     });
 
     it('recibir y cancelar a la vez la misma compra deja pasar solo una', async () => {
-      // Several rounds: who gets the lock first changes from one to the next.
       for (let round = 0; round < 5; round++) {
         const created = await create(order(alphaStock));
         const before = await stockOf(alphaStock.rice);

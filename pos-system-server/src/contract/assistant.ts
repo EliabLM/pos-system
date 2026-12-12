@@ -2,11 +2,6 @@ import { OFFLINE_SCOPE, READ_SCOPE, WRITE_SCOPE } from '../assistant/authorizati
 import { ASSISTANT_TOOLS } from '../assistant/tools/index.js';
 import type { AnyAssistantTool } from '../assistant/tool.js';
 
-/**
- * The assistant over MCP in the API's documentation (#337). OAuth and MCP are
- * their own protocols, outside the paths of the contract, so they are written
- * in its description; the catalog comes from the tools the server registers.
- */
 const REPOSITORY = 'https://github.com/EliabLM/pos-system/blob/main';
 
 const catalog = (tools: readonly AnyAssistantTool[]) =>

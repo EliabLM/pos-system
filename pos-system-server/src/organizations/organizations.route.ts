@@ -11,21 +11,13 @@ import { component } from '../contract/schemas.js';
 import { TooManyRequestsError } from '../shared/domain/errors.js';
 import { validate } from '../shared/infra/http/validate.js';
 
-/** Creations a person, and a client IP, may try per hour (#405). */
 const CREATIONS_PER_HOUR = 10;
 const TOO_MANY_MESSAGE = 'Hiciste demasiados intentos de registrar un negocio. Intenta de nuevo más tarde';
 
-/**
- * Its own limit, far below the API's: creations go one at a time, each one
- * waiting holds a connection of the pool, and the 409 tells which NIT already
- * has a business. `ip` is `req.ip`: the address Traefik saw (`trust proxy`),
- * never one the client wrote in a header.
- */
 function createCreationLimit() {
   const perUser = createWindowLimiter(CREATIONS_PER_HOUR, 60 * 60 * 1000);
   const perIp = createWindowLimiter(CREATIONS_PER_HOUR, 60 * 60 * 1000);
   return (userId: string, ip: string) => {
-    // A person over their own limit does not use up that of the others behind the same IP.
     const over = perUser.hit(userId) ?? perIp.hit(ipKeyGenerator(ip));
     if (over) throw new TooManyRequestsError(TOO_MANY_MESSAGE, over.retryAfterSeconds);
   };
@@ -71,11 +63,6 @@ const organization = component(
   }),
 );
 
-/**
- * Onboarding (#357): the only endpoint for someone without an organization. It
- * asks for a session of this API (an assistant's token is not one) of a person
- * with no membership at all, and it reads nothing of any organization.
- */
 export const createOrganizationRoute = (actors: ActorResolver) => {
   const countCreation = createCreationLimit();
   return defineRoute({

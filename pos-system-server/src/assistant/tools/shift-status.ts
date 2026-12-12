@@ -45,7 +45,6 @@ const amount = (value: { toNumber(): number }) => value.toNumber();
 const unclosedStatus = (shift: ShiftWithRelations): z.output<typeof unclosed> =>
   shift.status === 'CLOSING' ? 'CLOSING' : 'OPEN';
 
-/** The person's shift and, for the OWNER, the other open shifts (#332). */
 export const shiftStatusTool = defineTool({
   name: 'estado_turno',
   title: 'Estado del turno',

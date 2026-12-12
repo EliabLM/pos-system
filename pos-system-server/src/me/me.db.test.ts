@@ -84,14 +84,12 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
   });
 
   it('la cookie de la web no entra a /api/v1', async () => {
-    // The web's Better Auth: same database and secret, its own cookie name.
     const web = createAuth({ channel: 'WEB', plugins: [] });
     const signedIn = await web.api.signInEmail({
       body: { email: alpha.owner.email, password: PASSWORD },
       asResponse: true,
     });
     const webCookie = signedIn.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
-    // It is a live session for the web.
     await expect(web.api.getSession({ headers: new Headers({ cookie: webCookie }) })).resolves.not.toBeNull();
 
     problem(await me(webCookie), 401);
@@ -101,7 +99,6 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
     const cookie = await signIn(app, alpha.admin.email);
     expect((await me(cookie)).status).toBe(200);
 
-    // What the web does when the owner changes a member's password (#176).
     await fixtures.db.session.deleteMany({ where: { userId: alpha.admin.id } });
 
     problem(await me(cookie), 401);

@@ -8,7 +8,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 
 const SALES = '/api/v1/sales';
 
-/** What a tenant sells with: two products, its payment methods and a seller. */
 interface Shop {
   rice: { id: string; name: string };
   oil: { id: string; name: string };
@@ -58,7 +57,6 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
     };
   };
 
-  /** A new administrator of `tenant` with its own open shift, in its own caja. */
   const cashierWithShift = async (tenant: Tenant, label: string) => {
     const cashier = await fixtures.createUser(label);
     await db.membership.create({
@@ -88,7 +86,6 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
     return res;
   };
 
-  /** 2 rice (5,000) + 1 oil (12,000.50) = 17,000.50, paid in cash and by transfer. */
   const paidSale = (shop: Shop, overrides: Record<string, unknown> = {}) => ({
     sellerId: shop.seller,
     status: 'PAID',
@@ -148,7 +145,6 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       .toEqual(expect.arrayContaining([['CASH', 10_000], ['TRANSFER', 7_000.5]]));
     expect(await stockOf(alphaShop.rice.id)).toBe(rice - 2);
     expect(await stockOf(alphaShop.oil.id)).toBe(oil - 1);
-    // The cash entered the actor's shift.
     expect(await db.salePayment.count({ where: { saleId: res.body.id, shiftId } })).toBe(2);
   });
 
@@ -176,7 +172,6 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       paid: 2_000.5,
       balance: 15_000,
     });
-    // Without any payment, too.
     const unpaid = await sell(cashier, paidSale(alphaShop, { status: 'CREDIT', dueDate: '2027-01-15', payments: [] }));
     expect(unpaid.status).toBe(201);
     expect(unpaid.body).toMatchObject({ paid: 0, balance: 17_000.5 });
@@ -389,7 +384,6 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
         .set('idempotency-key', key)
         .send(body);
       expect(rejected.status).toBe(409);
-      // Another person, same key: keys are per person.
       expect((await sell(cashier, body, key)).status).toBe(201);
       expect(await salesOf(shiftId)).toBe(1);
     });

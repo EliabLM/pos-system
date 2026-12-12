@@ -13,10 +13,6 @@ import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { readReportQuery, reportQuery, reportRange } from './report-query.js';
 
-/**
- * Reportes de ventas (#359): the five of the web, the owner's only. The numbers
- * come from `@pos/core/sales-reports`, the same functions the web calls.
- */
 const TAG = 'Reportes';
 const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
 const cop = (description: string) => z.number().describe(`${description}, en pesos colombianos (COP)`);
@@ -156,7 +152,6 @@ const sellerRows = component(
 );
 
 export const createSalesReportRoutes = (actors: ActorResolver) => {
-  /** First await of every handler: the tenant the actor opens reaches the queries (#26). */
   const owner = (req: Parameters<typeof fromNodeHeaders>[0]) =>
     actors.requireActor(fromNodeHeaders(req), { roles: ['OWNER'] });
 

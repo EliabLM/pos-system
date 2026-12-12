@@ -8,7 +8,6 @@ import { bogota, bogotaDay, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
 import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
 
-/** How much of a customer's history fits in a conversation; the totals count everything. */
 const CREDIT_SALES_SHOWN = 20;
 const PAYMENTS_SHOWN = 10;
 
@@ -51,7 +50,6 @@ export const searchCustomersTool = defineTool({
   }),
   output: z.object({ customers: z.array(customer), nextCursor }),
   run: async ({ actor }, { search, limit, cursor }) => {
-    // Only the active ones, also for the OWNER: the ones one can sell to.
     const page = await listCustomers(prisma, actor, { search }, { cursor, limit });
     const customers = page.data.map(toCustomer);
     const text =

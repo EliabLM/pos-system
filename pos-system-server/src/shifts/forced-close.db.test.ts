@@ -29,7 +29,6 @@ describe('turnos: cierre forzado del propietario', { timeout: 20_000 }, () => {
     return cookie;
   };
 
-  /** A new administrator of alpha with its own caja, so each test starts clean. */
   const cashier = async () => {
     const label = `forzado-${++people}`;
     const member = await fixtures.createUser(label);
@@ -43,7 +42,6 @@ describe('turnos: cierre forzado del propietario', { timeout: 20_000 }, () => {
     return { member, caja };
   };
 
-  /** A cashier with an open shift of base 100.000. */
   const withShift = async () => {
     const person = await cashier();
     const res = await request(app)

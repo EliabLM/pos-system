@@ -134,7 +134,6 @@ const writeRoute = (
     }));
   });
 
-/** Movimientos de stock (#352): inventory is the owner's, reads included. */
 export const createStockMovementRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -147,7 +146,6 @@ export const createStockMovementRoutes = (actors: ActorResolver) => [
     query: movementQuery,
     responses: { 200: { description: 'Una página de movimientos', schema: pageOf('StockMovementPage', stockMovement) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(movementQuery.shape), req.query);
     const page = await listStockMovements(prisma, actor, filters, { cursor, limit });

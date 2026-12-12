@@ -6,30 +6,9 @@ import { createApp } from '../app.js';
 import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
-/** A day of Colombia (UTC-5 all year), `days` from today. */
 const dayFromToday = (days = 0) =>
   new Date(Date.now() - 5 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/**
- * The business numbers through the assistant (#364): sales summary, stock alerts
- * and pending purchases, with the official MCP client, for an OWNER and an ADMIN
- * in two organizations. Totals are worked out by hand from the seeded data and
- * compared with what `/api/v1` answers for the same data.
- *
- * Alpha, today (Arroz $2.500, Aceite $10.000):
- * - centro: Ana sells 2 Arroz in cash ($5.000);
- * - centro: Beto sells 1 Aceite in cash ($10.000);
- * - centro: Beto sells 2 Arroz on credit ($5.000), $1.000 paid in cash;
- * - norte: Ana sells 6 Arroz by transfer ($15.000);
- * - centro: one more sale of 2 Arroz, cancelled.
- * And on 3 March 2026, centro: Ana sold 1 Aceite ($10.000).
- *
- * That leaves 8 Arroz (minimum 30) and 1 Aceite (minimum 20); Gorra has none
- * (minimum 5) and never sold.
- *
- * Purchases of alpha: two pending (Sol: 10 Arroz and 5 Aceite, $40.000; then
- * La Palma: 2 Aceite, $12.000), one received and one cancelled.
- */
 describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, () => {
   let api: Awaited<ReturnType<typeof listenFirst>>;
   let server: ReturnType<typeof createApp>;
@@ -39,7 +18,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
   let northStore: { id: string; name: string };
   const clients = new Map<string, Client>();
 
-  /** The assistant of a person, connected once with Consultar: reading needs no more. */
   const assistantOf = async (member: Member): Promise<Client> => {
     const cached = clients.get(member.email);
     if (cached) return cached;
@@ -59,7 +37,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
     };
   };
 
-  /** What `/api/v1` answers to a person. */
   const fromApi = async <Body>(member: Member, path: string): Promise<Body> => {
     const res = await request(server).get(path).set('cookie', await signIn(server, member.email));
     if (res.status !== 200) throw new Error(`${path} ${res.status}: ${res.text}`);
@@ -72,7 +49,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
     return res.body as { id: string };
   };
 
-  /** A cashier with its open shift in a store. */
   const openCounter = async (tenant: Tenant, cashier: Member, storeId: string, label: string) => {
     const post = poster(await signIn(server, cashier.email));
     const caja = await fixtures.db.cashRegister.create({
@@ -156,7 +132,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
     const sol = await supplier(alpha, 'Distribuidora Sol');
     const palma = await supplier(alpha, 'La Palma');
     const betaSupplier = await supplier(beta, 'Proveedor Beta');
-    // Receiving adds stock: it goes to a product that no alert looks at.
     const bag = await product(alpha, 'Bolsa', { costPrice: 50, salePrice: 100, currentStock: 500, minStock: 0 });
     const buyer = async (owner: Member) => {
       const cookie = await signIn(server, owner.email);
@@ -296,7 +271,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       const march = await summary(alpha.owner, { from: '2026-03-01', to: '2026-03-31' });
       expect(march.data).toMatchObject({ from: '2026-03-01', to: '2026-03-31', total: 10_000, salesCount: 1 });
       expect(march.data.groups.map((row) => row.name)).toEqual(['Aceite']);
-      // The separators of the date depend on the ICU of Node.
       expect(march.text).toMatch(/^Del 1 .*mar.* 2026 al 31 .*mar.* 2026\./);
 
       const month = await summary(alpha.owner);
@@ -438,7 +412,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       const answer = await alerts(alpha.admin);
 
       expect(answer.data.store).toBe(alpha.store.name);
-      // Centro sells 4 Arroz a month, not the 10 of both stores.
       expect(brief(answer)).toEqual([
         ['Gorra', 0, 'critical', null],
         ['Aceite', 1, 'critical', 30],
@@ -563,7 +536,6 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
   });
 
   it('las tres herramientas están en Consultar y se anuncian como de solo lectura', async () => {
-    // `assistantOf` connects with Consultar only, for the owner and the admin alike.
     const { tools } = await (await assistantOf(alpha.owner)).listTools();
     for (const name of ['resumen_ventas', 'alertas_stock', 'compras_pendientes']) {
       expect(tools.find((tool) => tool.name === name)?.annotations, name).toMatchObject({ readOnlyHint: true });

@@ -143,7 +143,6 @@ async function readBack(db: Prisma.TransactionClient, actor: Actor, id: string) 
 
 const TAG = 'Ventas pendientes de aprobación';
 
-/** Venta pendiente de aprobación (spec #318): send, read and withdraw (#326); count, approve and reject (#327). */
 export const createPendingSaleRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -157,13 +156,11 @@ export const createPendingSaleRoutes = (actors: ActorResolver) => [
     query: listFilters,
     responses: { 200: { description: 'Una página de ventas pendientes', schema: pageOf('PendingSalePage', pendingSaleSchema) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listPendingSales(prisma, actor, filters, { cursor, limit });
     return { status: 200, body: { data: page.data.map(toPendingSale), pageInfo: { nextCursor: page.nextCursor } } };
   }),
-  // Before `/:id`, which would otherwise take «count» as an id.
   defineRoute({
     method: 'get',
     path: '/pending-sales/count',

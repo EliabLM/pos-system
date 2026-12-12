@@ -12,7 +12,6 @@ const CLOSE = '/api/v1/shifts/{id}/close';
 const FORCE = '/api/v1/shifts/{id}/force-close';
 const REASON = 'Turno cerrado sin aprobación';
 
-/** What a tenant sells with: a product with 2 units, cash and a seller. */
 interface Shop {
   scarce: string;
   cash: string;
@@ -62,7 +61,6 @@ describe('cierre de turno: cancela las ventas pendientes de aprobación', { time
     return res;
   };
 
-  /** A new administrator of `tenant` with its own open shift of base 100.000. */
   const cashierWithShift = async (tenant: Tenant) => {
     const label = `cierra-${++people}`;
     const cashier = await fixtures.createUser(label);
@@ -81,7 +79,6 @@ describe('cierre de turno: cancela las ventas pendientes de aprobación', { time
     return { cashier, shiftId: res.body.id as string };
   };
 
-  /** Sends a sale of 3 Panela, with 2 in stock, for approval and returns its id. */
   const sendForApproval = async (member: Member, shop: Shop) => {
     const res = await request(app)
       .post(PENDING)
@@ -116,7 +113,6 @@ describe('cierre de turno: cancela las ventas pendientes de aprobación', { time
     const first = await sendForApproval(cashier, alphaShop);
     const second = await sendForApproval(cashier, alphaShop);
     expect((await write(COUNT, cashier, shiftId, { countedCash: 100_000 })).status).toBe(200);
-    // El conteo todavía no cierra el turno.
     expect(await detail(cashier, first)).toMatchObject({ status: 'PENDING' });
 
     const res = await write(CLOSE, cashier, shiftId, {});
@@ -188,7 +184,6 @@ describe('cierre de turno: cancela las ventas pendientes de aprobación', { time
     const { cashier, shiftId } = await cashierWithShift(alpha);
     const id = await sendForApproval(cashier, alphaShop);
 
-    // Descuadre sin nota: se rechaza entero.
     const res = await write(FORCE, alpha.owner, shiftId, { countedCash: 90_000 });
 
     expect(res.status).toBe(422);

@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
-// Better Auth skips the origin check under tests and reads NODE_ENV when it is
-// imported: this file must look like a running server before importing the app.
 vi.hoisted(() => {
   process.env.NODE_ENV = 'development';
   process.env.TEST = '';
@@ -14,8 +12,6 @@ const { createApp } = await import('../app.js');
 
 describe('origen de las peticiones a /api/auth', () => {
   const app = createApp({ checkDatabase: async () => undefined });
-  // A request with a cookie is the one a browser could be tricked into sending.
-  // This one is not a session: signing out with it touches no database.
   const signOutFrom = (headers: Record<string, string>) =>
     request(app)
       .post('/api/auth/sign-out')

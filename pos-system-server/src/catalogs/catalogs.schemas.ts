@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { component } from '../contract/schemas.js';
 
-/** The catalogue entries the reads and the writes answer with. */
 export const paymentType = z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']);
 
 export const paymentMethod = component(

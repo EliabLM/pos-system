@@ -13,7 +13,6 @@ interface Seen {
 
 const SECOND = KEY.replace(/a{8}-/, 'cccccccc-');
 
-/** The bucket listed in two pages: an image in each, and what is not an image. */
 function listPage(page: number): string {
   const entry = (key: string) => `<Contents><Key>${key}</Key><LastModified>2026-12-01T10:00:00.000Z</LastModified></Contents>`;
   const body =
@@ -23,7 +22,6 @@ function listPage(page: number): string {
   return `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult>${body}</ListBucketResult>`;
 }
 
-/** A stand-in for the bucket's S3 API: what OCI receives is what this records. */
 describe('adaptador S3 hacia OCI (sin red)', () => {
   const objects = new Map<string, Buffer>();
   const seen: Seen[] = [];

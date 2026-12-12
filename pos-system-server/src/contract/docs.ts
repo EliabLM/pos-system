@@ -2,9 +2,6 @@ import { createHash } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import helmet from 'helmet';
 
-// Scalar is loaded from its CDN instead of shipping 4.7 MB in the server image.
-// Updating it means changing the version and its hash together:
-//   curl -sL <SCALAR_SCRIPT> | openssl dgst -sha384 -binary | openssl base64 -A
 const SCALAR_SCRIPT = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.1/dist/browser/standalone.js';
 const SCALAR_INTEGRITY = 'sha384-YfnkC9iq1snsT68j3AW/rvMG5aX/CARjtg3Tou/l5rhf1PlV3S0vObPxeocU4ksK';
 
@@ -30,7 +27,6 @@ const PAGE = `<!doctype html>
 </html>
 `;
 
-/** Only this page runs a script from outside, and it can only call this API. */
 const policy = helmet.contentSecurityPolicy({
   useDefaults: false,
   directives: {

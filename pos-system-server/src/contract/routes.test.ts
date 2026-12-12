@@ -13,13 +13,10 @@ const operations = (layers: Layer[], prefix: string) =>
     route ? Object.keys(route.methods).map((method) => `${method} ${prefix}${route.path}`) : [],
   );
 
-/** What Express really serves, read from its router, not from the route definitions. */
 function registered(app: Express) {
   const { stack } = app.router as unknown as { stack: Layer[] };
   const routers = stack.flatMap(({ handle }) => (handle.stack ? [handle.stack] : []));
-  // `app.all` registers every method: for these only the path matters.
   const direct = [...new Set(stack.flatMap(({ route }) => (route ? [route.path].flat() : [])))];
-  // The assistant's connect pages (#332) are mounted at the root with their full paths.
   const isConnectPages = (layers: Layer[]) => layers.some(({ route }) => String(route?.path).startsWith('/api/oauth/'));
   const connectPages = routers.find(isConnectPages) ?? [];
   const v1 = routers.find((layers) => !isConnectPages(layers)) ?? [];
@@ -34,11 +31,9 @@ describe('el contrato y las rutas registradas', () => {
     const documented = Object.entries(contract.paths)
       .filter(([path]) => path.startsWith('/api/v1/'))
       .flatMap(([path, item]) =>
-        // OpenAPI writes `{id}` where Express writes `:id`.
         Object.keys(item).map((method) => `${method} ${path.replace(/\{(\w+)\}/g, ':$1')}`),
       );
 
-    // A wildcard (`/images/*key`) is a path parameter of the contract too.
     const served = registered(app).v1.map((operation) => operation.replace(/\*(\w+)/g, ':$1'));
     expect(served.sort()).toEqual(documented.sort());
   });
@@ -46,12 +41,8 @@ describe('el contrato y las rutas registradas', () => {
   it('no hay rutas por fuera del contrato', () => {
     const { direct, routers, connectPages } = registered(app);
 
-    // A new endpoint goes in contract/routes.ts, never straight into Express.
-    // Outside it only Better Auth and the assistant (#332): MCP and OAuth are
-    // their own protocols, not the API's REST contract.
     expect(direct).toEqual([
       '/api/auth/*splat',
-      // Above the API's limit: /mcp has its own (#333).
       '/mcp',
       '/.well-known/oauth-protected-resource',
       '/.well-known/oauth-protected-resource/*splat',

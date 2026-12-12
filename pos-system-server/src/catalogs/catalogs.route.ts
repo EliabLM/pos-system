@@ -57,7 +57,6 @@ const cashRegisterQuery = catalogQuery.extend({
 
 const TAG = 'Catálogo';
 
-/** The lists of the catalogues, paginated by cursor, ordered by name. Their writes are in `catalog-writes.route.ts`. */
 export const createCatalogRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -70,7 +69,6 @@ export const createCatalogRoutes = (actors: ActorResolver) => [
     query: catalogQuery,
     responses: { 200: { description: 'Una página de medios de pago', schema: pageOf('PaymentMethodPage', paymentMethod) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
     const page = await listPaymentMethods(prisma, actor, filters, { cursor, limit });

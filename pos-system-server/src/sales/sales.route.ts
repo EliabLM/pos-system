@@ -18,15 +18,12 @@ export const money = z.number().max(9_999_999_999.99, 'El monto es demasiado gra
 export const optionalText = (max: number) =>
   z.string().trim().max(max, `No puede superar ${max} caracteres`).nullish();
 
-/** `CREDIT` is a venta a crédito: what is not paid stays as saldo por cobrar. */
 const saleStatus = z
   .enum(['PAID', 'CREDIT', 'CANCELLED'])
   .describe('`PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada');
 
-/** A due date is a business day (America/Bogota). */
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
-/** What a sale carries; a venta pendiente de aprobación carries the same but the date. */
 export const saleRequestFields = z.strictObject({
   sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
   customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
@@ -76,7 +73,6 @@ const saleRequest = component(
 
 const reference = z.object({ id: z.string(), name: z.string() });
 
-/** What the list and the detail say of a sale. */
 const summaryFields = {
   id: z.string(),
   saleNumber: z.string().describe('Consecutivo de la tienda, como `A-000123`'),
@@ -141,7 +137,6 @@ type SaleBody = z.output<typeof saleSchema>;
 export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary> => ({
   id: sale.id,
   saleNumber: sale.saleNumber,
-  // OVERDUE is an old stored status: «vencida» is computed from the due date.
   status: sale.status === 'PAID' || sale.status === 'CANCELLED' ? sale.status : 'CREDIT',
   overdue: sale.overdue,
   saleDate: sale.saleDate.toISOString(),
@@ -211,7 +206,6 @@ const cancelRequest = component(
 
 const TAG = 'Ventas';
 
-/** Ventas (spec #317): create, list, detail and anular; their abonos are in `sale-payments.route.ts`. */
 export const createSaleRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -225,7 +219,6 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     query: listFilters,
     responses: { 200: { description: 'Una página de ventas', schema: pageOf('SalePage', saleSummary) } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listSales(prisma, actor, filters, { cursor, limit });

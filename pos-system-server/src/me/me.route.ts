@@ -27,7 +27,6 @@ export const createMeRoute = (actors: ActorResolver) =>
     access: 'session',
     responses: { 200: { description: 'La persona de la sesión', schema: me } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the query below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     return { status: 200, body: await getActorProfile(actor) };
   });

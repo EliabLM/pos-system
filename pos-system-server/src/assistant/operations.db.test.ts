@@ -12,11 +12,6 @@ import {
 } from '../test/assistant.js';
 import { createConfirmationKeys } from './confirmation-key.js';
 
-/**
- * Preparar y confirmar (#334): the official MCP client against the API on a
- * throwaway PostgreSQL, with an owner and an administrator in two organizations.
- * What a test checks is what the assistant reads and what stays in the database.
- */
 const SECRET = 'test-confirmation-secret-0123456789abcdef';
 const ELEVEN_MINUTES = 11 * 60 * 1000;
 
@@ -32,7 +27,6 @@ interface Prepared {
   summary: Record<string, unknown>;
 }
 
-/** What one tenant sells with. */
 interface Shop {
   zoom: { id: string; name: string };
   air: { id: string; name: string };
@@ -44,7 +38,6 @@ interface Shop {
 
 describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, () => {
   const metadata = fakeMetadataTransport();
-  /** The API's clock for the keys: a test moves it forward to expire them. */
   const clock = { offset: 0 };
   const keys = createConfirmationKeys(SECRET, () => Date.now() + clock.offset);
   let api: Awaited<ReturnType<typeof listenFirst>>;
@@ -62,7 +55,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
     return client;
   };
 
-  /** One connection per person and permission, reused across the tests. */
   const connections = new Map<string, Client>();
   const as = async (member: Member, { operate = true }: { operate?: boolean } = {}) => {
     const id = `${member.email}:${operate}`;
@@ -82,7 +74,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
     };
   };
 
-  /** A `preparar_*` that must succeed. */
   const prepare = async (client: Client, name: string, args: Record<string, unknown>) => {
     const answer = await call(client, name, args);
     if (answer.isError) throw new Error(`${name}: ${answer.text}`);
@@ -126,7 +117,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
     };
   };
 
-  /** Opens the member's shift through the assistant: preparar_apertura and confirmar. */
   const openShiftByAssistant = async (member: Member, cashRegister: string, base = 100_000) => {
     const client = await as(member);
     const { prepared } = await prepare(client, 'preparar_apertura', { cashRegister, base });
@@ -144,7 +134,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       orderBy: { createdAt: 'asc' },
     });
 
-  /** A new member with its own seller, for a test that needs a person without history. */
   const newMember = async (tenant: Tenant, label: string, role: 'ADMIN' | 'OWNER' = 'ADMIN') => {
     const member = await fixtures.createUser(label);
     await db().membership.create({
@@ -237,7 +226,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       });
       expect(text).toContain('$80.000');
       expect(text).toContain('Todavía no se ha registrado nada');
-      // The key is in the text too: some clients only give the model the text.
       expect(text).toContain(prepared.key);
       const open = { organizationId: alpha.organization.id, openedById: alpha.admin.id, status: 'OPEN' as const };
       expect(await db().cashShift.count({ where: open })).toBe(0);
@@ -301,7 +289,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       });
       expect(text).toContain('2 × Nike Zoom a $120.000 = $240.000');
       expect(text).toContain('Pago: Efectivo $240.000');
-      // The preview writes nothing.
       expect(await salesOf(alpha)).toBe(before.sales);
       expect(await stockOf(alphaShop.zoom.id)).toBe(before.stock);
 
@@ -496,7 +483,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
         items: [{ product: betaShop.zoom.id, quantity: 1 }],
       });
       expect(answer.isError).toBe(true);
-      // Beta's product is not found: Alpha's own «Nike Zoom» is never confused with it.
       expect(answer.text).toContain('No encontré el producto');
     });
   });
@@ -591,7 +577,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
         expect(answer.isError, name).toBe(true);
         expect(answer.text, name).toContain('Este turno está en cierre');
       }
-      // What was prepared before the count is not recorded either.
       const late = await confirm(client, deposit.prepared.key);
       expect(late.isError).toBe(true);
       expect(late.text).toContain('Este turno está en cierre');
@@ -634,7 +619,6 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
         const answer = await confirm(client, pending.key);
         expect(answer.isError).toBe(true);
         expect(answer.text).toContain('La vista previa venció');
-        // A retry that arrives late gets what was recorded, and nothing new.
         expect(await confirm(client, confirmed.key)).toEqual(done);
       } finally {
         clock.offset = 0;

@@ -9,7 +9,6 @@ import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/
 
 const SALES = '/api/v1/sales';
 
-/** A store where sales are made: its caja is open by `cashier`, and what it sells. */
 interface Counter {
   cashier: Member;
   storeId: string;
@@ -35,7 +34,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
     return cookie;
   };
 
-  /** A new administrator of a store of `tenant`, with its own open shift. */
   const counterIn = async (tenant: Tenant, storeId: string, label: string): Promise<Counter> => {
     const organizationId = tenant.organization.id;
     const cashier = await fixtures.createUser(label);
@@ -55,7 +53,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
     return { cashier, storeId, sellerId: seller.id, productId: product.id, cashId: cash.id };
   };
 
-  /** Sells 2 units (5,000) on `day`; paid in cash unless it says otherwise. */
   const sellOn = async (
     counter: Counter,
     day: string,
@@ -91,7 +88,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
   };
   const idsOf = (res: request.Response) => (res.body.data as { id: string }[]).map((sale) => sale.id);
 
-  /** Alpha sells in two stores; beta in one. Ids of the sales, by name. */
   let main: Counter;
   let north: Counter;
   let foreign: Counter;
@@ -116,7 +112,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
     sales.credit = (await sellOn(main, '2026-03-02', { dueDate: '2999-01-15', paid: 1_000, customerId })).id;
     sales.overdue = (await sellOn(main, '2026-03-03', { dueDate: '2026-04-01' })).id;
     sales.cancelled = (await sellOn(main, '2026-03-04')).id;
-    // Anular arrives with #324: until then, the status the web writes.
     await db.sale.update({ where: { id: sales.cancelled }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
     sales.north = (await sellOn(north, '2026-03-05')).id;
     sales.foreign = (await sellOn(foreign, '2026-03-06')).id;
@@ -155,7 +150,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
 
     it.each([
       ['PAID', ['north', 'paid']],
-      // A venta a crédito stays one when it is past due.
       ['CREDIT', ['overdue', 'credit']],
       ['OVERDUE', ['overdue']],
       ['CANCELLED', ['cancelled']],
@@ -179,7 +173,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
       const counter = await counterIn(beta, beta.store.id, 'beta-lista-vence-hoy');
       const today = businessDayKey(new Date());
       const dueToday = (await sellOn(counter, '2026-02-01', { dueDate: today })).id;
-      // Paid in full at creation: past its due date, but nothing to collect.
       const settled = (await sellOn(counter, '2026-02-02', { dueDate: '2026-02-03', paid: 5_000 })).id;
 
       const overdue = idsOf(await list(beta.owner, { status: 'OVERDUE' }));
@@ -266,7 +259,6 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
       const query = { status: 'CREDIT', from: '2025-05-01', to: '2025-05-03', limit: 2 };
       const first = await list(beta.owner, query);
       expect(idsOf(first)).toEqual([newest, middle]);
-      // An abono completes it between two pages.
       await db.sale.update({ where: { id: middle }, data: { status: 'PAID' } });
 
       const second = await list(beta.owner, { ...query, cursor: first.body.pageInfo.nextCursor });

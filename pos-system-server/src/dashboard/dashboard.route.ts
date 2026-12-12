@@ -15,10 +15,6 @@ import { component } from '../contract/schemas.js';
 import { businessDay } from '../reports/report-query.js';
 import { validate } from '../shared/infra/http/validate.js';
 
-/**
- * Dashboard (#362): what the web shows on its first screen, for any member. The
- * numbers come from `@pos/core/dashboard`, the same functions the web calls.
- */
 const TAG = 'Dashboard';
 const ANY_MEMBER = 'Cualquier miembro; el administrador solo ve su tienda';
 const cop = (description: string) => z.number().describe(`${description}, en pesos colombianos (COP)`);
@@ -177,7 +173,6 @@ export const createDashboardRoutes = (actors: ActorResolver, productImageUrl: (s
     ...row,
     productImage: row.productImage ? productImageUrl(row.productImage) : null,
   });
-  /** First await of every handler: the tenant the actor opens reaches the queries (#26). */
   const member = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers));
 
   return [

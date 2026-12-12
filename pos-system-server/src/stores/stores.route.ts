@@ -63,7 +63,6 @@ const toStore = (row: StoreRow): z.output<typeof storeDetail> => ({
 const TAG = 'Catálogo';
 const OWNER = { roles: ['OWNER'] } as const;
 
-/** Administration of the stores (#349). No `Idempotency-Key`: a repeated name answers 409 (spec #340). */
 export const createStoreRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'post',
@@ -76,7 +75,6 @@ export const createStoreRoutes = (actors: ActorResolver) => [
     problems: [409],
     responses: { 201: { description: 'La tienda creada', schema: storeDetail } },
   }).handle(async (req) => {
-    // First await of the handler: the tenant the actor opens reaches the queries below (#26).
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const input = validate(createRequest, req.body);
     return { status: 201, body: toStore(await createStore(prisma, actor, input)) };
