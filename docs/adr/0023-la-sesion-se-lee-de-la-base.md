@@ -45,6 +45,6 @@ Ampliado en la limpieza de comentarios (#435, spec #424).
 
 - **Antes de `/me` se llama a `/api/auth/get-session`.** `/me` renueva la sesión en la base sin decirlo, y solo `/api/auth` entrega el nuevo vencimiento al teléfono.
 - **Cerrar sesión borra la del teléfono aunque no haya red.** El plugin de Expo vacía el almacén antes de enviar la petición, y el fallo se ignora.
-- **Una sesión guardada que no se pudo comprobar cuenta como iniciada.** Se abren las pestañas: Inicio dice qué falló y ofrece reintentar, y Perfil permite salir.
-- **Lo que envuelve las pantallas lee quién es sin preguntar** (`useKnownMe`). Si preguntara después de un fallo, la app volvería a cargar, desmontaría las pestañas y las montaría para preguntar otra vez, sin fin.
+- **Una sesión guardada que no se pudo comprobar cuenta como iniciada.** Se abren las pestañas: Inicio muestra el error de sus lecturas, su «Reintentar» vuelve a preguntar quién es, y Perfil permite salir.
+- **Las pestañas leen quién es sin preguntar** (`useKnownRole`). Si preguntaran después de un fallo, la app volvería a cargar, las desmontaría y las montaría para preguntar otra vez, sin fin.
 - **`retryMe` es solo para algo que la persona hace** (tocar o deslizar), porque mientras pregunta la app vuelve a cargar.
