@@ -5,7 +5,6 @@ import { api } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
-/** The compras waiting to be received, newest first, page by page. */
 export const usePendingPurchases = () =>
   useInfiniteQuery({
     queryKey: ['purchases', 'pending'],

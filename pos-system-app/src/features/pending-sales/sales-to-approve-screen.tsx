@@ -9,11 +9,6 @@ import { radius, useColors } from '@/ui/theme';
 import { missingText } from './format';
 import { useSalesToApprove } from './use-pending-sales';
 
-/**
- * The owner's «Ventas por aprobar»: each sale waiting, with who asked, the
- * store, the products, what is missing and the total. Opening one approves or
- * rejects it.
- */
 export function SalesToApproveScreen() {
   const colors = useColors();
   const sales = useSalesToApprove();
@@ -37,7 +32,6 @@ export function SalesToApproveScreen() {
       contentContainerStyle={styles.list}
       refreshing={sales.isRefetching}
       onRefresh={() => void sales.refetch()}
-      // With sales on screen they stay, and the failure goes above them.
       ListHeaderComponent={sales.data?.length && failed ? failed : undefined}
       ListEmptyComponent={
         sales.isPending ? (

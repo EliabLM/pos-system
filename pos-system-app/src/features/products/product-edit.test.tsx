@@ -9,13 +9,11 @@ import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { serveWith } from '../../../test/screens';
 import { detail, fakeApi, ME, PASSWORD, product } from '../../../test/stubs/fake-api';
 
-// The phone's camera and gallery: each test says what they answer.
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
 }));
-// A file of the phone; here its content is its own address.
 jest.mock('expo-file-system', () => ({
   File: class extends Blob {
     constructor(uri: string) {
@@ -24,7 +22,6 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 
-// The phone's resizer: records what it was asked and answers a file of that size.
 const mockResizes: { uri: string; width?: number; height?: number; format?: string }[] = [];
 let mockResizerFails = false;
 jest.mock('expo-image-manipulator', () => ({
@@ -61,7 +58,6 @@ let api: ReturnType<typeof fakeApi>;
 
 const ARROZ = detail('Arroz', { salePrice: 2400, costPrice: 1800 });
 
-/** Signed in, on the detail of Arroz opened from the list. */
 async function openArroz() {
   api.products = [product('Arroz', { salePrice: 2400 })];
   api.details.set(ARROZ.id, ARROZ);
@@ -73,7 +69,6 @@ async function openArroz() {
 
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
 
-/** What the photo on screen is loaded from. */
 const photoShown = () => JSON.stringify(screen.getByLabelText('Foto de Arroz').props.source);
 
 beforeEach(async () => {
@@ -253,7 +248,6 @@ describe('fotos grandes', () => {
 
 describe('otra foto con la misma dirección', () => {
   it('después de guardar, se vuelve a subir', async () => {
-    // The phone may hand over a new photo at the address of the previous one.
     library.mockResolvedValue(picked('file:///galeria.jpg'));
     await openArroz();
     await press('Cambiar foto');
@@ -291,7 +285,6 @@ describe('subida que falla', () => {
     expect(await screen.findByLabelText('Foto de Arroz')).toBeTruthy();
     expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
     expect(api.uploads).toEqual(['file:///galeria.jpg']);
-    // The photo was chosen once.
     expect(library).toHaveBeenCalledTimes(1);
   });
 
@@ -334,7 +327,6 @@ describe('con mala señal', () => {
     await press('Editar');
     await fireEvent.changeText(screen.getByLabelText('Nuevo precio de venta'), '3100');
 
-    // What happens on coming back to the app, as from the camera.
     api.failProducts = true;
     await act(async () => queryClient.refetchQueries({ queryKey: ['product'] }));
 

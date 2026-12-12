@@ -7,7 +7,6 @@ interface ButtonProps {
   onPress: () => void;
   loading?: boolean;
   variant?: 'primary' | 'outline';
-  /** When the title alone does not say which one it is. */
   accessibilityLabel?: string;
 }
 

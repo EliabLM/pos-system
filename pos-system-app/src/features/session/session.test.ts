@@ -7,7 +7,6 @@ let api: ReturnType<typeof fakeApi>;
 let storage: ReturnType<typeof memoryStorage>;
 let onExpired: ReturnType<typeof vi.fn<() => void>>;
 
-/** What a start of the app builds: only `storage` survives a restart. */
 const openApp = () => createSession({ apiUrl: 'https://api.pos.test', storage, onExpired });
 
 const stored = () => [...storage.items.values()].join('');
@@ -44,8 +43,6 @@ describe('sobrevivir a cerrar la app', () => {
     expect(api.requests).toEqual([]);
   });
 
-  // The API renews the session in the database when /me reads it, but only
-  // /api/auth hands the new expiry to the phone.
   it('renueva la cookie guardada antes de preguntar quién soy', async () => {
     const session = openApp();
     await session.signIn(ME.user.email, PASSWORD);
@@ -120,7 +117,6 @@ describe('cuando no puede iniciar sesión', () => {
     [429, undefined, 'Too many requests. Please try again later.', 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo'],
     [403, 'SIGN_IN_DENIED', 'Tu acceso fue suspendido', 'Tu acceso fue suspendido'],
     [403, 'INVALID_ORIGIN', 'Invalid origin', GENERIC],
-    // The language of a message does not decide: only the code of the rule does.
     [500, undefined, 'No database connection', GENERIC],
   ])('ante un %i (%s) muestra un mensaje en español', async (status, code, message, shown) => {
     vi.stubGlobal('fetch', async () => Response.json({ code, message }, { status }));

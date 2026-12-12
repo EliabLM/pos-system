@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { cancelledOnCloseNotice } from '@/features/pending-sales/format';
 import { useColors } from '@/ui/theme';
 
-/** A shift was just closed, and how many ventas pendientes de aprobación that cancelled. */
 export function ClosedNotice({ title, result }: { title: string; result: ShiftCloseResult }) {
   const colors = useColors();
   const cancelled = cancelledOnCloseNotice(result.cancelledPendingSales);

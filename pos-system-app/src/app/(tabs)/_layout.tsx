@@ -41,7 +41,6 @@ export default function TabsLayout() {
         name="sell"
         options={{
           title: 'Vender',
-          // The owner's ventas por aprobar, from any tab.
           tabBarBadge: toApprove || undefined,
           tabBarIcon: (props) => <TabIcon name={{ ios: 'cart', android: 'shopping_cart' }} {...props} />,
         }}

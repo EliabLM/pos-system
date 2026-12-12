@@ -13,7 +13,6 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
-  // Coming back to the app asks again, so a revoked session is noticed.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
     return () => subscription.remove();
@@ -45,8 +44,6 @@ function SessionGate() {
     );
   }
 
-  // A stored session that could not be checked counts as signed in: the home
-  // screen says what failed and offers to retry or sign out.
   const signedIn = me !== null;
 
   return (
@@ -58,7 +55,6 @@ function SessionGate() {
           options={({ route }) => ({
             headerShown: true,
             title: 'Producto',
-            // Opened from the list or from an alert of the home screen.
             headerBackTitle: (route.params as { from?: string } | undefined)?.from === 'home' ? 'Inicio' : 'Productos',
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,

@@ -17,7 +17,6 @@ const TYPES: Record<MovementType, { label: string; hint: string; action: string;
   DEPOSIT: { label: 'Ingreso', hint: 'Entra efectivo', action: 'Registrar ingreso', done: 'Ingreso registrado' },
 };
 
-/** A retiro or ingreso of the open shift. Once saved it is never edited or deleted. */
 export function MovementForm({ shiftId }: { shiftId: string }) {
   const colors = useColors();
   const record = useRecordMovement();
@@ -26,7 +25,6 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
   const [reason, setReason] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
-  /** Other data is another attempt: what happened to the last one no longer applies. */
   function edit(change: () => void) {
     change();
     setInvalid(null);

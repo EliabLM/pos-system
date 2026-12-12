@@ -30,7 +30,6 @@ import type {
   UpdateProductRequest,
 } from '@pos/dto-types';
 
-/** A category or a brand, as the API lists them. */
 export interface Taxon {
   id: string;
   name: string;
@@ -39,179 +38,98 @@ export interface Taxon {
 
 export const taxon = (name: string): Taxon => ({ id: `t-${name}`, name, isActive: true });
 
-/** The part of pos-system-server the app talks to, with its cookie name. */
 export function fakeApi() {
   const sessions = new Set<string>();
   const requests: string[] = [];
-  /** What each `Idempotency-Key` opened, to answer a retry the same. */
   const replies = new Map<string, { body: string; shift: Shift }>();
-  /** The same for each retiro or ingreso. */
   const movementReplies = new Map<string, { body: string; movement: CashMovement }>();
-  /** The same for each sale. */
   const saleReplies = new Map<string, { body: string; sale: Sale }>();
-  /** The same for each annulment. */
   const cancelReplies = new Map<string, { body: string; sale: Sale }>();
-  /** The same for each venta pendiente de aprobación and each withdrawal. */
   const pendingReplies = new Map<string, { body: string; pending: PendingSale }>();
   const withdrawReplies = new Map<string, PendingSale>();
-  /** The same for each Entrada and Ajuste. */
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
-  /** The same for each reception of a compra. */
   const receiveReplies = new Map<string, Purchase>();
-  /** The same for each abono. */
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   let next = 0;
   const api = {
-    /** `METHOD /path` of every request received. */
     requests,
-    /** Query of every `/products` request received. */
     productQueries: [] as URLSearchParams[],
     offline: false,
-    /** Paths that cannot be reached while the rest answers. */
     offlinePaths: new Set<string>(),
-    /** What `/me` answers to a valid session. */
     meStatus: 200,
-    /** The role of the person signed in. */
     role: 'OWNER' as 'OWNER' | 'ADMIN',
-    /** The store of the person signed in, as `/me` says it: an owner has none. */
     store: null as { id: string; name: string } | null,
-    /** The indicators of all stores, and those of one when the owner asks for it. */
     kpis: dashboardKpis(),
     kpisByStore: new Map<string, DashboardKpis>(),
-    /** The alerts of `/dashboard/stock-alerts`, in the API's order, and those of one store. */
     stockAlerts: [] as StockAlert[],
     stockAlertsByStore: new Map<string, StockAlert[]>(),
-    /** Answers every `/dashboard` request with a server error. */
     failDashboard: false,
-    /** The shifts of other people still open or in closing, as `/shifts/unclosed` lists them. */
     unclosedShifts: [] as Shift[],
-    /** The catalogue of the organization, already in the API's order. */
     products: [] as Product[],
-    /** The detail of each product by id; the API answers 404 for the rest. */
     details: new Map<string, ProductDetail>(),
-    /** The customers of the organization, already in the API's order. */
     customers: [] as Customer[],
-    /** The detail of each customer by id; the API answers 404 for the rest. */
     customerDetails: new Map<string, CustomerDetail>(),
-    /** Query of every `/customers` request received. */
     customerQueries: [] as URLSearchParams[],
-    /** Answers every `/customers` request with a server error. */
     failCustomers: false,
-    /** Answers every `/products` request with a server error. */
     failProducts: false,
-    /** Product and body of every `PATCH /products/{id}` received. */
     productChanges: [] as { id: string; body: UpdateProductRequest }[],
-    /** The content of every image uploaded; the n-th gets the key `o1/products/foto-n.webp`. */
     uploads: [] as string[],
-    /** Answers every upload with this rejection. */
     rejectUploads: null as { status: number; detail: string } | null,
-    /** The categories and brands of the organization, in the API's order. */
     categories: [] as Taxon[],
     brands: [] as Taxon[],
-    /** Which category and brand each product (by id) belongs to. */
     classification: {} as Record<string, { categoryId?: string; brandId?: string }>,
-    /** Query of every request received by categories and brands. */
     taxonQueries: [] as URLSearchParams[],
-    /** Most products per page, whatever `limit` asks: a page may bring fewer. */
     pageSize: 20,
-    /** What categories and brands answer. */
     taxonStatus: 200,
     taxonPageSize: 100,
-    /** The cajas `/shifts/options` answers, in the API's order. */
     shiftOptions: [] as ShiftOption[],
-    /** The open shift of the person signed in. */
     currentShift: null as Shift | null,
-    /** `Idempotency-Key` and body of every `POST /shifts` received. */
     openRequests: [] as { key: string | null; body: unknown }[],
-    /** Every `Idempotency-Key` sent, also the ones that never arrived (offline). */
     sentKeys: [] as string[],
-    /** Shifts opened, once per key. */
     openedShifts: [] as Shift[],
-    /** Saves the next opening and then the connection drops (`offline`) before the answer arrives. */
     dropNextOpenAnswer: false,
-    /** `Idempotency-Key` and body of every movement received. */
     movementRequests: [] as { key: string | null; body: ShiftMovementRequest }[],
-    /** Retiros e ingresos saved in the open shift, once per key. */
     movements: [] as CashMovement[],
-    /** Sales of the open shift, as its summary counts them. */
     salesCount: 0,
-    /** Answers every retiro with this rejection. */
     rejectWithdrawals: null as string | null,
-    /** Like `dropNextOpenAnswer`, for a movement. */
     dropNextMovementAnswer: false,
-    /** Saves the next write and then answers this server error. */
     failNextWriteAnswer: null as number | null,
-    /** `/shifts/current` and `/options` answer as if no shift had been opened yet. */
     staleShiftReads: false,
-    /** The historial `GET /shifts` answers, newest first. */
     shiftHistory: [] as ShiftHistoryItem[],
-    /** Query of every `GET /shifts` request received. */
     historyQueries: [] as URLSearchParams[],
-    /** The close report of each shift by id; the API answers 409 for the rest. */
     reports: new Map<string, ShiftReport>(),
-    /** What the cash of the current shift should be; the count reveals it. */
     expectedCash: 50000,
-    /** Shift id, `Idempotency-Key` and body of every count, close and forced close received. */
     countRequests: [] as { id: string; key: string | null; body: unknown }[],
     closeRequests: [] as { id: string; key: string | null; body: unknown }[],
     forceCloseRequests: [] as { id: string; key: string | null; body: unknown }[],
-    /** Saves the next close and then the connection drops before the answer arrives. */
     dropNextCloseAnswer: false,
-    /** The active sellers of the organization, in the API's order. */
     sellers: [] as Seller[],
-    /** The active payment methods of the organization, in the API's order. */
     paymentMethods: [] as PaymentMethod[],
-    /** `Idempotency-Key` and body of every `POST /sales` received. */
     saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
-    /** Sales saved, once per key; the list answers them in this order. */
     sales: [] as Sale[],
-    /** Query of every `GET /sales` request received. */
     saleQueries: [] as URLSearchParams[],
-    /** The active stores of the organization. */
     stores: [] as { id: string; name: string }[],
-    /** Like `dropNextOpenAnswer`, for a sale. */
     dropNextSaleAnswer: false,
-    /** `Idempotency-Key` and body of every `POST /sales/{id}/cancel` received. */
     cancelRequests: [] as { key: string | null; body: CancelSaleRequest }[],
-    /** Sales cancelled, once per key. */
     cancellations: 0,
-    /** The rule that says no to cancelling, if any. */
     cancelDenial: null as { status: number; detail: string } | null,
-    /** Like `dropNextOpenAnswer`, for an annulment. */
     dropNextCancelAnswer: false,
-    /** Sale, `Idempotency-Key` and body of every abono received. */
     abonoRequests: [] as { saleId: string; key: string | null; body: SalePaymentRequest }[],
-    /** Answers every abono with this rejection. */
     rejectAbonos: null as string | null,
-    /** Like `dropNextOpenAnswer`, for an abono. */
     dropNextAbonoAnswer: false,
-    /** What each customer (by id) owes; the rest owe nothing. */
     balances: new Map<string, CustomerBalance>(),
-    /** The ventas pendientes de aprobación of whoever asks, newest first. */
     pendingSales: [] as PendingSale[],
-    /** `Idempotency-Key` and body of every `POST /pending-sales` received. */
     pendingRequests: [] as { key: string | null; body: CreatePendingSaleRequest }[],
-    /** Pending sale and `Idempotency-Key` of every withdrawal received. */
     withdrawRequests: [] as { id: string; key: string | null }[],
-    /** Every approval and rejection received. */
     decisionRequests: [] as { id: string; decision: string; key: string | null }[],
-    /** While set, approving answers 409 with this detail. */
     approvalRefusal: null as string | null,
-    /** The compras of the organization, newest first. */
     purchases: [] as Purchase[],
-    /** Every Entrada and Ajuste received. */
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
-    /** Like `dropNextOpenAnswer`, for an Entrada or an Ajuste. */
     dropNextStockAnswer: false,
-    /** Compra and `Idempotency-Key` of every reception received. */
     receiveRequests: [] as { id: string; key: string | null }[],
-    /** Like `dropNextOpenAnswer`, for a reception. */
     dropNextReceiveAnswer: false,
-    /** The assistant connections of whoever asks, newest first. */
     assistantConnections: [] as AssistantConnection[],
-    /** Every disconnection received. */
     disconnectRequests: [] as { id: string; key: string | null }[],
-    /** Deletes every session, as signing the user out from the web does. */
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
     fetch: async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
@@ -283,7 +201,6 @@ export function fakeApi() {
       if (pathname === '/api/v1/shifts/unclosed') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede hacer un cierre forzado');
-        // The API lists every shift of the organization, also the owner's own.
         return Response.json({ data: [...api.unclosedShifts, ...(api.currentShift ? [api.currentShift] : [])] });
       }
       if (pathname === '/api/v1/shifts/current/summary') {
@@ -343,7 +260,6 @@ export function fakeApi() {
         const query = new URL(request.url).searchParams;
         api.saleQueries.push(query);
         const [status, from, to, storeId] = ['status', 'from', 'to', 'storeId'].map((name) => query.get(name));
-        // The business day of the sale: Colombia is UTC-5 all year.
         const dayOf = (item: Sale) => new Date(Date.parse(item.saleDate) - 5 * 3_600_000).toISOString().slice(0, 10);
         const found = api.sales.filter(
           (item) =>
@@ -565,7 +481,6 @@ export function fakeApi() {
         }
         const total = lines.reduce((sum, { item, product }) => sum + item.quantity * product.salePrice, 0);
         const paid = body.payments.reduce((sum, payment) => sum + payment.amount, 0);
-        // The Entrada automática covers what is missing: the stock never goes below zero.
         for (const { item, product } of lines) product.currentStock = Math.max(0, product.currentStock - item.quantity);
         const methodOf = (id: string) => {
           const method = api.paymentMethods.find((candidate) => candidate.id === id);
@@ -633,7 +548,6 @@ export function fakeApi() {
         api.historyQueries.push(query);
         const date = query.get('date');
         const cashRegisterId = query.get('cashRegisterId');
-        // Bogota is UTC-5: the business day of an instant.
         const day = (instant: string) => new Date(Date.parse(instant) - 5 * 3_600_000).toISOString().slice(0, 10);
         const found = api.shiftHistory.filter(
           (item) =>
@@ -706,7 +620,6 @@ export function fakeApi() {
           saved = { ...found, status: 'CLOSING', count };
         } else {
           if (found.status !== 'CLOSING') return problem(409, 'Primero registra el efectivo contado');
-          // The close cancels the ventas pendientes of the shift.
           let cancelledPendingSales = 0;
           api.pendingSales = api.pendingSales.map((item) => {
             if (item.shiftId !== id || item.status !== 'PENDING') return item;
@@ -759,7 +672,6 @@ export function fakeApi() {
       if (pathname === '/api/v1/images' && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
-        // React Native's types of FormData have no `get`.
         const form = (await request.formData()) as unknown as { get(name: string): Blob | null };
         const file = form.get('file');
         if (!file) return problem(400, 'Falta el archivo');
@@ -887,7 +799,6 @@ export function fakeApi() {
       return problem(404, 'La ruta no existe');
     },
   };
-  /** Leaves a product with another stock, in its detail and in the list; answers both figures. */
   function moveStock(productId: string, next: (stock: number) => number) {
     const found = api.details.get(productId);
     const previousStock = found?.currentStock ?? 0;
@@ -904,7 +815,6 @@ export function fakeApi() {
   return api;
 }
 
-/** The cursor of the fake is the position where the next page starts. */
 function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
   const start = Number(query.get('cursor') ?? 0);
   const end = start + Math.min(Number(query.get('limit') ?? 20), pageSize);
@@ -930,7 +840,6 @@ export type StockAlert = DashboardStockAlerts['data'][number];
 
 type Day = DashboardKpis['today'];
 
-/** The indicators as the API gives them: today against yesterday, with the change already computed. */
 export function dashboardKpis(
   today: Day = { revenue: 0, salesCount: 0, averageTicket: 0 },
   yesterday: Day = { revenue: 0, salesCount: 0, averageTicket: 0 },
@@ -939,7 +848,6 @@ export function dashboardKpis(
   return { date: '2026-12-11', today, yesterday, change };
 }
 
-/** An alert of a product at or under its minimum stock. */
 export const stockAlert = (productName: string, fields: Partial<StockAlert> = {}): StockAlert => ({
   productId: `p-${productName}`,
   productName,
@@ -958,7 +866,6 @@ export const stockAlert = (productName: string, fields: Partial<StockAlert> = {}
   ...fields,
 });
 
-/** The four methods of expo-secure-store that the session needs, in memory. */
 export function memoryStorage() {
   const items = new Map<string, string>();
   return {
@@ -970,7 +877,6 @@ export function memoryStorage() {
   };
 }
 
-/** A product as the API lists it, for an administrator (no cost). */
 export const product = (name: string, fields: Partial<Product> = {}): Product => ({
   id: `p-${name}`,
   name,
@@ -984,7 +890,6 @@ export const product = (name: string, fields: Partial<Product> = {}): Product =>
   ...fields,
 });
 
-/** The detail of a product as the API gives it; `costPrice` only when given (an owner). */
 export const detail = (name: string, fields: Partial<ProductDetail> = {}): ProductDetail => ({
   ...product(name),
   description: null,
@@ -999,7 +904,6 @@ export const detail = (name: string, fields: Partial<ProductDetail> = {}): Produ
   ...fields,
 });
 
-/** A customer as the API lists it. */
 export const customer = (firstName: string, lastName: string, fields: Partial<Customer> = {}): Customer => ({
   id: `c-${firstName}-${lastName}`,
   firstName,
@@ -1012,17 +916,14 @@ export const customer = (firstName: string, lastName: string, fields: Partial<Cu
   ...fields,
 });
 
-/** The detail of a customer as the API gives it. */
 export const customerDetail = (
   firstName: string,
   lastName: string,
   fields: Partial<CustomerDetail> = {},
 ): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
 
-/** An active seller of the organization. */
 export const seller = (name: string): Seller => ({ id: `se-${name}`, name, isActive: true });
 
-/** An active payment method of the organization. */
 export const paymentMethod = (name: string, type: PaymentMethod['type']): PaymentMethod => ({
   id: `pm-${name}`,
   name,
@@ -1030,7 +931,6 @@ export const paymentMethod = (name: string, type: PaymentMethod['type']): Paymen
   isActive: true,
 });
 
-/** A caja where a shift can be opened, free unless `openShift` says who holds it. */
 export const shiftOption = (name: string, fields: Partial<ShiftOption> = {}): ShiftOption => ({
   id: `r-${name}`,
   name,
@@ -1040,7 +940,6 @@ export const shiftOption = (name: string, fields: Partial<ShiftOption> = {}): Sh
   ...fields,
 });
 
-/** An open shift of the person signed in. */
 export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Shift => ({
   id: 's-abierto',
   status: 'OPEN',
@@ -1055,11 +954,9 @@ export const openShift = (cashRegister: string, fields: Partial<Shift> = {}): Sh
   ...fields,
 });
 
-/** The open shift of another person, as the owner sees it. */
 export const otherShift = (cashRegister: string, person: string, fields: Partial<Shift> = {}): Shift =>
   openShift(cashRegister, { id: `s-${cashRegister.replaceAll(' ', '-')}`, openedBy: { id: `u-${person}`, name: person }, ...fields });
 
-/** A closed shift of the historial, in the morning of 9 December unless said otherwise. */
 export const pastShift = (cashRegister: string, fields: Partial<ShiftHistoryItem> = {}): ShiftHistoryItem => ({
   id: `h-${cashRegister}`,
   status: 'CLOSED',
@@ -1072,7 +969,6 @@ export const pastShift = (cashRegister: string, fields: Partial<ShiftHistoryItem
   ...fields,
 });
 
-/** The close report of a shift of the historial that balanced and had nothing else. */
 export const closeReport = (
   summary: ShiftHistoryItem,
   { shift, ...fields }: Partial<Omit<ShiftReport, 'shift'>> & { shift?: Partial<ShiftReport['shift']> } = {},
@@ -1096,14 +992,12 @@ export const closeReport = (
   ...fields,
 });
 
-/** A shift of the person signed in already counted, waiting only for its close. */
 export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
   openShift(cashRegister, { status: 'CLOSING', count });
 
 const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer }: Sale): SaleSummary =>
   ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer });
 
-/** A sale as the API gives it: paid in cash unless it says otherwise. */
 export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
   id: `v-${saleNumber}`,
   saleNumber,
@@ -1137,7 +1031,6 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
   ...fields,
 });
 
-/** A venta pendiente de aprobación as the API gives it: 3 Panela with 1 in stock, still waiting. */
 export const pendingSale = (id: string, fields: Partial<PendingSale> = {}): PendingSale => ({
   id,
   status: 'PENDING',
@@ -1164,7 +1057,6 @@ export const pendingSale = (id: string, fields: Partial<PendingSale> = {}): Pend
   ...fields,
 });
 
-/** An assistant connection as the API gives it: Claude, allowed to operate, never used. */
 export const assistantConnection = (id: string, fields: Partial<AssistantConnection> = {}): AssistantConnection => ({
   id,
   assistant: { name: 'Claude', domain: 'claude.ai' },
@@ -1180,7 +1072,6 @@ const toPurchaseSummary = ({ items, notes: _notes, ...rest }: Purchase): Purchas
   itemCount: items.length,
 });
 
-/** A compra to a supplier, pending unless said otherwise. */
 export const purchase = (
   purchaseNumber: string,
   supplier: string,

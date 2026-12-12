@@ -15,7 +15,6 @@ import { useColors } from '@/ui/theme';
 import { missingText, pendingStatusLabel } from './format';
 import { useDecidePendingSale, usePendingSale, useWithdrawPendingSale } from './use-pending-sales';
 
-/** One venta pendiente de aprobación: what it asks for, what is missing and, while it waits, withdraw it. */
 export function PendingSaleScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -121,7 +120,6 @@ function Detail({ pending }: { pending: PendingSale }) {
   );
 }
 
-/** The owner approves or rejects it, after confirming. A refusal stays on screen. */
 function Decide({ pending }: { pending: PendingSale }) {
   const colors = useColors();
   const decide = useDecidePendingSale();
@@ -132,7 +130,6 @@ function Decide({ pending }: { pending: PendingSale }) {
     </Text>
   );
 
-  // Someone else may have decided meanwhile: only the refusal is left to read.
   if (pending.status !== 'PENDING') return failed || null;
 
   if (!confirming) {
@@ -175,7 +172,6 @@ function Decide({ pending }: { pending: PendingSale }) {
   );
 }
 
-/** Withdraw the request, after confirming it. */
 function Withdraw({ id }: { id: string }) {
   const colors = useColors();
   const withdraw = useWithdrawPendingSale();

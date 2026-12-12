@@ -42,16 +42,12 @@ export function PurchaseScreen() {
   if (!purchase.data) {
     return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  // A failed refresh keeps what is on screen: unmounting would lose the key of a reception in doubt.
   return <Detail purchase={purchase.data} notice={failure} />;
 }
 
-/** What was ordered: to check it against what arrived. */
 function Detail({ purchase, notice }: { purchase: Purchase; notice: React.ReactNode }) {
   const colors = useColors();
-  // Here, and not in the button: the key of an attempt must outlive «Todavía no».
   const receive = useReceivePurchase();
-  // One line per product, even if the compra repeats it.
   const products = [...new Map(purchase.items.map((item) => [item.productId, item.productName]))];
 
   return (
@@ -83,14 +79,12 @@ function Detail({ purchase, notice }: { purchase: Purchase; notice: React.ReactN
         ))}
         <Row label="Total" value={money.format(purchase.total)} />
       </Card>
-      {/* Outside the button: a refusal leaves the compra no longer pending, and says why. */}
       {receive.isError && (
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
           {failureOf(receive.error)}
         </Text>
       )}
       {purchase.status === 'PENDING' && <ReceivePurchase id={purchase.id} receive={receive} />}
-      {/* Only right after receiving it: later the stock has moved for other reasons. */}
       {receive.isSuccess && (
         <Card>
           <Text style={[styles.name, { color: colors.text }]}>Compra recibida. El stock quedó así:</Text>

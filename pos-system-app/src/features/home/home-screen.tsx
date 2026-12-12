@@ -13,7 +13,6 @@ import { refreshDashboard, useKpis, useStockAlerts } from './use-dashboard';
 
 const timeOfDay = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
 
-/** The first screen of the app: how the day is going and what is running out. */
 export function HomeScreen() {
   const colors = useColors();
   const me = useKnownMe();
@@ -22,7 +21,6 @@ export function HomeScreen() {
   const kpis = useKpis(store?.id ?? null);
   const alerts = useStockAlerts(store?.id ?? null);
 
-  // Coming back from a product (or from selling) the numbers may be others.
   useFocusEffect(refreshDashboard);
 
   const fetching = kpis.isFetching || alerts.isFetching;
@@ -35,7 +33,6 @@ export function HomeScreen() {
     refreshDashboard();
   };
 
-  // With data on screen it goes on top of it; without, it is all there is.
   const failure = error && (
     <View style={styles.failure}>
       <Text accessibilityRole="alert" style={[styles.failureText, { color: colors.destructive }]}>
@@ -67,7 +64,6 @@ export function HomeScreen() {
       {ready ? (
         <>
           <Indicators kpis={kpis.data} />
-          {/* Another store starts with its alerts folded again. */}
           <StockAlerts key={store?.id ?? 'all'} alerts={alerts.data} />
         </>
       ) : (
@@ -77,7 +73,6 @@ export function HomeScreen() {
   );
 }
 
-/** The shape of what is coming. */
 function Loading() {
   const colors = useColors();
   const block = (height: number) => [styles.block, { height, backgroundColor: colors.border }];

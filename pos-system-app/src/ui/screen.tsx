@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, useColors } from './theme';
 
-/** A centered column on the muted background, like the sign-in page of the web. */
 export function Screen({ children, refreshControl }: { children: ReactNode } & Pick<ScrollViewProps, 'refreshControl'>) {
   const colors = useColors();
   return (

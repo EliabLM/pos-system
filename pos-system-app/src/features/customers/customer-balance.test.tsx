@@ -26,7 +26,6 @@ const owed = (number: string, fields: Parameters<typeof sale>[1]) =>
 const overdue = owed('A-000001', { overdue: true, dueDate: '2026-04-01', paid: 2000, balance: 8000 });
 const later = owed('A-000002', { dueDate: '2999-01-15', paid: 0, balance: 10000 });
 
-/** The app opened by someone already signed in, on the detail of Ana Ruiz. */
 async function openCustomer() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');

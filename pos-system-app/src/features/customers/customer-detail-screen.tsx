@@ -25,7 +25,6 @@ export function CustomerDetailScreen() {
     );
   }
   if (customer.isError) {
-    // An answer of the API says why; anything else is the connection.
     const failure = customer.error instanceof ApiClientError ? customer.error.message : OFFLINE_MESSAGE;
     return (
       <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>

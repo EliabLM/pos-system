@@ -16,14 +16,10 @@ const COPY = {
   adjustment: { label: 'Cantidad contada', save: 'Guardar ajuste', min: 0, invalid: 'Escribe un número entero, desde 0' },
 } as const;
 
-/** «Entrada» and «Ajuste»: the owner corrects the stock from the product. */
 export function StockEditor({ product }: { product: ProductDetail }) {
   const colors = useColors();
-  // One per kind, and here rather than in the form: closing it must not lose the
-  // key of a write that may have been saved.
   const entry = useRecordStock(product.id, 'entry');
   const adjustment = useRecordStock(product.id, 'adjustment');
-  /** `null` while nothing is being written. */
   const [open, setOpen] = useState<StockWrite | null>(null);
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
@@ -54,14 +50,12 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   const record = open === 'entry' ? entry : adjustment;
   const copy = COPY[open];
 
-  /** Gives up on a write in doubt: the stock is read again, and says whether it was saved. */
   function discard() {
     show(null);
     void queryClient.invalidateQueries({ queryKey: ['product', product.id] });
     void queryClient.invalidateQueries({ queryKey: ['products'] });
   }
 
-  /** Other figures are another attempt: what happened to the last one no longer applies. */
   function edit(set: (text: string) => void, text: string) {
     set(text);
     setInvalid(false);
@@ -75,8 +69,6 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   }
 
   const failure = invalid ? copy.invalid : record.isError ? failureOf(record.error) : null;
-  // Nobody knows whether it was saved. Other figures, or another note, would go
-  // with another key and could save it twice: only retry or give up.
   const inDoubt = record.isError && isOutcomeUnknown(record.error);
   const locked = record.isPending || inDoubt;
 

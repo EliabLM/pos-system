@@ -9,7 +9,6 @@ import { fakeApi, ME, PASSWORD, sale } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
-/** The app opened by someone already signed in, on the list of sales (from the Vender tab). */
 async function openSales() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');

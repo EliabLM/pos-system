@@ -9,7 +9,6 @@ import { fakeApi, ME, PASSWORD, sale } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
-/** The detail of the sale A-000007, reached as a person does: Vender, Ver ventas, the row. */
 async function openSale() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');

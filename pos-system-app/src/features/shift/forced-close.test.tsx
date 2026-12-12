@@ -11,7 +11,6 @@ let api: ReturnType<typeof fakeApi>;
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 const KEY = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
-/** The app opened by someone already signed in, on the Turno tab. */
 async function openShiftTab() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');

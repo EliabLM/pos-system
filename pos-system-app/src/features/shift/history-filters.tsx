@@ -7,14 +7,12 @@ import { radius, useColors } from '@/ui/theme';
 import { parseDay } from './parse-day';
 import { useShiftOptions } from './use-shift';
 
-/** A caja picked as a filter. */
 export interface RegisterChoice {
   id: string;
   label: string;
 }
 
 export interface HistoryFiltersValue {
-  /** What is typed in the day field; it filters once it is a whole day. */
   day: string;
   register: RegisterChoice | null;
 }
@@ -24,7 +22,6 @@ export const NO_FILTERS: HistoryFiltersValue = { day: '', register: null };
 const ALL = 'Todas las cajas';
 const labelOf = (option: ShiftOption) => `${option.name} · ${option.store.name}`;
 
-/** Filters of the historial: the day the shift was opened and the caja. */
 export function HistoryFilters({
   value,
   onChange,
@@ -77,7 +74,6 @@ export function HistoryFilters({
   );
 }
 
-/** A sheet with the cajas where the person can work, and a way to remove the filter. */
 function RegisterPicker({
   selected,
   onSelect,

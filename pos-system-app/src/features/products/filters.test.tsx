@@ -29,14 +29,12 @@ beforeEach(async () => {
   };
 });
 
-/** The app opened by someone already signed in, on its list of products. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app', { initialUrl: '/products' });
   await screen.findByText('Escoba');
 }
 
-/** Opens the picker of `kind`, chooses `name` and waits for the list to follow. */
 async function choose(kind: 'categoría' | 'marca', name: string) {
   await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^Filtrar por ${kind}`) }));
   const picker = await screen.findByLabelText(`Elegir ${kind}`);
@@ -61,7 +59,6 @@ describe('filtros de la lista de productos', () => {
     expect(screen.getByText('Leche entera')).toBeTruthy();
     expect(screen.getByText('Leche deslactosada')).toBeTruthy();
     expect(api.productQueries.at(-1)?.get('categoryId')).toBe(bebidas.id);
-    // The chip says what is chosen.
     expect(screen.getByRole('button', { name: 'Filtrar por categoría: Bebidas' })).toBeTruthy();
   });
 

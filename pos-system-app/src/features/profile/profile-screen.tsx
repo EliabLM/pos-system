@@ -18,8 +18,6 @@ export function ProfileScreen() {
   const connections = useAssistantConnections();
   const [leaving, setLeaving] = useState(false);
 
-  // When the API answered with an error (no organization, access suspended) the
-  // data of before is no longer shown; without connection it still is.
   const failure =
     error instanceof ApiClientError ? error.message : error && !me ? OFFLINE_MESSAGE : null;
 

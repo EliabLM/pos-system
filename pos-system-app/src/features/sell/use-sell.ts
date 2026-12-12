@@ -7,7 +7,6 @@ import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 const RESULTS = 10;
 
-/** Products that match a search, to add to the cart. Nothing while the search is empty. */
 export const useProductSearch = (search: string) =>
   useQuery({
     queryKey: ['products', 'sell', search],
@@ -17,7 +16,6 @@ export const useProductSearch = (search: string) =>
     placeholderData: keepPreviousData,
   });
 
-/** Customers that match a search, to attach one to the sale. */
 export const useCustomerSearch = (search: string) =>
   useQuery({
     queryKey: ['customers', 'sell', search],
@@ -27,14 +25,12 @@ export const useCustomerSearch = (search: string) =>
     placeholderData: keepPreviousData,
   });
 
-/** The active sellers: a sale is attributed to one of them. */
 export const useSellers = () =>
   useQuery({
     queryKey: ['sellers'],
     queryFn: async () => (await unwrap(api.GET('/api/v1/sellers', { params: { query: { limit: 100 } } }))).data,
   });
 
-/** The active payment methods a sale is paid with; «Crédito» is not one (a venta a crédito is its status). */
 export const usePaymentMethods = () =>
   useQuery({
     queryKey: ['payment-methods'],
@@ -44,7 +40,6 @@ export const usePaymentMethods = () =>
       ),
   });
 
-/** Creates a sale; whatever the API answered, the shift, the stock and the list of sales are read again. */
 export const useCreateSale = () =>
   useIdempotentMutation(
     (body: CreateSaleRequest, key: string) =>

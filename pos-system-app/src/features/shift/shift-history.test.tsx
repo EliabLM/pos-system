@@ -10,10 +10,8 @@ let api: ReturnType<typeof fakeApi>;
 
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 const HISTORY_FAILED = `No se pudo cargar el historial. ${OFFLINE}`;
-/** Amounts come with non-breaking spaces. */
 const spaces = (text: string) => text.replace(/\s+/g, ' ');
 
-/** The app opened by someone already signed in, on the Turno tab. */
 async function openShiftTab() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -40,7 +38,6 @@ describe('historial de turnos', () => {
     expect(await screen.findByText('Turno abierto')).toBeTruthy();
     expect(await screen.findByText('Caja 2 · Tienda Centro')).toBeTruthy();
     expect(screen.getByText('Todos los turnos de la organización')).toBeTruthy();
-    // Opened 8:00 and closed 6:00 p. m. in Colombia.
     expect(screen.getByText(/Carlos Ruiz · .*8:00.* → .*6:00/)).toBeTruthy();
     expect(screen.getByText('Cierre forzado')).toBeTruthy();
     expect(screen.getByText('Cerrado')).toBeTruthy();

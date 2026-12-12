@@ -15,7 +15,6 @@ import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { useAddAbono } from './use-abono';
 
-/** Abonar a venta a crédito: the money enters the open shift of the person signed in. */
 export function AbonoForm({ sale }: { sale: Sale }) {
   const colors = useColors();
   const router = useRouter();
@@ -28,8 +27,6 @@ export function AbonoForm({ sale }: { sale: Sale }) {
   const [invalid, setInvalid] = useState<string | null>(null);
 
   const owes = sale.status === 'CREDIT' && sale.balance > 0;
-  // Nobody knows if it was saved: the form stays, with its Idempotency-Key,
-  // even if the sale or the shift read again say there is nothing to do.
   const retry = add.isError && isOutcomeUnknown(add.error);
   const done = add.isSuccess && (
     <Text accessibilityRole="alert" style={{ color: colors.primary }}>
@@ -45,7 +42,6 @@ export function AbonoForm({ sale }: { sale: Sale }) {
   );
 
   if (!retry) {
-    // With a shift already known, a failed refresh keeps the form.
     if (current.data === undefined) {
       return (
         <Card>
@@ -86,7 +82,6 @@ export function AbonoForm({ sale }: { sale: Sale }) {
 
   const selected = methodId ?? (methods.data?.find((method) => method.type === 'CASH') ?? methods.data?.[0])?.id ?? null;
 
-  /** Other data is another attempt: what happened to the last one no longer applies. */
   function edit(change: () => void) {
     if (add.isPending) return;
     change();
@@ -97,7 +92,6 @@ export function AbonoForm({ sale }: { sale: Sale }) {
   function submit() {
     const amount = parseAmount(amountText);
     if (!amount) return setInvalid('Escribe un monto mayor que cero');
-    // On a retry the balance may already count this abono: the API answers what it saved.
     if (!retry && amount > sale.balance) {
       return setInvalid(`El abono no puede superar el saldo por cobrar (${money.format(sale.balance)})`);
     }

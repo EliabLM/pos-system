@@ -23,7 +23,6 @@ import { StockApprovalModal } from './stock-approval-modal';
 import { styles } from './styles';
 import { useCreateSale, usePaymentMethods, useSellers } from './use-sell';
 
-/** The Vender tab: a cart sold in the open shift of the person signed in. */
 export function SellScreen() {
   const colors = useColors();
   const router = useRouter();
@@ -33,7 +32,6 @@ export function SellScreen() {
   if (current.isPending) {
     content = <ActivityIndicator color={colors.primary} />;
   } else if (current.data === undefined) {
-    // With a shift already on screen a failed refresh keeps the cart, and its Idempotency-Key.
     content = (
       <Card>
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
@@ -74,7 +72,6 @@ export function SellScreen() {
   );
 }
 
-/** The owner's way into «Ventas por aprobar», with how many wait. */
 function SalesToApproveButton() {
   const router = useRouter();
   const { data: me } = useMe();
@@ -92,9 +89,7 @@ function SalesToApproveButton() {
 }
 
 interface PaymentRow {
-  /** Stable key of the row on screen. */
   id: number;
-  /** `null`: the default method (cash if there is one). */
   paymentMethodId: string | null;
   amountText: string;
 }
@@ -106,8 +101,6 @@ function SaleForm() {
   const create = useCreateSale();
   const request = useRequestApproval();
   const { data: me } = useMe();
-  // Short of stock, an administrator sends the sale for approval and the owner
-  // approves it on the spot (spec #318).
   const mayAsk = me?.role === 'ADMIN';
   const sellers = useSellers();
   const methods = usePaymentMethods();
@@ -119,7 +112,6 @@ function SaleForm() {
   const [dueText, setDueText] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
-  /** Other data is another attempt: what happened to the last one no longer applies. */
   function edit(change: () => void) {
     if (create.isPending || request.isPending) return;
     change();
@@ -146,15 +138,12 @@ function SaleForm() {
   const defaultMethod = methods.data?.find((method) => method.type === 'CASH') ?? methods.data?.[0];
   const methodOf = (row: PaymentRow) => row.paymentMethodId ?? defaultMethod?.id ?? null;
   const total = totalOf(cart);
-  // What the API said is left, after a charge rejected for stock, beats what the cart saw.
   const shortages = !invalid && create.error instanceof ApiClientError ? (create.error.problem.shortages ?? []) : [];
   const leftOf = new Map(shortages.map((shortage) => [shortage.productId, shortage.available]));
   const availableOf = (line: Cart[number]) => leftOf.get(line.productId) ?? line.available;
   const short = mayAsk && cart.some((line) => line.quantity > availableOf(line));
-  // The API said what is missing: the owner decides before anything else.
   const toApprove = me?.role === 'OWNER' && !create.variables?.approveWithoutStock ? shortages : [];
 
-  /** The sale to send, or null after saying what is wrong. */
   function body(): CreateSaleRequest | null {
     const fail = (message: string) => {
       setInvalid(message);
@@ -187,7 +176,6 @@ function SaleForm() {
     if (create.variables) create.mutate({ ...create.variables, approveWithoutStock: true });
   }
 
-  /** Back to the cart, which keeps what the API said is left. */
   function reject() {
     edit(() =>
       setCart((items) => items.map((line) => ({ ...line, available: availableOf(line) }))),
@@ -195,7 +183,6 @@ function SaleForm() {
   }
 
   function submit() {
-    // Nobody knows if the approved sale was saved: the same request, with its key.
     if (retry && create.variables?.approveWithoutStock) {
       create.mutate(create.variables);
       return;

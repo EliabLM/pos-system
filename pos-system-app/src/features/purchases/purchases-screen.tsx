@@ -8,7 +8,6 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { PAGE_SIZE, usePendingPurchases } from './use-purchases';
 
-/** The owner's compras waiting for the merchandise. Opening one receives it. */
 export function PurchasesScreen() {
   const colors = useColors();
   const purchases = usePendingPurchases();
@@ -42,7 +41,6 @@ export function PurchasesScreen() {
       }}
       refreshing={purchases.isRefetching && !purchases.isFetchingNextPage}
       onRefresh={() => void purchases.refetch()}
-      // With compras on screen they stay, and the failure goes above them.
       ListHeaderComponent={items.length && failed ? failed : undefined}
       ListEmptyComponent={
         purchases.isPending ? (

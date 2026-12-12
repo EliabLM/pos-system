@@ -15,15 +15,12 @@ import { parseDay } from './parse-day';
 import { HISTORY_PAGE_SIZE, useShiftHistory } from './use-shift-history';
 
 interface ShiftHistoryProps {
-  /** What goes above the historial: the current shift or the opening. */
   children: ReactNode;
-  /** The historial waits until the current shift is known. */
   enabled: boolean;
   refreshing: boolean;
   onRefresh: () => void;
 }
 
-/** The Turno tab: the current shift and, below, the historial, loading more on scroll. */
 export function ShiftHistory({ children, enabled, refreshing, onRefresh }: ShiftHistoryProps) {
   const colors = useColors();
   const { data: me } = useMe();
@@ -32,9 +29,7 @@ export function ShiftHistory({ children, enabled, refreshing, onRefresh }: Shift
   const cashRegisterId = filters.register?.id ?? null;
   const history = useShiftHistory({ date, cashRegisterId }, enabled);
   const filtered = date !== null || cashRegisterId !== null;
-  // An answer of the API says why; anything else is the connection.
   const failure = history.error instanceof ApiClientError ? history.error.message : OFFLINE_MESSAGE;
-  // Its own button: the current shift above has its «Reintentar».
   const failed = history.isError && (
     <View style={styles.section}>
       <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
@@ -64,7 +59,6 @@ export function ShiftHistory({ children, enabled, refreshing, onRefresh }: Shift
             </Text>
           </View>
           <HistoryFilters value={filters} onChange={setFilters} />
-          {/* With shifts on screen they stay, and the failure goes above them. */}
           {items.length > 0 && failed}
         </View>
       )}
@@ -79,7 +73,6 @@ export function ShiftHistory({ children, enabled, refreshing, onRefresh }: Shift
           data={enabled ? items : []}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ShiftRow shift={item} />}
-          // An element, not a component: the fields of the current shift keep their focus.
           ListHeaderComponent={header}
           contentContainerStyle={styles.list}
           initialNumToRender={HISTORY_PAGE_SIZE}

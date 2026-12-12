@@ -12,16 +12,11 @@ import { failureOf } from './failure';
 import { dateTime } from './format';
 import { useUnclosedShifts } from './use-shift';
 
-/**
- * Only for the owner: the shifts other people have open or in closing, each
- * with its cierre forzado. The own one is above, with its normal close.
- */
 export function UnclosedShifts() {
   const colors = useColors();
   const { data: me } = useMe();
   const owner = me?.role === 'OWNER';
   const list = useUnclosedShifts(owner);
-  /** The shift being forced closed. */
   const [forcingId, setForcingId] = useState<string | null>(null);
   const [justClosed, setJustClosed] = useState<ShiftCloseResult | null>(null);
 
@@ -67,7 +62,6 @@ export function UnclosedShifts() {
           })
         )
       ) : list.isError ? (
-        // Its own button: the current shift above has its «Reintentar».
         <>
           <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
             No se pudieron cargar los turnos sin cerrar. {failureOf(list.error)}

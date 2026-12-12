@@ -11,22 +11,17 @@ import { useColors } from '@/ui/theme';
 import { shrinkPhoto } from './shrink-photo';
 import { useChangePhoto } from './use-edit-product';
 
-/** Compressed on the phone: lighter to upload with a bad signal, and the server resizes anyway. */
 const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
 
 const NO_CAMERA_PERMISSION = 'POS Ágil no tiene permiso para usar la cámara. Actívalo en los ajustes del teléfono.';
 
-/** «Cambiar foto»: the owner takes one or picks it from the gallery. */
 export function PhotoEditor({ product }: { product: ProductDetail }) {
   const colors = useColors();
   const change = useChangePhoto(product.id);
   const [choosing, setChoosing] = useState(false);
-  /** Making the photo smaller, before it is uploaded. */
   const [preparing, setPreparing] = useState(false);
-  /** Why there is no photo to upload. */
   const [problem, setProblem] = useState<string | null>(null);
 
-  /** The gallery needs no permission: the system's picker only hands over what is chosen. */
   async function pick(source: 'camera' | 'library') {
     setProblem(null);
     change.reset();
@@ -36,7 +31,6 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
       }
       const launch = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
       const photo = (await launch(OPTIONS)).assets?.[0];
-      // Closed without choosing.
       if (!photo) return;
       setChoosing(false);
       await upload(photo);
@@ -63,7 +57,6 @@ export function PhotoEditor({ product }: { product: ProductDetail }) {
 
   const busy = preparing || change.isPending;
   const failure = problem ?? (change.isError ? failureOf(change.error) : null);
-  // Nobody knows if it was saved: the same photo can be sent again.
   const retry = change.isError && isOutcomeUnknown(change.error) ? change.variables : null;
 
   return (

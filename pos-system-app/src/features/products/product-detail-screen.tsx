@@ -39,7 +39,6 @@ export function ProductDetailScreen() {
   if (!product.data) {
     return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  // A failed refresh keeps what is on screen: unmounting would lose what the owner is editing.
   return <Detail product={product.data} notice={failure} />;
 }
 

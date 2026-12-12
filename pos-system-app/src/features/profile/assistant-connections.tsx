@@ -18,16 +18,13 @@ const day = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'Ame
 
 const ACCESS: Record<AssistantConnection['access'], string> = { READ: 'Consultar', OPERATE: 'Operar' };
 
-/** The assistants the signed-in person connected (#336). */
 export const useAssistantConnections = () =>
   useQuery({
     queryKey: ASSISTANT_CONNECTIONS,
     queryFn: async () => (await unwrap(api.GET('/api/v1/assistant-connections'))).data,
-    // An assistant connects from outside the app: look again every time.
     staleTime: 0,
   });
 
-/** Asistentes conectados of the Perfil tab (#336). */
 export function AssistantConnections() {
   const colors = useColors();
   const { data, error, isFetching, refetch } = useAssistantConnections();
@@ -52,7 +49,6 @@ export function AssistantConnections() {
   );
 }
 
-/** One of them, with «Desconectar» after confirming. */
 function Connection({ connection }: { connection: AssistantConnection }) {
   const colors = useColors();
   const queryClient = useQueryClient();
@@ -64,7 +60,6 @@ function Connection({ connection }: { connection: AssistantConnection }) {
           params: { path: { id }, header: { 'Idempotency-Key': key } },
         }),
       ),
-    // Also when it fails: it may have been disconnected from the web.
     { onSettled: () => void queryClient.invalidateQueries({ queryKey: ASSISTANT_CONNECTIONS }) },
   );
   const { name, domain } = connection.assistant;
@@ -73,7 +68,6 @@ function Connection({ connection }: { connection: AssistantConnection }) {
   return (
     <View style={[styles.connection, { borderTopColor: colors.border }]}>
       <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
-      {/* The name is whatever the assistant says; the domain identifies it. */}
       <Text style={muted}>{domain}</Text>
       <Text style={muted}>
         {ACCESS[connection.access]} · {connection.organization.name}

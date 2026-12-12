@@ -8,13 +8,11 @@ import { fakeApi, ME, PASSWORD, product } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
-/** The app opened by someone already signed in. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
   await render();
 }
 
-/** The app's real routes (the router turns on jest's fake timers; `findBy…` advances them). */
 async function render() {
   await renderRouter('./src/app', { initialUrl: '/products' });
 }
@@ -64,7 +62,6 @@ describe('lista de productos', () => {
   });
 
   it('carga más productos al deslizar', async () => {
-    // Short pages, so that both fit on the screen of the test.
     api.pageSize = 3;
     api.products = ['Arroz', 'Café', 'Leche', 'Panela', 'Sal'].map((name) => product(name));
 
@@ -149,7 +146,6 @@ describe('lista de productos', () => {
 
     await render();
 
-    // The app asks once more before giving up, for /me and for the list.
     const offline = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
     expect(await screen.findByText(offline, {}, { timeout: 5000 })).toBeTruthy();
 

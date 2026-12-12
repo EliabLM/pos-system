@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 
 import { radius } from '@/ui/theme';
 
-/** Styles shared by the pieces of the Vender tab. */
 export const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '600' },
   subtitle: { fontSize: 17, fontWeight: '600' },

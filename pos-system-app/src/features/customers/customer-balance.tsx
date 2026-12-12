@@ -11,7 +11,6 @@ import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { useCustomerBalance } from './use-customer';
 
-/** What the customer owes: its ventas a crédito, the vencidas marked, and its abonos. */
 export function CustomerBalanceSection({ customerId }: { customerId: string }) {
   const colors = useColors();
   const balance = useCustomerBalance(customerId);

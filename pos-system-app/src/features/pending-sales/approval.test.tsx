@@ -39,7 +39,6 @@ describe('ventas por aprobar', () => {
 
     const pedro = await screen.findByRole('button', { name: /Pedro Admin, \$\s?9\.000/ });
     expect(screen.getByRole('button', { name: /Ana Admin, \$\s?4\.000/ })).toBeTruthy();
-    // Only the ones that wait.
     expect(screen.queryByRole('button', { name: /\$\s?1\.000/ })).toBeNull();
     expect(screen.getAllByText(/Centro/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('3 Panela')).toHaveLength(2);

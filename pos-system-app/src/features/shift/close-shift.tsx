@@ -11,15 +11,9 @@ import { money, parseAmount } from './format';
 import { Row } from './row';
 import { useCloseShift, useCountShift, useForceCloseShift } from './use-shift';
 
-/** Which shift a cierre forzado is about. */
 const subjectOf = (shift: Shift) =>
   `${shift.cashRegister.name} · ${shift.store.name} · turno de ${shift.openedBy.name}`;
 
-/**
- * First step of the blind close: count the cash without seeing what should be
- * there. Once registered the count is fixed. `forced`: the owner counts the
- * shift of another person.
- */
 export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: boolean; onCancel: () => void }) {
   const colors = useColors();
   const count = useCountShift();
@@ -58,7 +52,6 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
           value={text}
           onChangeText={(value) => {
             setText(value);
-            // Another amount is another attempt.
             setInvalid(null);
             count.reset();
           }}
@@ -75,12 +68,10 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
 interface FinishCloseProps {
   shift: Shift;
   onClosed: (result: ShiftCloseResult) => void;
-  /** The owner closes the shift of another person, and may leave it for later. */
   forced?: boolean;
   onCancel?: () => void;
 }
 
-/** Second step, also where a closing shift is resumed: the arqueo and the note. */
 export function FinishClose({ shift, onClosed, forced, onCancel }: FinishCloseProps) {
   const colors = useColors();
   const ownClose = useCloseShift(onClosed);
