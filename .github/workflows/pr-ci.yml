@@ -65,6 +65,22 @@ jobs:
       - &install
         name: Instalar workspace
         run: pnpm install --frozen-lockfile
+      # #425: la base (eslint-suppressions.json) se compara con el main sobre el
+      # que se prueba: el primer padre del merge en un PR, el commit anterior en
+      # un push. El checkout trae un solo commit, así que ese se descarga aquí.
+      - name: Sin comentarios nuevos y la base no sube
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base="$BEFORE"
+          if [ "$EVENT" = pull_request ]; then
+            base="$(git cat-file -p HEAD | awk '$1 == "parent" { print $2; exit }')"
+          fi
+          git fetch --no-tags --depth=1 origin "$base"
+          node --test scripts/lint/*.test.mjs
+          pnpm lint
+          pnpm lint:comments --base "$base"
       # #171: se compara lo que crean las migraciones (en una base desechable)
       # con schema.prisma. Prisma no ve CHECK, índices parciales, triggers ni RLS.
       - name: schema.prisma coincide con las migraciones
