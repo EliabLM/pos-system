@@ -38,10 +38,6 @@ export async function loginAs(page: Page, creds: Credentials): Promise<void> {
   await loginUI(page, creds);
 }
 
-export async function logout(page: Page): Promise<void> {
-  await page.context().clearCookies();
-}
-
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

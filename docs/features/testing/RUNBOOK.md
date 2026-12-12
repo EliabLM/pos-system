@@ -70,8 +70,8 @@ pos-system-client/
 └── e2e/
     ├── globalSetup.ts     # espera stack + reseed (skip con E2E_SKIP_SEED=1)
     ├── fixtures/
-    │   └── auth.ts        # OWNER/ADMIN creds + loginUI / loginAs / logout
-    ├── auth.smoke.spec.ts # P0: E001/E002 (login admin+seller), E006 (bad creds), logout
+    │   └── auth.ts        # OWNER/ADMIN creds + loginUI / loginAs
+    ├── auth.smoke.spec.ts # P0: E001/E002 (login admin+seller), E006 (bad creds), cerrar sesión
     └── navigation-rbac.smoke.spec.ts  # P0: seller redirigido de 12 rutas + permitidas
 ```
 
