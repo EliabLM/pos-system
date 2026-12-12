@@ -519,6 +519,7 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       const { prepared, text } = await prepare(client, 'preparar_abono', { sale: saleNumber, amount: 10_000 });
       expect(prepared.summary).toEqual({
         saleNumber,
+        store: alpha.store.name,
         customer: 'Carlos Gómez',
         method: 'Efectivo',
         amount: 10_000,
@@ -660,6 +661,166 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(otherConnection.text).toContain('otra conexión');
 
       expect(await depositsOf(alpha.admin, 'Clave ajena')).toBe(0);
+    });
+  });
+
+  describe('dos tiendas que repiten el nombre de la caja y el número de la venta (#463)', () => {
+    const SALE_NUMBER = 'A-000001';
+
+    const twinStores = async (label: string) => {
+      const tenant = await fixtures.createTenant(label);
+      const organizationId = tenant.organization.id;
+      const centro = tenant.store;
+      const norte = await db().store.create({
+        data: { organizationId, name: 'Sucursal Norte', address: 'Calle 2' },
+        select: { id: true, name: true },
+      });
+      const register = (storeId: string, name: string) =>
+        db().cashRegister.create({ data: { organizationId, storeId, name }, select: { id: true } });
+      const seller = await db().seller.create({ data: { organizationId, name: 'Vendedora Lucía' } });
+      await db().paymentMethod.create({ data: { organizationId, name: 'Efectivo', type: 'CASH' } });
+
+      const sides = [];
+      for (const store of [centro, norte]) {
+        const first = await register(store.id, 'Caja 1');
+        const second = await register(store.id, 'Caja 2');
+        const past = await db().cashShift.create({
+          data: { organizationId, cashRegisterId: second.id, openedById: tenant.owner.id, base: 0 },
+        });
+        const sale = await db().sale.create({
+          data: {
+            organizationId,
+            storeId: store.id,
+            saleNumber: SALE_NUMBER,
+            userId: tenant.owner.id,
+            sellerId: seller.id,
+            shiftId: past.id,
+            subtotal: 30_000,
+            total: 30_000,
+            status: 'PENDING',
+            dueDate: new Date('2027-12-30T05:00:00Z'),
+          },
+          select: { id: true },
+        });
+        await db().cashShift.update({
+          where: { id: past.id },
+          data: {
+            status: 'CLOSED',
+            countedCash: 0,
+            expectedCash: 0,
+            difference: 0,
+            closedAt: new Date(),
+            closedById: tenant.owner.id,
+          },
+        });
+        sides.push({ store, first, second, sale });
+      }
+      const [own, other] = sides;
+      if (!own || !other) throw new Error('faltan tiendas');
+      return { tenant, own, other };
+    };
+
+    const shiftsOpenedBy = (member: Member) =>
+      db().cashShift.findMany({ where: { openedById: member.id, status: 'OPEN' }, select: { cashRegisterId: true } });
+
+    describe('apertura', () => {
+      let twins: Awaited<ReturnType<typeof twinStores>>;
+
+      beforeAll(async () => {
+        twins = await twinStores('mcp-op-gemelas-caja');
+      });
+
+      it('sin la tienda dice entre cuáles elegir; con ella abre la caja de esa tienda', async () => {
+        const { tenant, own, other } = twins;
+        const client = await as(tenant.owner);
+
+        const asked = await call(client, 'preparar_apertura', { cashRegister: 'caja 1', base: 10_000 });
+        expect(asked.isError).toBe(true);
+        expect(asked.text).toContain(`en varias tiendas: ${other.store.name}, ${own.store.name}. ¿De qué tienda?`);
+
+        const { prepared } = await prepare(client, 'preparar_apertura', {
+          cashRegister: 'caja 1',
+          store: 'norte',
+          base: 10_000,
+        });
+        expect(prepared.summary).toMatchObject({ cashRegister: 'Caja 1', store: other.store.name });
+        expect((await confirm(client, prepared.key)).isError).toBe(false);
+        expect(await shiftsOpenedBy(tenant.owner)).toEqual([{ cashRegisterId: other.first.id }]);
+      });
+
+      it('el administrador solo puede nombrar su tienda', async () => {
+        const { tenant, own, other } = twins;
+        const client = await as(tenant.admin);
+
+        const refused = await call(client, 'preparar_apertura', {
+          cashRegister: 'Caja 1',
+          store: other.store.name,
+          base: 0,
+        });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toContain('Solo puedes nombrar tu tienda asignada');
+
+        for (const store of [undefined, own.store.name]) {
+          const { prepared } = await prepare(client, 'preparar_apertura', { cashRegister: 'Caja 1', store, base: 0 });
+          expect(prepared.summary).toMatchObject({ store: own.store.name });
+        }
+      });
+    });
+
+    describe('abono', () => {
+      let twins: Awaited<ReturnType<typeof twinStores>>;
+
+      beforeAll(async () => {
+        twins = await twinStores('mcp-op-gemelas-venta');
+        const { tenant, own, other } = twins;
+        for (const [member, cashRegisterId] of [
+          [tenant.admin, own.first.id],
+          [tenant.owner, other.first.id],
+        ] as const) {
+          await db().cashShift.create({
+            data: { organizationId: tenant.organization.id, cashRegisterId, openedById: member.id, base: 0 },
+          });
+        }
+      });
+
+      const paymentsOf = (saleId: string) => db().salePayment.count({ where: { saleId } });
+
+      it('sin la tienda dice entre cuáles elegir; con ella abona a la venta de esa tienda', async () => {
+        const { tenant, own, other } = twins;
+        const client = await as(tenant.owner);
+
+        const asked = await call(client, 'preparar_abono', { sale: SALE_NUMBER, amount: 5_000 });
+        expect(asked.isError).toBe(true);
+        expect(asked.text).toContain(`en varias tiendas: ${other.store.name}, ${own.store.name}. ¿De qué tienda?`);
+
+        const { prepared, text } = await prepare(client, 'preparar_abono', {
+          sale: SALE_NUMBER,
+          store: 'norte',
+          amount: 5_000,
+        });
+        expect(prepared.summary).toMatchObject({ store: other.store.name, balanceAfter: 25_000 });
+        expect(text).toContain(`${SALE_NUMBER} (${other.store.name})`);
+        expect((await confirm(client, prepared.key)).isError).toBe(false);
+        expect([await paymentsOf(own.sale.id), await paymentsOf(other.sale.id)]).toEqual([0, 1]);
+      });
+
+      it('el administrador abona a la de su tienda sin decirla y no puede nombrar otra', async () => {
+        const { tenant, own, other } = twins;
+        const client = await as(tenant.admin);
+
+        const refused = await call(client, 'preparar_abono', {
+          sale: SALE_NUMBER,
+          store: other.store.name,
+          amount: 1_000,
+        });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toContain('Solo puedes nombrar tu tienda asignada');
+
+        for (const store of [undefined, own.store.name]) {
+          const { prepared } = await prepare(client, 'preparar_abono', { sale: SALE_NUMBER, store, amount: 1_000 });
+          expect(prepared.summary).toMatchObject({ store: own.store.name, balanceBefore: 30_000 });
+        }
+      });
     });
   });
 

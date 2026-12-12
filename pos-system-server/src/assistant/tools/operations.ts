@@ -32,6 +32,11 @@ export const KEY_EXPIRED_MESSAGE =
 const money = z.number().max(9_999_999_999.99, 'El monto es demasiado grande');
 const text = (max: number) => z.string().trim().max(max, `No puede superar ${max} caracteres`);
 
+const storeName = text(100)
+  .min(1)
+  .optional()
+  .describe('Nombre de la tienda, si la persona la dice o si hay que elegir entre varias');
+
 const prepared = <Summary extends z.ZodObject>(summary: Summary) =>
   z.object({
     key: z.string().describe('Clave para `confirmar`. Úsala tal cual, solo después de que la persona acepte el resumen'),
@@ -181,10 +186,12 @@ export const preparePaymentTool = defineTool({
   description:
     'Prepara un abono de un cliente a una venta a crédito, en el turno abierto de la persona, sin registrarlo: ' +
     'devuelve el saldo por cobrar antes y después y una clave para `confirmar`. La venta se dice por su número ' +
-    '(como A-000123); el pago es en efectivo si no se dice otro medio.',
+    '(como A-000123); el pago es en efectivo si no se dice otro medio. Si el número está en varias tiendas, ' +
+    'pregunta de cuál y pásala en `store`.',
   access: 'prepare',
   input: z.object({
     sale: text(100).min(1, 'Dime el número de la venta').describe('Número de la venta (A-000123) o su id'),
+    store: storeName,
     amount: money.positive('El monto del abono debe ser mayor que cero').describe('Monto en COP'),
     method: text(100).optional().describe('Medio de pago por nombre; sin él, efectivo'),
     reference: text(255).optional().describe('Referencia del pago (opcional)'),
@@ -192,6 +199,7 @@ export const preparePaymentTool = defineTool({
   output: prepared(
     z.object({
       saleNumber: z.string(),
+      store: z.string().describe('Tienda de la venta'),
       customer: z.string().nullable(),
       method: z.string(),
       amount: z.number(),
@@ -204,7 +212,8 @@ export const preparePaymentTool = defineTool({
     const { key, expiresAt, footer } = sign(context, operation);
     return {
       text: [
-        `Vista previa del abono a la venta ${preview.saleNumber}${preview.customer ? ` de ${preview.customer}` : ''}: ` +
+        `Vista previa del abono a la venta ${preview.saleNumber} (${preview.store})` +
+          `${preview.customer ? ` de ${preview.customer}` : ''}: ` +
           `${cop(preview.amount)} en ${preview.method}.`,
         `Saldo por cobrar: ${cop(preview.balanceBefore)} → ${cop(preview.balanceAfter)}` +
           (preview.balanceAfter === 0 ? ' (queda pagada).' : '.'),
@@ -221,10 +230,12 @@ export const prepareOpeningTool = defineTool({
   description:
     'Prepara la apertura del turno de la persona en una caja libre con la base que contó, sin abrirlo: devuelve el ' +
     'resumen con lo contado en el último cierre de la caja (solo como referencia) y una clave para `confirmar`. ' +
-    'La base la dice la persona: nunca la propongas. Sin caja, usa la única libre o pregunta cuál.',
+    'La base la dice la persona: nunca la propongas. Sin caja, usa la única libre o pregunta cuál. Si el nombre ' +
+    'de la caja está en varias tiendas, pregunta de cuál y pásala en `store`.',
   access: 'prepare',
   input: z.object({
     cashRegister: text(200).optional().describe('Nombre o id de la caja; sin ella, la única caja libre'),
+    store: storeName,
     base: money.min(0, 'La base no puede ser negativa').describe('Efectivo que la persona contó en la caja, COP'),
   }),
   output: prepared(

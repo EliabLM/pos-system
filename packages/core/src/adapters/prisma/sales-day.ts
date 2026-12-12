@@ -55,6 +55,7 @@ export async function findSalesStore(
   db: Pick<PrismaClient, 'store'>,
   actor: Actor,
   name?: string,
+  otherStoreMessage = OTHER_STORE_SALES_MESSAGE,
 ): Promise<{ id: string; name: string } | null> {
   const { storeId } = saleScope(actor);
   if (!storeId && !name) return null;
@@ -75,7 +76,7 @@ export async function findSalesStore(
   if (storeId) {
     const own = stores.find((store) => store.id === storeId) ?? null;
     if (wanted && !(found.length === 1 && found[0]?.id === storeId)) {
-      throw new RuleError('FORBIDDEN', OTHER_STORE_SALES_MESSAGE);
+      throw new RuleError('FORBIDDEN', otherStoreMessage);
     }
     return own;
   }

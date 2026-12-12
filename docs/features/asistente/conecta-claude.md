@@ -2,7 +2,7 @@
 
 Con esta guía usted le pregunta a Claude por su negocio y le pide las cosas con sus palabras: "¿cuánto llevo hoy?" o "véndale dos camisetas a Carlos en efectivo". Conectarlo toma unos minutos y se hace una sola vez.
 
-_Guía para propietarios y administradores. Actualizada el 11 de diciembre de 2026._
+_Guía para propietarios y administradores. Actualizada el 12 de diciembre de 2026._
 
 ## Lo que necesita
 
@@ -80,6 +80,7 @@ Le recomendamos que en **Customize**, **Connectors**, POS Ágil, deje la acción
 Tenga presente:
 
 - Para vender, abonar o mover plata de la caja necesita tener el turno abierto. Si no lo tiene, pídale a Claude que lo abra.
+- Si dos tiendas tienen una caja con el mismo nombre, o una venta con el mismo número, Claude le pregunta de cuál tienda es. También puede decírsela desde el principio.
 - Si no dice cómo pagó el cliente, la venta queda en efectivo. Una venta a crédito necesita fecha de pago.
 - El resumen sirve por 10 minutos. Si pasa más tiempo, o cambian el precio o el stock, Claude le muestra uno nuevo.
 - Si usted es administrador y no hay stock suficiente, la venta queda esperando la aprobación del propietario. No cobre ni entregue hasta que la apruebe.
