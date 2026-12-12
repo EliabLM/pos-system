@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { OWNER, ADMIN, isSessionCookie, loginUI, logout } from './fixtures/auth';
+import { OWNER, ADMIN, isSessionCookie, loginUI } from './fixtures/auth';
 
 test.describe('Auth — login smoke (P0)', () => {
   test('E001 — Admin puede iniciar sesión y llega al dashboard', async ({ page }) => {
@@ -30,14 +30,6 @@ test.describe('Auth — login smoke (P0)', () => {
 
     const cookies = await page.context().cookies();
     expect(cookies.some((c) => isSessionCookie(c.name))).toBe(false);
-  });
-
-  test('Logout limpia la sesión', async ({ page }) => {
-    await loginUI(page, OWNER);
-    await logout(page);
-
-    await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/auth\/login/);
   });
 
   test('P0 — Cerrar sesión revoca la sesión: la cookie anterior ya no entra', async ({ page }) => {
