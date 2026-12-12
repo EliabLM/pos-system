@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// #20: la página /invitacion/<id> solo muestra una invitación pendiente, vigente
-// y de una organización activa. Lo demás es "ya no es válida".
 const ID = '0b9a4c2e-6a7f-4d61-9a39-2f1f0c6f4d2a';
 const state = { queries: [], row: null };
 globalThis.__invView = state;
@@ -40,7 +38,6 @@ test('solo pendiente, vigente y de organización activa, con su tienda (#89)', a
   assert.ok(where.expiresAt.gt instanceof Date);
   assert.deepEqual(where.organization, { isActive: true, isDeleted: false });
   assert.deepEqual(select.store, { select: { name: true, isActive: true, isDeleted: true } });
-  // Legacy invitations created before #89 have no store: still shown.
   state.row = { ...state.row, store: null };
   assert.equal((await getInvitationLinkView(ID)).storeName, null);
   state.row = null;

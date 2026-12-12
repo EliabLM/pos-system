@@ -4,10 +4,6 @@ import { prisma, systemDb } from '@pos/core/db';
 import { runAsTenant } from '@pos/core/tenant';
 import { ownerDb } from '../../test/db-clients';
 
-/**
- * #26: tenant isolation enforced by PostgreSQL itself. DATABASE_URL must be the
- * application role (pos_app): not a superuser, not the owner of the tables.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -27,7 +23,6 @@ before(async () => {
     data: { organizationId: orgB, name: `${TAG}-ajeno`, costPrice: 1, salePrice: 2 },
   });
   foreignProductId = foreign.id;
-  // A sale of an OPEN shift: items of a closed one are rejected for another reason.
   const user = await owner.user.create({ data: { email: `${TAG.toLowerCase()}@pos.test`, name: TAG } });
   const store = await owner.store.create({ data: { organizationId: orgA, name: TAG, address: 'CI' } });
   const register = await owner.cashRegister.create({ data: { organizationId: orgA, storeId: store.id, name: TAG } });
@@ -123,7 +118,6 @@ test('el acceso de sistema (auth y onboarding) ve todas las organizaciones', asy
 
 test('un ítem de venta que apunta a un producto de otra organización falla en la BD', async () => {
   const data = { saleId: saleAId, productId: foreignProductId, quantity: 1, unitPrice: 2, subtotal: 2 };
-  // Even the owner, which bypasses RLS, is stopped by the composite foreign key.
   await assert.rejects(owner.saleItem.create({ data }), /sale_items_org_product_fkey/);
   await runAsTenant(orgA, async () => {
     await assert.rejects(prisma.saleItem.create({ data }), /sale_items_org_product_fkey/);

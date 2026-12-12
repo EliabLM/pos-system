@@ -5,7 +5,6 @@ import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 const state = {};
 globalThis.__actorTest = state;
 
-// The queries of the core's actor directory run against this fake database.
 const DB_MOCK = `export const systemDb = {
   user: { findFirst: async q => { globalThis.__actorTest.queries.push(['user', q]); return globalThis.__actorTest.user; } },
   // Queries filtering by an active organization get the active membership;
@@ -17,8 +16,6 @@ const DB_MOCK = `export const systemDb = {
   } },
 };`;
 
-// Better Auth: getSession reads the session row by the cookie token (null if
-// missing, expired, signed out or revoked in the database).
 const AUTH_MOCK = `export const auth = { api: { getSession: async ({ headers }) => {
   const s = globalThis.__actorTest;
   if (s.sessionError) throw s.sessionError;
@@ -29,14 +26,12 @@ const AUTH_MOCK = `export const auth = { api: { getSession: async ({ headers }) 
     : null;
 } } };`;
 
-// The web entry: the core resolver fed with the headers of the Next request.
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
   'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
   './better-auth': AUTH_MOCK,
   '../prisma/db.js': DB_MOCK,
 });
 
-// Any other entry (Express) calls the core with the headers of its own request.
 const { createActorResolver } = await loadWithMocks('../packages/core/src/adapters/auth/actor.ts', {
   '../prisma/db.js': DB_MOCK,
 });
@@ -176,7 +171,6 @@ test('motivo del bloqueo: membresía suspendida en organización activa ≠ orga
   assert.equal(await blockedMembershipReason(), 'organizacion-desactivada', 'la organización desactivada manda');
 });
 
-// #26: the organization must reach the queries the CALLER makes afterwards.
 const callerTenant = () => globalThis.__posTenantScope.getStore()?.tenantId ?? null;
 
 test('#26: tras getActor/requireActor el llamador queda en la organización del actor', async () => {

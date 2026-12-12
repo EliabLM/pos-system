@@ -4,10 +4,6 @@ import { isTransactionConflict } from '@/actions/transaction-errors';
 import { Prisma } from '@pos/core/prisma/client';
 import { ownerDb } from '../../test/db-clients';
 
-/**
- * #239: a real PostgreSQL deadlock in a model query is still recognised as a
- * conflict (409, not 500) with the driver adapter (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -35,7 +31,6 @@ test('un deadlock desde una consulta del modelo se reconoce como conflicto', asy
   let arrived = 0;
   let release: () => void = () => undefined;
   const bothLocked = new Promise<void>((resolve) => (release = resolve));
-  // Each transaction locks one row, waits for the other and then asks for it.
   const run = (first: string, second: string) =>
     db.$transaction(async (tx) => {
       await lock(tx, first);

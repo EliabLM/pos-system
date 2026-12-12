@@ -12,24 +12,6 @@ import {
   SalesReportFilters,
 } from '@/interfaces/reports';
 
-/**
- * Custom Hooks for Sales Reports
- *
- * TanStack Query hooks for fetching sales report data.
- * All hooks follow strict TypeScript typing (ZERO `any` types).
- */
-
-// ===========================
-// SALES REPORT HOOK
-// ===========================
-
-/**
- * Hook for fetching detailed sales report with summary and period data
- *
- * @param filters - Sales report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with sales data
- */
 export function useSalesReport(
   filters: SalesReportFilters,
   enabled = true
@@ -53,22 +35,11 @@ export function useSalesReport(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// SALES BY PRODUCT HOOK
-// ===========================
-
-/**
- * Hook for fetching sales aggregated by product
- *
- * @param filters - Sales report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with product sales data
- */
 export function useSalesByProduct(
   filters: SalesReportFilters,
   enabled = true
@@ -92,22 +63,11 @@ export function useSalesByProduct(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// SALES BY CATEGORY HOOK
-// ===========================
-
-/**
- * Hook for fetching sales aggregated by category
- *
- * @param filters - Sales report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with category sales data
- */
 export function useSalesByCategory(
   filters: SalesReportFilters,
   enabled = true
@@ -131,22 +91,11 @@ export function useSalesByCategory(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// SALES BY PAYMENT METHOD HOOK
-// ===========================
-
-/**
- * Hook for fetching sales aggregated by payment method
- *
- * @param filters - Sales report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with payment method sales data
- */
 export function useSalesByPayment(
   filters: SalesReportFilters,
   enabled = true
@@ -170,22 +119,11 @@ export function useSalesByPayment(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// SALES BY ADMIN HOOK
-// ===========================
-
-/**
- * Hook for fetching sales aggregated by seller/user
- *
- * @param filters - Sales report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with seller performance data
- */
 export function useSalesBySeller(
   filters: SalesReportFilters,
   enabled = true
@@ -209,7 +147,7 @@ export function useSalesBySeller(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }

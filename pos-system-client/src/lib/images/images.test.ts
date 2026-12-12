@@ -23,7 +23,6 @@ import { webProductImages } from './product-image-refs';
 const ORG_A = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const ORG_B = '0193a1b2-c3d4-7e5f-8a9b-ffffffffffff';
 
-/** The memory storage of the core, with what it holds at hand for the assertions. */
 class MemoryStorage extends MemoryImageStorage {
   readonly objects = new Map<string, StoredImage>();
   override async put(key: string, data: Buffer, contentType: string) {
@@ -39,10 +38,8 @@ class MemoryStorage extends MemoryImageStorage {
 const admin = async (): Promise<UploadAccess> => ({ actor: { organizationId: ORG_A, role: 'OWNER' } });
 
 const ownerA = { userId: 'owner-a', organizationId: ORG_A, role: 'OWNER', storeId: null } as const;
-/** No product references any image. */
 const unusedImages = { product: { count: async () => 0 } } as unknown as Parameters<typeof discardUnusedProductImage>[0];
 
-// Serialized multipart body + headers, like a browser sends it.
 async function multipart(data: Uint8Array, name = 'foto.jpg', type = 'image/jpeg') {
   const form = new FormData();
   form.append('file', new File([new Uint8Array(data)], name, { type }));
@@ -59,7 +56,6 @@ async function uploadRequest(data: Uint8Array, name = 'foto.jpg', type = 'image/
   });
 }
 
-// Photo-like image (gradients + grain) so compression has real work to do.
 async function noisyPng(width: number, height: number, grain = 24): Promise<Buffer> {
   const raw = Buffer.alloc(width * height * 3);
   let seed = 42;
@@ -174,7 +170,6 @@ test('tipo no permitido (SVG o texto disfrazado de .jpg) → 415', async () => {
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
   assert.equal((await handleProductImageUpload(await uploadRequest(svg, 'x.svg', 'image/svg+xml'), { getActor: admin, storage: () => storage })).status, 415);
   assert.equal((await handleProductImageUpload(await uploadRequest(svg, 'foto.jpg', 'image/jpeg'), { getActor: admin, storage: () => storage })).status, 415);
-  // Magic bytes válidos pero contenido corrupto
   const fakeJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
   assert.equal((await handleProductImageUpload(await uploadRequest(fakeJpeg), { getActor: admin, storage: () => storage })).status, 422);
   assert.equal(storage.objects.size, 0);
@@ -182,7 +177,6 @@ test('tipo no permitido (SVG o texto disfrazado de .jpg) → 415', async () => {
 
 test('imagen válida queda en WebP, ≤1600 px, bajo el tamaño objetivo y con prefijo de organización', async () => {
   const storage = new MemoryStorage();
-  // Phone-like photo: 3000x2000 JPEG with EXIF metadata, under the 5 MB limit.
   const input = await sharp(await noisyPng(3000, 2000)).jpeg({ quality: 90 }).withMetadata({ exif: { IFD0: { Copyright: 'test' } } }).toBuffer();
   assert.ok(input.length < 5 * 1024 * 1024, `input ${input.length}`);
   const result = await handleProductImageUpload(await uploadRequest(input), { getActor: admin, storage: () => storage });
@@ -233,7 +227,7 @@ test('DiskImageStorage (el volumen): put/get/delete dentro de la carpeta y sin t
     await assert.rejects(storage.put('a/../../outside.webp', Buffer.from('x'), 'image/webp'));
     await storage.delete(key);
     assert.equal(await storage.get(key), null);
-    await storage.delete(key); // idempotente
+    await storage.delete(key);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -272,10 +266,8 @@ const S3 = {
 test('almacenamiento según el entorno: bucket, bucket con volumen, o el volumen de antes', () => {
   assert.ok(createStorageFromEnv({ NODE_ENV: 'production', ...S3 }) instanceof S3ImageStorage);
   assert.ok(createStorageFromEnv({ NODE_ENV: 'production', UPLOADS_DIR: '/app/uploads', ...S3 }) instanceof FallbackImageStorage);
-  // Sin las variables del bucket sigue como antes, en el volumen (con un aviso en producción).
   assert.ok(createStorageFromEnv({ NODE_ENV: 'production', UPLOADS_DIR: '/app/uploads' }) instanceof DiskImageStorage);
   assert.throws(() => createStorageFromEnv({ NODE_ENV: 'production' }), /S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY \(or UPLOADS_DIR\)/);
-  // Algunas variables del bucket pero no todas: un error que las nombra.
   assert.throws(() => createStorageFromEnv({ NODE_ENV: 'production', UPLOADS_DIR: '/app/uploads', S3_BUCKET: 'x' }), /faltan S3_ENDPOINT/);
 });
 

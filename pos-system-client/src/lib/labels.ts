@@ -14,6 +14,5 @@ const isPaymentType = (type: string): type is PaymentType => type in PAYMENT_TYP
 export const paymentTypeLabel = (type: string): string =>
   isPaymentType(type) ? PAYMENT_TYPE_LABELS[type] : type;
 
-// Customers store 'Passport'; the other document types are already Spanish.
 export const documentTypeLabel = (type: string | null): string | null =>
   type === 'Passport' ? 'Pasaporte' : type;

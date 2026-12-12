@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cancelInvitation, createInvitation, getPendingInvitations } from '@/actions/invitation';
 import { useStore } from '@/store';
 
-// Invitaciones pendientes de la organización (#20). Solo el propietario.
 export const usePendingInvitations = () => {
   const user = useStore((state) => state.user);
 
@@ -19,7 +18,6 @@ export const usePendingInvitations = () => {
 
 export interface CreateInvitationInput {
   email: string;
-  /** Store the administrator will operate (#89). */
   storeId: string;
 }
 

@@ -13,24 +13,6 @@ import {
   CustomerReportFilters,
 } from '@/interfaces/reports';
 
-/**
- * Custom Hooks for Customer Reports
- *
- * TanStack Query hooks for fetching customer report data.
- * All hooks follow strict TypeScript typing (ZERO `any` types).
- */
-
-// ===========================
-// CUSTOMER SUMMARY HOOK
-// ===========================
-
-/**
- * Hook for fetching customer summary
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with customer summary data
- */
 export function useCustomerSummary(
   filters: CustomerReportFilters,
   enabled = true
@@ -54,22 +36,11 @@ export function useCustomerSummary(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// TOP CUSTOMERS HOOK
-// ===========================
-
-/**
- * Hook for fetching top customers
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with top customers data
- */
 export function useTopCustomers(
   filters: CustomerReportFilters,
   enabled = true
@@ -93,22 +64,11 @@ export function useTopCustomers(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// CUSTOMER SEGMENTS HOOK
-// ===========================
-
-/**
- * Hook for fetching customer segments
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with customer segments data
- */
 export function useCustomerSegments(
   filters: CustomerReportFilters,
   enabled = true
@@ -132,22 +92,11 @@ export function useCustomerSegments(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// CUSTOMER RETENTION HOOK
-// ===========================
-
-/**
- * Hook for fetching customer retention analysis
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with retention data
- */
 export function useCustomerRetention(
   filters: CustomerReportFilters,
   enabled = true
@@ -171,22 +120,11 @@ export function useCustomerRetention(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// COHORT ANALYSIS HOOK
-// ===========================
-
-/**
- * Hook for fetching cohort analysis
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with cohort data
- */
 export function useCohortAnalysis(
   filters: CustomerReportFilters,
   enabled = true
@@ -210,22 +148,11 @@ export function useCohortAnalysis(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }
 
-// ===========================
-// CUSTOMER ACTIVITY SEGMENTS HOOK
-// ===========================
-
-/**
- * Hook for fetching customer activity segments
- *
- * @param filters - Customer report filters
- * @param enabled - Whether the query should run (default: true)
- * @returns TanStack Query result with activity segments
- */
 export function useCustomerActivitySegments(
   filters: CustomerReportFilters,
   enabled = true
@@ -249,7 +176,7 @@ export function useCustomerActivitySegments(
       filters.dateRange.startDate &&
       filters.dateRange.endDate
     ),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 }

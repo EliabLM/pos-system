@@ -1,50 +1,20 @@
-/**
- * Reports Module - TypeScript Interfaces
- *
- * This file contains all TypeScript interfaces and types for the Reports module.
- * Following strict typing rules - ZERO `any` types allowed.
- */
-
-// ===========================
-// CORE REPORT TYPES
-// ===========================
-
-/**
- * Report period types for data aggregation
- */
 export type ReportPeriod = 'day' | 'week' | 'month' | 'year';
 
-/**
- * Report export format types
- */
 export type ExportFormat = 'pdf' | 'excel';
 
-/**
- * Date orientation for PDF exports
- */
 export type PDFOrientation = 'portrait' | 'landscape';
 
-/**
- * Date range filter interface
- */
 export interface DateRangeFilter {
   startDate: Date;
   endDate: Date;
 }
 
-/**
- * Base report filters interface. The organization is not a filter: the
- * server takes it from the session.
- */
 export interface ReportFilters {
   storeId?: string;
   dateRange: DateRangeFilter;
   period?: ReportPeriod;
 }
 
-/**
- * Generic report data interface
- */
 export interface ReportData<T> {
   filters: ReportFilters;
   generatedAt: Date;
@@ -52,22 +22,12 @@ export interface ReportData<T> {
   summary?: ReportSummary;
 }
 
-/**
- * Report summary interface
- */
 export interface ReportSummary {
   totalRecords: number;
   periodLabel: string;
   metadata?: Record<string, string | number | boolean>;
 }
 
-// ===========================
-// EXPORT INTERFACES
-// ===========================
-
-/**
- * PDF Generator options
- */
 export interface PDFGeneratorOptions {
   elementId: string;
   filename: string;
@@ -77,12 +37,8 @@ export interface PDFGeneratorOptions {
   scale?: number;
 }
 
-/**
- * Excel Generator options
- */
 export interface ExcelGeneratorOptions {
   filename: string;
-  /** Header text of each column, keyed by the property of the exported row */
   columns: Record<string, string>;
   sheetName?: string;
   includeHeaders?: boolean;
@@ -90,9 +46,6 @@ export interface ExcelGeneratorOptions {
   includeDate?: boolean;
 }
 
-/**
- * Export progress state
- */
 export interface ExportProgress {
   isExporting: boolean;
   progress: number;
@@ -100,13 +53,6 @@ export interface ExportProgress {
   error: string | null;
 }
 
-// ===========================
-// CHART INTERFACES
-// ===========================
-
-/**
- * Chart data point interface
- */
 export interface ChartDataPoint {
   label: string;
   value: number;
@@ -114,9 +60,6 @@ export interface ChartDataPoint {
   category?: string;
 }
 
-/**
- * Chart configuration
- */
 export interface ChartConfig {
   title: string;
   description?: string;
@@ -126,9 +69,6 @@ export interface ChartConfig {
   colors?: string[];
 }
 
-/**
- * Chart wrapper props
- */
 export interface ChartWrapperProps {
   title: string;
   description?: string;
@@ -141,13 +81,6 @@ export interface ChartWrapperProps {
   className?: string;
 }
 
-// ===========================
-// CALCULATION INTERFACES
-// ===========================
-
-/**
- * Profit margin calculation result
- */
 export interface ProfitMargin {
   revenue: number;
   cost: number;
@@ -155,9 +88,6 @@ export interface ProfitMargin {
   marginPercentage: number;
 }
 
-/**
- * Growth rate calculation result
- */
 export interface GrowthRate {
   current: number;
   previous: number;
@@ -166,9 +96,6 @@ export interface GrowthRate {
   isPositive: boolean;
 }
 
-/**
- * Period comparison result
- */
 export interface ComparisonResult<T> {
   current: T[];
   previous: T[];
@@ -176,9 +103,6 @@ export interface ComparisonResult<T> {
   summary: ComparisonSummary;
 }
 
-/**
- * Change data for comparisons
- */
 export interface ChangeData {
   metric: string;
   currentValue: number;
@@ -188,9 +112,6 @@ export interface ChangeData {
   isPositive: boolean;
 }
 
-/**
- * Comparison summary
- */
 export interface ComparisonSummary {
   totalChanges: number;
   positiveChanges: number;
@@ -198,21 +119,11 @@ export interface ComparisonSummary {
   overallTrend: 'up' | 'down' | 'stable';
 }
 
-// ===========================
-// DATE RANGE PICKER INTERFACES
-// ===========================
-
-/**
- * Date range preset
- */
 export interface DateRangePreset {
   label: string;
   getValue: () => DateRangeFilter;
 }
 
-/**
- * Date range picker props
- */
 export interface DateRangePickerProps {
   value: DateRangeFilter;
   onChange: (range: DateRangeFilter) => void;
@@ -223,13 +134,6 @@ export interface DateRangePickerProps {
   className?: string;
 }
 
-// ===========================
-// REPORT HEADER INTERFACES
-// ===========================
-
-/**
- * Report header props
- */
 export interface ReportHeaderProps {
   title: string;
   description?: string;
@@ -241,13 +145,6 @@ export interface ReportHeaderProps {
   className?: string;
 }
 
-// ===========================
-// FILTER INTERFACES
-// ===========================
-
-/**
- * Report filters props
- */
 export interface ReportFiltersProps {
   dateRange: DateRangeFilter;
   onDateRangeChange: (range: DateRangeFilter) => void;
@@ -258,9 +155,6 @@ export interface ReportFiltersProps {
   className?: string;
 }
 
-/**
- * Export menu props
- */
 export interface ExportMenuProps {
   onExportPDF: () => void;
   onExportExcel: () => void;
@@ -269,13 +163,6 @@ export interface ExportMenuProps {
   className?: string;
 }
 
-// ===========================
-// AGGREGATION INTERFACES
-// ===========================
-
-/**
- * Aggregation result
- */
 export interface AggregationResult<T> {
   period: string;
   data: T[];
@@ -286,30 +173,17 @@ export interface AggregationResult<T> {
   max?: Record<string, number>;
 }
 
-/**
- * Group by result
- */
 export interface GroupByResult<T> {
   key: string;
   items: T[];
   count: number;
 }
 
-/**
- * Summary fields configuration
- */
 export interface SummaryConfig {
   field: string;
   aggregationType: 'sum' | 'average' | 'min' | 'max' | 'count';
 }
 
-// ===========================
-// SALES REPORT INTERFACES
-// ===========================
-
-/**
- * Sales report filters
- */
 export interface SalesReportFilters extends ReportFilters {
   productId?: string;
   categoryId?: string;
@@ -319,10 +193,6 @@ export interface SalesReportFilters extends ReportFilters {
   customerId?: string;
 }
 
-/**
- * The sales reports' rows (#359) are the core's: the web and the API give the
- * same report.
- */
 export type {
   SalesSummary,
   SalesPeriodRow as SalesPeriodData,
@@ -332,13 +202,6 @@ export type {
   SellerSalesReportRow,
 } from '@pos/core/sales-reports';
 
-// ===========================
-// INVENTORY REPORT INTERFACES
-// ===========================
-
-/**
- * Inventory report filters
- */
 export interface InventoryReportFilters extends ReportFilters {
   productId?: string;
   categoryId?: string;
@@ -347,9 +210,6 @@ export interface InventoryReportFilters extends ReportFilters {
   outOfStock?: boolean;
 }
 
-/**
- * Stock summary data
- */
 export interface StockSummary {
   totalProducts: number;
   totalStockValue: number;
@@ -358,9 +218,6 @@ export interface StockSummary {
   averageStockLevel: number;
 }
 
-/**
- * Stock movement data
- */
 export interface StockMovementData {
   movementId: string;
   productId: string;
@@ -374,21 +231,11 @@ export interface StockMovementData {
   userName: string;
 }
 
-// ===========================
-// FINANCIAL REPORT INTERFACES
-// ===========================
-
-/**
- * Financial report filters
- */
 export interface FinancialReportFilters extends ReportFilters {
   includeExpenses?: boolean;
   categoryId?: string;
 }
 
-/**
- * Financial summary data
- */
 export interface FinancialSummary {
   totalRevenue: number;
   totalCost: number;
@@ -399,9 +246,6 @@ export interface FinancialSummary {
   expenses: number;
 }
 
-/**
- * Profit & Loss data
- */
 export interface ProfitLossData {
   revenue: number;
   costOfGoodsSold: number;
@@ -412,13 +256,6 @@ export interface ProfitLossData {
   netMargin: number;
 }
 
-// ===========================
-// CUSTOMER REPORT INTERFACES
-// ===========================
-
-/**
- * Customer report filters
- */
 export interface CustomerReportFilters extends ReportFilters {
   customerId?: string;
   city?: string;
@@ -426,9 +263,6 @@ export interface CustomerReportFilters extends ReportFilters {
   minPurchases?: number;
 }
 
-/**
- * Customer summary data
- */
 export interface CustomerSummary {
   totalCustomers: number;
   activeCustomers: number;
@@ -438,9 +272,6 @@ export interface CustomerSummary {
   customerLifetimeValue: number;
 }
 
-/**
- * Top customer data
- */
 export interface TopCustomerData {
   customerId: string;
   customerName: string;
@@ -452,9 +283,6 @@ export interface TopCustomerData {
   frequency: number;
 }
 
-/**
- * Customer retention data
- */
 export interface CustomerRetentionData {
   retentionRate: number;
   churnRate: number;
@@ -465,15 +293,11 @@ export interface CustomerRetentionData {
   averageDaysBetweenPurchases: number;
 }
 
-/**
- * Cohort analysis data
- */
 export interface CohortData {
   cohortMonth: string;
   cohortSize: number;
   retentionByMonth: Array<{
     month: number;
-    /** `YYYY-MM`. */
     calendarMonth: string;
     monthLabel: string;
     retainedCustomers: number;
@@ -481,9 +305,6 @@ export interface CohortData {
   }>;
 }
 
-/**
- * Customer activity segment
- */
 export interface CustomerActivitySegment {
   segment: string;
   customerCount: number;
@@ -492,20 +313,10 @@ export interface CustomerActivitySegment {
   daysSinceLastPurchase?: number;
 }
 
-// ===========================
-// SUPPLIER REPORT INTERFACES
-// ===========================
-
-/**
- * Supplier report filters
- */
 export interface SupplierReportFilters extends ReportFilters {
   supplierId?: string;
 }
 
-/**
- * Supplier summary data
- */
 export interface SupplierSummary {
   totalSuppliers: number;
   totalPurchases: number;
@@ -513,9 +324,6 @@ export interface SupplierSummary {
   averagePurchaseValue: number;
 }
 
-/**
- * Supplier purchase data
- */
 export interface SupplierPurchaseData {
   supplierId: string;
   supplierName: string;
@@ -525,13 +333,6 @@ export interface SupplierPurchaseData {
   lastPurchaseDate: Date;
 }
 
-// ===========================
-// REPORT CARD INTERFACES
-// ===========================
-
-/**
- * Report card configuration
- */
 export interface ReportCard {
   id: string;
   title: string;
@@ -542,9 +343,6 @@ export interface ReportCard {
   enabled: boolean;
 }
 
-/**
- * Report category configuration
- */
 export interface ReportCategory {
   id: string;
   title: string;

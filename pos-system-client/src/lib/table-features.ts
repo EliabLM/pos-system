@@ -15,11 +15,6 @@ import {
   type RowData,
 } from '@tanstack/react-table';
 
-/**
- * Features shared by every data table. react-table only runs what is listed
- * here. The full filterFns/sortFns registries are needed because columns do not
- * name a function: it is picked from the value type.
- */
 export const features = tableFeatures({
   columnFilteringFeature,
   columnVisibilityFeature,

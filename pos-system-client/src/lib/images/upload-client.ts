@@ -1,4 +1,3 @@
-/** Browser helper: uploads a product image and returns its public URL. */
 export async function uploadProductImageFile(file: File): Promise<string> {
   const body = new FormData();
   body.append('file', file);

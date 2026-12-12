@@ -38,12 +38,10 @@ export type ShiftWithRelations = Serialized<ShiftWithRelationsRaw>;
 type ShiftsPage = Serialized<ShiftsPageRaw>;
 
 const invalidateShifts = (queryClient: ReturnType<typeof useQueryClient>, organizationId?: string | null) => {
-  // `['shifts']` also reaches the options, open-shift and report queries.
   queryClient.invalidateQueries({ queryKey: ['shifts'] });
   queryClient.invalidateQueries({ queryKey: ['sales', organizationId] });
 };
 
-/** Cajas available to open a shift (ADMIN: its store; OWNER: any/all stores). */
 export const useShiftOptions = (storeId?: string) => {
   const user = useStore((state) => state.user);
   return useQuery({
@@ -59,7 +57,6 @@ export const useShiftOptions = (storeId?: string) => {
   });
 };
 
-/** Open shift of the session user, with the last seller used in it. */
 export const useMyOpenShift = () => {
   const user = useStore((state) => state.user);
   return useQuery({
@@ -74,7 +71,6 @@ export const useMyOpenShift = () => {
   });
 };
 
-/** Shift history: ADMIN sees its own, OWNER every shift of the organization. */
 export const useShifts = (filter?: Omit<ShiftsFilterInput, 'cursor'>) => {
   const user = useStore((state) => state.user);
   return useInfiniteQuery({
@@ -119,10 +115,6 @@ export const useOpenShift = () => {
   });
 };
 
-/**
- * First close step: the count is stored and cannot change; the shift goes to
- * «En cierre» and only then the answer reveals the expected cash.
- */
 export const useCountShift = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
@@ -132,7 +124,6 @@ export const useCountShift = () => {
       if (response.status !== 200) throw new Error(response.message);
       return response.data as ShiftClosePreview;
     },
-    // Also on failure: someone else may have counted it meanwhile.
     onSettled: () => invalidateShifts(queryClient, user?.organizationId),
   });
 };
@@ -148,13 +139,11 @@ export const useCloseShift = () => {
     },
     onSuccess: () => {
       invalidateShifts(queryClient, user?.organizationId);
-      // The close cancels the ventas pendientes of the shift (#329).
       queryClient.invalidateQueries({ queryKey: ['pending-sales'] });
     },
   });
 };
 
-/** Retiro or ingreso in the open shift of the responsible administrator. */
 export const useRecordShiftMovement = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);

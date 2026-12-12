@@ -18,14 +18,6 @@ export {
 
 type Env = Partial<Record<string, string | undefined>>;
 
-/**
- * The images' storage of the web (ADR 0005), through the core:
- * - with the S3_* variables, the bucket, the same one the API uses. While the
- *   volume is still mounted (`UPLOADS_DIR`), images not yet copied are read
- *   from it; nothing is written to it or deleted from it any more.
- * - without them, the volume as before the bucket, with a warning in
- *   production: deploying without the variables breaks nothing.
- */
 export function createStorageFromEnv(env: Env = process.env): ImageStorage {
   const bucket = imageStorageFromEnv(env);
   const production = env.NODE_ENV === 'production';
@@ -42,7 +34,6 @@ export function createStorageFromEnv(env: Env = process.env): ImageStorage {
 
 let instance: ImageStorage | null = null;
 
-/** The storage of this process, built on first use. */
 export function getStorage(): ImageStorage {
   instance ??= createStorageFromEnv();
   return instance;

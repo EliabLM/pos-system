@@ -3,12 +3,6 @@ import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #20: the migration fills sessions.active_organization_id for open sessions.
- * It must follow getActor()'s rule (ACTIVE membership of an active,
- * non-deleted organization, oldest first). Runs the migration's own UPDATE on
- * crafted rows inside a transaction that is rolled back.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');

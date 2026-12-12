@@ -1,22 +1,10 @@
-/**
- * Business time helpers.
- *
- * POS Ágil runs only in Colombia: every store uses America/Bogota as its
- * business time zone (user decision 13). The server process may run in any
- * zone (UTC in containers), so never rely on `Date#getHours`, date-fns
- * `startOfDay`, or `toISOString().slice(0, 10)` to decide "which day" a sale
- * or purchase belongs to. Use these helpers instead.
- *
- * All helpers are pure and independent of `process.env.TZ`.
- */
-
 export const BUSINESS_TIME_ZONE = 'America/Bogota';
 
 export type BusinessPeriod = 'hour' | 'day' | 'week' | 'month' | 'year';
 
 export interface BusinessDateParts {
   year: number;
-  month: number; // 1-12
+  month: number;
   day: number;
   hour: number;
   minute: number;
@@ -39,7 +27,6 @@ const partsFormatter = new Intl.DateTimeFormat('en-US', {
 
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
-/** Wall-clock parts of an instant in the business time zone. */
 export function getBusinessDateParts(date: Date): BusinessDateParts {
   const parts: Record<string, number> = {};
   for (const part of partsFormatter.formatToParts(date)) {
@@ -55,7 +42,6 @@ export function getBusinessDateParts(date: Date): BusinessDateParts {
   };
 }
 
-/** Offset (ms) of the business zone at `date`: wall clock minus UTC. */
 function businessOffsetMs(date: Date): number {
   const p = getBusinessDateParts(date);
   const wallAsUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
@@ -63,10 +49,6 @@ function businessOffsetMs(date: Date): number {
   return wallAsUtc - truncated;
 }
 
-/**
- * Instant for a wall-clock time in the business zone. Month is 1-12; day,
- * hour, etc. may overflow (Date.UTC normalizes them).
- */
 export function businessDateTime(
   year: number,
   month: number,
@@ -77,23 +59,16 @@ export function businessDateTime(
   ms = 0
 ): Date {
   const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second, ms);
-  // Two passes handle zones with DST transitions; Bogota has a fixed offset.
   let instant = wallAsUtc - businessOffsetMs(new Date(wallAsUtc));
   instant = wallAsUtc - businessOffsetMs(new Date(instant));
   return new Date(instant);
 }
 
-/** Business day of an instant as `YYYY-MM-DD`. */
 export function businessDayKey(date: Date): string {
   const p = getBusinessDateParts(date);
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`;
 }
 
-/**
- * Resolves a report/filter boundary to a business day key. A date-only string
- * (`YYYY-MM-DD`) is taken literally as that business day; anything else is an
- * instant whose business day is used.
- */
 export function toBusinessDayKey(value: Date | string): string {
   if (typeof value === 'string') {
     if (DATE_ONLY.test(value)) return value;
@@ -108,31 +83,26 @@ function keyToParts(key: string): [number, number, number] {
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
-/** First instant (00:00:00.000) of the business day containing `value`. */
 export function startOfBusinessDay(value: Date | string = new Date()): Date {
   const [y, m, d] = keyToParts(toBusinessDayKey(value));
   return businessDateTime(y, m, d);
 }
 
-/** Last instant (23:59:59.999) of the business day containing `value`. */
 export function endOfBusinessDay(value: Date | string = new Date()): Date {
   const [y, m, d] = keyToParts(toBusinessDayKey(value));
   return new Date(businessDateTime(y, m, d + 1).getTime() - 1);
 }
 
-/** First instant of the business month containing `value`. */
 export function startOfBusinessMonth(value: Date | string = new Date()): Date {
   const [y, m] = keyToParts(toBusinessDayKey(value));
   return businessDateTime(y, m, 1);
 }
 
-/** Last instant of the business month containing `value`. */
 export function endOfBusinessMonth(value: Date | string = new Date()): Date {
   const [y, m] = keyToParts(toBusinessDayKey(value));
   return new Date(businessDateTime(y, m + 1, 1).getTime() - 1);
 }
 
-/** Same wall-clock time `days` business days later (negative = earlier). */
 export function addBusinessDays(date: Date, days: number): Date {
   const p = getBusinessDateParts(date);
   return businessDateTime(
@@ -146,10 +116,6 @@ export function addBusinessDays(date: Date, days: number): Date {
   );
 }
 
-/**
- * Inclusive business-day range for a filter: from the start of the first
- * business day to the end of the last one. Use it for `gte`/`lte` filters.
- */
 export function businessDayRange(
   start: Date | string,
   end: Date | string = start
@@ -157,11 +123,6 @@ export function businessDayRange(
   return { gte: startOfBusinessDay(start), lte: endOfBusinessDay(end) };
 }
 
-/**
- * Grouping key of an instant in the business zone:
- * hour `YYYY-MM-DD HH:00`, day `YYYY-MM-DD`, week (Monday) `YYYY-MM-DD`,
- * month `YYYY-MM-01`, year `YYYY-01-01`.
- */
 export function businessPeriodKey(date: Date, period: BusinessPeriod): string {
   const p = getBusinessDateParts(date);
   switch (period) {
@@ -183,12 +144,10 @@ export function businessPeriodKey(date: Date, period: BusinessPeriod): string {
   }
 }
 
-/** Compact business day for document numbers: `YYYYMMDD`. */
 export function businessDayCompact(date: Date): string {
   return businessDayKey(date).replace(/-/g, '');
 }
 
-/** Formats an instant in the business zone (Spanish, Colombia). */
 export function formatBusinessDate(
   date: Date,
   options: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit' }

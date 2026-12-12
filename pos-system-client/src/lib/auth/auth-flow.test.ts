@@ -6,8 +6,6 @@ import { memoryAdapter } from 'better-auth/adapters/memory';
 import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from '@pos/core/auth/options';
 import { authErrorMessage, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 
-// Real Better Auth handler with our options over an in-memory database: the
-// same HTTP endpoints the login, register and logout forms call.
 const BASE_URL = 'http://localhost:3000';
 const PASSWORD = 'Secreta#2026';
 const MAX_ATTEMPTS = 5;
@@ -25,7 +23,6 @@ function setup(
   } = {},
 ) {
   const baseURL = opts.baseURL ?? BASE_URL;
-  // An explicit undefined must reach Better Auth (it then decides Secure itself).
   const secureCookies = 'secureCookies' in opts ? opts.secureCookies : false;
   const db: MemoryDb = {
     user: [], session: [], account: [], verification: [], organization: [], membership: [], invitation: [],
@@ -40,7 +37,6 @@ function setup(
       signUpMaxAttempts: opts.signUpMaxAttempts,
       generateId: 'uuid',
       canSignIn: async (userId) => denials[userId] ?? null,
-      // Same rule as production: the oldest membership of the user.
       activeOrganizationFor: async (userId) =>
         (db.membership.find((m) => m.userId === userId)?.organizationId as string | undefined) ?? null,
       canAcceptInvitation: async ({ userId }) => opts.acceptDenials?.[userId] ?? null,
@@ -50,7 +46,6 @@ function setup(
 }
 
 let ipCounter = 0;
-/** Each test gets its own client IP: the rate-limit store is per process. */
 const nextIp = () => `10.0.0.${++ipCounter}`;
 
 async function call(
@@ -163,7 +158,6 @@ test('canSignIn deniega: usuario eliminado = mismo mensaje genérico; desactivad
   const inactive = await call(auth, '/sign-in/email', { body: { email: 'baja@pos.test', password: PASSWORD }, ip: nextIp() });
   assert.equal(inactive.status, 403);
   assert.equal(authErrorMessage({ status: 403, ...inactive.json }), 'Su cuenta ha sido desactivada. Por favor contacte a soporte');
-  // The mobile app shows the message of a rule by this code, not by its language.
   assert.equal(inactive.json?.code, 'SIGN_IN_DENIED');
   assert.equal(db.session.length, 0);
 });
@@ -250,26 +244,19 @@ test('producción: sin BETTER_AUTH_URL o sin BETTER_AUTH_SECRET la app no arranc
   assert.doesNotThrow(() => assertAuthEnv({ NODE_ENV: 'development' }));
 });
 
-// ---------------------------------------------------------------------------
-// Organizations, roles and invitations (#20)
-// ---------------------------------------------------------------------------
-
 type Auth = ReturnType<typeof setup>['auth'];
 
-/** An organization with its OWNER signed in (the onboarding creates both). */
 async function orgWithAdmin(db: MemoryDb, auth: Auth, label: string) {
   const organizationId = crypto.randomUUID();
   db.organization.push({ id: organizationId, name: `Tienda ${label}`, slug: `tienda-${label}`, createdAt: new Date() });
   const admin = await signUp(auth, `admin-${label}@pos.test`);
   const adminId = String(db.user.find((u) => u.email === `admin-${label}@pos.test`)?.id);
   db.membership.push({ id: crypto.randomUUID(), organizationId, userId: adminId, role: 'OWNER', createdAt: new Date() });
-  // Signs in again so the session gets its active organization.
   const signIn = await call(auth, '/sign-in/email', { body: { email: `admin-${label}@pos.test`, password: PASSWORD }, ip: nextIp() });
   assert.equal(signIn.status, 200);
   return { organizationId, adminId, cookie: signIn.cookie || admin.cookie };
 }
 
-/** Server-side call (as the invitation server actions do), with the cookie of the caller. */
 const invite = (auth: Auth, cookie: string, email: string, role: 'OWNER' | 'ADMIN' = 'ADMIN') =>
   auth.api.createInvitation({ headers: new Headers({ cookie }), body: { email, role } });
 

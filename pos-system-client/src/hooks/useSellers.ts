@@ -31,7 +31,6 @@ const invalidateSellers = (queryClient: ReturnType<typeof useQueryClient>, organ
   queryClient.invalidateQueries({ queryKey: ['sellers', 'active', organizationId] });
 };
 
-/** Sellers of the organization with their status (owner only). */
 export const useSellers = (filters?: SellerFilters, pagination?: SellerPagination) => {
   const user = useStore((state) => state.user);
 
@@ -49,7 +48,6 @@ export const useSellers = (filters?: SellerFilters, pagination?: SellerPaginatio
   });
 };
 
-/** Active sellers for the sale selector (owner and admin). */
 export const useActiveSellers = () => {
   const user = useStore((state) => state.user);
 
@@ -66,7 +64,6 @@ export const useActiveSellers = () => {
   });
 };
 
-/** Seller of the account registering the sale (quick sale default). */
 export const useMySeller = () => {
   const user = useStore((state) => state.user);
 

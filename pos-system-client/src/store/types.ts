@@ -19,4 +19,4 @@ export type AuthSlice = {
     setUser: (user: User | null) => void;
 }
 
-export type AppState = LoginSlice & AuthSlice //& UiSlice; // agregar más slices según necesites
+export type AppState = LoginSlice & AuthSlice

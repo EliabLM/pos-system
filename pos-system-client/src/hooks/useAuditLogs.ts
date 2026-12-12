@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getAuditLogs } from '@/actions/audit';
 import { useStore } from '@/store';
 
-/** One page of the organization's audit trail (owner only, #27). */
 export const useAuditLogs = (page: number, limit: number) => {
   const user = useStore((state) => state.user);
 
@@ -15,7 +14,6 @@ export const useAuditLogs = (page: number, limit: number) => {
     },
     enabled: !!user?.organizationId,
     placeholderData: keepPreviousData,
-    // Events are written by other screens: always refetch when this one opens.
     staleTime: 0,
   });
 };

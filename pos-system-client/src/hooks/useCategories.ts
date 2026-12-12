@@ -14,20 +14,18 @@ export const useCategories = (isActive?: boolean) => {
 
       const response = await getCategories(isActive)
 
-      // Manejar errores de la respuesta
       if (response.status !== 200) {
         throw new Error(response.message)
       }
 
       return response.data
     },
-    enabled: !!user?.organizationId, // Solo ejecutar si hay orgId
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos (antes era cacheTime)
+    enabled: !!user?.organizationId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   })
 }
 
-// Hook para crear categoría
 export const useCreateCategory = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);
@@ -47,7 +45,6 @@ export const useCreateCategory = () => {
       return response.data
     },
     onSuccess: () => {
-      // Invalidar todas las queries de categorías para esta organización
       queryClient.invalidateQueries({
         queryKey: ['categories', user?.organizationId]
       })
@@ -58,17 +55,14 @@ export const useCreateCategory = () => {
   })
 }
 
-// Hook adicional para obtener categorías activas (caso común)
 export const useActiveCategories = () => {
   return useCategories(true)
 }
 
-// Hook adicional para obtener todas las categorías (activas e inactivas)
 export const useAllCategories = () => {
-  return useCategories() // sin parámetro = todas
+  return useCategories()
 }
 
-// Hook para eliminar categorías (soft)
 export const useSoftDeleteCategory = () => {
   const queryClient = useQueryClient()
   const user = useStore(state => state.user);
@@ -88,7 +82,6 @@ export const useSoftDeleteCategory = () => {
       return response
     },
     onSuccess: () => {
-      // Invalidar todas las queries de categorías para esta organización
       queryClient.invalidateQueries({
         queryKey: ['categories', user?.organizationId]
       })
@@ -126,7 +119,6 @@ export const useUpdateCategory = () => {
       return response.data
     },
     onSuccess: () => {
-      // Invalidar todas las queries de categorías para esta organización
       queryClient.invalidateQueries({
         queryKey: ['categories', user?.organizationId]
       })

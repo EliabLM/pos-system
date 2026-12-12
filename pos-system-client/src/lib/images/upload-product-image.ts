@@ -9,7 +9,6 @@ import {
 } from '@pos/core/images';
 import { productImagePath, type ImageStorage } from '@/lib/storage';
 
-/** Minimal actor shape needed to authorize an upload. */
 export type UploadActor = { organizationId: string; role: string };
 export type UploadAccess = { actor: UploadActor; status?: never } | { actor?: never; status: 401 | 403 | 500 };
 
@@ -17,23 +16,15 @@ export type UploadDeps = {
   getActor: () => Promise<UploadAccess>;
   storage: () => ImageStorage;
   maxBytes?: number;
-  /** Defaults to the one of this process, 60 per hour and organization. */
   quota?: ImageUploadQuota;
 };
 
 export type UploadResult = { status: number; body: { message: string; url?: string }; headers?: Record<string, string> };
 
-/** The uploads of this process of the web, with the same limit as the API (#384). */
 const webQuota = createImageUploadQuota();
 
 const fail = (status: number, message: string): UploadResult => ({ status, body: { message } });
 
-/**
- * The web's `POST /api/images`: a multipart upload with a single `file` field,
- * stored by the core's rules (owner only, key under its organization, WebP),
- * within the hourly quota of the organization.
- * Answers the path the web serves it at (`/api/images/<key>`).
- */
 export async function handleProductImageUpload(request: Request, deps: UploadDeps): Promise<UploadResult> {
   const access = await deps.getActor();
   if (access.status) {

@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// #20: después de entrar o registrarse desde un enlace de invitación, se vuelve
-// a esa invitación. Solo se acepta un id de invitación (nunca una URL libre).
 const { invitationReturnPath } = await loadWithMocks('src/lib/auth/invitation-link.ts', {});
 
 const ID = '0b9a4c2e-6a7f-4d61-9a39-2f1f0c6f4d2a';
