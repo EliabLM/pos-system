@@ -9,11 +9,14 @@ Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas f
 2. los turnos: `FOR SHARE` quien escribe en ellos, `FOR UPDATE` el conteo, el cierre, los retiros y los ingresos. Si son varios, por id;
 3. la venta pendiente de aprobación (`FOR UPDATE`);
 4. el contador de ventas de la tienda;
-5. los productos, por id (`FOR UPDATE`).
+5. los productos, por id (`FOR UPDATE`). Una venta los bloquea antes de insertar sus ítems.
 
-Una compra se bloquea antes que sus productos. Una operación que no usa un nivel se lo salta, pero no vuelve atrás.
+Una compra se bloquea antes que sus productos al recibirla. Una operación que no usa un nivel se lo salta, pero no vuelve atrás.
 
-**Excepción conocida (#444):** insertar los ítems de una venta ya deja un bloqueo compartido sobre cada producto, por su llave foránea, antes del paso 5. Dos ventas a la vez del mismo producto en tiendas distintas pueden cruzarse ahí, y PostgreSQL revierte una. En la misma tienda no pasa, porque el contador las pone en fila.
+**Insertar un ítem también bloquea su producto.** La llave foránea toma `FOR KEY SHARE`, que choca con `FOR UPDATE`. Por eso:
+
+- quien va a mover el stock bloquea los productos antes de insertar filas que los nombran;
+- quien solo inserta ítems (crear una compra o enviar una venta para aprobación) los inserta por id de producto.
 
 ## Por qué
 
@@ -21,7 +24,8 @@ Una compra se bloquea antes que sus productos. Una operación que no usa un nive
 - **`FOR SHARE` en el turno.** Varias ventas entran a la vez en el mismo turno, pero el conteo espera a las que están escribiendo, y la que llega después ve el turno en cierre. Sin el bloqueo entraría dinero en un turno ya contado.
 - **`FOR UPDATE` en los retiros e ingresos.** Dos retiros a la vez calcularían el efectivo esperado con el mismo estado viejo y dejarían la caja en negativo.
 - **Turno antes que venta pendiente.** Es el orden del cierre, que bloquea el turno y luego cancela sus pendientes. La aprobación hace lo mismo.
-- **Productos por id.** Dos operaciones con los mismos productos en distinto orden se bloquearían entre sí. Por eso las líneas se ordenan por producto antes de guardarlas. No cubre el cruce de #444.
+- **Productos por id.** Dos operaciones con los mismos productos en distinto orden se bloquearían entre sí. `lockProducts` (`stock.ts`) los ordena en la consulta, y los ítems de ventas, ventas pendientes y compras se ordenan por producto antes de guardarlos.
+- **Productos antes que ítems.** Dos tiendas tienen contadores distintos, así que dos ventas del mismo producto llegan juntas a los productos. Con los ítems ya insertados, cada una tendría el producto compartido y esperaría a la otra para bloquearlo, y PostgreSQL revertiría una (#444).
 
 ## Consecuencias
 
