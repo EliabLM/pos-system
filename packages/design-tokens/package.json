@@ -13,6 +13,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "lint": "pnpm --workspace-root lint",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

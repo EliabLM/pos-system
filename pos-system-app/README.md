@@ -123,7 +123,7 @@ Desde la raíz del repo, `pnpm install` instala todo (Node 24, ver `.nvmrc`) y
 
 ```bash
 pnpm typecheck   # tsc --noEmit (corre en la CI)
-pnpm lint        # expo lint (corre en la CI)
+pnpm lint        # eslint . (corre en la CI)
 pnpm test        # vitest (lógica de la sesión) y Jest (pantallas); corre en la CI
 pnpm start       # Metro para el development build ya instalado
 ```

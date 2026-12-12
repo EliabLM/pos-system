@@ -7,6 +7,10 @@
   },
   "packageManager": "pnpm@10.7.1",
   "scripts": {
+    "lint": "node packages/core/node_modules/eslint/bin/eslint.js --config eslint.config.mjs .",
+    "lint:comments": "node scripts/lint/comments.mjs check",
+    "lint:comments:prune": "node scripts/lint/comments.mjs prune",
+    "test:lint": "node --test scripts/lint/*.test.mjs",
     "test:deployment": "node --test scripts/ci/*.test.mjs"
   },
   "description": "Sistema POS (Point of Sale) multi-tenant en migración de monolito a 3 proyectos.",

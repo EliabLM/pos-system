@@ -1,9 +1,12 @@
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsparser from '@typescript-eslint/parser';
+import { commentPolicy } from '../scripts/lint/no-comments.mjs';
 
 export default [
+  commentPolicy({ parser: tsparser }),
   {
     files: ['**/*.ts'],
+    ignores: ['vitest.config.ts', 'prisma.config.ts'],
     languageOptions: {
       parser: tsparser,
       parserOptions: {
@@ -26,6 +29,6 @@ export default [
     },
   },
   {
-    ignores: ['dist/', 'node_modules/', 'src/generated/', 'vitest.config.ts', 'prisma.config.ts'],
+    ignores: ['dist/', 'node_modules/'],
   },
 ];

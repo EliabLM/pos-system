@@ -20,6 +20,14 @@ Multi-tenant POS system being migrated (strangler-fig, incremental) from a Next.
 
 ## Commands
 
+### Root
+```bash
+pnpm lint                  # scripts/, @pos/api-client and @pos/design-tokens
+pnpm lint:comments         # comment bases vs origin/main, as the CI does
+pnpm lint:comments:prune   # lower the bases after deleting comments
+pnpm test:lint             # tests of the comment rule
+```
+
 Package manager is **pnpm** everywhere (client pins 10.7.1). Node 24 LTS, fijado en
 `.nvmrc` (CI lo lee de ahí; las imágenes usan `node:24-bookworm-slim`). Do not use
 npm/yarn. Sin Corepack: instala pnpm con `npm install --global pnpm@10.7.1`.
@@ -65,7 +73,7 @@ pnpm db:deploy      # prisma migrate deploy
 ```bash
 pnpm start          # expo start (also: android / ios build the development build locally; no web: expo-secure-store)
 pnpm typecheck      # tsc --noEmit (CI)
-pnpm lint           # expo lint (CI)
+pnpm lint           # eslint . (CI)
 pnpm test           # vitest (logic) + Jest with React Native Testing Library (screens) (CI)
 ```
 
@@ -79,8 +87,9 @@ Only GitHub Actions builds images: merging into `main` makes `build-push.yml` pu
 
 1. **Strict TypeScript, zero tolerance**: never `any`, `@ts-ignore`, `@ts-expect-error`, or eslint-disable of type rules. Use `unknown` + narrowing or double assertion (`as unknown as T`).
 2. **Never invent Prisma fields.** Before touching any model, read `pos-system-server/prisma/schema.prisma` (the server owns the schema since Fase 1; the client is generated into `packages/core/src/generated/prisma` and consumed from `@pos/core`) and use only fields that exist. If a field is missing, ask the user to add it to the schema — do not add it in code.
-3. **UI copy, toasts, and docs are in Spanish; code, identifiers, and comments in English.**
+3. **UI copy, toasts, and docs are in Spanish; code and identifiers in English.**
 4. Client icons come from `@tabler/icons-react`, not `lucide-react`.
+5. **Code has no comments** (#425): the lint rule `pos/no-comments` rejects every new one, also in tests, scripts and config files. A decision goes in an ADR (`docs/adr/`), an excuse for something half done goes in an issue, anything else is deleted. Only tool directives pass, and `eslint-disable` must name its rule. Existing comments are counted in each `eslint-suppressions.json`, which only goes down: after deleting comments run `pnpm lint:comments:prune` from the root; never raise a base or resolve its conflicts by hand. See `docs/maintenance/comentarios.md`.
 
 **Dependencies**: there is no Dependabot version-update config; don't add one. They are bumped after the CTO's review when a large spec closes — rules in `docs/maintenance/dependencias.md`.
 

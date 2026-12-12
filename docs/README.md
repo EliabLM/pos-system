@@ -79,6 +79,7 @@ docs/
 | Documento | Descripción |
 |-----------|-------------|
 | [dependencias.md](./maintenance/dependencias.md) | Cuándo y cómo se suben las dependencias (sin Dependabot): análisis del CTO al cerrar cada spec grande |
+| [comentarios.md](./maintenance/comentarios.md) | Regla de lint que prohíbe los comentarios, directivas permitidas y cómo se baja su base (#425) |
 | [DEPENDENCIES_UPDATE.md](./maintenance/DEPENDENCIES_UPDATE.md) | Histórico: cambio de dependencias de Clerk a la autenticación propia |
 | [rendimiento-listados-reportes.md](./maintenance/rendimiento-listados-reportes.md) | Reglas de paginación y agregación en BD, seed grande y medición de listados y reportes (#28) |
 

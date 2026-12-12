@@ -1,0 +1,1987 @@
+{
+  "e2e/assistants-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "e2e/audit-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "e2e/auth.smoke.spec.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "e2e/create-product-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "e2e/fixtures/auth.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "e2e/globalSetup.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "e2e/invitation-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "e2e/movements-refresh-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "e2e/navigation-rbac.smoke.spec.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "e2e/onboarding-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "e2e/purchase-number-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "e2e/quick-sale-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "e2e/refresh-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "e2e/regresion-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "e2e/sale-abonos-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "e2e/sale-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "e2e/sales-list-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "e2e/shift-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "e2e/stock-refresh-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "e2e/stock-rejection-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "e2e/typed-money-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "e2e/ui-copy-p0.spec.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "eslint.config.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "next.config.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "playwright.config.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "prisma/seed-guard.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "prisma/seed-verify.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "prisma/seed.ts": {
+    "pos/no-comments": {
+      "count": 57
+    }
+  },
+  "scripts/backup-database.ts": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "scripts/perf/bench.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/assistant/assistant-connections.actions.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/audit/audit-events.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/audit/audit.actions.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/auth/current-user.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/auth/getCurrentUser.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/auth/index.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/auth/logout.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/auth/logout.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/brand/brand-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/brand/brand.actions.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/brand/brand.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/cash-register/cash-register-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/cash-register/cash-register.actions.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/cash-register/cash-register.schemas.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/category/category-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/category/category.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/category/get-categories.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/common.schemas.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/actions/customer/customer-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/customer/customer.actions.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/actions/customer/customer.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/cash-status.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/dashboard/dashboard-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/dashboard/dashboard.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/get-cash-status.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/get-kpis.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/dashboard/get-sales-by-period.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/get-stock-alerts.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/get-top-products.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/dashboard/index.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/invitation/invitation-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/invitation/invitation.actions.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/actions/invitation/invitation.schemas.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/organization/organization-nit.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/organization/organization-onboarding.test.mjs": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/organization/organization.action.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/payment-methods/payment-method-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/payment-methods/payment-method.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/payment-methods/payment-methods.action.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/pending-sale/pending-sale-transaction.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/actions/pending-sale/pending-sale.actions.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/actions/pending-sale/pending-sale.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/product/product-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/product/product-duplicate-code.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/product/product.include.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/product/product.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/product/products.actions.ts": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/actions/purchase/purchase-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/purchase/purchase-number.test.mjs": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/purchase/purchase.actions.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/actions/purchase/purchase.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/reports/business-day.test.mjs": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/actions/reports/customer-reports.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/actions/reports/financial-reports.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/reports/index.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/reports/inventory-reports.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/actions/reports/report-queries.db.test.ts": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/actions/reports/reports-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/reports/reports.schemas.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/reports/sales-reports.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/actions/sale-payment/sale-payment-abono.db.test.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/actions/sale-payment/sale-payment-transaction.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/sale-payment/sale-payment.actions.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/actions/sale/sale-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/actions/sale/sale-cancel-shift.db.test.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/actions/sale/sale-list-pages.db.test.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/sale/sale-overdue.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/sale/sale-transaction.db.test.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/actions/sale/sale-transaction.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/sale/sale-update.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/sale/sale.actions.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/actions/sale/sale.include.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/actions/sale/sale.schemas.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/seller/own-seller-backfill.db.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/seller/seller-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/seller/seller.actions.ts": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/actions/seller/seller.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/shift/shift-close-pending.db.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/shift/shift-closing.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/shift/shift-day-report.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/shift/shift-forced-close.db.test.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/shift/shift-movement.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/shift/shift-pagination.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/shift/shift-transaction.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/shift/shift-transaction.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/actions/shift/shift.actions.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/shift/shift.schemas.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/stock-movement/create-stock-movement.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/stock-movement/stock-movement-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/stock-movement/stock-movement-core.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/stock-movement/stock-movement-decimals.test.mjs": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/stock-movement/stock-movement-list.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/stock-movement/stock-movement.actions.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/stock-movement/stock-movement.schemas.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/store/store-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/store/store.actions.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/store/store.schemas.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/actions/supplier/supplier-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/supplier/supplier.actions.ts": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/actions/supplier/supplier.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/system-config/system-config-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/system-config/system-config.action.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/system-config/system-config.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/transaction-errors.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/unit-measure/get-unit-measures.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/unit-measure/soft-delete-unit-measure.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/unit-measure/unit-measure-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/unit-measure/unit-measure.schemas.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/unit-measure/update-unit-measure.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/actions/user/membership-assistant.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/user/membership-seller.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/user/user-access.test.mjs": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/actions/user/user-owner.db.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/actions/user/user-password.db.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/actions/user/user-store.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/user/user.actions.ts": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/actions/user/user.schemas.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/actions/utils.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/api/auth/[...all]/route.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/health/route.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/images/[...key]/route.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/images/route.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/ready/route.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/auth/login/login-form.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/auth/register/register-form.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/dashboard/audit/features/audit-list.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/brands/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/brands/features/brands-list.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/brands/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/cash-registers/features/cash-registers-list.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/dashboard/categories/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/customers/features/customer-actions.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/customers/features/customer-detail-sheet.tsx": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/app/dashboard/customers/features/customer-form.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/app/dashboard/customers/features/customers-list.tsx": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/app/dashboard/customers/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/dashboard/dashboard-shell.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/features/dashboard-cash-status.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/dashboard/features/dashboard-cash-status.tsx": {
+    "pos/no-comments": {
+      "count": 37
+    }
+  },
+  "src/app/dashboard/features/dashboard-kpis.tsx": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/app/dashboard/features/dashboard-sales-chart.tsx": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/app/dashboard/features/dashboard-stock-alerts.tsx": {
+    "pos/no-comments": {
+      "count": 28
+    }
+  },
+  "src/app/dashboard/features/dashboard-top-products.tsx": {
+    "pos/no-comments": {
+      "count": 29
+    }
+  },
+  "src/app/dashboard/features/empty-tables.test.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/dashboard/features/sales-chart-tooltip.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/features/sales-chart-tooltip.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/layout.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/movements/features/columns.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/movements/features/movement-actions.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/movements/features/movement-detail-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/app/dashboard/movements/features/movement-form-sheet.tsx": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/app/dashboard/movements/features/movements-data-table.tsx": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/app/dashboard/movements/features/movements-filters.tsx": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/app/dashboard/movements/features/movements-list.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/dashboard/page.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/dashboard/payment-methods/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/payment-methods/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/payment-methods/features/payment-methods-list.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/pending-sales/features/sales-to-approve.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/products/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/products/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/dashboard/products/features/new-product.tsx": {
+    "pos/no-comments": {
+      "count": 35
+    }
+  },
+  "src/app/dashboard/products/features/product-action-menu.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/products/features/product-detail-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/app/dashboard/products/features/product-fields-footwear.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/dashboard/products/features/product-fields-liquor.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/products/features/products-filters.tsx": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/app/dashboard/products/features/products-list.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/app/dashboard/purchases/features/purchase-detail-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/purchases/features/receive-purchase-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/purchases/new/features/create-product-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 33
+    }
+  },
+  "src/app/dashboard/purchases/new/features/supplier-combobox.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/purchases/new/new-purchase-form.tsx": {
+    "pos/no-comments": {
+      "count": 32
+    }
+  },
+  "src/app/dashboard/reports/components/chart-wrapper.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/reports/components/date-range-picker.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/reports/components/export-menu.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/reports/components/report-filters.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/dashboard/reports/components/report-header.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/reports/customers/page.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/reports/customers/retention/page.tsx": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/app/dashboard/reports/customers/segments/page.tsx": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/app/dashboard/reports/customers/top/page.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/reports/financial/cash-flow/page.tsx": {
+    "pos/no-comments": {
+      "count": 29
+    }
+  },
+  "src/app/dashboard/reports/financial/page.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/dashboard/reports/financial/profit-loss/page.tsx": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "src/app/dashboard/reports/financial/profitability/page.tsx": {
+    "pos/no-comments": {
+      "count": 25
+    }
+  },
+  "src/app/dashboard/reports/inventory/movements/page.tsx": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "src/app/dashboard/reports/inventory/page.tsx": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/app/dashboard/reports/inventory/rotation/page.tsx": {
+    "pos/no-comments": {
+      "count": 26
+    }
+  },
+  "src/app/dashboard/reports/inventory/stock-status/page.tsx": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/app/dashboard/reports/inventory/valuation/page.tsx": {
+    "pos/no-comments": {
+      "count": 23
+    }
+  },
+  "src/app/dashboard/reports/layout.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/dashboard/reports/page.tsx": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "src/app/dashboard/reports/sales/by-category/page.tsx": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "src/app/dashboard/reports/sales/by-payment/page.tsx": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/app/dashboard/reports/sales/by-product/page.tsx": {
+    "pos/no-comments": {
+      "count": 25
+    }
+  },
+  "src/app/dashboard/reports/sales/by-seller/page.tsx": {
+    "pos/no-comments": {
+      "count": 20
+    }
+  },
+  "src/app/dashboard/reports/sales/detailed/page.tsx": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/app/dashboard/reports/sales/page.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/dashboard/sales/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/app/dashboard/sales/features/cancel-sale-prompt.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/sales/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/app/dashboard/sales/features/edit-sale-status-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/app/dashboard/sales/features/pending-sale-status.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/sales/features/pending-sale-status.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/sales/features/pending-sales-card.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/sales/features/sale-detail-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/app/dashboard/sales/features/sale-list.tsx": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/app/dashboard/sales/features/sale-payment-form-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/dashboard/sales/features/sale-payments-section.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/dashboard/sales/features/sale-status.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/sales/features/sale-status.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/sales/new/features/create-customer-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/sales/new/features/customer-combobox.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/sales/new/new-sale-form.tsx": {
+    "pos/no-comments": {
+      "count": 63
+    }
+  },
+  "src/app/dashboard/sellers/features/sellers-list.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/shifts/features/shift-report.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/shifts/features/shifts-client.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/stores/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/stores/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/stores/features/stores-list.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/suppliers/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/dashboard/suppliers/features/supplier-actions.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/suppliers/features/supplier-detail-sheet.tsx": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/app/dashboard/suppliers/features/supplier-form.tsx": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/app/dashboard/suppliers/page.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/unit-measures/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/users/features/action-component.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/users/features/data-table.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/dashboard/users/features/edit-user-schema.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/users/features/invite-admin-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/users/features/pending-invitations.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/dashboard/users/features/user-detail-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/app/dashboard/users/features/user-form-sheet.tsx": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/app/dashboard/users/features/users-filters.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/dashboard/users/features/users-list.tsx": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/app/invitacion/[id]/page.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/onboarding/features/create-organization.tsx": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/app/onboarding/layout.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/page.tsx": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/components/app-sidebar.tsx": {
+    "pos/no-comments": {
+      "count": 20
+    }
+  },
+  "src/components/assistant-connections.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/components/charts/pie-legend.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/charts/pie-legend.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/dashboard-freshness.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/dashboard-header.example.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/components/dashboard/dashboard-header.tsx": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/components/dashboard/index.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/kpi-card.example.tsx": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/components/dashboard/kpi-card.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/components/dashboard/period-selector.example.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/components/dashboard/period-selector.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/components/nav-main.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/components/nav-parametrization.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/components/nav-user.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/components/product-filter-combobox.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/components/products/stock-adjustment-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/components/quick-sale-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 65
+    }
+  },
+  "src/components/site-header.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/components/stock-approval-dialog.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/components/stock-left-badge.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/ui/chart.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/components/ui/image-picker.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/components/ui/sidebar.tsx": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/components/ui/table.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/components/user-profile-modal.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/hooks/useAssistantConnections.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useAuditLogs.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useBrands.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/hooks/useCashRegisters.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useCategories.ts": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/hooks/useCustomerReports.ts": {
+    "pos/no-comments": {
+      "count": 31
+    }
+  },
+  "src/hooks/useCustomers.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/hooks/useDashboard.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/hooks/useExport.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useFinancialReports.ts": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/hooks/useInventoryReports.ts": {
+    "pos/no-comments": {
+      "count": 20
+    }
+  },
+  "src/hooks/useInvitations.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useOrganizations.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/usePaymentMethods.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/hooks/usePendingSales.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/hooks/useProducts.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/hooks/usePurchases.ts": {
+    "pos/no-comments": {
+      "count": 24
+    }
+  },
+  "src/hooks/useSalePayments.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/hooks/useSaleStore.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/hooks/useSales.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/hooks/useSalesReports.ts": {
+    "pos/no-comments": {
+      "count": 26
+    }
+  },
+  "src/hooks/useSellers.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/hooks/useShifts.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/hooks/useStickyPagination.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useStockMovement.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/hooks/useStores.ts": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/hooks/useSuppliers.ts": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "src/hooks/useSystemConfig.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/hooks/useUnitMeasures.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/hooks/useUsers.ts": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/instrumentation.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/interfaces/dashboard.ts": {
+    "pos/no-comments": {
+      "count": 41
+    }
+  },
+  "src/interfaces/index.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/interfaces/reports.ts": {
+    "pos/no-comments": {
+      "count": 90
+    }
+  },
+  "src/lib/auth/active-organization-backfill.db.test.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/auth/actor.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/auth/actor.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/lib/auth/auth-client.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/auth/auth-flow.test.ts": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/lib/auth/auth-messages.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/auth/better-auth.db.test.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/lib/auth/better-auth.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/auth/invitation-link.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/auth/invitation-link.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/auth/invitation-view.test.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/auth/invitation-view.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/auth/legacy-columns.db.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/date-utils.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/lib/db-timezone.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/export/chart-to-image.ts": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/lib/export/excel-generator.ts": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "src/lib/export/export.test.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/export/pdf-generator.ts": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/lib/export/report-columns.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/footwear-fields.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/images/images.test.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/lib/images/product-image-refs.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/images/upload-client.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/images/upload-product-image.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/labels.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/logout-cleanup.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/lib/money-input.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/nit.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/rbac.ts": {
+    "pos/no-comments": {
+      "count": 37
+    }
+  },
+  "src/lib/refresh.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/refresh.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/reports/aggregations.ts": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "src/lib/reports/calculations.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/lib/reports/comparisons.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/lib/sale-cart.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/sale-cart.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/lib/storage/index.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/table-features.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/table-features.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/tenant-db.db.test.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/time.ts": {
+    "pos/no-comments": {
+      "count": 17
+    }
+  },
+  "src/lib/transaction-conflict.db.test.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/middleware.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/store/index.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/store/types.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/utils/createSlug.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "test/actions-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "test/business-time.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "test/catalog-harness.mjs": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "test/chart-theme-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "test/db-clients.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "test/form-control-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "test/health-routes.test.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "test/load-with-mocks.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "test/middleware-headers.test.mjs": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "test/money-input-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 18
+    }
+  },
+  "test/pg-pool-config.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "test/prisma-layers.test.mjs": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "test/prisma-sql-mock.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "test/request-headers.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "test/route-handlers-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "test/stock-writes-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "test/system-db-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "test/table-copy-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "test/ui-copy-guard.test.mjs": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "test/violated-constraint.test.mjs": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  }
+}
