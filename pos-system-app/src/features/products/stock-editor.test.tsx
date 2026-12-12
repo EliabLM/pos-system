@@ -5,6 +5,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { detail, fakeApi, ME, PASSWORD, product } from '../../../test/stubs/fake-api';
 
@@ -133,7 +134,7 @@ describe('con mala señal', () => {
     expect(api.stockRequests).toHaveLength(1);
   });
 
-  it('descartar y volver a escribir lo mismo sigue sin duplicar', async () => {
+  it('si al descartar no se puede leer el stock, sigue bloqueado y reintentar no duplica', async () => {
     await openArroz();
     api.dropNextStockAnswer = true;
     await press('Entrada');
@@ -142,14 +143,49 @@ describe('con mala señal', () => {
     await screen.findByText(OFFLINE_MESSAGE);
 
     await press('Descartar');
+    expect(await screen.findByText(/No se pudo revisar el stock/, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByLabelText('Unidades que entran').props.value).toBe('5');
+
     api.offline = false;
-    await press('Entrada');
-    await type('Unidades que entran', '5');
-    await press('Guardar entrada');
+    await press('Reintentar');
 
     expect(await screen.findByText('15')).toBeTruthy();
     expect(api.stockRequests[1]?.key).toBe(api.stockRequests[0]?.key);
     expect(api.details.get(ARROZ.id)?.currentStock).toBe(15);
+  });
+
+  it('tras descartar y ver el stock, la misma cantidad es otra entrada y suma', async () => {
+    await openArroz();
+    api.dropNextStockAnswer = true;
+    await press('Entrada');
+    await type('Unidades que entran', '5');
+    await press('Guardar entrada');
+    await screen.findByText(OFFLINE_MESSAGE);
+    api.offline = false;
+    await press('Descartar');
+    await screen.findByText('15');
+
+    await press('Entrada');
+    await type('Unidades que entran', '5');
+    await press('Guardar entrada');
+
+    expect(await screen.findByText('20')).toBeTruthy();
+    expect(api.stockRequests[1]?.key).not.toBe(api.stockRequests[0]?.key);
+  });
+
+  it('salir del producto con la duda abierta avisa', async () => {
+    const warning = watchLeaveWarning();
+    await openArroz();
+    api.dropNextStockAnswer = true;
+    await press('Ajuste');
+    await type('Cantidad contada', '5');
+    await press('Guardar ajuste');
+    await screen.findByText(OFFLINE_MESSAGE);
+
+    await act(async () => router.back());
+
+    expect(warning.times()).toBe(1);
+    expect(screen.getByLabelText('Cantidad contada')).toBeTruthy();
   });
 });
 

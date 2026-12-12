@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -145,5 +145,43 @@ describe('ver y retirar', () => {
 
     expect(await screen.findByText('Todavía no hay ventas')).toBeTruthy();
     expect(screen.queryByLabelText('Ventas pendientes de aprobación')).toBeNull();
+  });
+});
+
+describe('cuando no se sabe si la solicitud de aprobación se guardó', () => {
+  async function requestWithoutAnswer() {
+    await openTab(/^Vender, tab/);
+    await add('sal', 'Sal');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Laura' }));
+    api.dropNextAnswer = true;
+    await press('Enviar para aprobación');
+    await screen.findByText(/No sabemos si se guardó.*revisa las ventas/);
+  }
+
+  it('bloquea el carrito y reintentar repite la misma petición', async () => {
+    await requestWithoutAnswer();
+
+    await press('Sumar uno de Sal');
+    expect(screen.getByLabelText('Cantidad de Sal: 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enviar para aprobación' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('Venta enviada para aprobación')).toBeTruthy();
+    expect(api.pendingRequests[1]).toEqual(api.pendingRequests[0]);
+    expect(api.pendingSales).toHaveLength(1);
+  });
+
+  it('descartar vuelve a leer las ventas pendientes y vacía la venta', async () => {
+    await requestWithoutAnswer();
+    const read = () => api.requests.filter((request) => request === 'GET /api/v1/pending-sales').length;
+    const readings = read();
+
+    api.offline = false;
+    await press('Descartar');
+
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Sal: 1')).toBeNull());
+    expect(read()).toBe(readings + 1);
   });
 });

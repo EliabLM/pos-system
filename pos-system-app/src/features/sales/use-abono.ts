@@ -1,8 +1,14 @@
 import { unwrap } from '@pos/api-client';
 import type { SalePaymentRequest } from '@pos/dto-types';
 
-import { api, queryClient } from '@/features/session/app-session';
+import { api, queryClient, reread } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
+
+export async function rereadAfterAbono(saleId: string) {
+  await reread(['sales', 'detail', saleId]);
+  void queryClient.invalidateQueries({ queryKey: ['shift'] });
+  void queryClient.invalidateQueries({ queryKey: ['customer'] });
+}
 
 export const useAddAbono = (saleId: string) =>
   useIdempotentMutation(

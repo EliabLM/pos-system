@@ -10,7 +10,13 @@ import type { addOne } from './cart';
 import { styles } from './styles';
 import { useCustomerSearch, useProductSearch } from './use-sell';
 
-export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof addOne>[1]) => void }) {
+export function ProductPicker({
+  disabled,
+  onAdd,
+}: {
+  disabled: boolean;
+  onAdd: (product: Parameters<typeof addOne>[1]) => void;
+}) {
   const colors = useColors();
   const [text, setText] = useState('');
   const search = useSettled(text.trim());
@@ -23,6 +29,7 @@ export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof ad
         placeholder="Nombre, SKU o código"
         placeholderTextColor={colors.textMuted}
         autoCorrect={false}
+        editable={!disabled}
         value={text}
         onChangeText={setText}
         style={[styles.input, { borderColor: colors.border, color: colors.text }]}
@@ -36,6 +43,8 @@ export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof ad
               key={product.id}
               accessibilityRole="button"
               accessibilityLabel={`Agregar ${product.name}`}
+              accessibilityState={{ disabled }}
+              disabled={disabled}
               onPress={() => onAdd(product)}
               style={[styles.result, { borderColor: colors.border }]}>
               <View style={styles.lineText}>
@@ -60,7 +69,13 @@ export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof ad
   );
 }
 
-export function CustomerPicker({ onSelect }: { onSelect: (customer: { id: string; name: string }) => void }) {
+export function CustomerPicker({
+  disabled,
+  onSelect,
+}: {
+  disabled: boolean;
+  onSelect: (customer: { id: string; name: string }) => void;
+}) {
   const colors = useColors();
   const [text, setText] = useState('');
   const search = useSettled(text.trim());
@@ -75,6 +90,7 @@ export function CustomerPicker({ onSelect }: { onSelect: (customer: { id: string
         placeholder="Nombre, documento o teléfono"
         placeholderTextColor={colors.textMuted}
         autoCorrect={false}
+        editable={!disabled}
         value={text}
         onChangeText={setText}
         style={[styles.input, { borderColor: colors.border, color: colors.text }]}
@@ -85,6 +101,8 @@ export function CustomerPicker({ onSelect }: { onSelect: (customer: { id: string
             key={customer.id}
             accessibilityRole="button"
             accessibilityLabel={`Elegir ${nameOf(customer)}`}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
             onPress={() => onSelect({ id: customer.id, name: nameOf(customer) })}
             style={[styles.result, { borderColor: colors.border }]}>
             <Text style={{ color: colors.text }}>{nameOf(customer)}</Text>

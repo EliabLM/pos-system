@@ -1,7 +1,7 @@
 import { unwrap } from '@pos/api-client';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { api } from '@/features/session/app-session';
+import { api, queryClient } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
@@ -14,8 +14,8 @@ export interface SaleFilters {
   storeId: string | null;
 }
 
-export function useSales({ status, from, to, storeId }: SaleFilters) {
-  return useInfiniteQuery({
+const salesQuery = ({ status, from, to, storeId }: SaleFilters) =>
+  infiniteQueryOptions({
     queryKey: ['sales', 'list', status, from, to, storeId],
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -34,9 +34,13 @@ export function useSales({ status, from, to, storeId }: SaleFilters) {
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.pageInfo.nextCursor,
-    placeholderData: keepPreviousData,
   });
-}
+
+export const useSales = (filters: SaleFilters) =>
+  useInfiniteQuery({ ...salesQuery(filters), placeholderData: keepPreviousData });
+
+export const rereadSales = () =>
+  queryClient.fetchInfiniteQuery(salesQuery({ status: null, from: null, to: null, storeId: null }));
 
 export const useSale = (id: string) =>
   useQuery({

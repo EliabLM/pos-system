@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import {
   closingShift,
@@ -316,5 +317,133 @@ describe('sin conexión', () => {
     await waitFor(() => expect(api.saleRequests).toHaveLength(2));
     expect(api.saleRequests[1]?.key).toBe(api.saleRequests[0]?.key);
     expect(api.sales).toHaveLength(1);
+  });
+});
+
+describe('cuando no se sabe si la venta se guardó', () => {
+  async function chargeWithoutAnswer() {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    api.dropNextAnswer = true;
+    await press('Cobrar');
+    await screen.findByText(OFFLINE);
+  }
+
+  it('bloquea el carrito, el vendedor, el cliente y los pagos, y reintentar repite la misma petición', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), 'ana');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir Ana Pérez' }));
+    await fireEvent.changeText(screen.getByLabelText('Monto del pago 1'), '2500');
+    api.dropNextAnswer = true;
+    await press('Cobrar');
+    await screen.findByText(OFFLINE);
+
+    await press('Sumar uno de Arroz');
+    await press('Agregar Arroz');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pedro' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'A crédito' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Transferencia, pago 1' }));
+    await fireEvent.changeText(screen.getByLabelText('Monto del pago 1'), '1000');
+
+    expect(screen.queryByRole('button', { name: 'Quitar cliente' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Agregar medio de pago' })).toBeNull();
+    expect(screen.getByLabelText('Cantidad de Arroz: 1')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Laura' })).toBeChecked();
+    expect(screen.getByText('Cliente: Ana Pérez')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Pagada' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Efectivo, pago 1' })).toBeChecked();
+    expect(screen.getByLabelText('Monto del pago 1').props.value).toBe('2500');
+    expect(screen.queryByRole('button', { name: 'Cobrar' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(api.saleRequests).toHaveLength(2);
+    expect(api.saleRequests[1]).toEqual(api.saleRequests[0]);
+    expect(api.sales).toHaveLength(1);
+  });
+
+  it('descartar vuelve a leer las ventas y deja una venta nueva, con otra clave', async () => {
+    await chargeWithoutAnswer();
+    expect(screen.getByText(/No sabemos si se guardó.*revisa las ventas/)).toBeTruthy();
+    const readings = api.saleQueries.length;
+
+    api.offline = false;
+    await press('Descartar');
+
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Arroz: 1')).toBeNull());
+    expect(api.saleQueries.length).toBe(readings + 1);
+
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    await press('Cobrar');
+    expect(await screen.findByText('Venta A-000002')).toBeTruthy();
+    expect(api.saleRequests[1]?.key).not.toBe(api.saleRequests[0]?.key);
+  });
+
+  it('si al descartar no se pueden leer las ventas, la venta sigue bloqueada y conserva su clave', async () => {
+    await chargeWithoutAnswer();
+
+    await press('Descartar');
+
+    expect(await screen.findByText(/No se pudo revisar/, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByLabelText('Cantidad de Arroz: 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cobrar' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(api.saleRequests[1]?.key).toBe(api.saleRequests[0]?.key);
+    expect(api.sales).toHaveLength(1);
+  });
+
+  it('un reintento frenado por el límite de peticiones no resuelve la duda: sigue con la misma clave', async () => {
+    await chargeWithoutAnswer();
+    api.offline = false;
+    api.refuseNextWrite = { status: 429, detail: 'Espera un momento antes de volver a intentar' };
+
+    await press('Reintentar');
+    expect(await screen.findByText('Espera un momento antes de volver a intentar')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cobrar' })).toBeNull();
+
+    await press('Reintentar');
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(new Set(api.sentKeys).size).toBe(1);
+    expect(api.sales).toHaveLength(1);
+  });
+
+  it('un rechazo de la API deja corregir la venta y enviarla con otra clave', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    api.refuseNextWrite = { status: 422, detail: 'Método de pago no válido' };
+    await press('Cobrar');
+    await screen.findByText('Método de pago no válido');
+    expect(screen.queryByRole('button', { name: 'Descartar' })).toBeNull();
+
+    await press('Sumar uno de Arroz');
+    await press('Cobrar');
+
+    expect(await screen.findByText('Venta A-000001')).toBeTruthy();
+    expect(api.saleRequests[0]?.body.items[0]?.quantity).toBe(2);
+    expect(new Set(api.sentKeys).size).toBe(2);
+  });
+
+  it('cerrar sesión avisa antes de perder el intento', async () => {
+    const warning = watchLeaveWarning();
+    await chargeWithoutAnswer();
+    api.offline = false;
+    await fireEvent.press(screen.getByRole('button', { name: /^Perfil, tab/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(warning.times()).toBe(1);
+    expect(screen.queryByText('Bienvenido')).toBeNull();
+
+    await warning.choose('Salir');
+    expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });
 });

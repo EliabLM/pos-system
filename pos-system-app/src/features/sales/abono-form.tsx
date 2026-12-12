@@ -6,14 +6,15 @@ import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { Choices } from '@/features/sell/controls';
 import { styles } from '@/features/sell/styles';
 import { usePaymentMethods } from '@/features/sell/use-sell';
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning } from '@/features/session/leave-warning';
 import { failureOf } from '@/features/shift/failure';
 import { money, parseAmount } from '@/features/shift/format';
 import { useCurrentShift } from '@/features/shift/use-shift';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
-import { useAddAbono } from './use-abono';
+import { rereadAfterAbono, useAddAbono } from './use-abono';
 
 export function AbonoForm({ sale }: { sale: Sale }) {
   const colors = useColors();
@@ -21,19 +22,19 @@ export function AbonoForm({ sale }: { sale: Sale }) {
   const current = useCurrentShift();
   const methods = usePaymentMethods();
   const add = useAddAbono(sale.id);
+  useLeaveWarning(add.locked);
   const [amountText, setAmountText] = useState('');
   const [methodId, setMethodId] = useState<string | null>(null);
   const [reference, setReference] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
   const owes = sale.status === 'CREDIT' && sale.balance > 0;
-  const retry = add.isError && isOutcomeUnknown(add.error);
   const done = add.isSuccess && (
     <Text accessibilityRole="alert" style={{ color: colors.primary }}>
       Abono registrado
     </Text>
   );
-  if (!owes && !retry) return done ? <Card>{done}</Card> : null;
+  if (!owes && !add.inDoubt) return done ? <Card>{done}</Card> : null;
 
   const heading = (title: string) => (
     <Text accessibilityRole="header" style={[styles.subtitle, { color: colors.text }]}>
@@ -41,7 +42,7 @@ export function AbonoForm({ sale }: { sale: Sale }) {
     </Text>
   );
 
-  if (!retry) {
+  if (!add.inDoubt) {
     if (current.data === undefined) {
       return (
         <Card>
@@ -83,28 +84,28 @@ export function AbonoForm({ sale }: { sale: Sale }) {
   const selected = methodId ?? (methods.data?.find((method) => method.type === 'CASH') ?? methods.data?.[0])?.id ?? null;
 
   function edit(change: () => void) {
-    if (add.isPending) return;
+    if (add.locked) return;
     change();
     setInvalid(null);
     add.reset();
   }
 
+  function clear() {
+    setAmountText('');
+    setReference('');
+  }
+
   function submit() {
     const amount = parseAmount(amountText);
     if (!amount) return setInvalid('Escribe un monto mayor que cero');
-    if (!retry && amount > sale.balance) {
+    if (amount > sale.balance) {
       return setInvalid(`El abono no puede superar el saldo por cobrar (${money.format(sale.balance)})`);
     }
     if (!selected) return setInvalid('Elige el medio de pago');
     setInvalid(null);
     add.mutate(
       { paymentMethodId: selected, amount, ...(reference.trim() ? { reference: reference.trim() } : {}) },
-      {
-        onSuccess: () => {
-          setAmountText('');
-          setReference('');
-        },
-      },
+      { onSuccess: clear },
     );
   }
 
@@ -122,7 +123,7 @@ export function AbonoForm({ sale }: { sale: Sale }) {
           keyboardType="decimal-pad"
           placeholder={money.format(sale.balance)}
           placeholderTextColor={colors.textMuted}
-          editable={!add.isPending}
+          editable={!add.locked}
           value={amountText}
           onChangeText={(text) => edit(() => setAmountText(text))}
           style={input}
@@ -133,6 +134,7 @@ export function AbonoForm({ sale }: { sale: Sale }) {
         query={methods}
         empty="No hay medios de pago activos"
         selected={selected}
+        disabled={add.locked}
         name={(method) => method.name}
         onSelect={(id) => edit(() => setMethodId(id))}
       />
@@ -141,7 +143,7 @@ export function AbonoForm({ sale }: { sale: Sale }) {
         <TextInput
           accessibilityLabel="Referencia (opcional)"
           maxLength={255}
-          editable={!add.isPending}
+          editable={!add.locked}
           value={reference}
           onChangeText={(text) => edit(() => setReference(text))}
           style={input}
@@ -152,7 +154,17 @@ export function AbonoForm({ sale }: { sale: Sale }) {
           {failure}
         </Text>
       )}
-      <Button title={retry && !invalid ? 'Reintentar' : 'Registrar abono'} loading={add.isPending} onPress={submit} />
+      {add.inDoubt ? (
+        <InDoubt
+          write={add}
+          review="los pagos de la venta"
+          reread={() => rereadAfterAbono(sale.id)}
+          onRetry={() => add.retry({ onSuccess: clear })}
+          onDiscarded={clear}
+        />
+      ) : (
+        <Button title="Registrar abono" loading={add.isPending} onPress={submit} />
+      )}
     </Card>
   );
 }

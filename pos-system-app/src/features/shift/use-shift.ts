@@ -10,13 +10,15 @@ import type {
 } from '@pos/dto-types';
 import { useQuery } from '@tanstack/react-query';
 
-import { api, queryClient } from '@/features/session/app-session';
+import { api, queryClient, reread } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 const SHIFT = ['shift'];
 const CURRENT = [...SHIFT, 'current'];
 const UNCLOSED = [...SHIFT, 'unclosed'];
 const refresh = () => void queryClient.invalidateQueries({ queryKey: SHIFT });
+
+export const rereadShift = () => reread(SHIFT);
 
 export const useCurrentShift = () =>
   useQuery({

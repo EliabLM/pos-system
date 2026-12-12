@@ -3,6 +3,7 @@ import type { CreateSaleRequest } from '@pos/dto-types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
+import { rereadSales } from '@/features/sales/use-sales';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 const RESULTS = 10;
@@ -39,6 +40,12 @@ export const usePaymentMethods = () =>
         (method) => method.type !== 'CREDIT',
       ),
   });
+
+export async function rereadAfterSale() {
+  await rereadSales();
+  void queryClient.invalidateQueries({ queryKey: ['shift'] });
+  void queryClient.invalidateQueries({ queryKey: ['products'] });
+}
 
 export const useCreateSale = () =>
   useIdempotentMutation(

@@ -2,13 +2,14 @@ import type { ShiftMovementRequest } from '@pos/dto-types';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning } from '@/features/session/leave-warning';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { failureOf } from './failure';
 import { parseAmount } from './format';
-import { useRecordMovement } from './use-shift';
+import { rereadShift, useRecordMovement } from './use-shift';
 
 type MovementType = ShiftMovementRequest['type'];
 
@@ -20,6 +21,7 @@ const TYPES: Record<MovementType, { label: string; hint: string; action: string;
 export function MovementForm({ shiftId }: { shiftId: string }) {
   const colors = useColors();
   const record = useRecordMovement();
+  useLeaveWarning(record.locked);
   const [type, setType] = useState<MovementType>('WITHDRAWAL');
   const [amountText, setAmountText] = useState('');
   const [reason, setReason] = useState('');
@@ -31,24 +33,20 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
     record.reset();
   }
 
+  function clear() {
+    setAmountText('');
+    setReason('');
+  }
+
   function submit() {
     const amount = parseAmount(amountText);
     if (!amount) return setInvalid('Escribe un monto mayor que cero');
     if (!reason.trim()) return setInvalid('Escribe el motivo');
     setInvalid(null);
-    record.mutate(
-      { shiftId, type, amount, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          setAmountText('');
-          setReason('');
-        },
-      },
-    );
+    record.mutate({ shiftId, type, amount, reason: reason.trim() }, { onSuccess: clear });
   }
 
   const failure = invalid ?? (record.isError ? failureOf(record.error) : null);
-  const retry = !invalid && record.isError && isOutcomeUnknown(record.error);
   const inputStyle = [styles.input, { borderColor: colors.border, color: colors.text }];
 
   return (
@@ -68,8 +66,8 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
             key={key}
             accessibilityRole="radio"
             accessibilityLabel={TYPES[key].label}
-            accessibilityState={{ checked: type === key, disabled: record.isPending }}
-            disabled={record.isPending}
+            accessibilityState={{ checked: type === key, disabled: record.locked }}
+            disabled={record.locked}
             onPress={() => edit(() => setType(key))}
             style={[styles.type, { borderColor: type === key ? colors.primary : colors.border }]}>
             <Text style={[styles.typeLabel, { color: colors.text }]}>{TYPES[key].label}</Text>
@@ -85,7 +83,7 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
           keyboardType="decimal-pad"
           placeholder="$ 0"
           placeholderTextColor={colors.textMuted}
-          editable={!record.isPending}
+          editable={!record.locked}
           value={amountText}
           onChangeText={(text) => edit(() => setAmountText(text))}
           style={inputStyle}
@@ -99,7 +97,7 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
           placeholder="Por qué entra o sale este efectivo"
           placeholderTextColor={colors.textMuted}
           maxLength={500}
-          editable={!record.isPending}
+          editable={!record.locked}
           value={reason}
           onChangeText={(text) => edit(() => setReason(text))}
           style={inputStyle}
@@ -116,7 +114,17 @@ export function MovementForm({ shiftId }: { shiftId: string }) {
           {TYPES[record.variables.type].done}
         </Text>
       )}
-      <Button title={retry ? 'Reintentar' : TYPES[type].action} loading={record.isPending} onPress={submit} />
+      {record.inDoubt ? (
+        <InDoubt
+          write={record}
+          review="el resumen del turno"
+          reread={rereadShift}
+          onRetry={() => record.retry({ onSuccess: clear })}
+          onDiscarded={clear}
+        />
+      ) : (
+        <Button title={TYPES[type].action} loading={record.isPending} onPress={submit} />
+      )}
     </Card>
   );
 }

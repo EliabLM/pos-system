@@ -94,6 +94,8 @@ export function fakeApi() {
     rejectWithdrawals: null as string | null,
     dropNextMovementAnswer: false,
     failNextWriteAnswer: null as number | null,
+    dropNextAnswer: false,
+    refuseNextWrite: null as { status: number; detail: string } | null,
     staleShiftReads: false,
     shiftHistory: [] as ShiftHistoryItem[],
     historyQueries: [] as URLSearchParams[],
@@ -134,11 +136,23 @@ export function fakeApi() {
     openSessions: () => sessions.size,
     fetch: async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const request = new Request(input, init);
+      const answer = await api.answer(request);
+      if (!api.dropNextAnswer || !request.headers.get('idempotency-key')) return answer;
+      api.dropNextAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    },
+    answer: async (request: Request): Promise<Response> => {
       const { pathname } = new URL(request.url);
       requests.push(`${request.method} ${pathname}`);
       const sentKey = request.headers.get('idempotency-key');
       if (sentKey) api.sentKeys.push(sentKey);
       if (api.offline || api.offlinePaths.has(pathname)) throw new TypeError('Network request failed');
+      if (sentKey && api.refuseNextWrite) {
+        const { status, detail } = api.refuseNextWrite;
+        api.refuseNextWrite = null;
+        return problem(status, detail);
+      }
 
       const token = /pos-api\.session_token=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
       const valid = token !== undefined && sessions.has(token);

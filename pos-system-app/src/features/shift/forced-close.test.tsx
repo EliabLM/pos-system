@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -182,5 +182,50 @@ describe('cierre forzado de un turno en cierre', () => {
     expect(await screen.findByText('Turno cerrado a la fuerza')).toBeTruthy();
     const keys = api.forceCloseRequests.map((request) => request.key);
     expect(keys).toEqual([keys[0], keys[0]]);
+  });
+});
+
+describe('cuando no se sabe si el cierre forzado se guardó', () => {
+  it('bloquea el conteo y forzar el cierre de otra caja no pierde el intento', async () => {
+    api.unclosedShifts = [otherShift('Caja 2', 'Carlos Ruiz'), closing('Caja 3', 'Marta Gil')];
+    await openShiftTab();
+    await press('Forzar cierre, Caja 2');
+    await type('Efectivo contado', '50000');
+    api.offlinePaths.add('/api/v1/shifts/s-Caja-2/count');
+    await press('Registrar conteo');
+    await screen.findByText(OFFLINE);
+
+    await type('Efectivo contado', '40000');
+    expect(screen.getByLabelText('Efectivo contado').props.value).toBe('50000');
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+
+    await press('Forzar cierre, Caja 3');
+    expect(screen.getByLabelText('Nota del cierre')).toBeTruthy();
+    api.offlinePaths.clear();
+    await press('Reintentar');
+
+    await waitFor(() => expect(api.countRequests).toHaveLength(1));
+    expect(api.countRequests[0]?.body).toEqual({ countedCash: 50000 });
+    expect(new Set(api.sentKeys).size).toBe(1);
+  });
+
+  it('la nota queda bloqueada y solo se puede reintentar o descartar', async () => {
+    api.unclosedShifts = [closing('Caja 3', 'Marta Gil')];
+    await openShiftTab();
+    await press('Forzar cierre, Caja 3');
+    await type('Nota del cierre', 'Se desconectó');
+    api.dropNextAnswer = true;
+    await press('Cerrar turno a la fuerza');
+    await screen.findByText(OFFLINE);
+
+    await type('Nota del cierre', 'Otra nota');
+    expect(screen.getByLabelText('Nota del cierre').props.value).toBe('Se desconectó');
+    expect(screen.queryByRole('button', { name: 'Cerrar más tarde' })).toBeNull();
+
+    api.offline = false;
+    await press('Descartar');
+
+    expect(await screen.findByText('No hay turnos de otras personas sin cerrar')).toBeTruthy();
+    expect(api.forceCloseRequests).toHaveLength(1);
   });
 });
