@@ -14,3 +14,5 @@ La app no importa código de la web ni de `@pos/core`. Lo que las dos muestran i
 El prefijo de la cookie y el esquema están en [0036](./0036-la-api-tiene-su-propia-cookie.md), y el código `SIGN_IN_DENIED` en [0023](./0023-la-sesion-se-lee-de-la-base.md).
 
 Los totales del carrito y de los pagos se suman en centavos enteros, para que tres unidades de 33,33 den 99,99.
+
+Lo que se escribe en un campo de dinero se lee a la colombiana: el punto separa miles y la coma, decimales. Por eso el editor de precio llena el campo con coma; con punto, `1500.5` se leería como 15005.
