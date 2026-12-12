@@ -16,8 +16,8 @@ Cada movimiento guarda el stock que había y el que dejó, así que los de un pr
 
 ## Consecuencias
 
-- Después de crear el producto con su stock inicial, solo `recordStockLines` y los movimientos a mano escriben `current_stock`. Una Entrada y una Salida suman o restan; un Ajuste fija lo contado.
-- Solo un movimiento hecho a mano escribe `stock.adjusted` en la auditoría. Lo que mueve una venta o una compra lo audita su propio caso de uso.
+- Después de crear el producto con su stock inicial, solo `recordStockLines` y los movimientos a mano, al hacerlos o al borrarlos, escriben `current_stock`. Una Entrada y una Salida suman o restan; un Ajuste fija lo contado.
+- Solo un movimiento hecho a mano escribe `stock.adjusted` en la auditoría, también cuando se borra. Lo que mueve una venta o una compra lo audita su propio caso de uso.
 - Los ítems de una compra se crean con un milisegundo de diferencia. Con la misma hora quedarían ordenados por su id, que es aleatorio, y no en el orden en que se pidieron.
 - El stock es de la organización. Una compra no es de ninguna tienda y sus entradas van con `storeId` vacío.
 - Recibir una compra no cambia el costo del producto; está por decidir en #344. Una recibida no se cancela: se deshace con una Salida o un Ajuste.

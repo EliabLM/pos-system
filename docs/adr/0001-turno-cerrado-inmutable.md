@@ -15,7 +15,7 @@ Para que el arqueo de cada caja sea confiable, toda venta se registra dentro de 
 - Una venta anulada después del cierre sigue contando en el reporte de ese turno, marcada como anulada tras el cierre. La devolución aparece en el turno que entregó el dinero y solo nace de anular una venta.
 - Anular una venta de un turno cerrado exige un turno abierto aunque no haya efectivo que devolver.
 - Sobre una venta de un turno cerrado, el trigger `sales_shift_must_be_open` acepta solo dos cambios, cada uno en un único `UPDATE`: pasar a anulada, y cambiar entre `PAID`, `PENDING` y `OVERDUE` con su fecha de pago. El segundo es el que deja saldar una venta a crédito con un abono hecho en otro turno: sin él, los abonos fallan.
-- Un retiro o un ingreso no se edita ni se borra. Un error se corrige con el movimiento contrario y su motivo. Solo los registra el responsable del turno, ni siquiera el propietario en el de otra persona.
+- Un retiro o un ingreso no se edita ni se borra. Un error se corrige con el movimiento contrario y su motivo. Solo los registra el responsable del turno: ni siquiera el propietario lo hace en el de otra persona.
 - Una caja se desactiva, nunca se borra, y no cambia de tienda: sus turnos dependen de ella. Por eso el núcleo no tiene una función para borrarla.
-- Un administrador solo anula ventas de un turno suyo sin cerrar, y solo corrige o borra abonos de su propio turno y de ventas de su tienda. La web muestra esos botones a los dos roles: el límite lo pone el núcleo.
+- Un administrador solo anula ventas de su propio turno mientras está abierto, y solo corrige o borra abonos de su propio turno y de ventas de su tienda. La web muestra esos botones a los dos roles: el límite lo pone el núcleo.
 - En la web, la venta nueva, completa o rápida, arranca en la tienda del turno abierto del propietario, y sin turno o para un administrador en la tienda asignada (`useSaleStore`, #180 y #205).

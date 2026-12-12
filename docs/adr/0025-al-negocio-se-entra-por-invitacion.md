@@ -38,6 +38,6 @@ Ampliado en la limpieza de comentarios (#434, spec #424).
 
 - `/invitacion/<id>` es pública: la persona invitada puede no tener cuenta.
 - Solo muestra una invitación pendiente, sin vencer y de una organización activa. Revocada, aceptada, vencida o desconocida se ven igual. Aceptar pasa por Better Auth, que lo vuelve a comprobar.
-- No anuncia una tienda desactivada o borrada, que al aceptar no se asigna (#93).
+- No anuncia una tienda desactivada o borrada (#93). Aceptar esa invitación responde 409: hace falta una nueva con otra tienda.
 - Después de entrar o registrarse, los formularios solo vuelven a `/invitacion/<uuid>`: cualquier otro valor se ignora, para no redirigir a una URL libre.
 

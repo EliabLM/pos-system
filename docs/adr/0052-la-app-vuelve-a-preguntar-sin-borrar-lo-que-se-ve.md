@@ -11,7 +11,7 @@ La web, otra caja o el asistente cambian lo que la app muestra, y la red del cel
 - Inicio, además, cada vez que se vuelve a su pestaña, y sin repetir una petición que ya va en camino.
 - Las ventas por aprobar y su contador, cada 15 segundos, como la venta de la web.
 - Los asistentes conectados fijan `staleTime: 0`, aunque hoy es el valor por defecto, porque se conectan desde fuera. También se vuelven a leer si «Desconectar» falla: pudo desconectarse desde la web.
-- Una consulta que no recibió respuesta se intenta una vez más. Una que la API rechazó no, porque la respuesta no cambia.
+- Una consulta que no recibió respuesta se intenta una vez más. Una que la API respondió con un error no.
 
 ## Después de escribir
 

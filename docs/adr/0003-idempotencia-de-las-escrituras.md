@@ -1,6 +1,6 @@
 # Las escrituras de la API son idempotentes con Idempotency-Key
 
-> **Fecha:** 2026-12-09 · **Estado:** Aceptada. Implementada en #305 (abrir turno); la reutilizan los movimientos, el cierre y el cierre forzado (spec #304) y las ventas y abonos (spec 4).
+> **Fecha:** 2026-12-09 · **Estado:** Aceptada. Implementada en #305 (abrir turno); la usan todas las escrituras de la API que no están en las excepciones, y `confirmar` del asistente ([0004](./0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md)).
 > **Aplica a:** `@pos/core/idempotency`, toda ruta de `/api/v1` que escribe y las mutaciones de `pos-system-app`.
 
 ## Contexto
@@ -9,11 +9,11 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 
 ## Decisión
 
-- Toda operación de `/api/v1` que escribe exige el encabezado `Idempotency-Key`: un UUID nuevo por **intento**. La app lo crea al empezar el intento y lo reutiliza en cada reintento; cambiar los datos es otro intento, con otra clave.
+- Toda operación de `/api/v1` que escribe, salvo las excepciones de abajo, exige el encabezado `Idempotency-Key`: un UUID nuevo por **intento**. La app lo crea al empezar el intento y lo reutiliza en cada reintento; cambiar los datos es otro intento, con otra clave.
 - Misma clave y mismo cuerpo: la API devuelve la respuesta guardada (mismo estado y mismo cuerpo) sin repetir la operación. Misma clave con otro cuerpo, u otra operación: 422.
 - Se guarda solo la respuesta de una operación que salió bien. Si la operación falla (409, 403, 422…), la clave no queda guardada y un reintento la vuelve a intentar.
 - La respuesta se guarda y se devuelve ya pasada por JSON, también la primera vez. Así la original y la repetida son idénticas: un `Decimal` o una fecha no cambian de forma en el reintento.
-- Las claves son por organización y por persona (`idempotency_keys`, con RLS) y cuentan 24 horas. Las vencidas de una persona se borran al usar una clave nueva.
+- Las claves son por organización y por persona (`idempotency_keys`, con RLS) y cuentan 24 horas. Cada escritura con clave borra primero las vencidas de esa persona.
 - El cuerpo se compara por un hash SHA-256 de la operación y del cuerpo ya validado, con las claves ordenadas: el orden de los campos no cambia el hash.
 - Reclamar la clave, hacer la operación y guardar la respuesta van en **una sola transacción** (`runIdempotent` de `@pos/core/idempotency`). Dos peticiones con la misma clave a la vez se esperan en el índice único: la segunda repite la respuesta de la primera, o hace la operación si la primera falló.
 - En el núcleo vive el mecanismo; la entrada (Express) lee y valida el encabezado y declara la ruta `idempotent` para que el contrato OpenAPI lo documente. Las server actions de la web no lo usan: la web no reintenta sola.
@@ -24,6 +24,8 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
   - **Usuarios y membresías** (`PATCH /users/{id}`, `/password`, `DELETE` y `/restore`, #355, spec #342): repetir una edición o una contraseña deja lo mismo (cerrar otra vez las sesiones no cambia nada), y repetir una baja o una restauración responde 404 sin tocar nada.
   - **Invitaciones** (`POST /invitations` y `DELETE /invitations/{id}`, #356, spec #342): reinvitar reemplaza la invitación pendiente, así que un reintento deja una sola (con otro enlace), y cancelar dos veces responde 404 sin tocar nada.
   - **Subir una imagen** (#347, [ADR 0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)): un reintento crea una imagen que ningún producto usa, que quita el barrido que Ops corre a mano (#384).
+  - **Cancelar una compra** (`POST /purchases/{id}/cancel`, #353): repetirlo responde 409, porque ya está cancelada, sin tocar nada. Crearla y recibirla sí llevan la clave.
+  - **Borrar un movimiento de stock** (`DELETE /stock-movements/{id}`, #352): repetirlo responde 404 sin tocar nada. Aunque el anterior pase a ser el último, su id es otro.
 
 - **Excepción (spec #342, #357):** crear la organización (`POST /organizations`) no exige la clave. Las claves se guardan por organización y quien llama todavía no tiene una. Una persona solo puede crear una organización: repetir la petición responde 403 y dos a la vez se esperan en la base (la segunda recibe 409). El cliente que no recibió la respuesta pregunta `GET /me`.
 
@@ -36,7 +38,6 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 
 ## Consecuencias
 
-- Toda ruta nueva que escribe se declara con `idempotent: true`, lee la clave con `idempotencyKeyOf()` y envuelve su caso de uso en `runIdempotent()`. El caso de uso recibe la transacción y no debe hacer consultas después de un error de PostgreSQL dentro de ella (la transacción ya quedó abortada); por eso `openShift` decide el mensaje de un choque de índices por el nombre del índice.
+- Una ruta nueva que escribe y no es una excepción se declara con `idempotent: true`, lee la clave con `idempotencyKeyOf()` y envuelve su caso de uso en `runIdempotent()`. El caso de uso recibe la transacción y no debe hacer consultas después de un error de PostgreSQL dentro de ella (la transacción ya quedó abortada); por eso `openShift` decide el mensaje de un choque de índices por el nombre del índice.
 - La tabla crece con una fila por escritura de la API; la limpieza por persona la mantiene acotada. Si llega a pesar, se puede añadir un borrado periódico sin cambiar el contrato.
 - `@pos/api-client` trae `newIdempotencyKey()` y la app usa `useIdempotentMutation()`, que conserva la clave mientras no se sepa si la escritura quedó guardada: sin respuesta o con un 5xx (#306).
-- **Excepción (spec #340, #349):** el CRUD de catálogo y configuración (tiendas, cajas, proveedores y claves de configuración) no exige `Idempotency-Key`. Crear dos veces lo mismo choca con el nombre o la clave únicos (409) y editar dos veces deja el mismo resultado; un proveedor sin NIT ni correo es el único que un reintento puede duplicar.

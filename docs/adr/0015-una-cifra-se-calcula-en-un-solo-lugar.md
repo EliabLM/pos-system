@@ -3,7 +3,7 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #28, #124, #177, #184, #359, #360 y #362; escrita aquí en la limpieza de comentarios (#427, spec #424).
 > **Aplica a:** `report-queries.ts`, `sales-reports.ts`, `financial-reports.ts`, `dashboard.ts`, `sales-day.ts`, `sale-queries.ts` y `purchases.ts` en `packages/core/src/adapters/prisma/`.
 
-La web, la API, el dashboard y el asistente muestran las mismas ventas. Si cada uno hiciera su consulta, dos pantallas darían totales distintos. Las consultas compartidas viven en `report-queries.ts`, y los reportes y el dashboard solo las combinan.
+La web, la API, el dashboard y el asistente muestran las mismas ventas. Si cada uno hiciera su consulta, dos pantallas darían totales distintos. Las consultas compartidas viven en `report-queries.ts`. De ahí sacan sus cifras de ventas los reportes de ventas, los financieros y el dashboard; por su cuenta solo leen el catálogo (nombres, stock y costo). Los reportes de clientes hacen además consultas propias con el mismo filtro (`saleWhere`).
 
 **Excepción:** `getSalesTotals` (`sales-day.ts`), que usan los totales de ventas del asistente, hace su propia consulta con las reglas de lectura de ventas (`saleScope` y `COLLECTED_PAYMENT`). Suma los pagos de las ventas del rango sin mirar la fecha del pago, para que cobrado más saldo dé el total vendido. Por eso su cobrado puede no coincidir con el de un reporte.
 
