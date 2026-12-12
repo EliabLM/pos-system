@@ -117,6 +117,20 @@ describe('compras por HTTP', () => {
       ]);
     });
 
+    it('devuelve los productos en el orden en que se enviaron', async () => {
+      for (const productIds of [
+        [alphaStock.rice, alphaStock.oil],
+        [alphaStock.oil, alphaStock.rice],
+      ]) {
+        const items = productIds.map((productId) => ({ productId, quantity: 1, unitCost: 1_000 }));
+
+        const res = await create(order(alphaStock, { items }));
+
+        expect(res.status).toBe(201);
+        expect(res.body.items.map((item: { productId: string }) => item.productId)).toEqual(productIds);
+      }
+    });
+
     it('un campo desconocido, en el cuerpo o en un ítem, responde 422 y no crea la compra', async () => {
       const count = () => db.purchase.count({ where: { organizationId: alpha.organization.id } });
       const before = await count();

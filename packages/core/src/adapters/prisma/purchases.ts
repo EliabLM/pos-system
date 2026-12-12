@@ -99,7 +99,9 @@ export async function createPurchase(
   });
   if (products !== productIds.length) throw new RuleError('INVALID', PRODUCTS_MISSING_MESSAGE);
 
-  const lines = input.items.map((item) => ({ ...item, subtotal: item.quantity * cents(item.unitPrice) }));
+  const lines = input.items
+    .map((item, position) => ({ ...item, position, subtotal: item.quantity * cents(item.unitPrice) }))
+    .sort((a, b) => a.productId.localeCompare(b.productId));
   const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
   if (total > MAX_TOTAL_CENTS) throw new RuleError('INVALID', TOTAL_TOO_LARGE_MESSAGE);
 
@@ -118,8 +120,8 @@ export async function createPurchase(
     select: { id: true },
   });
   await tx.purchaseItem.createMany({
-    data: lines.map((line, index) => ({
-      createdAt: new Date(createdAt.getTime() + index),
+    data: lines.map((line) => ({
+      createdAt: new Date(createdAt.getTime() + line.position),
       purchaseId: purchase.id,
       productId: line.productId,
       quantity: line.quantity,

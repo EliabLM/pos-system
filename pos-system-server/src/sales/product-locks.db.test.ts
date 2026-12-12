@@ -150,6 +150,23 @@ describe('operaciones a la vez sobre los mismos productos (#444)', { timeout: 30
     expect(await stockOf(low)).toBe(9);
   });
 
+  it('crear una compra no se cruza con una venta, aunque sus productos lleguen en otro orden', async () => {
+    const { low, high } = await twoProducts();
+
+    const statuses = await crossOn(low, 'UPDATE', [
+      () => sell(centro, low, high),
+      () =>
+        post(owner, '/purchases', {
+          supplierId: supplier,
+          items: [high, low].map((productId) => ({ productId, quantity: 1, unitCost: 1_000 })),
+        }),
+    ]);
+
+    expect(statuses).toEqual([201, 201]);
+    expect(await stockOf(low)).toBe(9);
+    expect(await stockOf(high)).toBe(9);
+  });
+
   it('recibir una compra no se cruza con una venta', async () => {
     const { low, high } = await twoProducts();
     const purchase = await created(
