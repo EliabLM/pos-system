@@ -16,6 +16,7 @@ import {
 } from './pending-sales.js';
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
+import { findSalesStore } from './sales-day.js';
 import { checkSale, createSale, DUE_DATE_REQUIRED_MESSAGE, type CreateSaleInput } from './sales.js';
 import { recordShiftMovement } from './shift-movements.js';
 import { findCurrentShift, getShiftOptions, openShift, SHIFT_IN_CLOSING_MESSAGE, toMoney, type ShiftWithRelations } from './shifts.js';
@@ -28,6 +29,7 @@ export const ADMIN_LIST_PRICE_MESSAGE =
 export const NO_OWN_SELLER_MESSAGE = 'No tienes un vendedor propio activo. Dime a nombre de qué vendedor va la venta';
 export const NO_CASH_METHOD_MESSAGE = 'No hay un medio de pago en efectivo activo. Dime con qué pagó el cliente';
 export const NO_FREE_REGISTER_MESSAGE = 'No hay cajas libres donde abrir un turno';
+export const OTHER_STORE_NAMED_MESSAGE = 'Solo puedes nombrar tu tienda asignada';
 export const PREPARE_AGAIN = 'Prepara la operación de nuevo para ver el resumen actualizado';
 export const PREVIEW_BUSY_MESSAGE =
   'No pude preparar la vista previa porque hay otra operación en curso sobre esos datos. Intenta de nuevo en unos segundos';
@@ -114,6 +116,7 @@ export interface SalePreview {
 
 export interface PaymentPreview {
   saleNumber: string;
+  store: string;
   customer: string | null;
   method: string;
   amount: number;
@@ -221,6 +224,10 @@ function pick<T>(matches: T[], { notFound, ambiguous }: { notFound: string; ambi
   if (matches.length > 1) throw new RuleError('INVALID', ambiguous(matches.slice(0, CANDIDATES)));
   return first;
 }
+
+const sortedStores = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b, 'es'));
+
+const askStore = (what: string, stores: string[]) => `${what} en varias tiendas: ${stores.join(', ')}. ¿De qué tienda?`;
 
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const containsAll = (field: string, text: string) =>
@@ -478,6 +485,7 @@ export async function prepareSale(
 
 export interface AssistantPaymentRequest {
   sale: string;
+  store?: string | undefined;
   amount: number;
   method?: string | undefined;
   reference?: string | undefined;
@@ -491,18 +499,19 @@ export async function preparePayment(
   await requireOpenShift(db, actor);
   return dryRun(db, async (tx) => {
     const wanted = request.sale.trim();
+    const store = await findSalesStore(tx, actor, request.store, OTHER_STORE_NAMED_MESSAGE);
     const sales = await tx.sale.findMany({
       where: {
         organizationId: actor.organizationId,
         isDeleted: false,
+        ...(store ? { storeId: store.id } : {}),
         ...(UUID.test(wanted) ? { id: wanted } : { saleNumber: { equals: wanted, mode: 'insensitive' } }),
       },
-      select: { id: true },
-      take: 2,
+      select: { id: true, store: { select: { name: true } } },
     });
     const found = pick(sales, {
-      notFound: `No encontré la venta «${wanted}». Dime su número, como A-000123`,
-      ambiguous: () => `Hay más de una venta con el número «${wanted}». Dime de qué tienda es`,
+      notFound: `No encontré la venta «${wanted}»${store ? ` en ${store.name}` : ''}. Dime su número, como A-000123`,
+      ambiguous: () => askStore(`La venta «${wanted}» existe`, sortedStores(sales.map((sale) => sale.store.name))),
     });
     const method = await resolveMethod(tx, actor, request.method);
     const before = await findSale(tx, actor, found.id);
@@ -517,6 +526,7 @@ export async function preparePayment(
       operation: { kind: 'payment', saleId: found.id, paymentMethodId: method.id, amount, reference },
       preview: {
         saleNumber: before.saleNumber,
+        store: before.store.name,
         customer,
         method: method.name,
         amount,
@@ -529,6 +539,7 @@ export async function preparePayment(
 
 export interface AssistantOpeningRequest {
   cashRegister?: string | undefined;
+  store?: string | undefined;
   base: number;
 }
 
@@ -537,7 +548,8 @@ export async function prepareOpening(
   actor: Actor,
   request: AssistantOpeningRequest,
 ): Promise<Prepared<OpeningOperation, OpeningPreview>> {
-  const options = await getShiftOptions(db, actor);
+  const store = await findSalesStore(db, actor, request.store, OTHER_STORE_NAMED_MESSAGE);
+  const options = await getShiftOptions(db, actor, { storeId: store?.id });
   const names = (list: typeof options) => list.map((option) => `${option.name} (${option.store.name})`).join('; ');
   const wanted = request.cashRegister?.trim();
   let register: (typeof options)[number];
@@ -546,6 +558,11 @@ export async function prepareOpening(
       (option) => option.id === wanted || option.name.toLocaleLowerCase('es') === wanted.toLocaleLowerCase('es'),
     );
     const matches = same.length > 0 ? same : options.filter((option) => option.name.toLocaleLowerCase('es').includes(wanted.toLocaleLowerCase('es')));
+    const stores = sortedStores(matches.map((option) => option.store.name));
+    const repeated = new Set(matches.map((option) => option.name.toLocaleLowerCase('es'))).size === 1;
+    if (repeated && stores.length > 1) {
+      throw new RuleError('INVALID', askStore(`La caja «${wanted}» está`, stores));
+    }
     register = pick(matches, {
       notFound: `No encontré la caja «${wanted}». Cajas: ${names(options) || 'ninguna'}`,
       ambiguous: (some) => `Hay varias cajas parecidas a «${wanted}»: ${names(some)}. ¿Cuál es?`,
