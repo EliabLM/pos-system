@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from '@modelcontextprotocol/client';
 import { createApp } from '../app.js';
-import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
+import { connectAssistant, cursorIn, fakeMetadataTransport, idIn, listenFirst } from '../test/assistant.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
 const dayFromToday = (days = 0) =>
@@ -406,6 +406,7 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       expect(answer.text).toContain('Aceite (crítico): queda 1, mínimo 20. Se agota en unos 30 días.');
       expect(answer.text).toContain('Arroz (advertencia): quedan 8, mínimo 30. Se agota en unos 24 días.');
       expect(brief(answer)).toEqual(await apiBrief(alpha.owner));
+      expect(idIn(answer.text, 'Aceite')).toBe(answer.data.alerts[1]?.productId);
     });
 
     it('el administrador recibe los días calculados solo con las ventas de su tienda', async () => {
@@ -509,6 +510,8 @@ describe('asistente por MCP: números del negocio (#364)', { timeout: 30_000 }, 
       const second = await pending(alpha.owner, { limit: 1, cursor: first.data.nextCursor });
       expect(second.data.purchases.map((row) => row.supplier)).toEqual(['Distribuidora Sol']);
       expect(second.data.nextCursor).toBeNull();
+      const read = await pending(alpha.owner, { limit: 1, cursor: cursorIn(first.text) });
+      expect(read.text).toContain('Distribuidora Sol');
       expect((await pending(alpha.owner, { limit: 21 })).isError).toBe(true);
     });
 

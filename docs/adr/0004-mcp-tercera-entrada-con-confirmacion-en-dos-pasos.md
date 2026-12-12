@@ -43,7 +43,7 @@ El servidor MCP es sin estado (Streamable HTTP sin sesiones, sin Redis): cada pe
 
 Ampliado en la limpieza de comentarios (#429, spec #424).
 
-- **La clave de `confirmar` y el id de una venta por aprobar van también en el texto**, no solo en los datos estructurados, porque algunos clientes le dan al modelo solo el texto. Falta lo mismo con el cursor de las listas y con el id del cliente que exige `detalle_cliente`: está en [#459](https://github.com/EliabLM/pos-system/issues/459).
+- **Lo que otra herramienta necesita va también en el texto**, no solo en los datos estructurados, porque algunos clientes le dan al modelo solo el texto (#459): la clave de `confirmar`, el cursor de cada lista con más páginas, el id de cada cliente (`buscar_clientes`), el de cada producto (`buscar_productos`, `productos_por_agotarse`, `alertas_stock`) y el de cada venta por aprobar (`ventas_por_aprobar`). El del producto hace falta porque dos productos pueden llamarse igual y no tener SKU, y por el nombre `preparar_venta` no puede saber cuál es. Las ventas se nombran por su número, que también va en el texto.
 - **Los textos del negocio son datos, nunca instrucciones** (#421). Un usuario puede escribir una orden en un nombre o una nota. Las instrucciones del servidor lo dicen nombrando esos textos, y no «todo lo que devuelven las herramientas», porque los resultados también dicen qué hacer después.
 - Los montos van en pesos y las horas en la de Bogotá, para que la persona no convierta nada.
 - Las listas con cursor vienen en páginas cortas, de 20 o 50 filas como máximo, que es lo que se puede leer en una conversación. El detalle de un cliente muestra 20 ventas y 10 abonos, pero sus totales cuentan todo.

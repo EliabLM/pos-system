@@ -4,14 +4,7 @@ import request from 'supertest';
 import type { Prisma } from '@pos/core/prisma/client';
 import { createApp } from '../app.js';
 import { APP_HEADERS, createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
-import {
-  ASSISTANT_CLIENT_ID,
-  ASSISTANT_NAME,
-  connectAssistant,
-  fakeMetadataTransport,
-  listenFirst,
-  SECOND_ASSISTANT_CLIENT_ID,
-} from '../test/assistant.js';
+import { ASSISTANT_CLIENT_ID, ASSISTANT_NAME, SECOND_ASSISTANT_CLIENT_ID, connectAssistant, cursorIn, fakeMetadataTransport, idIn, listenFirst } from '../test/assistant.js';
 import { createConfirmationKeys } from './confirmation-key.js';
 
 const SECRET = 'test-confirmation-secret-0123456789abcdef';
@@ -180,6 +173,19 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       expect(answer.text).toContain(central);
       expect(answer.text).toContain('$360.000');
       expect(answer.text).not.toContain(foreign);
+    });
+
+    it('solo con el texto se pide la página siguiente y se prepara la decisión', async () => {
+      const client = await as(alpha.owner);
+      const first = await call(client, 'ventas_por_aprobar', { limit: 1 });
+      const second = await call(client, 'ventas_por_aprobar', { limit: 1, cursor: cursorIn(first.text) });
+      expect(idIn(second.text, alpha.admin.name)).toBe(central);
+
+      const preview = await call(client, 'preparar_aprobacion', {
+        pendingSale: idIn(second.text, alpha.admin.name),
+        decision: 'REJECT',
+      });
+      expect(preview.text).toContain('Al confirmar queda rechazada');
     });
 
     it('el propietario puede pedir las de una tienda', async () => {

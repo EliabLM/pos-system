@@ -255,6 +255,19 @@ export async function connectAssistant(
   return { provider, trail, client };
 }
 
+export function cursorIn(text: string): string {
+  const cursor = /^Cursor: (\S+)$/m.exec(text)?.[1];
+  if (!cursor) throw new Error(`el texto no trae el cursor: ${text}`);
+  return cursor;
+}
+
+export function idIn(text: string, named: string): string {
+  const line = text.split('\n').find((row) => row.includes(named));
+  const id = line && /Id: ([0-9a-f-]{36})/.exec(line)?.[1];
+  if (!id) throw new Error(`el texto no trae el id de «${named}»: ${text}`);
+  return id;
+}
+
 export const writeProbeTool = defineTool({
   name: 'probar_escritura',
   title: 'Probar escritura',

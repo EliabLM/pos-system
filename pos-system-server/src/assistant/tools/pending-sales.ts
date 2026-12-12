@@ -4,7 +4,7 @@ import { listPendingSales, type PendingSaleRecord } from '@pos/core/pending-sale
 import { findSalesStore } from '@pos/core/sales-day';
 import { bogota, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
-import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
+import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const STATUS_LABEL = { PENDING: 'pendiente', APPROVED: 'aprobada', REJECTED: 'rechazada', CANCELLED: 'cancelada' } as const;
 
@@ -118,7 +118,7 @@ export const pendingSalesTool = defineTool({
       if (!owner && page.data.some((sale) => sale.status === 'PENDING')) {
         lines.push('Las pendientes todavía no se cobran: no entregues los productos hasta que el propietario las apruebe.');
       }
-      if (page.nextCursor) lines.push(MORE_RESULTS);
+      lines.push(...moreResults(page.nextCursor));
     }
     return { text: lines.join('\n'), data: { sales: page.data.map(toPendingSale), nextCursor: page.nextCursor } };
   },
