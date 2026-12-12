@@ -153,7 +153,7 @@ Producción ya está activa. Estos pasos son para reconstruirla o montar otra.
    invitación y el alta de un negocio de prueba.
 
 Los respaldos usan siempre un superusuario: con `pos_app`, `pg_dump` falla por
-RLS y `scripts/backup-database.ts` guardaría las tablas vacías sin avisar. Si
+RLS y `scripts/backup-database.ts` termina con error sin dejar respaldo. Si
 `pos-migrate` corre alguna vez con el superusuario, repetir `rls-roles.sql`
 después para que las tablas nuevas queden con el dueño y los permisos correctos.
 

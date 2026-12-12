@@ -43,6 +43,15 @@ pnpm tsx scripts/backup-database.ts --cleanup
 - `backups/pos-system-backup-[timestamp].sql` - Archivo de backup
 - `backups/pos-system-backup-[timestamp].json` - Metadatos del backup
 
+Si `pg_dump` falla, el script termina con código 1 y no deja el respaldo (mientras
+se escribe se llama `*.partial`).
+
+**Verificar un respaldo comprimido** (debe imprimir `PostgreSQL database dump complete`):
+
+```bash
+gunzip -c backups/[archivo].sql.gz | grep "PostgreSQL database dump complete"
+```
+
 ---
 
 ### 2. Migración de Schema (SQL)
