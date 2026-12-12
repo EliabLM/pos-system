@@ -2,19 +2,8 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 
-/**
- * Reads of the product catalogue, shared by the web and the API (ADR 0002).
- * The rules live here once:
- * - only the actor's organization, never what was deleted (an OWNER may ask for it on the web);
- * - an ADMIN only sees active products (what it can sell) and never the cost;
- * - the search looks at name, description, SKU and barcode.
- *
- * They take the Prisma client of the entry (`prisma` of `@pos/core/db`), called
- * after `requireActor()` in the same async chain so the tenant reaches it (#26).
- */
 type ProductDb = Pick<PrismaClient, 'product'>;
 
-/** `active` by default: nobody picks a product that was taken off sale. */
 export type ProductStatus = 'active' | 'inactive' | 'all';
 
 export interface ProductFilters {
@@ -22,7 +11,6 @@ export interface ProductFilters {
   search?: string | undefined;
   categoryId?: string | undefined;
   brandId?: string | undefined;
-  /** Stock at its minimum or below. */
   lowStock?: boolean | undefined;
 }
 
@@ -54,11 +42,6 @@ function productWhere(
   return where;
 }
 
-/**
- * Product as an ADMIN reads it for selling: no cost, no purchase or stock
- * history and no organization. Explicit `select`, so a new column of `Product`
- * is not exposed until it is added here.
- */
 export const adminProductSelect = {
   id: true,
   organizationId: true,
@@ -89,7 +72,6 @@ export const adminProductSelect = {
 
 export type AdminProduct = Prisma.ProductGetPayload<{ select: typeof adminProductSelect }>;
 
-/** Everything about a product, for its OWNER. */
 export const productInclude: Prisma.ProductInclude = {
   organization: true,
   brand: true,
@@ -101,10 +83,6 @@ export const productInclude: Prisma.ProductInclude = {
   _count: { select: { saleItems: true, purchaseItems: true, stockMovements: true } },
 };
 
-/**
- * The whole catalogue, newest first, as the product list of the web shows it:
- * full detail for an OWNER, `adminProductSelect` for an ADMIN.
- */
 export async function findProducts(
   db: ProductDb,
   actor: Actor,
@@ -118,13 +96,11 @@ export async function findProducts(
     : db.product.findMany({ where, select: adminProductSelect, orderBy });
 }
 
-/** A product of a list. `costPrice` only exists for an OWNER. */
 export interface ProductListItem {
   id: string;
   name: string;
   sku: string | null;
   barcode: string | null;
-  /** As stored: a path of the web (`/api/images/…`). */
   image: string | null;
   salePrice: number;
   costPrice?: number;
@@ -147,7 +123,6 @@ const listSelect = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Products after the cursor's `[name, id]`: the list is ordered by name, then id. */
 function afterCursor(cursor: string | undefined): Prisma.ProductWhereInput {
   if (!cursor) return {};
   const [name = '', id = ''] = decodeCursor(cursor, 2);
@@ -155,7 +130,6 @@ function afterCursor(cursor: string | undefined): Prisma.ProductWhereInput {
   return { OR: [{ name: { gt: name } }, { name, id: { gt: id } }] };
 }
 
-/** One page of the catalogue, by name. */
 export async function listProducts(
   db: ProductDb,
   actor: Actor,
@@ -181,16 +155,10 @@ export async function listProducts(
   );
 }
 
-/** The product of one organization the actor may read: an ADMIN only reads active ones. */
 function oneProductWhere(db: ProductDb, actor: Actor, id: string): Prisma.ProductWhereInput {
   return { ...productWhere(db, actor, { status: 'all' }), id };
 }
 
-/**
- * One product with everything the web detail shows: full for an OWNER,
- * `adminProductSelect` for an ADMIN. `null` if it is not in the actor's
- * organization (or not readable by the role).
- */
 export async function findProduct(db: ProductDb, actor: Actor, id: string): Promise<unknown> {
   const where = oneProductWhere(db, actor, id);
   return isOwner(actor)
@@ -198,16 +166,13 @@ export async function findProduct(db: ProductDb, actor: Actor, id: string): Prom
     : db.product.findFirst({ where, select: adminProductSelect });
 }
 
-/** The detail of a product for the API: the list item plus what describes it. `costPrice` only exists for an OWNER. */
 export interface ProductDetail extends ProductListItem {
   description: string | null;
   category: { id: string; name: string } | null;
   brand: { id: string; name: string } | null;
   unitMeasure: { id: string; name: string; abbreviation: string } | null;
-  /** Attributes of some business types: liquor stores. */
   alcoholGrade: number | null;
   volume: number | null;
-  /** Attributes of some business types: footwear. */
   size: string | null;
   color: string | null;
   model: string | null;
@@ -226,7 +191,6 @@ const detailSelect = {
   unitMeasure: { select: { id: true, name: true, abbreviation: true } },
 } satisfies Prisma.ProductSelect;
 
-/** A product by id, or `null` when the actor's organization has no such readable product. */
 export async function getProductDetail(db: ProductDb, actor: Actor, id: string): Promise<ProductDetail | null> {
   const owner = isOwner(actor);
   const row = await db.product.findFirst({

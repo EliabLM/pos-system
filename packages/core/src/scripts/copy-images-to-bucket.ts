@@ -1,16 +1,4 @@
-/**
- * Copies the product images of the volume to the bucket, with the same keys
- * (#347). Ops runs it once after deploying with the S3_* variables; running it
- * again only copies what is missing, never what was deleted since. It never changes the volume. It ships
- * in the API's image (the web's bundles the core): a one-shot container of it
- * mounts the web's volume read-only (docs/deployment/imagenes-producto.md).
- *
- *   node /app/packages/core/dist/scripts/copy-images-to-bucket.js [directory]   (default: UPLOADS_DIR)
- *
- * Exit code 0 when nothing failed, 1 otherwise (run it again: it is idempotent).
- */
 import { stat } from 'node:fs/promises';
-// Only what copying needs: not the image processing (sharp).
 import { S3_VARIABLES, imageStorageFromEnv } from '../adapters/images/config.js';
 import { copyImagesToStorage } from '../adapters/images/copy.js';
 

@@ -6,38 +6,16 @@ import { audit } from './audit.js';
 import { productInclude } from './products.js';
 import { violatedConstraint } from './violated-constraint.js';
 
-/**
- * Writes of products, shared by the web and the API (ADR 0002). The rules live
- * here once:
- * - only the OWNER writes;
- * - only live products of the actor's organization: anything else does not exist;
- * - no two live products of an organization share a SKU or a barcode;
- * - the category, brand, unit measure and image are of the same organization;
- * - a new image is one that is in the storage: no product points at nothing;
- * - the stock is only set when the product is created: afterwards it moves with
- *   stock operations;
- * - a change of price is audited, with the old and the new one, in the same
- *   transaction;
- * - deactivating is `isActive: false`;
- * - an image no product uses any more is deleted from the storage.
- *
- * The input arrives already validated by the entry (lengths, ranges, types).
- * They take the Prisma client of the entry, called after `requireActor()` in
- * the same async chain so the tenant reaches it (#26).
- */
 type ProductWriteDb = Pick<PrismaClient, 'product' | 'category' | 'brand' | 'unitMeasure' | '$transaction'>;
 
-/** What the entry looks up and deletes images with: its `ImageStorage`. */
 export interface ProductImages {
   exists(key: string): Promise<boolean>;
   delete(key: string): Promise<void>;
 }
 
-/** What can be edited. A field left out (`undefined`) stays as it is; `null` empties it. */
 export interface ProductChanges {
   name?: string | undefined;
   description?: string | null | undefined;
-  /** As stored: `/api/images/<key>`. */
   image?: string | null | undefined;
   barcode?: string | null | undefined;
   sku?: string | null | undefined;
@@ -59,7 +37,6 @@ export interface NewProduct extends ProductChanges {
   name: string;
   costPrice: number;
   salePrice: number;
-  /** Stock the product starts with; 0 by default. */
   currentStock?: number | undefined;
 }
 
@@ -89,10 +66,6 @@ const EDITABLE = [
   'isActive',
 ] as const satisfies readonly (keyof ProductChanges)[];
 
-/**
- * Only the editable fields that came, whatever else the object carries. A blank
- * barcode or SKU is no code: two products without one must not collide.
- */
 function editableData(changes: ProductChanges): ProductChanges {
   const data = Object.fromEntries(
     EDITABLE.filter((field) => changes[field] !== undefined).map((field) => [field, changes[field]]),
@@ -107,20 +80,14 @@ function assertOwner(actor: Actor): void {
   if (actor.role !== 'OWNER') throw new ActorError('FORBIDDEN');
 }
 
-/** The key of a stored image path, only if the image is of the organization. */
 function orgImageKey(image: string, organizationId: string): string | null {
   const key = keyFromProductImagePath(image);
   return key && isOrgProductImageKey(key, organizationId) ? key : null;
 }
 
-/** Whether a product of the organization may reference this stored image path. */
 export const isOrgProductImage = (image: string, organizationId: string): boolean =>
   orgImageKey(image, organizationId) !== null;
 
-/**
- * A product may only reference an image stored under its own organization, and
- * one that is there. Without a storage (`null`) there is nowhere to look.
- */
 async function assertUsableImage(
   actor: Actor,
   image: string | null | undefined,
@@ -132,11 +99,6 @@ async function assertUsableImage(
   if (images && !(await images.exists(key))) throw new RuleError('INVALID', MISSING_IMAGE_MESSAGE);
 }
 
-/**
- * Deletes a stored image only when no product of the organization references it,
- * and never one of another organization. Best effort: a storage that fails does
- * not undo what was already saved.
- */
 export async function discardUnusedProductImage(
   db: Pick<ProductWriteDb, 'product'>,
   actor: Actor,
@@ -154,7 +116,6 @@ export async function discardUnusedProductImage(
   }
 }
 
-/** No other live product of the organization uses the barcode or the SKU. */
 async function assertUniqueCodes(
   db: ProductWriteDb,
   actor: Actor,
@@ -174,7 +135,6 @@ async function assertUniqueCodes(
   if (codes.sku && (await taken({ sku: codes.sku }))) throw new RuleError('CONFLICT', DUPLICATE_SKU_MESSAGE);
 }
 
-/** The category, brand and unit measure belong to the organization and were not deleted. */
 async function assertReferences(
   db: ProductWriteDb,
   actor: Actor,
@@ -193,12 +153,6 @@ async function assertReferences(
   }
 }
 
-/**
- * The write, or what the database rejected as a rule: two simultaneous saves of
- * the same code pass the previous check and the unique index stops one (#239).
- * The error is recognised by name: importing its class would pull the Prisma
- * runtime into whoever only needs the rules.
- */
 async function asRule<Row>(write: () => PromiseLike<Row>): Promise<Row> {
   try {
     return await write();
@@ -216,10 +170,6 @@ async function asRule<Row>(write: () => PromiseLike<Row>): Promise<Row> {
   }
 }
 
-/**
- * Creates a product with everything its web detail shows. `images` is where its
- * image must be; `null` when the entry has no storage.
- */
 export async function createProduct(
   db: ProductWriteDb,
   actor: Actor,
@@ -245,11 +195,6 @@ export async function createProduct(
   );
 }
 
-/**
- * Edits a product: only the fields that come. `images` is where a new image must
- * be and where a replaced one is deleted from; `null` when the entry has no
- * storage.
- */
 export async function updateProduct(
   db: ProductWriteDb,
   actor: Actor,
@@ -263,7 +208,6 @@ export async function updateProduct(
   if (!existing) throw new RuleError('NOT_FOUND', PRODUCT_NOT_FOUND_MESSAGE);
   const data = editableData(changes);
 
-  // Only what changes is checked: a product keeps what it already had.
   const changed = <Field extends 'image' | 'barcode' | 'sku' | 'categoryId' | 'brandId' | 'unitMeasureId'>(
     field: Field,
   ) => (data[field] !== existing[field] ? data[field] : undefined);
@@ -281,7 +225,6 @@ export async function updateProduct(
     db.$transaction(async (tx) => {
       let before: { salePrice: Prisma.Decimal; costPrice: Prisma.Decimal } | null = null;
       if (changesPrice) {
-        // Row lock: the prices read here are the ones this update replaces.
         await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid FOR UPDATE`;
         before = await tx.product.findFirstOrThrow({ where, select: { salePrice: true, costPrice: true } });
       }
@@ -301,15 +244,10 @@ export async function updateProduct(
     }),
   );
 
-  // The previous file goes only after the new reference is saved.
   if (imageChanged && images) await discardUnusedProductImage(db, actor, existing.image, images);
   return updated;
 }
 
-/**
- * Removes a product that never had a sale or a purchase; one with history is
- * deactivated instead. Soft delete: the row stays.
- */
 export async function deleteProduct(
   db: Pick<PrismaClient, 'product' | 'saleItem' | 'purchaseItem'>,
   actor: Actor,

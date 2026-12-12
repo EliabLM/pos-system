@@ -1,12 +1,5 @@
 import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 
-/**
- * Lists of the OAuth server of the assistant (#332) that Better Auth writes as
- * `null` when they are missing. They are `jsonb` columns, and Prisma refuses a
- * bare `null` there: it has to be `Prisma.DbNull`. A missing list is not an
- * empty one (a client without scopes gets the provider's defaults), so `null`
- * stays NULL in the database instead of becoming `[]`.
- */
 const JSON_LISTS: Readonly<Record<string, readonly string[]>> = {
   OauthClient: [
     'scopes',
@@ -39,7 +32,6 @@ function withDbNull(data: unknown, fields: readonly string[]): unknown {
   return copy;
 }
 
-/** Rewrites the `null` lists of a write into `Prisma.DbNull`. */
 function jsonListNulls(model: string | undefined, operation: string, args: unknown): unknown {
   const fields = model ? JSON_LISTS[model] : undefined;
   if (!fields || !WRITES.has(operation) || !isRecord(args)) return args;
@@ -50,7 +42,6 @@ function jsonListNulls(model: string | undefined, operation: string, args: unkno
   return next;
 }
 
-/** The client Better Auth writes through. */
 export function withJsonListNulls(db: PrismaClient): PrismaClient {
   return db.$extends({
     query: {

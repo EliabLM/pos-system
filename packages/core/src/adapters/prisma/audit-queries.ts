@@ -6,12 +6,6 @@ import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageReq
 import { describeAuditEntry, EVENT_LABELS } from './audit-descriptions.js';
 import type { AuditEvent } from './audit.js';
 
-/**
- * Reading the audit trail (#27, #358), the owner's only: the administrator runs
- * a single store and does not supervise the organization. What comes out is
- * ready to show; `targetId` and the raw values stay here (an invitation id is
- * the secret of its link).
- */
 export { AUDIT_EVENTS, type AuditEvent } from './audit.js';
 
 export type AuditChannel = EntryChannel | 'ASSISTANT';
@@ -20,27 +14,16 @@ export interface AuditEntryView {
   id: string;
   createdAt: Date;
   event: AuditEvent | null;
-  /** The event in Spanish. */
   eventLabel: string | null;
-  /** One line in Spanish with the key data; empty when the label says it all. */
   description: string;
-  /** Who did it; null when that user no longer exists. */
   user: { id: string; name: string } | null;
-  /** null in the rows written before the channel was recorded (#358). */
   channel: AuditChannel | null;
-  /**
-   * The assistant of channel `ASSISTANT`. The name is whatever the assistant
-   * says it is; the domain of its `client_id` is where its metadata really
-   * comes from (#335).
-   */
   assistant: { name: string; domain: string | null } | null;
 }
 
 export interface AuditLogFilters {
   event?: AuditEvent | undefined;
-  /** Who did it. */
   userId?: string | undefined;
-  /** Business days (`YYYY-MM-DD`), both included. */
   from?: string | undefined;
   to?: string | undefined;
 }
@@ -79,7 +62,6 @@ function channelOf(metadata: Record<string, unknown>): Pick<AuditEntryView, 'cha
   };
 }
 
-/** The rows with the names of what they are about, looked up only inside the organization. */
 async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<AuditEntryView[]> {
   const targetIds = (type: string) =>
     rows.flatMap((row) => (row.targetType === type && row.targetId ? [row.targetId] : []));
@@ -129,10 +111,6 @@ const whereOf = (actor: Actor, { event, userId, from, to }: AuditLogFilters): Pr
     : {}),
 });
 
-/**
- * One page of the trail, newest first. The cursor carries the id of the last
- * entry seen, and PostgreSQL compares its time with all its precision.
- */
 export async function listAuditLogs(
   db: AuditReadDb,
   actor: Actor,
@@ -153,7 +131,6 @@ export async function listAuditLogs(
     where: whereOf(actor, filters),
     include,
     orderBy: NEWEST_FIRST,
-    // One more says there is a next page; another one, the cursor's own row.
     take: page.limit + (after ? 2 : 1),
     ...(after ? { cursor: { id: after } } : {}),
   });
@@ -166,7 +143,6 @@ export async function listAuditLogs(
   };
 }
 
-/** The trail as the web reads it: numbered pages, newest first. */
 export async function findAuditLogs(
   db: AuditReadDb,
   actor: Actor,

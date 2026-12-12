@@ -1,18 +1,5 @@
-/**
- * Deletes from the bucket the product images that no product uses, uploaded
- * more than 24 hours ago (#384). There is no scheduler in the project: Ops runs
- * it, inside the API's container, which already has DATABASE_URL and the S3_*
- * variables (docs/deployment/imagenes-producto.md).
- *
- *   node /app/packages/core/dist/scripts/sweep-orphan-images.js            only lists
- *   node /app/packages/core/dist/scripts/sweep-orphan-images.js --delete   deletes
- *
- * Exit code 0 when nothing failed, 1 otherwise (run it again: it is idempotent).
- */
-// Only what sweeping needs: not the image processing (sharp).
 import { S3_VARIABLES, imageStorageFromEnv } from '../adapters/images/config.js';
 import { sweepOrphanImages } from '../adapters/images/sweep.js';
-// Every organization: the bucket is shared by all of them.
 import { systemDb } from '../adapters/prisma/db.js';
 
 async function main(): Promise<number> {

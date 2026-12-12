@@ -4,20 +4,6 @@ import { ActorError, type Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { violatedConstraint } from './violated-constraint.js';
 
-/**
- * Writes of the simple catalogues (categories, brands, payment methods, sellers
- * and unit measures), shared by the web and the API (ADR 0002). The rules live
- * here once:
- * - only the OWNER writes;
- * - only live rows of the actor's organization: anything else does not exist;
- * - a name the organization already uses is a conflict (so is the abbreviation
- *   of a unit measure);
- * - deactivating is `isActive: false`; deleting never removes the row.
- *
- * The input arrives already validated by the entry (lengths, blanks, types).
- * They take the Prisma client of the entry, called after `requireActor()` in
- * the same async chain so the tenant reaches it (#26).
- */
 type CatalogWriteDb = Pick<
   PrismaClient,
   'category' | 'brand' | 'paymentMethod' | 'seller' | 'unitMeasure' | 'product'
@@ -31,11 +17,9 @@ const live = (actor: Actor, id: string) => ({ id, organizationId: actor.organiza
 
 const softDeleted = () => ({ isDeleted: true, deletedAt: new Date() });
 
-/** By name: importing the class would pull the Prisma runtime into whoever only needs the rules. */
 const isUniqueViolation = (error: unknown): error is Prisma.PrismaClientKnownRequestError =>
   error instanceof Error && error.name === 'PrismaClientKnownRequestError' && 'code' in error && error.code === 'P2002';
 
-/** The write, or the conflict `message` names for the unique index it broke. */
 async function unlessDuplicate<Row>(
   message: (constraint: string) => string,
   write: () => PromiseLike<Row>,
@@ -55,8 +39,6 @@ function found<Row>(row: Row | null, message: string): Row {
   return row;
 }
 
-// Categories and brands
-
 export interface TaxonomyInput {
   name: string;
   description?: string | null | undefined;
@@ -74,7 +56,6 @@ const newTaxonomy = (actor: Actor, input: TaxonomyInput) => ({
   organizationId: actor.organizationId,
 });
 
-/** Only the editable fields; what is `undefined` stays as it is. */
 const taxonomyData = ({ name, description, isActive }: TaxonomyChanges) => ({
   ...(name !== undefined ? { name } : {}),
   ...(description !== undefined ? { description } : {}),
@@ -137,8 +118,6 @@ export async function deleteBrand(db: CatalogWriteDb, actor: Actor, id: string):
   await db.brand.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
 }
 
-// Payment methods
-
 export interface PaymentMethodInput {
   name: string;
   type: PaymentType;
@@ -194,8 +173,6 @@ export async function deletePaymentMethod(db: CatalogWriteDb, actor: Actor, id: 
   await db.paymentMethod.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
 }
 
-// Sellers (#75)
-
 const duplicateSeller = () => 'Ya existe un vendedor con ese nombre';
 
 export const LINKED_SELLER_MESSAGE = 'Los vendedores vinculados a una cuenta se administran desde Usuarios';
@@ -207,7 +184,6 @@ export async function createSeller(db: CatalogWriteDb, actor: Actor, input: { na
   );
 }
 
-/** A seller the owner manages here: not the one of an account. */
 async function requireManualSeller(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   const seller = found(
     await db.seller.findFirst({ where: live(actor, id), select: { id: true, userId: true } }),
@@ -232,14 +208,11 @@ export async function updateSeller(
   );
 }
 
-/** Past sales keep the seller (name and seller report). */
 export async function deleteSeller(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
   await requireManualSeller(db, actor, id);
   await db.seller.update({ where: live(actor, id), data: softDeleted() });
 }
-
-// Unit measures
 
 export interface UnitMeasureInput {
   name: string;
@@ -251,13 +224,11 @@ export type UnitMeasureChanges = Partial<{ [Key in keyof UnitMeasureInput]: Unit
 
 const UNIT_NOT_FOUND = 'Unidad de medida no encontrada';
 
-/** The index a concurrent write broke says which of the two is taken. */
 const duplicateUnit = (constraint: string) =>
   constraint.includes('abbreviation')
     ? 'Ya existe una unidad de medida con esta abreviación'
     : 'Ya existe una unidad de medida con este nombre';
 
-/** Name and abbreviation are unique among the organization's live units. */
 async function assertFreeUnit(
   db: CatalogWriteDb,
   actor: Actor,
@@ -312,7 +283,6 @@ export async function updateUnitMeasure(db: CatalogWriteDb, actor: Actor, id: st
   );
 }
 
-/** Only a unit measure no live product uses can be deleted. */
 export async function deleteUnitMeasure(db: CatalogWriteDb, actor: Actor, id: string) {
   assertOwner(actor);
   await requireUnitMeasure(db, actor, id);

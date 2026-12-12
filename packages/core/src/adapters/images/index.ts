@@ -1,4 +1,3 @@
-/** `@pos/core/images`: product images in Object Storage, served by the API (ADR 0005, #347). */
 export {
   PRODUCT_IMAGE_FOLDER,
   PRODUCT_IMAGE_PATH,

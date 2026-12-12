@@ -5,16 +5,12 @@ import { WEBP, type ImageStorage } from './storage.js';
 
 export interface CopySummary {
   copied: number;
-  /** Already in the bucket: left as it is. */
   existing: number;
-  /** Deleted since: not brought back. */
   deleted: number;
   failed: { key: string; error: string }[];
-  /** Files that are not an image key (temporary files, notes): not copied. */
   ignored: number;
 }
 
-/** Every file under `root`, as a path relative to it with `/`. */
 async function filesUnder(root: string): Promise<string[]> {
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
   return entries
@@ -23,12 +19,6 @@ async function filesUnder(root: string): Promise<string[]> {
     .sort();
 }
 
-/**
- * Copies the images of the volume (`root`, the old `UPLOADS_DIR`) to the
- * bucket with the same keys (#347). Idempotent: what already exists is not
- * written again, and what was deleted is not brought back. It only reads the volume, never changes or deletes it. One
- * failure does not stop the rest; it stays in the summary.
- */
 export async function copyImagesToStorage(
   root: string,
   target: ImageStorage,

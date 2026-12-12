@@ -1,17 +1,12 @@
 import type { PaymentType } from '../generated/prisma/enums.js';
 import type { BusinessType } from './business-type.js';
 
-/**
- * What a new organization starts with, by giro (#357). Data only: the use case
- * that creates the organization writes it with the catalogue use cases.
- */
 export interface InitialCatalog {
   categories: readonly { name: string; description: string }[];
   brands: readonly { name: string; description: string }[];
   unitMeasures: readonly { name: string; abbreviation: string }[];
 }
 
-/** The same for every giro. Without «Crédito»: sales reject it (#325). */
 export const INITIAL_PAYMENT_METHODS: readonly { name: string; type: PaymentType }[] = [
   { name: 'Efectivo', type: 'CASH' },
   { name: 'Tarjeta', type: 'CARD' },
@@ -20,7 +15,6 @@ export const INITIAL_PAYMENT_METHODS: readonly { name: string; type: PaymentType
   { name: 'Otro', type: 'OTHER' },
 ];
 
-// Shoe store (sports footwear)
 const FOOTWEAR_CATEGORIES = [
   { name: 'Calzado Hombre', description: 'Calzado deportivo para hombre' },
   { name: 'Calzado Mujer', description: 'Calzado deportivo para mujer' },
@@ -63,7 +57,6 @@ const FOOTWEAR_UNIT_MEASURES = [
   { name: 'Caja', abbreviation: 'cj' },
 ] as const;
 
-// Liquor store
 const LIQUOR_CATEGORIES = [
   { name: 'Whisky', description: 'Whisky escocés, irlandés, bourbon, etc.' },
   { name: 'Ron', description: 'Ron blanco, añejo, premium' },
@@ -83,7 +76,6 @@ const LIQUOR_CATEGORIES = [
 ] as const;
 
 const LIQUOR_BRANDS = [
-  // Colombian
   { name: 'Aguardiente Antioqueño', description: 'Aguardiente colombiano' },
   { name: 'Ron Viejo de Caldas', description: 'Ron colombiano' },
   { name: 'Club Colombia', description: 'Cerveza premium colombiana' },
@@ -91,7 +83,6 @@ const LIQUOR_BRANDS = [
   { name: 'Aguila', description: 'Cerveza colombiana' },
   { name: 'Pilsen', description: 'Cerveza colombiana' },
   { name: 'Tres Cordilleras', description: 'Ron colombiano' },
-  // International
   { name: 'Johnnie Walker', description: 'Whisky escocés' },
   { name: 'Jack Daniels', description: 'Whisky americano' },
   { name: 'Bacardi', description: 'Ron caribeño' },

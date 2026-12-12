@@ -1,9 +1,4 @@
 {
-  "packages/api-client/src/index.ts": {
-    "pos/no-comments": {
-      "count": 14
-    }
-  },
   "packages/design-tokens/src/index.ts": {
     "pos/no-comments": {
       "count": 3
