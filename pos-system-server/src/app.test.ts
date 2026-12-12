@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { Pool } from 'pg';
 import request from 'supertest';
 import { createApp } from './app.js';
 import { createDatabaseCheck } from './shared/infra/db/pg.js';
@@ -60,6 +61,27 @@ describe('Express app wiring', () => {
 });
 
 describe('comprobación de readiness contra la BD', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('varias comprobaciones seguidas dejan un solo listener de error en el pool', async () => {
+    const pools: Pool[] = [];
+    vi.spyOn(Pool.prototype, 'query').mockImplementation(function (this: Pool) {
+      pools.push(this);
+      return Promise.resolve();
+    });
+    const check = createDatabaseCheck('postgresql://pos:pos@127.0.0.1:1/pos');
+
+    await check();
+    await check();
+    await check();
+
+    const [pool] = pools;
+    expect(pool!.listenerCount('error')).toBe(1);
+    expect(() => pool!.emit('error', new Error('conexión inactiva perdida'))).not.toThrow();
+  });
+
   it('sin DATABASE_URL falla en vez de fingir que está lista', async () => {
     await expect(createDatabaseCheck(undefined)()).rejects.toThrow(/DATABASE_URL/);
   });
