@@ -524,61 +524,6 @@
       "count": 2
     }
   },
-  "src/shared/domain/errors.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/shared/infra/db/pg.ts": {
-    "pos/no-comments": {
-      "count": 5
-    }
-  },
-  "src/shared/infra/http/clientIp.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/shared/infra/http/errorHandler.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/shared/infra/http/fields.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/shared/infra/http/idempotency.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/shared/infra/http/logUrl.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/shared/infra/http/logging.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/shared/infra/http/problem.test.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/shared/infra/http/problem.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/shared/infra/http/validate.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
   "src/shifts/forced-close.db.test.ts": {
     "pos/no-comments": {
       "count": 2
