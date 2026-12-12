@@ -1,8 +1,3 @@
-/**
- * A33: <FormControl> passes id, aria-invalid and aria-describedby to its only
- * child (Radix Slot). Wrapping a <div> puts them on the div: the <label> no
- * longer points to the input and screen readers miss the error.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';

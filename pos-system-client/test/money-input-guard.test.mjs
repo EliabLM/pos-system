@@ -1,12 +1,3 @@
-/**
- * #261: in a money field the typed "." is a thousands mark and only "," opens
- * decimals; otherwise "25.000" is stored as 25. Every editable money field is a
- * <NumericFormat {...moneyInputProps}>. A native type="number" input reads
- * "25.000" as 25, so it is only allowed for the non-money fields listed here.
- *
- * #263: erasing a money field must leave it empty, so its value goes through
- * moneyInputValue(); otherwise a figure comes back with the caret before it.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -15,24 +6,20 @@ import ts from 'typescript';
 import { moneyInputProps, moneyInputValue } from '../src/lib/money-input.ts';
 
 const SRC = new URL('../src', import.meta.url).pathname;
-// Editable NumericFormat fields that are not money, by their `id`.
 const NOT_MONEY_FORMATTED = ['alcoholGrade', 'volume'];
-// type="number" inputs per file: quantities, stock and measures. Never money.
 const NOT_MONEY_NUMBER_INPUTS = {
-  'app/dashboard/movements/features/movement-form-sheet.tsx': 1, // quantity
-  'app/dashboard/products/features/new-product.tsx': 2, // minStock, currentStock
-  'app/dashboard/purchases/new/features/create-product-dialog.tsx': 2, // volume, alcoholGrade
-  'app/dashboard/purchases/new/new-purchase-form.tsx': 1, // quantity
-  'app/dashboard/sales/new/new-sale-form.tsx': 1, // quantity
-  'components/products/stock-adjustment-dialog.tsx': 1, // quantity
-  'components/quick-sale-dialog.tsx': 1, // quantity
+  'app/dashboard/movements/features/movement-form-sheet.tsx': 1,
+  'app/dashboard/products/features/new-product.tsx': 2,
+  'app/dashboard/purchases/new/features/create-product-dialog.tsx': 2,
+  'app/dashboard/purchases/new/new-purchase-form.tsx': 1,
+  'app/dashboard/sales/new/new-sale-form.tsx': 1,
+  'components/products/stock-adjustment-dialog.tsx': 1,
+  'components/quick-sale-dialog.tsx': 1,
 };
-// Fields per file that skip moneyInputValue because their state is a useState that
-// keeps the erased field as `undefined`. Never a number state or a form library.
 const KEEPS_EMPTY = {
-  'app/dashboard/sales/features/sale-list.tsx': 2, // filters
-  'app/dashboard/sales/features/sale-payment-form-dialog.tsx': 1, // abono
-  'app/dashboard/shifts/features/shifts-client.tsx': 3, // base, movement, counted
+  'app/dashboard/sales/features/sale-list.tsx': 2,
+  'app/dashboard/sales/features/sale-payment-form-dialog.tsx': 1,
+  'app/dashboard/shifts/features/shifts-client.tsx': 3,
 };
 const MONEY_NAME = /price|precio|amount|monto|cost|total|cash|efectivo|\bbase\b/i;
 const OWNED_BY_SHARED_PROPS = ['thousandSeparator', 'decimalSeparator', 'allowedDecimalSeparators'];
@@ -45,7 +32,6 @@ function walk(dir) {
   });
 }
 
-/** Money-rule violations of one source file, and what the two lists above count. */
 function inspect(source) {
   const file = ts.createSourceFile('x.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const problems = [];
@@ -127,8 +113,6 @@ test('guardián #261: ningún campo de dinero queda sin la regla', () => {
     if (result.rawValues) rawValues[name] = result.rawValues;
   }
   assert.deepEqual(offenders, []);
-  // A new type="number": if it is money, use NumericFormat; if not, add it above.
   assert.deepEqual(numberInputs, NOT_MONEY_NUMBER_INPUTS);
-  // A new money field: use value={moneyInputValue(x)}, or see KEEPS_EMPTY (#263).
   assert.deepEqual(rawValues, KEEPS_EMPTY);
 });

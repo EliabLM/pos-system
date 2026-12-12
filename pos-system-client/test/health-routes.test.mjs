@@ -2,9 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from './load-with-mocks.mjs';
 
-// Las rutas de salud no pasan por el actor (ver PUBLIC en route-handlers-guard):
-// las consulta el orquestador (Coolify/Docker), no un usuario. La de readiness
-// sí toca la BD: SELECT 1 y 503 si no responde.
 const NEXT_SERVER_MOCK =
   "export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };";
 

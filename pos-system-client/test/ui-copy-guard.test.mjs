@@ -1,7 +1,3 @@
-// Visible copy outside the tables must stay in Spanish (#223).
-// It reads JSX text, copy attributes and prose-looking string literals, so
-// routes, query keys, class names and enum values do not count.
-// "Email", "Stock", "Total" and "Ticket" are current usage and stay allowed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -13,11 +9,9 @@ const src = join(import.meta.dirname, '..', 'src');
 const copyAttributes =
   /^(placeholder|aria-label|title|alt|label|description|suffix|sheetName)$/;
 
-// Only the words and phrases already corrected: a new English word passes.
 const english =
   /\b(ranking|tax ?id|items?|dashboard|top|performance|churn|kpis|customer|toggle|close|open menu|user menu|login with|product image|command palette|search for|mobile sidebar|inbox|proposals?|archived|not found|is required|estado pending)\b|\((IN|OUT)\)|@example\.com|^(more|sidebar|breadcrumb)$|npx /i;
 
-// Developer errors and HTTP bodies that no screen shows.
 const hidden = new Set([
   'useSidebar must be used within a SidebarProvider.',
   'useChart must be used within a <ChartContainer />',
@@ -64,7 +58,6 @@ for (const file of files) {
   const visit = (node) => {
     const text = copyOf(node)?.replace(/\s+/g, ' ').trim();
     if (text) copy.push({ file, text });
-    // `{method.paymentType}` prints the stored value (CASH, Passport).
     if (
       ts.isJsxExpression(node) &&
       !ts.isJsxAttribute(node.parent) &&

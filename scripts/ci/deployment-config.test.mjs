@@ -1,9 +1,3 @@
-// Guardas de configuración del despliegue (#25): el pipeline publica las
-// imágenes ARM64 en GHCR desde GitHub Actions, el despliegue en Coolify es
-// manual y el repo no guarda secretos ni restos de Vercel/Supabase.
-//
-// No necesita instalar dependencias: se ejecuta con `node --test` en el
-// primer paso de pr-ci.yml para que un cambio en estos archivos falle pronto.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

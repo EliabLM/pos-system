@@ -1,10 +1,3 @@
-/**
- * Prueba guardián (CC-POS-33): ninguna acción escribe `products.current_stock`
- * por su cuenta. El stock lo cambia solo el núcleo (`@pos/core/stock` y
- * `@pos/core/stock-movements`, #352); la creación inicial de un producto es la
- * única excepción. Así el stock siempre deja su movimiento y pasa por la
- * comprobación de concurrencia.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -23,7 +16,6 @@ const sourceFiles = (dir) =>
 
 const isObjectLiteral = (node) => ts.isObjectLiteralExpression(node);
 
-/** `data: { currentStock: ... }` dentro de la llamada. */
 const writesCurrentStock = (call) => {
   const [first] = call.arguments;
   if (!first || !isObjectLiteral(first)) return false;
@@ -36,7 +28,6 @@ const writesCurrentStock = (call) => {
   );
 };
 
-/** `prisma.product.update(...)` / `tx.product.updateMany(...)` / `.create(...)`. */
 const productWrite = (call) => {
   const { expression } = call;
   if (!ts.isPropertyAccessExpression(expression)) return null;
@@ -59,7 +50,6 @@ for (const file of sourceFiles(ACTIONS_DIR)) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart());
         violations.push(`${relativePath}:${line + 1} escribe products.currentStock con product.${method}()`);
       }
-      // SQL directo sobre el stock fuera del núcleo.
       const text = node.getText(source);
       if (/UPDATE\s+products[\s\S]*current_stock/i.test(text)) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart());

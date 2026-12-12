@@ -3,9 +3,6 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { loadWithMocks } from './load-with-mocks.mjs';
 
-// #19: el middleware solo mira si existe la cookie de sesión de Better Auth
-// (sin BD ni claims). Onboarding, rol y sesión real los decide el servidor
-// (layouts y getActor()). #11: no publica la identidad en cabeceras x-user-*.
 const { middleware } = await loadWithMocks('src/middleware.ts', {
   'next/server': `
     const response = (kind, extra = {}) => ({ kind, headers: new Headers(), cookies: { delete() {} }, ...extra });

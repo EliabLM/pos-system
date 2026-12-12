@@ -1,4 +1,3 @@
-// #290: when the APK of the app is built, and what may write to the repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -108,7 +107,6 @@ test('las dependencias reales de la app incluyen sus paquetes y no la web ni el 
   const lines = fingerprint.split('\n');
   const has = (name) => lines.some((line) => line.startsWith(`${name}@`));
   for (const name of ['expo', 'react-native', 'hermes-compiler', 'openapi-fetch']) assert.ok(has(name), name);
-  // Optional peers of better-auth that the web and the server bring.
   for (const name of ['next', 'prisma', '@prisma/client', 'pg']) assert.ok(!has(name), name);
 });
 

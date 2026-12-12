@@ -1,27 +1,2 @@
 {
-  "packages/design-tokens/src/index.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "scripts/ci/app-apk-changes.mjs": {
-    "pos/no-comments": {
-      "count": 13
-    }
-  },
-  "scripts/ci/app-apk.test.mjs": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "scripts/ci/deployment-config.test.mjs": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "scripts/ci/toolchain-config.test.mjs": {
-    "pos/no-comments": {
-      "count": 22
-    }
-  }
 }

@@ -1,4 +1,3 @@
-// CC-POS-13: business day helpers (America/Bogota), independent of process TZ.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -10,7 +9,6 @@ const compiled = await build({
 });
 const time = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 
-// 20:00 Bogota on 2026-11-15 is 01:00 UTC on 2026-11-16.
 const at2000 = new Date('2026-11-16T01:00:00.000Z');
 const at2330 = new Date('2026-11-16T04:30:00.000Z');
 const at0030Next = new Date('2026-11-16T05:30:00.000Z');
@@ -34,7 +32,6 @@ for (const tz of zones) {
     assert.equal(today.lte.toISOString(), '2026-11-16T04:59:59.999Z');
     assert.ok(within(at2330, today));
     assert.ok(!within(at0030Next, today));
-    // Date-only strings are business days taken literally.
     assert.deepEqual(time.businessDayRange('2026-11-15'), today);
     assert.ok(within(at2330, time.businessDayRange('2026-11-15', '2026-11-15')));
     assert.ok(within(at0030Next, time.businessDayRange('2026-11-16')));
@@ -43,16 +40,13 @@ for (const tz of zones) {
 
 test('P0 zona horaria: mes, días relativos y claves de periodo', () => {
   process.env.TZ = 'UTC';
-  // 2026-12-01 00:30 Bogota (05:30Z) is December, not November.
   const dec = new Date('2026-12-01T05:30:00.000Z');
   assert.equal(time.startOfBusinessMonth(dec).toISOString(), '2026-12-01T05:00:00.000Z');
   assert.equal(time.endOfBusinessMonth(at2330).toISOString(), '2026-12-01T04:59:59.999Z');
-  // Last day of November at 23:30 Bogota stays in November.
   const nov30 = new Date('2026-12-01T04:30:00.000Z');
   assert.equal(time.businessPeriodKey(nov30, 'month'), '2026-11-01');
   assert.equal(time.businessPeriodKey(at2330, 'day'), '2026-11-15');
   assert.equal(time.businessPeriodKey(at2330, 'hour'), '2026-11-15 23:00');
-  // 2026-11-15 is a Sunday: its week starts Monday 2026-11-09.
   assert.equal(time.businessPeriodKey(at2330, 'week'), '2026-11-09');
   assert.equal(time.businessPeriodKey(at0030Next, 'week'), '2026-11-16');
   assert.equal(time.businessPeriodKey(new Date('2027-01-01T04:00:00.000Z'), 'year'), '2026-01-01');

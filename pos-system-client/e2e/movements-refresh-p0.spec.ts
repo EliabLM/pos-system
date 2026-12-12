@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, loginUI } from './fixtures/auth';
 
-// #250: el botón «Actualizar» de Movimientos pide la lista que se está viendo.
 const db = createPrismaClient();
 let productId: string | undefined;
 test.afterAll(async () => {
@@ -39,17 +38,14 @@ test('P0 movimientos: «Actualizar» respeta los filtros puestos', async ({ page
   await filtersButton.click();
   await page.getByRole('textbox', { name: 'Buscar' }).fill(`filtrado ${stamp}`);
   await expect(rows).toHaveCount(1);
-  // El botón solo se ve con el panel cerrado; el filtro sigue puesto.
   await filtersButton.click();
 
-  // La lista se refresca sola cada 30 s: aquí se espera menos, así que lo trae el botón.
   const timeout = 5_000;
   const refresh = page.getByRole('button', { name: 'Actualizar datos' });
   await addMovement(`filtrado ${stamp}`);
   await refresh.click();
   await expect(rows).toHaveCount(2, { timeout });
 
-  // Sin filtros trae la lista completa, como antes.
   await filtersButton.click();
   await page.getByRole('button', { name: 'Limpiar todos los filtros' }).click();
   await filtersButton.click();

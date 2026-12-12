@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
-// Read-only verification queries: Next is the only writer during the tests.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -12,7 +11,6 @@ async function closeAnyOpenShift(page: Page): Promise<void> {
   const main = page.getByRole('main');
   const finish = page.getByRole('button', { name: 'Terminar cierre' });
   const openCard = main.getByText('Turno abierto', { exact: true });
-  // A previous run may have left it open or already counted.
   await expect(openCard.or(finish).or(main.getByText('Abrir turno').first())).toBeVisible();
   if (await finish.isVisible()) {
     await finish.click();
@@ -33,7 +31,6 @@ async function closeAnyOpenShift(page: Page): Promise<void> {
 async function openShift(page: Page, base: string): Promise<void> {
   await page.getByRole('combobox', { name: 'Seleccionar caja' }).click();
   await page.getByRole('option', { name: /Caja turnos/ }).click();
-  // The base starts empty: the last close is only a reference (#305).
   await expect(page.getByLabel('Base inicial')).toHaveValue('');
   await page.getByLabel('Base inicial').fill(base);
   await page.getByRole('button', { name: 'Abrir turno' }).click();
@@ -60,14 +57,12 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   const startedAt = new Date();
 
   await loginUI(page, TURNO);
-  // A failed previous run may have left this dedicated user's shift open.
   await closeAnyOpenShift(page);
 
   await page.goto('/dashboard/shifts');
   await openShift(page, '100000');
   await quickCashSaleOfProductA(page);
 
-  // Retiro with a reason: it lowers the expected cash.
   await page.goto('/dashboard/shifts');
   await page.getByRole('button', { name: 'Registrar', exact: true }).click();
   const movementDialog = page.getByRole('dialog');
@@ -76,7 +71,6 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   await movementDialog.getByRole('button', { name: 'Registrar', exact: true }).click();
   await expect(page.getByTestId('shift-movements').getByText('Llevar a la caja fuerte')).toBeVisible();
 
-  // Blind count: expected cash (base + cash sale - retiro) is revealed only after counting.
   const expected = 100_000 + product.salePrice.toNumber() - 2000;
   const counted = expected - 500;
   await page.goto('/dashboard/shifts');
@@ -86,7 +80,6 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   await expect(page.getByText('Efectivo esperado', { exact: true })).toBeVisible();
   await expect(page.getByText(/105\.500,00/)).toBeVisible();
 
-  // The count is fixed (#307): leaving the dialog keeps it and only the note is left.
   await page.getByRole('button', { name: 'Cerrar más tarde' }).click();
   await expect(page.getByRole('main').getByText('Turno en cierre', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Registrar', exact: true })).toHaveCount(0);
@@ -128,7 +121,6 @@ test('P0 turno: abrir, vender, cerrar con descuadre y nota, y ver el reporte', a
   expect(sale.salePayments).toHaveLength(1);
   expect(sale.salePayments[0].shiftId).toBe(shift.id);
 
-  // The OWNER sees the shift in the day view of the caja and opens its report.
   await page.context().clearCookies();
   await loginUI(page, OWNER);
   await page.goto('/dashboard/shifts');

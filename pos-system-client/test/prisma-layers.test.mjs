@@ -3,15 +3,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadWithMocks } from './load-with-mocks.mjs';
 
-// #45: en el build de producción, route handlers y server actions tienen cada
-// uno su copia del cliente Prisma generado. Los objetos de una copia no son
-// `instanceof` de las clases de la otra.
 const require = createRequire(import.meta.url);
-// Where Decimal lives: the runtime package that `@prisma/client` depends on.
 const runtimePath = createRequire(require.resolve('@prisma/client/runtime/client')).resolve('@prisma/client-runtime-utils');
 const DecimalA = require(runtimePath).Decimal;
 delete require.cache[runtimePath];
-const DecimalB = require(runtimePath).Decimal; // otra copia del runtime
+const DecimalB = require(runtimePath).Decimal;
 globalThis.__layersDecimal = DecimalA;
 
 const { serializeDecimals } = await loadWithMocks('src/actions/utils.ts', {
@@ -44,10 +40,8 @@ test('serializeDecimals convierte un Decimal de otra copia del runtime de Prisma
 });
 
 let copy = 0;
-/** Carga una copia nueva del db.ts del núcleo (como otra capa del bundle o un reload). */
 const loadDb = () =>
   loadWithMocks('../packages/core/src/adapters/prisma/db.ts', {
-    // $extends keeps the pool (copy) visible through the scoped client of db.ts.
     './prisma-client.js': `export const createPrismaClient = () => ({ copy: ${++copy}, $extends() { return { copy: this.copy }; } });`,
   });
 

@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
-// #216: textos que solo se ven en paneles y menús abiertos en el navegador.
 test.beforeEach(async ({ page }) => loginUI(page, OWNER));
 
 test('P0 editar a un propietario muestra su rol', async ({ page }) => {
@@ -16,7 +15,6 @@ test('P0 editar a un propietario muestra su rol', async ({ page }) => {
   await expect(sheet.getByText(/Administrador|Acceso limitado|nuevos usuarios/)).toHaveCount(0);
 });
 
-// #410: un administrador no puede quedar sin tienda; un propietario sí.
 for (const { who, email, none } of [
   { who: 'administrador', email: ADMIN.email, none: 0 },
   { who: 'propietario', email: OWNER.email, none: 1 },
@@ -61,7 +59,6 @@ test('P0 la columna de estado de Productos está en español', async ({ page }) 
   );
 });
 
-// #223: textos fuera de los títulos de columna.
 test('P0 los tipos de método de pago se muestran en español', async ({ page }) => {
   await page.goto('/dashboard/payment-methods');
   await expect(page.getByRole('cell', { name: 'Efectivo', exact: true }).first()).toBeVisible();
@@ -83,7 +80,6 @@ test('P0 el reporte por método de pago nombra los tipos en español', async ({ 
   await expect(page.getByText(/\b(CASH|CARD|TRANSFER|CREDIT)\b/)).toHaveCount(0);
 });
 
-// QA en celular: el mensaje se centraba en el ancho de toda la tabla y salía cortado.
 for (const { path, toggle, field, message } of [
   { path: '/dashboard/movements', toggle: /filtros/i, field: 'Razón o referencia...', message: 'Sin resultados para la búsqueda' },
   { path: '/dashboard/purchases', toggle: null, field: 'Filtrar por número de compra...', message: 'No se encontraron compras.' },
@@ -97,7 +93,6 @@ for (const { path, toggle, field, message } of [
 
     const text = page.getByText(message);
     await expect(text).toBeAttached();
-    // Solo desplazamiento vertical: la tabla se queda sin deslizar de lado.
     await text.evaluate((element) => element.scrollIntoView({ block: 'center', inline: 'nearest' }));
     await page.locator('[data-slot="table-container"]').evaluate((element) => { element.scrollLeft = 0; });
     await expect(text).toBeInViewport({ ratio: 1 });

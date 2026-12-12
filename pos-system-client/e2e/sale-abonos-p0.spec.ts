@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { TURNO, loginUI } from './fixtures/auth';
 
-// Read-only verification queries: Next is the only writer during the tests.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -10,7 +9,6 @@ test.describe.configure({ mode: 'serial' });
 async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.goto('/dashboard/shifts');
   const openCard = page.getByRole('main').getByText('Turno abierto', { exact: true });
-  // Wait for the page to settle on either state before deciding.
   await expect(openCard.or(page.getByRole('combobox', { name: 'Seleccionar caja' }))).toBeVisible();
   if (!(await openCard.isVisible())) return;
 
@@ -18,7 +16,6 @@ async function closeAnyOpenShift(page: Page): Promise<void> {
   await page.getByLabel('Efectivo contado').fill('0');
   await page.getByRole('button', { name: 'Registrar conteo' }).click();
   const note = page.getByLabel('Nota del descuadre');
-  // The note only appears once the count shows a mismatch.
   await note.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await note.isVisible()) await note.fill('Limpieza de abonos');
   await page.getByRole('button', { name: 'Cerrar turno' }).last().click();
@@ -102,15 +99,12 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
     const payments = await db.salePayment.findMany({ where: { saleId: sale.id, isDeleted: false } });
     expect(payments).toHaveLength(2);
     expect(payments.reduce((sum, p) => sum + p.amount.toNumber(), 0)).toBe(total);
-    // Settled: nothing left to collect, so the action disappears.
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Registrar abono' })).toHaveCount(0);
 
-    // Deleting an abono of a Pagada sale puts it back to Pendiente.
     await page.getByRole('button', { name: /^Eliminar abono/ }).first().click();
     await page.getByRole('button', { name: 'Confirmar eliminación del abono' }).click();
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
   } finally {
-    // Never leave the dedicated user's shift open for the shift spec.
     await closeAnyOpenShift(page);
   }
 });

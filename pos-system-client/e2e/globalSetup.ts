@@ -1,9 +1,3 @@
-/**
- * globalSetup — espera el stack docker y resiempra la DB antes de cada corrida.
- *
- * Si E2E_SKIP_SEED=1 se salta el reseed (útil cuando iterás specs y no querés
- * perder el estado que estás probando). En CI dejalo siempre en 0.
- */
 import type { FullConfig } from '@playwright/test';
 
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
@@ -37,11 +31,6 @@ async function waitForApp(timeoutMs = 120_000): Promise<void> {
 const LOCAL_COMPOSE_DB_URL = 'postgresql://pos:pos@localhost:5432/pos';
 
 async function runSeed(): Promise<void> {
-  // El seed vive en pos-system-client/prisma/seed.ts y se ejecuta con tsx,
-  // que NO carga .env — la conexión llega solo por variables de entorno.
-  // La suite E2E apunta por diseño a la DB del docker compose local, así que
-  // si DATABASE_URL no viene seteada se inyecta ese default (exportá
-  // DATABASE_URL/DIRECT_URL antes de `pnpm test:e2e` para apuntar a otra DB).
   const { spawnSync } = await import('node:child_process');
   const result = spawnSync('pnpm', ['db:seed'], {
     stdio: 'inherit',

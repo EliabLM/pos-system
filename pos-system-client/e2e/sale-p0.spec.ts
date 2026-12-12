@@ -2,7 +2,6 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
-// Consultas de verificación; Next es el único que escribe, salvo donde una prueba lo diga.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -14,7 +13,6 @@ async function fillSaleOfProductA(page: Page, amount: string, pickStore = true):
     await page.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
     await page.getByRole('option', { name: 'Store Central' }).click();
   }
-  // #75: toda venta se atribuye a un vendedor activo.
   await page.getByRole('combobox', { name: 'Seleccionar vendedor' }).click();
   await page.getByRole('option', { name: 'Vendedor Demo' }).click();
   await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
@@ -64,7 +62,6 @@ test('P0 venta: sesión A con tienda de B se rechaza y no escribe ventas ni stoc
 
   await loginUI(page, OWNER);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()));
-  // Tamper del argumento real de la acción de Next (no mock): tienda de A → tienda de B.
   let tampered = 0;
   await page.route('**/dashboard/sales/new', async (route) => {
     const request = route.request();
@@ -103,7 +100,6 @@ test('P0 venta: ADMIN vende al precio del producto sin poder editarlo', async ({
   expect(sale.total.toString()).toBe(product.salePrice.toString());
 });
 
-// #259: money is typed key by key; `fill` would set the whole value at once.
 async function retype(page: Page, field: string, text: string): Promise<Locator> {
   const input = page.getByRole('textbox', { name: field });
   await input.selectText();
@@ -138,8 +134,6 @@ for (const { title, typed, shown, value } of [
   });
 }
 
-// #205: these cases arrange data directly and restore it. The seeded OWNER has a
-// default store (Central) and an open shift.
 async function seededOwnerSetup() {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
   const owner = await db.user.findFirstOrThrow({ where: { email: OWNER.email, isDeleted: false } });
@@ -194,7 +188,6 @@ test('P0 venta: propietario sin turno abre Nueva venta con su tienda asignada', 
   });
 
   try {
-    // Hand the shift to another user: the OWNER is left without one.
     await db.cashShift.update({ where: { id: shift.id }, data: { openedById: otherUser.id } });
 
     await loginUI(page, OWNER);

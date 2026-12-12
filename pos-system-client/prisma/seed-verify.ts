@@ -1,4 +1,3 @@
-/** Verify fixtures after migrating an empty DB and running db:seed. No writes. */
 import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
 import { Prisma, MembershipRole } from '@pos/core/prisma/client';
@@ -34,13 +33,11 @@ async function main() {
         member.user.email === 'conflict@pos.test' ? 'Conflict123!' :
         member.user.email === 'lock@pos.test' ? 'Lock123!' :
         member.user.email === 'turno@pos.test' ? 'Turno123!' : 'Administrador123!';
-      // #19/#69: Better Auth reads the password from the credential account.
       const credential = await client.account.findUnique({
         where: { providerId_accountId: { providerId: 'credential', accountId: member.user.id } },
       });
       assert.equal(credential?.userId, member.user.id);
       assert.equal(await bcrypt.compare(password, credential?.password ?? ''), true);
-      // #75: every live member has its own seller, named after the user.
       const ownSeller = await client.seller.findFirst({
         where: { organizationId: org.id, userId: member.userId, isDeleted: false },
       });
@@ -83,7 +80,6 @@ async function main() {
   const subtotal = sale.saleItems.reduce((total, item) => total.add(item.subtotal), new Prisma.Decimal(0));
   assert.equal(sale.total.equals(paid), true);
   assert.equal(sale.subtotal.equals(subtotal), true);
-  // CC-POS-38: every store comes with its Caja principal (Central adds a second one).
   const stores = await client.store.findMany({ where: { isDeleted: false } });
   assert.equal(await client.cashRegister.count(), 6);
   for (const store of stores) {
