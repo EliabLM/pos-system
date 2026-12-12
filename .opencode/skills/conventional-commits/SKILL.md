@@ -53,7 +53,6 @@ Scope = the project or package the change primarily belongs to. One scope per co
 | `core` | `packages/core/` |
 | `dto-types` | `packages/dto-types/` |
 | `api-client` | `packages/api-client/` |
-| `design-tokens` | `packages/design-tokens/` |
 | `docs` | `docs/` (root) |
 | `skills` | `.opencode/skills/` |
 | `workspace` | root-level: `pnpm-workspace.yaml`, root `.gitignore`, root `AGENTS.md` |

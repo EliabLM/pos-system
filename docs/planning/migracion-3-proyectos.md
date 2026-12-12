@@ -20,7 +20,7 @@ Son el objetivo. Ya están hechos Node 24 y Prisma 7.10 (#239) y el lockfile ún
 | API | REST en `/api/v1`, en `api.posagil.com` (TLS en Coolify, `trust proxy` = 1 por Traefik). Ver [Contrato API](#contrato-api-define-una-vez-consumen-todos) |
 | Autenticación | Better Auth 1.7.30 en el núcleo, montado también en Express, sobre la misma base. App: `@better-auth/expo` con `expo-secure-store`. Agente: `@better-auth/mcp` (OAuth 2.1), con acceso revocable. Web: su cookie mientras use server actions |
 | Plataforma | Node 24 LTS y Prisma 7.10. Revierte el Node 26 de #138: Prisma 6 no tiene soporte desde el 19 de noviembre de 2026 y ninguna versión estable soporta Node 26. Prisma 8, cuando sea estable y Better Auth la soporte. #139 se cierra con este cambio |
-| Workspace | Un solo lockfile (el client entra al workspace). La app y `design-tokens` se quedan. `pos-server` se sigue desplegando |
+| Workspace | Un solo lockfile (el client entra al workspace). La app se queda. `pos-server` se sigue desplegando |
 | Aislamiento | RLS activo en producción ([`aislamiento-bd.md`](../deployment/aislamiento-bd.md), #245) |
 | Diseño de la app | Sigue el estilo actual de la web; no hay rediseño aprobado |
 | Orden | 7 specs en serie, que reemplazan las Fases 2 a 5. Ver [Specs](#specs-de-la-api-reemplazan-las-fases-2-a-5) |
@@ -33,7 +33,7 @@ corre el servidor MCP, en el spec 5.
 
 ### D1 — Monorepo con pnpm workspaces (recomendado) vs repos separados
 
-**Recomendado: monorepo.** Los 3 proyectos ya conviven en el workspace padre; un solo lockfile, packages compartidos (`design-tokens`, `api-client`, `dto-types`), y refactors cross-project atomicable en un commit.
+**Recomendado: monorepo.** Los 3 proyectos ya conviven en el workspace padre; un solo lockfile, packages compartidos (`api-client`, `dto-types`), y refactors cross-project atomicable en un commit.
 
 Tradeoff: un repo más grande y una sola historia git compartida. Alternativa (repos separados) fuerza versionado manual de packages compartidos y CI por repo.
 
@@ -95,7 +95,6 @@ pos-system/  (repo git, monorepo pnpm workspaces, un solo lockfile, Node 24 LTS)
 ├── packages/
 │   ├── core/              # dominio, casos de uso y adaptadores (Prisma, Better Auth)
 │   ├── dto-types/         # tipos del contrato
-│   ├── design-tokens/     # tokens UI compartidos web + app
 │   └── api-client/        # cliente HTTP generado del OpenAPI
 ├── pos-system-server/     # capa HTTP (Express) + schema, migraciones e imagen migrate
 │   ├── prisma/schema.prisma
@@ -117,7 +116,7 @@ pos-system/  (repo git, monorepo pnpm workspaces, un solo lockfile, Node 24 LTS)
 1. Convertir el repo padre en repo git (si D1 = monorepo confirmado).
 2. `pnpm-workspace.yaml` en la raíz listando `pos-system-*` y `packages/*`.
 3. Scaffolding de `pos-system-server/` (Express + TS + ESLint strict + Vitest + Pino + Helmet + express-rate-limit) y `pos-system-app/` (Expo + expo-router + TS strict), vacíos pero buildables.
-4. Crear `packages/dto-types/`, `packages/api-client/`, `packages/design-tokens/` (stubs).
+4. Crear `packages/dto-types/`, `packages/api-client/` (stubs).
 5. CI: lint + typecheck + test por proyecto; `pnpm install --frozen-lockfile`.
 6. **Definition of done:** `pnpm -r build` verde en los 3 proyectos vacíos + packages.
 
