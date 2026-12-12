@@ -51,7 +51,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersTop'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'customersTop'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -84,15 +84,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
     }));
   }, [customers]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'top-customers-report',
-      filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Mejores Clientes',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -108,7 +99,6 @@ export default function TopCustomersReportPage(): React.ReactElement {
       <ReportHeader
         title="Mejores Clientes"
         description="Análisis de los mejores clientes por volumen de compras"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -121,7 +111,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="top-customers-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (

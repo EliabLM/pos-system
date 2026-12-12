@@ -57,7 +57,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersSegments'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'customersSegments'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -104,15 +104,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     }));
   }, [segments]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'customer-segments-report',
-      filename: `segmentos-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Segmentos de Clientes',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `segmentos-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -128,7 +119,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
       <ReportHeader
         title="Segmentos de Clientes"
         description="Clasificación de clientes por nivel de gasto (VIP, Premium, Regular, Ocasional)"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -141,7 +131,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="customer-segments-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

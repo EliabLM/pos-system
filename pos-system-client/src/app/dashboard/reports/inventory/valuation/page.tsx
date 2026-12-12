@@ -47,7 +47,7 @@ const CHART_COLORS = [
 export default function InventoryValuationReportPage(): React.ReactElement {
   const { data: reportData, isLoading, error } = useInventoryValuationReport();
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -94,15 +94,6 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'valuation-report-content',
-      filename: `valoracion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Valoración de Inventario',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `valoracion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -117,12 +108,11 @@ export default function InventoryValuationReportPage(): React.ReactElement {
       <ReportHeader
         title="Valoración de Inventario"
         description="Valor del inventario por categorías y marcas. Las cifras son del stock de hoy."
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
 
-      <div id="valuation-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (

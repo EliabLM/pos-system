@@ -18,8 +18,8 @@ asistente dan lo mismo:
 | `@pos/core/customer-reports` | Los 6 reportes de clientes (#361), igual: casos de uso solo del propietario. |
 
 La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
-y la API desde `pos-system-server/src/reports/`. Exportar a Excel o PDF se queda en
-la web: la API responde solo JSON.
+y la API desde `pos-system-server/src/reports/`. Exportar a Excel se queda en la
+web (no hay exportación a PDF): la API responde solo JSON.
 
 ## Reportes de ventas en la API
 

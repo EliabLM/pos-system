@@ -1,9 +1,5 @@
 export type ReportPeriod = 'day' | 'week' | 'month' | 'year';
 
-export type ExportFormat = 'pdf' | 'excel';
-
-export type PDFOrientation = 'portrait' | 'landscape';
-
 export interface DateRangeFilter {
   startDate: Date;
   endDate: Date;
@@ -26,15 +22,6 @@ export interface ReportSummary {
   totalRecords: number;
   periodLabel: string;
   metadata?: Record<string, string | number | boolean>;
-}
-
-export interface PDFGeneratorOptions {
-  elementId: string;
-  filename: string;
-  orientation?: PDFOrientation;
-  title?: string;
-  includeDate?: boolean;
-  scale?: number;
 }
 
 export interface ExcelGeneratorOptions {
@@ -137,7 +124,6 @@ export interface DateRangePickerProps {
 export interface ReportHeaderProps {
   title: string;
   description?: string;
-  onExportPDF?: () => void;
   onExportExcel?: () => void;
   isExporting?: boolean;
   showExport?: boolean;
@@ -152,14 +138,6 @@ export interface ReportFiltersProps {
   onStoreChange?: (storeId: string | undefined) => void;
   showStoreFilter?: boolean;
   additionalFilters?: React.ReactNode;
-  className?: string;
-}
-
-export interface ExportMenuProps {
-  onExportPDF: () => void;
-  onExportExcel: () => void;
-  isExporting: boolean;
-  disabled?: boolean;
   className?: string;
 }
 

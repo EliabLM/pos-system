@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { IconFileTypePdf, IconFileTypeXls } from '@tabler/icons-react';
+import { IconFileTypeXls } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ReportHeaderProps } from '@/interfaces/reports';
@@ -9,7 +9,6 @@ import type { ReportHeaderProps } from '@/interfaces/reports';
 export function ReportHeader({
   title,
   description,
-  onExportPDF,
   onExportExcel,
   isExporting = false,
   showExport = true,
@@ -32,20 +31,6 @@ export function ReportHeader({
       {showExport && (
         <div className="flex items-center gap-2">
           {children}
-
-          {onExportPDF && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExportPDF}
-              disabled={true}
-              className="gap-2"
-            >
-              <IconFileTypePdf className="size-4" />
-              <span className="hidden sm:inline">Exportar PDF</span>
-              <span className="sm:hidden">PDF</span>
-            </Button>
-          )}
 
           {onExportExcel && (
             <Button

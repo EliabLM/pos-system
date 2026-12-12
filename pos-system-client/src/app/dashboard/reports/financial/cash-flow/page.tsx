@@ -47,7 +47,7 @@ export default function CashFlowReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -87,15 +87,6 @@ export default function CashFlowReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'cashflow-report-content',
-      filename: `flujo-caja-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Flujo de Caja',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `flujo-caja-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -110,7 +101,6 @@ export default function CashFlowReportPage(): React.ReactElement {
       <ReportHeader
         title="Flujo de Caja"
         description="Entradas y salidas de efectivo por método de pago, según la fecha de cada pago, con flujo neto"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -123,7 +113,7 @@ export default function CashFlowReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="cashflow-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

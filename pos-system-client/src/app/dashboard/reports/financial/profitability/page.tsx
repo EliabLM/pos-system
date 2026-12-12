@@ -44,7 +44,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitability'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'financialProfitability'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -75,15 +75,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
   ];
 
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'profitability-report-content',
-      filename: `rentabilidad-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Análisis de Rentabilidad',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     if (!reportData) return;
 
@@ -109,7 +100,6 @@ export default function ProfitabilityReportPage(): React.ReactElement {
       <ReportHeader
         title="Análisis de Rentabilidad"
         description="Rentabilidad por producto y categoría con identificación de mejores márgenes"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -122,7 +112,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="profitability-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

@@ -43,7 +43,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryMovements'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryMovements'>>();
 
   const getTypeBadge = (type: 'IN' | 'OUT' | 'ADJUSTMENT'): React.ReactElement => {
     if (type === 'IN') {
@@ -86,15 +86,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'movements-report-content',
-      filename: `movimientos-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Movimientos de Inventario',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `movimientos-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -109,7 +100,6 @@ export default function StockMovementsReportPage(): React.ReactElement {
       <ReportHeader
         title="Movimientos de Inventario"
         description="Historial completo de entradas, salidas y ajustes de inventario"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -120,7 +110,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
         showStoreFilter={false}
       />
 
-      <div id="movements-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
