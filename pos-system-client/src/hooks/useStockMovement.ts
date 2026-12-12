@@ -106,26 +106,12 @@ export const useCreateStockMovement = () => {
 
       if (data?.productId) {
         queryClient.invalidateQueries({
-          queryKey: ['stockSummary', 'product', data.productId],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ['stockMovements', 'product', data.productId],
-        });
-
-        queryClient.invalidateQueries({
           queryKey: ['products', user?.organizationId],
         });
         queryClient.invalidateQueries({
           queryKey: ['product', data.productId],
         });
-        queryClient.invalidateQueries({
-          queryKey: ['products', 'lowStock'],
-        });
       }
-
-      queryClient.invalidateQueries({
-        queryKey: ['stockAnalytics'],
-      });
     },
     onError: (error) => {
       console.error('Error creando el movimiento de stock:', error);

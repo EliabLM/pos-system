@@ -1,10 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createOrganization } from '@/actions/organization';
 import type { CreateOrganizationInput } from '@/actions/organization/organization.action';
 
 export const useCreateOrganization = () => {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async ({
       organizationData,
@@ -20,9 +18,6 @@ export const useCreateOrganization = () => {
       }
 
       return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
     onError: (error) => {
       console.error('Error creando la organización:', error.message);

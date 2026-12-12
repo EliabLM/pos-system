@@ -95,21 +95,13 @@ export const useUpdateUser = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
-      const updatedUser = data;
-
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['users', user?.organizationId],
       });
       queryClient.invalidateQueries({
         queryKey: ['user', variables.userId],
       });
-
-      if (updatedUser?.email) {
-        queryClient.invalidateQueries({
-          queryKey: ['user', 'email', updatedUser.email],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error actualizando el usuario:', error);
@@ -142,9 +134,6 @@ export const useToggleUserStatus = () => {
       queryClient.invalidateQueries({
         queryKey: ['user', variables.userId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['users', 'role'],
-      });
     },
     onError: (error) => {
       console.error('Error cambiando el estado del usuario:', error);
@@ -176,9 +165,6 @@ export const useSoftDeleteUser = () => {
       });
       queryClient.invalidateQueries({
         queryKey: ['user', variables.userId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['users', 'role'],
       });
     },
     onError: (error) => {

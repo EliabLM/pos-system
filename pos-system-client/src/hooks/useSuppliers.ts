@@ -150,18 +150,6 @@ export const useUpdateSupplier = () => {
         queryKey: ['supplier', variables.supplierId],
       });
 
-      if (data?.taxId) {
-        queryClient.invalidateQueries({
-          queryKey: ['supplier', 'taxId', user?.organizationId, data.taxId],
-        });
-      }
-
-      if (data?.email) {
-        queryClient.invalidateQueries({
-          queryKey: ['supplier', 'email', user?.organizationId, data.email],
-        });
-      }
-
       toast.success('Proveedor actualizado exitosamente');
     },
     onError: (error) => {

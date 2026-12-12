@@ -112,9 +112,8 @@ export const useUpdateSeller = () => {
       if (response.status !== 200) throw new Error(response.message);
       return response.data as Seller;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       invalidateSellers(queryClient, user?.organizationId);
-      queryClient.invalidateQueries({ queryKey: ['sellers', variables.sellerId] });
       if (data?.isActive === false) toast.success('Vendedor desactivado exitosamente');
       else toast.success('Vendedor actualizado exitosamente');
     },
