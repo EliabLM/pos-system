@@ -9,7 +9,7 @@ import {
   IconChartBar,
   IconPackage,
 } from '@tabler/icons-react';
-import { subDays, format, startOfDay } from 'date-fns';
+import { subDays, format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   Bar,
@@ -31,6 +31,7 @@ import { useStockMovementsReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
+import { buildMovementsChartData } from './chart-data';
 
 export default function StockMovementsReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
@@ -69,35 +70,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
     );
   };
 
-  const chartData = useMemo(() => {
-    if (!reportData?.data) return [];
-
-    const dateMap = new Map<string, { in: number; out: number; adjustment: number }>();
-
-    for (const movement of reportData.data) {
-      const dateKey = format(startOfDay(new Date(movement.date)), 'dd MMM', { locale: es });
-      const existing = dateMap.get(dateKey) || { in: 0, out: 0, adjustment: 0 };
-
-      if (movement.type === 'IN') {
-        existing.in += movement.quantity;
-      } else if (movement.type === 'OUT') {
-        existing.out += movement.quantity;
-      } else {
-        existing.adjustment += Math.abs(movement.quantity);
-      }
-
-      dateMap.set(dateKey, existing);
-    }
-
-    return Array.from(dateMap.entries())
-      .map(([date, values]) => ({
-        date,
-        entradas: values.in,
-        salidas: values.out,
-        ajustes: values.adjustment,
-      }))
-      .slice(0, 30);
-  }, [reportData]);
+  const chartData = useMemo(() => buildMovementsChartData(reportData?.data ?? []), [reportData]);
 
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
