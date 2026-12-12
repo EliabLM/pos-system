@@ -18,6 +18,15 @@ Guarda el total: es el "antes" del PR. El inventario ya deja fuera el código ge
 
 Con más de unos 700 comentarios, parte la zona por carpetas y haz un PR por parte. Sin argumento, el resumen de todo el repo sirve para hacer ese reparto.
 
+**Si el issue describe la zona sin rutas** ("ventas, abonos y turnos", "el resto del núcleo"), conviértela en una lista de archivos antes de clasificar:
+
+1. Saca el resumen del paquete entero y marca los archivos cuyo nombre o exportaciones son de esa zona.
+2. Suma los que solo usa esa zona (`grep` de sus importaciones) y las pruebas de todos.
+3. Resta lo que nombran los otros tickets del spec y lo que ya tocan los PR abiertos (`gh pr diff <n> --name-only`). Un archivo que usan varias zonas va con el primer ticket que lo toca.
+4. Compara el total con el que estima el issue. Si no se parecen, revisa el corte.
+
+Guarda la lista y úsala como argumento en todos los pasos. Va en el PR, en "Decisiones tomadas", con lo que dejaste fuera y qué ticket lo recoge; si ninguno lo recoge, dilo.
+
 ## 2. Clasificar
 
 Lee cada comentario **junto a su código** y ponle una categoría:
@@ -48,8 +57,14 @@ Esto va antes de borrar: después el texto ya no está a la vista.
 **Decision Record → ADR.** Agrupa por decisión, no por comentario.
 
 1. Busca si ya está escrita: el índice `docs/adr/README.md`, luego `grep` en `docs/adr/` y `GLOSSARY.md`. Si está completa, solo se borra; si le falta el porqué, amplía ese ADR.
-2. Si no está, crea `docs/adr/NNNN-<tema>.md` con la forma de `0009-una-caida-de-la-base-no-tumba-la-api.md`: título que dice la decisión, fecha y estado, **Aplica a** con las rutas, el porqué y sus consecuencias. Comprueba contra el código lo que escribes. El número es el siguiente al mayor de `origin/main` y de los PR abiertos que agregan ADR (`gh pr list`, `gh pr diff <n> --name-only`).
-3. Anótalo en `docs/adr/README.md`, en cada zona que toca.
+2. Si no está, crea `docs/adr/NNNN-<tema>.md` con la forma de `0009-una-caida-de-la-base-no-tumba-la-api.md`: título que dice la decisión, fecha y estado, **Aplica a** con las rutas, el porqué y sus consecuencias. El número es el siguiente al mayor de `origin/main` y de los PR abiertos que agregan ADR (`gh pr list`, `gh pr diff <n> --name-only`).
+3. **Contrasta cada afirmación, una por una.** El comentario pudo quedar viejo o contar solo una parte. No basta con la función que lo llevaba:
+   - **El código:** el orden real de las comprobaciones, los bloqueos y las escrituras.
+   - **Sus llamadores:** `grep` de la función en la web, la API, el asistente y los scripts. Busca también otro camino que haga lo mismo sin pasar por ella.
+   - **La base:** los triggers, índices y `CHECK` de `pos-system-server/prisma/migrations/`. Lee qué aceptan, no solo que existen; vale la última migración que los toca.
+
+   "Todo", "siempre", "nunca", "solo" y "ninguno" exigen buscar el caso contrario. Si aparece, nombra la excepción o acota la frase ("en la API", "desde Usuarios"). Un motivo se escribe solo si está en un comentario, un issue o un PR; si no, cuenta qué hace y calla el porqué.
+4. Anótalo en `docs/adr/README.md`, en cada zona que toca.
 
 **Excuse → issue.** Agrupa por causa.
 
@@ -59,7 +74,7 @@ Esto va antes de borrar: después el texto ya no está a la vista.
 
 Los ADR y los issues cuentan el problema con tus palabras: si el comentario traía una clave, un correo o un dato de una persona, ese dato se queda fuera.
 
-Terminas cuando cada Decision Record tiene su ADR y cada Excuse su número de issue.
+Terminas cuando cada Decision Record tiene su ADR, cada afirmación de esos ADR está contrastada y cada Excuse tiene su número de issue.
 
 ## 4. Borrar
 
