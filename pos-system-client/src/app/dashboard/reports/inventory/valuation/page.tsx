@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   IconCurrencyDollar,
   IconCategory,
@@ -9,7 +9,7 @@ import {
   IconChartPie,
   IconChartBar,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -27,11 +27,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
-import type { DateRangeFilter } from '@/interfaces/reports';
 
 const CHART_COLORS = [
   '#3b82f6',
@@ -47,14 +45,7 @@ const CHART_COLORS = [
 ];
 
 export default function InventoryValuationReportPage(): React.ReactElement {
-  const [dateRange, setDateRange] = useState<DateRangeFilter>({
-    startDate: subDays(new Date(), 30),
-    endDate: new Date(),
-  });
-
-  const { data: reportData, isLoading, error } = useInventoryValuationReport({
-    dateRange,
-  });
+  const { data: reportData, isLoading, error } = useInventoryValuationReport();
 
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
 
@@ -125,16 +116,10 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Valoración de Inventario"
-        description="Análisis completo del valor del inventario por categorías y marcas"
+        description="Valor del inventario por categorías y marcas. Las cifras son del stock de hoy."
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-      />
-
-      <ReportFilters
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        showStoreFilter={false}
       />
 
       <div id="valuation-report-content" className="space-y-6">

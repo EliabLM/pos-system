@@ -30,12 +30,14 @@ const run = {
 };
 const isFinancial = (name) => ['getProfitLossReport', 'getProfitabilityReport', 'getCashFlowReport'].includes(name);
 
+const todayStock = ['getStockStatusReport', 'getInventoryValuationReport'];
+
 for (const [name, fn] of Object.entries(run)) {
   assertContract(test, `reports.${name}`, { run: () => fn(), expectA: 200, adminOnly: true });
 }
 
 test('reports: sin rango de fechas, o con el inicio después del fin, responde 400 sin tocar la BD', async () => {
-  for (const [name, fn] of Object.entries(run)) {
+  for (const [name, fn] of Object.entries(run).filter(([name]) => !todayStock.includes(name))) {
     const missing = isFinancial(name) ? {} : { period: 'day' };
     const reversed = isFinancial(name)
       ? { startDate: '2026-11-15', endDate: '2026-11-01' }
@@ -47,6 +49,14 @@ test('reports: sin rango de fechas, o con el inicio después del fin, responde 4
       assert.equal(result.status, 400, `${name} con ${JSON.stringify(f)}`);
       assert.equal(state.calls.length, 0, name);
     }
+  }
+});
+
+test('reports: estado y valorización responden sin rango de fechas, son el stock de hoy', async () => {
+  for (const name of todayStock) {
+    reset(OWNER_A);
+    assert.equal((await reports[name]()).status, 200, name);
+    assertScopedTo('org-a');
   }
 });
 

@@ -21,7 +21,7 @@
     "db:seed:verify": "tsx prisma/seed-verify.ts",
     "test:seed:guard": "tsx --test prisma/seed-guard.test.ts",
     "test:purchase:access": "node --test src/actions/purchase/*.test.mjs",
-    "test": "node --test test/*.test.mjs src/lib/auth/*.test.mjs src/actions/*/*.test.mjs && tsx --test src/lib/auth/auth-flow.test.ts src/app/dashboard/sales/features/*.test.ts src/app/dashboard/features/*.test.ts src/app/dashboard/users/features/*.test.ts src/app/dashboard/movements/features/*.test.ts src/components/charts/*.test.ts src/lib/footwear-fields.test.ts src/lib/refresh.test.ts src/lib/sale-cart.test.ts src/lib/table-features.test.ts src/lib/export/export.test.ts",
+    "test": "node --test test/*.test.mjs src/lib/auth/*.test.mjs src/actions/*/*.test.mjs && tsx --test src/lib/auth/auth-flow.test.ts src/app/dashboard/sales/features/*.test.ts src/app/dashboard/features/*.test.ts src/app/dashboard/users/features/*.test.ts src/app/dashboard/movements/features/*.test.ts src/app/dashboard/reports/inventory/*.test.ts src/components/charts/*.test.ts src/lib/footwear-fields.test.ts src/lib/refresh.test.ts src/lib/sale-cart.test.ts src/lib/table-features.test.ts src/lib/export/export.test.ts",
     "test:actions:guard": "node --test test/actions-guard.test.mjs",
     "test:sale:access": "node --test src/lib/auth/actor.test.mjs src/actions/sale/*.test.mjs",
     "test:images": "tsx --test src/lib/images/images.test.ts",

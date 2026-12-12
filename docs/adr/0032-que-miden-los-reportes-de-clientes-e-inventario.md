@@ -18,7 +18,7 @@ La web y la API llaman a las mismas funciones para dar los mismos números. Vari
 
 ## Inventario
 
-- Estado y valoración son el stock **de hoy** al costo de hoy, de los productos activos. No hay foto de una fecha pasada.
+- Estado y valoración son el stock **de hoy** al costo de hoy, de los productos activos. No hay foto de una fecha pasada, así que sus pantallas no ofrecen un período y dicen que las cifras son del stock de hoy.
 - La rotación divide lo vendido en el rango entre el inventario promedio y la lleva a un año. El promedio es la mitad de la suma del stock al empezar y al terminar el rango, no el de hoy. Lo que pasó entre esos dos momentos no lo cambia.
 - Ese stock sale de los movimientos ([ADR 0014](./0014-el-stock-es-una-cadena-de-movimientos.md)): en un instante es el que dejó el último movimiento anterior; si no hay ninguno, el que encontró el primero posterior, y sin movimientos, el stock de hoy.
 - Si un producto empieza y termina el rango sin stock y aun así vendió, el promedio es la mitad de lo vendido, para que no salga como producto sin movimiento.

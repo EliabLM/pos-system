@@ -38,14 +38,15 @@ export const salesReportFiltersSchema = z.object({
   customerId: idSchema.optional(),
 });
 
-export const inventoryReportFiltersSchema = z.object({
-  ...baseFilters,
+export const todayStockFiltersSchema = z.object({
   productId: idSchema.optional(),
   categoryId: idSchema.optional(),
   brandId: idSchema.optional(),
   lowStock: z.boolean().optional(),
   outOfStock: z.boolean().optional(),
 });
+
+export const inventoryReportFiltersSchema = todayStockFiltersSchema.extend(baseFilters);
 
 export const customerReportFiltersSchema = z.object({
   ...baseFilters,

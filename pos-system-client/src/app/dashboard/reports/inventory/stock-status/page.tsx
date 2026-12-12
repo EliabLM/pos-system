@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   IconPackage,
   IconAlertTriangle,
@@ -9,7 +9,7 @@ import {
   IconChartBar,
   IconBoxOff,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -24,21 +24,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
-import type { DateRangeFilter } from '@/interfaces/reports';
 
 export default function StockStatusReportPage(): React.ReactElement {
-  const [dateRange, setDateRange] = useState<DateRangeFilter>({
-    startDate: subDays(new Date(), 30),
-    endDate: new Date(),
-  });
-
-  const { data: reportData, isLoading, error } = useStockStatusReport({
-    dateRange,
-  });
+  const { data: reportData, isLoading, error } = useStockStatusReport();
 
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
 
@@ -118,16 +109,10 @@ export default function StockStatusReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Estado de Inventario"
-        description="Análisis completo del estado actual del inventario con alertas y valoración"
+        description="Alertas y valor del inventario. Las cifras son del stock de hoy."
         onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-      />
-
-      <ReportFilters
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        showStoreFilter={false}
       />
 
       <div id="stock-status-report-content" className="space-y-6">
