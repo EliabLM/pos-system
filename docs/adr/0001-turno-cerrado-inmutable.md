@@ -12,3 +12,7 @@ Para que el arqueo de cada caja sea confiable, toda venta se registra dentro de 
 ## Consecuencias
 
 - Vender fuera de horario obliga a abrir y cerrar un turno corto; por eso la apertura propone como base lo contado en el último cierre.
+- Una venta anulada después del cierre sigue contando en el reporte de ese turno, marcada como anulada tras el cierre. La devolución aparece en el turno que entregó el dinero y solo nace de anular una venta.
+- Anular una venta de un turno cerrado exige un turno abierto aunque no haya efectivo que devolver. El cambio va en un solo `UPDATE`: sobre esas ventas, la base solo acepta el paso a anulada.
+- Un retiro o un ingreso no se edita ni se borra. Un error se corrige con el movimiento contrario y su motivo. Solo los registra el responsable del turno, ni siquiera el propietario en el de otra persona.
+- Una caja se desactiva, nunca se borra, y no cambia de tienda: sus turnos dependen de ella. Por eso el núcleo no tiene una función para borrarla.

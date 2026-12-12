@@ -1,0 +1,21 @@
+# El crédito es el estado de la venta, no un pago
+
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #120, #177, #184, #198, #323 y #366; escrita aquí en la limpieza de comentarios (#427, spec #424).
+> **Aplica a:** `sales.ts`, `sale-payments.ts`, `sale-queries.ts`, `customer-balance.ts`, `sales-day.ts` y `report-queries.ts` en `packages/core/src/adapters/prisma/`, y las pantallas que muestran saldos.
+
+Hubo un medio de pago Crédito: una venta fiada se guardaba con un pago por el total, y al abonarla el dinero se contaba dos veces. Ahora el crédito es el estado `PENDING` de la venta, y un pago es solo dinero que entró.
+
+## Cómo se lee lo que ya estaba
+
+- Los pagos viejos con el medio Crédito siguen en la base, pero son la deuda, no un cobro: no cuentan en el saldo, en lo cobrado ni en los reportes (`COLLECTED_PAYMENT`). Tampoco se editan ni se registran nuevos.
+- El estado `OVERDUE` es de antes. Se lee como una venta a crédito y nadie necesita ponerlo.
+
+## Reglas
+
+- **Vencida se calcula, no se guarda.** Es una venta a crédito con total mayor que 0 cuya fecha de vencimiento es un día de negocio pasado. La regla está dos veces, como filtro de la base (`overdueWhere`) y sobre una venta leída (`isOverdue`): **se cambian juntas**. El filtro se apoya en el estado porque Prisma no compara un total con una suma de pagos.
+- **Una venta a crédito siempre debe algo.** La que se cobra completa, al crearla o con un abono, queda `PAID`. Si se corrige o borra un abono vuelve a `PENDING`. Un estado puesto a mano desde la web tiene que coincidir con lo cobrado.
+- **La fecha de vencimiento se conserva al pagarla.** Así se reconocen las ventas que fueron a crédito.
+- **Nada deja saldo en una venta sin fecha de vencimiento**, porque nunca vencería. Esa venta se anula.
+- **Una venta anulada no cambia de estado.** Su stock y su dinero ya se devolvieron, y reactivarla no los volvería a tomar.
+- **El dinero cuenta el día en que se pagó**, no el de la venta. Una venta registrada con un día pasado se cobró ese día, y sus pagos llevan esa fecha.
+- **Un abono entra en el turno de quien lo registra**, aunque la venta sea de otro. La base exige turno para todo medio de pago, no solo el efectivo. Nadie corrige el abono del turno de otra persona, salvo el propietario: cambiaría un arqueo ajeno.
