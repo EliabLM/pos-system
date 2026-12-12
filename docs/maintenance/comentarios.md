@@ -23,6 +23,21 @@ con el nombre de la regla, `eslint-enable`, `@ts-expect-error`, `/// <reference>
 Queda fuera el código generado: `@pos/dto-types` y `packages/core/src/generated/`. La
 regla no mira SQL, Prisma, YAML, CSS, Dockerfile ni shell.
 
+## Limpiar una carpeta
+
+La skill `/delete-comment <carpeta>` (`.claude/skills/delete-comment/SKILL.md`, #426)
+clasifica los comentarios, abre los issues, escribe los ADR y borra. Sin carpeta toma
+todo el repo. Sus dos comandos también se pueden correr a mano:
+
+```bash
+node scripts/lint/comments.mjs inventory [--summary] [ruta...]   # qué hay y cuántas líneas se irían
+node scripts/lint/comments.mjs verify [ruta...]                  # el código quedó idéntico a origin/main
+```
+
+`verify` compila cada archivo tocado sin comentarios, antes y después, y compara el
+resultado, los tipos y las directivas. Es para PR de limpieza: falla si se crea o se
+mueve código, o si cambia algo que no sea código, Markdown o una base.
+
 ## La base solo baja
 
 Los comentarios que ya estaban se cuentan por archivo en `eslint-suppressions.json`.
