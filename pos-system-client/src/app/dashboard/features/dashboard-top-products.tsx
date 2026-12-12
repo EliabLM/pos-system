@@ -2,9 +2,6 @@
 
 import { useState } from 'react';
 import {
-  IconTrendingUp,
-  IconTrendingDown,
-  IconMinus,
   IconShoppingCartOff,
   IconAlertTriangle,
 } from '@tabler/icons-react';
@@ -29,7 +26,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -95,36 +91,6 @@ const formatNumber = (value: number): string => {
   }).format(value);
 };
 
-const getTrendInfo = (trend?: 'up' | 'down' | 'neutral') => {
-  if (trend === 'up') {
-    return {
-      variant: 'default' as const,
-      icon: IconTrendingUp,
-      className:
-        'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800',
-      ariaLabel: 'Tendencia al alza',
-    };
-  }
-
-  if (trend === 'down') {
-    return {
-      variant: 'destructive' as const,
-      icon: IconTrendingDown,
-      className:
-        'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800',
-      ariaLabel: 'Tendencia a la baja',
-    };
-  }
-
-  return {
-    variant: 'secondary' as const,
-    icon: IconMinus,
-    className:
-      'bg-gray-100 text-gray-700 dark:bg-gray-800/30 dark:text-gray-400 border-gray-200 dark:border-gray-700',
-    ariaLabel: 'Tendencia neutral',
-  };
-};
-
 const TableRowSkeleton = () => (
   <TableRow>
     <TableCell>
@@ -144,9 +110,6 @@ const TableRowSkeleton = () => (
     </TableCell>
     <TableCell>
       <Skeleton className="h-4 w-20" />
-    </TableCell>
-    <TableCell className="hidden md:table-cell">
-      <Skeleton className="h-6 w-16" />
     </TableCell>
   </TableRow>
 );
@@ -230,9 +193,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                   </TableHead>
                   <TableHead className="text-right">Unidades</TableHead>
                   <TableHead className="text-right">Ingresos</TableHead>
-                  <TableHead className="hidden md:table-cell text-center">
-                    Tendencia
-                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -261,9 +221,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                     </TableHead>
                     <TableHead className="text-right">Unidades</TableHead>
                     <TableHead className="text-right">Ingresos</TableHead>
-                    <TableHead className="hidden md:table-cell text-center">
-                      Tendencia
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -275,15 +232,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                       index
                     );
                     const initial = product.productName.charAt(0).toUpperCase();
-
-                    const trend =
-                      product.percentageOfTotal > 15
-                        ? 'up'
-                        : product.percentageOfTotal < 5
-                        ? 'down'
-                        : 'neutral';
-                    const trendInfo = getTrendInfo(trend);
-                    const TrendIcon = trendInfo.icon;
 
                     return (
                       <TableRow
@@ -345,24 +293,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
 
                         <TableCell className="text-right font-medium tabular-nums">
                           {formatCurrency(product.totalRevenue)}
-                        </TableCell>
-
-                        <TableCell className="hidden md:table-cell">
-                          <div className="flex justify-center">
-                            <Badge
-                              variant={trendInfo.variant}
-                              className={cn('gap-1', trendInfo.className)}
-                              aria-label={trendInfo.ariaLabel}
-                            >
-                              <TrendIcon
-                                className="h-3 w-3"
-                                aria-hidden="true"
-                              />
-                              <span className="sr-only">
-                                {trendInfo.ariaLabel}
-                              </span>
-                            </Badge>
-                          </div>
                         </TableCell>
                       </TableRow>
                     );
