@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de tiendas (#14): el administrador lee las tiendas activas para vender; administrarlas es del propietario.
 const store = await load('src/actions/store/store.actions.ts');
 
 const actions = {
@@ -13,19 +12,47 @@ const actions = {
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `store.${name}`, spec);
 
-test('store.getStores: el administrador solo ve las activas, aunque pida las borradas', async () => {
-  reset(ADMIN_A);
+const adminOfB = (storeId) => ({ userId: 'seller-b', organizationId: 'org-b', role: 'ADMIN', storeId });
+const ids = (rows) => rows.map((row) => row.id);
+
+test('store.getStores: el administrador solo recibe su tienda activa, aunque pida las borradas', async () => {
+  reset({ ...ADMIN_A, storeId: ID.storeA });
   const result = await store.getStores(false, true);
   assert.equal(result.status, 200);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findMany');
-  assert.deepEqual(call.where, { organizationId: 'org-a', isDeleted: false, isActive: true });
+  assert.deepEqual(call.where, { id: ID.storeA, organizationId: 'org-a', isDeleted: false, isActive: true });
+
+  reset(adminOfB(ID.storeB));
+  assert.deepEqual(ids((await store.getStores()).data), [ID.storeB]);
 });
 
-test('store.getStoreById: el administrador solo ve tiendas activas', async () => {
-  reset(ADMIN_A);
-  await store.getStoreById(ID.storeB);
+test('store: al administrador una tienda que no es la suya no le existe', async () => {
+  for (const storeId of [ID.storeA, null]) {
+    reset(adminOfB(storeId));
+    const list = await store.getStores();
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.data, []);
+
+    const one = await store.getStoreById(ID.storeB);
+    assert.equal(one.status, 404);
+    assert.equal(one.message, 'Tienda no encontrada');
+    assert.equal(one.data, null);
+  }
+});
+
+test('store.getStoreById: el administrador solo ve su tienda si está activa', async () => {
+  reset(adminOfB(ID.storeB));
+  const result = await store.getStoreById(ID.storeB);
+  assert.equal(result.status, 200);
+  assert.equal(result.data.id, ID.storeB);
   const call = state.calls.find((c) => c.model === 'store' && c.method === 'findFirst');
-  assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-a', isDeleted: false, isActive: true });
+  assert.deepEqual(call.where, { id: ID.storeB, organizationId: 'org-b', isDeleted: false, isActive: true });
+});
+
+test('store: el propietario ve las tiendas que no son la suya', async () => {
+  reset({ ...OWNER_B, storeId: ID.storeA });
+  assert.deepEqual(ids((await store.getStores()).data), [ID.storeB]);
+  assert.equal((await store.getStoreById(ID.storeB)).status, 200);
 });
 
 test('store: un ID mal formado responde 400 sin tocar la BD', async () => {

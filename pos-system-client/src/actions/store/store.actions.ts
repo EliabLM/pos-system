@@ -57,7 +57,6 @@ export const createStore = async (input: CreateStoreInput): Promise<ActionRespon
   }
 };
 
-// GET MANY (any member: the admin picks a store while selling, only active ones)
 export const getStores = async (
   isActive?: boolean,
   includeDeleted: boolean = false
@@ -72,7 +71,6 @@ export const getStores = async (
   }
 };
 
-// GET ONE (any member; the admin only sees active stores)
 export const getStoreById = async (storeId: string): Promise<ActionResponse<Store | null>> => {
   try {
     const actor = await requireActor();

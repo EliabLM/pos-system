@@ -126,12 +126,16 @@ export function findStores(
     organizationId: actor.organizationId,
     isDeleted: owner && includeDeleted ? undefined : false,
   };
-  if (!owner) where.isActive = true;
-  else if (typeof isActive === 'boolean') where.isActive = isActive;
+  if (!owner) {
+    if (!actor.storeId) return Promise.resolve([]);
+    where.id = actor.storeId;
+    where.isActive = true;
+  } else if (typeof isActive === 'boolean') where.isActive = isActive;
   return db.store.findMany({ where, orderBy: { createdAt: 'desc' } });
 }
 
 export async function getStore(db: Pick<PrismaClient, 'store'>, actor: Actor, id: string) {
+  if (actor.role !== 'OWNER' && actor.storeId !== id) throw notFound();
   const store = await db.store.findFirst({
     where: {
       id,
