@@ -153,22 +153,70 @@ describe('pestaña Turno', () => {
     expect(api.openedShifts).toHaveLength(1);
   });
 
-  it('cambiar la base tras un fallo es otro intento, con otra clave', async () => {
-    api.shiftOptions = [shiftOption('Caja 1')];
+  it('sin respuesta bloquea la caja y la base, y reintentar repite la misma petición', async () => {
+    api.shiftOptions = [shiftOption('Caja 1'), shiftOption('Caja 2')];
     await openShiftTab();
     await fill('Caja 1', '10000');
     api.offline = true;
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir turno' }));
     await screen.findByText(OFFLINE);
 
+    await fill('Caja 2', '12000');
+    expect(screen.getByRole('radio', { name: /^Caja 1/ })).toBeChecked();
+    expect(screen.getByLabelText('Base contada').props.value).toBe('10000');
+    expect(screen.queryByRole('button', { name: 'Abrir turno' })).toBeNull();
+
     api.offline = false;
-    await fireEvent.changeText(screen.getByLabelText('Base contada'), '12000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('Turno abierto')).toBeTruthy();
+    expect(new Set(api.sentKeys).size).toBe(1);
+    expect(api.openRequests.map((request) => request.body)).toEqual([{ cashRegisterId: 'r-Caja 1', base: 10000 }]);
+  });
+
+  it('si las cajas no se pueden volver a leer, el intento sigue en pantalla', async () => {
+    api.shiftOptions = [shiftOption('Caja 1')];
+    await openShiftTab();
+    await fill('Caja 1', '10000');
+    api.offline = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir turno' }));
+    await screen.findByText(/No se pudo actualizar el turno/, {}, { timeout: 5000 });
+
+    expect(screen.getByLabelText('Base contada').props.value).toBe('10000');
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeTruthy();
+  });
+
+  it('descartar vuelve a leer el turno y la apertura corregida lleva otra clave', async () => {
+    api.shiftOptions = [shiftOption('Caja 1')];
+    await openShiftTab();
+    await fill('Caja 1', '10000');
+    api.offline = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir turno' }));
+    await screen.findByText(/No sabemos si se guardó.*revisa si el turno quedó abierto/);
+
+    api.offline = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(screen.getByLabelText('Base contada').props.value).toBe(''));
+    await fill('Caja 1', '12000');
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir turno' }));
 
     expect(await screen.findByText('Turno abierto')).toBeTruthy();
-    expect(api.sentKeys).toHaveLength(2);
-    expect(api.sentKeys[1]).not.toBe(api.sentKeys[0]);
-    expect(api.openRequests[0]?.body).toEqual({ cashRegisterId: 'r-Caja 1', base: 12000 });
+    expect(new Set(api.sentKeys).size).toBe(2);
+  });
+
+  it('si al descartar el turno ya estaba abierto, lo muestra y no deja abrir otro', async () => {
+    api.shiftOptions = [shiftOption('Caja 1')];
+    await openShiftTab();
+    await fill('Caja 1', '10000');
+    api.dropNextAnswer = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir turno' }));
+    await screen.findByText(OFFLINE);
+
+    api.offline = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(await screen.findByText('Turno abierto')).toBeTruthy();
+    expect(api.openedShifts).toHaveLength(1);
   });
 
   it('sin red al cargar muestra el mensaje y reintenta', async () => {

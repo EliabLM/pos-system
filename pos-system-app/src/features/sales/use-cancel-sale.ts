@@ -1,8 +1,15 @@
 import { unwrap } from '@pos/api-client';
 import type { CancelSaleRequest } from '@pos/dto-types';
 
-import { api, queryClient } from '@/features/session/app-session';
+import { api, queryClient, reread } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
+
+export async function rereadAfterCancel(id: string) {
+  await reread(['sales', 'detail', id]);
+  for (const key of ['shift', 'products', 'customers', 'customer']) {
+    void queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
 
 export const useCancelSale = (id: string) =>
   useIdempotentMutation(

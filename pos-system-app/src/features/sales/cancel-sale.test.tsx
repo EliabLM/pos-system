@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { money } from '@/features/shift/format';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { fakeApi, ME, PASSWORD, sale } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
+
+const CANCEL_PATH = '/api/v1/sales/v-A-000007/cancel';
 
 async function openSale() {
   await signIn(ME.user.email, PASSWORD);
@@ -134,19 +138,61 @@ describe('anular desde el detalle', () => {
     expect(api.cancellations).toBe(1);
   });
 
-  it('otro motivo es otro intento, con otra clave', async () => {
-    api.offlinePaths.add('/api/v1/sales/v-A-000007/cancel');
+  it('sin respuesta bloquea el motivo y reintentar repite la misma petición', async () => {
+    api.offlinePaths.add(CANCEL_PATH);
     await openSale();
-
     await press('Anular venta');
     await writeReason('Cobré dos veces');
     await press('Confirmar anulación');
-    await screen.findByRole('button', { name: 'Reintentar' }, { timeout: 3000 });
+    await screen.findByRole('button', { name: 'Reintentar' });
+
+    await writeReason('El cliente devolvió todo');
+    expect(screen.getByLabelText('Motivo').props.value).toBe('Cobré dos veces');
+    expect(screen.queryByRole('button', { name: 'Confirmar anulación' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'No anular' })).toBeNull();
+
     api.offlinePaths.clear();
+    await press('Reintentar');
+
+    await waitFor(() => expect(api.cancellations).toBe(1));
+    expect(api.cancelRequests.map((request) => request.body)).toEqual([{ reason: 'Cobré dos veces' }]);
+    expect(new Set(api.sentKeys).size).toBe(1);
+  });
+
+  it('descartar vuelve a leer la venta; si no se anuló, otro motivo lleva otra clave', async () => {
+    api.offlinePaths.add(CANCEL_PATH);
+    await openSale();
+    await press('Anular venta');
+    await writeReason('Cobré dos veces');
+    await press('Confirmar anulación');
+    await screen.findByText(/No sabemos si se guardó.*revisa el estado de la venta/);
+    const readings = api.requests.filter((request) => request === 'GET /api/v1/sales/v-A-000007').length;
+
+    api.offlinePaths.clear();
+    await press('Descartar');
+
+    await waitFor(() => expect(screen.queryByLabelText('Motivo')).toBeNull());
+    expect(api.requests.filter((request) => request === 'GET /api/v1/sales/v-A-000007').length).toBeGreaterThan(readings);
+    await press('Anular venta');
     await writeReason('El cliente devolvió todo');
     await press('Confirmar anulación');
 
     await waitFor(() => expect(api.cancellations).toBe(1));
-    expect(new Set(api.sentKeys.slice(-2)).size).toBe(2);
+    expect(new Set(api.sentKeys).size).toBe(2);
+  });
+
+  it('salir con la duda abierta avisa', async () => {
+    const warning = watchLeaveWarning();
+    api.offlinePaths.add(CANCEL_PATH);
+    await openSale();
+    await press('Anular venta');
+    await writeReason('Cobré dos veces');
+    await press('Confirmar anulación');
+    await screen.findByRole('button', { name: 'Reintentar' });
+
+    await act(async () => router.back());
+
+    expect(warning.times()).toBe(1);
+    expect(screen.getByLabelText('Motivo')).toBeTruthy();
   });
 });

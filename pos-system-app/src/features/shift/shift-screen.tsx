@@ -2,7 +2,8 @@ import type { Shift, ShiftCloseResult, ShiftOption } from '@pos/dto-types';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning, warnBeforeLeaving } from '@/features/session/leave-warning';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
@@ -16,6 +17,7 @@ import { ShiftHistory } from './shift-history';
 import { UnclosedShifts } from './unclosed-shifts';
 import {
   refetchUnclosedShifts,
+  rereadShift,
   useCurrentShift,
   useOpenShift,
   useShiftOptions,
@@ -127,7 +129,7 @@ function OpenShift({
         )}
       </Card>
       <MovementForm shiftId={shift.id} />
-      <Button title="Cerrar turno" variant="outline" onPress={onClose} />
+      <Button title="Cerrar turno" variant="outline" onPress={() => warnBeforeLeaving(onClose)} />
     </>
   );
 }
@@ -135,12 +137,13 @@ function OpenShift({
 function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOptions>; onRetry: () => void }) {
   const colors = useColors();
   const open = useOpenShift();
+  useLeaveWarning(open.locked);
   const [cashRegisterId, setCashRegisterId] = useState<string | null>(null);
   const [baseText, setBaseText] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
   if (options.isPending) return <ActivityIndicator color={colors.primary} />;
-  if (options.isError) {
+  if (options.isError && !(open.locked && options.data)) {
     return <Failure message={failureOf(options.error)} loading={options.isFetching} onRetry={onRetry} />;
   }
 
@@ -156,7 +159,6 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
     open.mutate({ cashRegisterId: selected.id, base });
   }
 
-  const retry = open.isError && isOutcomeUnknown(open.error);
   const failure = invalid ?? (open.isError ? failureOf(open.error) : null);
 
   return (
@@ -177,6 +179,7 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
               key={option.id}
               option={option}
               checked={option.id === selected?.id}
+              locked={open.locked}
               onPress={() => {
                 setCashRegisterId(option.id);
                 setInvalid(null);
@@ -200,8 +203,10 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
           keyboardType="decimal-pad"
           placeholder="$ 0"
           placeholderTextColor={colors.textMuted}
+          editable={!open.locked}
           value={baseText}
           onChangeText={(text) => {
+            if (open.locked) return;
             setBaseText(text);
             open.reset();
           }}
@@ -218,8 +223,16 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
           {failure}
         </Text>
       )}
-      {retry && !invalid ? (
-        <Button title="Reintentar" loading={open.isPending} onPress={submit} />
+      {open.inDoubt ? (
+        <InDoubt
+          write={open}
+          review="si el turno quedó abierto"
+          reread={rereadShift}
+          onDiscarded={() => {
+            setCashRegisterId(null);
+            setBaseText('');
+          }}
+        />
       ) : (
         <Button title="Abrir turno" loading={open.isPending} onPress={submit} />
       )}
@@ -227,7 +240,17 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
   );
 }
 
-function RegisterOption({ option, checked, onPress }: { option: ShiftOption; checked: boolean; onPress: () => void }) {
+function RegisterOption({
+  option,
+  checked,
+  locked,
+  onPress,
+}: {
+  option: ShiftOption;
+  checked: boolean;
+  locked: boolean;
+  onPress: () => void;
+}) {
   const colors = useColors();
   const holder = option.openShift?.openedBy.name;
   const status = holder ? `Abierta por ${holder}` : 'Libre';
@@ -235,8 +258,8 @@ function RegisterOption({ option, checked, onPress }: { option: ShiftOption; che
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${option.name}, ${option.store.name}, ${holder ? `abierta por ${holder}` : 'libre'}`}
-      accessibilityState={{ checked, disabled: Boolean(holder) }}
-      disabled={Boolean(holder)}
+      accessibilityState={{ checked, disabled: locked || Boolean(holder) }}
+      disabled={locked || Boolean(holder)}
       onPress={onPress}
       style={[
         styles.option,

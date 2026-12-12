@@ -1,24 +1,51 @@
 import { ApiClientError, newIdempotencyKey } from '@pos/api-client';
-import { useMutation, type UseMutationOptions } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useMutation, type MutateOptions, type UseMutationOptions } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 
 export const isOutcomeUnknown = (error: Error) => !(error instanceof ApiClientError) || error.status >= 500;
+
+const REFUSED_WITHOUT_CHECKING_KEY = [401, 403, 429];
+
+const leavesDoubtOpen = (error: Error) =>
+  error instanceof ApiClientError && REFUSED_WITHOUT_CHECKING_KEY.includes(error.status);
 
 export function useIdempotentMutation<Input, Data>(
   send: (input: Input, key: string) => Promise<Data>,
   options: Omit<UseMutationOptions<Data, Error, Input>, 'mutationFn'> = {},
 ) {
-  const attempt = useRef<{ key: string; input: string } | null>(null);
-  return useMutation<Data, Error, Input>({
+  const attempt = useRef<{ key: string; input: string; inDoubt: boolean } | null>(null);
+  const [inDoubt, setInDoubt] = useState(false);
+
+  function settle(doubt: boolean) {
+    attempt.current = doubt && attempt.current ? { ...attempt.current, inDoubt: true } : null;
+    setInDoubt(doubt);
+  }
+
+  const mutation = useMutation<Data, Error, Input>({
     ...options,
     mutationFn: (input) => {
       const serialized = JSON.stringify(input);
-      if (attempt.current?.input !== serialized) attempt.current = { key: newIdempotencyKey(), input: serialized };
+      if (attempt.current?.input !== serialized) {
+        attempt.current = { key: newIdempotencyKey(), input: serialized, inDoubt: false };
+      }
       return send(input, attempt.current.key);
     },
     onSettled: (data, error, input, result, context) => {
-      if (!error || !isOutcomeUnknown(error)) attempt.current = null;
+      settle(error !== null && (isOutcomeUnknown(error) || (attempt.current?.inDoubt === true && leavesDoubtOpen(error))));
       return options.onSettled?.(data, error, input, result, context);
     },
   });
+
+  return {
+    ...mutation,
+    inDoubt,
+    locked: mutation.isPending || inDoubt,
+    retry: (retryOptions?: MutateOptions<Data, Error, Input>) => {
+      if (mutation.variables !== undefined) mutation.mutate(mutation.variables, retryOptions);
+    },
+    forget: () => {
+      settle(false);
+      mutation.reset();
+    },
+  };
 }

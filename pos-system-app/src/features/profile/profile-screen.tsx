@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { signOut, useMe } from '@/features/session/app-session';
+import { warnBeforeLeaving } from '@/features/session/leave-warning';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { Card, Screen } from '@/ui/screen';
@@ -62,7 +63,7 @@ export function ProfileScreen() {
         )}
       </Card>
       {me && !failure && <AssistantConnections />}
-      <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => void leave()} />
+      <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => warnBeforeLeaving(() => void leave())} />
     </Screen>
   );
 }

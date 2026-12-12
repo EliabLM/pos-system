@@ -1,19 +1,21 @@
 import { unwrap } from '@pos/api-client';
 import type { CreatePendingSaleRequest } from '@pos/dto-types';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 export const PENDING_SHOWN = 20;
 
-export const usePendingSales = (enabled: boolean) =>
-  useQuery({
-    queryKey: ['pending-sales', 'list'],
-    queryFn: async () =>
-      (await unwrap(api.GET('/api/v1/pending-sales', { params: { query: { limit: PENDING_SHOWN } } }))).data,
-    enabled,
-  });
+const pendingSalesQuery = queryOptions({
+  queryKey: ['pending-sales', 'list'],
+  queryFn: async () =>
+    (await unwrap(api.GET('/api/v1/pending-sales', { params: { query: { limit: PENDING_SHOWN } } }))).data,
+});
+
+export const usePendingSales = (enabled: boolean) => useQuery({ ...pendingSalesQuery, enabled });
+
+export const rereadPendingSales = () => queryClient.fetchQuery(pendingSalesQuery);
 
 export const usePendingSale = (id: string) =>
   useQuery({

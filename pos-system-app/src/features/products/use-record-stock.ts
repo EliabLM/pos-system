@@ -3,12 +3,18 @@ import type { ProductDetail, StockEntryRequest } from '@pos/dto-types';
 
 import { api, queryClient } from '@/features/session/app-session';
 import { isOutcomeUnknown, useIdempotentMutation } from '@/features/session/idempotent-mutation';
+import { fetchProduct } from './use-product';
 
 export type StockWrite = 'entry' | 'adjustment';
 
 export interface StockInput {
   quantity: number;
   reason: string;
+}
+
+export async function rereadStock(productId: string) {
+  queryClient.setQueryData(['product', productId], await fetchProduct(productId));
+  void queryClient.invalidateQueries({ queryKey: ['products'] });
 }
 
 export const useRecordStock = (productId: string, write: StockWrite) =>

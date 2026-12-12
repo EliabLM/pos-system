@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { money } from '@/features/shift/format';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { closingShift, fakeApi, ME, openShift, PASSWORD, paymentMethod, sale } from '../../../test/stubs/fake-api';
 
@@ -188,5 +190,82 @@ describe('abonar desde el detalle de una venta', () => {
     await waitFor(() => expect(api.abonoRequests).toHaveLength(2));
     expect(new Set(api.abonoRequests.map((request) => request.key)).size).toBe(1);
     expect(api.sales[0]?.payments).toHaveLength(1);
+  });
+});
+
+describe('cuando no se sabe si el abono se guardó', () => {
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+  async function registerWithoutAnswer() {
+    await openSale();
+    await typeAmount('4000');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }));
+    await fireEvent.changeText(screen.getByLabelText('Referencia (opcional)'), 'TRF-1');
+    api.dropNextAnswer = true;
+    await register();
+    await screen.findByText(/No se pudo conectar/);
+  }
+
+  it('bloquea el monto, el medio y la referencia, y reintentar repite la misma petición', async () => {
+    await registerWithoutAnswer();
+
+    await typeAmount('5000');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Efectivo' }));
+    await fireEvent.changeText(screen.getByLabelText('Referencia (opcional)'), 'TRF-2');
+
+    expect(screen.getByLabelText('Monto del abono').props.value).toBe('4000');
+    expect(screen.getByRole('radio', { name: 'Transferencia' })).toBeChecked();
+    expect(screen.getByLabelText('Referencia (opcional)').props.value).toBe('TRF-1');
+    expect(screen.queryByRole('button', { name: 'Registrar abono' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('Abono registrado')).toBeTruthy();
+    expect(api.abonoRequests).toHaveLength(2);
+    expect(api.abonoRequests[1]).toEqual(api.abonoRequests[0]);
+    expect(api.sales[0]?.payments).toHaveLength(1);
+    expect(screen.getByLabelText('Monto del abono').props.value).toBe('');
+  });
+
+  it('descartar vuelve a leer la venta, que dice si el abono quedó, y deja escribir otro', async () => {
+    await registerWithoutAnswer();
+    expect(screen.getByText(/No sabemos si se guardó.*revisa los pagos de la venta/)).toBeTruthy();
+
+    api.offline = false;
+    await press('Descartar');
+
+    expect(await balanceRow(11000)).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Monto del abono').props.value).toBe(''));
+    await typeAmount('4000');
+    await register();
+    expect(await balanceRow(7000)).toBeTruthy();
+    expect(api.abonoRequests[1]?.key).not.toBe(api.abonoRequests[0]?.key);
+  });
+
+  it('salir de la venta avisa: quedarse conserva el intento y salir lo deja', async () => {
+    const warning = watchLeaveWarning();
+    await registerWithoutAnswer();
+
+    await act(async () => router.back());
+    expect(warning.times()).toBe(1);
+    await warning.choose('Quedarme');
+    expect(screen.getByRole('header', { name: 'Venta A-000007' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+
+    await act(async () => router.back());
+    await warning.choose('Salir');
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Venta A-000007' })).toBeNull());
+  });
+
+  it('sin dudas, salir no avisa', async () => {
+    const warning = watchLeaveWarning();
+    await openSale();
+    await typeAmount('4000');
+
+    await act(async () => router.back());
+
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Venta A-000007' })).toBeNull());
+    expect(warning.times()).toBe(0);
   });
 });

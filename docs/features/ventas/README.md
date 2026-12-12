@@ -252,7 +252,8 @@ para el propietario con varias), carga al deslizar y las vencidas marcadas. En e
 detalle de una venta a crédito se abona (sin turno o con el turno en cierre, dice
 por qué no); editar y borrar abonos no está en la app. El detalle de una venta sin
 anular tiene **Anular venta**: pide el motivo y, si la respuesta se pierde,
-**Reintentar** usa la misma `Idempotency-Key`. El botón se ve para los dos roles;
+**Reintentar** usa la misma `Idempotency-Key` y **Descartar** vuelve a leer la
+venta. El botón se ve para los dos roles;
 quién puede lo decide la API y la app muestra su respuesta. Al propietario le avisa
 cuánto efectivo sale como devolución, si lo hay.
 

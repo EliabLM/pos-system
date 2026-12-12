@@ -14,6 +14,7 @@ export function PaymentFields({
   amountText,
   placeholder,
   removable,
+  disabled,
   onChange,
   onRemove,
 }: {
@@ -23,6 +24,7 @@ export function PaymentFields({
   amountText: string;
   placeholder: string;
   removable: boolean;
+  disabled: boolean;
   onChange: (change: { paymentMethodId?: string; amountText?: string }) => void;
   onRemove: () => void;
 }) {
@@ -36,6 +38,7 @@ export function PaymentFields({
             label={method.name}
             accessibilityLabel={`${method.name}, pago ${number}`}
             checked={selected === method.id}
+            disabled={disabled}
             onPress={() => onChange({ paymentMethodId: method.id })}
           />
         ))}
@@ -45,11 +48,12 @@ export function PaymentFields({
         keyboardType="decimal-pad"
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
+        editable={!disabled}
         value={amountText}
         onChangeText={(text) => onChange({ amountText: text })}
         style={[styles.input, { borderColor: colors.border, color: colors.text }]}
       />
-      {removable && (
+      {removable && !disabled && (
         <Button title="Quitar pago" accessibilityLabel={`Quitar pago ${number}`} variant="outline" onPress={onRemove} />
       )}
     </View>
@@ -60,11 +64,13 @@ export function Choice({
   label,
   accessibilityLabel,
   checked,
+  disabled = false,
   onPress,
 }: {
   label: string;
   accessibilityLabel?: string;
   checked: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -72,7 +78,8 @@ export function Choice({
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={[styles.choice, { borderColor: checked ? colors.primary : colors.border }]}>
       <Text style={{ color: colors.text }}>{label}</Text>
@@ -85,6 +92,7 @@ export function Choices<Item extends { id: string }>({
   query,
   empty,
   selected,
+  disabled = false,
   name,
   onSelect,
 }: {
@@ -92,6 +100,7 @@ export function Choices<Item extends { id: string }>({
   query: { data?: Item[] | undefined; isError: boolean; error: Error | null; refetch: () => unknown };
   empty: string;
   selected: string | null;
+  disabled?: boolean;
   name: (item: Item) => string;
   onSelect: (id: string) => void;
 }) {
@@ -111,7 +120,13 @@ export function Choices<Item extends { id: string }>({
       ) : (
         <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.choices}>
           {query.data.map((item) => (
-            <Choice key={item.id} label={name(item)} checked={selected === item.id} onPress={() => onSelect(item.id)} />
+            <Choice
+              key={item.id}
+              label={name(item)}
+              checked={selected === item.id}
+              disabled={disabled}
+              onPress={() => onSelect(item.id)}
+            />
           ))}
         </View>
       )}
@@ -121,10 +136,12 @@ export function Choices<Item extends { id: string }>({
 
 export function Stepper({
   label,
+  disabled,
   onPress,
   children,
 }: {
   label: string;
+  disabled: boolean;
   onPress: (delta: 1 | -1) => void;
   children: ReactNode;
 }) {
@@ -133,6 +150,8 @@ export function Stepper({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${verb} ${label}`}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={() => onPress(delta)}
       style={[styles.step, { borderColor: colors.border }]}>
       <Text style={[styles.name, { color: colors.text }]}>{sign}</Text>

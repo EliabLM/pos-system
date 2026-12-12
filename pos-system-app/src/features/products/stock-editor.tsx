@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { styles as form } from '@/features/sell/styles';
-import { queryClient } from '@/features/session/app-session';
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning } from '@/features/session/leave-warning';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
-import { useRecordStock, type StockWrite } from './use-record-stock';
+import { rereadStock, useRecordStock, type StockWrite } from './use-record-stock';
 
 const COPY = {
   entry: { label: 'Unidades que entran', save: 'Guardar entrada', min: 1, invalid: 'Escribe un número entero mayor que cero' },
@@ -20,6 +20,7 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   const colors = useColors();
   const entry = useRecordStock(product.id, 'entry');
   const adjustment = useRecordStock(product.id, 'adjustment');
+  useLeaveWarning(entry.locked || adjustment.locked);
   const [open, setOpen] = useState<StockWrite | null>(null);
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
@@ -50,12 +51,6 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   const record = open === 'entry' ? entry : adjustment;
   const copy = COPY[open];
 
-  function discard() {
-    show(null);
-    void queryClient.invalidateQueries({ queryKey: ['product', product.id] });
-    void queryClient.invalidateQueries({ queryKey: ['products'] });
-  }
-
   function edit(set: (text: string) => void, text: string) {
     set(text);
     setInvalid(false);
@@ -69,8 +64,6 @@ export function StockEditor({ product }: { product: ProductDetail }) {
   }
 
   const failure = invalid ? copy.invalid : record.isError ? failureOf(record.error) : null;
-  const inDoubt = record.isError && isOutcomeUnknown(record.error);
-  const locked = record.isPending || inDoubt;
 
   return (
     <Card>
@@ -85,7 +78,7 @@ export function StockEditor({ product }: { product: ProductDetail }) {
           accessibilityLabel={copy.label}
           keyboardType="number-pad"
           autoFocus
-          editable={!locked}
+          editable={!record.locked}
           value={quantity}
           onChangeText={(text) => edit(setQuantity, text)}
           style={[form.input, { borderColor: colors.border, color: colors.text }]}
@@ -96,7 +89,7 @@ export function StockEditor({ product }: { product: ProductDetail }) {
         <TextInput
           accessibilityLabel="Nota (opcional)"
           maxLength={255}
-          editable={!locked}
+          editable={!record.locked}
           value={reason}
           onChangeText={(text) => edit(setReason, text)}
           style={[form.input, { borderColor: colors.border, color: colors.text }]}
@@ -107,18 +100,20 @@ export function StockEditor({ product }: { product: ProductDetail }) {
           {failure}
         </Text>
       )}
-      {inDoubt && (
-        <Text style={{ color: colors.textMuted }}>
-          No sabemos si se guardó. Reintenta, o descártalo y revisa el stock antes de registrarlo otra vez.
-        </Text>
+      {record.inDoubt ? (
+        <InDoubt
+          write={record}
+          review="el stock"
+          reread={() => rereadStock(product.id)}
+          onRetry={() => record.retry({ onSuccess: () => show(null) })}
+          onDiscarded={() => show(null)}
+        />
+      ) : (
+        <>
+          <Button title={copy.save} loading={record.isPending} onPress={save} />
+          {!record.isPending && <Button title="Cancelar" variant="outline" onPress={() => show(null)} />}
+        </>
       )}
-      <Button title={inDoubt ? 'Reintentar' : copy.save} loading={record.isPending} onPress={save} />
-      {!record.isPending &&
-        (inDoubt ? (
-          <Button title="Descartar" variant="outline" onPress={discard} />
-        ) : (
-          <Button title="Cancelar" variant="outline" onPress={() => show(null)} />
-        ))}
     </Card>
   );
 }

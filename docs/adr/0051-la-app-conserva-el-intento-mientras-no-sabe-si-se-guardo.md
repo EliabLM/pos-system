@@ -10,16 +10,28 @@ La clave de un intento ([0003](./0003-idempotencia-de-las-escrituras.md)) vive e
 - En Turno, Vender, el detalle de producto y el de compra, un refresco que falla deja en pantalla el formulario a medias.
 - El formulario de abono se queda con «Reintentar» aunque la venta o el turno, vueltos a leer, digan que ya no hay nada que hacer. En ese reintento no se comprueba el saldo, que puede contar ya ese abono: la API responde lo que guardó.
 - El hook vive por encima de lo que la persona puede cerrar: en el editor de stock (uno para Entrada y otro para Ajuste), no en el formulario; en el detalle de la compra, no en el botón «Recibir».
+- Cada cierre forzado tiene su formulario: empezar el de otra caja no quita el que está a medias.
 
-No cubre todo: un formulario que la pantalla quita, por ejemplo porque el turno cambió de estado o la persona salió, pierde su clave.
+No cubre todo: un formulario que la pantalla quita porque el turno cambió de estado, la sesión se venció o el teléfono cerró la app pierde su clave.
 
-## Otros datos son otro intento
+## Mientras hay duda, los datos quedan bloqueados
 
-Al cambiar lo escrito se borra el error y «Reintentar», y un envío con datos distintos lleva otra clave.
+Si se pudiera corregir un dato, el envío llevaría otra clave y podría guardar por segunda vez la venta, el dinero o las unidades ([#486](https://github.com/EliabLM/pos-system/issues/486)). Por eso `useIdempotentMutation` guarda la duda (`inDoubt`) y los formularios con datos se bloquean desde que se envían hasta que se sabe qué pasó: venta, solicitud de aprobación, abono, anulación, retiro o ingreso, apertura, los dos pasos del cierre (también el forzado), Entrada y Ajuste. `InDoubt` ofrece dos salidas:
 
-**Excepción: la Entrada y el Ajuste.** Mientras no se sepa si se guardaron, la cantidad y la nota quedan bloqueadas, porque otra clave podría sumar las unidades dos veces. Solo se puede reintentar o descartar, y descartar vuelve a leer el stock. Las demás escrituras no se bloquean ([#486](https://github.com/EliabLM/pos-system/issues/486)).
+- **Reintentar** repite la misma petición, no el formulario vuelto a armar, para que lleve su clave. También en la venta que el propietario aprueba sin stock.
+- **Descartar** vuelve a leer lo que dice si se guardó (las ventas, la venta, el turno o el stock) y solo entonces suelta la clave y deja escribir. Si esa lectura falla, el formulario sigue bloqueado.
 
-Una venta aprobada por el propietario sin stock se reintenta con la misma petición, no con el formulario vuelto a armar, para que lleve su clave.
+Después de descartar, los mismos datos son otro intento, con otra clave. Conservar la anterior haría que una segunda venta igual, pero real, recibiera la respuesta de la primera y quedara sin registrar.
+
+La duda se acaba con una respuesta de la API que no sea 5xx, con una excepción: 401, 403 y 429 pueden salir antes de mirar la clave, así que en un reintento no dicen nada del primer envío y la duda sigue. En un primer envío son un rechazo como cualquier otro.
+
+Un rechazo (4xx) deja corregir los datos, y un envío con datos distintos lleva otra clave.
+
+**No se bloquean** las escrituras sin datos que corregir: recibir una compra, retirar, aprobar o rechazar una venta pendiente y desconectar un asistente. Repetirlas con otra clave no guarda dos veces, porque la API rechaza la segunda. El precio y la foto de un producto no llevan clave ([0003](./0003-idempotencia-de-las-escrituras.md)).
+
+## Salir avisa
+
+Con un formulario bloqueado, volver atrás desde el detalle de una venta o de un producto pide confirmar (`useLeaveWarning`). También cerrar sesión y «Cerrar turno», que quitan formularios que siguen vivos en las pestañas (`warnBeforeLeaving`). Cambiar de pestaña no avisa, porque no los quita.
 
 ## Qué se vuelve a leer y qué se dice
 

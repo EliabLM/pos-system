@@ -23,8 +23,7 @@ y tiene seis pestañas. La app abre en **Inicio**:
   avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades que llegaron
   sin compra, `POST /api/v1/stock-movements/entries`) o un **Ajuste** (la cantidad contada, aunque
   sea 0, `/adjustments`), con una nota opcional; el stock nuevo se ve al instante. Sin red,
-  «Reintentar» envía la misma `Idempotency-Key`; mientras no se sepa si se guardó, la cantidad y la
-  nota no se pueden cambiar: solo «Reintentar» o «Descartar». El administrador no ve estas opciones.
+  valen las reglas de «Cuando no hay respuesta». El administrador no ve estas opciones.
 - **Compras pendientes** (propietario, botón en Productos): las compras por recibir
   (`GET /api/v1/purchases?status=PENDING`). El detalle muestra proveedor, productos y total
   (`GET /api/v1/purchases/{id}`) y **Recibir**, después de confirmar
@@ -93,6 +92,15 @@ y tiene seis pestañas. La app abre en **Inicio**:
   Cerrar un turno, de cualquiera de las dos formas, cancela sus ventas pendientes de aprobación y
   la app dice cuántas fueron.
 - **Perfil:** quién eres (`GET /api/v1/me`) y cerrar sesión.
+
+### Cuando no hay respuesta
+
+Si una venta, una solicitud de aprobación, un abono, una anulación, un retiro o ingreso, la apertura,
+un paso del cierre, una Entrada o un Ajuste queda sin respuesta o con un error 5xx, no se sabe si se
+guardó. Sus datos quedan bloqueados y hay dos salidas: «Reintentar», que repite la misma petición con
+la misma `Idempotency-Key`, o «Descartar», que vuelve a leer lo que dice si se guardó y luego deja
+escribir otra vez. Salir de la pantalla, cerrar el turno o cerrar sesión avisa antes
+([ADR 0051](../docs/adr/0051-la-app-conserva-el-intento-mientras-no-sabe-si-se-guardo.md)).
 
 ## Instalar el APK en un celular Android
 

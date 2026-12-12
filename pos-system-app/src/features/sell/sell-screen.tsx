@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import { missingText, pendingStatusLabel } from '@/features/pending-sales/format';
-import { useRequestApproval, useSalesToApproveCount } from '@/features/pending-sales/use-pending-sales';
+import { rereadPendingSales, useRequestApproval, useSalesToApproveCount } from '@/features/pending-sales/use-pending-sales';
 import { useMe } from '@/features/session/app-session';
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning } from '@/features/session/leave-warning';
 import { failureOf } from '@/features/shift/failure';
 import { money, parseAmount } from '@/features/shift/format';
 import { parseDay } from '@/features/shift/parse-day';
@@ -21,7 +22,7 @@ import { Choice, Choices, PaymentFields, Stepper } from './controls';
 import { CustomerPicker, ProductPicker } from './pickers';
 import { StockApprovalModal } from './stock-approval-modal';
 import { styles } from './styles';
-import { useCreateSale, usePaymentMethods, useSellers } from './use-sell';
+import { rereadAfterSale, useCreateSale, usePaymentMethods, useSellers } from './use-sell';
 
 export function SellScreen() {
   const colors = useColors();
@@ -112,8 +113,11 @@ function SaleForm() {
   const [dueText, setDueText] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
+  const locked = create.locked || request.locked;
+  useLeaveWarning(locked);
+
   function edit(change: () => void) {
-    if (create.isPending || request.isPending) return;
+    if (locked) return;
     change();
     setInvalid(null);
     create.reset();
@@ -183,10 +187,6 @@ function SaleForm() {
   }
 
   function submit() {
-    if (retry && create.variables?.approveWithoutStock) {
-      create.mutate(create.variables);
-      return;
-    }
     const sale = body();
     if (!sale) return;
     if (short) {
@@ -196,9 +196,9 @@ function SaleForm() {
     }
   }
 
-  const attempt = short ? request : create;
+  const doubtful = create.inDoubt ? create : request.inDoubt ? request : null;
+  const attempt = doubtful ?? (short ? request : create);
   const failure = invalid ?? (attempt.isError ? failureOf(attempt.error) : null);
-  const retry = !invalid && attempt.isError && isOutcomeUnknown(attempt.error);
   const inputStyle = [styles.input, { borderColor: colors.border, color: colors.text }];
 
   return (
@@ -207,7 +207,7 @@ function SaleForm() {
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Nueva venta
         </Text>
-        <ProductPicker onAdd={(product) => edit(() => setCart((items) => addOne(items, product)))} />
+        <ProductPicker disabled={locked} onAdd={(product) => edit(() => setCart((items) => addOne(items, product)))} />
         {cart.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>Busca un producto por nombre, SKU o código y agrégalo.</Text>
         ) : (
@@ -225,6 +225,7 @@ function SaleForm() {
                 </View>
                 <Stepper
                   label={`uno de ${line.name}`}
+                  disabled={locked}
                   onPress={(delta) => edit(() => setCart((items) => changeQuantity(items, line.productId, delta)))}>
                   <Text
                     accessible
@@ -249,16 +250,17 @@ function SaleForm() {
           query={sellers}
           empty="No hay vendedores activos"
           selected={sellerId}
+          disabled={locked}
           name={(item) => item.name}
           onSelect={(id) => edit(() => setSellerId(id))}
         />
         {buyer ? (
           <View style={styles.line}>
             <Text style={{ color: colors.text }}>Cliente: {buyer.name}</Text>
-            <Button title="Quitar cliente" variant="outline" onPress={() => edit(() => setBuyer(null))} />
+            {!locked && <Button title="Quitar cliente" variant="outline" onPress={() => edit(() => setBuyer(null))} />}
           </View>
         ) : (
-          <CustomerPicker onSelect={(customer) => edit(() => setBuyer(customer))} />
+          <CustomerPicker disabled={locked} onSelect={(customer) => edit(() => setBuyer(customer))} />
         )}
       </Card>
 
@@ -272,6 +274,7 @@ function SaleForm() {
               key={option}
               label={option === 'PAID' ? 'Pagada' : 'A crédito'}
               checked={mode === option}
+              disabled={locked}
               onPress={() => edit(() => setMode(option))}
             />
           ))}
@@ -288,6 +291,7 @@ function SaleForm() {
                 placeholder="DD/MM/AAAA"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="numbers-and-punctuation"
+                editable={!locked}
                 value={dueText}
                 onChangeText={(text) => edit(() => setDueText(text))}
                 style={inputStyle}
@@ -305,24 +309,27 @@ function SaleForm() {
             amountText={row.amountText}
             placeholder={mode === 'PAID' && payments.length === 1 ? money.format(total) : '$ 0'}
             removable={payments.length > 1 || mode === 'CREDIT'}
+            disabled={locked}
             onChange={(change) =>
               edit(() => setPayments((rows) => rows.map((item) => (item.id === row.id ? { ...item, ...change } : item))))
             }
             onRemove={() => edit(() => setPayments((rows) => rows.filter((item) => item.id !== row.id)))}
           />
         ))}
-        <Button
-          title="Agregar medio de pago"
-          variant="outline"
-          onPress={() =>
-            edit(() =>
-              setPayments((rows) => [
-                ...rows,
-                { id: (rows.at(-1)?.id ?? -1) + 1, paymentMethodId: null, amountText: '' },
-              ]),
-            )
-          }
-        />
+        {!locked && (
+          <Button
+            title="Agregar medio de pago"
+            variant="outline"
+            onPress={() =>
+              edit(() =>
+                setPayments((rows) => [
+                  ...rows,
+                  { id: (rows.at(-1)?.id ?? -1) + 1, paymentMethodId: null, amountText: '' },
+                ]),
+              )
+            }
+          />
+        )}
 
         {failure && (
           <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
@@ -340,13 +347,20 @@ function SaleForm() {
             espera.
           </Text>
         )}
-        <Button
-          title={
-            retry ? 'Reintentar' : short ? 'Enviar para aprobación' : mode === 'PAID' ? 'Cobrar' : 'Dejar a crédito'
-          }
-          loading={create.isPending || request.isPending}
-          onPress={submit}
-        />
+        {doubtful ? (
+          <InDoubt
+            write={doubtful}
+            review="las ventas"
+            reread={doubtful === request ? rereadPendingSales : rereadAfterSale}
+            onDiscarded={startOver}
+          />
+        ) : (
+          <Button
+            title={short ? 'Enviar para aprobación' : mode === 'PAID' ? 'Cobrar' : 'Dejar a crédito'}
+            loading={create.isPending || request.isPending}
+            onPress={submit}
+          />
+        )}
       </Card>
 
       {toApprove.length > 0 && <StockApprovalModal shortages={toApprove} onApprove={approve} onReject={reject} />}

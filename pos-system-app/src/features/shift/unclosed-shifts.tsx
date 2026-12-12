@@ -17,14 +17,14 @@ export function UnclosedShifts() {
   const { data: me } = useMe();
   const owner = me?.role === 'OWNER';
   const list = useUnclosedShifts(owner);
-  const [forcingId, setForcingId] = useState<string | null>(null);
+  const [forcing, setForcing] = useState<string[]>([]);
   const [justClosed, setJustClosed] = useState<ShiftCloseResult | null>(null);
 
   if (!me || !owner) return null;
   const others = list.data?.filter((shift) => shift.openedBy.id !== me.user.id);
-  const stop = () => setForcingId(null);
+  const stop = (id: string) => setForcing((ids) => ids.filter((item) => item !== id));
   const closed = (result: ShiftCloseResult) => {
-    stop();
+    stop(result.id);
     setJustClosed(result);
   };
 
@@ -42,22 +42,22 @@ export function UnclosedShifts() {
           <Text style={{ color: colors.textMuted }}>No hay turnos de otras personas sin cerrar</Text>
         ) : (
           others.map((shift) => {
-            if (shift.id !== forcingId) {
+            if (!forcing.includes(shift.id)) {
               return (
                 <Summary
                   key={shift.id}
                   shift={shift}
                   onForce={() => {
                     setJustClosed(null);
-                    setForcingId(shift.id);
+                    setForcing((ids) => [...ids, shift.id]);
                   }}
                 />
               );
             }
             return shift.status === 'CLOSING' ? (
-              <FinishClose key={shift.id} shift={shift} forced onClosed={closed} onCancel={stop} />
+              <FinishClose key={shift.id} shift={shift} forced onClosed={closed} onCancel={() => stop(shift.id)} />
             ) : (
-              <CountCash key={shift.id} shift={shift} forced onCancel={stop} />
+              <CountCash key={shift.id} shift={shift} forced onCancel={() => stop(shift.id)} />
             );
           })
         )

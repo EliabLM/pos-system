@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { fakeApi, ME, openShift, PASSWORD, shiftOption } from '../../../test/stubs/fake-api';
 
@@ -211,5 +212,72 @@ describe('ingresos y retiros', () => {
     await press('Registrar retiro');
 
     await waitFor(() => expect(screen.getByText('Bienvenido')).toBeTruthy());
+  });
+});
+
+describe('cuando no se sabe si el movimiento se guardó', () => {
+  async function withdrawWithoutAnswer() {
+    await openShiftTab();
+    await fill('1000', 'Bolsas');
+    api.dropNextAnswer = true;
+    await press('Registrar retiro');
+    await screen.findByText(OFFLINE);
+  }
+
+  it('bloquea el tipo, el monto y el motivo, y reintentar repite la misma petición', async () => {
+    await withdrawWithoutAnswer();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ingreso' }));
+    await fill('2000', 'Otro motivo');
+
+    expect(screen.getByRole('radio', { name: 'Retiro' })).toBeChecked();
+    expect(screen.getByLabelText('Monto').props.value).toBe('1000');
+    expect(screen.getByLabelText('Motivo').props.value).toBe('Bolsas');
+    expect(screen.queryByRole('button', { name: 'Registrar retiro' })).toBeNull();
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText('Retiro registrado')).toBeTruthy();
+    expect(api.movementRequests[1]).toEqual(api.movementRequests[0]);
+    expect(api.movements).toHaveLength(1);
+  });
+
+  it('descartar vuelve a leer el turno, que dice si quedó, y deja registrar otro', async () => {
+    await withdrawWithoutAnswer();
+    expect(screen.getByText(/No sabemos si se guardó.*revisa el resumen del turno/)).toBeTruthy();
+
+    api.offline = false;
+    await press('Descartar');
+
+    expect(await line('Retiros', '1.000')).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Monto').props.value).toBe(''));
+    await fill('1000', 'Bolsas');
+    await press('Registrar retiro');
+
+    await waitFor(() => expect(api.movements).toHaveLength(2));
+    expect(api.movementRequests[1]?.key).not.toBe(api.movementRequests[0]?.key);
+  });
+
+  it('cerrar el turno avisa antes de quitar el formulario', async () => {
+    const warning = watchLeaveWarning();
+    await withdrawWithoutAnswer();
+
+    await press('Cerrar turno');
+    expect(warning.times()).toBe(1);
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+
+    await warning.choose('Salir');
+    expect(await screen.findByLabelText('Efectivo contado')).toBeTruthy();
+  });
+
+  it('si la sesión termina con la duda abierta, vuelve al inicio de sesión', async () => {
+    await withdrawWithoutAnswer();
+    api.offline = false;
+    api.revokeAll();
+
+    await press('Reintentar');
+
+    expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });
 });

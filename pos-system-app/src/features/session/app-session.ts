@@ -22,6 +22,9 @@ const session = createSession({ apiUrl: API_URL, storage: SecureStore, onExpired
 
 export const api = session.api;
 
+export const reread = (queryKey: readonly unknown[]) =>
+  queryClient.refetchQueries({ queryKey, type: 'active' }, { throwOnError: true });
+
 export const useMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe });
 
 export const useKnownMe = () => useQuery({ queryKey: ME, queryFn: session.loadMe, enabled: false }).data;

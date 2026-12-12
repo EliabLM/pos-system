@@ -2,14 +2,15 @@ import type { Shift, ShiftCloseResult } from '@pos/dto-types';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { InDoubt } from '@/features/session/in-doubt';
+import { useLeaveWarning } from '@/features/session/leave-warning';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { failureOf } from './failure';
 import { money, parseAmount } from './format';
 import { Row } from './row';
-import { useCloseShift, useCountShift, useForceCloseShift } from './use-shift';
+import { rereadShift, useCloseShift, useCountShift, useForceCloseShift } from './use-shift';
 
 const subjectOf = (shift: Shift) =>
   `${shift.cashRegister.name} · ${shift.store.name} · turno de ${shift.openedBy.name}`;
@@ -17,6 +18,7 @@ const subjectOf = (shift: Shift) =>
 export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: boolean; onCancel: () => void }) {
   const colors = useColors();
   const count = useCountShift();
+  useLeaveWarning(count.locked);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
 
@@ -27,7 +29,6 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
     count.mutate({ shiftId: shift.id, countedCash });
   }
 
-  const retry = !invalid && count.isError && isOutcomeUnknown(count.error);
   const failure = invalid ?? (count.isError ? failureOf(count.error) : null);
 
   return (
@@ -49,8 +50,10 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
           keyboardType="decimal-pad"
           placeholder="$ 0"
           placeholderTextColor={colors.textMuted}
+          editable={!count.locked}
           value={text}
           onChangeText={(value) => {
+            if (count.locked) return;
             setText(value);
             setInvalid(null);
             count.reset();
@@ -59,8 +62,14 @@ export function CountCash({ shift, forced, onCancel }: { shift: Shift; forced?: 
         />
       </View>
       {failure && <Failure message={failure} />}
-      <Button title={retry ? 'Reintentar' : 'Registrar conteo'} loading={count.isPending} onPress={submit} />
-      <Button title="Cancelar" variant="outline" onPress={onCancel} />
+      {count.inDoubt ? (
+        <InDoubt write={count} review="el estado del turno" reread={rereadShift} onDiscarded={onCancel} />
+      ) : (
+        <>
+          <Button title="Registrar conteo" loading={count.isPending} onPress={submit} />
+          {!count.isPending && <Button title="Cancelar" variant="outline" onPress={onCancel} />}
+        </>
+      )}
     </Card>
   );
 }
@@ -77,6 +86,7 @@ export function FinishClose({ shift, onClosed, forced, onCancel }: FinishClosePr
   const ownClose = useCloseShift(onClosed);
   const forcedClose = useForceCloseShift(onClosed);
   const close = forced ? forcedClose : ownClose;
+  useLeaveWarning(close.locked);
   const [note, setNote] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
   const { count } = shift;
@@ -88,7 +98,6 @@ export function FinishClose({ shift, onClosed, forced, onCancel }: FinishClosePr
     close.mutate({ shiftId: shift.id, note: note.trim() || null });
   }
 
-  const retry = !invalid && close.isError && isOutcomeUnknown(close.error);
   const failure = invalid ?? (close.isError ? failureOf(close.error) : null);
 
   return (
@@ -127,8 +136,10 @@ export function FinishClose({ shift, onClosed, forced, onCancel }: FinishClosePr
           maxLength={2000}
           placeholder={difference === 0 ? '' : 'Explica el descuadre'}
           placeholderTextColor={colors.textMuted}
+          editable={!close.locked}
           value={note}
           onChangeText={(value) => {
+            if (close.locked) return;
             setNote(value);
             setInvalid(null);
             close.reset();
@@ -137,12 +148,26 @@ export function FinishClose({ shift, onClosed, forced, onCancel }: FinishClosePr
         />
       </View>
       {failure && <Failure message={failure} />}
-      <Button
-        title={retry ? 'Reintentar' : forced ? 'Cerrar turno a la fuerza' : 'Cerrar turno'}
-        loading={close.isPending}
-        onPress={submit}
-      />
-      {onCancel && <Button title="Cerrar más tarde" variant="outline" onPress={onCancel} />}
+      {close.inDoubt ? (
+        <InDoubt
+          write={close}
+          review="el estado del turno"
+          reread={rereadShift}
+          onDiscarded={() => {
+            setNote('');
+            onCancel?.();
+          }}
+        />
+      ) : (
+        <>
+          <Button
+            title={forced ? 'Cerrar turno a la fuerza' : 'Cerrar turno'}
+            loading={close.isPending}
+            onPress={submit}
+          />
+          {onCancel && !close.isPending && <Button title="Cerrar más tarde" variant="outline" onPress={onCancel} />}
+        </>
+      )}
     </Card>
   );
 }
