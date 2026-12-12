@@ -1,6 +1,7 @@
 # Las escrituras de la API son idempotentes con Idempotency-Key
 
 > **Fecha:** 2026-12-09 · **Estado:** Aceptada. Implementada en #305 (abrir turno); la reutilizan los movimientos, el cierre y el cierre forzado (spec #304) y las ventas y abonos (spec 4).
+> **Aplica a:** `@pos/core/idempotency`, toda ruta de `/api/v1` que escribe y las mutaciones de `pos-system-app`.
 
 ## Contexto
 

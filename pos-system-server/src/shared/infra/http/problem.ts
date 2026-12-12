@@ -2,14 +2,12 @@ import type { Response } from 'express';
 import type { StockShortage } from '@pos/core/stock';
 import type { InvalidField } from '../../domain/errors.js';
 
-/** RFC 9457: the only error format of the API (`/api/auth` keeps Better Auth's). */
 export interface Problem {
   type: string;
   title: string;
   status: number;
   detail: string;
   errors?: InvalidField[] | undefined;
-  /** What is missing per product, in the 409 of a sale without enough stock. */
   shortages?: StockShortage[] | undefined;
 }
 

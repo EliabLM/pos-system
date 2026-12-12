@@ -23,7 +23,6 @@ describe('logs de la API', () => {
     expect(logs).toContain('"authorization":"[Redacted]"');
     expect(logs).not.toContain('secreto-cookie');
     expect(logs).not.toContain('secreto-bearer');
-    // Sign-out answers with Set-Cookie headers that clear the session.
     expect(logs).toContain('"set-cookie":"[Redacted]"');
   });
 });

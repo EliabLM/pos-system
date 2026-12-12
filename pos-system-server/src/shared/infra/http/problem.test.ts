@@ -7,7 +7,6 @@ import { validate } from './validate.js';
 
 const schema = z.object({ name: z.string().min(1), items: z.array(z.object({ quantity: z.number() })) });
 
-/** No endpoint of /api/v1 takes input yet: a route made for the test. */
 const app = express();
 app.post('/example', express.json(), (req, res) => {
   res.json(validate(schema, req.body));
@@ -31,7 +30,6 @@ describe('errores de la API (RFC 9457)', () => {
     });
     const { errors } = res.body as { errors: { field: string; message: string }[] };
     expect(errors.map((error) => error.field)).toEqual(['name', 'items.0.quantity']);
-    // In Spanish, like the rest of the copy.
     expect(errors[1]?.message).toMatch(/se esperaba número/);
   });
 

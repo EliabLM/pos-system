@@ -1,6 +1,7 @@
 # Imágenes en Object Storage servidas por la API
 
 > **Fecha:** 2026-12-10 · **Estado:** Aceptada. Implementada en #347 (spec #340).
+> **Aplica a:** `@pos/core/images`, `pos-system-server/src/images/` y `pos-system-client/src/lib/storage/`.
 
 ## Contexto
 

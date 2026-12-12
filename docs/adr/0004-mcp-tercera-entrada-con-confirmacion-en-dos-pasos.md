@@ -1,6 +1,7 @@
 # MCP como tercera entrada al núcleo, con confirmación en dos pasos y clave firmada sin estado
 
 > **Fecha:** 2026-12-10 · **Estado:** Aceptada. Implementada en #332 (conexión y `estado_turno`), #334 (preparar y confirmar) y #335 (aprobar o rechazar ventas sin stock), del spec #331.
+> **Aplica a:** `pos-system-server/src/assistant/` y `@pos/core/assistant-operations`.
 
 ## Contexto
 

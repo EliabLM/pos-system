@@ -1,5 +1,7 @@
 # Toda venta pertenece a un turno y un turno cerrado es inmutable
 
+> **Aplica a:** ventas, abonos y turnos en `packages/core/src` (adaptadores de Prisma) y las pantallas de caja de la web y la app.
+
 Para que el arqueo de cada caja sea confiable, toda venta se registra dentro de un turno abierto, y un turno cerrado no se reabre ni se modifica. Cualquier corrección posterior (anular una venta de un turno cerrado, vender después del cierre) se registra en un turno abierto: una devolución en el turno donde se entrega el dinero, o un turno nuevo y corto para la venta tardía.
 
 ## Opciones consideradas
