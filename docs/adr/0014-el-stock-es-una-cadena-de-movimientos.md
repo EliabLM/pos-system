@@ -10,12 +10,13 @@ Cada movimiento guarda el stock que había y el que dejó, así que los de un pr
 - Solo se borra el último movimiento de un producto y solo si lo hizo una persona. Los de una venta, su anulación, una compra o la Entrada automática no se borran: el stock dejaría de coincidir con ellos.
 - Un movimiento del sistema lleva en `reference` el id de su venta o compra. Uno hecho a mano lleva texto libre o nada. Así se distinguen; un caso de uso nuevo que mueva stock debe guardar ahí el id de su registro y sumarse a `lockedBySource`.
 - **La hora se toma después de bloquear los productos** (`movementTimes`), no con el `now()` de PostgreSQL, que es el inicio de la transacción: un movimiento que esperó el bloqueo parecería anterior al que lo hizo esperar. Si un producto se repite en el lote, cada línea suma un milisegundo. `LAST_MOVEMENT_FIRST` depende de esto.
-- Un lote usa un número fijo de consultas, sin importar cuántas líneas tenga, y calcula el resultado línea por línea antes de escribir: una Salida necesita el stock que queda en ese punto.
+- `recordStockLines` usa un número fijo de consultas, sin importar cuántas líneas tenga el lote. Un lote hecho a mano escribe además una fila de auditoría por movimiento. Antes de escribir calcula el resultado línea por línea: una Salida necesita el stock que queda en ese punto.
 - `MAX_STOCK` es el máximo de la columna (`int4`). Se comprueba antes de escribir para que sea un mensaje y no un error de la base.
 
 ## Consecuencias
 
 - Después de crear el producto con su stock inicial, solo `recordStockLines` y los movimientos a mano escriben `current_stock`. Una Entrada y una Salida suman o restan; un Ajuste fija lo contado.
 - Solo un movimiento hecho a mano escribe `stock.adjusted` en la auditoría. Lo que mueve una venta o una compra lo audita su propio caso de uso.
+- Los ítems de una compra se crean con un milisegundo de diferencia. Con la misma hora quedarían ordenados por su id, que es aleatorio, y no en el orden en que se pidieron.
 - El stock es de la organización. Una compra no es de ninguna tienda y sus entradas van con `storeId` vacío.
 - Recibir una compra no cambia el costo del producto; está por decidir en #344. Una recibida no se cancela: se deshace con una Salida o un Ajuste.

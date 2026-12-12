@@ -3,12 +3,14 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #28, #124, #177, #184, #359, #360 y #362; escrita aquí en la limpieza de comentarios (#427, spec #424).
 > **Aplica a:** `report-queries.ts`, `sales-reports.ts`, `financial-reports.ts`, `dashboard.ts`, `sales-day.ts`, `sale-queries.ts` y `purchases.ts` en `packages/core/src/adapters/prisma/`.
 
-La web, la API, el dashboard y el asistente muestran las mismas ventas. Si cada uno hiciera su consulta, dos pantallas darían totales distintos. Las consultas compartidas viven en `report-queries.ts` y los reportes solo las combinan.
+La web, la API, el dashboard y el asistente muestran las mismas ventas. Si cada uno hiciera su consulta, dos pantallas darían totales distintos. Las consultas compartidas viven en `report-queries.ts`, y los reportes y el dashboard solo las combinan.
+
+**Excepción:** `getSalesTotals` (`sales-day.ts`), que usan los totales de ventas del asistente, hace su propia consulta con las reglas de lectura de ventas (`saleScope` y `COLLECTED_PAYMENT`). Suma los pagos de las ventas del rango sin mirar la fecha del pago, para que cobrado más saldo dé el total vendido. Por eso su cobrado puede no coincidir con el de un reporte.
 
 ## Qué cuenta
 
 - Cuentan las ventas no borradas ni anuladas. **Las que son a crédito sí cuentan**: son ventas reales que falta cobrar.
-- Lo cobrado va por la fecha del pago y sin el medio Crédito ([0012](./0012-el-credito-es-estado-de-la-venta.md)). Lo vendido va por la fecha de la venta.
+- En los reportes y el dashboard, lo cobrado va por la fecha del pago y sin el medio Crédito ([0012](./0012-el-credito-es-estado-de-la-venta.md)). Lo vendido va por la fecha de la venta.
 - El costo es el **actual** del producto por las unidades vendidas. Cambiar el costo cambia el margen de ventas pasadas; el costo al recibir compras está por decidir en #344.
 - Un producto, una categoría o un medio de pago que se borró después sigue contando: su dinero entró.
 - Los rangos son días de negocio completos de Colombia, que está en UTC-5 todo el año.

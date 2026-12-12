@@ -3,14 +3,14 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #326, #327, #328 y #329; escrita aquí en la limpieza de comentarios (#427, spec #424).
 > **Aplica a:** `pending-sales.ts`, `stock.ts` y `recordSale` de `sales.ts` en `packages/core/src/adapters/prisma/`.
 
-Un administrador al que no le alcanza el stock no pierde la venta: la envía al propietario (glosario, Venta pendiente de aprobación). La mercancía ya salió o va a salir con el cliente, así que aprobar es reconocer una venta hecha, no hacer otra.
+Un administrador al que no le alcanza el stock no pierde la venta: la envía al propietario (glosario, Venta pendiente de aprobación). Al aprobarla, la venta sigue siendo de quien la pidió y entra en su turno.
 
 ## Decisión
 
 - Mientras espera no tiene número, no mueve stock y no cuenta en el efectivo. Pasa todas las reglas de una venta menos la del stock.
 - Al aprobar se registra completa, con la fecha de ese momento, en el turno de quien la pidió, que debe seguir abierto. **Los precios y los pagos propuestos no se vuelven a comprobar**: el propietario aprueba lo que ve.
 - La Entrada automática cubre solo lo que falta con el stock de ese momento, calculado con los productos bloqueados. El stock nunca queda negativo. Si ya alcanza, no hay entrada.
-- El propietario al que le falta stock aprueba en el acto (`createSaleApprovingShortages`). Queda el mismo registro y la misma auditoría que si la venta hubiera pasado por la bandeja, con él como quien pide y quien aprueba. Si el stock alcanza, es una venta normal.
+- El propietario al que le falta stock aprueba en el acto (`createSaleApprovingShortages`). Queda el mismo registro que si la venta hubiera pasado por la bandeja, con él como quien pide y quien aprueba, y el mismo evento de aprobación (`sale.approval_approved`). No hay `sale.approval_requested`, porque nadie la envió. Si el stock alcanza, es una venta normal.
 - Cerrar el turno cancela sus pendientes: después no habría turno abierto donde registrarlas.
 
 ## Consecuencias
