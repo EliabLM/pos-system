@@ -14,19 +14,19 @@ function eslintDirective({ type, value }) {
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
-  const isDirective = isLineScoped || type === 'Block';
-  return { isDirective, isEnable: kind === 'enable', names };
+  const isActive = isLineScoped || type === 'Block';
+  return { isActive, isEnable: kind === 'enable', names };
 }
 
-function isAllowed(comment, isJavaScript) {
+export function isDirective(comment, filename) {
   const { type, value } = comment;
   if (type === 'Shebang') return true;
 
   const directive = eslintDirective(comment);
   if (directive) {
-    const { isDirective, isEnable, names } = directive;
+    const { isActive, isEnable, names } = directive;
     return (
-      isDirective &&
+      isActive &&
       (isEnable || names.length > 0) &&
       names.every((name) => RULE_NAME.test(name) && name !== RULE)
     );
@@ -38,7 +38,7 @@ function isAllowed(comment, isJavaScript) {
   return (
     /^\s*#__PURE__\s*$/.test(value) ||
     /^\s*@ts-expect-error(?=\s|:|$).*$/.test(value) ||
-    (isJavaScript && /^\*\s*@type\s+\{[^\n]*\}\s*$/.test(value))
+    (/\.[cm]?jsx?$/.test(filename) && /^\*\s*@type\s+\{[^\n]*\}\s*$/.test(value))
   );
 }
 
@@ -56,12 +56,11 @@ const noComments = {
   },
   create(context) {
     const { sourceCode, filename } = context;
-    const isJavaScript = /\.[cm]?jsx?$/.test(filename);
     return {
       Program() {
         for (const comment of sourceCode.getAllComments()) {
-          if (isAllowed(comment, isJavaScript)) continue;
-          const messageId = eslintDirective(comment)?.isDirective ? 'directive' : 'comment';
+          if (isDirective(comment, filename)) continue;
+          const messageId = eslintDirective(comment)?.isActive ? 'directive' : 'comment';
           context.report({ loc: comment.loc, messageId });
         }
       },
