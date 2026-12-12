@@ -1,13 +1,5 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
-/**
- * Runs every operation of a Prisma client with a transaction-local PostgreSQL
- * setting that the `tenant_isolation` policies read (#26). `SET LOCAL` only
- * lives inside a transaction, so:
- * - a single query runs in a batch transaction together with the setting;
- * - an interactive transaction sets it once, first, and its `tx` client runs
- *   the rest on that same connection.
- */
 export interface SessionSetting {
   name: 'app.tenant_id' | 'app.is_superadmin';
   value: string;
@@ -15,7 +7,6 @@ export interface SessionSetting {
 
 export const tenantSetting = (tenantId: string): SessionSetting => ({ name: 'app.tenant_id', value: tenantId });
 
-/** Every organization. Only for auth and onboarding, which run before the tenant is known. */
 export const systemSetting = (): SessionSetting => ({ name: 'app.is_superadmin', value: 'true' });
 
 type TransactionOptions = Parameters<PrismaClient['$transaction']>[1];
@@ -23,10 +14,6 @@ type TransactionOptions = Parameters<PrismaClient['$transaction']>[1];
 const applySetting = (db: Prisma.TransactionClient, setting: SessionSetting) =>
   db.$executeRaw`SELECT set_config(${setting.name}, ${setting.value}, true)`;
 
-/**
- * `resolve` is asked on each operation. null = no setting: the policies then
- * match no row (fail closed).
- */
 export function scopeClient(base: PrismaClient, resolve: () => SessionSetting | null): PrismaClient {
   const scoped = base.$extends({
     query: {
@@ -39,8 +26,6 @@ export function scopeClient(base: PrismaClient, resolve: () => SessionSetting | 
     },
   });
 
-  // The transaction runs on the base client: its queries must not open the
-  // per-query batch above, which would leave the interactive transaction.
   const interactiveTransaction = <T>(
     work: (tx: Prisma.TransactionClient) => Promise<T>,
     options?: TransactionOptions

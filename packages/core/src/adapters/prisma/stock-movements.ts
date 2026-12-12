@@ -8,25 +8,6 @@ import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageReq
 import { audit, type AuditActor } from './audit.js';
 import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, movementTimes, recordStockLines } from './stock.js';
 
-/**
- * Movimientos de stock (GLOSSARY.md) a person records by hand, shared by the
- * web and the API (ADR 0002). Inventory is the owner's: reads included. The
- * rules live here once:
- * - an Entrada and a Salida are relative and apply in one UPDATE; a Salida
- *   only if the stock is enough;
- * - an Ajuste sets the counted quantity, with the product row locked, and may
- *   leave 0;
- * - every movement keeps the stock before and after it;
- * - a batch locks its products in id order, so two batches cannot deadlock;
- * - every movement made by hand is audited;
- * - only the last movement of a product is deleted, and only if it was made by
- *   hand; deleting it puts its stock back. What a sale, its anulación, a
- *   compra or the Entrada automática por venta sin stock wrote is never
- *   deleted: the stock would no longer match them.
- *
- * In messages they are Entrada, Salida and Ajuste: `IN`, `OUT` and
- * `ADJUSTMENT` are only the stored values.
- */
 export type StockMovementKind = 'IN' | 'OUT' | 'ADJUSTMENT';
 
 export const STOCK_MOVEMENT_NOT_FOUND_MESSAGE = 'Movimiento de stock no encontrado';
@@ -41,11 +22,9 @@ export const RESERVED_REASON_MESSAGE = `El motivo "${AUTOMATIC_ENTRY_REASON}" es
 const PRODUCT_NOT_FOUND_MESSAGE = 'El producto especificado no existe o no pertenece a la organización';
 const STORE_NOT_FOUND_MESSAGE = 'La tienda especificada no existe';
 const REPEATED_ADJUSTMENT_MESSAGE = 'Un Ajuste no puede llevar el mismo producto dos veces';
-/** Most products one request moves: a full count of a store fits. */
 export const MAX_MOVEMENT_ITEMS = 500;
 export const MAX_MOVEMENT_QUANTITY = 1_000_000_000;
 
-/** What the API and the app show of a movement. */
 export const stockMovementSelect = {
   id: true,
   type: true,
@@ -62,7 +41,6 @@ export const stockMovementSelect = {
 
 export type StockMovementView = Prisma.StockMovementGetPayload<{ select: typeof stockMovementSelect }>;
 
-/** What the web shows of a movement: the whole product, with its catalogues. */
 export const stockMovementInclude = {
   product: { include: { brand: true, category: true, unitMeasure: true } },
   user: { select: { id: true, email: true, name: true } },
@@ -72,7 +50,6 @@ export type StockMovementWithRelations = Prisma.StockMovementGetPayload<{ includ
 
 export interface StockMovementItem {
   productId: string;
-  /** Units that enter or leave; for an Ajuste, the units counted. */
   quantity: number;
 }
 
@@ -111,10 +88,8 @@ function assertItems({ type, items }: ManualStockMovement): void {
   }
 }
 
-/** NFC: an accent typed as its own character is the same letter. */
 const comparable = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
 
-/** That reason marks what the approval of a sale writes: nobody types it. */
 function assertReasonNotReserved(reason: string | null): void {
   if (reason && comparable(reason) === comparable(AUTOMATIC_ENTRY_REASON)) {
     throw new RuleError('INVALID', RESERVED_REASON_MESSAGE);
@@ -127,7 +102,6 @@ async function assertStore(tx: Tx, organizationId: string, storeId: string | nul
   if (!store) throw new RuleError('INVALID', STORE_NOT_FOUND_MESSAGE);
 }
 
-/** Locks the products in id order and gives their stock: the caller writes it under the lock. */
 async function lockProducts(tx: Tx, organizationId: string, productIds: string[]): Promise<Map<string, number>> {
   const ids = [...new Set(productIds)].sort();
   const locked = await tx.$queryRaw<{ id: string; current_stock: number }[]>`
@@ -139,7 +113,6 @@ async function lockProducts(tx: Tx, organizationId: string, productIds: string[]
   return new Map(locked.map((row) => [row.id, row.current_stock]));
 }
 
-/** Writes the absolute stock of locked products in one UPDATE. */
 async function setStock(tx: Tx, organizationId: string, stock: Map<string, number>): Promise<void> {
   const ids = [...stock.keys()];
   const values = ids.map((id) => stock.get(id) ?? 0);
@@ -149,7 +122,6 @@ async function setStock(tx: Tx, organizationId: string, stock: Map<string, numbe
     WHERE p.id = s.id AND p.organization_id = ${organizationId}::uuid`;
 }
 
-/** An Ajuste: each product takes the counted units, whatever it had. */
 async function recordAdjustments(
   tx: Tx,
   writer: Writer,
@@ -183,7 +155,6 @@ async function recordAdjustments(
   return created.map((row) => row.id);
 }
 
-/** Audit row of a stock change made by hand (#27), not by a sale or a purchase. */
 export function auditStockChange(
   tx: Pick<Tx, 'auditLog'>,
   actor: AuditActor,
@@ -213,12 +184,6 @@ async function readMovements(tx: Tx, organizationId: string, ids: string[]): Pro
   });
 }
 
-/**
- * Records an Entrada, a Salida or an Ajuste of one or more products inside
- * the caller's transaction (the API runs it in `runIdempotent`), audits each
- * movement and gives them back. Throws `InsufficientStockError` (409) when a
- * Salida does not fit, `RuleError` for the rest.
- */
 export async function recordStockMovements(
   tx: Tx,
   actor: Actor,
@@ -260,24 +225,14 @@ export async function recordStockMovements(
   return recorded;
 }
 
-/** An Entrada written by another use case, such as the recepción of a compra. */
 export interface StockEntry {
   productId: string;
-  /** A positive whole number. */
   quantity: number;
   storeId: string | null;
   reason: string | null;
-  /** What caused it, such as the purchase number. */
   reference: string | null;
 }
 
-/**
- * Records Entradas inside a transaction the caller already opened (and
- * authorized), with the same lock and stock rules as the rest. They get no
- * `stock.adjusted` row, as nothing a sale or a compra moves does: the use case
- * that calls it audits what it does, if it needs to. Gives the ids of the
- * movements.
- */
 export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]): Promise<string[]> {
   return recordStockLines(
     tx,
@@ -286,11 +241,6 @@ export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]
   );
 }
 
-/**
- * Why a movement was not made by hand, or null if it was. A sale, its
- * anulación and the recepción of a compra write the id of their record as the
- * `reference`; a movement by hand carries free text there, or nothing.
- */
 async function lockedBySource(tx: Tx, organizationId: string, reference: string | null): Promise<string | null> {
   if (!reference || !UUID.test(reference)) return null;
   const sale = await tx.sale.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
@@ -299,11 +249,6 @@ async function lockedBySource(tx: Tx, organizationId: string, reference: string 
   return purchase ? PURCHASE_MOVEMENT_LOCKED_MESSAGE : null;
 }
 
-/**
- * Deletes the last movement of its product and puts the stock it had before
- * back, with the product locked, so nobody moves it meanwhile; the change is
- * audited. Gives the product's stock as it stays.
- */
 export async function deleteLastStockMovement(
   db: PrismaClient,
   actor: Actor,
@@ -318,13 +263,11 @@ export async function deleteLastStockMovement(
         select: { productId: true },
       });
       if (!found) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
-      // Same order as every stock write: the product first, then the movements.
       const locked = await lockProducts(tx, organizationId, [found.productId]).catch(() => {
         throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
       });
       const currentStock = locked.get(found.productId) ?? 0;
 
-      // Under the lock: another delete may have taken it while this one waited.
       const movement = await tx.stockMovement.findFirst({
         where: { id: movementId, organizationId },
         select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true, reference: true },
@@ -359,9 +302,7 @@ export async function deleteLastStockMovement(
 export interface StockMovementFilters {
   productId?: string | undefined;
   type?: StockMovementKind | undefined;
-  /** First business day (`YYYY-MM-DD`), included. */
   from?: string | undefined;
-  /** Last business day (`YYYY-MM-DD`), included. */
   to?: string | undefined;
 }
 
@@ -375,10 +316,6 @@ const dateWhere = ({ from, to }: StockMovementFilters): Prisma.StockMovementWher
       }
     : {};
 
-/**
- * One page of the movements, newest first. The cursor carries the id of the
- * last movement seen, and PostgreSQL compares its time with all its precision.
- */
 export async function listStockMovements(
   db: Pick<PrismaClient, 'stockMovement'>,
   actor: Actor,
@@ -405,7 +342,6 @@ export async function listStockMovements(
     },
     select: stockMovementSelect,
     orderBy: [...LAST_MOVEMENT_FIRST],
-    // One more says there is a next page; another one, the cursor's own row.
     take: page.limit + (after ? 2 : 1),
     ...(after ? { cursor: { id: after } } : {}),
   });
@@ -415,7 +351,6 @@ export async function listStockMovements(
   return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
 }
 
-/** The filters of the web's Movimientos screen. */
 export interface StockMovementSearch {
   productId?: string | undefined;
   type?: StockMovementKind | undefined;
@@ -426,7 +361,6 @@ export interface StockMovementSearch {
   search?: string | undefined;
 }
 
-/** The movements as the web reads them: numbered pages, newest first. */
 export async function findStockMovements(
   db: Pick<PrismaClient, 'stockMovement'>,
   actor: Actor,
@@ -462,7 +396,6 @@ export async function findStockMovements(
   return { movements, total };
 }
 
-/** One movement as the web shows it, or a 404. */
 export async function findStockMovement(
   db: Pick<PrismaClient, 'stockMovement'>,
   actor: Actor,

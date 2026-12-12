@@ -5,32 +5,13 @@ import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { isUniqueViolation } from './unique-violation.js';
 
-/**
- * Administration of the stores, shared by the web and the API (ADR 0002):
- * - only the OWNER writes; an ADMIN reads the active stores of the organization;
- * - a store is born with its "Caja principal", in the same transaction;
- * - the name is unique among the stores of the organization that were not deleted;
- * - the sale number prefix and counter are fixed once the store exists (the
- *   prefix is in every sale number);
- * - a store with sales is never deleted.
- *
- * They take the Prisma client of the entry, called after `requireActor()` in
- * the same async chain so the tenant reaches it (#26).
- */
-
-/** Name of the caja every new store starts with (the owner can rename it). */
 export const DEFAULT_CASH_REGISTER_NAME = 'Caja principal';
 
 export const STORE_NOT_FOUND_MESSAGE = 'Tienda no encontrada';
 export const DUPLICATE_STORE_NAME_MESSAGE = 'Ya existe una tienda con ese nombre en la organización';
 
-/** Message shared by the flows that assign a store to a member (#93). */
 export const STORE_NOT_AVAILABLE_MESSAGE = 'La tienda no existe, está inactiva o no es de tu organización';
 
-/**
- * Store the OWNER may assign to a member: same organization, active and not
- * deleted. Invitations (#89) and user updates (#93) share this rule.
- */
 export const findAssignableStore = (db: Pick<PrismaClient, 'store'>, storeId: string, organizationId: string) =>
   db.store.findFirst({
     where: { id: storeId, organizationId, isActive: true, isDeleted: false },
@@ -56,7 +37,6 @@ export interface NewStore extends StoreChanges {
   saleNumberPrefix?: string | undefined;
 }
 
-/** Only the fields a person may edit, as they are stored. */
 const editable = ({ name, address, description, city, department, phone, isActive }: StoreChanges) => ({
   ...(name === undefined ? {} : { name }),
   ...(address === undefined ? {} : { address }),
@@ -80,7 +60,6 @@ async function assertNameIsFree(db: Pick<PrismaClient, 'store'>, actor: Actor, n
   if (taken) throw duplicateName();
 }
 
-/** Creates the store and its "Caja principal", both or neither. */
 export async function createStore(db: Pick<PrismaClient, 'store' | '$transaction'>, actor: Actor, input: NewStore) {
   assertOwner(actor);
   await assertNameIsFree(db, actor, input.name);
@@ -108,7 +87,6 @@ export async function createStore(db: Pick<PrismaClient, 'store' | '$transaction
   }
 }
 
-/** Edits, deactivates or reactivates a store. */
 export async function updateStore(db: Pick<PrismaClient, 'store'>, actor: Actor, id: string, changes: StoreChanges) {
   assertOwner(actor);
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
@@ -123,7 +101,6 @@ export async function updateStore(db: Pick<PrismaClient, 'store'>, actor: Actor,
   }
 }
 
-/** Deletes (soft) a store that never sold. Only the web offers it; the API deactivates. */
 export async function deleteStore(db: Pick<PrismaClient, 'store' | 'sale'>, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
@@ -139,10 +116,6 @@ export async function deleteStore(db: Pick<PrismaClient, 'store' | 'sale'>, acto
   });
 }
 
-/**
- * The stores as the web reads them, newest first: an ADMIN only the active
- * ones; the OWNER picks the status and may ask for the deleted ones too.
- */
 export function findStores(
   db: Pick<PrismaClient, 'store'>,
   actor: Actor,
@@ -158,7 +131,6 @@ export function findStores(
   return db.store.findMany({ where, orderBy: { createdAt: 'desc' } });
 }
 
-/** One store; an ADMIN only an active one. */
 export async function getStore(db: Pick<PrismaClient, 'store'>, actor: Actor, id: string) {
   const store = await db.store.findFirst({
     where: {

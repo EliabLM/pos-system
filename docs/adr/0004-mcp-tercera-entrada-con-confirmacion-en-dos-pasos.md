@@ -33,4 +33,7 @@ El servidor MCP es sin estado (Streamable HTTP sin sesiones, sin Redis): cada pe
 - Una escritura nueva del asistente es una operación más en `@pos/core/assistant-operations` (su `prepare*` y su caso en `confirmAssistantOperation`), su esquema en `confirmation-key.ts` y su herramienta `preparar_*` en `pos-system-server/src/assistant/tools/`.
 - La clave viaja por el asistente y su proveedor. No da acceso a nada por sí sola: solo la conexión que la preparó, con un token vigente, puede confirmarla, y solo durante 10 minutos.
 - La operación normalizada queda fija al preparar: si la persona cambia de opinión, se prepara otra (otra clave, otro `Idempotency-Key`).
-- La validación en `dryRun` toma los mismos bloqueos que la escritura (el turno, la venta), durante una transacción corta que se revierte.
+- La validación en `dryRun` toma los mismos bloqueos que la escritura (el turno, la venta), durante una transacción corta que se revierte. Espera y dura poco a propósito: quien está vendiendo o cerrando el turno va primero, y la persona puede volver a pedir la vista previa.
+- Una herramienta nunca adivina: si un nombre coincide con varios productos, clientes, vendedores, cajas o medios de pago, responde con hasta tres candidatos y pregunta cuál es.
+- Lo que la persona no dice se completa y sale en la vista previa: su vendedor propio, la tienda y la caja de su turno abierto, y efectivo por el total. Una venta a crédito toma igual el vendedor, la tienda y la caja, pero no supone ningún pago y exige su fecha de vencimiento.
+- El resultado de `confirmar` es JSON simple, porque una repetición lo devuelve tal como se guardó. Sus Entradas automáticas son las que se registraron, no las de la vista previa: el stock pudo moverse entre la comprobación y el bloqueo.

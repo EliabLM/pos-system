@@ -6,31 +6,6 @@ import { audit } from './audit.js';
 import { checkSale, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
 import { AUTOMATIC_ENTRY_REASON, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
-/**
- * Venta pendiente de aprobación (GLOSSARY.md, spec #318), shared by the web and
- * the API (ADR 0002). An ADMIN whose sale asks for more units than there are
- * sends it to the owner instead of losing it:
- * - it passes every rule of a sale (`checkSale`) but the stock, in the open
- *   shift of whoever asks, and only when something is short;
- * - it keeps its lines and proposed payments and records nothing else: no sale
- *   number, stock movement or collected payment, so it does not count in the
- *   shift's cash;
- * - the OWNER reads them all; an ADMIN, only the ones it asked for;
- * - only whoever asked withdraws it, while it is pending: it is cancelled;
- * - closing its shift, forced or not, cancels the ones still pending;
- * - only the OWNER counts, approves and rejects them (the bandeja «Ventas por
- *   aprobar», #327). Approving records the sale in the shift of whoever asked,
- *   which must still be open, after an Entrada automática por venta sin stock
- *   for what is missing at that moment; rejecting records nothing.
- * - the OWNER does not wait: short of stock in their own sale, they approve it
- *   on the spot (`createSaleApprovingShortages`, #328). The sale, its entry and
- *   an already approved record, with the OWNER as who asked and who approved,
- *   are written together.
- *
- * The status says where it is: pending, approved (`saleId` is the sale it
- * became), rejected or cancelled (`reason` says why). `resolvedBy` and
- * `resolvedAt` say who closed it and when; the audit log keeps the same.
- */
 export const PENDING_SALE_NOT_FOUND_MESSAGE = 'Venta pendiente no encontrada';
 export const ONLY_ADMIN_REQUESTS_MESSAGE = 'Solo un administrador envía una venta para aprobación';
 export const STOCK_IS_ENOUGH_MESSAGE = 'Hay stock suficiente: registra la venta sin pedir aprobación';
@@ -49,10 +24,8 @@ const NOT_PENDING_MESSAGES: Record<Exclude<PendingSaleStatus, 'PENDING'>, string
   CANCELLED: 'Esta venta ya está cancelada',
 };
 
-/** What an ADMIN sends: a sale, always dated when the owner approves it. */
 export type PendingSaleInput = Omit<CreateSaleInput, 'saleDate'>;
 
-/** The record of a sale short of stock: what was asked, by whom, with its lines and proposed payments. */
 const pendingSaleData = (
   actor: Actor,
   sale: CheckedSale,
@@ -87,10 +60,6 @@ const pendingSaleData = (
   },
 });
 
-/**
- * Keeps the sale as pending inside the caller's transaction and returns its id.
- * Every rule is checked before the first write (ADR 0003).
- */
 export async function requestSaleApproval(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -133,13 +102,11 @@ export const pendingSaleInclude = {
 } satisfies Prisma.PendingSaleInclude;
 
 export type PendingSaleRecord = Prisma.PendingSaleGetPayload<{ include: typeof pendingSaleInclude }> & {
-  /** What is missing now, by product; only while it is pending. */
   shortages: StockShortage[];
 };
 
 type PendingSaleDb = Pick<PrismaClient, 'pendingSale' | 'product'>;
 
-/** The pending sales the actor reads: all of them for the OWNER, its own for an ADMIN. */
 const visibleTo = (actor: Actor): Prisma.PendingSaleWhereInput => ({
   organizationId: actor.organizationId,
   ...(actor.role === 'OWNER' ? {} : { requestedById: actor.userId }),
@@ -152,7 +119,6 @@ async function withShortages(
 ): Promise<PendingSaleRecord[]> {
   const waiting = sales.filter((sale) => sale.status === 'PENDING');
   const productIds = [...new Set(waiting.flatMap((sale) => sale.items.map((item) => item.productId)))];
-  // One read of the stock for the whole page.
   const products =
     productIds.length === 0
       ? []
@@ -176,7 +142,6 @@ async function withShortages(
   });
 }
 
-/** A pending sale the actor may read, with what is missing now, or null. */
 export async function findPendingSale(db: PendingSaleDb, actor: Actor, id: string): Promise<PendingSaleRecord | null> {
   const sale = await db.pendingSale.findFirst({ where: { ...visibleTo(actor), id }, include: pendingSaleInclude });
   if (!sale) return null;
@@ -186,7 +151,6 @@ export async function findPendingSale(db: PendingSaleDb, actor: Actor, id: strin
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One page of the pending sales the actor reads, newest first; `status` and `storeId` narrow them. */
 export async function listPendingSales(
   db: PendingSaleDb,
   actor: Actor,
@@ -218,11 +182,6 @@ export async function listPendingSales(
   return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
 }
 
-/**
- * Whoever asked for the approval withdraws it while it is pending: it is
- * cancelled and records nothing. Inside the caller's transaction; the row is
- * locked first, so an approval or a rejection at the same time waits for it.
- */
 export async function withdrawPendingSale(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
   const [locked] = await tx.$queryRaw<{ status: PendingSaleStatus; requestedById: string; storeId: string }[]>`
     SELECT "status"::text AS "status", "requested_by_id"::text AS "requestedById", "store_id"::text AS "storeId"
@@ -248,11 +207,6 @@ export async function withdrawPendingSale(tx: Prisma.TransactionClient, actor: A
   });
 }
 
-/**
- * The shift is closing: its ventas pendientes de aprobación are cancelled, and
- * whoever closes it is who resolved them. Returns how many. Inside the
- * transaction of the close, which holds the shift row, so no new one lands.
- */
 export async function cancelShiftPendingSales(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -279,13 +233,11 @@ const requireOwner = (actor: Actor) => {
   if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_DECIDES_MESSAGE);
 };
 
-/** How many sales of the organization wait for the OWNER. */
 export async function countPendingSales(db: Pick<PrismaClient, 'pendingSale'>, actor: Actor): Promise<number> {
   requireOwner(actor);
   return db.pendingSale.count({ where: { organizationId: actor.organizationId, status: 'PENDING' } });
 }
 
-/** Locks the pending sale until the commit and rejects one that no longer waits. */
 async function lockWaiting(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
   const [locked] = await tx.$queryRaw<{ status: PendingSaleStatus }[]>`
     SELECT "status"::text AS "status" FROM "pending_sales"
@@ -295,15 +247,6 @@ async function lockWaiting(tx: Prisma.TransactionClient, actor: Actor, id: strin
   if (locked.status !== 'PENDING') throw new RuleError('CONFLICT', NOT_PENDING_MESSAGES[locked.status]);
 }
 
-/**
- * The OWNER approves: in the caller's transaction the sale is recorded complete,
- * dated now, as sold by whoever asked, in their shift. For each product, an
- * Entrada automática por venta sin stock covers only what the stock of this
- * moment does not. What was proposed (prices, payments) is not checked again.
- *
- * Locks the shift before the pending sale, the order in which closing a shift
- * takes them, so the two wait for each other instead of deadlocking.
- */
 export async function approvePendingSale(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -321,7 +264,6 @@ export async function approvePendingSale(
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_CLOSING_NO_APPROVAL_MESSAGE);
   if (shift?.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
 
-  // In product order, like any sale, so two of them lock the products alike.
   const lines = [...pending.items]
     .sort((a, b) => a.productId.localeCompare(b.productId))
     .map((item) => ({
@@ -341,8 +283,6 @@ export async function approvePendingSale(
   let entries: { productId: string; quantity: number }[] = [];
   const sale = await recordSale(
     tx,
-    // #402: the channel is the OWNER's, so whatever is audited in the name of
-    // whoever asked goes without one.
     { ...actor, userId: pending.requestedById, role: 'ADMIN', storeId: pending.storeId, channel: undefined },
     {
       storeId: pending.storeId,
@@ -368,7 +308,6 @@ export async function approvePendingSale(
   return { saleId: sale.id, entries };
 }
 
-/** Who approved the sale short of stock, the sale it became and what entered for it. */
 const auditApproval = (
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -394,13 +333,6 @@ const auditApproval = (
     },
   });
 
-/**
- * The OWNER sells and approves, on the spot, whatever is short: `createSale`
- * plus the Entrada automática por venta sin stock for what the stock of this
- * moment does not cover, with the same record and audit as an approval from the
- * bandeja. If by now the stock is enough, it is an ordinary sale. Returns the
- * entries it recorded.
- */
 export async function createSaleApprovingShortages(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -428,10 +360,6 @@ export async function createSaleApprovingShortages(
   return { ...sale, entries };
 }
 
-/**
- * The Entradas automáticas of a sale being approved: with the products locked,
- * one for each product the sale asks more units of than there are now.
- */
 async function recordMissingEntries(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -464,7 +392,6 @@ async function recordMissingEntries(
   return entries;
 }
 
-/** The OWNER rejects a sale that waits: nothing is recorded, whatever its shift. */
 export async function rejectPendingSale(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
   requireOwner(actor);
   await lockWaiting(tx, actor, id);

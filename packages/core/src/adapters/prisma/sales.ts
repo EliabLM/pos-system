@@ -7,27 +7,6 @@ import { lockOwnShift } from './shift-close.js';
 import { NOT_CLOSED, NO_ASSIGNED_STORE_MESSAGE, SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 import { recordStockLines } from './stock.js';
 
-/**
- * Ventas (GLOSSARY.md), shared by the web and the API (ADR 0002). Creating one:
- * - needs an open shift of the actor, whose store the sale belongs to (ADR
- *   0001); a shift in closing sells nothing;
- * - an ADMIN sells only in its store and at the list price: another price means
- *   it changed while the sale was being put together. The OWNER sets the price
- *   of a line, and a price other than the list one is audited, below it or
- *   above it;
- * - products, units of measure, payment methods, seller and customer are of the
- *   organization and active;
- * - a paid sale carries payments that add up exactly to its total; a venta a
- *   crédito carries its due date and may carry a first payment, never more than
- *   the total; the «Crédito» payment method is rejected: credit is said with
- *   the status of the sale. One collected in full is stored paid: it owes nothing;
- * - stock is checked and taken inside the transaction, and the number is the
- *   next one of the store's counter.
- *
- * `createSale` runs inside the caller's transaction (`runIdempotent()` in the
- * API) and reads everything before its first write, so a rule that says no
- * never follows a database error (ADR 0003).
- */
 export const NO_OPEN_SHIFT_MESSAGE = 'No tienes un turno abierto en esta tienda. Abre un turno para vender';
 export const OTHER_STORE_MESSAGE = 'Solo puedes registrar ventas en tu tienda asignada';
 export const PAID_WITHOUT_PAYMENTS_MESSAGE = 'Una venta pagada necesita sus pagos: registra con qué pagó el cliente';
@@ -42,15 +21,12 @@ export const priceChangedMessage = (productName: string) => `El precio de ${prod
 export interface SaleLineInput {
   productId: string;
   unitMeasureId?: string | null | undefined;
-  /** A positive whole number. */
   quantity: number;
-  /** Only the OWNER changes it; without it, the list price. */
   unitPrice?: number | undefined;
 }
 
 export interface SalePaymentInput {
   paymentMethodId: string;
-  /** Greater than zero. */
   amount: number;
   reference?: string | null | undefined;
   notes?: string | null | undefined;
@@ -58,15 +34,11 @@ export interface SalePaymentInput {
 }
 
 export interface CreateSaleInput {
-  /** The web says the store it sells in; without it, the store of the actor's open shift. */
   storeId?: string | undefined;
   sellerId: string;
   customerId?: string | null | undefined;
-  /** `PENDING` is a venta a crédito. */
   status: Extract<SaleStatus, 'PAID' | 'PENDING'>;
-  /** A past date is a sale typed in late (#198); without it, now. */
   saleDate?: Date | undefined;
-  /** Required for a venta a crédito. */
   dueDate?: Date | null | undefined;
   notes?: string | null | undefined;
   items: SaleLineInput[];
@@ -77,7 +49,6 @@ const formatSaleNumber = (prefix: string, n: number) => `${prefix}-${String(n).p
 
 const sumOf = (amounts: Prisma.Decimal[]) => amounts.reduce((sum, amount) => sum.plus(amount), new Prisma.Decimal(0));
 
-/** The store the actor sells in: the one it says, or the one of its open shift. */
 async function saleStore(tx: Prisma.TransactionClient, actor: Actor, storeId: string | undefined): Promise<string> {
   if (actor.role === 'ADMIN' && !actor.storeId) throw new RuleError('FORBIDDEN', NO_ASSIGNED_STORE_MESSAGE);
   let store = storeId;
@@ -98,7 +69,6 @@ async function saleStore(tx: Prisma.TransactionClient, actor: Actor, storeId: st
   return found.id;
 }
 
-/** The payments as they are stored: amounts in cents, every method of the organization, active and not «Crédito». */
 async function checkPayments(tx: Prisma.TransactionClient, actor: Actor, payments: SalePaymentInput[]) {
   const methodIds = [...new Set(payments.map((payment) => payment.paymentMethodId))];
   if (methodIds.length > 0) {
@@ -112,7 +82,6 @@ async function checkPayments(tx: Prisma.TransactionClient, actor: Actor, payment
   return payments.map((payment) => ({ ...payment, amount: toMoney(payment.amount) }));
 }
 
-/** A line of a sale already checked: its price, list price and subtotal. */
 export interface CheckedLine {
   productId: string;
   unitMeasureId?: string | null | undefined;
@@ -122,25 +91,17 @@ export interface CheckedLine {
   subtotal: Prisma.Decimal;
 }
 
-/** A sale that passed every rule, ready to be recorded (or to wait for approval). */
 export interface CheckedSale {
   storeId: string;
   sellerId: string;
   customerId: string | null;
-  /** The open shift of the actor, locked until the commit (ADR 0001). */
   shiftId: string;
-  /** In product order. */
   lines: CheckedLine[];
   total: Prisma.Decimal;
   payments: (Omit<SalePaymentInput, 'amount'> & { amount: Prisma.Decimal })[];
   paid: Prisma.Decimal;
 }
 
-/**
- * Every rule of creating a sale but the stock, with reads only: store, customer,
- * products, units, price, payments, seller and the actor's open shift (locked).
- * `createSale` records what it returns; a venta pendiente de aprobación keeps it.
- */
 export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, input: CreateSaleInput): Promise<CheckedSale> {
   const orgId = actor.organizationId;
   if (input.items.length === 0) throw new RuleError('INVALID', 'La venta debe tener al menos un artículo');
@@ -178,14 +139,12 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
     if (units !== unitMeasureIds.length) throw new RuleError('INVALID', 'Una o más unidades de medida no existen');
   }
 
-  // An ADMIN sells at the list price: another one means it changed meanwhile.
   if (actor.role === 'ADMIN') {
     const stale = input.items.find(
       (item) => item.unitPrice !== undefined && !productOf(item.productId).salePrice.equals(toMoney(item.unitPrice)),
     );
     if (stale) throw new RuleError('FORBIDDEN', priceChangedMessage(productOf(stale.productId).name));
   }
-  // Lines in product order: two sales of the same products lock them in the same order.
   const lines = input.items
     .map((item) => {
       const listPrice = productOf(item.productId).salePrice;
@@ -213,7 +172,6 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
   });
   if (!seller) throw new RuleError('INVALID', 'El vendedor no existe o está inactivo');
 
-  // ADR 0001: locked, so a count waits for this sale or this sale sees the count.
   const shift = await lockOwnShift(tx, actor, { storeId });
   if (!shift) throw new RuleError('CONFLICT', NO_OPEN_SHIFT_MESSAGE);
   if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
@@ -230,7 +188,6 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
   };
 }
 
-/** Creates the sale and returns its id. Takes the transaction of the entry. */
 export async function createSale(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -239,12 +196,6 @@ export async function createSale(
   return recordSale(tx, actor, await checkSale(tx, actor, input), input);
 }
 
-/**
- * Records a sale that already passed `checkSale`: number, lines, stock and
- * payments. `actor` is who sells: the one calling, or whoever asked for the
- * approval the OWNER is giving (#327). `beforeStockOut` runs once the sale has
- * its number and before its units leave the stock.
- */
 export async function recordSale(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -255,8 +206,6 @@ export async function recordSale(
   const orgId = actor.organizationId;
   const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = checked;
 
-  // Atomic counter (UPDATE … RETURNING): locks the store row until the commit,
-  // so its sales are numbered in order and a rollback consumes no number.
   const counter = await tx.store.update({
     where: { id: storeId, organizationId: orgId, isDeleted: false },
     data: { lastSaleNumber: { increment: 1 } },
@@ -264,10 +213,8 @@ export async function recordSale(
   });
   const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
 
-  // A venta a crédito owes something: one collected in full is stored paid.
   const settled = input.status === 'PAID' || (total.greaterThan(0) && paid.equals(total));
 
-  // A sale dated on a past business day was collected that day (#198).
   const now = new Date();
   const saleDate = input.saleDate ?? now;
   const backdated = businessDayKey(saleDate) < businessDayKey(now);
@@ -303,7 +250,6 @@ export async function recordSale(
     })),
   });
 
-  // #27, #335: lines sold below or above the list price, one row for each case.
   const repriced = [
     ['sale.discount_applied', lines.filter((line) => line.unitPrice.lessThan(line.listPrice))],
     ['sale.price_raised', lines.filter((line) => line.unitPrice.greaterThan(line.listPrice))],

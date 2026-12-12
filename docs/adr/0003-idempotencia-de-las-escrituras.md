@@ -12,6 +12,7 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 - Toda operación de `/api/v1` que escribe exige el encabezado `Idempotency-Key`: un UUID nuevo por **intento**. La app lo crea al empezar el intento y lo reutiliza en cada reintento; cambiar los datos es otro intento, con otra clave.
 - Misma clave y mismo cuerpo: la API devuelve la respuesta guardada (mismo estado y mismo cuerpo) sin repetir la operación. Misma clave con otro cuerpo, u otra operación: 422.
 - Se guarda solo la respuesta de una operación que salió bien. Si la operación falla (409, 403, 422…), la clave no queda guardada y un reintento la vuelve a intentar.
+- La respuesta se guarda y se devuelve ya pasada por JSON, también la primera vez. Así la original y la repetida son idénticas: un `Decimal` o una fecha no cambian de forma en el reintento.
 - Las claves son por organización y por persona (`idempotency_keys`, con RLS) y cuentan 24 horas. Las vencidas de una persona se borran al usar una clave nueva.
 - El cuerpo se compara por un hash SHA-256 de la operación y del cuerpo ya validado, con las claves ordenadas: el orden de los campos no cambia el hash.
 - Reclamar la clave, hacer la operación y guardar la respuesta van en **una sola transacción** (`runIdempotent` de `@pos/core/idempotency`). Dos peticiones con la misma clave a la vez se esperan en el índice único: la segunda repite la respuesta de la primera, o hace la operación si la primera falló.

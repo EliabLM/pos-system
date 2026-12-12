@@ -13,25 +13,14 @@ import {
   type SaleScope,
 } from './report-queries.js';
 
-/**
- * The five sales reports (#359): detailed, by product, by category, by seller
- * and by payment method. The owner's only, as in the web. The web's actions and
- * the API call these, so both give the same numbers.
- *
- * Amounts are COP rounded to two decimals; percentages, two decimals too.
- * Days are business days of America/Bogota (`YYYY-MM-DD`).
- */
 export interface SalesReportFilters {
-  /** First business day, `YYYY-MM-DD` (or an instant: its business day). */
   startDate: Date | string;
-  /** Last business day, included. */
   endDate: Date | string;
   storeId?: string | undefined;
   customerId?: string | undefined;
   sellerId?: string | undefined;
 }
 
-/** The read access the five reports need. */
 export type SalesReportDb = Pick<PrismaClient, '$queryRaw' | 'saleItem' | 'salePayment' | 'product' | 'paymentMethod'>;
 
 const round2 = (value: number): number => Number(value.toFixed(2));
@@ -49,24 +38,18 @@ function scopeOf(actor: Actor, filters: SalesReportFilters): SaleScope {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Detailed
-
 export interface SalesSummary {
   totalSales: number;
   totalRevenue: number;
   totalCost: number;
   totalProfit: number;
-  /** Profit over revenue, in percent. */
   profitMargin: number;
   averageTicket: number;
   totalItems: number;
 }
 
 export interface SalesPeriodRow {
-  /** First business day of the period, `YYYY-MM-DD`. */
   period: string;
-  /** The instant that day starts in Bogotá. */
   date: Date;
   salesCount: number;
   revenue: number;
@@ -78,11 +61,9 @@ export interface SalesPeriodRow {
 
 export interface DetailedSalesReport {
   summary: SalesSummary;
-  /** One row per period with sales, oldest first. */
   data: SalesPeriodRow[];
 }
 
-/** Totals of the range and one row per day, week, month or year (`period`, by default day). */
 export async function getDetailedSalesReport(
   db: SalesReportDb,
   actor: Actor,
@@ -134,9 +115,6 @@ export async function getDetailedSalesReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// By product
-
 export interface ProductSalesReportRow {
   productId: string;
   productName: string;
@@ -147,7 +125,6 @@ export interface ProductSalesReportRow {
   profitMargin: number;
   category: string | null;
   brand: string | null;
-  /** Abbreviation of its unit of measure. */
   unitMeasure: string | null;
   volume: number | null;
   alcoholGrade: number | null;
@@ -155,7 +132,6 @@ export interface ProductSalesReportRow {
   color: string | null;
 }
 
-/** Units, revenue, cost and profit of each product sold, the largest revenue first. */
 export async function getSalesByProductReport(
   db: SalesReportDb,
   actor: Actor,
@@ -199,26 +175,19 @@ export async function getSalesByProductReport(
     .sort((a, b) => b.revenue - a.revenue || a.productName.localeCompare(b.productName, 'es'));
 }
 
-// ---------------------------------------------------------------------------
-// By category
-
 export const NO_CATEGORY_NAME = 'Sin categoría';
 
 export interface CategorySalesReportRow {
-  /** null: the products without a category. */
   categoryId: string | null;
   categoryName: string;
-  /** Sales with at least one product of the category. */
   salesCount: number;
   revenue: number;
   cost: number;
   profit: number;
   profitMargin: number;
-  /** Share of the revenue of every category, in percent. */
   percentage: number;
 }
 
-/** Revenue, cost and profit per product category, the largest revenue first. */
 export async function getSalesByCategoryReport(
   db: SalesReportDb,
   actor: Actor,
@@ -239,24 +208,16 @@ export async function getSalesByCategoryReport(
   }));
 }
 
-// ---------------------------------------------------------------------------
-// By payment method
-
 export interface PaymentMethodSalesReportRow {
   paymentMethodId: string;
   paymentMethodName: string;
   paymentType: PaymentType;
-  /** Payments received with the method. */
   transactionCount: number;
   totalAmount: number;
   averageTicket: number;
   percentage: number;
 }
 
-/**
- * What was collected with each payment method, by the business day it was paid
- * (#184), without the Crédito method (#177), the largest amount first.
- */
 export async function getSalesByPaymentMethodReport(
   db: SalesReportDb,
   actor: Actor,
@@ -266,17 +227,12 @@ export async function getSalesByPaymentMethodReport(
   return collectedByPaymentMethod(db, scopeOf(actor, filters), filters.paymentMethodId);
 }
 
-/**
- * The rows of that report, for a caller that has already authorized the scope:
- * the report (owner only) and the cash card of the dashboard (any member).
- */
 export async function collectedByPaymentMethod(
   db: Pick<PrismaClient, 'salePayment' | 'paymentMethod'>,
   scope: SaleScope,
   paymentMethodId?: string,
 ): Promise<PaymentMethodSalesReportRow[]> {
   const groups = await salePaymentsByMethod(db, scope, paymentMethodId);
-  // Deleted methods too: the money they collected still counts.
   const methods = groups.length
     ? await db.paymentMethod.findMany({
         where: { id: { in: groups.map((g) => g.paymentMethodId) }, organizationId: scope.organizationId },
@@ -304,9 +260,6 @@ export async function collectedByPaymentMethod(
     .sort((a, b) => b.totalAmount - a.totalAmount || a.paymentMethodName.localeCompare(b.paymentMethodName, 'es'));
 }
 
-// ---------------------------------------------------------------------------
-// By seller
-
 export interface SellerSalesReportRow {
   sellerId: string;
   sellerName: string;
@@ -316,7 +269,6 @@ export interface SellerSalesReportRow {
   totalItems: number;
 }
 
-/** Sales per attributed seller (#75), not per who registered them, the largest revenue first. */
 export async function getSalesBySellerReport(
   db: SalesReportDb,
   actor: Actor,

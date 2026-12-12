@@ -11,23 +11,12 @@ import {
   type SaleScope,
 } from './report-queries.js';
 
-/**
- * The three financial reports (#360): cash flow, profit and loss, and
- * profitability. The owner's only, as in the web. The web's actions and the API
- * call these, so both give the same numbers.
- *
- * Amounts are COP rounded to two decimals; percentages, two decimals too.
- * Days are business days of America/Bogota (`YYYY-MM-DD`).
- */
 export interface FinancialReportFilters {
-  /** First business day, `YYYY-MM-DD` (or an instant: its business day). */
   startDate: Date | string;
-  /** Last business day, included. */
   endDate: Date | string;
   storeId?: string | undefined;
 }
 
-/** The read access the three reports need. */
 export type FinancialReportDb = Pick<PrismaClient, '$queryRaw' | 'saleItem' | 'product'>;
 
 const round2 = (value: number): number => Number(value.toFixed(2));
@@ -44,10 +33,6 @@ function scopeOf(actor: Actor, filters: FinancialReportFilters): SaleScope {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * How the rows are grouped, by the length of the range: up to 8 days by day, up
- * to 61 by week, up to 366 by month and by year beyond.
- */
 function periodFor({ startDate, endDate }: FinancialReportFilters): BusinessPeriod {
   const days = (Date.parse(toBusinessDay(endDate)) - Date.parse(toBusinessDay(startDate))) / DAY_MS;
   if (days <= 7) return 'day';
@@ -56,21 +41,14 @@ function periodFor({ startDate, endDate }: FinancialReportFilters): BusinessPeri
   return 'year';
 }
 
-// ---------------------------------------------------------------------------
-// Cash flow
-
 export interface CashFlowReport {
   summary: {
     cashInflows: number;
-    /** Nothing is recorded as an outflow yet: always 0. */
     cashOutflows: number;
     netCashFlow: number;
-    /** Collected with each payment method, the largest amount first. */
     cashByMethod: Array<{ method: string; amount: number }>;
   };
-  /** One row per period with payments, oldest first. */
   data: Array<{
-    /** First business day of the period, `YYYY-MM-DD`. */
     period: string;
     inflows: number;
     outflows: number;
@@ -78,10 +56,6 @@ export interface CashFlowReport {
   }>;
 }
 
-/**
- * Money collected in the range, by the business day it was paid (#184), without
- * the Crédito method (#177): in total, per method and per period.
- */
 export async function getCashFlowReport(
   db: FinancialReportDb,
   actor: Actor,
@@ -116,24 +90,17 @@ export async function getCashFlowReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Profit and loss
-
 export interface ProfitLossReport {
   summary: {
     totalRevenue: number;
-    /** Units sold × each product's current cost price. */
     costOfGoodsSold: number;
     grossProfit: number;
     grossMargin: number;
-    /** Not recorded yet: always 0, so net profit is gross profit. */
     operatingExpenses: number;
     netProfit: number;
     netMargin: number;
   };
-  /** One row per period with sales, oldest first. */
   data: Array<{
-    /** First business day of the period, `YYYY-MM-DD`. */
     period: string;
     revenue: number;
     cogs: number;
@@ -142,7 +109,6 @@ export interface ProfitLossReport {
   }>;
 }
 
-/** Revenue, cost of what was sold and profit of the range, in total and per period. */
 export async function getProfitLossReport(
   db: FinancialReportDb,
   actor: Actor,
@@ -187,28 +153,20 @@ export async function getProfitLossReport(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Profitability
-
 export const NO_CATEGORY_LABEL = 'Sin Categoría';
 
 interface Profitability {
   revenue: number;
   cost: number;
   profit: number;
-  /** Profit over revenue, in percent. */
   margin: number;
 }
 
 export interface ProfitabilityReport {
-  /** Products sold, the largest margin first. */
   byProduct: Array<Profitability & { productId: string; productName: string; units: number }>;
-  /** Their categories, the largest revenue first. `categoryId` null: no category. */
   byCategory: Array<Profitability & { categoryId: string | null; categoryName: string }>;
   summary: {
-    /** The mean of the products' margins. */
     averageMargin: number;
-    /** null: nothing was sold. */
     topMarginProduct: string | null;
     topRevenueProduct: string | null;
   };
@@ -221,7 +179,6 @@ const profitability = (revenue: number, cost: number): Profitability => ({
   margin: round2(percentOf(revenue - cost, revenue)),
 });
 
-/** Revenue, cost (at today's cost price) and margin of what was sold, per product and per category. */
 export async function getProfitabilityReport(
   db: FinancialReportDb,
   actor: Actor,
