@@ -9,7 +9,7 @@ La base sí admite varias membresías por persona, y el código las soporta dond
 
 ## La identidad es global
 
-El nombre, el correo, la foto, la contraseña, el interruptor de activo y la baja están en `users`, no en la membresía. Si la persona también está en otra organización, cambiarlos aquí los cambiaría allá, así que se rechaza con un conflicto. El rol y la tienda sí son de cada membresía.
+El nombre, el correo, la foto, la contraseña, el interruptor de activo y la baja están en `users`, no en la membresía. Si la persona también está en otra organización, cambiarlos desde Usuarios los cambiaría allá, así que se rechaza con un conflicto. El rol y la tienda sí son de cada membresía.
 
 Esa comprobación usa `systemDb`: con RLS, el propietario no ve las membresías de otras organizaciones.
 
@@ -17,4 +17,4 @@ Esa comprobación usa `systemDb`: con RLS, el propietario no ve las membresías 
 
 Aceptar una invitación, crear la organización y dar de baja bloquean la fila de la persona (`FOR UPDATE`). Con el bloqueo tomado, las dos primeras comprueban que la persona no esté dada de baja, y la baja comprueba que no haya entrado en otra organización. Lo que se miró antes del bloqueo puede haber cambiado.
 
-La excepción es aceptar una invitación: que la persona no tenga otra membresía se mira antes del bloqueo y no se repite.
+Hay dos comprobaciones que no están protegidas así. Al aceptar una invitación, que la persona no tenga otra membresía se mira antes del bloqueo y no se repite. Editar, desactivar o restaurar a una persona mira sus otras organizaciones sin tomar ningún bloqueo.

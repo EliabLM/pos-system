@@ -12,4 +12,4 @@
 
 ## Consecuencias
 
-- Todo error llega como `ApiClientError` con la forma de un problema ([0007](./0007-un-solo-formato-de-error-en-la-api.md)). `/api/auth` y un proxy no responden así, y el cliente los convierte.
+- Con `unwrap()`, toda respuesta de error se lanza como `ApiClientError` con la forma de un problema ([0007](./0007-un-solo-formato-de-error-en-la-api.md)). `/api/auth` y un proxy no responden así, y el cliente los convierte. Sin respuesta, por ejemplo sin red, sale el error de `fetch` tal cual.

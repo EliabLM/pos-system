@@ -3,7 +3,7 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #20, #89, #93, #356, #402, #408 y #414; escrita aquí en la limpieza de comentarios (#428, spec #424).
 > **Aplica a:** `invitations.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`, y `options.ts`, `auth.ts` y `member-guard.ts` en `packages/core/src/adapters/auth/`.
 
-El propietario invita y los demás entran como administradores de una tienda. Las invitaciones son del plugin `organization` de Better Auth, y de él se usa solo eso:
+Quien crea el negocio queda como propietario ([0028](./0028-las-organizaciones-se-crean-de-una-en-una.md)). Los demás entran por su invitación, como administradores de una tienda. Las invitaciones son del plugin `organization` de Better Auth, y de él se usa solo eso:
 
 - Por HTTP solo existe aceptar una invitación. Crearla y cancelarla se llama desde el servidor, después de comprobar que el actor es el propietario. Cualquier otro endpoint del plugin responde 404, para que nadie entre, cree ni cambie de organización por otro camino.
 - Los miembros, los roles y la organización los editan los casos de uso del núcleo. El plugin no conoce el borrado lógico: para él una membresía borrada todavía es de un miembro, y al propietario se le dice que restaure a esa persona.

@@ -7,12 +7,16 @@ Un administrador lee los productos sin el costo, sin compras y sin movimientos d
 
 ## Qué más ve
 
-- Solo lo activo, pida el estado que pida, y solo su tienda y las cajas de ella. Sin tienda asignada no ve ninguna.
+- En los catálogos, solo lo activo, pida el estado que pida. En la API, solo su tienda y las cajas de ella; sin tienda asignada, ninguna.
 - En la lista de cajas (`listCashRegisters`), una caja cuenta como activa solo si su tienda también lo está. Las de una tienda borrada no salen para nadie.
 - De la configuración del negocio, solo el giro: las ventas y los productos dependen de él.
 - La auditoría es del propietario: el administrador lleva una tienda y no supervisa la organización. Los reportes también son solo suyos.
 
-**Excepción:** las listas de la web de categorías, marcas y unidades de medida (`findCategories`, `findBrands`, `findUnitMeasures`) muestran también las inactivas a cualquier miembro. Las de la API no.
+**Excepciones, todas en la web:**
+
+- `findCategories`, `findBrands` y `findUnitMeasures` muestran también lo inactivo a cualquier miembro.
+- `findStores` y `getStore` le muestran todas las tiendas activas de la organización, no solo la suya.
+- `findCashRegisters` le muestra también las cajas inactivas de su tienda.
 
 ## Consecuencias
 

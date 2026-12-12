@@ -17,7 +17,7 @@ Cada creación que espera ocupa una conexión del pool, que es el de todos los n
 
 - Todo va en una transacción: la organización, la membresía, el vendedor propio, el giro y los catálogos. Si algo falla no queda nada.
 - Usa `systemDb`: la organización todavía no existe y el NIT es único entre todas. El id de la persona sale de `requireOnboardingUser()`, nunca del cliente.
-- Aunque haya turno, el índice único del NIT decide, y su error se traduce a conflicto: otra escritura que no pasa por aquí puede tomar el NIT.
+- Aunque haya turno, el índice único del NIT es la última defensa, y su error se traduce a conflicto. Hoy ninguna otra operación escribe el NIT de un negocio; el turno no protegería de una que se agregue.
 - **El NIT tiene una sola forma:** sin puntos ni espacios y con guion antes del dígito de verificación, si lo trae. `normalizeNit` la aplica en el formulario, la web y la API, y la migración `20261206010000_nit_unico_por_negocio` la aplicó a las filas viejas. Si cambia la regla, dos escrituras del mismo NIT dejarían de chocar. No tiene dependencias porque el formulario la importa.
 - **El giro se elige al crear el negocio y no cambia.** Su clave (`business_type`) no se crea ni se edita desde la configuración. Sin giro, los catálogos son los de una zapatería.
 - Los medios de pago iniciales no incluyen Crédito, porque la venta lo rechaza (#325).
