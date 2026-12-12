@@ -11,14 +11,12 @@ let api: ReturnType<typeof fakeApi>;
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 const KEY = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
-/** The app opened by someone already signed in, on the Turno tab. */
 async function openShiftTab() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
   await fireEvent.press(await screen.findByRole('button', { name: /^Turno, tab/ }));
 }
 
-/** From an open shift to the counted cash typed, without sending it. */
 async function typeCount(amount: string) {
   await openShiftTab();
   await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar turno' }));
@@ -165,7 +163,6 @@ describe('cierre ciego en la pestaña Turno', () => {
   it('si el turno ya se contó en otro dispositivo, muestra el conteo guardado', async () => {
     api.currentShift = openShift('Caja 1');
     await typeCount('1000');
-    // Counted from the web meanwhile.
     api.currentShift = closingShift('Caja 1', { countedCash: 50000, expectedCash: 50000, difference: 0 });
 
     await press('Registrar conteo');

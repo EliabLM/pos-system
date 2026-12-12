@@ -13,7 +13,6 @@ import { CancelSale } from './cancel-sale';
 import { day, statusLabel } from './format';
 import { useSale } from './use-sales';
 
-/** One sale: a venta a crédito takes abonos here, and anular sits at the bottom while it is not cancelled. */
 export function SaleDetailScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();

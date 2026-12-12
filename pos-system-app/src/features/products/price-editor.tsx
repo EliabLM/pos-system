@@ -11,20 +11,16 @@ import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { useChangePrice } from './use-edit-product';
 
-/** «Editar»: the owner types a new sale price. */
 export function PriceEditor({ product }: { product: ProductDetail }) {
   const colors = useColors();
   const change = useChangePrice(product.id);
-  /** `null` while nothing is being edited. */
   const [text, setText] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
 
   if (text === null) {
-    // The comma is the decimal mark of what `parseAmount` reads.
     return <Button title="Editar" variant="outline" onPress={() => setText(String(product.salePrice).replace('.', ','))} />;
   }
 
-  /** Another price is another attempt: what happened to the last one no longer applies. */
   function edit(typed: string | null) {
     if (change.isPending) return;
     setText(typed);

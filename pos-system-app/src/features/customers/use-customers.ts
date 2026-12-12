@@ -5,7 +5,6 @@ import { api } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
-/** The customers page by page, searched in the API. */
 export function useCustomers(search: string) {
   return useInfiniteQuery({
     queryKey: ['customers', search],
@@ -17,7 +16,6 @@ export function useCustomers(search: string) {
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.pageInfo.nextCursor,
-    // While a new search loads, the list of before stays instead of going blank.
     placeholderData: keepPreviousData,
   });
 }

@@ -9,7 +9,6 @@ import { dashboardKpis, detail, fakeApi, ME, PASSWORD, stockAlert } from '../../
 
 let api: ReturnType<typeof fakeApi>;
 
-/** The app opened by someone already signed in. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -48,7 +47,6 @@ describe('la portada', () => {
   });
 });
 
-/** Seven alerts, in the API's order: severity and then fewer units. */
 const sevenAlerts = () => [
   stockAlert('Aceite', { severity: 'critical', currentStock: 0, minStock: 12, daysUntilStockout: 0 }),
   stockAlert('Huevos', { severity: 'critical', currentStock: 1, minStock: 10, daysUntilStockout: 1 }),
@@ -216,7 +214,6 @@ describe('días sin con qué comparar', () => {
   });
 });
 
-/** What dragging the screen down does. */
 const pullToRefresh = () =>
   act(async () => {
     screen.getByLabelText('Portada').props.refreshControl.props.onRefresh();
@@ -244,7 +241,6 @@ describe('actualizar y quedarse sin red', () => {
 
     await openApp();
 
-    // The app asks once more before giving up.
     expect(await screen.findByText(OFFLINE, {}, { timeout: 5000 })).toBeTruthy();
 
     api.offlinePaths.clear();
@@ -302,7 +298,6 @@ describe('actualizar y quedarse sin red', () => {
     await fireEvent.press(await screen.findByRole('button', { name: /^Arroz, / }));
     await screen.findByText('ARZ-500');
 
-    // The Entrada itself is covered by the tests of the product detail.
     api.stockAlerts = [];
     await act(async () => router.back());
 

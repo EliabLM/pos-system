@@ -8,7 +8,6 @@ import { useStores, type SaleStatusFilter } from './use-sales';
 
 export interface SaleFiltersValue {
   status: SaleStatusFilter | null;
-  /** What is typed in each date field; it filters once it is a whole day. */
   from: string;
   to: string;
   storeId: string | null;
@@ -24,7 +23,6 @@ const STATUSES: { value: SaleStatusFilter | null; label: string }[] = [
   { value: 'CANCELLED', label: 'Anuladas' },
 ];
 
-/** Filters of the list: status, dates and, for an owner with several stores, the store. */
 export function SaleFilters({
   value,
   onChange,

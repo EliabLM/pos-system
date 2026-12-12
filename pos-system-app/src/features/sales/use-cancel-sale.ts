@@ -4,10 +4,6 @@ import type { CancelSaleRequest } from '@pos/dto-types';
 import { api, queryClient } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
-/**
- * Cancels a whole sale. Whatever the API answered, the sales, the shift, the
- * stock and what the customer owes are read again.
- */
 export const useCancelSale = (id: string) =>
   useIdempotentMutation(
     (body: CancelSaleRequest, key: string) =>

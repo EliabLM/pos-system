@@ -1,18 +1,15 @@
 import type { CreateSaleRequest, Product } from '@pos/dto-types';
 
-/** A product in the cart, at the price the API listed it. */
 export interface CartLine {
   productId: string;
   name: string;
   unitPrice: number;
   quantity: number;
-  /** Units on hand when it was added. The cart may ask for more: the owner approves it (spec #318). */
   available: number;
 }
 
 export type Cart = CartLine[];
 
-/** Adds one unit of `product`, even past its stock. */
 export function addOne(cart: Cart, product: Product): Cart {
   const line = cart.find((item) => item.productId === product.id);
   if (!line) {
@@ -24,7 +21,6 @@ export function addOne(cart: Cart, product: Product): Cart {
   return changeQuantity(cart, product.id, 1);
 }
 
-/** One unit more or less; at zero the line leaves the cart. */
 export function changeQuantity(cart: Cart, productId: string, delta: 1 | -1): Cart {
   return cart.flatMap((line) => {
     if (line.productId !== productId) return [line];
@@ -33,16 +29,13 @@ export function changeQuantity(cart: Cart, productId: string, delta: 1 | -1): Ca
   });
 }
 
-/** In whole cents, so 3 × 33.33 is exactly 99.99. */
 const cents = (amount: number) => Math.round(amount * 100);
 
 export const totalOf = (cart: Cart) => cart.reduce((sum, line) => sum + cents(line.unitPrice) * line.quantity, 0) / 100;
 
-/** A payment as the form holds it: `amount` is `null` while empty or not a number. */
 export interface PaymentDraft {
   paymentMethodId: string;
   amount: number | null;
-  /** Whether the amount field is empty. */
   empty: boolean;
 }
 
@@ -50,12 +43,6 @@ export type SaleMode = 'PAID' | 'CREDIT';
 
 export type Checked = { ok: true; payments: CreateSaleRequest['payments'] } | { ok: false; message: string };
 
-/**
- * The payments to send, or what is wrong with them. A paid sale with a single
- * payment left empty pays the total; otherwise every amount is typed, and a
- * paid sale's payments add up exactly to the total. A venta a crédito may carry
- * a first payment, never more than the total; its empty rows are left out.
- */
 export function checkPayments(mode: SaleMode, total: number, all: PaymentDraft[], format: (amount: number) => string): Checked {
   const drafts = mode === 'CREDIT' ? all.filter((draft) => !draft.empty) : all;
   const only = drafts.length === 1 ? drafts[0] : undefined;

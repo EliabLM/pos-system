@@ -13,7 +13,6 @@ import { dateTime, money } from './format';
 
 const cents = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2 });
 
-/** Pesos without cents unless the amount has them: an arqueo never rounds a descuadre away. */
 const exact = (value: number) => (Number.isInteger(value) ? money : cents).format(value);
 
 const MOVEMENT = { WITHDRAWAL: 'Retiro', DEPOSIT: 'Ingreso', REFUND: 'Devolución' } as const;
@@ -37,7 +36,6 @@ export function ShiftReportScreen() {
     );
   }
   if (report.isError) {
-    // An answer of the API says why; anything else is the connection.
     const failure = report.error instanceof ApiClientError ? report.error.message : OFFLINE_MESSAGE;
     return (
       <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
@@ -51,7 +49,6 @@ export function ShiftReportScreen() {
   return <Report report={report.data} />;
 }
 
-/** The close report, with the same data the web shows. */
 function Report({ report }: { report: ShiftReport }) {
   const colors = useColors();
   const { shift, paymentTotals, movements, cancelledSales } = report;
@@ -97,7 +94,6 @@ function Report({ report }: { report: ShiftReport }) {
         {paymentTotals.map((payment) => (
           <Line
             key={payment.paymentMethodId}
-            // Only cash is counted in the arqueo.
             label={payment.type === 'CASH' ? payment.name : `${payment.name} (informativo)`}
             value={exact(payment.total)}
           />

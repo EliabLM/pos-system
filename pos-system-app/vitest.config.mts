@@ -3,8 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 const stub = (name: string) => fileURLToPath(new URL(`./test/stubs/${name}.ts`, import.meta.url));
 
-// Logic tests run in Node: only the native modules that the session code reaches
-// (through @better-auth/expo) are replaced.
 export default defineConfig({
   resolve: {
     alias: {
@@ -16,7 +14,6 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
-    // Inlined so that the aliases also apply to its imports.
     server: { deps: { inline: ['@better-auth/expo'] } },
   },
 });

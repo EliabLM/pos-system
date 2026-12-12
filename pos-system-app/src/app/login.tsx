@@ -6,7 +6,6 @@ import { Button } from '@/ui/button';
 import { Card, Screen } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 
-/** The same checks and messages as the sign-in form of the web. */
 function validate(email: string, password: string): string | null {
   if (!email.trim()) return 'El correo electrónico es obligatorio';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Correo electrónico inválido';

@@ -11,7 +11,6 @@ interface Trend {
 
 const note = (text: string): Trend => ({ text, direction: 'none' });
 
-/** How an indicator moved against yesterday, in words. */
 function trendOf(change: number): Trend {
   const percent = Math.round(Math.abs(change));
   if (percent === 0) return note('Igual que ayer');
@@ -20,7 +19,6 @@ function trendOf(change: number): Trend {
     : { text: `↓ ${percent} % menos que ayer`, direction: 'down' };
 }
 
-/** Without sales one of the two days there is nothing to compare: it says so instead of a percentage. */
 function trends({ today, yesterday, change }: DashboardKpis) {
   if (today.salesCount === 0) {
     return {
@@ -40,7 +38,6 @@ function trends({ today, yesterday, change }: DashboardKpis) {
   };
 }
 
-/** Ventas del día, número de ventas and ticket promedio. */
 export function Indicators({ kpis }: { kpis: DashboardKpis }) {
   const { today } = kpis;
   const trend = trends(kpis);

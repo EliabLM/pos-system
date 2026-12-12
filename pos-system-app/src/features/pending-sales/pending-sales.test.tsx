@@ -47,7 +47,6 @@ describe('enviar para aprobación', () => {
     await add('arr', 'Arroz');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Laura' }));
 
-    // What is missing, before sending anything.
     expect(screen.getByText('Faltan 2 (quedan 1)')).toBeTruthy();
     expect(screen.getByText('Falta 1 (quedan 0)')).toBeTruthy();
     expect(screen.getByText(/No hay stock suficiente: el propietario debe aprobar esta venta/)).toBeTruthy();

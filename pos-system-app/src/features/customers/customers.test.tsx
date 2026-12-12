@@ -8,7 +8,6 @@ import { customer, customerDetail, fakeApi, ME, PASSWORD } from '../../../test/s
 
 let api: ReturnType<typeof fakeApi>;
 
-/** The app opened by someone already signed in, on the Clientes tab. */
 async function openCustomers() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -103,7 +102,6 @@ describe('pestaña Clientes', () => {
     await renderRouter('./src/app');
     await screen.findByText('Ningún producto está en su stock mínimo.');
 
-    // The tab loads its list when it is opened.
     api.offline = true;
     await fireEvent.press(screen.getByRole('button', { name: /^Clientes, tab/ }));
 

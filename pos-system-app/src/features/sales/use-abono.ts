@@ -4,10 +4,6 @@ import type { SalePaymentRequest } from '@pos/dto-types';
 import { api, queryClient } from '@/features/session/app-session';
 import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
-/**
- * Registers an abono to a sale; whatever the API answered, the sales, the shift
- * and what the customers owe are read again.
- */
 export const useAddAbono = (saleId: string) =>
   useIdempotentMutation(
     (body: SalePaymentRequest, key: string) =>

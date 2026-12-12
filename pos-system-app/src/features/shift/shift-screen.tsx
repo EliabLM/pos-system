@@ -32,16 +32,13 @@ export function ShiftScreen() {
     refetchUnclosedShifts();
   };
   const refreshing = (current.isFetching || options.isFetching) && !current.isPending;
-  /** The shift whose cash is being counted. */
   const [countingId, setCountingId] = useState<string | null>(null);
-  /** The close just made on this screen. */
   const [justClosed, setJustClosed] = useState<ShiftCloseResult | null>(null);
 
   let content;
   if (current.isPending) {
     content = <ActivityIndicator color={colors.primary} />;
   } else if (current.data === undefined) {
-    // With a shift already on screen a failed refresh keeps it, and the attempt in course with it.
     content = <Failure message={failureOf(current.error)} loading={current.isFetching} onRetry={refetch} />;
   } else if (current.data?.status === 'CLOSING') {
     content = <FinishClose key={current.data.id} shift={current.data} onClosed={setJustClosed} />;
@@ -70,7 +67,6 @@ export function ShiftScreen() {
 
   return (
     <ShiftHistory enabled={current.data !== undefined} refreshing={refreshing} onRefresh={refetch}>
-      {/* A failed refresh keeps what is on screen: a form halfway keeps its Idempotency-Key. */}
       {current.isError && current.data !== undefined && (
         <Text style={{ color: colors.warningText }}>
           No se pudo actualizar el turno. Desliza hacia abajo para intentarlo de nuevo
@@ -207,7 +203,6 @@ function Opening({ options, onRetry }: { options: ReturnType<typeof useShiftOpti
           value={baseText}
           onChangeText={(text) => {
             setBaseText(text);
-            // Another base is another attempt: the failure of the last one no longer applies.
             open.reset();
           }}
           style={[styles.input, { borderColor: colors.border, color: colors.text }]}

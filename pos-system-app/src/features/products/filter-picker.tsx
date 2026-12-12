@@ -6,7 +6,6 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { useTaxonomy, type TaxonomyKind } from './use-taxonomy';
 
-/** A category or a brand picked as a filter. */
 export interface Choice {
   id: string;
   name: string;
@@ -20,12 +19,10 @@ const TEXT = {
 interface FilterPickerProps {
   kind: TaxonomyKind;
   selected: Choice | null;
-  /** `null` removes the filter. */
   onSelect: (choice: Choice | null) => void;
   onClose: () => void;
 }
 
-/** A sheet with the categories or the brands of the organization, and a way to remove the filter. */
 export function FilterPicker({ kind, selected, onSelect, onClose }: FilterPickerProps) {
   const colors = useColors();
   const text = TEXT[kind];

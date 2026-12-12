@@ -9,11 +9,9 @@ import { closingShift, fakeApi, ME, openShift, PASSWORD, paymentMethod, sale } f
 
 let api: ReturnType<typeof fakeApi>;
 
-/** A venta a crédito of 17,000 with 15,000 still to collect. */
 const credit = () =>
   sale('A-000007', { status: 'CREDIT', dueDate: '2027-01-15', total: 17000, paid: 2000, balance: 15000, payments: [] });
 
-/** The app opened by someone already signed in, on the detail of the sale A-000007. */
 async function openSale() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -59,7 +57,6 @@ describe('abonar desde el detalle de una venta', () => {
         body: { paymentMethodId: 'pm-Transferencia', amount: 4000, reference: 'TRF-1' },
       },
     ]);
-    // Ready for another one.
     expect(screen.getByLabelText('Monto del abono').props.value).toBe('');
   });
 
@@ -184,7 +181,6 @@ describe('abonar desde el detalle de una venta', () => {
     api.failNextWriteAnswer = 500;
 
     await register();
-    // The sale is read again and already shows the abono the answer did not confirm.
     await screen.findByLabelText('Estado: Pagada');
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 

@@ -10,14 +10,12 @@ let api: ReturnType<typeof fakeApi>;
 
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 
-/** The app opened by someone already signed in, on the Turno tab. */
 async function openShiftTab() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
   await fireEvent.press(await screen.findByRole('button', { name: /^Turno, tab/ }));
 }
 
-/** Picks the caja and types the counted base. */
 async function fill(caja: string, base: string) {
   await fireEvent.press(await screen.findByRole('radio', { name: new RegExp(`^${caja}`) }));
   await fireEvent.changeText(screen.getByLabelText('Base contada'), base);
@@ -107,7 +105,6 @@ describe('pestaña Turno', () => {
     api.shiftOptions = [shiftOption('Caja 1')];
     await openShiftTab();
     await fill('Caja 1', '0');
-    // Someone else opened it meanwhile.
     api.shiftOptions[0] = shiftOption('Caja 1', {
       openShift: { id: 's9', openedAt: '2026-12-09T13:00:00.000Z', openedBy: { id: 'u9', name: 'Carlos Ruiz' } },
     });

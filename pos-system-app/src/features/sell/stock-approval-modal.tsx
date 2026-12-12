@@ -6,14 +6,9 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { styles as sell } from './styles';
 
-/** What approving does for one product short of `missing` units. */
 const entryText = (missing: number) =>
   `Se creará una entrada automática de ${missing} ${missing === 1 ? 'unidad' : 'unidades'} para poder venderlo`;
 
-/**
- * The owner sells a product short of stock: it says what is missing and the
- * owner approves it on the spot (#328). «Rechazar» goes back to the cart.
- */
 export function StockApprovalModal({
   shortages,
   onApprove,

@@ -18,7 +18,6 @@ export function CustomersScreen() {
   const customers = useCustomers(search);
   const items = customers.data?.pages.flatMap((page) => page.data) ?? [];
 
-  // An answer of the API says why; anything else is the connection.
   const failure = customers.error instanceof ApiClientError ? customers.error.message : OFFLINE_MESSAGE;
 
   return (
@@ -39,7 +38,6 @@ export function CustomersScreen() {
       </View>
 
       {customers.isError && items.length > 0 && (
-        // The list stays: only what failed (a refresh or the next page) is offered again.
         <View style={styles.banner}>
           <Text accessibilityRole="alert" style={[styles.bannerText, { color: colors.destructive }]}>
             {failure}

@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '@/ui/theme';
 
-/** A figure of the shift, read as one by screen readers. */
 export function Row({ label, value }: { label: string; value: string }) {
   const colors = useColors();
   return (

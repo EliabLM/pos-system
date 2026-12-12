@@ -7,7 +7,7 @@
 
 - **La cookie se pone a mano** con `getCookie`, porque la app no tiene un almacén de cookies. En ese caso la petición va con `credentials: 'omit'`, para que sea la única que se envía.
 - **`newIdempotencyKey` tiene tres fuentes.** React Native puede no traer `crypto`. Sin una fuente segura usa `Math.random`: la clave no es un secreto, solo tiene que ser única para una persona en 24 horas ([0003](./0003-idempotencia-de-las-escrituras.md)).
-- **`uploadImage` acepta `{ uri, name, type }`.** Es lo que lee el `FormData` de React Native. Los tipos de la web solo conocen `Blob`, y de ahí la conversión de tipo.
+- **`uploadImage` acepta `{ uri, name, type }`.** Es lo que lee el `FormData` de React Native. Los tipos de la web solo conocen `Blob`, y de ahí la conversión de tipo. La app le pasa un `File` de `expo-file-system` porque el `fetch` de Expo no envía el objeto `{ uri, name, type }`.
 - **El cuerpo de esa subida se convierte a `{ file: string }`**, que es como el contrato describe el campo multipart. Lo que viaja es el formulario.
 
 ## Consecuencias

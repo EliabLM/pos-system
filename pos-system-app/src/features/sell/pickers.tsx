@@ -10,7 +10,6 @@ import type { addOne } from './cart';
 import { styles } from './styles';
 import { useCustomerSearch, useProductSearch } from './use-sell';
 
-/** Searches the catalogue; a product out of stock shows «Sin stock» and can still be added. */
 export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof addOne>[1]) => void }) {
   const colors = useColors();
   const [text, setText] = useState('');
@@ -61,7 +60,6 @@ export function ProductPicker({ onAdd }: { onAdd: (product: Parameters<typeof ad
   );
 }
 
-/** Searches the customers of the organization. */
 export function CustomerPicker({ onSelect }: { onSelect: (customer: { id: string; name: string }) => void }) {
   const colors = useColors();
   const [text, setText] = useState('');

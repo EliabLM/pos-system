@@ -1,7 +1,7 @@
 # La sesión se lee de la base en cada petición
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #19, #69, #176 y #242; escrita aquí en la limpieza de comentarios (#428, spec #424). El cambio de contraseña corta los asistentes desde #449.
-> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`), `updateMember` de `packages/core/src/adapters/prisma/users.ts`, `user-form-sheet.tsx` de la web y toda entrada que crea su instancia con `createAuth()`.
+> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`), `pos-system-app/src/features/session/` y `src/app/_layout.tsx` de la app, `updateMember` de `packages/core/src/adapters/prisma/users.ts`, `user-form-sheet.tsx` de la web y toda entrada que crea su instancia con `createAuth()`.
 
 El actor busca la sesión en la tabla `sessions` cada vez, sin la caché en cookie de Better Auth. Así, cerrar la sesión o borrar su fila deja fuera a esa persona en la siguiente petición. Cambiar una contraseña desde Usuarios y dar de baja a alguien se apoyan en eso: borran sus sesiones.
 
@@ -39,3 +39,12 @@ Ampliado en la limpieza de comentarios (#434, spec #424).
 - Los mensajes de Better Auth están en inglés y los de nuestros hooks en español. Cuando `authErrorMessage` no reconoce el estado ni el código, muestra el mensaje del error solo si parece uno de los nuestros; si no, uno general.
 - **Al cerrar sesión se borra lo que la web guardó**, para que la siguiente persona en la misma pestaña no vea datos de la anterior: la caché de TanStack Query y el store persistido en `sessionStorage` (`performLogoutCleanup`). La salida desde una invitación borra el store y recarga la página.
 
+## En la app
+
+Ampliado en la limpieza de comentarios (#435, spec #424).
+
+- **Antes de `/me` se llama a `/api/auth/get-session`.** `/me` renueva la sesión en la base sin decirlo, y solo `/api/auth` entrega el nuevo vencimiento al teléfono.
+- **Cerrar sesión borra la del teléfono aunque no haya red.** El plugin de Expo vacía el almacén antes de enviar la petición, y el fallo se ignora.
+- **Una sesión guardada que no se pudo comprobar cuenta como iniciada.** Se abren las pestañas: Inicio muestra el error de sus lecturas, su «Reintentar» vuelve a preguntar quién es, y Perfil permite salir.
+- **Las pestañas leen quién es sin preguntar** (`useKnownRole`). Si preguntaran después de un fallo, la app volvería a cargar, las desmontaría y las montaría para preguntar otra vez, sin fin.
+- **`retryMe` es solo para algo que la persona hace** (tocar o deslizar), porque mientras pregunta la app vuelve a cargar.

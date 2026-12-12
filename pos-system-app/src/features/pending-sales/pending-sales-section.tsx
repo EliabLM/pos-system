@@ -9,10 +9,6 @@ import { radius, useColors } from '@/ui/theme';
 import { pendingStatusLabel } from './format';
 import { usePendingSales } from './use-pending-sales';
 
-/**
- * Above the list of sales, the administrator's ventas pendientes de aprobación
- * with their status. The owner's are in its own inbox; with none, nothing shows.
- */
 export function PendingSalesSection() {
   const colors = useColors();
   const { data: me } = useMe();

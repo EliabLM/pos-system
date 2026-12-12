@@ -12,7 +12,6 @@ export interface ProductFilters {
   brandId?: string | undefined;
 }
 
-/** The catalogue page by page, searched and filtered in the API. */
 export function useProducts({ search, categoryId, brandId }: ProductFilters) {
   return useInfiniteQuery({
     queryKey: ['products', search, categoryId ?? null, brandId ?? null],
@@ -32,12 +31,10 @@ export function useProducts({ search, categoryId, brandId }: ProductFilters) {
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.pageInfo.nextCursor,
-    // While a new search loads, the list of before stays instead of going blank.
     placeholderData: keepPreviousData,
   });
 }
 
-/** `value` once it stops changing for `delay` ms: one request per search, not per key. */
 export function useSettled(value: string, delay = 300): string {
   const [settled, setSettled] = useState(value);
   useEffect(() => {

@@ -7,7 +7,6 @@ import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import type { useReceivePurchase } from './use-receive-purchase';
 
-/** «Recibir», with a confirmation: a received compra cannot be undone from here. */
 export function ReceivePurchase({ id, receive }: { id: string; receive: ReturnType<typeof useReceivePurchase> }) {
   const colors = useColors();
   const [asking, setAsking] = useState(false);

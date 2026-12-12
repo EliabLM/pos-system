@@ -14,7 +14,6 @@ import { day, statusLabel } from './format';
 import { NO_FILTERS, SaleFilters } from './sale-filters';
 import { PAGE_SIZE, useSales } from './use-sales';
 
-/** The list of ventas: an administrator sees its store's, the owner every store's. */
 export function SalesScreen() {
   const colors = useColors();
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -44,12 +43,10 @@ export function SalesScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <SaleRow sale={item} />}
-        // An element, not a component: the date fields keep their focus.
         ListHeaderComponent={
           <View>
             <PendingSalesSection />
             <SaleFilters value={filters} onChange={setFilters} />
-            {/* With sales on screen they stay, and the failure goes above them. */}
             {items.length > 0 && failed}
           </View>
         }

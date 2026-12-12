@@ -20,7 +20,6 @@ let api: ReturnType<typeof fakeApi>;
 
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 
-/** The Vender tab of someone signed in. */
 async function openSell() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -29,7 +28,6 @@ async function openSell() {
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
-/** Searches the catalogue and adds the product. */
 async function add(search: string, name: string) {
   await fireEvent.changeText(await screen.findByLabelText('Buscar producto'), search);
   await fireEvent.press(await screen.findByRole('button', { name: `Agregar ${name}` }));
@@ -151,7 +149,6 @@ describe('cobrar', () => {
       },
     ]);
 
-    // A new sale starts empty.
     await press('Nueva venta');
     expect(await screen.findByLabelText('Buscar producto')).toBeTruthy();
     expect(screen.queryByLabelText(/^Cantidad de/)).toBeNull();
@@ -228,7 +225,6 @@ describe('cobrar', () => {
 });
 
 describe('el propietario vende sin stock', () => {
-  /** Three Panela, with none left, ready to charge. */
   async function chargeWithoutStock() {
     await openSell();
     await add('pan', 'Panela');
@@ -246,7 +242,6 @@ describe('el propietario vende sin stock', () => {
     await add('pan', 'Panela');
     await add('ace', 'Aceite');
     await chooseSeller('Laura');
-    // Someone else sold meanwhile.
     const rice = api.products.find((item) => item.name === 'Arroz');
     if (rice) rice.currentStock = 0;
 

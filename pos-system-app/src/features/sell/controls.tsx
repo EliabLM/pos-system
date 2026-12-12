@@ -7,7 +7,6 @@ import { Button } from '@/ui/button';
 import { useColors } from '@/ui/theme';
 import { styles } from './styles';
 
-/** The method and amount of one payment of the sale. */
 export function PaymentFields({
   number,
   methods,
@@ -57,7 +56,6 @@ export function PaymentFields({
   );
 }
 
-/** One radio of a group of choices. */
 export function Choice({
   label,
   accessibilityLabel,
@@ -82,7 +80,6 @@ export function Choice({
   );
 }
 
-/** A group of radios over a catalogue the API lists. */
 export function Choices<Item extends { id: string }>({
   label,
   query,
@@ -122,7 +119,6 @@ export function Choices<Item extends { id: string }>({
   );
 }
 
-/** − and + around a quantity. */
 export function Stepper({
   label,
   onPress,

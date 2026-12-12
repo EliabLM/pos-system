@@ -13,7 +13,6 @@ export interface StoreChoice {
 
 const ALL = 'Todas las tiendas';
 
-/** The owner's choice of store, in a sheet like the filters of Productos. `null`: all of them. */
 export function StoreSelector({ selected, onSelect }: { selected: StoreChoice | null; onSelect: (store: StoreChoice | null) => void }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);

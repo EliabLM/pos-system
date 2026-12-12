@@ -8,7 +8,6 @@ import { detail, fakeApi, ME, PASSWORD, product } from '../../../test/stubs/fake
 
 let api: ReturnType<typeof fakeApi>;
 
-/** Opens the app signed in, with `shown` listed and its detail ready to be opened. */
 async function openDetailOf(shown: ReturnType<typeof detail>) {
   api.products = [product(shown.name, { ...shown })];
   api.details.set(shown.id, shown);

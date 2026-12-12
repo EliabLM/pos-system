@@ -13,7 +13,6 @@ let api: ReturnType<typeof fakeApi>;
 const ARROZ = detail('Arroz', { currentStock: 10 });
 const KEY = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
-/** Signed in, on the detail of Arroz opened from the list. */
 async function openArroz() {
   api.products = [product('Arroz', { currentStock: 10 })];
   api.details.set(ARROZ.id, ARROZ);
@@ -102,7 +101,6 @@ describe('con mala señal', () => {
     await press('Guardar entrada');
     await screen.findByText(OFFLINE_MESSAGE);
 
-    // Another note would go with another key, and the 5 units could be added twice.
     await type('Nota (opcional)', 'Otra nota');
     await type('Unidades que entran', '6');
 

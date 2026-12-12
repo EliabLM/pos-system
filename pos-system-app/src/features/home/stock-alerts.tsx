@@ -10,18 +10,14 @@ import { radius, useColors, type Colors } from '@/ui/theme';
 type StockAlert = DashboardStockAlerts['data'][number];
 type Severity = StockAlert['severity'];
 
-/** How many show before «Ver las N alertas». */
 const SHOWN = 5;
 
-/** The names the web gives each severity. */
 const SEVERITY_LABELS: Record<Severity, string> = { critical: 'Crítico', warning: 'Urgente', info: 'Advertencia' };
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
 
-/** Out of stock is already over; one that did not sell has no date and goes last. */
 const daysLeft = (alert: StockAlert) =>
   alert.currentStock === 0 ? 0 : (alert.daysUntilStockout ?? Number.MAX_SAFE_INTEGER);
 
-/** The most severe first and, within each severity, the one that runs out sooner. */
 const mostUrgentFirst = (alerts: StockAlert[]) =>
   [...alerts].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || daysLeft(a) - daysLeft(b));
 
@@ -32,7 +28,6 @@ function whenItRunsOut({ currentStock, daysUntilStockout: days }: StockAlert) {
   return days === 1 ? 'Se agota en 1 día' : `Se agota en ${days} días`;
 }
 
-/** The products at or under their minimum stock; each one opens its detail. */
 export function StockAlerts({ alerts }: { alerts: StockAlert[] }) {
   const colors = useColors();
   const [all, setAll] = useState(false);

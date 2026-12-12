@@ -10,7 +10,6 @@ let api: ReturnType<typeof fakeApi>;
 
 const OFFLINE = 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo';
 
-/** The Turno tab of someone signed in with a shift open. */
 async function openShiftTab() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
@@ -24,7 +23,6 @@ async function fill(amount: string, reason: string) {
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
-/** A line of the summary: its label and value are read together. */
 const line = (label: string, value: string) =>
   screen.findByLabelText(new RegExp(`^${label}: \\$?\\s?${value.replace('.', '\\.')}$`));
 
@@ -159,7 +157,6 @@ describe('ingresos y retiros', () => {
     api.dropNextMovementAnswer = true;
     await press('Registrar retiro');
     await screen.findByText(OFFLINE);
-    // The refresh after the write fails too, once its own retry is spent.
     const stale = 'No se pudo actualizar el turno. Desliza hacia abajo para intentarlo de nuevo';
     expect(await screen.findByText(stale, {}, { timeout: 5000 })).toBeTruthy();
 
@@ -196,7 +193,6 @@ describe('ingresos y retiros', () => {
     await fireEvent.changeText(screen.getByLabelText('Base contada'), '10000');
 
     api.failNextWriteAnswer = 500;
-    // The refresh after the write does not show the opening yet when the person retries.
     api.staleShiftReads = true;
     await press('Abrir turno');
     await screen.findByText('Ocurrió un error inesperado');

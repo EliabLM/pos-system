@@ -12,7 +12,6 @@ let api: ReturnType<typeof fakeApi>;
 
 const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
 
-/** Signed in, on the Productos tab. */
 async function openApp() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app', { initialUrl: '/products' });
@@ -119,7 +118,6 @@ describe('recibir una compra', () => {
     await press('Reintentar');
 
     expect(await screen.findByLabelText('Estado: Recibida')).toBeTruthy();
-    // The first one never arrived; both were sent with the same key.
     expect(api.sentKeys).toHaveLength(2);
     expect(api.sentKeys[1]).toBe(api.sentKeys[0]);
   });
@@ -127,7 +125,6 @@ describe('recibir una compra', () => {
   it('si ya no está pendiente dice por qué y muestra cómo quedó', async () => {
     await openPending();
     await press('Recibir');
-    // Someone cancelled it from the web meanwhile.
     api.purchases = api.purchases.map((item) => ({ ...item, status: 'CANCELLED' }));
     await press('Sí, recibir');
 
@@ -143,7 +140,6 @@ describe('lista de compras', () => {
     api.offlinePaths.add('/api/v1/purchases');
     await press('Compras pendientes');
 
-    // A read is tried once more, a second later, before saying so.
     expect(await screen.findByText(OFFLINE_MESSAGE, {}, { timeout: 3000 })).toBeTruthy();
 
     api.offlinePaths.clear();
