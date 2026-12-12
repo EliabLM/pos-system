@@ -226,7 +226,7 @@ test('cambiar la contraseña de un miembro queda registrado sin la contraseña',
   assert.equal(row.actorUserId, owner.id);
   assert.equal(row.action, 'PASSWORD_CHANGE');
   assert.equal(row.targetType, 'user');
-  assert.deepEqual(row.newValues, { closedSessions: 1 });
+  assert.deepEqual(row.newValues, { closedSessions: 1, disconnectedAssistants: 0 });
   assert.equal(row.oldValues, null);
   const account = await db.account.findFirstOrThrow({ where: { userId: member.id } });
   const stored = JSON.stringify(row);

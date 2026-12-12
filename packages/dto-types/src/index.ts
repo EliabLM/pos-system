@@ -1153,7 +1153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cambiar la contraseña de una persona; cierra todas sus sesiones. Solo el propietario */
+        /** Cambiar la contraseña de una persona; cierra todas sus sesiones y desconecta sus asistentes. Solo el propietario */
         post: operations["changeMemberPassword"];
         delete?: never;
         options?: never;
@@ -10281,7 +10281,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Contraseña cambiada y sesiones cerradas */
+            /** @description Contraseña cambiada, sesiones cerradas y asistentes desconectados */
             204: {
                 headers: {
                     [name: string]: unknown;

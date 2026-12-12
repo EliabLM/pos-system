@@ -4,7 +4,7 @@ import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import type { HttpMethod } from '../contract/route.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
-import { APP_HEADERS, createTenantFixtures, nextIp, signIn, type Member, type Tenant } from '../test/fixtures.js';
+import { APP_HEADERS, createTenantFixtures, nextIp, PASSWORD, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
 const USERS = '/api/v1/users';
 const USER = '/api/v1/users/{id}';
@@ -303,6 +303,54 @@ describe('usuarios y membresías por HTTP', () => {
       const audit = await db.auditLog.findFirstOrThrow({ where: { targetId: member.id, action: 'PASSWORD_CHANGE' } });
       expect(JSON.stringify(audit)).not.toContain(NEW_PASSWORD);
       expect(JSON.stringify(audit)).not.toMatch(/\$2[aby]\$/);
+    });
+
+    it('desconecta sus asistentes y la auditoría dice cuántos', async () => {
+      const { member } = await newAdmin('clave-asistentes');
+
+      await send('post', PASSWORD_PATH, owner, member.id, { password: NEW_PASSWORD });
+
+      expect(await lifecycleOf(member.id)).toMatchObject({ sessions: 0, connections: 0, refreshTokens: 0 });
+      const res = await request(app).get(AUDIT).query({ limit: 1 }).set('cookie', owner);
+      expect(res.body.data).toMatchObject([
+        {
+          event: 'user.password_changed',
+          description: `${member.name} · sesiones cerradas: 2 · asistentes desconectados: 1`,
+        },
+      ]);
+    });
+
+    it('si no se pueden desconectar los asistentes, la contraseña no cambia', async () => {
+      const { member, cookie } = await newAdmin('clave-a-medias');
+      await db.$executeRawUnsafe(`
+        CREATE OR REPLACE FUNCTION fail_449() RETURNS trigger AS $$
+        BEGIN RAISE EXCEPTION 'falla de prueba 449'; END $$ LANGUAGE plpgsql`);
+      await db.$executeRawUnsafe(`
+        CREATE TRIGGER fail_449 BEFORE DELETE ON oauth_consents FOR EACH ROW
+        WHEN (OLD.user_id = '${member.id}') EXECUTE FUNCTION fail_449()`);
+      try {
+        const res = await send('post', PASSWORD_PATH, owner, member.id, { password: NEW_PASSWORD });
+        expect(res.status).toBe(500);
+      } finally {
+        await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS fail_449 ON oauth_consents');
+        await db.$executeRawUnsafe('DROP FUNCTION IF EXISTS fail_449()');
+      }
+      expect(await lifecycleOf(member.id)).toMatchObject({ sessions: 2, connections: 1, refreshTokens: 1 });
+      expect(await me(cookie)).toBe(200);
+      expect(await signInStatus(member.email, NEW_PASSWORD)).toBe(401);
+    });
+
+    it('nadie cambia su contraseña por Better Auth, que no desconectaría sus asistentes', async () => {
+      const { member, cookie } = await newAdmin('clave-propia');
+
+      const res = await request(app)
+        .post('/api/auth/change-password')
+        .set({ ...APP_HEADERS, 'x-forwarded-for': nextIp(), cookie })
+        .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: true });
+
+      expect(res.status).toBe(404);
+      expect(await signInStatus(member.email, NEW_PASSWORD)).toBe(401);
+      expect(await signInStatus(member.email, PASSWORD)).toBe(200);
     });
 
     it('exige la política de contraseñas del registro y rechaza campos desconocidos', async () => {

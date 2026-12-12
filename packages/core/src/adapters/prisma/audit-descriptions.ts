@@ -70,7 +70,12 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'user.restored':
       return `${target} · ${role(after.role)}`;
     case 'user.password_changed':
-      return `${target} · sesiones cerradas: ${text(after.closedSessions)}`;
+      return [
+        `${target} · sesiones cerradas: ${text(after.closedSessions)}`,
+        ...(typeof after.disconnectedAssistants === 'number'
+          ? [`asistentes desconectados: ${after.disconnectedAssistants}`]
+          : []),
+      ].join(' · ');
     case 'purchase.received':
       return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
     case 'purchase.cancelled':

@@ -212,6 +212,23 @@ describe('asistentes conectados (#336)', () => {
     expect((await refresh(provider)).ok).toBe(false);
   });
 
+  it('cambiar la contraseña de un administrador desconecta sus asistentes', async () => {
+    const tenant = await fixtures.createTenant('conexiones-clave');
+    const provider = await connect(tenant.admin);
+    const ownerProvider = await connect(tenant.owner);
+    expect(await mcpStatus(provider)).toBe(200);
+
+    const res = await request(app)
+      .post(`/api/v1/users/${tenant.admin.id}/password`)
+      .set('cookie', await signIn(app, tenant.owner.email))
+      .send({ password: 'Otra#Clave2026' });
+
+    expect(res.status).toBe(204);
+    expect(await mcpStatus(provider)).toBe(401);
+    expect((await refresh(provider)).ok).toBe(false);
+    expect(await mcpStatus(ownerProvider)).toBe(200);
+  });
+
   it('reintentar con la misma Idempotency-Key responde lo mismo', async () => {
     const tenant = await fixtures.createTenant('conexiones-reintento');
     await connect(tenant.owner);
