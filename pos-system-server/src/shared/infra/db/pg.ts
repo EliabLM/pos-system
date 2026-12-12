@@ -15,8 +15,7 @@ export function createDatabaseCheck(
       max: 1,
       connectionTimeoutMillis: connectionTimeoutMs,
       idleTimeoutMillis: 30_000,
-    });
-    pool.on('error', () => undefined);
+    }).on('error', () => undefined);
     await pool.query('SELECT 1');
   };
 }
