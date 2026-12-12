@@ -51,7 +51,6 @@ export function UsersFilters({
 
   return (
     <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {/* Search */}
       <div className="space-y-2">
         <Label htmlFor="filter-search" className="text-sm font-medium">
           Buscar
@@ -75,7 +74,6 @@ export function UsersFilters({
         </div>
       </div>
 
-      {/* Role Filter */}
       <div className="space-y-2">
         <Label htmlFor="filter-role" className="text-sm font-medium">
           Rol
@@ -92,7 +90,6 @@ export function UsersFilters({
         </Select>
       </div>
 
-      {/* Status Filter */}
       <div className="space-y-2">
         <Label htmlFor="filter-status" className="text-sm font-medium">
           Estado
@@ -109,7 +106,6 @@ export function UsersFilters({
         </Select>
       </div>
 
-      {/* Store Filter */}
       <div className="space-y-2">
         <Label htmlFor="filter-store" className="text-sm font-medium">
           Tienda
@@ -130,7 +126,6 @@ export function UsersFilters({
         </Select>
       </div>
 
-      {/* Email Verified Filter */}
       <div className="space-y-2">
         <Label htmlFor="filter-email-verified" className="text-sm font-medium">
           Verificación de Email
@@ -147,7 +142,6 @@ export function UsersFilters({
         </Select>
       </div>
 
-      {/* Clear Filters Button */}
       <div className="flex items-end sm:col-span-2 lg:col-span-3 xl:col-span-1">
         <Button
           variant="ghost"

@@ -51,22 +51,18 @@ export function DashboardHeader({
   const user = useStore((state) => state.user);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch active stores for the organization (only for OWNER users)
   const { data: stores } = useActiveStores();
 
-  // RBAC: Determine if user is an ADMIN (can only see their assigned store)
   const isOwner = user?.role === 'OWNER';
   const isAdmin = user?.role === 'ADMIN';
   const userStoreName = user?.store?.name;
 
-  // Handle manual refresh
   const handleRefresh = async () => {
     if (onRefresh && !isRefreshing) {
       setIsRefreshing(true);
       try {
         await onRefresh();
       } finally {
-        // Add a minimum delay to show the animation
         setTimeout(() => setIsRefreshing(false), 500);
       }
     }
@@ -74,7 +70,6 @@ export function DashboardHeader({
 
   return (
     <div className="flex flex-col gap-4 border-b bg-background pb-4 mb-6">
-      {/* Title and Breadcrumb Section */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -100,11 +95,8 @@ export function DashboardHeader({
         </Breadcrumb>
       </div>
 
-      {/* Filters and Actions Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left side: Refresh and Timestamp */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Refresh Button with Tooltip */}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -128,9 +120,7 @@ export function DashboardHeader({
           <DashboardFreshness />
         </div>
 
-        {/* Right side: Store Selector for OWNER or Badge for ADMIN */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Store Selector for OWNER */}
           {isOwner && onStoreChange && (
             <div className="flex items-center gap-2">
               <Label
@@ -169,7 +159,6 @@ export function DashboardHeader({
             </div>
           )}
 
-          {/* Badge for ADMIN - showing assigned store */}
           {isAdmin && userStoreName && (
             <Badge variant="secondary" className="gap-1.5 text-sm px-3 py-1.5">
               <IconBuildingStore className="h-4 w-4" />
@@ -177,7 +166,6 @@ export function DashboardHeader({
             </Badge>
           )}
 
-          {/* Quick Actions */}
           <Button asChild className="gap-2">
             <Link href="/dashboard/sales/new">
               <IconPlus className="h-4 w-4" />

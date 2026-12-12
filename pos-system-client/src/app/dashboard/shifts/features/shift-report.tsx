@@ -8,7 +8,6 @@ import { Separator } from '@/components/ui/separator';
 import type { ShiftReport } from '@/hooks/useShifts';
 import { dateTime, money } from './shift-format';
 
-/** Full close report (#77, #82): base, movements, payments, arqueo, note, sales and forced mark. */
 export const ShiftReportView = ({ report }: { report: ShiftReport }) => {
   const shift = report.shift;
   const difference = shift.difference ?? 0;

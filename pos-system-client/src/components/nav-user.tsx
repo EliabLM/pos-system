@@ -42,13 +42,10 @@ export function NavUser() {
       const result = await logoutUser();
 
       if (result.status === 200) {
-        // Perform complete cleanup: clear query cache and sessionStorage
         performLogoutCleanup(queryClient);
 
-        // Show success message
         toast.success('Sesión cerrada exitosamente');
 
-        // Redirect to login
         window.location.href = '/auth/login';
       } else {
         toast.error(result.message || 'Error al cerrar sesión');
@@ -59,7 +56,6 @@ export function NavUser() {
     }
   };
 
-  // Get user initials for avatar fallback
   const getUserInitials = () => {
     if (!user?.name) return 'U';
     const parts = user.name.trim().split(/\s+/);
@@ -122,14 +118,6 @@ export function NavUser() {
                 <IconUserCircle />
                 Mi Perfil
               </DropdownMenuItem>
-              {/* <DropdownMenuItem>
-                <IconCreditCard />
-                Facturas
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <IconNotification />
-                Notificaciones
-              </DropdownMenuItem> */}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>

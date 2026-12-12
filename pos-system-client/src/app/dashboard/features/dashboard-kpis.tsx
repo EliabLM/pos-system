@@ -11,18 +11,13 @@ interface DashboardKpisProps {
 }
 
 export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
-  // Get user from Zustand store
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
-  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
-  // Fetch KPIs data
   const { data: kpis, isLoading, error } = useKPIs(organizationId, storeId);
 
-  // Error state
   if (error) {
     return (
       <Alert variant="destructive">
@@ -33,7 +28,6 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
     );
   }
 
-  // No data state (only show when not loading and no data)
   if (!isLoading && !kpis) {
     return (
       <Alert>
@@ -44,7 +38,6 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
 
   return (
     <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-      {/* Daily Sales KPI */}
       <KpiCard
         title="Ventas del día"
         value={kpis?.totalSales || 0}
@@ -61,7 +54,6 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
         loading={isLoading}
       />
 
-      {/* Number of Transactions KPI */}
       <KpiCard
         title="Número de transacciones"
         value={kpis?.totalTransactions || 0}
@@ -77,7 +69,6 @@ export function DashboardKpis({ selectedStoreId }: DashboardKpisProps) {
         loading={isLoading}
       />
 
-      {/* Average Ticket KPI */}
       <KpiCard
         title="Ticket promedio"
         value={kpis?.averageTicket || 0}

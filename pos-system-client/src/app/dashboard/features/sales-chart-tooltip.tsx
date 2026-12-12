@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react';
 
-/**
- * Format currency values for display
- * @param value - Numeric value to format
- * @returns Formatted currency string (e.g., "$1,234.56")
- */
 export function formatCurrency(value: number): string {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -20,9 +15,6 @@ interface SalesChartTooltipProps {
   payload?: ReadonlyArray<{ dataKey?: unknown; value?: unknown; color?: string }>;
 }
 
-/**
- * Custom tooltip component for the dashboard sales chart
- */
 export function SalesChartTooltip({
   active,
   payload,

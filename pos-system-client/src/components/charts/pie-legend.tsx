@@ -4,10 +4,6 @@ export interface PieLegendItem {
   color: string;
 }
 
-/**
- * Pie chart legend rendered as HTML below the chart. Labels drawn around the
- * pie get clipped on narrow screens and overlap on small slices; this wraps.
- */
 export function PieLegend({ items }: { items: PieLegendItem[] }) {
   return (
     <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">

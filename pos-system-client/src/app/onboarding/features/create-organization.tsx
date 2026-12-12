@@ -54,7 +54,6 @@ import { useStore } from '@/store';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
 
-// Schema de validación con Yup
 const onboardingSchema = yup.object({
   businessType: yup
     .string()
@@ -117,7 +116,6 @@ const RegisterOrganizationPage = () => {
   const [isCheckingSubdomain] = useState(false);
   const [subdomainAvailable] = useState<boolean | null>(null);
 
-  // Fetch current user on mount
   useEffect(() => {
     const fetchUser = async () => {
       try {
@@ -126,7 +124,6 @@ const RegisterOrganizationPage = () => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           setCurrentUser(result.data.user as any);
         } else {
-          // User not authenticated, redirect to login
           window.location.href = '/auth/login';
         }
       } catch (error) {
@@ -164,10 +161,6 @@ const RegisterOrganizationPage = () => {
 
       setIsSubmitting(true);
 
-      // TODO - check subdomain availability
-
-      // Create organization with business type
-      // Crea la organización y la membresía OWNER del usuario de la sesión
       const resOrgDb = await createOrgMutation.mutateAsync({
         organizationData: {
           email: currentUser.email,
@@ -176,7 +169,6 @@ const RegisterOrganizationPage = () => {
           phone: data.phone,
           city: 'Cartagena',
           department: 'Bolívar',
-          // Misma normalización que el servidor (CC-POS-24).
           nit: normalizeNit(data.nit),
           taxId: null,
         },
@@ -188,18 +180,15 @@ const RegisterOrganizationPage = () => {
         return;
       }
 
-      // La sesión no guarda la organización: basta con releer el usuario.
       const current = await getCurrentUser();
       if (current.status === 200 && current.data?.user) {
         setUser(current.data.user as unknown as Parameters<typeof setUser>[0]);
       }
 
-      // Success! Redirect to dashboard
       toast.success('¡Organización creada exitosamente!');
 
       window.location.href = '/dashboard';
     } catch (error) {
-      // NIT repetido: el mensaje va junto al campo y el formulario conserva lo escrito.
       if (error instanceof Error && error.message === NIT_DUPLICATE_MESSAGE) {
         form.setError('nit', { type: 'server', message: NIT_DUPLICATE_MESSAGE }, { shouldFocus: true });
         return;
@@ -214,7 +203,6 @@ const RegisterOrganizationPage = () => {
   const watchedCompanyName = form.watch('companyName');
   const watchedSubdomain = form.watch('subdomain');
 
-  // Actualizar subdominio automáticamente cuando cambia el nombre de la empresa
   useEffect(() => {
     if (watchedCompanyName && watchedCompanyName.length >= 2) {
       const newSubdomain = createSlug(watchedCompanyName);
@@ -229,13 +217,10 @@ const RegisterOrganizationPage = () => {
       const result = await logoutUser();
 
       if (result.status === 200) {
-        // Perform complete cleanup: clear query cache and sessionStorage
         performLogoutCleanup(queryClient);
 
-        // Show success message
         toast.success('Sesión cerrada exitosamente');
 
-        // Redirect to login
         window.location.href = '/auth/login';
       } else {
         toast.error(result.message || 'Error al cerrar sesión');
@@ -246,7 +231,6 @@ const RegisterOrganizationPage = () => {
     }
   };
 
-  // Show loading state while fetching user
   if (isLoadingUser) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -258,7 +242,6 @@ const RegisterOrganizationPage = () => {
     );
   }
 
-  // If no user after loading, return null (will be redirected)
   if (!currentUser) {
     return null;
   }
@@ -282,7 +265,6 @@ const RegisterOrganizationPage = () => {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* Tipo de Negocio */}
               <FormField
                 control={form.control}
                 name="businessType"
@@ -336,7 +318,6 @@ const RegisterOrganizationPage = () => {
                 )}
               />
 
-              {/* Nombre de la empresa */}
               <FormField
                 control={form.control}
                 name="companyName"
@@ -359,7 +340,6 @@ const RegisterOrganizationPage = () => {
                 )}
               />
 
-              {/* Subdominio (solo lectura) */}
               <FormField
                 control={form.control}
                 name="subdomain"
@@ -417,7 +397,6 @@ const RegisterOrganizationPage = () => {
                 )}
               />
 
-              {/* Teléfono */}
               <FormField
                 control={form.control}
                 name="phone"
@@ -440,7 +419,6 @@ const RegisterOrganizationPage = () => {
                 )}
               />
 
-              {/* Dirección */}
               <FormField
                 control={form.control}
                 name="address"
@@ -462,7 +440,6 @@ const RegisterOrganizationPage = () => {
                 )}
               />
 
-              {/* NIT */}
               <FormField
                 control={form.control}
                 name="nit"

@@ -39,13 +39,10 @@ export function SiteHeader() {
       const result = await logoutUser();
 
       if (result.status === 200) {
-        // Perform complete cleanup: clear query cache and sessionStorage
         performLogoutCleanup(queryClient);
 
-        // Show success message
         toast.success('Sesión cerrada exitosamente');
 
-        // Redirect to login
         window.location.href = '/auth/login';
       } else {
         toast.error(result.message || 'Error al cerrar sesión');
@@ -69,7 +66,6 @@ export function SiteHeader() {
           {dbUser?.role === 'OWNER' ? 'Propietario' : 'Administrador'}
         </h1>
         <div className="ml-auto flex items-center gap-2">
-          {/* Theme Toggle */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
@@ -91,7 +87,6 @@ export function SiteHeader() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* User Menu */}
           {dbUser && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -116,12 +111,6 @@ export function SiteHeader() {
                   <IconUserCircle />
                   Mi Perfil
                 </DropdownMenuItem>
-                {/* <DropdownMenuItem
-                  onClick={() => router.push('/dashboard/settings')}
-                >
-                  <IconSettings className="mr-2 h-4 w-4" />
-                  Configuración
-                </DropdownMenuItem> */}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                   <IconLogout className="mr-2 h-4 w-4" />

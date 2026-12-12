@@ -30,7 +30,6 @@ import { authClient } from '@/lib/auth/auth-client';
 import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage, USER_EXISTS_MESSAGE } from '@/lib/auth/auth-messages';
 
-// Schema de validación con Yup (D3.4/D3.5: sin username, nombre en un campo)
 const signUpSchema = yup.object({
   name: yup
     .string()
@@ -66,7 +65,6 @@ export const RegisterForm = ({
   invitationId = null,
   ...props
 }: React.ComponentProps<'div'> & {
-  /** Invitation to come back to after this form (#20), already validated. */
   invitationId?: string | null;
 }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -92,8 +90,6 @@ export const RegisterForm = ({
     try {
       setIsLoading(true);
 
-      // Better Auth crea el usuario (sin organización ni membresía) y su
-      // sesión; el servidor vuelve a validar nombre, correo y contraseña.
       const { error } = await authClient.signUp.email({
         name: data.name.trim(),
         email: data.email.trim().toLowerCase(),
@@ -110,7 +106,6 @@ export const RegisterForm = ({
           confirmButtonText: 'Continuar',
         });
 
-        // Desde una invitación vuelve a ella; si no, crea su negocio en el onboarding
         window.location.href = returnTo ?? '/onboarding';
         return;
       }
@@ -145,7 +140,6 @@ export const RegisterForm = ({
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <div className="grid gap-6">
-                {/* Nombre y Email en una fila */}
                 <div className="grid gap-6 sm:grid-cols-2">
                   <FormField
                     control={form.control}
@@ -185,7 +179,6 @@ export const RegisterForm = ({
                   />
                 </div>
 
-                {/* Contraseñas */}
                 <div className="grid gap-3">
                   <FormField
                     control={form.control}

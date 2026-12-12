@@ -51,7 +51,6 @@ export function LoginForm({
   invitationId = null,
   ...props
 }: React.ComponentProps<'div'> & {
-  /** Invitation to come back to after this form (#20), already validated. */
   invitationId?: string | null;
 }) {
   const setUser = useStore((state) => state.setUser);
@@ -77,8 +76,6 @@ export function LoginForm({
     try {
       setIsLoading(true);
 
-      // Better Auth endpoint: checks the password, applies the attempt
-      // limit and sets the session cookie.
       const { error } = await authClient.signIn.email({
         email: data.email.trim().toLowerCase(),
         password: data.password,
@@ -95,15 +92,12 @@ export function LoginForm({
 
       toast.success('Inicio de sesión exitoso');
 
-      // Desde una invitación, de vuelta a ella; sin membresía todavía →
-      // onboarding (crear su negocio)
       window.location.href = returnTo ?? (user?.organizationId ? '/dashboard' : '/onboarding');
     } catch (error) {
       if (error && typeof error === 'object' && 'digest' in error) {
         throw error;
       }
 
-      // Para otros errores, mostrar toast
       console.error('Login error:', error);
       toast.error('Ocurrió un error inesperado. Por favor intente nuevamente.');
     } finally {

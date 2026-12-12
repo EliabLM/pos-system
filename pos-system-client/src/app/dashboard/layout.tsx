@@ -2,11 +2,6 @@ import { redirect } from 'next/navigation';
 import { ActorError, getActor, type Actor } from '@/lib/auth/actor';
 import DashboardShell from './dashboard-shell';
 
-/**
- * Dashboard only for users with a session AND an active membership: without
- * session → login; without membership → onboarding (it used to be decided by
- * the middleware from the JWT claims, #19).
- */
 async function dashboardActor(): Promise<Actor> {
   try {
     return await getActor();

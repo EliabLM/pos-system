@@ -29,7 +29,6 @@ export function KpiCard({
   suffix = '',
   className,
 }: KpiCardProps) {
-  // Format value helper
   const formatValue = (val: string | number): string => {
     if (typeof val === 'number') {
       return val.toLocaleString('es-CO', {
@@ -40,7 +39,6 @@ export function KpiCard({
     return val;
   };
 
-  // Render trend helper
   const renderTrend = () => {
     if (!trend) return null;
 
@@ -48,7 +46,6 @@ export function KpiCard({
     const isNegative = trend.value < 0;
     const isNeutral = trend.value === 0;
 
-    // Choose icon and color based on trend direction
     let TrendIcon = IconMinus;
     let colorClass = 'text-gray-600 dark:text-gray-400';
 
@@ -60,7 +57,6 @@ export function KpiCard({
       colorClass = 'text-red-600 dark:text-red-500';
     }
 
-    // Format trend value with sign
     const formattedTrend = isNeutral
       ? '0%'
       : `${isPositive ? '+' : ''}${trend.value.toLocaleString('es-CO', {
@@ -82,7 +78,6 @@ export function KpiCard({
     );
   };
 
-  // Loading state
   if (loading) {
     return (
       <Card className={className}>
@@ -98,7 +93,6 @@ export function KpiCard({
     );
   }
 
-  // Format the display value with prefix and suffix
   const formattedValue = `${prefix}${formatValue(value)}${suffix}`;
 
   return (

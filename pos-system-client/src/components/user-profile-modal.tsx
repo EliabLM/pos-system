@@ -39,7 +39,6 @@ export function UserProfileModal({
 }: UserProfileModalProps) {
   const user = useStore((state) => state.user);
 
-  // Get user initials for avatar
   const getUserInitials = (): string => {
     if (!user?.name) return 'U';
     const parts = user.name.trim().split(/\s+/);
@@ -48,7 +47,6 @@ export function UserProfileModal({
     return `${firstInitial}${lastInitial}` || 'U';
   };
 
-  // Format date for display
   const formatDate = (date: Date | string | null | undefined): string => {
     if (!date) return 'N/A';
     try {
@@ -59,7 +57,6 @@ export function UserProfileModal({
     }
   };
 
-  // Loading state
   if (!user) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,7 +82,6 @@ export function UserProfileModal({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Personal Information Section */}
           <div className="rounded-lg border p-4 space-y-4">
             <div className="flex items-start gap-4">
               <Avatar className="h-16 w-16 rounded-lg">
@@ -105,7 +101,6 @@ export function UserProfileModal({
             </div>
           </div>
 
-          {/* Role & Access Section */}
           <div className="rounded-lg border p-4 space-y-4">
             <div className="flex items-center gap-2">
               <IconShieldCheck className="h-5 w-5 text-muted-foreground" />
@@ -146,7 +141,6 @@ export function UserProfileModal({
 
           <AssistantConnections />
 
-          {/* Account Details Section */}
           <div className="rounded-lg border p-4 space-y-4">
             <div className="flex items-center gap-2">
               <IconUser className="h-5 w-5 text-muted-foreground" />

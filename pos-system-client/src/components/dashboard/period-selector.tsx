@@ -59,13 +59,10 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
               aria-label={period.ariaLabel}
               className="gap-1.5 px-3"
             >
-              {/* Icon visible on all screen sizes */}
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
 
-              {/* Text hidden on mobile, visible on sm and up */}
               <span className="hidden sm:inline">{period.label}</span>
 
-              {/* Screen reader only text for mobile */}
               <span className="sr-only sm:hidden">{period.label}</span>
             </TabsTrigger>
           );

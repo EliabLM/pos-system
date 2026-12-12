@@ -4,12 +4,6 @@ import { useState } from 'react';
 import { PeriodSelector, PeriodValue } from './period-selector';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-/**
- * Example usage of the PeriodSelector component
- *
- * This demonstrates how to integrate the period selector
- * into your dashboard pages with state management.
- */
 export function PeriodSelectorExample() {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodValue>('day');
 
@@ -20,7 +14,6 @@ export function PeriodSelectorExample() {
           <CardTitle>Period Selector Example</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Basic Usage */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Basic Usage</h3>
             <PeriodSelector value={selectedPeriod} onChange={setSelectedPeriod} />
@@ -29,7 +22,6 @@ export function PeriodSelectorExample() {
             </p>
           </div>
 
-          {/* With Custom Styling */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Centered Layout</h3>
             <div className="flex justify-center">
@@ -37,7 +29,6 @@ export function PeriodSelectorExample() {
             </div>
           </div>
 
-          {/* In a Dashboard Header */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Dashboard Header Example</h3>
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -51,7 +42,6 @@ export function PeriodSelectorExample() {
             </div>
           </div>
 
-          {/* Conditional Content Based on Period */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Conditional Content</h3>
             <PeriodSelector value={selectedPeriod} onChange={setSelectedPeriod} />
@@ -67,7 +57,6 @@ export function PeriodSelectorExample() {
         </CardContent>
       </Card>
 
-      {/* Example with data fetching */}
       <Card>
         <CardHeader>
           <CardTitle>Integration with Data Fetching</CardTitle>

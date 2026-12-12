@@ -21,16 +21,8 @@ export default function DashboardPage() {
         onStoreChange={setSelectedStoreId}
       />
 
-      {/* KPIs Principales */}
       <DashboardKpis selectedStoreId={selectedStoreId} />
 
-      {/* Fila con Gráfico y Alertas */}
-      {/*
-        Responsive Layout Strategy:
-        - Mobile (default): Stack vertically (grid-cols-1)
-        - Desktop (lg:): 2/3 chart + 1/3 alerts (grid-cols-3)
-        - Full HD (2xl:): Same 2/3 + 1/3 ratio with more breathing room
-      */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="lg:col-span-2">
           <DashboardSalesChart selectedStoreId={selectedStoreId} />
@@ -40,7 +32,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Fila con Top Productos y Cobros del día */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <DashboardTopProducts selectedStoreId={selectedStoreId} />
         <DashboardCashStatus selectedStoreId={selectedStoreId} />

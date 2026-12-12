@@ -11,18 +11,12 @@ import type { StockShortage } from '@/interfaces';
 import { automaticEntryLabel, missingLabel } from '@/lib/sale-cart';
 
 interface StockApprovalDialogProps {
-  /** What is missing of the sale the owner tried to charge; `null` closes the popup. */
   shortages: StockShortage[] | null;
   approving: boolean;
   onApprove: () => void;
-  /** Back to the cart: nothing was recorded. */
   onReject: () => void;
 }
 
-/**
- * The owner sells a product short of stock: it says what is missing and the
- * owner approves it on the spot (#328).
- */
 export const StockApprovalDialog = ({ shortages, approving, onApprove, onReject }: StockApprovalDialogProps) => (
   <Dialog open={shortages !== null} onOpenChange={(open) => !open && !approving && onReject()}>
     <DialogContent className="max-h-[90vh] overflow-y-auto">

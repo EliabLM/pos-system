@@ -34,7 +34,6 @@ const BrandsList = () => {
                 <span className='hidden @[540px]/card:block'>
                   Listado de todas las marcas
                 </span>
-                {/* <span className='@[540px]/card:hidden'>Last 3 months</span> */}
               </CardDescription>
 
               <CardAction>

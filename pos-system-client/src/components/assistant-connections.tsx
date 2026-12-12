@@ -20,7 +20,6 @@ const dayAndTime = new Intl.DateTimeFormat('es-CO', {
 
 const ACCESS: Record<Connection['access'], string> = { READ: 'Consultar', OPERATE: 'Operar' };
 
-/** Asistentes conectados of Mi Perfil (#336). */
 export function AssistantConnections() {
   const { data, error, isPending, refetch } = useAssistantConnections();
   const headingId = React.useId();
@@ -73,7 +72,6 @@ function ConnectionRow({ connection }: { connection: Connection }) {
             <span className="text-sm font-medium break-words">{name}</span>
             <Badge variant="secondary">{ACCESS[connection.access]}</Badge>
           </div>
-          {/* The name is whatever the assistant says; the domain identifies it. */}
           <p className="text-xs text-muted-foreground break-all">{domain}</p>
           <p className="text-xs text-muted-foreground">
             {connection.organization.name} · Conectado el {day.format(connection.connectedAt)}

@@ -23,10 +23,6 @@ interface StoreGroup {
   registers: CashRegisterWithStore[];
 }
 
-/**
- * Cash registers screen: the owner adds, renames and deactivates the registers
- * of each store; an ADMIN only sees the ones of its assigned store, read-only.
- */
 const CashRegistersList = () => {
   const user = useStore((state) => state.user);
   const isOwner = user?.role === 'OWNER';
@@ -53,7 +49,6 @@ const CashRegistersList = () => {
       group.registers.push(register);
       byStore.set(group.id, group);
     }
-    // The admin reads its own store only; the owner also sees stores without cajas yet.
     return [...byStore.values()].filter((group) => group.registers.length > 0 || isOwner);
   }, [stores.data, registers.data, isOwner]);
 
@@ -102,8 +97,6 @@ const CashRegistersList = () => {
 
   const loading = registers.isFetching && !registers.data;
 
-  // A failed read (403 because the admin has no store, 500, offline) is shown as
-  // an error with retry, never as an empty list.
   const errorView = registers.isError && (
     <div className="px-4 lg:px-6">
       <Alert variant="destructive">

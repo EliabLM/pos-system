@@ -4,7 +4,6 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SalesChartTooltip } from './sales-chart-tooltip';
 
-// tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").
 Object.assign(globalThis, { React });
 
 const render = (dataKey: string): string =>

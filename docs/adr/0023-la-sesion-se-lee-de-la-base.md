@@ -1,7 +1,7 @@
 # La sesión se lee de la base en cada petición
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #19, #69, #176 y #242; escrita aquí en la limpieza de comentarios (#428, spec #424). El cambio de contraseña corta los asistentes desde #449.
-> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`), `updateMember` de `packages/core/src/adapters/prisma/users.ts` y toda entrada que crea su instancia con `createAuth()`.
+> **Aplica a:** `packages/core/src/adapters/auth/` (`actor.ts`, `auth.ts`, `options.ts`, `env.ts`), `updateMember` de `packages/core/src/adapters/prisma/users.ts`, `user-form-sheet.tsx` de la web y toda entrada que crea su instancia con `createAuth()`.
 
 El actor busca la sesión en la tabla `sessions` cada vez, sin la caché en cookie de Better Auth. Así, cerrar la sesión o borrar su fila deja fuera a esa persona en la siguiente petición. Cambiar una contraseña desde Usuarios y dar de baja a alguien se apoyan en eso: borran sus sesiones.
 
@@ -13,6 +13,8 @@ El actor busca la sesión en la tabla `sessions` cada vez, sin la caché en cook
 - En una sola transacción guarda la contraseña, borra las sesiones, borra las conexiones de asistente y lo registra en la auditoría con cuántas sesiones y cuántos asistentes fueron.
 - `createAuth` cierra `/change-password` de Better Auth: cambiaría la contraseña sin cortar los asistentes ni dejar auditoría. Ninguna pantalla lo usaba. Quien lo abra hace antes esas dos cosas en la misma transacción.
 - No hay restablecimiento por correo. Quien lo configure hace lo mismo.
+
+En Usuarios de la web, la hoja de editar sigue montada cuando está cerrada. Por eso borra la contraseña escrita al cerrarse: si sobreviviera, se guardaría en la siguiente persona que se edite. Los campos se declaran `new-password` para que un gestor de contraseñas no los llene con la del propietario.
 
 ## Quién puede entrar
 

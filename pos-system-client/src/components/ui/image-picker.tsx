@@ -42,7 +42,6 @@ export function ImagePicker({
         Imagen
       </label>
 
-      {/* Hidden file input */}
       <Input
         ref={fileInputRef}
         type="file"
@@ -77,7 +76,6 @@ export function ImagePicker({
               alt="Imagen del producto"
               className="rounded-md mx-auto object-cover max-h-[300px] w-auto"
             />
-            {/* Overlay on hover */}
             <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-md flex items-center justify-center">
               <div className="text-white text-center">
                 <Upload className="w-8 h-8 mx-auto mb-2" />

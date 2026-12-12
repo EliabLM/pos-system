@@ -12,11 +12,6 @@ import { getCurrentUser } from '@/actions/auth';
 import { hasRouteAccess, getUnauthorizedRedirect } from '@/lib/rbac';
 import type { ActorRole } from '@/lib/auth/actor';
 
-/**
- * Client part of the dashboard layout. The server layout already checked the
- * session and the membership; here only the UI redirect by role (lib/rbac):
- * the real permission check is requireActor() in every action.
- */
 const DashboardShell = ({
   children,
   role,
@@ -39,22 +34,18 @@ const DashboardShell = ({
       try {
         const result = await getCurrentUser();
 
-        // Handle authentication errors
         if (result.status === 401) {
-          // Not authenticated or session expired
           setUser(null);
           window.location.href = '/auth/login';
           return;
         }
 
-        // Handle account deactivation
         if (result.status === 403) {
           setUser(null);
           window.location.href = '/auth/login';
           return;
         }
 
-        // Handle success
         if (result.status === 200 && result.data?.user) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           setUser(result.data.user as any);
@@ -71,7 +62,6 @@ const DashboardShell = ({
     fetchUser();
   }, [setUser]);
 
-  // Show loading state while fetching user
   if (isLoading || !canSeeRoute) {
     return (
       <div className="flex h-screen w-full items-center justify-center">

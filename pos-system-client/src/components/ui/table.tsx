@@ -91,8 +91,6 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
-// Empty and loading rows. The cell is as wide as the whole table, so the
-// content takes the visible width and stays put while the table scrolls.
 function TableMessageCell({
   className,
   children,

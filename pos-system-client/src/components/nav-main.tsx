@@ -22,11 +22,9 @@ export function NavMain({
     title: string;
     url: string;
     icon?: Icon;
-    /** A counter next to the title; hidden at 0. */
     badge?: number;
   }[];
 }) {
-  // State to control QuickSaleDialog visibility
   const [quickSaleOpen, setQuickSaleOpen] = useState(false);
 
   return (
@@ -74,14 +72,10 @@ export function NavMain({
         </SidebarMenu>
       </SidebarGroupContent>
 
-      {/* QuickSaleDialog Component */}
       <QuickSaleDialog
         open={quickSaleOpen}
         onOpenChange={setQuickSaleOpen}
-        onSuccess={() => {
-          // Optional: Additional success handling can be added here
-          // e.g., refresh data, show additional notifications, etc.
-        }}
+        onSuccess={() => {}}
       />
     </SidebarGroup>
   );

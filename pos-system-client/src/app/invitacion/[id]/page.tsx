@@ -6,11 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AcceptInvitation, SignOutAndRetry } from './accept-invitation';
 
-/**
- * Invitation link (#20). Public route: the invitee may not have an account.
- * Without a session: sign in or register with the invited e-mail and come
- * back here. With the invited e-mail: accept. With another e-mail: sign out.
- */
 export default async function InvitationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const invitation = await getInvitationLinkView(id);
