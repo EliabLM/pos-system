@@ -41,6 +41,18 @@ const schema = yup.object().shape({
   description: yup.string().nullable().notRequired().defined(),
   phone: yup.string().nullable().notRequired().defined(),
   address: yup.string().required('La dirección es requerida'),
+  city: yup
+    .string()
+    .max(255, 'La ciudad no puede tener más de 255 caracteres')
+    .nullable()
+    .notRequired()
+    .defined(),
+  department: yup
+    .string()
+    .max(255, 'El departamento no puede tener más de 255 caracteres')
+    .nullable()
+    .notRequired()
+    .defined(),
   active: yup.bool().default(true),
 });
 
@@ -66,6 +78,8 @@ const NewStore = ({
       name: itemSelected?.name ?? '',
       description: itemSelected?.description ?? '',
       address: itemSelected?.address ?? '',
+      city: itemSelected?.city ?? '',
+      department: itemSelected?.department ?? '',
       phone: selectedStore?.data?.phone ?? '',
       active: itemSelected?.isActive ?? true,
     },
@@ -85,6 +99,8 @@ const NewStore = ({
             name: data.name,
             description: data.description,
             address: data.address,
+            city: data.city,
+            department: data.department,
             phone: data.phone,
             isActive: data.active,
           },
@@ -97,8 +113,8 @@ const NewStore = ({
           description: data.description,
           address: data.address,
           saleNumberPrefix: createSlug(data.name),
-          city: 'Cartagena',
-          department: 'Bolívar',
+          city: data.city,
+          department: data.department,
           phone: data.phone,
           isActive: data.active,
         });
@@ -122,6 +138,8 @@ const NewStore = ({
       form.setValue('name', '');
       form.setValue('description', '');
       form.setValue('address', '');
+      form.setValue('city', '');
+      form.setValue('department', '');
       form.setValue('phone', '');
       form.setValue('active', true);
       return;
@@ -130,13 +148,15 @@ const NewStore = ({
     form.setValue('name', itemSelected.name);
     form.setValue('description', itemSelected.description);
     form.setValue('address', itemSelected.address);
+    form.setValue('city', itemSelected.city);
+    form.setValue('department', itemSelected.department);
     form.setValue('phone', selectedStore.data.phone);
     form.setValue('active', itemSelected.isActive);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemSelected, selectedStore.data]);
 
   return (
-    <SheetContent>
+    <SheetContent className="overflow-y-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <SheetHeader>
@@ -203,6 +223,37 @@ const NewStore = ({
                         placeholder="Dirección"
                         {...field}
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid gap-3">
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ciudad</FormLabel>
+                    <FormControl>
+                      <Input type="text" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="grid gap-3">
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Departamento</FormLabel>
+                    <FormControl>
+                      <Input type="text" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

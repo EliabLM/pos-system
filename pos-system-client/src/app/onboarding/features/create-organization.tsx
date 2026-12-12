@@ -82,6 +82,10 @@ const onboardingSchema = yup.object({
     .required('La dirección es requerida')
     .min(10, 'La dirección debe tener al menos 10 caracteres')
     .max(200, 'La dirección no puede tener más de 200 caracteres'),
+  city: yup.string().max(100, 'La ciudad no puede tener más de 100 caracteres'),
+  department: yup
+    .string()
+    .max(100, 'El departamento no puede tener más de 100 caracteres'),
   nit: yup
     .string()
     .required('El NIT es requerido')
@@ -144,6 +148,8 @@ const RegisterOrganizationPage = () => {
     defaultValues: {
       businessType: undefined,
       address: '',
+      city: '',
+      department: '',
       companyName: '',
       nit: '',
       phone: '',
@@ -167,8 +173,8 @@ const RegisterOrganizationPage = () => {
           name: data.companyName,
           address: data.address,
           phone: data.phone,
-          city: 'Cartagena',
-          department: 'Bolívar',
+          city: data.city,
+          department: data.department,
           nit: normalizeNit(data.nit),
           taxId: null,
         },
@@ -430,7 +436,7 @@ const RegisterOrganizationPage = () => {
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Ej: Calle 123 #45-67, Cartagena, Colombia"
+                        placeholder="Ej: Calle 123 #45-67"
                         {...field}
                         disabled={isSubmitting}
                       />
@@ -439,6 +445,35 @@ const RegisterOrganizationPage = () => {
                   </FormItem>
                 )}
               />
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ciudad</FormLabel>
+                      <FormControl>
+                        <Input {...field} disabled={isSubmitting} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="department"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Departamento</FormLabel>
+                      <FormControl>
+                        <Input {...field} disabled={isSubmitting} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}
