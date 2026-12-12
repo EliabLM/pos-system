@@ -1,13 +1,14 @@
 # Los valores únicos se comprueban antes y los decide el índice
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #239, #348, #349 y #350; escrita aquí en la limpieza de comentarios (#428, spec #424).
-> **Aplica a:** `product-writes.ts`, `catalog-writes.ts`, `suppliers.ts`, `business-config.ts`, `stores.ts` y `cash-registers.ts` en `packages/core/src/adapters/prisma/`, y `packages/core/src/domain/optional-text.ts`.
+> **Aplica a:** `product-writes.ts`, `catalog-writes.ts`, `suppliers.ts`, `business-config.ts`, `stores.ts` y `cash-registers.ts` en `packages/core/src/adapters/prisma/`, `packages/core/src/domain/optional-text.ts` y `pos-system-client/src/actions/common.schemas.ts`.
 
 Dos productos vivos de una organización no comparten SKU ni código de barras. La comprobación previa da un mensaje claro, pero dos guardados a la vez la pasan los dos. Entonces uno choca con el índice único, y ese error se traduce al mismo mensaje por el nombre del índice. Las unidades de medida, las claves de configuración, las tiendas y las cajas hacen lo mismo. El NIT de un proveedor también, pero si lo detiene el índice el mensaje es más general. Las categorías, las marcas, los medios de pago y los vendedores no comprueban antes: usan solo el índice.
 
 ## Cuidados
 
 - **Un código de producto o un dato opcional de un proveedor en blanco se guarda como `null`.** Los formularios envían `''`, y dos filas con `''` chocarían en el índice.
+- **En la web, los clientes se escriben desde su server action,** y `optionalText` guarda como `null` un dato opcional en blanco. Sin eso, dos clientes sin correo o sin documento chocarían en su índice.
 - **Al editar un producto o un proveedor se comprueba solo lo que cambia.** Un duplicado viejo, o una categoría que se borró, no impide corregir el resto.
 - **El correo de un proveedor no tiene índice.** Solo lo cuida la comprobación previa, así que dos altas a la vez pueden repetirlo. Su NIT sí tiene.
 - **El nombre de un vendedor es único solo entre los que no tienen cuenta:** dos administradores pueden llamarse igual.
