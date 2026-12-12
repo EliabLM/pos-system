@@ -26,7 +26,8 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
 
   await page.getByRole('combobox').filter({ hasText: 'Selecciona un tipo de negocio' }).click();
   await page.getByRole('option', { name: /Zapatería/ }).click();
-  await page.getByPlaceholder('Ej: Tecnología Innovadora S.A.S').fill('Negocio Onboarding');
+  await page.getByPlaceholder('Ej: Tecnología Innovadora S.A.S').fill('Calzado Deportivo La Esquina del Centro');
+  await expect(page.getByText(/subdominio|pos-system\.com/i)).toHaveCount(0);
   await page.getByPlaceholder('Ej: +57 300 123 4567').fill('+57 300 123 4567');
   await page.getByPlaceholder('Ej: Calle 123 #45-67').fill('Calle 10 #20-30, Cartagena');
   await page.getByPlaceholder('Ej: 900.123.456-7').fill(nit);
@@ -40,7 +41,7 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
   expect(memberships[0].role).toBe('OWNER');
   expect(memberships[0].status).toBe('ACTIVE');
   const org = await db.organization.findUniqueOrThrow({ where: { id: memberships[0].organizationId } });
-  expect(org.name).toBe('Negocio Onboarding');
+  expect(org.name).toBe('Calzado Deportivo La Esquina del Centro');
   expect(org.nit).toBe(nit);
   expect(org.isActive).toBe(true);
   expect(org).toMatchObject({ city: 'Medellín', department: 'Antioquia' });
