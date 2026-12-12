@@ -619,14 +619,9 @@
       "count": 2
     }
   },
-  "src/actions/store/store-access.test.mjs": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
   "src/actions/store/store.actions.ts": {
     "pos/no-comments": {
-      "count": 5
+      "count": 3
     }
   },
   "src/actions/store/store.schemas.ts": {
