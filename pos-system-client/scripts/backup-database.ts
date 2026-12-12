@@ -1,10 +1,9 @@
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { spawn } from 'child_process';
+import { pipeline } from 'stream/promises';
+import { createGzip } from 'zlib';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createPrismaClient } from '@pos/core/prisma-client';
-
-const execAsync = promisify(exec);
 
 const config = {
   suffix: process.argv.find(arg => arg.startsWith('--suffix='))?.split('=')[1],
@@ -35,6 +34,32 @@ function formatBytes(bytes: number): string {
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+}
+
+async function dumpDatabase(args: string[], password: string, filepath: string): Promise<void> {
+  const partialPath = `${filepath}.partial`;
+  const pgDump = spawn('pg_dump', args, {
+    env: { ...process.env, PGPASSWORD: password },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const exited = new Promise<void>((resolve, reject) => {
+    pgDump.on('error', reject);
+    pgDump.on('close', code => code === 0 ? resolve() : reject(new Error(`pg_dump terminó con código ${code}`)));
+  });
+  const output = fs.createWriteStream(partialPath);
+  const written = config.compress
+    ? pipeline(pgDump.stdout, createGzip(), output)
+    : pipeline(pgDump.stdout, output);
+
+  const failures = (await Promise.allSettled([exited, written]))
+    .flatMap(result => result.status === 'rejected' && result.reason instanceof Error ? [result.reason.message] : []);
+
+  if (failures.length > 0) {
+    fs.rmSync(partialPath, { force: true });
+    throw new Error(failures.join('; '));
+  }
+
+  fs.renameSync(partialPath, filepath);
 }
 
 async function backupDatabase() {
@@ -75,29 +100,28 @@ async function backupDatabase() {
 
     log(`📝 Archivo de backup: ${filename}\n`, colors.cyan);
 
-    let pgDumpCmd = `PGPASSWORD="${dbConfig.password}" pg_dump`;
-    pgDumpCmd += ` -h ${dbConfig.host}`;
-    pgDumpCmd += ` -p ${dbConfig.port}`;
-    pgDumpCmd += ` -U ${dbConfig.username}`;
-    pgDumpCmd += ` -d ${dbConfig.database}`;
-    pgDumpCmd += ` --no-owner --no-acl`;
+    const pgDumpArgs = [
+      '-h', dbConfig.host,
+      '-p', dbConfig.port,
+      '-U', dbConfig.username,
+      '-d', dbConfig.database,
+      '--no-owner',
+      '--no-acl',
+    ];
 
     if (config.schemaOnly) {
-      pgDumpCmd += ` --schema-only`;
+      pgDumpArgs.push('--schema-only');
       log('⚙️  Modo: Solo schema (sin datos)', colors.yellow);
     } else if (config.dataOnly) {
-      pgDumpCmd += ` --data-only`;
+      pgDumpArgs.push('--data-only');
       log('⚙️  Modo: Solo datos (sin schema)', colors.yellow);
     } else {
       log('⚙️  Modo: Schema + Datos (completo)', colors.green);
     }
 
     if (config.compress) {
-      pgDumpCmd += ` | gzip`;
       log('⚙️  Compresión: Habilitada (gzip)\n', colors.green);
     }
-
-    pgDumpCmd += ` > "${filepath}"`;
 
     const prisma = createPrismaClient();
     const stats = {
@@ -117,14 +141,10 @@ async function backupDatabase() {
     log('🔄 Ejecutando backup...', colors.blue);
     const startTime = Date.now();
 
-    await execAsync(pgDumpCmd);
+    await dumpDatabase(pgDumpArgs, dbConfig.password, filepath);
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     log(`✅ Backup completado en ${duration}s\n`, colors.green);
-
-    if (!fs.existsSync(filepath)) {
-      throw new Error('El archivo de backup no fue creado');
-    }
 
     const fileStats = fs.statSync(filepath);
     const fileSize = formatBytes(fileStats.size);
@@ -177,7 +197,10 @@ async function backupDatabase() {
     }
 
     log('💡 Recomendaciones:', colors.cyan);
-    log(`   1. Verificar el backup: psql < ${filepath}`, colors.reset);
+    const verifyCommand = config.compress
+      ? `gunzip -c "${filepath}" | grep "PostgreSQL database dump complete"`
+      : `psql < ${filepath}`;
+    log(`   1. Verificar el backup: ${verifyCommand}`, colors.reset);
     log(`   2. Guardar en lugar seguro (cloud storage)`, colors.reset);
     log(`   3. Probar restauración en staging`, colors.reset);
     log(`   4. Mantener múltiples backups (rotación)\n`, colors.reset);
@@ -248,7 +271,7 @@ async function cleanupOldBackups(keepLast = 10) {
 
 async function main() {
   try {
-    const result = await backupDatabase();
+    await backupDatabase();
 
     if (process.argv.includes('--cleanup')) {
       await cleanupOldBackups(10);
@@ -261,8 +284,4 @@ async function main() {
   }
 }
 
-if (require.main === module) {
-  main();
-}
-
-export { backupDatabase, cleanupOldBackups };
+main();
