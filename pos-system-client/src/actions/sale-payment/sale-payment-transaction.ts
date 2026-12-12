@@ -82,15 +82,15 @@ export const deleteSalePaymentForActor = async (
   db: PrismaClient,
   actor: Actor,
   paymentIdInput: string
-): Promise<ActionResponse<null>> => {
+): Promise<ActionResponse<{ saleId: string } | null>> => {
   const id = idSchema.safeParse(paymentIdInput);
   if (!id.success) return invalidInput('ID del pago es requerido');
   try {
-    await db.$transaction(
+    const { saleId } = await db.$transaction(
       (tx) => deleteSalePayment(tx, actor, { paymentId: id.data }),
       TRANSACTION_OPTIONS
     );
-    return { status: 200, message: 'Pago eliminado exitosamente', data: null };
+    return { status: 200, message: 'Pago eliminado exitosamente', data: { saleId } };
   } catch (error) {
     return failure(error, 'deleting');
   }

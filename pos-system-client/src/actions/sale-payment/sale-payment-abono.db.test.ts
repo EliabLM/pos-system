@@ -288,6 +288,7 @@ test('borrar un abono del turno abierto reabre la deuda de una venta ya saldada'
 
   const remove = await deleteSalePaymentForActor(app, actor('admin1'), payment.data!.id);
   assert.equal(remove.status, 200, remove.message);
+  assert.deepEqual(remove.data, { saleId });
   assert.equal((await db.sale.findUniqueOrThrow({ where: { id: saleId } })).status, 'PENDING');
   assert.equal(await expected(shiftId), 0);
   await close('admin1', shiftId, 0);

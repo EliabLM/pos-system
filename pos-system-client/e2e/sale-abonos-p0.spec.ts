@@ -104,6 +104,7 @@ test('P0 abonos: venta pendiente → abono parcial → abono final → Pagada', 
     await page.getByRole('button', { name: /^Eliminar abono/ }).first().click();
     await page.getByRole('button', { name: 'Confirmar eliminación del abono' }).click();
     await expect.poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: sale.id } })).status).toBe('PENDING');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Registrar abono' })).toBeVisible();
   } finally {
     await closeAnyOpenShift(page);
   }

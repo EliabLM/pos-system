@@ -46,7 +46,9 @@ export const updateSalePayment = async (
   }
 };
 
-export const deleteSalePayment = async (paymentId: string): Promise<ActionResponse> => {
+export const deleteSalePayment = async (
+  paymentId: string
+): Promise<ActionResponse<{ saleId: string } | null>> => {
   try {
     const actor = await requireActor();
     return await deleteSalePaymentForActor(prisma, actor, paymentId);
