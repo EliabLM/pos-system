@@ -79,7 +79,6 @@ export default function ReceivePurchaseDialog({
           </div>
         ) : purchase ? (
           <div className="space-y-6">
-            {/* Purchase Summary */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Resumen de la Compra</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -106,7 +105,6 @@ export default function ReceivePurchaseDialog({
 
             <Separator />
 
-            {/* Products to Receive */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Productos a Recibir</h3>
               <div className="rounded-md border">

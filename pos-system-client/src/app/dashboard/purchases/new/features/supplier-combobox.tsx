@@ -46,7 +46,6 @@ export default function SupplierCombobox({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dropdownId = React.useId();
 
-  // Debounce search term
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -55,7 +54,6 @@ export default function SupplierCombobox({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch suppliers with debounced search
   const { data: suppliersData, isLoading } = useActiveSuppliers(
     {
       search: debouncedSearchTerm || undefined,
@@ -68,7 +66,6 @@ export default function SupplierCombobox({
     [suppliersData?.suppliers]
   );
 
-  // Close dropdown on click outside
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -83,7 +80,6 @@ export default function SupplierCombobox({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Handle keyboard navigation
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isOpen) {
@@ -96,7 +92,6 @@ export default function SupplierCombobox({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Find selected supplier when value changes
   React.useEffect(() => {
     if (value && suppliers) {
       const supplier = suppliers.find((c) => c.id === value);
@@ -157,7 +152,6 @@ export default function SupplierCombobox({
     onCreateClick();
   };
 
-  // Filter suppliers to show max 15 results
   const displayedSuppliers = React.useMemo(() => {
     if (!suppliers) return [];
     return suppliers.slice(0, 15);

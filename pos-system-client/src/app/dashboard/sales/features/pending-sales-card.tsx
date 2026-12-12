@@ -35,11 +35,6 @@ const BADGE: Record<PendingSaleView['status'], 'default' | 'secondary' | 'destru
 const productsOf = (pending: PendingSaleView) =>
   pending.items.map((item) => `${item.quantity} ${item.product.name}`).join(', ');
 
-/**
- * The administrator's ventas pendientes de aprobación (#326), above its sales:
- * their status and, while they wait, the button to withdraw them. The owner's
- * inbox is another screen (#327); with none, nothing shows.
- */
 export const PendingSalesCard = () => {
   const user = useStore((state) => state.user);
   const admin = isAdmin(user?.role ?? '');
@@ -91,7 +86,6 @@ export const PendingSalesCard = () => {
         </Table>
       </CardContent>
       <PendingSaleDialog
-        // The list refreshes on its own: the dialog shows the latest of the sale it opened.
         pending={shown && (pending.data.find((item) => item.id === shown.id) ?? shown)}
         onClose={() => setShown(null)}
       />

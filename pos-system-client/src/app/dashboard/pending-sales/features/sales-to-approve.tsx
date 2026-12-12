@@ -12,11 +12,6 @@ import { missingLabel } from '@/lib/sale-cart';
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
 const when = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bogota' });
 
-/**
- * The owner's bandeja «Ventas por aprobar» (#327): every sale waiting, with who
- * asked, the store, the products, what is missing now and the total, to approve
- * or reject it. It stays up to date on its own.
- */
 export const SalesToApprove = () => {
   const pending = useSalesToApprove();
 

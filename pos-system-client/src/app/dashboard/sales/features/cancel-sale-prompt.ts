@@ -13,11 +13,6 @@ interface PreConfirmArgs {
   reason: string;
 }
 
-/**
- * SweetAlert2 preConfirm body. A rejection here would leave the dialog
- * spinning forever, so the server's message is shown inside the dialog
- * (which re-enables the buttons) instead of being thrown.
- */
 export async function runCancelSalePreConfirm({
   cancel,
   showValidationMessage,

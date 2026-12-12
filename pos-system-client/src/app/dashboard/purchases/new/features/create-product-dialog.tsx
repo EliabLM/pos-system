@@ -76,7 +76,6 @@ interface ProductFormData {
   sku?: string;
   description?: string;
   image?: string | null;
-  // Campos específicos por tipo de negocio
   alcoholGrade?: number | null;
   volume?: number | null;
   size?: string | null;
@@ -84,7 +83,6 @@ interface ProductFormData {
   model?: string | null;
 }
 
-// Base schema shared by all business types
 const baseSchema = {
   name: yup
     .string()
@@ -110,7 +108,6 @@ const baseSchema = {
   image: yup.string().nullable().optional(),
 };
 
-// Liquor store specific fields (optional for non-liquor stores)
 const liquorFieldsOptional = {
   alcoholGrade: yup
     .number()
@@ -128,7 +125,6 @@ const liquorFieldsOptional = {
     .min(1, 'El volumen mínimo es 1ml'),
 };
 
-// Liquor store specific fields (REQUIRED for liquor stores)
 const liquorFieldsRequired = {
   alcoholGrade: yup
     .number()
@@ -145,7 +141,6 @@ const liquorFieldsRequired = {
 };
 
 
-// Function to create schema based on business type
 const createSchema = (businessType: 'liquor_store' | 'shoe_store' | null) => {
   if (businessType === 'liquor_store') {
     return yup.object().shape({
@@ -158,7 +153,6 @@ const createSchema = (businessType: 'liquor_store' | 'shoe_store' | null) => {
       ...footwearFields,
     });
   }
-  // Default to base schema with optional liquor fields
   return yup.object().shape({
     ...baseSchema,
     ...liquorFieldsOptional,
@@ -181,17 +175,14 @@ export default function CreateProductDialog({
   const brands = brandsData ?? [];
   const unitMeasures = unitMeasuresData ?? [];
 
-  // Image upload state
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  // Create dynamic schema based on business type
   const schema = React.useMemo(() => {
     return createSchema(businessType ?? null);
   }, [businessType]);
 
-  // Create dynamic default values based on business type
   const defaultValues = React.useMemo(() => {
     const baseValues = {
       name: '',
@@ -241,7 +232,6 @@ export default function CreateProductDialog({
   const salePrice = watch('salePrice');
   const showPriceWarning = salePrice > 0 && salePrice < costPrice;
 
-  // Handle image file selection
   const handleImageChange = (file: File | null) => {
     setImageFile(file);
   };
@@ -255,7 +245,6 @@ export default function CreateProductDialog({
     setIsUploadingImage(true);
 
     try {
-      // Upload image if selected
       let uploadedImageUrl: string | null = null;
       if (imageFile) {
         try {
@@ -278,11 +267,10 @@ export default function CreateProductDialog({
         barcode: data.barcode ?? null,
         sku: data.sku ?? null,
         description: data.description ?? null,
-        currentStock: 0, // Initial stock is 0, will be updated by purchase
+        currentStock: 0,
         minStock: 0,
         isActive: true,
         image: uploadedImageUrl,
-        // Conditional fields based on business type - with explicit typing
         alcoholGrade: (businessType === 'liquor_store' && 'alcoholGrade' in data ? data.alcoholGrade : null) as number | null,
         volume: (businessType === 'liquor_store' && 'volume' in data ? data.volume : null) as number | null,
         size: (businessType === 'shoe_store' && 'size' in data ? data.size : null) as string | null,
@@ -325,7 +313,6 @@ export default function CreateProductDialog({
     onOpenChange(false);
   };
 
-  // Reset form when dialog opens
   useEffect(() => {
     if (open) {
       reset();
@@ -338,7 +325,6 @@ export default function CreateProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      {/* On a phone the footer buttons are stacked: the body takes what is left (#267). */}
       <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0 max-sm:flex max-sm:flex-col">
         <DialogHeader className="px-6 pt-6 pb-4">
           <div className="flex items-center gap-3">
@@ -362,11 +348,9 @@ export default function CreateProductDialog({
         <ScrollArea className="max-h-[calc(90vh-180px)] max-sm:flex max-sm:min-h-0 max-sm:flex-col">
           <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-4">
             <div className="space-y-6">
-              {/* Image Upload Section */}
               <Card className="border-dashed">
                 <CardContent className="pt-6">
                   <div className="flex flex-col md:flex-row gap-6">
-                    {/* Image Picker */}
                     <div className="flex-shrink-0 w-full md:w-64">
                       <ImagePicker
                         onImageChange={handleImageChange}
@@ -375,7 +359,6 @@ export default function CreateProductDialog({
                       />
                     </div>
 
-                    {/* Product Name - Prominent placement next to image */}
                     <div className="flex-1 space-y-2">
                       <Label
                         htmlFor="name"
@@ -413,7 +396,6 @@ export default function CreateProductDialog({
                 </CardContent>
               </Card>
 
-              {/* Classification Section */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <IconBuildingStore className="h-5 w-5 text-primary" />
@@ -422,7 +404,6 @@ export default function CreateProductDialog({
                 <Card>
                   <CardContent className="pt-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Category */}
                       <div className="space-y-2">
                         <Label
                           htmlFor="categoryId"
@@ -470,7 +451,6 @@ export default function CreateProductDialog({
                         )}
                       </div>
 
-                      {/* Brand */}
                       <div className="space-y-2">
                         <Label
                           htmlFor="brandId"
@@ -513,7 +493,6 @@ export default function CreateProductDialog({
                         )}
                       </div>
 
-                      {/* Unit Measure - Now required for all products */}
                       <div className="space-y-2 md:col-span-2">
                         <Label
                           htmlFor="unitMeasureId"
@@ -563,7 +542,6 @@ export default function CreateProductDialog({
                 </Card>
               </div>
 
-              {/* Pricing Section */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <IconCurrencyDollar className="h-5 w-5 text-primary" />
@@ -572,7 +550,6 @@ export default function CreateProductDialog({
                 <Card>
                   <CardContent className="pt-6 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Cost Price */}
                       <div className="space-y-2">
                         <Label
                           htmlFor="costPrice"
@@ -616,7 +593,6 @@ export default function CreateProductDialog({
                         )}
                       </div>
 
-                      {/* Sale Price */}
                       <div className="space-y-2">
                         <Label
                           htmlFor="salePrice"
@@ -661,7 +637,6 @@ export default function CreateProductDialog({
                       </div>
                     </div>
 
-                    {/* Price Warning Alert */}
                     {showPriceWarning && (
                       <Alert variant="destructive">
                         <IconAlertCircle className="h-4 w-4" />
@@ -675,7 +650,6 @@ export default function CreateProductDialog({
                 </Card>
               </div>
 
-              {/* Specific Fields Section - Conditional based on business type */}
               {(businessType === 'liquor_store' || businessType === 'shoe_store') && (
                 <div>
                   <div className="flex items-center gap-2 mb-3">
@@ -691,7 +665,6 @@ export default function CreateProductDialog({
                   <Card>
                     <CardContent className="pt-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Liquor Store Fields */}
                         {businessType === 'liquor_store' && (
                           <>
                             <div className="space-y-2">
@@ -732,7 +705,6 @@ export default function CreateProductDialog({
                           </>
                         )}
 
-                        {/* Footwear/Shoe Store Fields */}
                         {businessType === 'shoe_store' && (
                           <>
                             <div className="space-y-2">
@@ -782,7 +754,6 @@ export default function CreateProductDialog({
                 </div>
               )}
 
-              {/* Identification Section */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <IconBarcode className="h-5 w-5 text-primary" />
@@ -791,7 +762,6 @@ export default function CreateProductDialog({
                 <Card>
                   <CardContent className="pt-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* SKU */}
                       <div className="space-y-2">
                         <Label htmlFor="sku">SKU</Label>
                         <Input
@@ -802,7 +772,6 @@ export default function CreateProductDialog({
                         />
                       </div>
 
-                      {/* Barcode */}
                       <div className="space-y-2">
                         <Label htmlFor="barcode">Código de Barras</Label>
                         <Input
@@ -817,7 +786,6 @@ export default function CreateProductDialog({
                 </Card>
               </div>
 
-              {/* Description Section */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <IconFileText className="h-5 w-5 text-primary" />

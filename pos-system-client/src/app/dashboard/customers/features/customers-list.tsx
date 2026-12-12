@@ -27,7 +27,6 @@ import { Customer } from '@pos/core/prisma/browser';
 
 import CustomerForm from './customer-form';
 
-// Type for Customer with includes from API
 type CustomerWithIncludes = Customer & {
   sales?: unknown[];
   _count?: {
@@ -36,18 +35,15 @@ type CustomerWithIncludes = Customer & {
 };
 
 const CustomersList = () => {
-  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  // Sheet states
   const [sheetOpen, setSheetOpen] = useState(false);
   const [itemSelected, setItemSelected] = useState<CustomerWithIncludes | null>(null);
 
-  // Debounce search term (400ms)
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -58,7 +54,6 @@ const CustomersList = () => {
     };
   }, [searchTerm]);
 
-  // Build filters for API
   const apiFilters = useMemo(() => {
     const filters: {
       search?: string;
@@ -88,15 +83,12 @@ const CustomersList = () => {
     return filters;
   }, [debouncedSearchTerm, cityFilter, departmentFilter, statusFilter]);
 
-  // Fetch customers with filters
   const { data: customersResponse, isLoading } = useAllCustomers(apiFilters);
 
-  // Extract customers array from response
   const customers = useMemo(() => {
     return customersResponse?.customers ?? [];
   }, [customersResponse]);
 
-  // Get unique cities and departments for filters
   const uniqueCities = useMemo(() => {
     if (!customers || customers.length === 0) return [];
     const cities = customers
@@ -113,7 +105,6 @@ const CustomersList = () => {
     return Array.from(new Set(departments)).sort();
   }, [customers]);
 
-  // Clear all filters
   const handleClearFilters = () => {
     setSearchTerm('');
     setDebouncedSearchTerm('');
@@ -122,7 +113,6 @@ const CustomersList = () => {
     setStatusFilter('all');
   };
 
-  // Check if any filter is active
   const hasActiveFilters =
     searchTerm ||
     cityFilter !== 'all' ||
@@ -161,10 +151,8 @@ const CustomersList = () => {
               </CardAction>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Filters */}
               <div className="space-y-4">
                 <div className="flex flex-col gap-4 @[800px]/card:flex-row">
-                  {/* Search Input */}
                   <div className="relative flex-1">
                     <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -175,7 +163,6 @@ const CustomersList = () => {
                     />
                   </div>
 
-                  {/* City Filter */}
                   <Select value={cityFilter} onValueChange={setCityFilter}>
                     <SelectTrigger className="w-full @[800px]/card:w-[180px]">
                       <SelectValue placeholder="Ciudad" />
@@ -190,7 +177,6 @@ const CustomersList = () => {
                     </SelectContent>
                   </Select>
 
-                  {/* Department Filter */}
                   <Select
                     value={departmentFilter}
                     onValueChange={setDepartmentFilter}
@@ -210,7 +196,6 @@ const CustomersList = () => {
                     </SelectContent>
                   </Select>
 
-                  {/* Status Filter */}
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-full @[800px]/card:w-[180px]">
                       <SelectValue placeholder="Estado" />
@@ -223,7 +208,6 @@ const CustomersList = () => {
                   </Select>
                 </div>
 
-                {/* Clear Filters Button */}
                 {hasActiveFilters && (
                   <div className="flex items-center justify-end">
                     <Button
@@ -238,7 +222,6 @@ const CustomersList = () => {
                 )}
               </div>
 
-              {/* Data Table */}
               <DataTable
                 loading={isLoading}
                 data={customers}

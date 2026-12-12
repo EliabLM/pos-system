@@ -46,7 +46,6 @@ export function CustomerCombobox({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dropdownId = React.useId();
 
-  // Debounce search term
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -55,7 +54,6 @@ export function CustomerCombobox({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch customers with debounced search
   const { data: customersData, isLoading } = useActiveCustomers(
     {
       search: debouncedSearchTerm || undefined,
@@ -68,7 +66,6 @@ export function CustomerCombobox({
     [customersData?.customers]
   );
 
-  // Close dropdown on click outside
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -83,7 +80,6 @@ export function CustomerCombobox({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Handle keyboard navigation
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isOpen) {
@@ -96,7 +92,6 @@ export function CustomerCombobox({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Find selected customer when value changes
   React.useEffect(() => {
     if (value && customers) {
       const customer = customers.find((c) => c.id === value);
@@ -154,7 +149,6 @@ export function CustomerCombobox({
     onCreateClick();
   };
 
-  // Filter customers to show max 15 results
   const displayedCustomers = React.useMemo(() => {
     if (!customers) return [];
     return customers.slice(0, 15);

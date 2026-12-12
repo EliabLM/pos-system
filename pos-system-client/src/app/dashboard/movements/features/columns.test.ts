@@ -5,10 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { StockMovementWithRelations } from '@pos/core/stock-movements';
 import { getColumns } from './columns';
 
-// tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").
 Object.assign(globalThis, { React });
 
-/** #179: the "Usuario" column against the user shape the movement query returns. */
 const renderUserCell = (user: StockMovementWithRelations['user']) => {
   const column = getColumns().find((c) => c.header === 'Usuario');
   assert.ok(column && typeof column.cell === 'function');

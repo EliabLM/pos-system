@@ -28,7 +28,6 @@ export function ProductFieldsFootwear({ form }: ProductFieldsFootwearProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Campo: Talla */}
           <FormField
             control={form.control}
             name="size"
@@ -51,7 +50,6 @@ export function ProductFieldsFootwear({ form }: ProductFieldsFootwearProps) {
             )}
           />
 
-          {/* Campo: Color */}
           <FormField
             control={form.control}
             name="color"
@@ -74,7 +72,6 @@ export function ProductFieldsFootwear({ form }: ProductFieldsFootwearProps) {
             )}
           />
 
-          {/* Campo: Modelo */}
           <FormField
             control={form.control}
             name="model"

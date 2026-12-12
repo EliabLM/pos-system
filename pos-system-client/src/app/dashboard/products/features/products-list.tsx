@@ -21,7 +21,6 @@ import NewProduct from './new-product';
 import { ProductsFilters } from './products-filters';
 
 const ProductsList = () => {
-  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -29,12 +28,10 @@ const ProductsList = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
 
-  // Sheet state
   const [sheetOpen, setSheetOpen] = useState(false);
   const [itemSelected, setItemSelected] =
     useState<ProductWithIncludesNumberPrice | null>(null);
 
-  // Debounce search term (400ms)
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -45,7 +42,6 @@ const ProductsList = () => {
     };
   }, [searchTerm]);
 
-  // Build filters for API
   const apiFilters = useMemo(() => {
     const filters: {
       search?: string;
@@ -75,12 +71,9 @@ const ProductsList = () => {
     return filters;
   }, [debouncedSearchTerm, categoryFilter, brandFilter, statusFilter]);
 
-  // Fetch products with filters
   const products = useProducts(apiFilters);
 
-  // Filter by stock level (client-side since API doesn't support this filter)
   const filteredProducts = useMemo(() => {
-    // This screen is OWNER-only: an ADMIN would receive the reduced product.
     const detailed = (products.data ?? []).filter(hasProductDetail);
     if (stockFilter === 'all') return detailed;
 
@@ -108,7 +101,6 @@ const ProductsList = () => {
       (filter) => filter !== 'all'
     );
 
-  // Clear all filters
   const handleClearFilters = () => {
     setSearchTerm('');
     setDebouncedSearchTerm('');
@@ -150,7 +142,6 @@ const ProductsList = () => {
               </CardAction>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Filters */}
               <ProductsFilters
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
@@ -165,7 +156,6 @@ const ProductsList = () => {
                 onClearFilters={handleClearFilters}
               />
 
-              {/* Data Table */}
               <DataTable
                 loading={products.isLoading}
                 data={filteredProducts}

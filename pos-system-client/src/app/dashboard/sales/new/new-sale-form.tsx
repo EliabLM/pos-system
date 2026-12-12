@@ -71,20 +71,17 @@ import { useSaleStore } from '@/hooks/useSaleStore';
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
 
-// Tipo extendido de Product con relaciones
 type ProductWithRelations = Omit<Serialized<Product>, 'costPrice' | 'deletedAt'> & {
   unitMeasure?: UnitMeasure | null;
   brand?: { id: string; name: string } | null;
   category?: { id: string; name: string } | null;
 };
 
-// Mapeo de estados en español
 const SALE_STATUS_LABELS: Record<string, string> = {
   PAID: 'Pagado',
   PENDING: 'Pendiente',
 };
 
-// Esquema de validación con Yup
 const schema = yup.object().shape({
   store: yup
     .string()
@@ -144,7 +141,6 @@ const schema = yup.object().shape({
 
 type SaleFormData = yup.InferType<typeof schema>;
 
-// Tipos locales para el formulario
 interface SelectedProduct {
   productId: string;
   product: ProductWithRelations;
@@ -166,8 +162,6 @@ export const NewSaleForm = () => {
   const user = useStore((state) => state.user);
   const userRole = user?.role || '';
   const activePaymentMethods = useActivePaymentMethods();
-  // «Crédito» is not a payment: the server rejects it, so it is not offered.
-  // A venta a crédito is said with its status.
   const selectableMethods = useMemo(
     () => activePaymentMethods.data?.filter((method) => method.type !== 'CREDIT'),
     [activePaymentMethods.data]
@@ -175,17 +169,13 @@ export const NewSaleForm = () => {
   const sellers = useActiveSellers();
   const createSaleMutation = useCreateSale();
   const requestApproval = useRequestSaleApproval();
-  // Short of stock, an administrator sends the sale for approval (#326) and the
-  // owner approves it on the spot (#328).
   const mayAsk = isAdmin(userRole);
-  // The sale the server rejected for stock, while the owner decides.
   const [toApprove, setToApprove] = useState<{ sale: CreateSaleInput; shortages: StockShortage[] } | null>(
     null
   );
   const openShift = useMyOpenShift();
   const { data: businessType } = useBusinessType();
 
-  // Estado para productos seleccionados y pagos
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
   );
@@ -193,7 +183,6 @@ export const NewSaleForm = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
-  // Estado para cliente
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
     null
   );
@@ -201,8 +190,6 @@ export const NewSaleForm = () => {
     useState(false);
 
   const products = useActiveProducts({ search: debouncedSearchTerm }, { screen: 'sale' });
-  // The cart reads the latest stock from the whole catalog: a search hides the
-  // rest. Without a search term both share one query.
   const catalog = useActiveProducts({ search: '' }, { screen: 'sale' });
   const latestStock = useMemo(
     () => new Map(catalog.data?.map(({ id, currentStock }) => [id, currentStock])),
@@ -231,7 +218,6 @@ export const NewSaleForm = () => {
     reValidateMode: 'onChange' as const,
   });
 
-  // #77: preselect the last seller used in the open shift.
   useEffect(() => {
     const preferredSeller = openShift.data?.lastSellerId;
     if (preferredSeller && !form.getValues('seller')) {
@@ -239,13 +225,11 @@ export const NewSaleForm = () => {
     }
   }, [openShift.data?.lastSellerId, form]);
 
-  // Solo cuenta el dinero cobrado: un pago en 0 no se envía
   const collectedPayments = useMemo(
     () => payments.filter((payment) => payment.amount > 0),
     [payments]
   );
 
-  // Cálculo de totales
   const totals = useMemo(() => {
     const subtotal = selectedProducts.reduce(
       (sum, item) => sum + item.subtotal,
@@ -260,7 +244,6 @@ export const NewSaleForm = () => {
     return { subtotal, totalPayments, remaining };
   }, [selectedProducts, collectedPayments]);
 
-  // Agregar producto seleccionado
   const handleAddProduct = (product: ProductWithRelations) => {
     const existing = selectedProducts.find((p) => p.productId === product.id);
 
@@ -285,7 +268,6 @@ export const NewSaleForm = () => {
     toast.success(`${product.name} agregado a la venta`);
   };
 
-  // Actualizar cantidad de producto
   const handleUpdateQuantity = (productId: string, newQuantity: number) => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
@@ -302,7 +284,6 @@ export const NewSaleForm = () => {
     );
   };
 
-  // Actualizar precio unitario
   const handleUpdatePrice = (productId: string, newPrice: number) => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
@@ -319,14 +300,12 @@ export const NewSaleForm = () => {
     );
   };
 
-  // Eliminar producto
   const handleRemoveProduct = (productId: string) => {
     setSelectedProducts((prev) =>
       prev.filter((item) => item.productId !== productId)
     );
   };
 
-  // Agregar pago
   const handleAddPayment = () => {
     if (!selectableMethods || selectableMethods.length === 0) {
       toast.error('No hay métodos de pago disponibles');
@@ -343,7 +322,6 @@ export const NewSaleForm = () => {
     setPayments((prev) => [...prev, newPayment]);
   };
 
-  // Actualizar pago
   const handleUpdatePayment = (
     index: number,
     field: 'paymentMethodId' | 'amount',
@@ -371,12 +349,10 @@ export const NewSaleForm = () => {
     );
   };
 
-  // Eliminar pago
   const handleRemovePayment = (index: number) => {
     setPayments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Handler para cuando se crea un nuevo cliente
   const handleCustomerCreated = (customerId: string) => {
     setSelectedCustomerId(customerId);
     toast.success('Cliente seleccionado para esta venta');
@@ -398,7 +374,6 @@ export const NewSaleForm = () => {
     setToApprove(null);
   };
 
-  // Submit del formulario
   const onSubmit = async (data: SaleFormData) => {
     if (selectedProducts.length === 0) {
       toast.error('Debes agregar al menos un producto a la venta');
@@ -410,7 +385,6 @@ export const NewSaleForm = () => {
       return;
     }
 
-    // Pagada: los pagos suman el total. Pendiente: pueden sumar menos, nunca más.
     if (data.status === 'PENDING' && totals.remaining < 0) {
       toast.error('El total de pagos excede el total de la venta');
       return;
@@ -489,8 +463,6 @@ export const NewSaleForm = () => {
         await createAndLeave(sale);
       } catch (error) {
         if (!(error instanceof SaleStockError)) throw error;
-        // The cart stays as it is: the administrator, with the stock read again,
-        // may send it for approval; the owner decides in the popup.
         if (mayAsk) {
           toast.error('No hay stock suficiente: revisa lo que falta y envía la venta para aprobación', {
             duration: 10_000,
@@ -506,8 +478,6 @@ export const NewSaleForm = () => {
     }
   };
 
-  // Efectos
-  // The user or the open shift may load after the form mounts.
   useEffect(() => {
     if (defaultStoreId) form.setValue('store', defaultStoreId);
   }, [defaultStoreId, form]);
@@ -522,19 +492,16 @@ export const NewSaleForm = () => {
     };
   }, [searchTerm]);
 
-  // Agregar método de pago "Efectivo" por defecto cuando se carguen los métodos de pago
   useEffect(() => {
     if (
       selectableMethods &&
       selectableMethods.length > 0 &&
       payments.length === 0
     ) {
-      // Buscar método de pago "Efectivo"
       const efectivo = selectableMethods.find(
         (method) => method.name.toLowerCase() === 'efectivo'
       );
 
-      // Si existe "Efectivo", usarlo; si no, usar el primer método disponible
       const defaultPaymentMethod = efectivo || selectableMethods[0];
 
       setPayments([
@@ -553,7 +520,6 @@ export const NewSaleForm = () => {
         onSubmit={form.handleSubmit(onSubmit)}
         className="w-full max-w-7xl mx-auto p-4 md:p-6 space-y-6"
       >
-        {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <Link
             href={'/dashboard/sales'}
@@ -584,7 +550,6 @@ export const NewSaleForm = () => {
           </p>
         )}
 
-        {/* Invoice Details Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -731,7 +696,6 @@ export const NewSaleForm = () => {
                 )}
               />
 
-              {/* Conditional Due Date Field */}
               {form.watch('status') === 'PENDING' && (
                 <FormField
                   control={form.control as unknown as Control<SaleFormData>}
@@ -769,7 +733,6 @@ export const NewSaleForm = () => {
           </CardContent>
         </Card>
 
-        {/* Customer Selection Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -795,7 +758,6 @@ export const NewSaleForm = () => {
           </CardContent>
         </Card>
 
-        {/* Products Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -804,7 +766,6 @@ export const NewSaleForm = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Product Search */}
             <div>
               <Label
                 htmlFor="product-search"
@@ -832,7 +793,6 @@ export const NewSaleForm = () => {
                 Escribe para buscar productos disponibles
               </p>
 
-              {/* Search Loading State */}
               {products.isLoading && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground my-2">
                   <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -840,7 +800,6 @@ export const NewSaleForm = () => {
                 </div>
               )}
 
-              {/* Search Results */}
               {!products.isLoading &&
                 products.data &&
                 products.data.length > 0 && (
@@ -872,13 +831,11 @@ export const NewSaleForm = () => {
                                 {product.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {/* Unidad de medida y campos específicos */}
                                 {product.unitMeasure && (
                                   <span className="inline-flex items-center gap-1 mr-2 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
                                     📦 {product.unitMeasure.abbreviation}
                                   </span>
                                 )}
-                                {/* Campos para LICORERAS */}
                                 {businessType === 'liquor_store' && (
                                   <>
                                     {product.volume && (
@@ -889,7 +846,6 @@ export const NewSaleForm = () => {
                                     )}
                                   </>
                                 )}
-                                {/* Campos para ZAPATERÍAS */}
                                 {businessType === 'shoe_store' && (
                                   <>
                                     {product.size && (
@@ -900,7 +856,6 @@ export const NewSaleForm = () => {
                                     )}
                                   </>
                                 )}
-                                {/* Stock */}
                                 {product.currentStock > 0 ? (
                                   <span className="text-green-600">
                                     Stock: {product.currentStock}
@@ -930,7 +885,6 @@ export const NewSaleForm = () => {
                   </ScrollArea>
                 )}
 
-              {/* Empty State */}
               {!products.isLoading &&
                 searchTerm &&
                 products.data?.length === 0 && (
@@ -944,7 +898,6 @@ export const NewSaleForm = () => {
                 )}
             </div>
 
-            {/* Selected Products List */}
             {selectedProducts.length > 0 ? (
               <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3">
                 <div className="flex items-center justify-between">
@@ -990,13 +943,11 @@ export const NewSaleForm = () => {
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground">
-                            {/* Unidad de medida */}
                             {item.product.unitMeasure && (
                               <span className="inline-flex items-center gap-1 mr-2 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
                                 📦 {item.product.unitMeasure.abbreviation}
                               </span>
                             )}
-                            {/* Campos para LICORERAS */}
                             {businessType === 'liquor_store' && (
                               <>
                                 {item.product.volume && (
@@ -1007,7 +958,6 @@ export const NewSaleForm = () => {
                                 )}
                               </>
                             )}
-                            {/* Campos para ZAPATERÍAS */}
                             {businessType === 'shoe_store' && (
                               <>
                                 {item.product.size && (
@@ -1018,7 +968,6 @@ export const NewSaleForm = () => {
                                 )}
                               </>
                             )}
-                            {/* Stock */}
                             • Stock disponible: {stockOf(item)}
                           </p>
                         </div>
@@ -1107,7 +1056,6 @@ export const NewSaleForm = () => {
           </CardContent>
         </Card>
 
-        {/* Payment Methods Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -1116,7 +1064,6 @@ export const NewSaleForm = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Payment List */}
             <div className="space-y-3">
               {payments.map((payment, index) => (
                 <div
@@ -1192,7 +1139,6 @@ export const NewSaleForm = () => {
               ))}
             </div>
 
-            {/* Add Payment Button */}
             <Button
               type="button"
               variant="outline"
@@ -1206,7 +1152,6 @@ export const NewSaleForm = () => {
               Agregar Método de Pago
             </Button>
 
-            {/* Payment Info/Help Text */}
             {form.watch('status') === 'PAID' && (
               <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-sm">
                 <IconAlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
@@ -1219,14 +1164,12 @@ export const NewSaleForm = () => {
           </CardContent>
         </Card>
 
-        {/* Summary Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">Resumen y Finalizar</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Notes Section */}
               <div className="space-y-2">
                 <FormField
                   control={form.control as unknown as Control<SaleFormData>}
@@ -1250,9 +1193,7 @@ export const NewSaleForm = () => {
                 />
               </div>
 
-              {/* Totals Section */}
               <div className="space-y-4">
-                {/* Status Badge */}
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <span className="text-sm font-medium">
                     Estado de la Venta:
@@ -1273,7 +1214,6 @@ export const NewSaleForm = () => {
                   </span>
                 </div>
 
-                {/* Totals Breakdown */}
                 <div className="border rounded-lg p-4 space-y-3 bg-muted/30">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal:</span>
@@ -1316,7 +1256,6 @@ export const NewSaleForm = () => {
                   </div>
                 </div>
 
-                {/* Validation Warning */}
                 {totals.remaining !== 0 && form.watch('status') === 'PAID' && (
                   <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm">
                     <IconAlertCircle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
@@ -1338,7 +1277,6 @@ export const NewSaleForm = () => {
                   </div>
                 )}
 
-                {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   <Button
                     type="submit"
@@ -1383,7 +1321,6 @@ export const NewSaleForm = () => {
           onReject={() => setToApprove(null)}
         />
 
-        {/* Create Customer Dialog */}
         <CreateCustomerDialog
           open={createCustomerDialogOpen}
           onOpenChange={setCreateCustomerDialogOpen}

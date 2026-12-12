@@ -26,7 +26,6 @@ import {
 } from '@/hooks/useSuppliers';
 import { Supplier } from '@pos/core/prisma/browser';
 
-// Type for Supplier with includes from API
 type SupplierWithIncludes = Supplier & {
   purchases?: unknown[];
   _count?: {

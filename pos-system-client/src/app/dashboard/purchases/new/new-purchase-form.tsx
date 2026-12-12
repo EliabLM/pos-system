@@ -50,14 +50,12 @@ import SupplierCombobox from './features/supplier-combobox';
 import CreateSupplierDialog from './features/create-supplier-dialog';
 import CreateProductDialog from './features/create-product-dialog';
 
-// Tipo extendido de Product con relaciones
 type ProductWithRelations = Serialized<Product> & {
   unitMeasure?: { id: string; name: string; abbreviation: string } | null;
   brand?: { id: string; name: string } | null;
   category?: { id: string; name: string } | null;
 };
 
-// Esquema de validación con Yup
 const schema = yup.object().shape({
   purchaseDate: yup
     .string()
@@ -78,7 +76,6 @@ const schema = yup.object().shape({
 
 type PurchaseFormData = yup.InferType<typeof schema>;
 
-// Tipos locales para el formulario
 interface SelectedProduct {
   productId: string;
   product: ProductWithRelations;
@@ -94,14 +91,12 @@ export default function NewPurchaseForm() {
   const createPurchaseMutation = useCreatePurchase();
   const receivePurchaseMutation = useReceivePurchase();
 
-  // Estado para productos seleccionados
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
-  // Estado para proveedor
   const [selectedSupplierId, setSelectedSupplierId] = useState<string | null>(
     null
   );
@@ -122,7 +117,6 @@ export default function NewPurchaseForm() {
     reValidateMode: 'onChange' as const,
   });
 
-  // Cálculo de totales
   const totals = useMemo(() => {
     const subtotal = selectedProducts.reduce(
       (sum, item) => sum + item.subtotal,
@@ -132,7 +126,6 @@ export default function NewPurchaseForm() {
     return { subtotal, total: subtotal };
   }, [selectedProducts]);
 
-  // Agregar producto seleccionado
   const handleAddProduct = (product: ProductWithRelations) => {
     const existing = selectedProducts.find((p) => p.productId === product.id);
 
@@ -156,7 +149,6 @@ export default function NewPurchaseForm() {
     toast.success(`${product.name} agregado a la compra`);
   };
 
-  // Actualizar cantidad de producto
   const handleUpdateQuantity = (productId: string, newQuantity: number) => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
@@ -173,7 +165,6 @@ export default function NewPurchaseForm() {
     );
   };
 
-  // Actualizar precio unitario
   const handleUpdatePrice = (productId: string, newPrice: number) => {
     setSelectedProducts((prev) =>
       prev.map((item) => {
@@ -190,20 +181,17 @@ export default function NewPurchaseForm() {
     );
   };
 
-  // Eliminar producto
   const handleRemoveProduct = (productId: string) => {
     setSelectedProducts((prev) =>
       prev.filter((item) => item.productId !== productId)
     );
   };
 
-  // Handler para cuando se crea un nuevo proveedor
   const handleSupplierCreated = (supplierId: string) => {
     setSelectedSupplierId(supplierId);
     toast.success('Proveedor seleccionado para esta compra');
   };
 
-  // Submit del formulario
   const onSubmit = async (data: PurchaseFormData, shouldReceive: boolean) => {
     if (!selectedSupplierId) {
       toast.error('Debes seleccionar un proveedor');
@@ -243,7 +231,6 @@ export default function NewPurchaseForm() {
         purchaseItems,
       });
 
-      // Si se eligió "Guardar y Recibir", recibir la compra inmediatamente
       if (shouldReceive && purchase) {
         await receivePurchaseMutation.mutateAsync({
           purchaseId: purchase.id,
@@ -263,7 +250,6 @@ export default function NewPurchaseForm() {
     }
   };
 
-  // Handlers para los botones de submit
   const handleSaveAsPending = async () => {
     const isValid = await form.trigger();
     if (isValid) {
@@ -280,7 +266,6 @@ export default function NewPurchaseForm() {
     }
   };
 
-  // Efectos
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -297,7 +282,6 @@ export default function NewPurchaseForm() {
   return (
     <Form {...form}>
       <form className="w-full max-w-7xl mx-auto p-4 md:p-6 space-y-6">
-        {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <Link
             href={'/dashboard/purchases'}
@@ -314,7 +298,6 @@ export default function NewPurchaseForm() {
           </div>
         </div>
 
-        {/* Purchase Details Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -350,7 +333,6 @@ export default function NewPurchaseForm() {
           </CardContent>
         </Card>
 
-        {/* Supplier Selection Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -389,7 +371,6 @@ export default function NewPurchaseForm() {
           </CardContent>
         </Card>
 
-        {/* Products Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -398,7 +379,6 @@ export default function NewPurchaseForm() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Product Search */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <Label
@@ -437,7 +417,6 @@ export default function NewPurchaseForm() {
                 Escribe para buscar productos disponibles
               </p>
 
-              {/* Search Loading State */}
               {products.isLoading && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground my-2">
                   <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -445,7 +424,6 @@ export default function NewPurchaseForm() {
                 </div>
               )}
 
-              {/* Search Results */}
               {!products.isLoading &&
                 products.data &&
                 products.data.length > 0 && (
@@ -514,7 +492,6 @@ export default function NewPurchaseForm() {
                   </ScrollArea>
                 )}
 
-              {/* Empty State */}
               {!products.isLoading &&
                 searchTerm &&
                 products.data?.length === 0 && (
@@ -528,7 +505,6 @@ export default function NewPurchaseForm() {
                 )}
             </div>
 
-            {/* Selected Products List */}
             {selectedProducts.length > 0 ? (
               <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3">
                 <div className="flex items-center justify-between">
@@ -653,14 +629,12 @@ export default function NewPurchaseForm() {
           </CardContent>
         </Card>
 
-        {/* Summary Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">Resumen y Finalizar</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Notes Section */}
               <div className="space-y-2">
                 <FormField
                   control={
@@ -686,9 +660,7 @@ export default function NewPurchaseForm() {
                 />
               </div>
 
-              {/* Totals Section */}
               <div className="space-y-4">
-                {/* Totals Breakdown */}
                 <div className="border rounded-lg p-4 space-y-3 bg-muted/30">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal:</span>
@@ -713,7 +685,6 @@ export default function NewPurchaseForm() {
                   </div>
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex flex-col gap-3 pt-2">
                   <Button
                     type="button"
@@ -776,7 +747,6 @@ export default function NewPurchaseForm() {
                   </Button>
                 </div>
 
-                {/* Info Text */}
                 <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-sm">
                   <IconAlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
                   <div className="text-blue-900 dark:text-blue-100 space-y-1">
@@ -795,14 +765,12 @@ export default function NewPurchaseForm() {
           </CardContent>
         </Card>
 
-        {/* Create Supplier Dialog */}
         <CreateSupplierDialog
           open={createSupplierDialogOpen}
           onOpenChange={setCreateSupplierDialogOpen}
           onSupplierCreated={handleSupplierCreated}
         />
 
-        {/* Create Product Dialog */}
         <CreateProductDialog
           open={createProductDialogOpen}
           onOpenChange={setCreateProductDialogOpen}

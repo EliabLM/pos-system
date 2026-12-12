@@ -58,7 +58,6 @@ const schema = yup.object().shape({
     .number()
     .min(0, 'La cantidad no puede ser negativa')
     .required('La cantidad es requerida')
-    // Un ajuste puede dejar el stock en 0; entradas y salidas exigen > 0 (#51).
     .when('type', {
       is: (type: string) => type !== 'ADJUSTMENT',
       then: (schema) => schema.min(1, 'La cantidad debe ser mayor a 0'),
@@ -123,14 +122,12 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
     }
   };
 
-  // Get selected product
   const selectedProduct = useMemo(() => {
     const productId = form.watch('productId');
     return products?.find((p) => p.id === productId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.watch('productId'), products]);
 
-  // Calculate projected stock
   const projectedStock = useMemo(() => {
     const type = form.watch('type');
     const quantity = form.watch('quantity') || 0;
@@ -152,7 +149,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.watch('type'), form.watch('quantity'), selectedProduct]);
 
-  // Warning for negative stock
   const showNegativeStockWarning = useMemo(() => {
     const type = form.watch('type');
     return (
@@ -164,7 +160,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.watch('type'), selectedProduct, projectedStock]);
 
-  // Warning for zero stock
   const showZeroStockWarning = useMemo(() => {
     return (
       selectedProduct &&
@@ -184,7 +179,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col h-full"
         >
-          {/* Header */}
           <SheetHeader className="p-4 sm:p-6 pb-4 shrink-0">
             <SheetTitle className="flex items-center gap-2">
               <IconPackage className="size-5" />
@@ -198,10 +192,8 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
 
           <Separator className="shrink-0" />
 
-          {/* Content */}
           <ScrollArea className="flex-1 overflow-auto">
             <div className="p-4 sm:p-6 space-y-6">
-              {/* Product Selection */}
               <FormField
                 control={form.control}
                 name="productId"
@@ -225,7 +217,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 )}
               />
 
-              {/* Current Stock Display */}
               {selectedProduct && (
                 <div className="p-4 bg-muted/50 rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
@@ -250,7 +241,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 </div>
               )}
 
-              {/* Adjustment Type */}
               <FormField
                 control={form.control}
                 name="type"
@@ -309,7 +299,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 )}
               />
 
-              {/* Quantity */}
               <FormField
                 control={form.control}
                 name="quantity"
@@ -344,7 +333,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 )}
               />
 
-              {/* Stock Projection */}
               {selectedProduct && projectedStock !== null && (
                 <div className="p-4 bg-primary/5 rounded-lg space-y-3">
                   <div className="flex items-center justify-between">
@@ -383,7 +371,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 </div>
               )}
 
-              {/* Warnings */}
               {showNegativeStockWarning && (
                 <Alert variant="destructive">
                   <IconAlertCircle className="size-4" />
@@ -405,7 +392,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 </Alert>
               )}
 
-              {/* Reason */}
               <FormField
                 control={form.control}
                 name="reason"
@@ -430,7 +416,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
                 )}
               />
 
-              {/* Reference */}
               <FormField
                 control={form.control}
                 name="reference"
@@ -459,7 +444,6 @@ export function MovementFormSheet({ setSheetOpen }: MovementFormSheetProps) {
 
           <Separator className="shrink-0" />
 
-          {/* Footer */}
           <SheetFooter className="p-4 sm:p-6 pt-4 shrink-0">
             <div className="flex flex-col-reverse sm:flex-row gap-2 w-full">
               <SheetClose asChild>

@@ -754,31 +754,6 @@
       "count": 1
     }
   },
-  "src/app/dashboard/customers/features/customer-actions.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/customers/features/customer-detail-sheet.tsx": {
-    "pos/no-comments": {
-      "count": 17
-    }
-  },
-  "src/app/dashboard/customers/features/customer-form.tsx": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
-  "src/app/dashboard/customers/features/customers-list.tsx": {
-    "pos/no-comments": {
-      "count": 17
-    }
-  },
-  "src/app/dashboard/customers/features/data-table.tsx": {
-    "pos/no-comments": {
-      "count": 7
-    }
-  },
   "src/app/dashboard/dashboard-shell.tsx": {
     "pos/no-comments": {
       "count": 6
@@ -834,41 +809,6 @@
       "count": 1
     }
   },
-  "src/app/dashboard/movements/features/columns.test.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/movements/features/movement-actions.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/movements/features/movement-detail-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
-  "src/app/dashboard/movements/features/movement-form-sheet.tsx": {
-    "pos/no-comments": {
-      "count": 16
-    }
-  },
-  "src/app/dashboard/movements/features/movements-data-table.tsx": {
-    "pos/no-comments": {
-      "count": 8
-    }
-  },
-  "src/app/dashboard/movements/features/movements-filters.tsx": {
-    "pos/no-comments": {
-      "count": 9
-    }
-  },
-  "src/app/dashboard/movements/features/movements-list.tsx": {
-    "pos/no-comments": {
-      "count": 5
-    }
-  },
   "src/app/dashboard/page.tsx": {
     "pos/no-comments": {
       "count": 4
@@ -887,161 +827,6 @@
   "src/app/dashboard/payment-methods/features/payment-methods-list.tsx": {
     "pos/no-comments": {
       "count": 1
-    }
-  },
-  "src/app/dashboard/pending-sales/features/sales-to-approve.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/products/features/action-component.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/products/features/data-table.tsx": {
-    "pos/no-comments": {
-      "count": 4
-    }
-  },
-  "src/app/dashboard/products/features/new-product.tsx": {
-    "pos/no-comments": {
-      "count": 35
-    }
-  },
-  "src/app/dashboard/products/features/product-action-menu.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/products/features/product-detail-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 12
-    }
-  },
-  "src/app/dashboard/products/features/product-fields-footwear.tsx": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/app/dashboard/products/features/product-fields-liquor.tsx": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/products/features/products-filters.tsx": {
-    "pos/no-comments": {
-      "count": 8
-    }
-  },
-  "src/app/dashboard/products/features/products-list.tsx": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
-  "src/app/dashboard/purchases/features/purchase-detail-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "src/app/dashboard/purchases/features/receive-purchase-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/purchases/new/features/create-product-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 33
-    }
-  },
-  "src/app/dashboard/purchases/new/features/supplier-combobox.tsx": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "src/app/dashboard/purchases/new/new-purchase-form.tsx": {
-    "pos/no-comments": {
-      "count": 32
-    }
-  },
-  "src/app/dashboard/sales/features/action-component.tsx": {
-    "pos/no-comments": {
-      "count": 9
-    }
-  },
-  "src/app/dashboard/sales/features/cancel-sale-prompt.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/sales/features/data-table.tsx": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
-  "src/app/dashboard/sales/features/edit-sale-status-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 11
-    }
-  },
-  "src/app/dashboard/sales/features/pending-sale-status.test.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/sales/features/pending-sale-status.ts": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/sales/features/pending-sales-card.tsx": {
-    "pos/no-comments": {
-      "count": 2
-    }
-  },
-  "src/app/dashboard/sales/features/sale-detail-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 21
-    }
-  },
-  "src/app/dashboard/sales/features/sale-list.tsx": {
-    "pos/no-comments": {
-      "count": 14
-    }
-  },
-  "src/app/dashboard/sales/features/sale-payment-form-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 5
-    }
-  },
-  "src/app/dashboard/sales/features/sale-payments-section.tsx": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/app/dashboard/sales/features/sale-status.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/sales/features/sale-status.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/sales/new/features/create-customer-dialog.tsx": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "src/app/dashboard/sales/new/features/customer-combobox.tsx": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "src/app/dashboard/sales/new/new-sale-form.tsx": {
-    "pos/no-comments": {
-      "count": 63
     }
   },
   "src/app/dashboard/sellers/features/sellers-list.tsx": {
@@ -1072,31 +857,6 @@
   "src/app/dashboard/stores/features/stores-list.tsx": {
     "pos/no-comments": {
       "count": 1
-    }
-  },
-  "src/app/dashboard/suppliers/features/data-table.tsx": {
-    "pos/no-comments": {
-      "count": 7
-    }
-  },
-  "src/app/dashboard/suppliers/features/supplier-actions.tsx": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/app/dashboard/suppliers/features/supplier-detail-sheet.tsx": {
-    "pos/no-comments": {
-      "count": 17
-    }
-  },
-  "src/app/dashboard/suppliers/features/supplier-form.tsx": {
-    "pos/no-comments": {
-      "count": 9
-    }
-  },
-  "src/app/dashboard/suppliers/page.tsx": {
-    "pos/no-comments": {
-      "count": 2
     }
   },
   "src/app/dashboard/unit-measures/features/data-table.tsx": {

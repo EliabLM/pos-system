@@ -180,7 +180,6 @@ const SupplierForm = ({
           </SheetHeader>
 
           <div className="grid flex-1 auto-rows-min gap-6 px-4">
-            {/* Name */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -202,7 +201,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Contact Name */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -225,7 +223,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Email */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -248,7 +245,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Phone */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -271,7 +267,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Tax ID / NIT */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -294,7 +289,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Address */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -316,7 +310,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* City */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -339,7 +332,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Department */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}
@@ -362,7 +354,6 @@ const SupplierForm = ({
               />
             </div>
 
-            {/* Active Status */}
             <div className="grid gap-3">
               <FormField
                 control={form.control}

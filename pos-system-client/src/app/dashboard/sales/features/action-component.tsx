@@ -30,7 +30,6 @@ import {
 } from './cancel-sale-prompt';
 import { EditSaleStatusDialog } from './edit-sale-status-dialog';
 
-// Tipo extendido para la venta con relaciones (debe coincidir con el tipo de la tabla)
 type SaleWithRelations = Serialized<Sale> & {
   user?: {
     id: string;
@@ -66,11 +65,9 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const cancelSaleMutation = useCancelSale();
 
-  // Get user role from store
   const user = useStore((state) => state.user);
   const userRole = user?.role || '';
 
-  // Check permissions based on role
   const hasEditPermission = canEditSaleStatus(userRole);
   const hasCancelPermission = canCancelSale(userRole);
 
@@ -136,13 +133,11 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
-          {/* View Detail - Always visible for all roles */}
           <DropdownMenuItem onClick={handleViewDetail} className="gap-2">
             <IconEye className="size-4" aria-hidden="true" />
             <span>Ver Detalle</span>
           </DropdownMenuItem>
 
-          {/* Edit - Only for OWNER role */}
           {hasEditPermission && (
             <DropdownMenuItem
               onClick={handleEdit}
@@ -154,10 +149,8 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
             </DropdownMenuItem>
           )}
 
-          {/* Separator - Only show if there are mutation actions */}
           {(hasEditPermission || hasCancelPermission) && <DropdownMenuSeparator />}
 
-          {/* Cancel Sale - Only for OWNER role */}
           {hasCancelPermission && (
             <DropdownMenuItem
               variant="destructive"
@@ -172,14 +165,12 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Dialog de detalle de venta - ahora usa el hook real */}
       <SaleDetailDialog
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
         saleId={item.id}
       />
 
-      {/* Dialog de edición de estado de venta - Only render for OWNER */}
       {hasEditPermission && (
         <EditSaleStatusDialog
           open={editDialogOpen}

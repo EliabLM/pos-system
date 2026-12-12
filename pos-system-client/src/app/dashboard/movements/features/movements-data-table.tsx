@@ -94,12 +94,10 @@ function DraggableRow({ row }: { row: AppRow<StockMovementWithRelations> }) {
 export interface MovementsDataTableProps {
   data: StockMovementWithRelations[];
   loading: boolean;
-  /** Asks again for the list on screen, with the filters it was built with. */
   onRefresh: () => void;
   refreshing: boolean;
   showFilters: boolean;
   filtered?: boolean;
-  /** Changes when the filters do: the table goes back to its first page. */
   filtersKey: string;
 }
 
@@ -138,8 +136,6 @@ export function MovementsDataTable({
     [data]
   );
 
-  // Stable column defs: a new cell function on every render remounts the row
-  // actions, which closes the detail dialog whenever the list refetches.
   const columns = React.useMemo(() => getColumns(), []);
 
   const table = useTable({
@@ -166,13 +162,11 @@ export function MovementsDataTable({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-      // Stock movements are immutable audit records - no reordering
     }
   }
 
   return (
     <div className="w-full flex-col justify-start gap-6">
-      {/* Table Controls */}
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-muted-foreground">
           {table.getFilteredSelectedRowModel().rows.length > 0 && (
@@ -243,7 +237,6 @@ export function MovementsDataTable({
         </div>
       </div>
 
-      {/* Table */}
       <div className="relative flex flex-col gap-4 overflow-auto">
         <div className="overflow-hidden rounded-lg border">
           <DndContext
@@ -326,7 +319,6 @@ export function MovementsDataTable({
           </DndContext>
         </div>
 
-        {/* Pagination */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
           <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
             {table.getFilteredSelectedRowModel().rows.length} de{' '}

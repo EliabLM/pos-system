@@ -10,7 +10,6 @@ const SuppliersPage = () => {
   const router = useRouter();
   const user = useStore((state) => state.user);
 
-  // Verificar que el usuario es OWNER
   useEffect(() => {
     if (user && user.role !== 'OWNER') {
       toast.error('No tienes permisos para acceder a esta sección');
@@ -18,7 +17,6 @@ const SuppliersPage = () => {
     }
   }, [user, router]);
 
-  // Mostrar loading mientras verifica permisos
   if (!user || user.role !== 'OWNER') {
     return (
       <div className="flex items-center justify-center min-h-screen">

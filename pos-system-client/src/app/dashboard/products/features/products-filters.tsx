@@ -46,7 +46,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
   const { data: categories, isLoading: categoriesLoading } = useActiveCategories();
   const { data: brands, isLoading: brandsLoading } = useActiveBrands();
 
-  // Calculate active filters count
   const activeFiltersCount = [
     searchTerm,
     categoryFilter !== 'all',
@@ -79,7 +78,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Search and Clear Filters */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex-1 space-y-2">
           <Label htmlFor="search-products">Buscar productos</Label>
@@ -118,9 +116,7 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
         )}
       </div>
 
-      {/* Filter Selects */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Category Filter */}
         <div className="space-y-2">
           <Label htmlFor="filter-category">Categoría</Label>
           <Select value={categoryFilter} onValueChange={onCategoryChange}>
@@ -144,7 +140,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           </Select>
         </div>
 
-        {/* Brand Filter */}
         <div className="space-y-2">
           <Label htmlFor="filter-brand">Marca</Label>
           <Select value={brandFilter} onValueChange={onBrandChange}>
@@ -168,7 +163,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           </Select>
         </div>
 
-        {/* Status Filter */}
         <div className="space-y-2">
           <Label htmlFor="filter-status">Estado</Label>
           <Select value={statusFilter} onValueChange={onStatusChange}>
@@ -183,7 +177,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           </Select>
         </div>
 
-        {/* Stock Level Filter */}
         <div className="space-y-2">
           <Label htmlFor="filter-stock">Nivel de Stock</Label>
           <Select value={stockFilter} onValueChange={onStockChange}>
@@ -201,7 +194,6 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
         </div>
       </div>
 
-      {/* Active Filters Badges */}
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
