@@ -5,7 +5,7 @@
 
 La API es el servidor de autorización OAuth 2.1 de `/mcp`, con los plugins de Better Auth. Un asistente se identifica solo con la URL de su documento de metadatos (CIMD): nadie registra, edita ni lista clientes. Si se pudiera, cualquiera con una cuenta publicaría un cliente con el nombre de un asistente conocido que devuelve a la persona a su propio dominio.
 
-Por eso `ASSISTANT_DISABLED_PATHS` cierra endpoints que los plugins montan solos. Incluye `/token`, del plugin `jwt`, que daría un JWT a cualquier sesión. **Al actualizar Better Auth hay que revisar qué endpoints nuevos trae.** `/oauth2/delete-consent` sigue abierto para el consentimiento propio: está en [#455](https://github.com/EliabLM/pos-system/issues/455). Qué es una conexión y cómo se desconecta está en el [0029](./0029-las-conexiones-de-asistente-se-borran.md).
+Por eso `ASSISTANT_DISABLED_PATHS` cierra endpoints que los plugins montan solos. Incluye `/token`, del plugin `jwt`, que daría un JWT a cualquier sesión. Por lo mismo `jwt()` lleva `disableSettingJwtHeader`: sin esa opción, `/get-session` lo entrega en la cabecera `set-auth-jwt`. **Al actualizar Better Auth hay que revisar qué endpoints nuevos trae.** `/oauth2/delete-consent` sigue abierto para el consentimiento propio: está en [#455](https://github.com/EliabLM/pos-system/issues/455). Qué es una conexión y cómo se desconecta está en el [0029](./0029-las-conexiones-de-asistente-se-borran.md).
 
 ## Lo que ve la persona
 
@@ -23,7 +23,7 @@ La API descarga una URL que elige el cliente, y con ella alguien podría intenta
 En este orden:
 
 1. el `Host` es el de la API, contra DNS rebinding;
-2. el token: firma, emisor, recurso `/mcp`, vencimiento y alcance `pos:read`. Sin uno válido responde 401 y dice dónde están los metadatos;
+2. el token: firma, emisor, recurso `/mcp`, vencimiento y alcance `pos:read`. Sin uno válido responde 401, y con uno válido sin ese alcance, 403 `insufficient_scope`. Las dos respuestas dicen dónde están los metadatos;
 3. el límite de la conexión ([0034](./0034-cada-entrada-de-la-api-tiene-su-limite.md));
 4. el actor, con la persona y la organización del token y su membresía de hoy ([0016](./0016-el-actor-abre-el-aislamiento.md));
 5. la conexión existe. Los alcances son los del token **que la conexión todavía acepta**: un token de antes de reconectar con Consultar no conserva Operar;
