@@ -43,6 +43,24 @@ export function movementTimes(productIds: readonly string[]): Date[] {
 
 export const LAST_MOVEMENT_FIRST = [{ createdAt: 'desc' }, { id: 'desc' }] as const satisfies Prisma.StockMovementOrderByWithRelationInput[];
 
+export interface LockedProduct {
+  id: string;
+  name: string;
+  current_stock: number;
+}
+
+export function lockProducts(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  productIds: readonly string[],
+): Promise<LockedProduct[]> {
+  return tx.$queryRaw<LockedProduct[]>`
+    SELECT id::text AS id, name, current_stock FROM products
+    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${organizationId}::uuid AND is_deleted = false
+    ORDER BY id
+    FOR UPDATE`;
+}
+
 export async function recordStockLines(
   tx: Prisma.TransactionClient,
   actor: { organizationId: string; userId: string },
@@ -60,11 +78,7 @@ export async function recordStockLines(
   for (const line of lines) netChange.set(line.productId, (netChange.get(line.productId) ?? 0) + signed(line));
   const productIds = [...netChange.keys()].sort();
 
-  const locked = await tx.$queryRaw<{ id: string; name: string; current_stock: number }[]>`
-    SELECT id::text AS id, name, current_stock FROM products
-    WHERE id = ANY(${productIds}::uuid[]) AND organization_id = ${organizationId}::uuid AND is_deleted = false
-    ORDER BY id
-    FOR UPDATE`;
+  const locked = await lockProducts(tx, organizationId, productIds);
   if (locked.length !== productIds.length) {
     throw new RuleError('INVALID', 'El producto especificado no existe o no pertenece a la organización');
   }

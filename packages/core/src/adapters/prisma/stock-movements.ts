@@ -6,7 +6,7 @@ import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit, type AuditActor } from './audit.js';
-import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, movementTimes, recordStockLines } from './stock.js';
+import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, lockProducts, movementTimes, recordStockLines } from './stock.js';
 
 export type StockMovementKind = 'IN' | 'OUT' | 'ADJUSTMENT';
 
@@ -102,13 +102,9 @@ async function assertStore(tx: Tx, organizationId: string, storeId: string | nul
   if (!store) throw new RuleError('INVALID', STORE_NOT_FOUND_MESSAGE);
 }
 
-async function lockProducts(tx: Tx, organizationId: string, productIds: string[]): Promise<Map<string, number>> {
+async function lockStock(tx: Tx, organizationId: string, productIds: string[]): Promise<Map<string, number>> {
   const ids = [...new Set(productIds)].sort();
-  const locked = await tx.$queryRaw<{ id: string; current_stock: number }[]>`
-    SELECT id::text AS id, current_stock FROM products
-    WHERE id = ANY(${ids}::uuid[]) AND organization_id = ${organizationId}::uuid AND is_deleted = false
-    ORDER BY id
-    FOR UPDATE`;
+  const locked = await lockProducts(tx, organizationId, ids);
   if (locked.length !== ids.length) throw new RuleError('INVALID', PRODUCT_NOT_FOUND_MESSAGE);
   return new Map(locked.map((row) => [row.id, row.current_stock]));
 }
@@ -129,7 +125,7 @@ async function recordAdjustments(
   storeId: string | null,
 ): Promise<string[]> {
   const { organizationId, userId } = writer;
-  const before = await lockProducts(
+  const before = await lockStock(
     tx,
     organizationId,
     movement.items.map((item) => item.productId),
@@ -263,7 +259,7 @@ export async function deleteLastStockMovement(
         select: { productId: true },
       });
       if (!found) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
-      const locked = await lockProducts(tx, organizationId, [found.productId]).catch(() => {
+      const locked = await lockStock(tx, organizationId, [found.productId]).catch(() => {
         throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
       });
       const currentStock = locked.get(found.productId) ?? 0;

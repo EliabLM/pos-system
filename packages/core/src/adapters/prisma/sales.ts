@@ -5,7 +5,7 @@ import { RuleError } from '../../domain/errors.js';
 import { audit } from './audit.js';
 import { lockOwnShift } from './shift-close.js';
 import { NOT_CLOSED, NO_ASSIGNED_STORE_MESSAGE, SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
-import { recordStockLines } from './stock.js';
+import { lockProducts, recordStockLines } from './stock.js';
 
 export const NO_OPEN_SHIFT_MESSAGE = 'No tienes un turno abierto en esta tienda. Abre un turno para vender';
 export const OTHER_STORE_MESSAGE = 'Solo puedes registrar ventas en tu tienda asignada';
@@ -212,6 +212,12 @@ export async function recordSale(
     select: { saleNumberPrefix: true, lastSaleNumber: true },
   });
   const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
+
+  await lockProducts(
+    tx,
+    orgId,
+    lines.map((line) => line.productId),
+  );
 
   const settled = input.status === 'PAID' || (total.greaterThan(0) && paid.equals(total));
 
