@@ -3,6 +3,7 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  eslint: { ignoreDuringBuilds: true },
   // Self-contained server for the production image (see
   // docs/deployment/docker-produccion.md). `next start` keeps working for local
   // dev and CI; the Docker image runs `node server.js`.

@@ -1,0 +1,437 @@
+{
+  "eslint.config.js": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "prisma.config.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/auth/actor.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/adapters/auth/assistant-connections.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/adapters/auth/assistant.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/adapters/auth/auth.ts": {
+    "pos/no-comments": {
+      "count": 22
+    }
+  },
+  "src/adapters/auth/env.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/adapters/auth/json-lists.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/auth/member-guard.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/adapters/auth/options.ts": {
+    "pos/no-comments": {
+      "count": 29
+    }
+  },
+  "src/adapters/images/config.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/images/copy.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/adapters/images/index.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/adapters/images/product-image.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/adapters/images/quota.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/images/s3-storage.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/adapters/images/serve.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/adapters/images/storage.ts": {
+    "pos/no-comments": {
+      "count": 15
+    }
+  },
+  "src/adapters/images/sweep.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/adapters/images/upload.ts": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/adapters/prisma/actor-profile.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/adapters/prisma/assistant-operations.ts": {
+    "pos/no-comments": {
+      "count": 67
+    }
+  },
+  "src/adapters/prisma/audit-descriptions.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/adapters/prisma/audit-queries.ts": {
+    "pos/no-comments": {
+      "count": 12
+    }
+  },
+  "src/adapters/prisma/audit.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/adapters/prisma/business-config.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/adapters/prisma/cash-registers.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/adapters/prisma/catalog-writes.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/adapters/prisma/catalogs.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/adapters/prisma/customer-balance.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/adapters/prisma/customer-reports.ts": {
+    "pos/no-comments": {
+      "count": 46
+    }
+  },
+  "src/adapters/prisma/customers.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/adapters/prisma/dashboard.ts": {
+    "pos/no-comments": {
+      "count": 32
+    }
+  },
+  "src/adapters/prisma/db.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/prisma/financial-reports.ts": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "src/adapters/prisma/idempotency.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/adapters/prisma/inventory-reports.ts": {
+    "pos/no-comments": {
+      "count": 40
+    }
+  },
+  "src/adapters/prisma/invitations.ts": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/adapters/prisma/membership-rules.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/adapters/prisma/organizations.ts": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/adapters/prisma/own-seller.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/prisma/pending-sales.ts": {
+    "pos/no-comments": {
+      "count": 21
+    }
+  },
+  "src/adapters/prisma/pg-pool-config.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/adapters/prisma/prisma-client.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/adapters/prisma/product-writes.ts": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/adapters/prisma/products.ts": {
+    "pos/no-comments": {
+      "count": 16
+    }
+  },
+  "src/adapters/prisma/purchases.ts": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "src/adapters/prisma/report-queries.ts": {
+    "pos/no-comments": {
+      "count": 25
+    }
+  },
+  "src/adapters/prisma/sale-cancel.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/adapters/prisma/sale-payments.ts": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/adapters/prisma/sale-queries.ts": {
+    "pos/no-comments": {
+      "count": 28
+    }
+  },
+  "src/adapters/prisma/sales-day.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/adapters/prisma/sales-reports.ts": {
+    "pos/no-comments": {
+      "count": 30
+    }
+  },
+  "src/adapters/prisma/sales.ts": {
+    "pos/no-comments": {
+      "count": 25
+    }
+  },
+  "src/adapters/prisma/shift-cash.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/adapters/prisma/shift-close.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/adapters/prisma/shift-history.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/adapters/prisma/shift-movements.ts": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/adapters/prisma/shift-status.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/adapters/prisma/shifts.ts": {
+    "pos/no-comments": {
+      "count": 14
+    }
+  },
+  "src/adapters/prisma/stock-movements.ts": {
+    "pos/no-comments": {
+      "count": 27
+    }
+  },
+  "src/adapters/prisma/stock.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/adapters/prisma/stores.ts": {
+    "pos/no-comments": {
+      "count": 10
+    }
+  },
+  "src/adapters/prisma/suppliers.ts": {
+    "pos/no-comments": {
+      "count": 11
+    }
+  },
+  "src/adapters/prisma/tenant-db.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/adapters/prisma/unique-violation.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/adapters/prisma/users.ts": {
+    "pos/no-comments": {
+      "count": 32
+    }
+  },
+  "src/adapters/prisma/violated-constraint.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/application/resolve-actor.ts": {
+    "pos/no-comments": {
+      "count": 19
+    }
+  },
+  "src/application/tenant-context.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/domain/actor.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/domain/auth-messages.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/domain/business-day.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/domain/business-type.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/domain/errors.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/domain/image-keys.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/domain/initial-catalog.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/domain/nit.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/domain/optional-text.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/domain/owner-only.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/domain/pagination.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/domain/sale-access.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/domain/validation-types.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/domain/validation.ts": {
+    "pos/no-comments": {
+      "count": 55
+    }
+  },
+  "src/domain/window-limiter.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/scripts/copy-images-to-bucket.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/scripts/sweep-orphan-images.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  }
+}

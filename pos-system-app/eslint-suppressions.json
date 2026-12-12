@@ -1,0 +1,537 @@
+{
+  "eslint.config.js": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "jest.config.js": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/(tabs)/_layout.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/_layout.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/login.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/config.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/customers/customer-balance.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/customers/customer-balance.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/customers/customer-detail-screen.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/customers/customers-screen.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/customers/customers.test.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/customers/format.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/customers/use-customer.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/customers/use-customers.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/home/home-screen.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/home/home.test.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/home/indicators.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/home/stock-alerts.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/home/store-selector.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/home/use-dashboard.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/pending-sales/approval.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/pending-sales/format.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/pending-sales/pending-sale-screen.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/pending-sales/pending-sales-section.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/pending-sales/pending-sales.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/pending-sales/sales-to-approve-screen.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/pending-sales/use-pending-sales.ts": {
+    "pos/no-comments": {
+      "count": 9
+    }
+  },
+  "src/features/products/filter-picker.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/products/filters.test.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/products/format.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/products/photo-editor.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/features/products/price-editor.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/products/product-detail-screen.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/products/product-detail.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/products/product-edit.test.tsx": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/features/products/products-screen.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/products/products.test.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/products/shrink-photo.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/products/stock-editor.test.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/products/stock-editor.tsx": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/features/products/stock.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/products/use-edit-product.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/products/use-product.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/products/use-products.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/products/use-record-stock.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/products/use-taxonomy.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/profile/assistant-connections.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/profile/profile-screen.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/purchases/new-stock.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/purchases/purchase-screen.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/purchases/purchases-screen.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/purchases/purchases.test.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/purchases/receive-purchase.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/purchases/use-purchases.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/purchases/use-receive-purchase.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/sales/abono-form.tsx": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/sales/abono.test.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/sales/cancel-sale.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sales/cancel-sale.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/sales/format.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/sales/sale-detail-screen.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sales/sale-filters.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/sales/sales-screen.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/sales/sales.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sales/use-abono.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sales/use-cancel-sale.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sales/use-sales.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/sell/cart.ts": {
+    "pos/no-comments": {
+      "count": 8
+    }
+  },
+  "src/features/sell/controls.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/sell/pickers.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/sell/sell-screen.tsx": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/features/sell/sell.test.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/sell/stock-approval-modal.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/sell/styles.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/sell/use-sell.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/session/app-session.ts": {
+    "pos/no-comments": {
+      "count": 6
+    }
+  },
+  "src/features/session/idempotent-mutation.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/session/session.test.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/session/session.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/features/session/sign-in-error.ts": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/shift/close-shift.test.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/close-shift.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/shift/closed-notice.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/shift/failure.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/shift/forced-close.test.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/shift/format.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/history-filters.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/shift/movement-form.tsx": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/shift/movements.test.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/shift/parse-day.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/features/shift/row.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/features/shift/shift-history.test.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/shift-history.tsx": {
+    "pos/no-comments": {
+      "count": 7
+    }
+  },
+  "src/features/shift/shift-report-screen.tsx": {
+    "pos/no-comments": {
+      "count": 4
+    }
+  },
+  "src/features/shift/shift-screen.tsx": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "src/features/shift/shift.test.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/unclosed-shifts.tsx": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/use-shift-history.ts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  },
+  "src/features/shift/use-shift.ts": {
+    "pos/no-comments": {
+      "count": 13
+    }
+  },
+  "src/types/expo.d.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "src/ui/button.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/ui/screen.tsx": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "src/ui/theme.ts": {
+    "pos/no-comments": {
+      "count": 5
+    }
+  },
+  "test/screens.ts": {
+    "pos/no-comments": {
+      "count": 1
+    }
+  },
+  "test/setup-screens.ts": {
+    "pos/no-comments": {
+      "count": 2
+    }
+  },
+  "test/stubs/fake-api.ts": {
+    "pos/no-comments": {
+      "count": 109
+    }
+  },
+  "vitest.config.mts": {
+    "pos/no-comments": {
+      "count": 3
+    }
+  }
+}
