@@ -2530,7 +2530,7 @@ export interface components {
             retentionRate: number;
             /** @description Tasa de abandono: lo que falta para 100, en porcentaje con dos decimales */
             churnRate: number;
-            /** @description Su última compra del rango fue hace 30 días o menos, contados desde hoy */
+            /** @description Su última compra del rango fue hace 30 días o menos, en días de Colombia contados desde hoy */
             activeCustomers: number;
             /** @description Todos los demás, hayan comprado o no */
             inactiveCustomers: number;
@@ -2542,7 +2542,7 @@ export interface components {
             averageDaysBetweenPurchases: number;
         };
         CustomerActivityReport: {
-            /** @description Los 5 grupos según los días desde la última compra: 0-30, 30-90, 90-180, más de 180 y sin compras en el rango */
+            /** @description Los 5 grupos según los días de Colombia desde la última compra del rango: 0-30, 31-90, 91-180, más de 180 y sin compras en el rango */
             data: {
                 /** @description Nombre del grupo */
                 segment: string;
@@ -2551,7 +2551,7 @@ export interface components {
                 percentage: number;
                 /** @description Lo que gastó en el rango cada cliente, en promedio, en pesos colombianos (COP) */
                 averageSpent: number;
-                /** @description Referencia fija del grupo (su punto medio), no un promedio; `null` en los que no compraron */
+                /** @description Promedio de los días de Colombia entre la última compra del rango de cada cliente del grupo y hoy, redondeado al entero; `null` si el grupo no tiene clientes y en los que no compraron */
                 daysSinceLastPurchase: number | null;
             }[];
         };

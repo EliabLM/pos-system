@@ -90,7 +90,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
       clientes: segment.customerCount,
       porcentaje: `${segment.percentage.toFixed(2)}%`,
       promedio_gastado: segment.averageSpent,
-      dias_ultima_compra: segment.daysSinceLastPurchase || 'N/A',
+      dias_ultima_compra: segment.daysSinceLastPurchase ?? 'N/A',
     }));
   }, [activitySegments]);
 
@@ -377,7 +377,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                       <th className="text-right p-2 font-medium">Clientes</th>
                       <th className="text-right p-2 font-medium">% Total</th>
                       <th className="text-right p-2 font-medium">Promedio Gastado</th>
-                      <th className="text-right p-2 font-medium">Días Última Compra</th>
+                      <th className="text-right p-2 font-medium">Días Última Compra (promedio)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -404,9 +404,9 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                           }).format(segment.averageSpent)}
                         </td>
                         <td className="p-2 text-right">
-                          {segment.daysSinceLastPurchase
-                            ? `~${segment.daysSinceLastPurchase} días`
-                            : 'N/A'}
+                          {segment.daysSinceLastPurchase === null
+                            ? 'N/A'
+                            : `${segment.daysSinceLastPurchase} ${segment.daysSinceLastPurchase === 1 ? 'día' : 'días'}`}
                         </td>
                       </tr>
                     ))}

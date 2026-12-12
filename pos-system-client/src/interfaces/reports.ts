@@ -290,7 +290,7 @@ export interface CustomerActivitySegment {
   customerCount: number;
   percentage: number;
   averageSpent: number;
-  daysSinceLastPurchase?: number;
+  daysSinceLastPurchase: number | null;
 }
 
 export interface SupplierReportFilters extends ReportFilters {
