@@ -69,7 +69,7 @@ export const stockAlertsTool = defineTool({
         ...shown.map(
           (row) =>
             `- ${row.productName} (${SEVERITY_LABEL[row.severity]}): ${stockOf(row)}, mínimo ${row.minStock}.` +
-            outlookOf(row),
+            `${outlookOf(row)} Id: ${row.productId}`,
         ),
       );
       const rest = found.length - shown.length;

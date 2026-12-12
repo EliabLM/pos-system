@@ -3,7 +3,7 @@ import { prisma } from '@pos/core/db';
 import { listProducts, type ProductListItem } from '@pos/core/products';
 import { cop } from '../format.js';
 import { defineTool } from '../tool.js';
-import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
+import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const PAGE = pageInput({ defaultSize: 10, maxSize: 20 });
 
@@ -32,8 +32,8 @@ const toProduct = (item: ProductListItem): z.output<typeof product> => ({
 const money = (item: z.output<typeof product>) =>
   `Precio: ${cop(item.price)}.${item.cost === undefined ? '' : ` Costo: ${cop(item.cost)}.`}`;
 
-const lines = (heading: string, rows: string[], more: string | null) =>
-  [heading, ...rows, ...(more ? [MORE_RESULTS] : [])].join('\n');
+const lines = (heading: string, rows: string[], cursor: string | null) =>
+  [heading, ...rows, ...moreResults(cursor)].join('\n');
 
 export const searchProductsTool = defineTool({
   name: 'buscar_productos',
@@ -58,7 +58,7 @@ export const searchProductsTool = defineTool({
             `Productos con «${search}»:`,
             products.map(
               (item) =>
-                `- ${item.name}${item.sku ? ` (SKU ${item.sku})` : ''}: stock ${item.stock}. ${money(item)}`,
+                `- ${item.name}${item.sku ? ` (SKU ${item.sku})` : ''}: stock ${item.stock}. ${money(item)} Id: ${item.id}`,
             ),
             page.nextCursor,
           );
@@ -89,7 +89,7 @@ export const lowStockTool = defineTool({
             products.map(
               (item) =>
                 `- ${item.name}: ${item.outOfStock ? 'agotado' : `quedan ${item.stock}`} (mínimo ${item.minStock}). ` +
-                money(item),
+                `${money(item)} Id: ${item.id}`,
             ),
             page.nextCursor,
           );

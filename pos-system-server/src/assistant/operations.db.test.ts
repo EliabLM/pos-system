@@ -6,6 +6,7 @@ import {
   ASSISTANT_CLIENT_ID,
   ASSISTANT_NAME,
   connectAssistant,
+  idIn,
   fakeMetadataTransport,
   listenFirst,
   SECOND_ASSISTANT_CLIENT_ID,
@@ -265,6 +266,22 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
   describe('venta', () => {
     beforeAll(async () => {
       await openShiftByAssistant(alpha.owner, 'Caja 2', 200_000);
+    });
+
+    it('entre dos productos con el mismo nombre, el texto de la búsqueda basta para vender el que es', async () => {
+      const organizationId = alpha.organization.id;
+      const shirt = { organizationId, name: 'Camiseta básica', costPrice: 1_000, currentStock: 5 };
+      await db().product.create({ data: { ...shirt, salePrice: 30_000 } });
+      const wanted = await db().product.create({ data: { ...shirt, salePrice: 45_000 } });
+      const client = await as(alpha.owner);
+
+      const found = await call(client, 'buscar_productos', { search: 'camiseta' });
+      const { prepared } = await prepare(client, 'preparar_venta', {
+        items: [{ product: idIn(found.text, '$45.000'), quantity: 1 }],
+      });
+
+      expect(prepared.summary).toMatchObject({ total: 45_000 });
+      expect(idIn(found.text, '$45.000')).toBe(wanted.id);
     });
 
     it('con los valores por defecto: vendedor propio, tienda y caja del turno, efectivo por el total', async () => {

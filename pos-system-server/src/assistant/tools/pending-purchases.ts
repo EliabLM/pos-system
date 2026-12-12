@@ -5,7 +5,7 @@ import { RuleError } from '@pos/core/errors';
 import { findPurchase, listPurchases, type PurchaseWithRelations } from '@pos/core/purchases';
 import { bogotaDay, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
-import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
+import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const OWNER_ONLY = 'Las compras a proveedores son solo para el propietario.';
 
@@ -73,7 +73,7 @@ export const pendingPurchasesTool = defineTool({
     const text =
       page.data.length === 0
         ? 'No tienes compras pendientes por recibir.'
-        : ['Compras por recibir:', ...page.data.map(lineOf), ...(page.nextCursor ? [MORE_RESULTS] : [])].join('\n');
+        : ['Compras por recibir:', ...page.data.map(lineOf), ...moreResults(page.nextCursor)].join('\n');
     return { text, data: { purchases: page.data.map(toPurchase), nextCursor: page.nextCursor } };
   },
 });

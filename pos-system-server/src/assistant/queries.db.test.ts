@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from '@modelcontextprotocol/client';
 import { createApp } from '../app.js';
-import { connectAssistant, fakeMetadataTransport, listenFirst } from '../test/assistant.js';
+import { connectAssistant, cursorIn, fakeMetadataTransport, idIn, listenFirst } from '../test/assistant.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
 const today = () => new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -202,6 +202,9 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
       expect(second.data.products.map((product) => product.name)).toEqual(['Tenis Nike Zoom']);
       expect(second.data.nextCursor).toBeNull();
 
+      const read = await search(alpha.owner, { search: 'nike', limit: 1, cursor: cursorIn(first.text) });
+      expect(read.text).toContain('Tenis Nike Zoom');
+
       expect((await search(alpha.owner, { search: 'nike', limit: 21 })).isError).toBe(true);
       const broken = await search(alpha.owner, { search: 'nike', cursor: 'no-es-un-cursor' });
       expect(broken).toMatchObject({ isError: true, text: 'El cursor no es válido' });
@@ -210,7 +213,7 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
 
   describe('productos_por_agotarse', () => {
     interface LowStock {
-      products: { name: string; stock: number; minStock: number; outOfStock: boolean; cost?: number }[];
+      products: { id: string; name: string; stock: number; minStock: number; outOfStock: boolean; cost?: number }[];
       nextCursor: string | null;
     }
 
@@ -223,6 +226,14 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
       ]);
       expect(text).toContain('Gorra: agotado');
       expect(text).toContain('Tenis Nike Air: quedan 2 (mínimo 2)');
+    });
+
+    it('el texto basta para pedir la página siguiente', async () => {
+      const first = await call<LowStock>(alpha.owner, 'productos_por_agotarse', { limit: 1 });
+      const second = await call<LowStock>(alpha.owner, 'productos_por_agotarse', { limit: 1, cursor: cursorIn(first.text) });
+
+      expect(second.text).toContain('Tenis Nike Air');
+      expect(idIn(second.text, 'Tenis Nike Air')).toBe(second.data.products[0]?.id);
     });
 
     it('el administrador no recibe el costo y la otra organización no ve nada', async () => {
@@ -274,6 +285,22 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
       const second = await search(alpha.owner, { search: 'car', limit: 1, cursor: first.data.nextCursor });
       expect(second.data.customers.map((found) => found.name)).toEqual(['Carlos Gómez']);
       expect((await search(alpha.owner, { search: 'car', limit: 21 })).isError).toBe(true);
+    });
+  });
+
+  describe('siguiendo los pasos solo con el texto', () => {
+    it('de la búsqueda, con su página siguiente, al saldo del cliente', async () => {
+      const first = await call<unknown>(alpha.owner, 'buscar_clientes', { search: 'car', limit: 1 });
+      const second = await call<unknown>(alpha.owner, 'buscar_clientes', {
+        search: 'car',
+        limit: 1,
+        cursor: cursorIn(first.text),
+      });
+      const detail = await call<unknown>(alpha.owner, 'detalle_cliente', {
+        customerId: idIn(second.text, 'Carlos Gómez'),
+      });
+
+      expect(detail.text).toContain('Saldo por cobrar: $14.000');
     });
   });
 
@@ -417,6 +444,8 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
 
       const second = await day(alpha.owner, { limit: 2, cursor: first.data.nextCursor });
       expect(second.data.sales.map((sale) => sale.saleNumber)).toEqual([sales.cancelled, sales.credit]);
+      const read = await day(alpha.owner, { limit: 2, cursor: cursorIn(first.text) });
+      expect(read.text).toContain(sales.cancelled);
       expect((await day(alpha.owner, { limit: 51 })).isError).toBe(true);
     });
   });

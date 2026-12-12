@@ -6,7 +6,7 @@ import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { bogota, bogotaDay, bogotaIso, cop } from '../format.js';
 import { defineTool } from '../tool.js';
-import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
+import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const CREDIT_SALES_SHOWN = 20;
 const PAYMENTS_SHOWN = 10;
@@ -57,8 +57,10 @@ export const searchCustomersTool = defineTool({
         ? `No encontré clientes con «${search}».`
         : [
             `Clientes con «${search}»:`,
-            ...customers.map((found) => `- ${found.name}${identity(found) ? ` (${identity(found)})` : ''}`),
-            ...(page.nextCursor ? [MORE_RESULTS] : []),
+            ...customers.map(
+              (found) => `- ${found.name}${identity(found) ? ` (${identity(found)})` : ''}. Id: ${found.id}`,
+            ),
+            ...moreResults(page.nextCursor),
           ].join('\n');
     return { text, data: { customers, nextCursor: page.nextCursor } };
   },

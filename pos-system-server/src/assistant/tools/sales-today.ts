@@ -5,7 +5,7 @@ import { findSalesStore, getSalesTotals } from '@pos/core/sales-day';
 import { listSales, type SaleListItem } from '@pos/core/sale-queries';
 import { bogotaDay, bogotaIso, bogotaClock, cop } from '../format.js';
 import { defineTool } from '../tool.js';
-import { MORE_RESULTS, nextCursor, pageInput } from './paging.js';
+import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const STATUS_LABEL = { PAID: 'pagada', CREDIT: 'a crédito', CANCELLED: 'anulada' } as const;
 
@@ -99,7 +99,7 @@ export const salesTodayTool = defineTool({
             `${STATUS_LABEL[statusOf(found)]}${customer ? `, ${customer}` : ''}${store ? '' : ` (${found.store.name})`}`
           );
         }),
-        ...(page.nextCursor ? [MORE_RESULTS] : []),
+        ...moreResults(page.nextCursor),
       );
     }
 
