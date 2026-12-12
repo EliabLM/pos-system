@@ -1,6 +1,7 @@
 # Núcleo único con dos entradas (Express y server actions) y borrado de las actions al final
 
 > **Fecha:** 2026-12-08 · **Estado:** Aceptada. Pendiente de implementar, desde el spec #238.
+> **Aplica a:** todo el repo: las reglas de negocio van en `packages/core`, y `pos-system-server` y `pos-system-client/src/actions` son entradas.
 
 ## Contexto
 

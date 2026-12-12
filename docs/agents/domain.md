@@ -6,7 +6,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 - **`docs/STATUS.md`** first: current state of the project and next step.
 - **`GLOSSARY.md`** at the repo root.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in.
+- **`docs/adr/README.md`**: the index of ADRs by zone. Read every ADR listed for the area you're about to work in; the code has no comments and never points to them.
 
 `GLOSSARY.md` and `docs/adr/` exist and are in use: `GLOSSARY.md` at the repo root and numbered ADRs in `docs/adr/`. If the term or decision you need isn't documented yet, **proceed silently**. Don't flag the gap or suggest creating files upfront; the `/domain-modeling` skill extends them when terms or decisions actually get resolved.
 
@@ -18,10 +18,9 @@ Single-context repo:
 /
 ├── GLOSSARY.md
 ├── docs/adr/
+│   ├── README.md                         # index by zone
 │   ├── 0001-turno-cerrado-inmutable.md
-│   ├── 0002-nucleo-unico-con-dos-entradas.md
-│   ├── 0003-idempotencia-de-las-escrituras.md
-│   └── 0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md
+│   └── …
 └── pos-system-client/
     └── src/
 ```

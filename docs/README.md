@@ -30,11 +30,7 @@ docs/
 
 | Documento | Descripción |
 |-----------|-------------|
-| [0001-turno-cerrado-inmutable.md](./adr/0001-turno-cerrado-inmutable.md) | Toda venta pertenece a un turno y un turno cerrado es inmutable |
-| [0002-nucleo-unico-con-dos-entradas.md](./adr/0002-nucleo-unico-con-dos-entradas.md) | Núcleo único con dos entradas (Express y server actions) y borrado de las actions al final |
-| [0003-idempotencia-de-las-escrituras.md](./adr/0003-idempotencia-de-las-escrituras.md) | Las escrituras de la API son idempotentes con `Idempotency-Key` |
-| [0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md](./adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md) | MCP como tercera entrada al núcleo, con confirmación en dos pasos y clave firmada sin estado |
-| [0005-imagenes-en-object-storage-servidas-por-la-api.md](./adr/0005-imagenes-en-object-storage-servidas-por-la-api.md) | Imágenes de producto en OCI Object Storage, servidas por la API |
+| [Índice por zona](./adr/README.md) | Qué decisiones aplican a cada parte del código. Se lee antes de cambiarla (#426) |
 
 ### Features
 
