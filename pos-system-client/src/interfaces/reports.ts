@@ -202,13 +202,15 @@ export type {
   SellerSalesReportRow,
 } from '@pos/core/sales-reports';
 
-export interface InventoryReportFilters extends ReportFilters {
+export interface TodayStockFilters {
   productId?: string;
   categoryId?: string;
   brandId?: string;
   lowStock?: boolean;
   outOfStock?: boolean;
 }
+
+export interface InventoryReportFilters extends ReportFilters, TodayStockFilters {}
 
 export interface StockSummary {
   totalProducts: number;

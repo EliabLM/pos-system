@@ -74,8 +74,9 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
 | `GET /api/v1/reports/inventory/rotation` | Veces al año que se vende cada producto y su clase A, B o C | `from`, `to`, `categoryId`, `brandId`, `productId` |
 | `GET /api/v1/reports/inventory/movements` | Entradas, salidas y ajustes del rango, con totales por tipo | `from`, `to`, `storeId`, `productId` |
 
-- Estado del stock y valorización son el stock de hoy: no reciben fechas. El stock es de
-  la organización, no de una tienda, así que la tienda solo filtra los movimientos.
+- Estado del stock y valorización son el stock de hoy: no reciben fechas, y sus pantallas
+  en la web no muestran el filtro de período. El stock es de la organización, no de una
+  tienda, así que la tienda solo filtra los movimientos.
 - Rotación = unidades vendidas ÷ ((stock al empezar el rango + stock al terminarlo) ÷ 2)
   × (365 ÷ días del rango, ambos extremos incluidos). A: 10 o más; B: 5 o más; C: menos
   de 5. Sin ventas es 0.

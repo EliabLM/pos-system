@@ -19,7 +19,7 @@ La hora que dice el dashboard («Actualizado hace …») es la del dato **más v
 
 ## Los reportes
 
-Salvo el estado del inventario, los reportes no se piden cada cierto tiempo ni al volver a la pestaña. Se consideran frescos 5 minutos; los financieros, 10, porque esos datos cambian con menos frecuencia.
+Salvo el estado del inventario, los reportes no se piden cada cierto tiempo ni al volver a la pestaña. Se consideran frescos 5 minutos; los financieros, 10, porque esos datos cambian con menos frecuencia. La valorización es la excepción: es el stock de hoy y se vuelve a pedir al abrir la pantalla (`staleTime: 0`).
 
 ## Después de escribir
 

@@ -10,16 +10,13 @@ import {
 } from '@/actions/reports';
 import { InventoryReportFilters } from '@/interfaces/reports';
 
-export function useStockStatusReport(
-  filters: InventoryReportFilters,
-  enabled = true
-) {
+export function useStockStatusReport() {
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
-    queryKey: ['reports', 'inventory', 'stock-status', organizationId, filters],
+    queryKey: ['reports', 'inventory', 'stock-status', organizationId],
     queryFn: async () => {
-      const response = await getStockStatusReport(filters);
+      const response = await getStockStatusReport();
 
       if (response.status !== 200 || !response.data) {
         toast.error(response.message);
@@ -28,11 +25,7 @@ export function useStockStatusReport(
 
       return response.data;
     },
-    enabled: enabled && Boolean(
-      organizationId &&
-      filters.dateRange.startDate &&
-      filters.dateRange.endDate
-    ),
+    enabled: Boolean(organizationId),
     ...liveQuery('inventory'),
   });
 }
@@ -65,16 +58,13 @@ export function useStockMovementsReport(
   });
 }
 
-export function useInventoryValuationReport(
-  filters: InventoryReportFilters,
-  enabled = true
-) {
+export function useInventoryValuationReport() {
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
-    queryKey: ['reports', 'inventory', 'valuation', organizationId, filters],
+    queryKey: ['reports', 'inventory', 'valuation', organizationId],
     queryFn: async () => {
-      const response = await getInventoryValuationReport(filters);
+      const response = await getInventoryValuationReport();
 
       if (response.status !== 200 || !response.data) {
         toast.error(response.message);
@@ -83,12 +73,8 @@ export function useInventoryValuationReport(
 
       return response.data;
     },
-    enabled: enabled && Boolean(
-      organizationId &&
-      filters.dateRange.startDate &&
-      filters.dateRange.endDate
-    ),
-    staleTime: 5 * 60 * 1000,
+    enabled: Boolean(organizationId),
+    staleTime: 0,
     refetchOnWindowFocus: false,
   });
 }

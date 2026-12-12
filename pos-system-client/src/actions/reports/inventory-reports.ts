@@ -1,7 +1,8 @@
 'use server';
 
+import type { z } from 'zod';
 import { ActionResponse } from '@/interfaces';
-import { InventoryReportFilters } from '@/interfaces/reports';
+import { InventoryReportFilters, TodayStockFilters } from '@/interfaces/reports';
 import {
   getInventoryRotationReport as rotationReport,
   getInventoryValuationReport as valuationReport,
@@ -19,24 +20,23 @@ import {
   REPORT_INPUT_ERROR,
   REPORT_ROLES,
   ScopedReportFilters,
-  InventoryReportInput,
   scopeReportFilters,
   inventoryReportFiltersSchema,
+  todayStockFiltersSchema,
 } from './reports.schemas';
 
-type Filters = ScopedReportFilters<InventoryReportInput>;
+const productFilters = ({ productId, categoryId, brandId }: TodayStockFilters) => ({ productId, categoryId, brandId });
 
-const productFilters = ({ productId, categoryId, brandId }: Filters) => ({ productId, categoryId, brandId });
-
-async function runInventoryReport<T>(
+async function runInventoryReport<T, I>(
   session: Promise<Actor>,
-  rawFilters: InventoryReportFilters,
-  run: (actor: Actor, filters: Filters) => Promise<T>,
+  schema: z.ZodType<I>,
+  rawFilters: unknown,
+  run: (actor: Actor, filters: ScopedReportFilters<I>) => Promise<T>,
   messages: { ok: string; error: string }
 ): Promise<ActionResponse<T>> {
   try {
     const actor = await session;
-    const filters = scopeReportFilters(actor, inventoryReportFiltersSchema, rawFilters);
+    const filters = scopeReportFilters(actor, schema, rawFilters);
     if (!filters) return invalidInput(REPORT_INPUT_ERROR);
     return { status: 200, message: messages.ok, data: await run(actor, filters) };
   } catch (error) {
@@ -47,9 +47,10 @@ async function runInventoryReport<T>(
   }
 }
 
-export async function getStockStatusReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<StockStatusReport>> {
+export async function getStockStatusReport(rawFilters: TodayStockFilters = {}): Promise<ActionResponse<StockStatusReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
+    todayStockFiltersSchema,
     rawFilters,
     (actor, filters) =>
       stockStatusReport(prisma, actor, { ...productFilters(filters), lowStock: filters.lowStock, outOfStock: filters.outOfStock }),
@@ -60,6 +61,7 @@ export async function getStockStatusReport(rawFilters: InventoryReportFilters): 
 export async function getStockMovementsReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<StockMovementsReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
+    inventoryReportFiltersSchema,
     rawFilters,
     (actor, filters) =>
       movementsReport(prisma, actor, { ...filters.dateRange, storeId: filters.storeId, productId: filters.productId }),
@@ -70,9 +72,10 @@ export async function getStockMovementsReport(rawFilters: InventoryReportFilters
   );
 }
 
-export async function getInventoryValuationReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<ValuationReport>> {
+export async function getInventoryValuationReport(rawFilters: TodayStockFilters = {}): Promise<ActionResponse<ValuationReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
+    todayStockFiltersSchema,
     rawFilters,
     (actor, filters) => valuationReport(prisma, actor, productFilters(filters)),
     {
@@ -85,6 +88,7 @@ export async function getInventoryValuationReport(rawFilters: InventoryReportFil
 export async function getInventoryRotationReport(rawFilters: InventoryReportFilters): Promise<ActionResponse<RotationReport>> {
   return runInventoryReport(
     requireActor({ roles: REPORT_ROLES }),
+    inventoryReportFiltersSchema,
     rawFilters,
     (actor, filters) => rotationReport(prisma, actor, { ...productFilters(filters), ...filters.dateRange }),
     {
