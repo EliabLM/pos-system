@@ -23,6 +23,10 @@ Salvo el estado del inventario, los reportes no se piden cada cierto tiempo ni a
 
 ## Después de escribir
 
+Una escritura invalida solo claves que alguna consulta usa: TanStack Query compara desde el principio de la clave, y una que no coincide con ninguna no hace nada (#483).
+
+Registrar, modificar o eliminar un abono vuelve a pedir esa venta y la lista de ventas, no las demás ventas. Las actions de modificar y de eliminar responden el `saleId`; al registrar, la web ya lo tiene.
+
 Algunas escrituras invalidan también lo de otras pantallas:
 
 - Aprobar o rechazar una venta pendiente vuelve a pedir **todo**, porque aprobar cambia ventas, stock, movimientos y turnos.

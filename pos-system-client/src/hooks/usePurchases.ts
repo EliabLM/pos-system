@@ -130,22 +130,10 @@ export const useCreatePurchase = () => {
 
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['purchases', user?.organizationId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'analytics'],
-      });
-
-      if (data?.purchaseNumber) {
-        queryClient.invalidateQueries({
-          queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
-        });
-      }
 
       toast.success('Compra creada exitosamente');
     },
@@ -185,29 +173,14 @@ export const useReceivePurchase = () => {
       queryClient.invalidateQueries({
         queryKey: ['purchase', variables.purchaseId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'analytics'],
-      });
 
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
       });
 
       queryClient.invalidateQueries({
         queryKey: ['stockMovements'],
       });
-
-      if (data?.purchaseNumber) {
-        queryClient.invalidateQueries({
-          queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
-        });
-      }
 
       toast.success('Compra recibida exitosamente. Stock actualizado.');
     },
@@ -247,18 +220,6 @@ export const useCancelPurchase = () => {
       queryClient.invalidateQueries({
         queryKey: ['purchase', variables.purchaseId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', 'analytics'],
-      });
-
-      if (data?.purchaseNumber) {
-        queryClient.invalidateQueries({
-          queryKey: ['purchase', 'number', user?.organizationId, data.purchaseNumber],
-        });
-      }
 
       toast.success('Compra cancelada exitosamente');
     },

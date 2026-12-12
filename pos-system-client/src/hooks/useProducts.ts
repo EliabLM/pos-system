@@ -96,9 +96,6 @@ export const useCreateProduct = () => {
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
-      });
     },
     onError: (error) => {
       console.error('Error creando el producto:', error);
@@ -130,29 +127,13 @@ export const useUpdateProduct = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
-      const product = data;
-
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
       queryClient.invalidateQueries({
         queryKey: ['product', variables.productId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
-      });
-
-      if (product?.barcode) {
-        queryClient.invalidateQueries({
-          queryKey: ['product', 'barcode', product.barcode],
-        });
-      }
-      if (product?.sku) {
-        queryClient.invalidateQueries({
-          queryKey: ['product', 'sku', product.sku],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error actualizando el producto:', error);
@@ -187,9 +168,6 @@ export const useSoftDeleteProduct = () => {
       });
       queryClient.invalidateQueries({
         queryKey: ['product', variables.productId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
       });
     },
   });

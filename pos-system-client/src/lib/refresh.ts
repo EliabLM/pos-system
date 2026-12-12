@@ -4,7 +4,6 @@ export const REFRESH_INTERVALS = {
   inventory: 30_000,
   products: 30_000,
   movements: 30_000,
-  shifts: 5_000,
 } as const;
 
 export const liveQuery = (kind: keyof typeof REFRESH_INTERVALS) =>

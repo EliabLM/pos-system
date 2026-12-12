@@ -37,23 +37,11 @@ export const useAddSalePayment = () => {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
-        queryKey: ['salePayments', variables.saleId],
-      });
-
-      queryClient.invalidateQueries({
         queryKey: ['sale', variables.saleId],
       });
 
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['salesMetrics'],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['paymentsMetrics'],
       });
     },
     onError: (error) => {
@@ -83,24 +71,12 @@ export const useUpdateSalePayment = () => {
     onSuccess: (data) => {
       if (data?.saleId) {
         queryClient.invalidateQueries({
-          queryKey: ['salePayments', data.saleId],
-        });
-
-        queryClient.invalidateQueries({
           queryKey: ['sale', data.saleId],
         });
       }
 
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['salesMetrics'],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['paymentsMetrics'],
       });
     },
     onError: (error) => {
@@ -127,25 +103,15 @@ export const useDeleteSalePayment = () => {
 
       return response.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['salePayments'],
-      });
+    onSuccess: (data) => {
+      if (data?.saleId) {
+        queryClient.invalidateQueries({
+          queryKey: ['sale', data.saleId],
+        });
+      }
 
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['sale'],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['salesMetrics'],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['paymentsMetrics'],
       });
     },
     onError: (error) => {

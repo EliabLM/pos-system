@@ -142,18 +142,6 @@ export const useUpdateCustomer = () => {
       queryClient.invalidateQueries({
         queryKey: ['customer', variables.customerId],
       });
-
-      if (data?.email) {
-        queryClient.invalidateQueries({
-          queryKey: ['customer', 'email', user?.organizationId, data.email],
-        });
-      }
-
-      if (data?.document) {
-        queryClient.invalidateQueries({
-          queryKey: ['customer', 'document', user?.organizationId, data.document],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error actualizando el customer:', error);

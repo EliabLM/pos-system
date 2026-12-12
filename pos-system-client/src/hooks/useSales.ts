@@ -108,28 +108,13 @@ export const useCreateSale = () => {
 
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
       queryClient.invalidateQueries({
-        queryKey: ['sales', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'analytics'],
-      });
-      queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
-      });
-
-      if (data?.saleNumber && data?.storeId) {
-        queryClient.invalidateQueries({
-          queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error creando la venta:', error);
@@ -158,28 +143,13 @@ export const useUpdateSale = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
       queryClient.invalidateQueries({
         queryKey: ['sale', variables.saleId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'overdue'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'analytics'],
-      });
-
-      if (data?.saleNumber && data?.storeId) {
-        queryClient.invalidateQueries({
-          queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error actualizando la venta:', error);
@@ -205,7 +175,7 @@ export const useCancelSale = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['sales', user?.organizationId],
       });
@@ -213,26 +183,8 @@ export const useCancelSale = () => {
         queryKey: ['sale', variables.saleId],
       });
       queryClient.invalidateQueries({
-        queryKey: ['sales', 'pending'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'overdue'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sales', 'analytics'],
-      });
-      queryClient.invalidateQueries({
         queryKey: ['products', user?.organizationId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ['products', 'lowStock'],
-      });
-
-      if (data?.saleNumber && data?.storeId) {
-        queryClient.invalidateQueries({
-          queryKey: ['sale', 'number', user?.organizationId, data.storeId, data.saleNumber],
-        });
-      }
     },
     onError: (error) => {
       console.error('Error cancelando la venta:', error);
