@@ -17,4 +17,4 @@ Esa comprobación usa `systemDb`: con RLS, el propietario no ve las membresías 
 
 Aceptar una invitación, crear la organización y dar de baja bloquean la fila de la persona (`FOR UPDATE`). Con el bloqueo tomado, las dos primeras comprueban que la persona no esté dada de baja, y la baja comprueba que no haya entrado en otra organización. Lo que se miró antes del bloqueo puede haber cambiado.
 
-Hay dos comprobaciones que no están protegidas así. Al aceptar una invitación, que la persona no tenga otra membresía se mira antes del bloqueo y no se repite. Editar, desactivar o restaurar a una persona mira sus otras organizaciones sin tomar ningún bloqueo.
+Hay comprobaciones que no están protegidas así. Al aceptar una invitación, que la persona no tenga otra membresía se mira antes del bloqueo y no se repite. Al dar de baja, las ventas y los movimientos de stock también se cuentan antes y no se vuelven a contar. Las dos están en [#452](https://github.com/EliabLM/pos-system/issues/452). Editar, desactivar o restaurar a una persona mira sus otras organizaciones sin tomar ningún bloqueo.

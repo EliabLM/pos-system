@@ -6,6 +6,7 @@
 Quien crea el negocio queda como propietario ([0028](./0028-las-organizaciones-se-crean-de-una-en-una.md)). Los demás entran por su invitación, como administradores de una tienda. Las invitaciones son del plugin `organization` de Better Auth, y de él se usa solo eso:
 
 - Por HTTP solo existe aceptar una invitación. Crearla y cancelarla se llama desde el servidor, después de comprobar que el actor es el propietario. Cualquier otro endpoint del plugin responde 404, para que nadie entre, cree ni cambie de organización por otro camino.
+- La configuración del plugin declara `organization.email` para que la comprobación de esquema de Better Auth conozca la columna. Nunca es una entrada (`input: false`).
 - Los miembros, los roles y la organización los editan los casos de uso del núcleo. El plugin no conoce el borrado lógico: para él una membresía borrada todavía es de un miembro, y al propietario se le dice que restaure a esa persona.
 
 ## El id es el secreto

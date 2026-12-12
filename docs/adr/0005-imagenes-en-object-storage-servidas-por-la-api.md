@@ -40,7 +40,7 @@ Las imágenes de los productos vivían en el disco del contenedor de la web, en 
 
 Ampliado en la limpieza de comentarios (#428, spec #424).
 
-- **La memoria del VPS es poca y compartida.** `sharp` usa un hilo por imagen y no guarda caché. El tamaño se lee de la cabecera antes de decodificar, y más de 24 megapíxeles (unos 96 MB en memoria) se rechazan: así no la agotan ni una imagen hecha para eso ni varias subidas a la vez. La imagen se decodifica una sola vez, y cada intento de calidad parte de esos píxeles.
+- **La memoria del VPS es poca y compartida.** `sharp` usa un hilo por imagen y no guarda caché. El tamaño se lee de la cabecera antes de decodificar, y más de 24 megapíxeles (unos 96 MB en memoria) se rechazan: así no la agota una imagen hecha para eso. El límite es por imagen: no hay uno para cuántas se procesan a la vez. La imagen se decodifica una sola vez, y cada intento de calidad parte de esos píxeles.
 - **La subida exige `Content-Length`** y aun así corta la lectura en el límite, por si el tamaño declarado es falso. El formato se reconoce por los primeros bytes, no por el nombre ni el tipo que envía el cliente.
 - **Borrar escribe primero la marca y después quita el objeto.** Si falla a mitad, borrar otra vez lo termina.
 - **Un producto solo apunta a una imagen de su organización que exista.** Sin almacenamiento configurado no se puede comprobar que exista. La imagen anterior se borra después de guardar la nueva referencia, y solo si ningún producto de la organización la usa. Si ese borrado falla, el producto queda guardado.

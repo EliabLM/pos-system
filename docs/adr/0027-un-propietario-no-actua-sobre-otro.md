@@ -16,4 +16,4 @@ Un propietario tampoco se quita a sí mismo el rol, se desactiva ni se da de baj
 
 Editar a un administrador no puede dejarlo sin tienda (#410): solo trabaja en la suya. Un propietario sí puede no tener una. Varios administradores pueden compartir tienda (#89).
 
-La regla rechaza quitar la tienda. No corrige a un administrador que ya estaba sin ella, ni impide pasar a administrador a quien no tiene una si la edición no menciona la tienda.
+La regla rechaza quitar la tienda. No corrige a un administrador que ya estaba sin ella si la edición no menciona la tienda.

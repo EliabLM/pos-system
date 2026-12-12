@@ -1,9 +1,9 @@
 # Los valores únicos se comprueban antes y los decide el índice
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #239, #348, #349 y #350; escrita aquí en la limpieza de comentarios (#428, spec #424).
-> **Aplica a:** `product-writes.ts`, `catalog-writes.ts`, `suppliers.ts` y `business-config.ts` en `packages/core/src/adapters/prisma/`, y `packages/core/src/domain/optional-text.ts`.
+> **Aplica a:** `product-writes.ts`, `catalog-writes.ts`, `suppliers.ts`, `business-config.ts`, `stores.ts` y `cash-registers.ts` en `packages/core/src/adapters/prisma/`, y `packages/core/src/domain/optional-text.ts`.
 
-Dos productos vivos de una organización no comparten SKU ni código de barras. La comprobación previa da un mensaje claro, pero dos guardados a la vez la pasan los dos. Entonces uno choca con el índice único, y ese error se traduce al mismo mensaje por el nombre del índice. Las unidades de medida y las claves de configuración hacen lo mismo. El NIT de un proveedor también, pero si lo detiene el índice el mensaje es más general. Las categorías, las marcas, los medios de pago y los vendedores no comprueban antes: usan solo el índice.
+Dos productos vivos de una organización no comparten SKU ni código de barras. La comprobación previa da un mensaje claro, pero dos guardados a la vez la pasan los dos. Entonces uno choca con el índice único, y ese error se traduce al mismo mensaje por el nombre del índice. Las unidades de medida, las claves de configuración, las tiendas y las cajas hacen lo mismo. El NIT de un proveedor también, pero si lo detiene el índice el mensaje es más general. Las categorías, las marcas, los medios de pago y los vendedores no comprueban antes: usan solo el índice.
 
 ## Cuidados
 

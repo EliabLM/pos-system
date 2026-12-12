@@ -15,7 +15,7 @@ Un administrador lee los productos sin el costo, sin compras y sin movimientos d
 **Excepciones, todas en la web:**
 
 - `findCategories`, `findBrands` y `findUnitMeasures` muestran también lo inactivo a cualquier miembro.
-- `findStores` y `getStore` le muestran todas las tiendas activas de la organización, no solo la suya.
+- `findStores` y `getStore` le muestran todas las tiendas activas de la organización, no solo la suya. Cambiarlo está en [#451](https://github.com/EliabLM/pos-system/issues/451).
 - `findCashRegisters` le muestra también las cajas inactivas de su tienda.
 
 ## Consecuencias

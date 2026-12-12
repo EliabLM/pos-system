@@ -11,7 +11,7 @@ Dar de baja a una persona no borra filas de negocio. En una sola transacción:
 - se borran sus conexiones de asistente en la organización;
 - queda en la auditoría.
 
-Quien ya registró ventas o movimientos de stock no se puede dar de baja. Queda la opción de desactivarla.
+Quien ya registró ventas o movimientos de stock no se puede dar de baja. Queda la opción de desactivarla. Ese conteo va antes de bloquear la fila de la persona y no se repite, así que una venta guardada en medio se escapa: está en [#452](https://github.com/EliabLM/pos-system/issues/452).
 
 ## Consecuencias
 
