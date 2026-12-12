@@ -4,7 +4,6 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PieLegend } from './pie-legend';
 
-// tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").
 Object.assign(globalThis, { React });
 
 test('lists every slice with its full name, detail and color', () => {

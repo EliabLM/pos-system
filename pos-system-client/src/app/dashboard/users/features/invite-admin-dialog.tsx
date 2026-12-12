@@ -26,7 +26,6 @@ import {
 import { useCreateInvitation } from '@/hooks/useInvitations';
 import { useActiveStores } from '@/hooks/useStores';
 
-/** Link the OWNER shares with the admin (there is no e-mail service, #20). */
 export const invitationLink = (id: string) => `${window.location.origin}/invitacion/${id}`;
 
 export async function copyInvitationLink(id: string) {

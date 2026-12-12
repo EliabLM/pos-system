@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { useDashboardUpdatedAt } from '@/hooks/useDashboard';
 import { updatedAgo } from '@/lib/refresh';
 
-/** «Actualizado hace 12 s», ticking on its own so only this text re-renders. */
 export function DashboardFreshness() {
   const updatedAt = useDashboardUpdatedAt();
   const [now, setNow] = useState(() => Date.now());

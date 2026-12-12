@@ -107,7 +107,6 @@ export function DataTable({
 
   return (
     <div className="w-full flex-col justify-start gap-6">
-      {/* Column Visibility Toggle */}
       <div className="flex items-center justify-end mb-4">
         <div className="flex items-center gap-2">
           <DropdownMenu>
@@ -146,7 +145,6 @@ export function DataTable({
         </div>
       </div>
 
-      {/* Table */}
       <div className="relative flex flex-col gap-4 overflow-auto">
         <div className="overflow-hidden rounded-lg border">
           <Table>
@@ -220,7 +218,6 @@ export function DataTable({
           </Table>
         </div>
 
-        {/* Pagination */}
         <div className="flex items-center justify-between px-4">
           <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
             {table.getFilteredSelectedRowModel().rows.length} de{' '}

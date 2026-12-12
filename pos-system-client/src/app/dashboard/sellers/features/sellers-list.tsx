@@ -29,10 +29,6 @@ import { useSellers } from '@/hooks/useSellers';
 import { ActionComponent } from './action-component';
 import NewSeller from './new-seller';
 
-/**
- * Owner screen: create, rename and deactivate sellers (#75). Account-linked
- * sellers are read-only here. An admin never reaches this page (lib/rbac.ts).
- */
 const SellersList = () => {
   const sellers = useSellers();
   const [sheetOpen, setSheetOpen] = useState(false);

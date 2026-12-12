@@ -1,12 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ActorError, blockedMembershipReason, getActor, requireOnboardingUser } from '@/lib/auth/actor';
 
-/**
- * Onboarding solo para usuarios con sesión y SIN ninguna membresía. Quien ya
- * pertenece a una organización activa va al dashboard; quien pertenece a una
- * desactivada, o tiene la membresía suspendida (#20), no puede crear otra: va
- * al login con su motivo. Sin sesión, al login.
- */
 async function onboardingRedirect(): Promise<string | null> {
   try {
     await getActor();

@@ -6,10 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { businessDayKey } from '@/lib/time';
 import { DashboardCashStatus } from './dashboard-cash-status';
 
-// tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").
 Object.assign(globalThis, { React });
 
-/** #216: server rendering sees no signed-in user, hence the empty organization in the key. */
 const renderCard = (transactionCount: number) => {
   const client = new QueryClient();
   client.setQueryData(
@@ -33,7 +31,6 @@ const renderCard = (transactionCount: number) => {
     )
   );
   client.clear();
-  // React separates adjacent text nodes with comments.
   return html.replaceAll('<!-- -->', '');
 };
 

@@ -45,7 +45,6 @@ export function UserDetailDialog({
 }: UserDetailDialogProps) {
   const { data: user, isLoading, error } = useUserById(userId || '');
 
-  // Loading state
   if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -66,7 +65,6 @@ export function UserDetailDialog({
     );
   }
 
-  // Error state
   if (error) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,7 +93,6 @@ export function UserDetailDialog({
     );
   }
 
-  // No user found
   if (!user) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -126,7 +123,6 @@ export function UserDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-2xl lg:max-w-3xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        {/* Header */}
         <DialogHeader className="p-3 sm:p-6 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
@@ -164,10 +160,8 @@ export function UserDetailDialog({
 
         <Separator className="shrink-0" />
 
-        {/* Content */}
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-            {/* Personal Information */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconUser
@@ -201,7 +195,6 @@ export function UserDetailDialog({
               </div>
             </section>
 
-            {/* Account Status */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconShield
@@ -254,7 +247,6 @@ export function UserDetailDialog({
               </div>
             </section>
 
-            {/* Organization & Store */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconBuildingStore
@@ -275,7 +267,6 @@ export function UserDetailDialog({
               </div>
             </section>
 
-            {/* Login Information */}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconClock
@@ -343,7 +334,6 @@ export function UserDetailDialog({
           </div>
         </ScrollArea>
 
-        {/* Footer */}
         <Separator className="shrink-0" />
         <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
           <DialogClose asChild>

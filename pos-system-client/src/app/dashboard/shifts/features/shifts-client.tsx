@@ -57,7 +57,6 @@ const errorMessage = (error: unknown, fallback: string) =>
 
 const STATUS_LABEL = { OPEN: 'Abierto', CLOSING: 'En cierre', CLOSED: 'Cerrado' } as const;
 
-/** The arqueo already stored in a shift in closing; null while it is open. */
 const storedCount = (shift: ShiftWithRelations): ShiftClosePreview | null =>
   shift.status === 'CLOSING' &&
   shift.countedCash !== null &&
@@ -70,7 +69,6 @@ export const ShiftsClient = () => {
   const user = useStore((state) => state.user);
   const openShiftQuery = useMyOpenShift();
   const optionsQuery = useShiftOptions();
-  // Day view (#82): the OWNER sees every shift of a caja on a day, an ADMIN its own.
   const [historyDate, setHistoryDate] = useState('');
   const [historyRegisterId, setHistoryRegisterId] = useState('all');
   const historyQuery = useShifts({
@@ -85,7 +83,6 @@ export const ShiftsClient = () => {
   const [cashRegisterId, setCashRegisterId] = useState('');
   const [base, setBase] = useState<number | undefined>(undefined);
   const [closeOpen, setCloseOpen] = useState(false);
-  // Cierre forzado: the OWNER closes the open shift of another person.
   const [forceTarget, setForceTarget] = useState<{
     id: string;
     label: string;
@@ -108,7 +105,6 @@ export const ShiftsClient = () => {
   const currentMovements = openShiftQuery.data?.movements ?? [];
   const closeShiftId = forceTarget?.id ?? currentShift?.id ?? null;
   const inClosing = currentShift?.status === 'CLOSING';
-  // The count just registered, or the one stored when the close is resumed.
   const preview =
     countResult ?? (forceTarget ? forceTarget.count : currentShift ? storedCount(currentShift) : null);
   const options = useMemo(() => optionsQuery.data ?? [], [optionsQuery.data]);
@@ -117,7 +113,6 @@ export const ShiftsClient = () => {
     [options, cashRegisterId]
   );
   const freeOptions = useMemo(() => options.filter((option) => !option.openShift), [options]);
-  // Only a reference: the base starts empty so the person counts it (#305).
   const lastCountedCash = selectedOption?.lastCountedCash ?? null;
   const baseDifference =
     lastCountedCash !== null && base !== undefined ? base - lastCountedCash : null;
@@ -206,7 +201,6 @@ export const ShiftsClient = () => {
     }
   };
 
-  // The count stays in the server: only the dialog is forgotten.
   const dismissClose = () => {
     setCloseOpen(false);
     setForceTarget(null);

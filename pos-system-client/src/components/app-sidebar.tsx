@@ -112,23 +112,7 @@ const data = {
       icon: IconHistory,
     },
   ],
-  navSecondary: [
-    // {
-    //   title: 'Settings',
-    //   url: '#',
-    //   icon: IconSettings,
-    // },
-    // {
-    //   title: 'Get Help',
-    //   url: '#',
-    //   icon: IconHelp,
-    // },
-    // {
-    //   title: 'Search',
-    //   url: '#',
-    //   icon: IconSearch,
-    // },
-  ],
+  navSecondary: [],
   parametrization: [
     {
       name: 'Categorías',
@@ -161,14 +145,10 @@ const data = {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const user = useStore((state) => state.user);
 
-  // Filter navigation items based on user role
   const isAdmin = user?.role === 'ADMIN';
 
-  // The counter of the bandeja; it asks only for the owner.
   const toApprove = useSalesToApproveCount().data ?? 0;
 
-  // For ADMIN role: show only Dashboard, Sales and the read-only cajas
-  // ADMIN CANNOT access: Reports, Suppliers, Customers, Products, Movements, Users, Parametrization
   const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
         ['/dashboard', '/dashboard/sales', '/dashboard/shifts', '/dashboard/cash-registers'].includes(item.url)
@@ -198,7 +178,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={filteredNavMain} />
-        {/* Hide Parametrization section for ADMIN role */}
         {!isAdmin && <NavParametrization items={data.parametrization} />}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>

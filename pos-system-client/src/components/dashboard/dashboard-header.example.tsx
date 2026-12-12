@@ -3,36 +3,23 @@
 import { useState } from 'react';
 import { DashboardHeader } from './dashboard-header';
 
-/**
- * Example usage of the DashboardHeader component
- *
- * This example demonstrates:
- * - Manual refresh functionality
- * - «Actualizado hace N s», read from the dashboard queries
- * - Store selector (auto-managed)
- * - Responsive layout
- */
 export default function DashboardHeaderExample() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Simulate a data refresh operation
   const handleRefresh = async () => {
     setIsRefreshing(true);
 
-    // Simulate API call delay
     await new Promise((resolve) => setTimeout(resolve, 1500));
     setIsRefreshing(false);
   };
 
   return (
     <div className="p-6">
-      {/* Dashboard Header */}
       <DashboardHeader
         onRefresh={handleRefresh}
-        showStoreSelector={true} // Optional: defaults to true
+        showStoreSelector={true}
       />
 
-      {/* Dashboard Content */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border p-4">
           <h3 className="font-semibold">KPI Card 1</h3>
@@ -59,7 +46,6 @@ export default function DashboardHeaderExample() {
         </div>
       </div>
 
-      {/* Usage Instructions */}
       <div className="mt-8 rounded-lg border bg-muted/50 p-6">
         <h2 className="text-lg font-semibold mb-4">How to Use</h2>
 

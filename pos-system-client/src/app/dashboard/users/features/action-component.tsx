@@ -46,7 +46,6 @@ export const UserActionComponent = ({
 
   const isCurrentUser = currentUser?.id === item.id;
   const canManage = currentUser?.role === 'OWNER';
-  // #193: the server does not let an owner deactivate or remove another one.
   const isOtherOwner = item.role === 'OWNER' && !isCurrentUser;
 
   const handleView = () => {

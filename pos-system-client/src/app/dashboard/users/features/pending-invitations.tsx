@@ -10,7 +10,6 @@ import { copyInvitationLink } from './invite-admin-dialog';
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'America/Bogota' });
 
-/** Pending invitations of the organization, with their link and revoke (#20). */
 export function PendingInvitations() {
   const invitations = usePendingInvitations();
   const cancelInvitation = useCancelInvitation();

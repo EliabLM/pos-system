@@ -35,9 +35,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
-/**
- * Map period selector values to API period values
- */
 const mapPeriodToApiPeriod = (
   period: PeriodValue
 ): 'today' | 'week' | 'month' | 'year' => {
@@ -45,9 +42,6 @@ const mapPeriodToApiPeriod = (
   return period;
 };
 
-/**
- * Get period description based on selected period
- */
 const getPeriodDescription = (period: PeriodValue): string => {
   const descriptions: Record<PeriodValue, string> = {
     day: 'Los productos más vendidos de hoy',
@@ -58,9 +52,6 @@ const getPeriodDescription = (period: PeriodValue): string => {
   return descriptions[period];
 };
 
-/**
- * Get medal emoji for top 3 products
- */
 const getMedalEmoji = (rank: number): string | null => {
   if (rank === 1) return '🥇';
   if (rank === 2) return '🥈';
@@ -68,9 +59,6 @@ const getMedalEmoji = (rank: number): string | null => {
   return null;
 };
 
-/**
- * Get avatar background color based on product name
- */
 const getAvatarColor = (name: string, index: number): string => {
   const colors = [
     'bg-blue-500',
@@ -85,16 +73,12 @@ const getAvatarColor = (name: string, index: number): string => {
     'bg-cyan-500',
   ];
 
-  // Use a simple hash based on name + index for consistency
   const hash = name
     .split('')
     .reduce((acc, char) => acc + char.charCodeAt(0), index);
   return colors[hash % colors.length];
 };
 
-/**
- * Format currency value
- */
 const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -104,9 +88,6 @@ const formatCurrency = (value: number): string => {
   }).format(value);
 };
 
-/**
- * Format number with thousands separator
- */
 const formatNumber = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
     minimumFractionDigits: 0,
@@ -114,9 +95,6 @@ const formatNumber = (value: number): string => {
   }).format(value);
 };
 
-/**
- * Get trend badge variant and icon based on trend direction
- */
 const getTrendInfo = (trend?: 'up' | 'down' | 'neutral') => {
   if (trend === 'up') {
     return {
@@ -147,9 +125,6 @@ const getTrendInfo = (trend?: 'up' | 'down' | 'neutral') => {
   };
 };
 
-/**
- * Skeleton loader for table rows
- */
 const TableRowSkeleton = () => (
   <TableRow>
     <TableCell>
@@ -176,9 +151,6 @@ const TableRowSkeleton = () => (
   </TableRow>
 );
 
-/**
- * Empty state component
- */
 const EmptyState = () => (
   <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
     <div className="rounded-full bg-muted p-4 mb-4">
@@ -195,12 +167,6 @@ const EmptyState = () => (
   </div>
 );
 
-/**
- * Dashboard Top Products Component
- *
- * Displays a table of top-selling products with ranking, images, sales data, and trends.
- * Features period selection, responsive design, and comprehensive loading/error/empty states.
- */
 interface DashboardTopProductsProps {
   selectedStoreId?: string;
 }
@@ -208,15 +174,11 @@ interface DashboardTopProductsProps {
 export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsProps) {
   const [period, setPeriod] = useState<PeriodValue>('day');
 
-  // Get user from Zustand store
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
-  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
-  // Fetch top products data
   const apiPeriod = mapPeriodToApiPeriod(period);
   const {
     data: topProducts,
@@ -226,7 +188,7 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
     organizationId,
     apiPeriod,
     storeId,
-    10 // Limit to top 10 products
+    10
   );
 
   return (
@@ -244,7 +206,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
       </CardHeader>
 
       <CardContent>
-        {/* Error State */}
         {error && (
           <Alert variant="destructive" className="mb-4">
             <IconAlertTriangle className="h-4 w-4" />
@@ -257,7 +218,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
           </Alert>
         )}
 
-        {/* Loading State */}
         {isLoading && (
           <div className="rounded-md border">
             <Table>
@@ -284,12 +244,10 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
           </div>
         )}
 
-        {/* Empty State */}
         {!isLoading && !error && (!topProducts || topProducts.length === 0) && (
           <EmptyState />
         )}
 
-        {/* Data Table */}
         {!isLoading && !error && topProducts && topProducts.length > 0 && (
           <div className="rounded-md border overflow-hidden">
             <div className="max-h-[600px] overflow-y-auto">
@@ -318,8 +276,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                     );
                     const initial = product.productName.charAt(0).toUpperCase();
 
-                    // Calculate trend based on percentageOfTotal (simplified logic)
-                    // In a real scenario, this should come from the API
                     const trend =
                       product.percentageOfTotal > 15
                         ? 'up'
@@ -334,7 +290,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                         key={product.productId}
                         className="hover:bg-muted/50 transition-colors"
                       >
-                        {/* Rank */}
                         <TableCell className="font-medium">
                           <div className="flex items-center justify-center">
                             {medal ? (
@@ -353,7 +308,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                           </div>
                         </TableCell>
 
-                        {/* Product Name with Image */}
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar className="h-10 w-10 rounded-lg">
@@ -379,24 +333,20 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
                           </div>
                         </TableCell>
 
-                        {/* Category (hidden on mobile) */}
                         <TableCell className="hidden md:table-cell">
                           <span className="text-muted-foreground">
                             {product.categoryName || 'Sin categoría'}
                           </span>
                         </TableCell>
 
-                        {/* Units Sold */}
                         <TableCell className="text-right font-medium tabular-nums">
                           {formatNumber(product.quantitySold)}
                         </TableCell>
 
-                        {/* Revenue */}
                         <TableCell className="text-right font-medium tabular-nums">
                           {formatCurrency(product.totalRevenue)}
                         </TableCell>
 
-                        {/* Trend (hidden on mobile) */}
                         <TableCell className="hidden md:table-cell">
                           <div className="flex justify-center">
                             <Badge
@@ -423,7 +373,6 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
           </div>
         )}
 
-        {/* Optional: Show total products count */}
         {!isLoading && !error && topProducts && topProducts.length > 0 && (
           <div className="mt-4 text-sm text-muted-foreground text-center">
             Mostrando los {topProducts.length} productos más vendidos

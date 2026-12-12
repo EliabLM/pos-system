@@ -55,7 +55,6 @@ const schema = yup.object().shape({
     .required('La cantidad es requerida')
     .integer('Solo se permite ingresar números enteros')
     .min(0, 'La cantidad no puede ser negativa')
-    // Establecer el stock en 0 es válido; sumar o restar 0 no (#51).
     .when('adjustmentType', {
       is: (adjustmentType: string) => adjustmentType !== 'set',
       then: (schema) =>
@@ -105,7 +104,6 @@ export function StockAdjustmentDialog({
   const adjustmentType = form.watch('adjustmentType');
   const quantity = form.watch('quantity') || 0;
 
-  // Calculate new stock based on adjustment type
   const calculateNewStock = () => {
     switch (adjustmentType) {
       case 'increase':
@@ -189,7 +187,6 @@ export function StockAdjustmentDialog({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Current Stock Info */}
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
               <span className="text-sm font-medium">Stock actual</span>
               <Badge variant="secondary" className="text-base font-mono">
@@ -197,7 +194,6 @@ export function StockAdjustmentDialog({
               </Badge>
             </div>
 
-            {/* Adjustment Type */}
             <FormField
               control={form.control}
               name="adjustmentType"
@@ -226,7 +222,6 @@ export function StockAdjustmentDialog({
               )}
             />
 
-            {/* Quantity */}
             <FormField
               control={form.control}
               name="quantity"
@@ -254,7 +249,6 @@ export function StockAdjustmentDialog({
               )}
             />
 
-            {/* Stock Preview */}
             {(quantity > 0 || adjustmentType === 'set') && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-3 border rounded-lg">
@@ -306,7 +300,6 @@ export function StockAdjustmentDialog({
               </div>
             )}
 
-            {/* Reason */}
             <FormField
               control={form.control}
               name="reason"
@@ -325,7 +318,6 @@ export function StockAdjustmentDialog({
               )}
             />
 
-            {/* Reference */}
             <FormField
               control={form.control}
               name="reference"

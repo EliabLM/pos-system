@@ -96,7 +96,6 @@ export const PaymentMethodActionComponent = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-32">
         <DropdownMenuItem onClick={handleEdit}>Editar</DropdownMenuItem>
-        {/* <DropdownMenuItem>Copiar ID</DropdownMenuItem> */}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={handleSoftDelete}>
           Eliminar

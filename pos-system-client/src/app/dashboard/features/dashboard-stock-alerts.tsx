@@ -25,9 +25,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { StockAlert } from '@/interfaces';
 
-/**
- * Map API severity levels to Spanish alert levels
- */
 const mapSeverityToAlertLevel = (
   severity: 'critical' | 'warning' | 'info'
 ): 'CRÍTICO' | 'URGENTE' | 'ADVERTENCIA' => {
@@ -39,9 +36,6 @@ const mapSeverityToAlertLevel = (
   return mapping[severity];
 };
 
-/**
- * Get severity order for sorting (CRÍTICO first)
- */
 const getSeverityOrder = (
   severity: 'critical' | 'warning' | 'info'
 ): number => {
@@ -53,9 +47,6 @@ const getSeverityOrder = (
   return order[severity];
 };
 
-/**
- * Get alert icon configuration based on severity
- */
 const getAlertIconConfig = (severity: 'critical' | 'warning' | 'info') => {
   if (severity === 'critical') {
     return {
@@ -80,9 +71,6 @@ const getAlertIconConfig = (severity: 'critical' | 'warning' | 'info') => {
   };
 };
 
-/**
- * Get badge variant and classes based on alert level
- */
 const getBadgeConfig = (alertLevel: 'CRÍTICO' | 'URGENTE' | 'ADVERTENCIA') => {
   if (alertLevel === 'CRÍTICO') {
     return {
@@ -107,9 +95,6 @@ const getBadgeConfig = (alertLevel: 'CRÍTICO' | 'URGENTE' | 'ADVERTENCIA') => {
   };
 };
 
-/**
- * Get border color classes based on severity
- */
 const getBorderColor = (severity: 'critical' | 'warning' | 'info'): string => {
   if (severity === 'critical') return 'border-l-red-500 dark:border-l-red-400';
   if (severity === 'warning')
@@ -117,9 +102,6 @@ const getBorderColor = (severity: 'critical' | 'warning' | 'info'): string => {
   return 'border-l-blue-500 dark:border-l-blue-400';
 };
 
-/**
- * Format stock info with unit measure
- */
 const formatStockInfo = (
   currentStock: number,
   minStock: number,
@@ -129,9 +111,6 @@ const formatStockInfo = (
   return `${currentStock} / ${minStock} ${unit}`;
 };
 
-/**
- * Skeleton loader for alert cards
- */
 const AlertCardSkeleton = () => (
   <Card className="border-l-4">
     <CardContent className="pt-4 sm:pt-6">
@@ -151,9 +130,6 @@ const AlertCardSkeleton = () => (
   </Card>
 );
 
-/**
- * Empty state component
- */
 const EmptyState = () => (
   <Alert className="border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/10">
     <IconCircleCheck className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400" />
@@ -167,9 +143,6 @@ const EmptyState = () => (
   </Alert>
 );
 
-/**
- * Individual alert card component
- */
 interface AlertCardProps {
   alert: StockAlert;
 }
@@ -190,7 +163,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
     >
       <CardContent className="pt-4 sm:pt-6">
         <div className="space-y-2 sm:space-y-3">
-          {/* Header: Icon, Product Name, and Badge */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <AlertIcon
@@ -218,7 +190,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
             </Badge>
           </div>
 
-          {/* Stock Info */}
           <div className="text-xs sm:text-sm text-muted-foreground">
             <span className="font-medium">Stock actual:</span>{' '}
             {formatStockInfo(
@@ -228,7 +199,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
             )}
           </div>
 
-          {/* Days Until Depletion (if available) */}
           {alert.daysUntilStockout !== undefined &&
             alert.daysUntilStockout !== null && (
               <div className="text-xs text-muted-foreground">
@@ -237,7 +207,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
               </div>
             )}
 
-          {/* Quick Action Button */}
           <Button
             variant="outline"
             size="sm"
@@ -255,12 +224,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
   );
 };
 
-/**
- * Dashboard Stock Alerts Component
- *
- * Displays products with low stock organized by severity level.
- * Features loading states, error handling, empty states, and responsive grid layout.
- */
 interface DashboardStockAlertsProps {
   selectedStoreId?: string;
 }
@@ -268,32 +231,25 @@ interface DashboardStockAlertsProps {
 export function DashboardStockAlerts({
   selectedStoreId,
 }: DashboardStockAlertsProps) {
-  // State to track if alerts are expanded
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Get user from Zustand store
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
-  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
-  // Fetch stock alerts data
   const {
     data: stockAlerts,
     isLoading,
     error,
   } = useStockAlerts(organizationId, storeId);
 
-  // Sort alerts by severity (CRÍTICO → URGENTE → ADVERTENCIA)
   const sortedAlerts = stockAlerts
     ? [...stockAlerts].sort(
         (a, b) => getSeverityOrder(a.severity) - getSeverityOrder(b.severity)
       )
     : [];
 
-  // Show 2 alerts by default, all when expanded
   const INITIAL_ALERTS_COUNT = 2;
   const displayedAlerts = isExpanded
     ? sortedAlerts
@@ -317,7 +273,6 @@ export function DashboardStockAlerts({
       </CardHeader>
 
       <CardContent>
-        {/* Error State */}
         {error && (
           <Alert variant="destructive">
             <IconAlertTriangle className="h-4 w-4" />
@@ -330,7 +285,6 @@ export function DashboardStockAlerts({
           </Alert>
         )}
 
-        {/* Loading State */}
         {isLoading && (
           <div className="grid grid-cols-1 gap-3 sm:gap-4">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -339,29 +293,18 @@ export function DashboardStockAlerts({
           </div>
         )}
 
-        {/* Empty State */}
         {!isLoading && !error && (!stockAlerts || stockAlerts.length === 0) && (
           <EmptyState />
         )}
 
-        {/* Alerts Grid */}
         {!isLoading && !error && stockAlerts && stockAlerts.length > 0 && (
           <div className="space-y-3 sm:space-y-4">
-            {/*
-              Responsive Grid Strategy:
-              - Mobile (default): 1 column for readability on small screens
-              - Small screens (sm:): Still 1 column to maintain card readability
-              - When this component is in the sidebar (lg:col-span-1 from parent):
-                The container is narrow, so we keep 1 column for optimal UX
-              - On ultra-wide screens (2xl:): 1 column is still best in sidebar
-            */}
             <div className="grid grid-cols-1 gap-3 sm:gap-4">
               {displayedAlerts.map((alert) => (
                 <AlertCard key={alert.productId} alert={alert} />
               ))}
             </div>
 
-            {/* Expand/Collapse button if there are more alerts */}
             {hasMoreAlerts && (
               <div className="flex justify-center pt-1 sm:pt-2">
                 <Button
@@ -392,7 +335,6 @@ export function DashboardStockAlerts({
               </div>
             )}
 
-            {/* Alert count summary - only show when not expandable or when expanded */}
             {!hasMoreAlerts && (
               <div className="text-xs sm:text-sm text-muted-foreground text-center pt-1 sm:pt-2">
                 Mostrando {displayedAlerts.length}{' '}

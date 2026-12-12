@@ -68,14 +68,12 @@ import { useBusinessType } from '@/hooks/useSystemConfig';
 import { useMyOpenShift } from '@/hooks/useShifts';
 import { useSaleStore } from '@/hooks/useSaleStore';
 
-// Props interface
 interface QuickSaleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
 
-// Validation schema
 const validationSchema = yup.object({
   storeId: yup.string().required('La tienda es requerida'),
   productId: yup.string().required('El producto es requerido'),
@@ -96,38 +94,18 @@ const validationSchema = yup.object({
 
 type QuickSaleFormData = yup.InferType<typeof validationSchema>;
 
-/**
- * QuickSaleDialog - Modal for rapid single-product cash sales
- *
- * This component provides a streamlined interface for registering quick sales with:
- * - Store preselected from the OWNER's open shift or the user's assigned store
- *   (store selector for an OWNER without one)
- * - Product search with stock validation
- * - Editable quantity and unit price
- * - Auto-calculated totals (subtotal, tax, total)
- * - Fixed payment method (CASH) and status (PAID)
- *
- * @param open - Controls dialog visibility
- * @param onOpenChange - Callback when dialog open state changes
- * @param onSuccess - Optional callback on successful sale creation
- */
 export function QuickSaleDialog({
   open,
   onOpenChange,
   onSuccess,
 }: QuickSaleDialogProps) {
-  // Get user data from Zustand store
   const user = useStore((state) => state.user);
-  // Admins sell at the list price; the server enforces it
   const priceLocked = isAdmin(user?.role ?? '');
-  // Only the owner sells past the stock: it approves it on the spot (#328).
   const stockCapped = isAdmin(user?.role ?? '');
-  // The sale the server rejected for stock, while the owner decides.
   const [toApprove, setToApprove] = useState<{ sale: CreateSaleInput; shortages: StockShortage[] } | null>(
     null
   );
 
-  // Fetch data with hooks
   const { data: products } = useActiveProducts(undefined, { screen: 'sale', enabled: open });
   const { data: stores, isLoading: isLoadingStores } = useActiveStores();
   const { data: paymentMethods, isLoading: isLoadingPaymentMethods } =
@@ -138,7 +116,6 @@ export function QuickSaleDialog({
   const openShift = useMyOpenShift();
   const createSaleMutation = useCreateSale();
 
-  // Local state for selected product details
   const [selectedProduct, setSelectedProduct] = useState<{
     id: string;
     name: string;
@@ -153,17 +130,14 @@ export function QuickSaleDialog({
     color?: string | null;
   } | null>(null);
 
-  // Seller the sale is attributed to (#75): own seller by default, changeable.
   const [sellerId, setSellerId] = useState('');
 
   const { shiftStoreId, defaultStoreId } = useSaleStore();
 
-  // Determine if user can select store (OWNER without storeId)
   const showStoreSelector = useMemo(() => {
     return user?.role === 'OWNER' && !user.storeId;
   }, [user]);
 
-  // Initialize form with React Hook Form
   const form = useForm<QuickSaleFormData>({
     resolver: yupResolver(validationSchema),
     defaultValues: {
@@ -175,13 +149,11 @@ export function QuickSaleDialog({
     mode: 'onChange',
   });
 
-  // Watch form values for calculations
   const quantity = form.watch('quantity');
   const unitPrice = form.watch('unitPrice');
   const productId = form.watch('productId');
   const storeId = form.watch('storeId');
 
-  // The latest stock of the chosen product, as it is refreshed while it sells.
   const availableStock = selectedProduct
     ? (products?.find((p) => p.id === selectedProduct.id)?.currentStock ?? selectedProduct.stock)
     : null;
@@ -193,14 +165,11 @@ export function QuickSaleDialog({
         ).get(selectedProduct.id)
       : undefined;
 
-  // Get store name for display
   const storeName = useMemo(
     () => stores?.find((s) => s.id === storeId)?.name ?? 'Tienda Principal',
     [storeId, stores]
   );
 
-  // Default to the last seller used in the open shift (#77); before the first
-  // sale of the shift, the seller of the account that registers the sale.
   useEffect(() => {
     const preferredSellerId = openShift.data?.lastSellerId ?? mySeller.data?.id;
     if (preferredSellerId && !sellerId) setSellerId(preferredSellerId);
@@ -211,10 +180,9 @@ export function QuickSaleDialog({
     [sellers, sellerId, mySeller.data]
   );
 
-  // Calculate totals (subtotal, tax, total)
   const totals = useMemo(() => {
     const subtotal = quantity * unitPrice;
-    const tax = subtotal * 0; // 0% IVA as per spec
+    const tax = subtotal * 0;
     const total = subtotal + tax;
 
     return {
@@ -224,16 +192,13 @@ export function QuickSaleDialog({
     };
   }, [quantity, unitPrice]);
 
-  // Handle product selection
   const handleProductSelect = (productId: string | undefined) => {
     if (!productId) {
       setSelectedProduct(null);
-      // reset, not setValue: it disables the charge without showing errors.
       form.reset({ ...form.getValues(), productId: '', unitPrice: 0 });
       return;
     }
 
-    // Find product from loaded products
     const product = products?.find((p) => p.id === productId);
 
     if (!product) {
@@ -241,13 +206,11 @@ export function QuickSaleDialog({
       return;
     }
 
-    // Check if product has stock
     if (product.currentStock <= 0 && stockCapped) {
       toast.error('Producto sin stock disponible');
       return;
     }
 
-    // Set product details
     setSelectedProduct({
       id: product.id,
       name: product.name,
@@ -262,32 +225,26 @@ export function QuickSaleDialog({
       color: product.color,
     });
 
-    // Update form values
     form.setValue('productId', product.id, { shouldValidate: true });
     form.setValue('unitPrice', product.salePrice, { shouldValidate: true });
 
-    // Show warning if stock is low
     if (product.currentStock <= 5) {
       toast.warning(`Stock bajo: Solo quedan ${product.currentStock} unidades`);
     }
   };
 
-  // Handle quantity increment
   const handleIncrement = () => {
     const currentQuantity = form.getValues('quantity');
     const next = currentQuantity + 1;
     form.setValue('quantity', stockCapped ? Math.min(next, availableStock ?? 999) : next);
   };
 
-  // Handle quantity decrement
   const handleDecrement = () => {
     const currentQuantity = form.getValues('quantity');
     const newQuantity = Math.max(currentQuantity - 1, 1);
     form.setValue('quantity', newQuantity);
   };
 
-  // An administrator, after another till sold units first: lower the quantity or
-  // drop the product. The dialog stays open, with the same store and seller.
   const handleStockRejection = (data: QuickSaleFormData, shortages: StockShortage[]) => {
     const { cart, message } = adjustCartToStock({ lines: [data] }, shortages);
     const [line] = cart.lines;
@@ -326,10 +283,8 @@ export function QuickSaleDialog({
     setToApprove(null);
   };
 
-  // Handle form submission
   const onSubmit = async (data: QuickSaleFormData) => {
     try {
-      // 1. Get CASH payment method ID
       const cashPaymentMethod = paymentMethods?.find(
         (pm) => pm.type === 'CASH' && pm.isActive && !pm.isDeleted
       );
@@ -341,7 +296,6 @@ export function QuickSaleDialog({
         return;
       }
 
-      // 2. Validate user and the attributed seller
       if (!user?.id) {
         toast.error('Usuario no identificado');
         return;
@@ -351,7 +305,6 @@ export function QuickSaleDialog({
         return;
       }
 
-      // 3. Build the payload
       const payload = {
         saleData: {
           storeId: data.storeId,
@@ -381,7 +334,6 @@ export function QuickSaleDialog({
         ],
       };
 
-      // 4. Create the sale; short of stock, the owner decides in the popup
       try {
         await createAndClose(payload);
       } catch (error) {
@@ -397,7 +349,6 @@ export function QuickSaleDialog({
     }
   };
 
-  // Reset form when modal closes
   useEffect(() => {
     if (!open) {
       form.reset({
@@ -411,12 +362,10 @@ export function QuickSaleDialog({
     }
   }, [open, form, defaultStoreId, mySeller.data?.id, openShift.data?.lastSellerId]);
 
-  // The open shift may load after the dialog is already open.
   useEffect(() => {
     if (open && shiftStoreId) form.setValue('storeId', shiftStoreId);
   }, [open, form, shiftStoreId]);
 
-  // Current date/time formatted for display
   const currentDateTime = format(new Date(), 'dd/MM/yyyy HH:mm', {
     locale: es,
   });
@@ -424,7 +373,6 @@ export function QuickSaleDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        {/* Header Section */}
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <IconBolt className="h-5 w-5 text-primary" />
@@ -447,12 +395,8 @@ export function QuickSaleDialog({
           )}
         </DialogHeader>
 
-        {/* Form */}
-        {/* min-w-0: the dialog is a grid, no row may widen it past the screen (#264) */}
         <form onSubmit={form.handleSubmit(onSubmit)} className="min-w-0 space-y-4">
-          {/* Read-Only Information Section */}
           <div className="space-y-3">
-            {/* Store Field - Selector for OWNER without storeId, Badge for others */}
             {showStoreSelector ? (
               <div className="space-y-2">
                 <Label
@@ -511,9 +455,7 @@ export function QuickSaleDialog({
               </div>
             )}
 
-            {/* Date and Status Row */}
             <div className="grid grid-cols-2 gap-3">
-              {/* Current Date */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-1 text-muted-foreground">
                   <IconCalendar className="h-4 w-4" />
@@ -524,7 +466,6 @@ export function QuickSaleDialog({
                 </div>
               </div>
 
-              {/* Status Badge */}
               <div className="space-y-2">
                 <Label className="text-muted-foreground">Estado</Label>
                 <div className="flex items-center">
@@ -539,7 +480,6 @@ export function QuickSaleDialog({
               </div>
             </div>
 
-            {/* Payment Method Badge */}
             <div className="space-y-2">
               <Label className="text-muted-foreground">Método de Pago</Label>
               <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2">
@@ -551,9 +491,7 @@ export function QuickSaleDialog({
 
           <Separator />
 
-          {/* Editable Fields Section */}
           <div className="space-y-4">
-            {/* Product Search */}
             <div className="space-y-2">
               <ProductFilterCombobox
                 selectedProductId={productId}
@@ -566,7 +504,6 @@ export function QuickSaleDialog({
                   {form.formState.errors.productId.message}
                 </p>
               )}
-              {/* Product information display */}
               {selectedProduct && (
                 <div
                   className={cn(
@@ -588,14 +525,12 @@ export function QuickSaleDialog({
                         {selectedProduct.name}
                       </span>
                       {left !== undefined && <StockLeftBadge left={left} />}
-                      {/* Información adicional de producto */}
                       <div className="flex flex-wrap gap-1 mt-1">
                         {selectedProduct.unitMeasure && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-muted rounded text-xs font-medium">
                             📦 {selectedProduct.unitMeasure.abbreviation}
                           </span>
                         )}
-                        {/* Campos para LICORERAS */}
                         {businessType === 'liquor_store' && (
                           <>
                             {selectedProduct.volume && (
@@ -610,7 +545,6 @@ export function QuickSaleDialog({
                             )}
                           </>
                         )}
-                        {/* Campos para ZAPATERÍAS */}
                         {businessType === 'shoe_store' && (
                           <>
                             {selectedProduct.size && (
@@ -628,7 +562,6 @@ export function QuickSaleDialog({
                       </div>
                     </div>
                   </div>
-                  {/* Stock warning */}
                   {availableStock !== null && availableStock <= 5 && (
                     <div className="flex items-start gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
                       <IconPackage className="h-4 w-4 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
@@ -641,9 +574,7 @@ export function QuickSaleDialog({
               )}
             </div>
 
-            {/* Quantity and Unit Price Row */}
             <div className="grid grid-cols-2 gap-3">
-              {/* Quantity Input with Spinners */}
               <div className="space-y-2">
                 <Label htmlFor="quantity" className="flex items-center gap-1">
                   Cantidad
@@ -696,7 +627,6 @@ export function QuickSaleDialog({
                 )}
               </div>
 
-              {/* Unit Price Input */}
               <div className="space-y-2">
                 <Label htmlFor="unitPrice" className="flex items-center gap-1">
                   Precio Unitario
@@ -706,8 +636,6 @@ export function QuickSaleDialog({
                   id="unitPrice"
                   value={moneyInputValue(unitPrice)}
                   onValueChange={(values: NumberFormatValues, { event }) => {
-                    // Also fires when the form changes the value (no event):
-                    // validating then would mark an emptied form as wrong (#254).
                     if (!event) return;
                     form.setValue('unitPrice', values.floatValue ?? 0, {
                       shouldValidate: true,
@@ -741,11 +669,9 @@ export function QuickSaleDialog({
 
           <Separator />
 
-          {/* Totals Section */}
           <div className="rounded-md border bg-muted/30 p-4 space-y-2">
             <h3 className="text-sm font-semibold mb-3">Resumen de Totales</h3>
 
-            {/* Subtotal */}
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Subtotal:</span>
               <span className="font-medium">
@@ -753,7 +679,6 @@ export function QuickSaleDialog({
               </span>
             </div>
 
-            {/* IVA */}
             <div className="flex justify-between text-sm text-muted-foreground">
               <span>IVA (0%):</span>
               <span>
@@ -763,8 +688,6 @@ export function QuickSaleDialog({
 
             <Separator />
 
-            {/* Total + compact seller chip (#75): own seller by default */}
-            {/* On a phone the chip goes under the amount: side by side they do not fit. */}
             <div className="flex items-start justify-between gap-2 text-lg font-bold sm:items-center">
               <span>Total:</span>
               <div className="flex min-w-0 flex-col-reverse items-end gap-2 sm:flex-row sm:items-center">
@@ -808,7 +731,6 @@ export function QuickSaleDialog({
             )}
           </div>
 
-          {/* Footer Actions */}
           <DialogFooter className="flex gap-2 sm:gap-2">
             <Button
               type="button"

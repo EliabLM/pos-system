@@ -26,9 +26,6 @@ import { SalesByPeriod } from '@/interfaces';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { SalesChartTooltip, formatCurrency } from './sales-chart-tooltip';
 
-/**
- * Get description text based on selected period
- */
 function getPeriodDescription(period: PeriodValue): string {
   const descriptions: Record<PeriodValue, string> = {
     day: 'Ventas de hoy por hora',
@@ -39,9 +36,6 @@ function getPeriodDescription(period: PeriodValue): string {
   return descriptions[period];
 }
 
-/**
- * Transform SalesByPeriod data to chart format
- */
 interface ChartDataPoint {
   label: string;
   sales: number;
@@ -54,18 +48,12 @@ function transformData(
   if (!data || data.length === 0) return [];
 
   return data.map((item) => ({
-    label: item.date, // This will be formatted by the backend
+    label: item.date,
     sales: item.sales,
-    previousSales: undefined, // Can be extended later for previous period comparison
+    previousSales: undefined,
   }));
 }
 
-/**
- * Dashboard Sales Chart Component
- *
- * Displays sales data in an area chart with period selection.
- * Supports comparison with previous period and responsive design.
- */
 interface DashboardSalesChartProps {
   selectedStoreId?: string;
 }
@@ -73,27 +61,19 @@ interface DashboardSalesChartProps {
 export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProps) {
   const [period, setPeriod] = useState<PeriodValue>('day');
 
-  // Get user from Zustand store
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
-  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
-  // Fetch sales data using the hook
   const { data, isLoading, error } = useSalesByPeriod(
     organizationId,
     period,
     storeId
   );
 
-  // Transform data for chart
   const chartData = transformData(data);
 
-  /**
-   * Render loading state
-   */
   if (isLoading) {
     return (
       <Card>
@@ -111,9 +91,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
     );
   }
 
-  /**
-   * Render error state
-   */
   if (error) {
     return (
       <Card>
@@ -136,9 +113,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
     );
   }
 
-  /**
-   * Render empty state
-   */
   if (!chartData || chartData.length === 0) {
     return (
       <Card>
@@ -165,9 +139,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
     );
   }
 
-  /**
-   * Render chart with data
-   */
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
@@ -193,7 +164,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 bottom: 0,
               }}
             >
-              {/* Gradient definition for area fill */}
               <defs>
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                   <stop
@@ -207,7 +177,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                     stopOpacity={0}
                   />
                 </linearGradient>
-                {/* Gradient for previous period (if needed in future) */}
                 <linearGradient
                   id="colorPreviousSales"
                   x1="0"
@@ -228,14 +197,12 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 </linearGradient>
               </defs>
 
-              {/* Grid with subtle styling */}
               <CartesianGrid
                 strokeDasharray="3 3"
                 className="stroke-muted"
                 vertical={false}
               />
 
-              {/* X Axis - Period labels */}
               <XAxis
                 dataKey="label"
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
@@ -244,7 +211,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 dy={10}
               />
 
-              {/* Y Axis - Currency values */}
               <YAxis
                 tickFormatter={(value) => formatCurrency(value)}
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
@@ -254,13 +220,11 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 width={80}
               />
 
-              {/* Custom tooltip */}
               <Tooltip
                 content={SalesChartTooltip}
                 cursor={{ strokeDasharray: '3 3' }}
               />
 
-              {/* Previous period area (if data available) */}
               {chartData.some((d) => d.previousSales !== undefined) && (
                 <Area
                   type="monotone"
@@ -276,7 +240,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 />
               )}
 
-              {/* Current period area */}
               <Area
                 type="monotone"
                 dataKey="sales"

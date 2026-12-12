@@ -30,7 +30,6 @@ const dateTime = new Intl.DateTimeFormat('es-CO', {
   timeStyle: 'short',
 });
 
-/** Owner screen: audit trail of the organization (#27). */
 const AuditList = () => {
   const [page, setPage] = useState(1);
   const logs = useAuditLogs(page, PAGE_SIZE);

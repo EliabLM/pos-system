@@ -29,13 +29,11 @@ const UsersList = () => {
   const currentUser = useStore((state) => state.user);
   const isOwner = currentUser?.role === 'OWNER';
 
-  // Sheet and Dialog states
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [itemSelected, setItemSelected] = useState<UserWithTenancy | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
@@ -44,7 +42,6 @@ const UsersList = () => {
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Debounce search term (400ms)
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -55,7 +52,6 @@ const UsersList = () => {
     };
   }, [searchTerm]);
 
-  // Build filters for API
   const apiFilters = useMemo(() => {
     const filters: {
       search?: string;
@@ -85,23 +81,19 @@ const UsersList = () => {
     return filters;
   }, [debouncedSearchTerm, roleFilter, statusFilter, storeFilter]);
 
-  // Fetch users with filters
   const users = useUsers(apiFilters);
 
-  // Filter by email verified (client-side)
   const filteredUsers = useMemo(() => {
     if (!users.data) return [];
 
     let filtered = users.data;
 
-    // Filter by email verification status
     if (emailVerifiedFilter === 'verified') {
       filtered = filtered.filter((user) => user.emailVerified);
     } else if (emailVerifiedFilter === 'pending') {
       filtered = filtered.filter((user) => !user.emailVerified);
     }
 
-    // Filter by "no store" if selected
     if (storeFilter === 'none') {
       filtered = filtered.filter((user) => !user.storeId);
     }
@@ -109,7 +101,6 @@ const UsersList = () => {
     return filtered;
   }, [users.data, emailVerifiedFilter, storeFilter]);
 
-  // Clear all filters
   const handleClearFilters = () => {
     setSearchTerm('');
     setDebouncedSearchTerm('');
@@ -145,7 +136,6 @@ const UsersList = () => {
                   <IconFilter className="size-4" />
                   <span className="hidden sm:inline">Filtros</span>
                 </Button>
-                {/* Admins join only by invitation (#20). */}
                 {isOwner && <InviteAdminDialog />}
                 <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                   <UserFormSheet
@@ -191,7 +181,6 @@ const UsersList = () => {
         </div>
       </div>
 
-      {/* User Detail Dialog */}
       <UserDetailDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}

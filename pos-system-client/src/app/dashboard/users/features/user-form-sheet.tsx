@@ -65,9 +65,7 @@ export default function UserFormSheet({
   const { data: activeStores } = useActiveStores();
 
   const isAdmin = itemSelected?.role === 'ADMIN';
-  // #183: `updateUser` rejects an owner's password, one's own included.
   const canChangePassword = isAdmin;
-  // #193: an active owner is never deactivated from here; an inactive one can be reactivated.
   const canChangeStatus = !(itemSelected?.role === 'OWNER' && itemSelected.isActive);
 
   const role =
@@ -78,7 +76,6 @@ export default function UserFormSheet({
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Edit only: admins join by invitation (#20, invite-admin-dialog.tsx).
   const form = useForm<EditUserFormData>({
     criteriaMode: 'firstError',
     defaultValues: {
@@ -99,12 +96,10 @@ export default function UserFormSheet({
       setIsLoading(true);
 
       if (!itemSelected) return;
-      // Role/store go to the membership
       await updateMutation.mutateAsync({
         userId: itemSelected.id,
         updateData: {
           name: data.name,
-          // #410: an administrator who already has no store keeps being editable.
           ...(isAdmin && !data.storeId ? {} : { storeId: data.storeId }),
           ...(canChangeStatus ? { isActive: data.active } : {}),
           ...(data.password ? { password: data.password } : {}),
@@ -141,8 +136,6 @@ export default function UserFormSheet({
     }
   }, [itemSelected, form]);
 
-  // This component stays mounted while the sheet is closed: a typed password
-  // must not survive and end up saved on the next user that gets edited.
   const clearPassword = () => {
     form.resetField('password');
     form.resetField('confirmPassword');
@@ -167,7 +160,6 @@ export default function UserFormSheet({
           </SheetHeader>
 
           <div className="flex-1 space-y-6 px-4 py-6">
-            {/* SECTION 1: Personal Information */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -192,7 +184,6 @@ export default function UserFormSheet({
               </CardContent>
             </Card>
 
-            {/* SECTION 2: Authentication */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -252,7 +243,6 @@ export default function UserFormSheet({
                               <FormControl>
                                 <Input
                                   type={showPassword ? 'text' : 'password'}
-                                  // Keeps password managers from filling the owner's own one.
                                   autoComplete="new-password"
                                   {...field}
                                   disabled={isLoading}
@@ -297,7 +287,6 @@ export default function UserFormSheet({
               </CardContent>
             </Card>
 
-            {/* SECTION 3: Role & Permissions */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-medium flex items-center gap-2">
@@ -336,7 +325,6 @@ export default function UserFormSheet({
                         onValueChange={(value) => {
                           field.onChange(value === 'none' ? null : value);
                         }}
-                        // '' shows the placeholder: an administrator has no "Ninguna".
                         value={field.value ?? (isAdmin ? '' : 'none')}
                       >
                         <FormControl>
@@ -363,7 +351,6 @@ export default function UserFormSheet({
               </CardContent>
             </Card>
 
-            {/* SECTION 4: Account Status */}
             {canChangeStatus && (
               <Card>
                 <CardHeader>

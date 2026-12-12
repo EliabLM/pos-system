@@ -16,7 +16,6 @@ import { DataTable as Suppliers } from '../suppliers/features/data-table';
 import { DataTable as UnitMeasures } from '../unit-measures/features/data-table';
 import { DataTable as Users } from '../users/features/data-table';
 
-// tsx compiles these .tsx files with the classic JSX runtime (tsconfig "preserve").
 Object.assign(globalThis, { React });
 
 const noop = () => {};
@@ -41,12 +40,10 @@ const render = (table: unknown, props: Record<string, unknown> = {}) => {
       })
     )
   );
-  // The queries' cache timers would keep the test process alive.
   client.clear();
   return html.replaceAll('<!-- -->', '');
 };
 
-/** #216: an empty table said "Página 1 de 0". */
 for (const [name, table] of Object.entries({
   Brands,
   Categories,
@@ -65,7 +62,6 @@ for (const [name, table] of Object.entries({
   });
 }
 
-/** #216: a search without matches said there was nothing registered. */
 for (const [name, table] of Object.entries({
   Customers,
   Movements,
@@ -83,7 +79,6 @@ test('Products: sin filtros invita a crear el primer producto', () => {
   assert.match(render(Products), />No hay productos registrados</);
 });
 
-/** #223: on a phone the message was centered on the whole table and cut off. */
 for (const [name, table] of Object.entries({
   Brands,
   Categories,

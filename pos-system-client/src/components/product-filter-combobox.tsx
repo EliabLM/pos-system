@@ -21,7 +21,6 @@ interface ProductFilterComboboxProps {
   onProductSelect: (productId: string | undefined) => void;
   disabled?: boolean;
   className?: string;
-  /** In a sale the stock shown is refreshed more often. */
   screen?: 'sale' | 'products';
 }
 
@@ -45,7 +44,6 @@ export function ProductFilterCombobox({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dropdownId = React.useId();
 
-  // Debounce search term
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -54,7 +52,6 @@ export function ProductFilterCombobox({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch products with debounced search
   const { data: products, isLoading } = useProducts(
     {
       search: debouncedSearchTerm || undefined,
@@ -63,7 +60,6 @@ export function ProductFilterCombobox({
     { screen }
   );
 
-  // Close dropdown on click outside
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -78,7 +74,6 @@ export function ProductFilterCombobox({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Handle keyboard navigation
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isOpen) {
@@ -91,7 +86,6 @@ export function ProductFilterCombobox({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Find selected product when selectedProductId changes
   React.useEffect(() => {
     if (selectedProductId && products) {
       const product = products.find((p) => p.id === selectedProductId);
@@ -138,7 +132,6 @@ export function ProductFilterCombobox({
     }
   };
 
-  // Filter products to show max 15 results
   const displayedProducts = React.useMemo(() => {
     if (!products) return [];
     return products.slice(0, 15);

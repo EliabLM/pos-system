@@ -3,10 +3,6 @@ import { getStorage, isValidKey } from '@/lib/storage';
 
 export const runtime = 'nodejs';
 
-/**
- * Old links (`/api/images/<key>`) keep working (#347): the image is read from
- * the bucket through the core, or from the volume while it has not been copied.
- */
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const { key: parts } = await params;
   const key = parts.join('/');

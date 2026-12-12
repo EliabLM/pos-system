@@ -28,9 +28,6 @@ import { cn } from '@/lib/utils';
 import { businessDayKey } from '@/lib/time';
 import type { CashStatus } from '@/interfaces';
 
-/**
- * Get payment method icon based on payment type
- */
 const getPaymentIcon = (paymentType: CashStatus['paymentType']) => {
   switch (paymentType) {
     case 'CASH':
@@ -44,9 +41,6 @@ const getPaymentIcon = (paymentType: CashStatus['paymentType']) => {
   }
 };
 
-/**
- * Get payment method color classes based on payment type
- */
 const getPaymentColor = (paymentType: CashStatus['paymentType']) => {
   switch (paymentType) {
     case 'CASH':
@@ -80,9 +74,6 @@ const getPaymentColor = (paymentType: CashStatus['paymentType']) => {
   }
 };
 
-/**
- * Format currency value (Colombian Pesos)
- */
 const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -92,9 +83,6 @@ const formatCurrency = (value: number): string => {
   }).format(value);
 };
 
-/**
- * Format number with thousands separator
- */
 const formatNumber = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
     minimumFractionDigits: 0,
@@ -102,14 +90,8 @@ const formatNumber = (value: number): string => {
   }).format(value);
 };
 
-/**
- * Format date to YYYY-MM-DD (America/Bogota business day) for input type="date"
- */
 const formatDateForInput = (date: Date): string => businessDayKey(date);
 
-/**
- * Format date to display format (e.g., "15 de enero de 2025")
- */
 const formatDateDisplay = (dateString: string): string => {
   const date = new Date(dateString + 'T00:00:00');
   return new Intl.DateTimeFormat('es-CO', {
@@ -119,17 +101,11 @@ const formatDateDisplay = (dateString: string): string => {
   }).format(date);
 };
 
-/**
- * Check if selected date is today
- */
 const isToday = (dateString: string): boolean => {
   const today = formatDateForInput(new Date());
   return dateString === today;
 };
 
-/**
- * Loading skeleton for payment method rows
- */
 const PaymentMethodSkeleton = () => (
   <div className="flex items-center gap-4 p-4 border rounded-lg">
     <Skeleton className="h-10 w-10 rounded-lg" />
@@ -147,9 +123,6 @@ const PaymentMethodSkeleton = () => (
   </div>
 );
 
-/**
- * Empty state component
- */
 const EmptyState = ({ date }: { date: string }) => (
   <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
     <div className="rounded-full bg-muted p-4 mb-4">
@@ -166,54 +139,39 @@ const EmptyState = ({ date }: { date: string }) => (
   </div>
 );
 
-/**
- * Dashboard Cash Status Component
- *
- * Displays cash register breakdown by payment method for a selected date.
- * Features date selection, payment method statistics, and action buttons.
- */
 interface DashboardCashStatusProps {
   selectedStoreId?: string;
 }
 
 export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProps) {
-  // Initialize with today's date
   const [selectedDate, setSelectedDate] = useState<string>(
     formatDateForInput(new Date())
   );
 
-  // Get user from Zustand store
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId ?? '';
 
-  // RBAC: ADMIN users must use their assigned storeId (ignoring selectedStoreId prop)
-  // OWNER users use selectedStoreId from selector (can be undefined = toda la org)
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
-  // Fetch cash status data
   const {
     data: cashStatusData,
     isLoading,
     error,
   } = useCashStatus(organizationId, storeId, selectedDate);
 
-  // Calculate total amount from all payment methods
   const totalAmount =
     cashStatusData?.reduce((sum, method) => sum + method.totalAmount, 0) || 0;
 
-  // Calculate total transactions
   const totalTransactions =
     cashStatusData?.reduce((sum, method) => sum + method.transactionCount, 0) ||
     0;
 
-  // Find most used payment method
   const mostUsedMethod = cashStatusData?.reduce(
     (prev, current) =>
       current.transactionCount > prev.transactionCount ? current : prev,
     cashStatusData[0]
   );
 
-  // Calculate average transaction
   const averageTransaction =
     totalTransactions > 0 ? totalAmount / totalTransactions : 0;
 
@@ -233,7 +191,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
             </CardDescription>
           </div>
 
-          {/* Date Picker */}
           <div className="flex items-center gap-2">
             <IconCalendar className="h-4 w-4 text-muted-foreground" />
             <input
@@ -249,7 +206,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Error State */}
         {error && (
           <Alert variant="destructive">
             <IconAlertTriangle className="h-4 w-4" />
@@ -262,16 +218,13 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
           </Alert>
         )}
 
-        {/* Loading State */}
         {isLoading && (
           <div className="space-y-6">
-            {/* Total Amount Skeleton */}
             <div className="p-6 bg-primary/5 dark:bg-primary/10 rounded-lg border-2 border-primary/20">
               <Skeleton className="h-4 w-24 mb-2 mx-auto" />
               <Skeleton className="h-10 w-48 mx-auto" />
             </div>
 
-            {/* Payment Methods Skeleton */}
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, index) => (
                 <PaymentMethodSkeleton key={index} />
@@ -280,20 +233,17 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
           </div>
         )}
 
-        {/* Empty State */}
         {!isLoading &&
           !error &&
           (!cashStatusData || cashStatusData.length === 0) && (
             <EmptyState date={selectedDate} />
           )}
 
-        {/* Data Display */}
         {!isLoading &&
           !error &&
           cashStatusData &&
           cashStatusData.length > 0 && (
             <>
-              {/* Total Amount Header */}
               <div className="p-6 bg-primary/5 dark:bg-primary/10 rounded-lg border-2 border-primary/20">
                 <p className="text-sm font-medium text-muted-foreground text-center mb-2">
                   Total del Día
@@ -303,7 +253,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                 </p>
               </div>
 
-              {/* Payment Methods Breakdown */}
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                   Desglose por Método de Pago
@@ -321,7 +270,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                         colors.border
                       )}
                     >
-                      {/* Icon */}
                       <div
                         className={cn(
                           'flex-shrink-0 p-2.5 rounded-lg',
@@ -334,9 +282,7 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                         />
                       </div>
 
-                      {/* Content */}
                       <div className="flex-1 min-w-0">
-                        {/* Name and Amount */}
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="font-semibold truncate">
                             {method.paymentMethodName}
@@ -346,7 +292,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                           </span>
                         </div>
 
-                        {/* Progress Bar */}
                         <div className="mb-2">
                           <Progress
                             value={method.percentageOfTotal}
@@ -357,7 +302,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                           />
                         </div>
 
-                        {/* Transaction Count and Percentage */}
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>
                             {formatNumber(method.transactionCount)}{' '}
@@ -375,9 +319,7 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                 })}
               </div>
 
-              {/* Additional Statistics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t">
-                {/* Most Used Method */}
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
                     <IconTrendingUp
@@ -395,7 +337,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                   </div>
                 </div>
 
-                {/* Total Transactions */}
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 p-2 rounded-lg bg-purple-100 dark:bg-purple-900/30">
                     <IconUsers
@@ -413,7 +354,6 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
                   </div>
                 </div>
 
-                {/* Average Transaction */}
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
                     <IconReceipt

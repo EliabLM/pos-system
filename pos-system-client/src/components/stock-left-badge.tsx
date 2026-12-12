@@ -1,7 +1,6 @@
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
 
-/** Amber mark of a cart line that asks for more than what is left (#232). */
 export const StockLeftBadge = ({ left }: { left: number }) => (
   <Badge
     variant="outline"

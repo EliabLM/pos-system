@@ -1,10 +1,6 @@
 import * as yup from 'yup';
 import { validatePassword } from '@pos/core/validation';
 
-/**
- * Edit-user form. An empty password means "do not change it"; a new one follows
- * the registration rules, the same ones `updateUser` enforces on the server.
- */
 export const editUserSchema = yup.object({
   name: yup
     .string()
