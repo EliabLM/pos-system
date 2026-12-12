@@ -1,15 +1,5 @@
 'use server';
 
-/**
- * ============================================
- * GET CURRENT USER ACTION
- * ============================================
- *
- * Vista del usuario de la sesión (Better Auth) con la tenancy de su membresía
- * ACTIVA, en la forma que consumen el store y la UI. No autoriza nada: las
- * acciones usan getActor()/requireActor().
- */
-
 import { systemDb } from '@pos/core/db';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireSessionUserId } from '@/lib/auth/actor';

@@ -12,11 +12,6 @@ import { createSaleForActor } from './sale-transaction';
 import { saleInclude } from './sale.include';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #366: «Vencida» is one calculation of the core. For the same data, the web's
- * table (`findSales`) and the list of the API and the app (`listSales`) answer
- * the same sales, in each organization (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -39,7 +34,6 @@ const userIds: string[] = [];
 let alpha: Business;
 let beta: Business;
 
-/** An organization with one sale of each kind, sold by its owner. */
 const createBusiness = async (key: string): Promise<Business> => {
   const organization = await db.organization.create({
     data: { name: `${TAG}-${key}`, email: `${TAG}-${key}@pos.test` },
@@ -68,7 +62,6 @@ const createBusiness = async (key: string): Promise<Business> => {
   const shift = await openShiftForActor(app, owner, { cashRegisterId, base: 0 });
   assert.equal(shift.status, 201, shift.message);
 
-  /** Sells 5.000; with a due date it is a venta a crédito. */
   const sell = async (dueDate: string | null, paid: number) => {
     const result = await createSaleForActor(app, owner, {
       saleData: {
@@ -91,7 +84,6 @@ const createBusiness = async (key: string): Promise<Business> => {
     settled: await sell('2026-01-15', 5_000),
     paid: await sell(null, 5_000),
   };
-  // The status the web wrote before «vencida» was computed.
   await db.sale.update({ where: { id: sales.oldOverdue }, data: { status: 'OVERDUE' } });
   return { owner, app, sales, shiftId: shift.data!.id };
 };
@@ -166,7 +158,6 @@ test('la web recibe la misma marca de vencida que la API, en la tabla y en el de
   assert.equal((await findSaleRecord(app, owner, { id: sales.current }, saleInclude))?.overdue, false);
 });
 
-// What was stored before #366: a crédito collected in full stayed PENDING.
 const MIGRATION = new URL(
   '../../../../pos-system-server/prisma/migrations/20261210000000_credit_collected_is_paid/migration.sql',
   import.meta.url
@@ -175,7 +166,6 @@ const MIGRATION = new URL(
 test('la migración deja pagadas las ventas a crédito ya cobradas, también las de un turno cerrado', async () => {
   const { app, owner, sales, shiftId } = beta;
   await db.sale.update({ where: { id: sales.settled }, data: { status: 'PENDING', paidDate: null } });
-  // A payment with the old «Crédito» method is not money collected.
   const creditMethod = await db.paymentMethod.create({
     data: { organizationId: owner.organizationId, name: 'Crédito', type: 'CREDIT' },
   });

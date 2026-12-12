@@ -30,7 +30,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE
 export const createPaymentMethod = async (
   input: CreatePaymentMethodInput
 ): Promise<ActionResponse<PaymentMethod | null>> => {
@@ -47,7 +46,6 @@ export const createPaymentMethod = async (
   }
 };
 
-// GET MANY (any member: the admin picks one while selling, only active ones)
 export const getPaymentMethods = async (isActive?: boolean): Promise<ActionResponse<PaymentMethod[] | null>> => {
   try {
     const actor = await requireActor();
@@ -61,7 +59,6 @@ export const getPaymentMethods = async (isActive?: boolean): Promise<ActionRespo
   }
 };
 
-// UPDATE
 export const updatePaymentMethod = async (
   paymentMethodId: string,
   input: UpdatePaymentMethodInput
@@ -81,7 +78,6 @@ export const updatePaymentMethod = async (
   }
 };
 
-// SOFT DELETE
 export const softDeletePaymentMethod = async (paymentMethodId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

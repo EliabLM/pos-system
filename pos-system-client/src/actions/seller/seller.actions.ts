@@ -28,12 +28,6 @@ import {
   type UpdateSellerInput,
 } from './seller.schemas';
 
-/**
- * Sellers (#75): people a sale is attributed to. A seller may be linked to an
- * account (every OWNER/ADMIN has its own) or created by the owner without one.
- * Only the owner manages them; an ADMIN only reads active sellers to choose
- * one when selling.
- */
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const handleError = (error: unknown, context: string) => {
@@ -43,11 +37,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// ===========================
-// SELLER ACTIONS
-// ===========================
-
-// CREATE (owner only)
 export const createSeller = async (
   input: CreateSellerInput
 ): Promise<ActionResponse<Seller | null>> => {
@@ -64,7 +53,6 @@ export const createSeller = async (
   }
 };
 
-// GET MANY (owner only: management screen, includes inactive sellers)
 export const getSellers = async (
   filters?: SellerFiltersInput,
   pagination?: PaginationInput
@@ -86,7 +74,6 @@ export const getSellers = async (
   }
 };
 
-// GET ACTIVE (owner and admin: selector of the sale)
 export const getActiveSellers = async (): Promise<ActionResponse<Seller[] | null>> => {
   try {
     const actor = await requireActor();
@@ -97,7 +84,6 @@ export const getActiveSellers = async (): Promise<ActionResponse<Seller[] | null
   }
 };
 
-// GET MY OWN (the seller of the account that registers the quick sale)
 export const getMySeller = async (): Promise<ActionResponse<Seller | null>> => {
   try {
     const actor = await requireActor();
@@ -122,7 +108,6 @@ export const getMySeller = async (): Promise<ActionResponse<Seller | null>> => {
   }
 };
 
-// UPDATE / ACTIVATE / DEACTIVATE (owner only; account-linked sellers are read-only)
 export const updateSeller = async (
   sellerId: string,
   input: UpdateSellerInput
@@ -142,7 +127,6 @@ export const updateSeller = async (
   }
 };
 
-// DELETE (owner only; soft delete, past sales keep the seller)
 export const deleteSeller = async (sellerId: string): Promise<ActionResponse<null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

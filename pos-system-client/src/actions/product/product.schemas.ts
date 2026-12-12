@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import { idSchema, longText, money, name, optionalText, shortText, stockQuantity } from '../common.schemas';
 
-/**
- * Whitelisted product fields. Organization, audit and soft-delete fields come
- * from the server; `currentStock` only changes through stock operations after
- * the product is created.
- */
 const editableFields = {
   name,
   description: longText.nullish(),

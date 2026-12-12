@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -14,12 +13,6 @@ import { createStockMovement } from '../stock-movement/stock-movement.actions';
 import { softDeleteUser, updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-19 (#27): every sensitive event leaves one row in audit_logs with its
- * actor, organization and key data. Runs the real server actions against real
- * PostgreSQL with a real Better Auth session; only `next/headers` is replaced,
- * because there is no Next request here (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -70,7 +63,6 @@ async function createMember(label: string, role: 'OWNER' | 'ADMIN') {
   return { id: user.id, email };
 }
 
-/** The single audit row of an event in the test organization. */
 async function auditRow(event: string, where: { actorUserId?: string; targetId?: string } = {}) {
   const rows = await db.auditLog.findMany({
     where: { organizationId, metadata: { path: ['event'], equals: event }, ...where },
@@ -90,7 +82,6 @@ before(async () => {
   await openShift();
 });
 
-/** A product of the test organization with list price 1000, cost 600 and stock 20. */
 async function createProductRow(label: string) {
   return db.product.create({
     data: { organizationId, name: `${TAG}-${label}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
@@ -99,7 +90,6 @@ async function createProductRow(label: string) {
 
 let sellerId: string;
 
-/** Seller and open shift of the owner, needed to register sales. */
 async function openShift() {
   const seller = await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor` } });
   sellerId = seller.id;
@@ -207,7 +197,6 @@ test('cambiar el rol de un miembro deja el rol anterior y el nuevo', async () =>
   assert.deepEqual(row.oldValues, { role: 'ADMIN' });
   assert.deepEqual(row.newValues, { role: 'OWNER' });
 
-  // Saving the same role again is not a change.
   await updateUser(member.id, { role: 'OWNER' });
   await auditRow('user.role_changed', { targetId: member.id });
 });

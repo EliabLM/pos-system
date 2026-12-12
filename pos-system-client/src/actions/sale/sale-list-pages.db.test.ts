@@ -7,10 +7,6 @@ import { openShiftForActor } from '../shift/shift-transaction';
 import { saleInclude } from './sale.include';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #370: the web's table reads the sales by cursor, so it reaches all of them
- * and not only the 50 newest (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -23,7 +19,6 @@ const SALES = 120;
 interface Business {
   owner: Actor;
   app: ReturnType<typeof appDb>;
-  /** Newest first. */
   saleIds: string[];
 }
 
@@ -32,7 +27,6 @@ const userIds: string[] = [];
 let alpha: Business;
 let beta: Business;
 
-/** An organization with `count` sales; every three of them share their date. */
 const createBusiness = async (key: string, count: number): Promise<Business> => {
   const organizationId = (
     await db.organization.create({ data: { name: `${TAG}-${key}`, email: `${TAG}-${key}@pos.test` } })
@@ -95,7 +89,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-/** Every page of the web's table, following the cursor to the end. */
 const readAll = async ({ app, owner }: Business, filters: SaleSearchFilters = {}) => {
   const pages: string[][] = [];
   let cursor: string | undefined;
@@ -117,7 +110,6 @@ test('con más de 50 ventas la tabla de la web llega a todas, de la más recient
 });
 
 test('el cursor respeta los filtros de la tabla', async () => {
-  // `V-1` is also inside `V-10`…`V-19` and `V-100`…`V-120`: 32 sales.
   const pages = await readAll(alpha, { search: 'V-1' });
   assert.equal(pages.flat().length, 32);
 });

@@ -4,11 +4,6 @@ import type { Actor } from '@/lib/auth/actor';
 import { closeShiftForActor, countShiftCloseForActor, openShiftForActor } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #329: closing a shift from the web cancels its ventas pendientes de
- * aprobación and says how many. The rules live in the core and are covered by
- * HTTP in the API; this checks what the web's action answers.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');

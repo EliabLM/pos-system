@@ -31,8 +31,6 @@ import {
   type StockMovementFiltersInput,
 } from './stock-movement.schemas';
 
-// Inventory (movements, summaries, analytics) is OWNER only, reads included.
-// The rules of the movements live in `@pos/core/stock-movements` (ADR 0002).
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const invalidMovementId = () => invalidInput('ID del movimiento de stock es requerido');
@@ -47,7 +45,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE (one product: the screen records one at a time)
 export const createStockMovement = async (
   input: CreateStockMovementInput
 ): Promise<ActionResponse<Serialized<StockMovementWithRelations> | null>> => {
@@ -69,7 +66,6 @@ export const createStockMovement = async (
   }
 };
 
-// GET MANY
 export const getStockMovements = async (
   filters?: StockMovementFiltersInput,
   pagination?: PaginationInput
@@ -94,7 +90,6 @@ export const getStockMovements = async (
   }
 };
 
-// GET ONE
 export const getStockMovementById = async (
   movementId: string
 ): Promise<ActionResponse<Serialized<StockMovementWithRelations> | null>> => {

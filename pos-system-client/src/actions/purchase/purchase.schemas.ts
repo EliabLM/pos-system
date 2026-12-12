@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import { dateInput, idSchema, longText, money } from '../common.schemas';
 
-/**
- * Input contracts for purchases. Zod objects strip unknown keys: the
- * organization, purchase number, status and totals always come from the
- * server, never from the client.
- */
 const quantity = z.number().int().positive('La cantidad debe ser mayor a 0').max(1_000_000);
 const unitPrice = money;
 

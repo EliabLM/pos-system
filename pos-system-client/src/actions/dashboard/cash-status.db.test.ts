@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -8,11 +7,6 @@ import { getCashStatus } from './get-cash-status';
 import { getCashFlowReport } from '../reports/financial-reports';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #185: the dashboard card counts only collected money. #200: on the day it was
- * paid, as the cash flow report. Runs the real server actions against real PostgreSQL with a real Better Auth session; only
- * `next/headers` is replaced (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -26,7 +20,6 @@ const DAY = '2026-08-10';
 const AT = new Date(`${DAY}T10:00:00-05:00`);
 const PREVIOUS_DAY = '2026-08-09';
 const BEFORE = new Date(`${PREVIOUS_DAY}T10:00:00-05:00`);
-// 23:30 in Bogotá is already the next day in UTC.
 const LATE = new Date(`${DAY}T23:30:00-05:00`);
 
 let organizationId: string;
@@ -77,11 +70,9 @@ before(async () => {
         },
       },
     });
-  // Payments with the Crédito method come from sales older than #120.
   await sell(1, 'PAID', 20000, [[cashId, 20000]]);
   await sell(2, 'PENDING', 15000, [[creditId, 15000]]);
   await sell(3, 'PENDING', 30000, [[creditId, 30000], [cashId, 10000], [transferId, 5000]]);
-  // #200: yesterday's credit sale, with one abono that day and another on DAY.
   await sell(4, 'PENDING', 40000, [[cashId, 3000], [cashId, 7000, LATE]], BEFORE);
   await sell(5, 'CANCELLED', 9000, [[cashId, 9000, AT]], BEFORE);
 });
@@ -118,7 +109,6 @@ test('#200: un abono a una venta de ayer suma el día en que se pagó, no el de 
 });
 
 test('#200: la tarjeta y «Flujo de caja» dan los mismos totales por método en un día', async () => {
-  // A method removed after collecting money keeps that money in both screens.
   await db.paymentMethod.update({ where: { id: transferId }, data: { isDeleted: true, deletedAt: new Date() } });
   for (const day of [PREVIOUS_DAY, DAY]) {
     const report = await getCashFlowReport({ startDate: day, endDate: day });

@@ -12,19 +12,12 @@ import {
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-42 (#80): anulaciones y devoluciones según el turno, contra
- * PostgreSQL real (`pnpm test:db`). Un turno cerrado no se toca (ADR 0001): el
- * administrador solo anula en su turno abierto y el propietario anula ventas de
- * turnos cerrados con una devolución en su turno abierto.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-80-${Date.now()}`;
 
@@ -123,7 +116,6 @@ const sell = async (actor: Actor, cash: number, card = 0) => {
 };
 
 const stock = async () => (await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock;
-/** Expected cash of an open shift, without counting it (a count is final). */
 const expectedOf = async (shiftId: string) =>
   Number(await expectedCash(db, await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })));
 
@@ -186,7 +178,6 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   assert.equal(result.data!.status, 'CANCELLED');
   assert.equal(await stock(), stockBefore + 14);
 
-  // La devolución es por lo cobrado en efectivo, en el turno abierto del propietario.
   const refunds = await db.cashMovement.findMany({ where: { saleId } });
   assert.deepEqual(
     refunds.map((m) => [m.type, Number(m.amount), m.shiftId, m.createdById]),
@@ -194,7 +185,6 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   );
   assert.equal(await expectedOf(ownerShift), 10_000);
 
-  // El turno cerrado no cambia: mismos números y la venta anulada se informa aparte.
   const after = await getShiftReportForActor(app, owner, closedShift);
   assert.equal(after.status, 200, after.message);
   assert.equal(after.data!.shift.status, 'CLOSED');
@@ -210,7 +200,6 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
     [[saleId, 14_000, true]]
   );
 
-  // El reporte del turno del propietario muestra la devolución.
   const ownerClose = await close(owner, ownerShift, 10_000);
   assert.deepEqual(
     ownerClose.movements.map((m) => [m.type, Number(m.amount)]),
@@ -218,7 +207,6 @@ test('el propietario anula una venta de un turno cerrado: devolución en su turn
   );
   assert.equal(Number(ownerClose.shift.expectedCash), 10_000);
 
-  // Una segunda anulación no duplica la devolución.
   const again = await cancelSaleForActor(app, owner, saleId, 'otra vez');
   assert.equal(again.status, 409, again.message);
   assert.equal(await db.cashMovement.count({ where: { saleId } }), 1);
@@ -245,7 +233,6 @@ test('sin turno abierto, anular una venta de un turno cerrado falla sin dejar na
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Holds FOR UPDATE on a shift (what closing does) until `release()`; `then` runs while held. */
 const holdingShiftLock = async (shiftId: string, whileHeld: (tx: PrismaClient) => Promise<void>) => {
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -269,7 +256,6 @@ test('anular espera a un cierre de turno en curso y vuelve a comprobar la regla 
   const saleId = await sell(admin, 2_000);
   const stockBefore = await stock();
 
-  // El cierre tiene el turno bloqueado: la anulación debe esperar y, al verlo cerrado, negarse.
   const hold = await holdingShiftLock(shiftId, async (tx) => {
     await tx.$executeRaw`
       UPDATE "cash_shifts"
@@ -323,7 +309,6 @@ test('anular espera a un abono en curso: mismo orden venta → turno, sin bloque
   const saleId = await sell(owner, 1_000);
   const stockBefore = await stock();
 
-  // Un abono toma primero la venta y luego el turno (FOR UPDATE), como sale-payment-transaction.
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
   let held!: () => void;
@@ -347,7 +332,7 @@ test('anular espera a un abono en curso: mismo orden venta → turno, sin bloque
   await sleep(500);
   assert.equal(settled, false, 'la anulación debe esperar el bloqueo de la venta');
   release();
-  await payment; // con otro orden, PostgreSQL abortaría una de las dos por bloqueo mutuo
+  await payment;
 
   const result = await cancelling;
   assert.equal(result.status, 200, result.message);

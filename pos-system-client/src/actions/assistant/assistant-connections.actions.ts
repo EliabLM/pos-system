@@ -12,7 +12,6 @@ import { idSchema } from '../common.schemas';
 
 const internalError = () => ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-/** The assistants the signed-in person connected, in every organization (#336). */
 export const getAssistantConnections = async (): Promise<ActionResponse<OwnAssistantConnection[] | null>> => {
   try {
     const actor = await requireActor();
@@ -25,7 +24,6 @@ export const getAssistantConnections = async (): Promise<ActionResponse<OwnAssis
   }
 };
 
-/** Disconnects one of the person's own assistants: its next request fails. */
 export const disconnectAssistantConnection = async (id: string): Promise<ActionResponse<null>> => {
   try {
     const actor = await requireActor();

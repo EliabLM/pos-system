@@ -14,7 +14,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// Business type of the actor's organization (any member: sales and products depend on it)
 export async function getBusinessType(): Promise<ActionResponse<BusinessType | null>> {
   try {
     const actor = await requireActor();

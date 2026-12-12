@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, assertContract, foreign, load, prisma, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de categorías (#12): tenant e identidad salen del actor de sesión.
 const category = await load('src/actions/category/index.ts');
 const emptyList = (data) => assert.deepEqual(data, []);
 
@@ -55,7 +54,6 @@ test('category.createCategory: un nombre repetido responde 409 con el mensaje, n
   }
 });
 
-// Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
 for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
   test(`getCategories: ${role} recibe la lista sin organization ni products`, async () => {
     reset(actor);

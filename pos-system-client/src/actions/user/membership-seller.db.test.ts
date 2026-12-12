@@ -4,19 +4,12 @@ import { ensureOwnSellers } from '@pos/core/own-seller';
 import { softDeleteMember } from '@pos/core/users';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #90: giving a membership up deactivates the seller linked to that account in
- * that organization (it is not deleted, historical sales keep it). Sign-in repair
- * (ensureOwnSellers) neither resurrects it during the baja nor creates another.
- * Runs against real PostgreSQL (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-90-${Date.now()}`;
 let organizationId: string;
@@ -35,7 +28,6 @@ before(async () => {
   sellerId = (
     await db.seller.create({ data: { organizationId, userId, name: `${TAG} Admin` } })
   ).id;
-  // Same account linked in another organization: the baja must not touch it.
   otherOrgSellerId = (
     await db.seller.create({ data: { organizationId: otherOrganizationId, userId, name: `${TAG} Admin B` } })
   ).id;
@@ -53,7 +45,6 @@ after(async () => {
 const linkedSellers = () =>
   db.seller.findMany({ where: { userId, organizationId }, select: { id: true, isActive: true, isDeleted: true, name: true } });
 
-/** Sellers a sale can offer: the quick-sale chip and the read selector. */
 const activeSellers = () =>
   db.seller.findMany({ where: { organizationId, isActive: true, isDeleted: false }, select: { id: true } });
 

@@ -4,10 +4,6 @@ import { Prisma } from '@pos/core/prisma/client';
 import { normalizeNit } from '@/lib/nit';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-24: el índice único parcial `organizations_nit_key` contra PostgreSQL
- * real (`pnpm test:db`). Crea sus propios negocios y los borra al final.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -15,7 +11,6 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
 
 const db = ownerDb();
 const TAG = `CC-24-${Date.now()}`;
-// NIT único de esta corrida, para no chocar con la base del seed ni con otras pruebas.
 const NIT = `9${String(Date.now()).slice(-8)}-1`;
 const formatted = `${NIT.slice(0, 1)}.${NIT.slice(1, 4)}.${NIT.slice(4, 8)}${NIT.slice(8)}`;
 const created: string[] = [];
@@ -59,7 +54,6 @@ test('un negocio borrado no bloquea su NIT para uno nuevo', async () => {
   await db.organization.update({ where: { id: old.id }, data: { isDeleted: true, deletedAt: new Date() } });
   const fresh = await newOrg('fresh', nit);
   assert.ok(fresh.id);
-  // El borrado por solo una de las dos marcas también libera el NIT.
   await db.organization.update({ where: { id: fresh.id }, data: { isDeleted: true } });
   assert.ok((await newOrg('fresh-2', nit)).id);
 });

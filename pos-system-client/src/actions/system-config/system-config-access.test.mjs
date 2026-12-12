@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADMIN_A, assertContract, load, reset } from '../../../test/catalog-harness.mjs';
 
-// Contrato de configuración (#14): cualquier miembro lee el tipo de negocio de su organización.
 const config = await load('src/actions/system-config/system-config.action.ts');
 
 const actions = {

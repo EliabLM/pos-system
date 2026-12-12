@@ -12,11 +12,6 @@ import {
 } from './pending-sale-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #326: venta pendiente de aprobación from the web, against real PostgreSQL
- * with the application role (RLS). The rules live in the core and are covered
- * by HTTP in the API; this checks what the web's actions answer.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -142,8 +137,6 @@ test('otra organización no ve ni retira la pendiente', async () => {
   }
 });
 
-// #327: the owner's bandeja. These go last: approving records a sale.
-
 test('el propietario cuenta las que esperan y rechaza una: no se registra nada', async () => {
   const sent = await requestApprovalForActor(app, admin, shortSale());
   assert.ok(sent.data);
@@ -174,8 +167,6 @@ test('el propietario aprueba: se registra la venta con su entrada automática', 
   const entry = await db.stockMovement.findFirstOrThrow({ where: { reference: res.data.saleId, type: 'IN' } });
   assert.equal(entry.quantity, 2);
 });
-
-// #328: the owner approves on the spot, from the popup of the sale screen.
 
 test('el propietario vende sin stock: se le dice lo que falta y, si aprueba, se registra con su entrada', async () => {
   const register = await db.cashRegister.create({

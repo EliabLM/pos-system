@@ -2,10 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Gestión de usuarios (#11): solo el propietario y solo dentro de SU organización.
-// Las reglas viven en `@pos/core/users` (#355) y se prueban contra PostgreSQL en
-// pos-system-server/src/users/users.db.test.ts y en los *.db.test.ts de aquí.
-// Esta prueba cubre la frontera de la web: actor, validación y traducción de errores.
 const ID = {
   ownerA: '00000000-0000-4000-8000-0000000000a0',
   adminA: '00000000-0000-4000-8000-0000000000a5',
@@ -54,7 +50,6 @@ function reset(actor, fail = null) {
 
 const foreign = { organizationId: 'org-b', orgId: 'org-b', userId: ID.userB };
 
-/** Acciones de administración. */
 const adminActions = {
   getUsers: () => users.getUsers(),
   updateUser: () => users.updateUser(ID.userB, { name: 'x', ...foreign }),

@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -6,11 +5,6 @@ import { auth } from '@/lib/auth/better-auth';
 import { updateUser } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #410: an administrator is never left without a store. Runs the real server
- * action against the migrated and seeded throwaway database; only
- * `next/headers` is replaced (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -42,7 +36,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-// '' is what an empty select sends.
 for (const storeId of [null, '']) {
   test(`#410: dejar a un administrador sin tienda (${JSON.stringify(storeId)}) responde 400 y no la cambia`, async () => {
     const { userId, defaultStoreId } = await adminMembership();

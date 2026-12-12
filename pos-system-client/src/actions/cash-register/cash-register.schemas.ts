@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import { idSchema, name } from '../common.schemas';
 
-/** Whitelisted fields to create a caja: the store comes from the owner choice. */
 export const createCashRegisterInputSchema = z.object({
   storeId: idSchema,
   name,
 });
 
-/** Rename and/or (de)activate a caja. */
 export const updateCashRegisterInputSchema = z
   .object({
     name: name.optional(),

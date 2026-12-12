@@ -30,7 +30,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE
 export const createBrand = async (input: CreateBrandInput): Promise<ActionResponse<Brand | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -45,7 +44,6 @@ export const createBrand = async (input: CreateBrandInput): Promise<ActionRespon
   }
 };
 
-// GET MANY (any member)
 export const getBrands = async (isActive?: boolean): Promise<ActionResponse<Brand[] | null>> => {
   try {
     const actor = await requireActor();
@@ -59,7 +57,6 @@ export const getBrands = async (isActive?: boolean): Promise<ActionResponse<Bran
   }
 };
 
-// UPDATE
 export const updateBrand = async (
   brandId: string,
   input: UpdateBrandInput
@@ -79,7 +76,6 @@ export const updateBrand = async (
   }
 };
 
-// SOFT DELETE
 export const softDeleteBrand = async (brandId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

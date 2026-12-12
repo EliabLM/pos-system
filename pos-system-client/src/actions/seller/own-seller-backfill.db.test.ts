@@ -3,13 +3,6 @@ import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #87: the migration's backfill creates the own seller only for usable
- * memberships (ACTIVE and not deleted), the same rule as
- * ACTIVE_MEMBERSHIP_WHERE. INVITED, REVOKED and deleted memberships get none.
- * Runs the migration's own INSERT on crafted rows inside a rolled-back
- * transaction.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');

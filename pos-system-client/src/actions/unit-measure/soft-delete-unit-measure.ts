@@ -8,7 +8,6 @@ import { prisma } from '../utils';
 import { idSchema, invalidInput } from '../common.schemas';
 import { ruleResponse } from '../transaction-errors';
 
-/** Soft deletes an unused unit measure of the actor's organization. OWNER only. */
 export const softDeleteUnitMeasure = async (
   unitMeasureId: string
 ): Promise<ActionResponse<UnitMeasure | null>> => {

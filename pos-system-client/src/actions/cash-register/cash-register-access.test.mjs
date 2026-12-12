@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADMIN_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Cash register contract (CC-POS-38): the owner manages them; an ADMIN only sees the ones of its store.
 const cash = await load('src/actions/cash-register/cash-register.actions.ts');
 
 const actions = {

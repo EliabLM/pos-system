@@ -3,11 +3,6 @@ import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, assertContract, assertScopedTo, foreign, mocks, reset, state } from '../../../test/catalog-harness.mjs';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Contrato de inventario (#12): movimientos, resúmenes y analíticas son de
-// administración (también las lecturas); tenant y usuario salen del actor.
-// The core records the movement (#352); its rules (lock, stock, store of the
-// organization) run against PostgreSQL in the db tests. Here a double stands
-// for `recordStockMovements` and the reads are the core's own.
 const CORE_DOUBLE = `
   export * from '../../../../packages/core/dist/adapters/prisma/stock-movements.js';
   import { RuleError } from '@pos/core/errors';
@@ -48,7 +43,6 @@ test('createStockMovement: organización y usuario salen del actor, no del clien
   const { actor, movement } = state.writes.find((w) => w.method === 'recordStockMovements');
   assert.equal(actor.organizationId, 'org-b');
   assert.equal(actor.userId, 'admin-b');
-  // Solo lo de la lista blanca llega al núcleo: nunca el stock ni la identidad del cliente.
   assert.deepEqual(movement, {
     type: 'IN', items: [{ productId: ID.product, quantity: 2 }], reason: 'Compra', reference: null, storeId: ID.storeB,
   });

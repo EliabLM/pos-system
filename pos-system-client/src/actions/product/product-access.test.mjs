@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de productos (#12): tenant e identidad salen del actor de sesión.
 const product = await load('src/actions/product/products.actions.ts');
 
 const productInput = () => ({ name: 'Nuevo', costPrice: 1, salePrice: 2, minStock: 0, currentStock: 3, isActive: true });
@@ -88,7 +87,6 @@ test('updateProduct: código de barras vacío se guarda como null', async () => 
   assert.equal(update.data.sku, null);
 });
 
-// Respuesta reducida (#49): el administrador (no OWNER) no recibe costo, compras, movimientos ni organización.
 const ADMIN_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
 const adminLookups = {
   getProducts: () => product.getProducts(),

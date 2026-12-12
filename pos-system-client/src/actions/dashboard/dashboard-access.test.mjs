@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, RAW, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato del dashboard (#15): todo miembro lo lee, siempre acotado a su organización;
-// el administrador con tienda asignada solo ve su tienda.
 const dashboard = await load('src/actions/dashboard/index.ts');
 
 const emptyList = (data) => assert.deepEqual(data, []);
@@ -40,7 +38,6 @@ test('dashboard: el administrador con tienda asignada solo ve su tienda, aunque 
     assert.equal(result.status, 200);
     for (const call of state.calls) {
       if (call.model === RAW) {
-        // SQL aggregation (#28): bound to the admin's store, never the one it asked for
         assert.match(call.sql, /s\.store_id = \?::uuid/);
         assert.ok(call.values.includes(ID.storeA) && !call.values.includes(ID.storeB), `${call.sql} filtra por la tienda del administrador`);
         continue;
@@ -90,10 +87,7 @@ test('dashboard: entradas inválidas responden 400 sin tocar la BD', async () =>
   }
 });
 
-// #126: el tablero no filtra el costo del producto al administrador (se deduciría del
-// precio de venta). Ningún rol recibe margen, costo ni utilidad en el top de productos.
 for (const [label, actor] of [
-  // The fake only serves records of org-b, so the rows need actors of that organization.
   ['administrador', { ...ADMIN_A, organizationId: 'org-b', storeId: ID.storeA }],
   ['propietario', OWNER_B],
 ]) {

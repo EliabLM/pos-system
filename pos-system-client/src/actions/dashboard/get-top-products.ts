@@ -7,17 +7,6 @@ import { invalidInput } from '../common.schemas';
 import { prisma } from '../utils';
 import { topProductsInputSchema } from './dashboard.schemas';
 
-/**
- * Retrieves the best-selling products with detailed metrics for a given period.
- *
- * Any member can read it; the organization comes from the session and a
- * ADMIN bound to a store only sees that store.
- *
- * @param period - Time period for analysis ('today', 'week', 'month', 'year')
- * @param storeId - Optional store ID to filter sales by specific store
- * @param limit - Maximum number of top products to return (1-100, default: 10)
- * @returns ActionResponse with TopProduct[] data sorted by revenue
- */
 export const getTopProducts = async (
   period: 'today' | 'week' | 'month' | 'year',
   storeId?: string | null,

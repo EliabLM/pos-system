@@ -3,12 +3,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Decimal real de Prisma: los totales de venta se calculan con él (CC-POS-10).
 const { Decimal } = createRequire(import.meta.url)('@prisma/client/runtime/client');
 globalThis.__Decimal = Decimal;
 
-// Contrato de ventas (sale, sale-payment): identidad y tenant salen
-// del actor de sesión; IDs de organización/usuario del cliente se ignoran.
 const ID = {
   saleB: '00000000-0000-4000-8000-0000000000b1',
   paymentB: '00000000-0000-4000-8000-0000000000b3',
@@ -41,16 +38,13 @@ const saleB = () => ({
 });
 const paymentB = () => ({ id: ID.paymentB, saleId: ID.saleB, amount: dec(5), sale: saleB() });
 
-// Venta de la organización A en OTRA tienda (#37): el administrador de la tienda A no la ve.
 const saleA2 = () => ({
   id: ID.saleA2, organizationId: 'org-a', storeId: ID.storeA2, saleNumber: 'A2-000001', status: 'PENDING',
   notes: null, paidDate: null, total: dec(10), subtotal: dec(10), saleItems: [], salePayments: [],
 });
-/** Aplica el filtro de tienda de la consulta a las ventas del doble. */
 const matchSales = (where, all) =>
   all.filter((s) => scopedOrg(where) === s.organizationId && (where.storeId === undefined || where.storeId === s.storeId));
 
-/** org visible a una consulta: la de `where.organizationId` o `where.sale.organizationId`. */
 const scopedOrg = (where = {}) => where.organizationId ?? where.sale?.organizationId;
 const visibleToB = (where) => scopedOrg(where) === undefined || scopedOrg(where) === 'org-b';
 
@@ -95,7 +89,6 @@ const prisma = {
     findMany: read('store', 'findMany', () => []),
     update: write('store', 'update', () => ({ saleNumberPrefix: 'A', lastSaleNumber: 1 })),
   },
-  // #75: solo el vendedor activo de la organización A es válido.
   seller: {
     findFirst: read('seller', 'findFirst', ({ where }) =>
       where.id === ID.sellerA && where.organizationId === 'org-a' && where.isActive === true && where.isDeleted === false
@@ -103,14 +96,12 @@ const prisma = {
         : null
     ),
   },
-  // #77: an OPEN shift of the actor in the sale's store.
   cashShift: {
     findFirst: read('cashShift', 'findFirst', ({ where }) =>
       where.organizationId === 'org-a' && where.openedById === 'seller-a' ? { id: ID.shiftA } : null
     ),
   },
   customer: { findFirst: read('customer', 'findFirst', () => null) },
-  // #38: solo la unidad de la organización A existe para el administrador de A.
   unitMeasure: {
     findMany: read('unitMeasure', 'findMany', ({ where }) =>
       where.organizationId === 'org-a' ? where.id.in.filter((id) => id === ID.unitA).map((id) => ({ id })) : []
@@ -130,7 +121,6 @@ const prisma = {
       return { count: 1 };
     },
   },
-  // Los abonos y la edición de la venta bloquean su fila antes de escribir.
   $queryRaw: async (strings, ...values) => {
     const [saleId, organizationId] = values;
     return strings.join('?').includes('FROM sales') && saleId === ID.saleB && organizationId === 'org-b'
@@ -155,7 +145,6 @@ const mocks = {
     export const PaymentType = { CASH: 'CASH', CREDIT: 'CREDIT' };
     export const CashShiftStatus = { OPEN: 'OPEN', CLOSING: 'CLOSING', CLOSED: 'CLOSED' };
     export const CashMovementType = { WITHDRAWAL: 'WITHDRAWAL', DEPOSIT: 'DEPOSIT', REFUND: 'REFUND' };`,
-  // The shift rules of the core (#307): the double answers the actor's open shift.
   '@pos/core/shifts': `
     export const SHIFT_IN_CLOSING_MESSAGE = 'Este turno está en cierre';
     export const NOT_CLOSED = { not: 'CLOSED' };
@@ -179,14 +168,11 @@ const mocks = {
       return actor;
     };
     export const actorErrorResponse = (error) => error?.name === 'ActorError' || error instanceof ActorError ? { status: error.status, message: error.message, data: null } : null;`,
-  // Creating a sale is a use case of the core (#325), tested over HTTP in the API:
-  // here only what the action hands it and what it answers.
   '@pos/core/sales': `
     export const createSale = async (tx, actor, input) => {
       globalThis.__saleTest.created.push({ actor, input });
       return { id: 'new-sale', saleNumber: 'A-000001' };
     };`,
-  // So is anular (#324): here only that the action asks with the session's actor.
   '@pos/core/sale-cancel': `
     import { RuleError } from '@pos/core/errors';
     export const cancelSale = async (tx, actor, saleId) => {
@@ -194,11 +180,7 @@ const mocks = {
       if (!sale) throw new RuleError('NOT_FOUND', 'Venta no encontrada');
     };`,
   '@pos/core/stock': 'export class InsufficientStockError extends Error {}',
-  // The owner's approval of a sale short of stock (#328), tested over HTTP and against PostgreSQL.
   '@pos/core/pending-sales': 'export const createSaleApprovingShortages = async () => ({ id: "new-sale" });',
-  // The abonos too (#323): their rules (organization, store, shift, balance) are
-  // tested over HTTP in the API and against PostgreSQL in the abono db test. The
-  // double finds nothing, as the core does with what is of another organization.
   '@pos/core/sale-payments': `
     import { RuleError } from '@pos/core/errors';
     const notFound = async (tx, actor, target, change) => {
@@ -225,10 +207,8 @@ function reset(actor) {
   state.abonos = [];
 }
 
-// Payload hostil: IDs ajenos mezclados en todos los argumentos posibles.
 const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b' };
 
-/** Acciones sobre un recurso de la organización B, con su resultado esperado para un admin de A. */
 const resourceActions = {
   'sale.getSaleById': { run: () => sale.getSaleById(ID.saleB), expectA: 404 },
   'sale.updateSale': { run: () => sale.updateSale(ID.saleB, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
@@ -367,7 +347,6 @@ test('getSales: pagina por cursor; uno que no es de la lista es 400', async () =
   assert.equal(invalid.message, 'El cursor no es válido');
 });
 
-// #37: el administrador solo lee las ventas de su tienda asignada.
 test('lecturas por id: el administrador no obtiene la venta de otra tienda de su organización (404)', async () => {
   reset(ADMIN_A);
   assert.equal((await sale.getSaleById(ID.saleA2)).status, 404);
@@ -382,7 +361,6 @@ test('lecturas de ventas: el administrador sin tienda asignada recibe 403 sin co
   assert.equal(state.calls.length, 0);
 });
 
-// #113: el producto dentro de una venta nunca trae el costo.
 const SALE_PRODUCT_HIDDEN = ['costPrice', 'purchaseItems', 'stockMovements', 'organization', 'saleItems', '_count'];
 const assertProductWithoutCost = (product, label) => {
   assert.ok(product, `${label}: incluye el producto`);

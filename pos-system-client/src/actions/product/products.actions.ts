@@ -37,7 +37,6 @@ const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
   if (error instanceof RuleError) {
-    // The web has always answered invalid data with a 400.
     const status = error.kind === 'INVALID' ? 400 : RULE_ERROR_STATUS[error.kind];
     return { status, message: error.message, data: null };
   }
@@ -45,11 +44,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-/**
- * Discard an image uploaded by the form when the product save fails.
- * Only an OWNER of the owning organization can do it, and only if no product
- * references the image.
- */
 export const discardUploadedProductImage = async (imageUrl: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -63,11 +57,9 @@ export const discardUploadedProductImage = async (imageUrl: string): Promise<Act
   }
 };
 
-// CREATE. The rules live in the core, shared with the API (ADR 0002).
 export const createProduct = async (
   input: CreateProductInput
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
-  // Uploaded image to discard if the save fails.
   let discardImage = async () => {};
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -89,7 +81,6 @@ export const createProduct = async (
   }
 };
 
-// GET MANY. Any member; an ADMIN only sees active, non-deleted products (what it can sell).
 export const getProducts = async (
   filters?: ProductFiltersInput,
   includeDeleted: boolean = false
@@ -100,7 +91,6 @@ export const getProducts = async (
     if (!parsed.success) return invalidInput('Filtros inválidos');
     const { isActive, ...filtersRest } = parsed.data ?? {};
     const status = isActive === undefined ? 'all' : isActive ? 'active' : 'inactive';
-    // The rules of the catalogue (tenant, what an ADMIN may see, search, cost) live in the core.
     const products = await findProducts(prisma, actor, { ...filtersRest, status }, { includeDeleted });
 
     return {
@@ -113,7 +103,6 @@ export const getProducts = async (
   }
 };
 
-// GET ONE (product detail, OWNER)
 export const getProductById = async (
   productId: string
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
@@ -135,12 +124,10 @@ export const getProductById = async (
   }
 };
 
-// UPDATE
 export const updateProduct = async (
   productId: string,
   input: UpdateProductInput
 ): Promise<ActionResponse<Serialized<Product> | null>> => {
-  // Newly uploaded image to discard if the update fails (never the one in use).
   let discardImage = async () => {};
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -164,7 +151,6 @@ export const updateProduct = async (
   }
 };
 
-// SOFT DELETE
 export const softDeleteProduct = async (productId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

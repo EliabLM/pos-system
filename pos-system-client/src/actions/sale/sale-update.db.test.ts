@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -8,11 +7,6 @@ import { addSalePayment } from '../sale-payment/sale-payment.actions';
 import { cancelSale, createSale, updateSale } from './sale.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-62 (#161): `updateSale` cannot leave a sale in a status that its stock
- * and payments contradict. Runs the real server actions against real PostgreSQL
- * with a real Better Auth session; only `next/headers` is replaced (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -77,7 +71,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-/** A sale of 2 units at 1000 of a new product with stock 20. */
 async function sell(status: 'PAID' | 'PENDING') {
   const product = await db.product.create({
     data: { organizationId, name: `${TAG}-${crypto.randomUUID()}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
@@ -139,7 +132,6 @@ test('no se marca pendiente ni vencida una venta ya cobrada completa', async () 
 
 test('una venta rápida sin abonos puede pasar a pendiente y pierde la fecha de pago', async () => {
   const sale = await sell('PAID');
-  // Legacy row: before #325 a paid sale could be saved without payments.
   await db.salePayment.deleteMany({ where: { saleId: sale.id } });
   const result = await updateSale(sale.id, { status: 'PENDING' });
   assert.equal(result.status, 200, result.message);

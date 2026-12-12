@@ -1,14 +1,8 @@
 import { z } from 'zod';
 import { validatePassword } from '@pos/core/validation';
 
-/**
- * Input contracts for user management. Zod objects strip unknown keys, so
- * `organizationId`, `userId` or any other field sent by the client never
- * reaches Prisma: the organization always comes from the actor.
- */
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const role = z.enum(['OWNER', 'ADMIN']);
-/** Misma política que el registro (validatePassword con sus requisitos por defecto). */
 const password = z
   .string()
   .max(128)
@@ -19,7 +13,6 @@ const password = z
     }
   });
 
-/** '' (select vacío) se trata como "sin tienda". */
 const optionalStoreId = z.preprocess((value) => (value === '' ? null : value), id.nullish());
 
 export const idSchema = id;

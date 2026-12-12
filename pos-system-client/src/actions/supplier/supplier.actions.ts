@@ -24,8 +24,6 @@ import {
   type UpdateSupplierInput,
 } from './supplier.schemas';
 
-// Suppliers and purchases are administration only (lib/rbac.ts). The rules of
-// the suppliers live in `@pos/core/suppliers`.
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const supplierNotFound = () => ({ status: 404, message: SUPPLIER_NOT_FOUND_MESSAGE, data: null }) as const;
@@ -45,11 +43,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// ===========================
-// SUPPLIER ACTIONS
-// ===========================
-
-// CREATE
 export const createSupplier = async (input: CreateSupplierInput): Promise<ActionResponse<Supplier | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -64,7 +57,6 @@ export const createSupplier = async (input: CreateSupplierInput): Promise<Action
   }
 };
 
-// GET MANY
 export const getSuppliers = async (
   filters?: SupplierFiltersInput,
   includeDeleted: boolean = false,
@@ -92,7 +84,6 @@ export const getSuppliers = async (
   }
 };
 
-// UPDATE
 export const updateSupplier = async (
   supplierId: string,
   input: UpdateSupplierInput
@@ -112,7 +103,6 @@ export const updateSupplier = async (
   }
 };
 
-// SOFT DELETE
 export const softDeleteSupplier = async (supplierId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -127,7 +117,6 @@ export const softDeleteSupplier = async (supplierId: string): Promise<ActionResp
   }
 };
 
-// TOGGLE ACTIVE STATUS
 export const toggleSupplierActiveStatus = async (supplierId: string): Promise<ActionResponse<Supplier | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -146,15 +135,9 @@ export const toggleSupplierActiveStatus = async (supplierId: string): Promise<Ac
   }
 };
 
-// ===========================
-// ANALYTICS AND REPORTS
-// ===========================
-
-/** Live supplier of the organization, or null. */
 const findOrgSupplier = (organizationId: string, supplierId: string) =>
   prisma.supplier.findFirst({ where: { id: supplierId, organizationId, isDeleted: false }, select: { id: true } });
 
-// PURCHASE HISTORY
 export const getSupplierPurchaseHistory = async (
   supplierId: string,
   pagination?: PaginationInput
@@ -198,7 +181,6 @@ export const getSupplierPurchaseHistory = async (
   }
 };
 
-// STATISTICS
 export const getSupplierStatistics = async (
   supplierId: string
 ): Promise<

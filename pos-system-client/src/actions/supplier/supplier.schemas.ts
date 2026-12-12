@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { name, optionalText } from '../common.schemas';
 
-/** Whitelisted supplier fields; organization and audit fields come from the server. */
 const editableFields = {
   name,
   contactName: optionalText,

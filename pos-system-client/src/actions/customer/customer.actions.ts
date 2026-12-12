@@ -18,8 +18,6 @@ import {
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-// The owner sees the latest sales of each customer; the admin only needs
-// the customer's own data to pick it in a sale.
 const customerInclude = {
   sales: {
     where: { isDeleted: false },
@@ -54,7 +52,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-/** Checks email/document uniqueness among the organization's live customers. */
 const checkUniqueFields = async (
   organizationId: string,
   fields: { email?: string | null; document?: string | null },
@@ -73,11 +70,6 @@ const checkUniqueFields = async (
   return null;
 };
 
-// ===========================
-// CUSTOMER ACTIONS
-// ===========================
-
-// CREATE (any member: the admin registers the customer while selling)
 export const createCustomer = async (input: CreateCustomerInput): Promise<ActionResponse<Customer | null>> => {
   try {
     const actor = await requireActor();
@@ -99,7 +91,6 @@ export const createCustomer = async (input: CreateCustomerInput): Promise<Action
   }
 };
 
-// GET MANY (any member; the admin only sees active customers)
 export const getCustomers = async (
   filters?: CustomerFiltersInput,
   includeDeleted: boolean = false,
@@ -142,7 +133,6 @@ export const getCustomers = async (
   }
 };
 
-// UPDATE
 export const updateCustomer = async (
   customerId: string,
   input: UpdateCustomerInput
@@ -181,7 +171,6 @@ export const updateCustomer = async (
   }
 };
 
-// SOFT DELETE
 export const softDeleteCustomer = async (customerId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -214,7 +203,6 @@ export const softDeleteCustomer = async (customerId: string): Promise<ActionResp
   }
 };
 
-// TOGGLE ACTIVE STATUS
 export const toggleCustomerActiveStatus = async (customerId: string): Promise<ActionResponse<Customer | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -241,15 +229,9 @@ export const toggleCustomerActiveStatus = async (customerId: string): Promise<Ac
   }
 };
 
-// ===========================
-// ANALYTICS AND REPORTS (admin)
-// ===========================
-
-/** Live customer of the organization, or null. */
 const findOrgCustomer = (organizationId: string, customerId: string) =>
   prisma.customer.findFirst({ where: { id: customerId, organizationId, isDeleted: false }, select: { id: true } });
 
-// PURCHASE HISTORY
 export const getCustomerPurchaseHistory = async (
   customerId: string,
   pagination?: PaginationInput
@@ -295,7 +277,6 @@ export const getCustomerPurchaseHistory = async (
   }
 };
 
-// STATISTICS
 export const getCustomerStatistics = async (
   customerId: string
 ): Promise<

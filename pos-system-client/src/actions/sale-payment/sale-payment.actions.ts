@@ -14,13 +14,6 @@ import {
   updateSalePaymentForActor,
 } from './sale-payment-transaction';
 
-// ===========================
-// SALE PAYMENT ACTIONS
-// ===========================
-// Owner and administrator both register abonos (the administrator only on the
-// sales of its store); the rules live in sale-payment-transaction.ts.
-
-// ADD SALE PAYMENT
 export const addSalePayment = async (
   saleId: string,
   paymentInput: SalePaymentInput
@@ -37,7 +30,6 @@ export const addSalePayment = async (
   }
 };
 
-// UPDATE SALE PAYMENT
 export const updateSalePayment = async (
   paymentId: string,
   updateInput: UpdateSalePaymentInput
@@ -54,7 +46,6 @@ export const updateSalePayment = async (
   }
 };
 
-// DELETE SALE PAYMENT
 export const deleteSalePayment = async (paymentId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor();

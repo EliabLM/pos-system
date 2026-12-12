@@ -12,12 +12,6 @@ import {
   type UpdateSalePaymentInput,
 } from '../sale/sale.schemas';
 
-/**
- * Abonos (pagos de una venta) for an already authorized actor. NOT server
- * actions: `addSalePayment` & co. resolve the actor and call here with the
- * shared Prisma client, so they run against real PostgreSQL in tests. The rules
- * are the core's (`@pos/core/sale-payments`), shared with the API.
- */
 export { lockSale, manualStatusDenial } from '@pos/core/sale-payments';
 
 const invalidInput = (message: string) => ({ status: 400, message, data: null }) as const;
@@ -33,7 +27,6 @@ export type SalePaymentWithRelations = Prisma.SalePaymentGetPayload<{
   include: typeof salePaymentInclude;
 }>;
 
-/** What a rule of the core said, or a 500 for anything else. */
 const failure = (error: unknown, action: string) => {
   if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${action} sale payment:`, error);

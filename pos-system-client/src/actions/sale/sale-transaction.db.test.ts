@@ -10,18 +10,12 @@ import type { CreateSaleInput } from './sale.schemas';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-09: venta, consecutivo y stock contra PostgreSQL real (no mocks).
- * Corre en CI sobre la base efímera ya migrada y sembrada (`pnpm test:db`).
- * Crea su propia tienda y productos en la organización demo y los borra al final.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => actor.organizationId);
 const TAG = `CI-17-${Date.now()}`;
 let actor: Actor;
@@ -41,8 +35,6 @@ const extraUserIds: string[] = [];
 
 before(async () => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  // Fresh accounts: the seeded owner/admin keep their own open shifts, and the
-  // unique index allows just one OPEN shift per person.
   const admin = await db.user.create({
     data: { email: `${TAG.toLowerCase()}-owner@test.co`, name: `${TAG} Owner`, emailVerified: true },
   });
@@ -64,8 +56,6 @@ before(async () => {
     data: { organizationId: org.id, storeId, name: `${TAG}-caja-2` },
   });
   cashRegisterId2 = register2.id;
-  // ADR 0001: selling requires an OPEN shift in a caja of the sale's store.
-  // One OPEN shift per caja, so each actor gets its own caja.
   await db.cashShift.create({
     data: { organizationId: org.id, cashRegisterId, openedById: admin.id, base: 0 },
   });
@@ -75,7 +65,6 @@ before(async () => {
   const cash = await db.paymentMethod.findFirstOrThrow({ where: { organizationId: org.id, name: 'Efectivo' } });
   cashId = cash.id;
 
-  // Vendedores (#75): uno activo, uno inactivo y uno de otra organización.
   const seller = await db.seller.create({ data: { organizationId: org.id, name: `${TAG}-vendedor` } });
   sellerId = seller.id;
   const inactive = await db.seller.create({
@@ -88,7 +77,6 @@ before(async () => {
   foreignSellerId = foreign.id;
   sellerIds.push(seller.id, inactive.id, foreign.id);
 
-  // #75: every live member has its own account-linked seller.
   const own = await db.seller.create({
     data: { organizationId: org.id, userId: actor.userId, name: `${TAG}-propio` },
   });
@@ -115,7 +103,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-/** Due date of a venta a crédito (#325: required). */
 const nextWeek = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
 const newProduct = async (stock: number, salePrice = 1000) => {
@@ -135,7 +122,6 @@ const newProduct = async (stock: number, salePrice = 1000) => {
 const stockOf = async (productId: string) =>
   (await db.product.findUniqueOrThrow({ where: { id: productId } })).currentStock;
 
-/** Hace fallar, dentro de PostgreSQL, las filas de `table` que cumplan `when`. */
 const failOn = async (table: 'sale_payments' | 'stock_movements', when: string) => {
   await db.$executeRawUnsafe(
     `CREATE OR REPLACE FUNCTION cc17_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'CC-POS-09 fallo inyectado'; END $$`
@@ -290,7 +276,6 @@ test('si falla un paso de la venta no queda venta, movimiento de stock ni consec
   assert.equal((await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber, counterBefore);
 });
 
-/** Estado que una venta fallida no debe alterar: filas, stock y consecutivo. */
 const intactAfter = async (productId: string, salesBefore: number, counterBefore: number) => {
   assert.equal(await db.sale.count({ where: { storeId } }), salesBefore);
   assert.equal(await db.stockMovement.count({ where: { productId } }), 0);
@@ -455,13 +440,11 @@ test('cambiar de vendedor atribuye la venta al elegido', async () => {
 });
 
 test('dos vendedores con el mismo nombre conviven si solo uno tiene cuenta', async () => {
-  // Manual seller without an account.
   const manual = await db.seller.create({
     data: { organizationId: actor.organizationId, name: `${TAG}-mismo-nombre` },
   });
   sellerIds.push(manual.id);
 
-  // Account-linked seller with the same name (allowed by the partial name index).
   const user = await db.user.create({
     data: { email: `${TAG.toLowerCase()}-solo@test.co`, name: `${TAG} Solo`, emailVerified: true },
   });
@@ -476,7 +459,6 @@ test('dos vendedores con el mismo nombre conviven si solo uno tiene cuenta', asy
   });
   assert.deepEqual(new Set(sameName.map((seller) => seller.userId)), new Set([user.id, null]));
 
-  // A second linked seller for the same user in the same organization is rejected.
   await assert.rejects(
     db.seller.create({
       data: { organizationId: actor.organizationId, userId: user.id, name: `${TAG}-otro` },
@@ -495,7 +477,6 @@ test('anular una venta devuelve el stock en la misma transacción', async () => 
   const saleId = sale.data!.id;
   assert.equal(await stockOf(productId), 1);
 
-  // Si la devolución del stock falla, la venta no queda anulada.
   await failOn('stock_movements', `NEW.product_id = '${productId}'::uuid AND NEW.type = 'IN'`);
   try {
     const failed = await cancelSaleForActor(app, actor, saleId, 'prueba');
@@ -515,7 +496,6 @@ test('anular una venta devuelve el stock en la misma transacción', async () => 
   assert.deepEqual(back.map((m) => [m.quantity, m.previousStock, m.newStock]), [[3, 1, 4]]);
 });
 
-/** CC-POS-10: administrador de la tienda de prueba (el precio lo pone el servidor). */
 const sellerActor = async (): Promise<Actor> => ({
   userId: adminUserId,
   organizationId: actor.organizationId,
@@ -753,7 +733,6 @@ test('un precio del propietario con más de 2 decimales se guarda redondeado y e
   assert.equal(saved.total.toString(), '99.99');
 });
 
-/** Cash sale of 1.000 as the forms send it: the payment is stamped with the registration time. */
 const sellDated = async (saleDate: Date, status: 'PAID' | 'PENDING' = 'PAID', amount = 1000) => {
   const registeredAt = new Date();
   const result = await createSaleForActor(app, actor, {

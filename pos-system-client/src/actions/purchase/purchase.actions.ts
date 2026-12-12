@@ -30,9 +30,6 @@ import {
   type PurchaseFiltersInput,
 } from './purchase.schemas';
 
-// Purchases are administration only (lib/rbac.ts): the admin has no
-// purchases screen and does not need them to sell. Their rules live in
-// `@pos/core/purchases`, shared with the API.
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
 const purchaseNotFound = () => ({ status: 404, message: PURCHASE_NOT_FOUND_MESSAGE, data: null }) as const;
@@ -53,11 +50,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// ===========================
-// PURCHASE ACTIONS
-// ===========================
-
-// CREATE: number, purchase and items share a transaction and its advisory lock.
 export const createPurchase = async (
   purchaseData: CreatePurchaseInput['purchaseData'],
   purchaseItems: CreatePurchaseInput['purchaseItems']
@@ -85,7 +77,6 @@ export const createPurchase = async (
   }
 };
 
-// GET MANY
 export const getPurchases = async (
   filters?: PurchaseFiltersInput,
   includeDeleted: boolean = false,
@@ -113,7 +104,6 @@ export const getPurchases = async (
   }
 };
 
-// GET BY ID
 export const getPurchaseById = async (
   purchaseId: string
 ): Promise<ActionResponse<Serialized<PurchaseWithRelations> | null>> => {
@@ -135,7 +125,6 @@ export const getPurchaseById = async (
   }
 };
 
-// RECEIVE: only a pending purchase; every item adds an Entrada of stock.
 export const receivePurchase = async (purchaseId: string): Promise<ActionResponse<Serialized<Purchase> | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -157,7 +146,6 @@ export const receivePurchase = async (purchaseId: string): Promise<ActionRespons
   }
 };
 
-// CANCEL: only a pending purchase. A received one is undone with a Salida or an Ajuste.
 export const cancelPurchase = async (
   purchaseId: string,
   reason?: string

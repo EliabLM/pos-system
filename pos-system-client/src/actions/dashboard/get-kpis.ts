@@ -7,15 +7,6 @@ import { invalidInput } from '../common.schemas';
 import { prisma } from '../utils';
 import { dashboardStoreSchema } from './dashboard.schemas';
 
-/**
- * Calculates dashboard KPIs comparing today's sales with yesterday's.
- *
- * Any member can read it. The organization comes from the session; an ADMIN
- * bound to a store only sees that store, whatever `storeId` says.
- *
- * @param storeId - Optional store filter (ignored for an ADMIN bound to a store)
- * @returns ActionResponse with DashboardKPIs data
- */
 export const getDashboardKPIs = async (
   storeId?: string | null
 ): Promise<ActionResponse<DashboardKPIs>> => {
@@ -31,7 +22,7 @@ export const getDashboardKPIs = async (
       message: 'Indicadores del panel obtenidos exitosamente',
       data: {
         totalSales: today.revenue,
-        totalRevenue: today.revenue, // Alias for clarity
+        totalRevenue: today.revenue,
         totalTransactions: today.salesCount,
         averageTicket: today.averageTicket,
         salesChange: change.revenue,

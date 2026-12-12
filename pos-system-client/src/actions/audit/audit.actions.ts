@@ -9,7 +9,6 @@ import { prisma } from '../utils';
 
 export type AuditEntry = AuditEntryView;
 
-/** Audit trail (#27) of the actor's organization, newest first. Owner only; the rules are in the core. */
 export const getAuditLogs = async (
   pagination?: PaginationInput
 ): Promise<ActionResponse<{ entries: AuditEntry[]; total: number } | null>> => {

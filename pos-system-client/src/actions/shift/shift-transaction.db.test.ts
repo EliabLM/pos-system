@@ -10,18 +10,12 @@ import {
 } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-39: turnos against real PostgreSQL (`pnpm test:db`). Covers the
- * arqueo, the one-open-shift-per-caja-and-person constraints, selling without
- * a shift, the proposed base and the immutability of a closed shift.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-77-${Date.now()}`;
 
@@ -149,13 +143,11 @@ test('abrir, vender en efectivo y con tarjeta y cerrar da el esperado y el descu
   const savedPayments = await db.salePayment.findMany({ where: { shiftId }, orderBy: { amount: 'asc' } });
   assert.deepEqual(savedPayments.map((payment) => payment.shiftId), [shiftId, shiftId]);
 
-  // Blind count: expected is only revealed after the counted cash is entered.
   const preview = await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 100_500 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 101_000);
   assert.equal(Number(preview.data!.difference), -500);
 
-  // The difference blocks the close until a note explains it.
   const withoutNote = await closeShiftForActor(app, actor('u1'), shiftId, {});
   assert.equal(withoutNote.status, 400);
   assert.match(withoutNote.message, /nota/i);

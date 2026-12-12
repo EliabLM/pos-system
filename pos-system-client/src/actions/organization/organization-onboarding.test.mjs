@@ -2,10 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Onboarding (#11): solo el usuario con sesión y SIN membresía crea SU
-// organización. La action pone la identidad de la sesión y valida; el alta es
-// del núcleo (#357), probada contra PostgreSQL en pos-system-server
-// (organizations.db.test.ts).
 const state = { session: null, calls: [], failure: null };
 globalThis.__orgTest = state;
 
@@ -34,7 +30,6 @@ function reset(session, failure = null) {
   Object.assign(state, { session, calls: [], failure });
 }
 
-// Payload hostil: campos de tenancy/identidad que el servidor debe ignorar.
 const orgInput = () => ({
   name: ' Mi Tienda ', email: 'ana@example.com', nit: '900.123.456-7', phone: null, address: 'Calle 1',
   city: 'Cartagena', department: 'Bolívar', taxId: null,

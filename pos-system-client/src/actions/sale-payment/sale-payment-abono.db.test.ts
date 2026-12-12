@@ -15,17 +15,12 @@ import {
 } from './sale-payment-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-41 (#79): abonos en el turno donde entra el dinero, contra PostgreSQL
- * real (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-79-${Date.now()}`;
 
@@ -149,11 +144,9 @@ const close = async (key: string, shiftId: string, countedCash: number) => {
   assert.equal(closed.status, 200, closed.message);
 };
 
-/** Expected cash of an open shift, without counting it (a count is final). */
 const expected = async (shiftId: string) =>
   Number(await expectedCash(db, await db.cashShift.findUniqueOrThrow({ where: { id: shiftId } })));
 
-/** Venta fiada (a crédito) de 10.000, sin pagos. */
 const creditSale = async (key: string, saleDate?: Date, targetStoreId = storeId) => {
   const sale = await createSaleForActor(app, actor(key), {
     saleData: { storeId: targetStoreId, sellerId, status: 'PENDING', saleDate, dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
@@ -182,7 +175,6 @@ test('un abono en efectivo hoy a una venta de la semana pasada suma al esperado 
   const oldShift = await db.cashShift.findUniqueOrThrow({ where: { id: oldShiftId } });
   assert.equal(Number(oldShift.expectedCash), 50_000, 'el turno de la venta no cambia');
 
-  // Saldar la venta de un turno cerrado actualiza su estado, no el turno.
   const rest = await abono('admin1', saleId, 6_000);
   assert.equal(rest.status, 201, rest.message);
   const sale = await db.sale.findUniqueOrThrow({ where: { id: saleId } });
@@ -224,7 +216,6 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
   const pending = await creditSale('admin1');
   assert.equal(await expected(shiftId), 8_000);
 
-  // #325: the «Crédito» method is rejected; credit is the status of the sale.
   const creditMethodSale = await createSaleForActor(app, actor('admin1'), {
     saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     saleItems: [{ productId, quantity: 2, unitPrice: 1000 }],
@@ -246,7 +237,6 @@ test('una venta a crédito no cambia el efectivo esperado y el crédito no sirve
 test('un pago antiguo con método Crédito no cuenta como cobrado: ni en el saldo ni para saldar la venta', async () => {
   const shiftId = await open('admin1', registerIds[2], 0);
   const saleId = await creditSale('admin1');
-  // Legacy row: createSaleForActor no longer stores Crédito payments.
   const legacy = await db.salePayment.create({
     data: { saleId, shiftId, paymentMethodId: creditId, amount: 10_000, paymentDate: new Date() },
   });
@@ -388,7 +378,6 @@ test('la excepción del trigger de ventas solo deja cambiar el estado de cobro d
   assert.equal(after.isDeleted, false);
   assert.equal(after.shiftId, closedShiftId);
 
-  // Lo único permitido: el estado de cobro (PAID/PENDING/OVERDUE) y su fecha.
   const settled = await db.sale.update({
     where: { id: saleId },
     data: { status: 'PAID', paidDate: new Date() },

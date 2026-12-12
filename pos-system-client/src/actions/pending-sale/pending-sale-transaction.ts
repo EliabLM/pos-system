@@ -16,14 +16,6 @@ import type { Actor } from '@/lib/auth/actor';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from '../sale/sale.schemas';
 import { ruleErrorResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 
-/**
- * Venta pendiente de aprobación (#326, #327) for an actor already authorized. NOT
- * server actions: `pending-sale.actions.ts` resolves the actor of the session
- * and calls here with the shared Prisma client, so they are tested against
- * real PostgreSQL without Next's session. Every rule lives in the core.
- */
-
-/** How many of the latest pending sales the web shows. */
 const SHOWN = 50;
 
 const invalidInput = (message = 'Datos inválidos') => ({ status: 400, message, data: null }) as const;
@@ -35,7 +27,6 @@ const failure = (error: unknown, what: string) => {
   return internalError();
 };
 
-/** Sends the sale for the owner's approval: same input as creating a sale, without the date. */
 export const requestApprovalForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -64,7 +55,6 @@ export const requestApprovalForActor = async (
   }
 };
 
-/** The latest pending sales the actor reads: its own for an ADMIN, all for the OWNER; `status` narrows them. */
 export const listPendingSalesForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -78,7 +68,6 @@ export const listPendingSalesForActor = async (
   }
 };
 
-/** How many sales wait for the OWNER: the counter of the menu. */
 export const countPendingSalesForActor = async (
   db: PrismaClient,
   actor: Actor
@@ -90,7 +79,6 @@ export const countPendingSalesForActor = async (
   }
 };
 
-/** A decision on a pending sale, in one transaction, answered with how it ended up. */
 const decide = async (
   db: PrismaClient,
   actor: Actor,
@@ -113,14 +101,11 @@ const decide = async (
   }
 };
 
-/** Whoever asked for the approval withdraws it while it waits. */
 export const withdrawPendingSaleForActor = (db: PrismaClient, actor: Actor, id: string) =>
   decide(db, actor, id, withdrawPendingSale, 'Solicitud retirada: la venta quedó cancelada');
 
-/** The OWNER approves: the sale is recorded in the shift of whoever asked. */
 export const approvePendingSaleForActor = (db: PrismaClient, actor: Actor, id: string) =>
   decide(db, actor, id, approvePendingSale, 'Venta aprobada y registrada');
 
-/** The OWNER rejects: nothing is recorded. */
 export const rejectPendingSaleForActor = (db: PrismaClient, actor: Actor, id: string) =>
   decide(db, actor, id, rejectPendingSale, 'Venta rechazada');

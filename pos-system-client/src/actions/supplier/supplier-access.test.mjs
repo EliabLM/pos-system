@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de proveedores (#13): solo administración; tenant e identidad salen del actor.
 const supplier = await load('src/actions/supplier/supplier.actions.ts');
 
 const actions = {

@@ -3,18 +3,12 @@ import { after, before, test } from 'node:test';
 import { LAST_MOVEMENT_FIRST } from '@pos/core/stock';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #28: pages of stock movements against real PostgreSQL. Movements written in
- * the same insert share `created_at`; with `id` as tie-breaker the pages
- * neither repeat nor skip any of them.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-28-pag-${Date.now()}`;
 const AT = new Date('2026-11-20T15:00:00.000Z');
@@ -26,7 +20,6 @@ before(async () => {
   productId = (await db.product.create({
     data: { organizationId, name: TAG, costPrice: 1, salePrice: 2, currentStock: 0 },
   })).id;
-  // Five movements with the same instant, as one sale's lines are written
   await db.stockMovement.createMany({
     data: Array.from({ length: 5 }, (_, i) => ({
       organizationId, productId, type: 'IN' as const, quantity: i + 1,
