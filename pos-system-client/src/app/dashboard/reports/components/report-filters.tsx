@@ -1,11 +1,3 @@
-/**
- * Report Filters Component
- *
- * Reusable filter component for reports with date range and store selectors.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React from 'react';
@@ -23,14 +15,12 @@ export function ReportFilters({
   additionalFilters,
   className = '',
 }: ReportFiltersProps): React.ReactElement {
-  // Fetch stores (only active stores)
   const { data: stores, isLoading: isLoadingStores } = useStores(true, false);
 
   return (
     <Card className={className}>
       <CardContent className="pt-6">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* Date Range Filter */}
           <div className="space-y-2">
             <label className="text-sm font-medium">Período</label>
             <SimpleDateRangePicker
@@ -39,7 +29,6 @@ export function ReportFilters({
             />
           </div>
 
-          {/* Store Filter (if enabled) */}
           {showStoreFilter && onStoreChange && (
             <div className="space-y-2">
               <label className="text-sm font-medium">Tienda</label>
@@ -62,7 +51,6 @@ export function ReportFilters({
             </div>
           )}
 
-          {/* Additional Filters Slot */}
           {additionalFilters && (
             <div className="md:col-span-2 lg:col-span-1">
               {additionalFilters}

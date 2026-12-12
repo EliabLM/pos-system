@@ -1,11 +1,3 @@
-/**
- * Reports Main Page
- *
- * Dashboard-style index page showing all available reports organized by category.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 import React from 'react';
 import Link from 'next/link';
 import {
@@ -34,9 +26,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import type { ReportCard, ReportCategory } from '@/interfaces/reports';
 
-/**
- * Report Categories Configuration
- */
 const reportCategories: ReportCategory[] = [
   {
     id: 'sales',
@@ -52,7 +41,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconFileAnalytics,
         href: '/dashboard/reports/sales/detailed',
         category: 'sales',
-        enabled: true, // Phase 2 - COMPLETED
+        enabled: true,
       },
       {
         id: 'sales-by-product',
@@ -61,7 +50,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconBoxMultiple,
         href: '/dashboard/reports/sales/by-product',
         category: 'sales',
-        enabled: true, // Phase 2 - COMPLETED
+        enabled: true,
       },
       {
         id: 'sales-by-category',
@@ -70,7 +59,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconArrowsSort,
         href: '/dashboard/reports/sales/by-category',
         category: 'sales',
-        enabled: true, // Phase 2 - COMPLETED
+        enabled: true,
       },
       {
         id: 'sales-by-payment',
@@ -79,7 +68,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconCreditCard,
         href: '/dashboard/reports/sales/by-payment',
         category: 'sales',
-        enabled: true, // Phase 2 - COMPLETED
+        enabled: true,
       },
       {
         id: 'sales-by-seller',
@@ -88,7 +77,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconUsers,
         href: '/dashboard/reports/sales/by-seller',
         category: 'sales',
-        enabled: true, // Phase 2 - COMPLETED
+        enabled: true,
       },
     ],
   },
@@ -105,7 +94,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconBuildingWarehouse,
         href: '/dashboard/reports/inventory/stock-status',
         category: 'inventory',
-        enabled: true, // Phase 3
+        enabled: true,
       },
       {
         id: 'stock-movements',
@@ -114,7 +103,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconArrowsSort,
         href: '/dashboard/reports/inventory/movements',
         category: 'inventory',
-        enabled: true, // Phase 3
+        enabled: true,
       },
       {
         id: 'inventory-valuation',
@@ -123,7 +112,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconReportMoney,
         href: '/dashboard/reports/inventory/valuation',
         category: 'inventory',
-        enabled: true, // Phase 3
+        enabled: true,
       },
       {
         id: 'inventory-rotation',
@@ -132,7 +121,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartLine,
         href: '/dashboard/reports/inventory/rotation',
         category: 'inventory',
-        enabled: true, // Phase 3
+        enabled: true,
       },
     ],
   },
@@ -149,7 +138,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartBar,
         href: '/dashboard/reports/financial/profit-loss',
         category: 'financial',
-        enabled: true, // Phase 4
+        enabled: true,
       },
       {
         id: 'profitability',
@@ -158,7 +147,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconTrendingUp,
         href: '/dashboard/reports/financial/profitability',
         category: 'financial',
-        enabled: true, // Phase 4
+        enabled: true,
       },
       {
         id: 'cash-flow',
@@ -167,7 +156,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconWallet,
         href: '/dashboard/reports/financial/cash-flow',
         category: 'financial',
-        enabled: true, // Phase 4
+        enabled: true,
       },
     ],
   },
@@ -184,7 +173,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconUserHeart,
         href: '/dashboard/reports/customers/top',
         category: 'customer',
-        enabled: true, // Phase 5 - COMPLETED
+        enabled: true,
       },
       {
         id: 'customer-segments',
@@ -193,7 +182,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartBar,
         href: '/dashboard/reports/customers/segments',
         category: 'customer',
-        enabled: true, // Phase 5 - COMPLETED
+        enabled: true,
       },
       {
         id: 'customer-retention',
@@ -202,7 +191,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconTrendingUp,
         href: '/dashboard/reports/customers/retention',
         category: 'customer',
-        enabled: true, // Phase 5 - COMPLETED
+        enabled: true,
       },
     ],
   },
@@ -219,7 +208,7 @@ const reportCategories: ReportCategory[] = [
         icon: IconShoppingCart,
         href: '/dashboard/reports/suppliers/purchases',
         category: 'supplier',
-        enabled: false, // Phase 6
+        enabled: false,
       },
       {
         id: 'supplier-performance',
@@ -228,15 +217,12 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartLine,
         href: '/dashboard/reports/suppliers/performance',
         category: 'supplier',
-        enabled: false, // Phase 6
+        enabled: false,
       },
     ],
   },
 ];
 
-/**
- * Report Card Component
- */
 function ReportCardComponent({
   report,
 }: {
@@ -281,13 +267,9 @@ function ReportCardComponent({
   return <Link href={report.href}>{content}</Link>;
 }
 
-/**
- * Main Reports Page
- */
 export default function ReportsPage(): React.ReactElement {
   return (
     <div className="space-y-8 p-6">
-      {/* Page Header */}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Reportes</h1>
         <p className="mt-2 text-muted-foreground">
@@ -296,13 +278,11 @@ export default function ReportsPage(): React.ReactElement {
         </p>
       </div>
 
-      {/* Report Categories */}
       {reportCategories.map((category) => {
         const CategoryIcon = category.icon;
 
         return (
           <div key={category.id} className="space-y-4">
-            {/* Category Header */}
             <div className="flex items-center gap-3">
               <div className="rounded-lg bg-primary/10 p-2">
                 <CategoryIcon className="size-6 text-primary" />
@@ -315,7 +295,6 @@ export default function ReportsPage(): React.ReactElement {
               </div>
             </div>
 
-            {/* Reports Grid */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {category.reports.map((report) => (
                 <ReportCardComponent key={report.id} report={report} />
@@ -324,26 +303,6 @@ export default function ReportsPage(): React.ReactElement {
           </div>
         );
       })}
-
-      {/* Info Banner */}
-      {/* <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-4">
-            <IconFileAnalytics className="size-6 shrink-0 text-green-600 dark:text-green-400" />
-            <div className="space-y-1">
-              <p className="font-semibold text-green-900 dark:text-green-100">
-                Fase 2: Reportes de Ventas Completados
-              </p>
-              <p className="text-sm text-green-700 dark:text-green-300">
-                Todos los reportes de ventas están ahora disponibles con
-                visualizaciones interactivas, filtros avanzados y exportación a
-                PDF/Excel. Los reportes de inventario, finanzas, clientes y
-                proveedores se implementarán en las siguientes fases.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card> */}
     </div>
   );
 }

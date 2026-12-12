@@ -1,11 +1,3 @@
-/**
- * Reports Layout
- *
- * Common layout for all reports pages with breadcrumb navigation.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 import React from 'react';
 import Link from 'next/link';
 import { IconChevronRight } from '@tabler/icons-react';
@@ -19,7 +11,6 @@ export default function ReportsLayout({
 }: ReportsLayoutProps): React.ReactElement {
   return (
     <div className="space-y-1">
-      {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-2 text-sm text-muted-foreground px-4 py-2">
         <Link
           href="/dashboard"
@@ -36,7 +27,6 @@ export default function ReportsLayout({
         </Link>
       </nav>
 
-      {/* Page Content */}
       <main>{children}</main>
     </div>
   );

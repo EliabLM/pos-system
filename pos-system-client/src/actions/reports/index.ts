@@ -1,10 +1,3 @@
-/**
- * Reports Actions
- *
- * Server actions for reports module including sales, inventory, financial, customer, and supplier reports.
- */
-
-// Sales Reports
 export {
   getSalesReport,
   getSalesByProduct,
@@ -13,7 +6,6 @@ export {
   getSalesBySeller,
 } from './sales-reports';
 
-// Inventory Reports
 export {
   getStockStatusReport,
   getStockMovementsReport,
@@ -21,7 +13,6 @@ export {
   getInventoryRotationReport,
 } from './inventory-reports';
 
-// Financial Reports
 export {
   getProfitLossReport,
   getProfitabilityReport,
@@ -34,7 +25,6 @@ export type {
   CashFlowData,
 } from './financial-reports';
 
-// Customer Reports
 export {
   getCustomerSummary,
   getTopCustomers,

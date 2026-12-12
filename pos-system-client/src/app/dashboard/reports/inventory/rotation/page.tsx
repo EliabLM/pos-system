@@ -1,16 +1,3 @@
-/**
- * Inventory Rotation Report Page
- *
- * Comprehensive inventory rotation report with:
- * - KPI summary cards (average rotation, fast/slow/no movement items)
- * - Bar chart showing top rotating products
- * - Pie chart showing ABC classification distribution
- * - Data table with all products and rotation metrics
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -48,34 +35,24 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-/**
- * ABC classification colors
- */
 const ABC_COLORS = {
-  A: '#22c55e', // Green - Fast moving
-  B: '#eab308', // Yellow - Medium moving
-  C: '#ef4444', // Red - Slow moving
+  A: '#22c55e',
+  B: '#eab308',
+  C: '#ef4444',
 };
 
-/**
- * Inventory Rotation Report Page Component
- */
 export default function InventoryRotationReportPage(): React.ReactElement {
-  // Date range state
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
-    startDate: subDays(new Date(), 90), // 90 days for rotation analysis
+    startDate: subDays(new Date(), 90),
     endDate: new Date(),
   });
 
-  // Fetch inventory rotation report data
   const { data: reportData, isLoading, error } = useInventoryRotationReport({
     dateRange,
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryRotation'>>();
 
-  // Get classification badge
   const getClassificationBadge = (classification: 'A' | 'B' | 'C'): React.ReactElement => {
     if (classification === 'A') {
       return (
@@ -101,7 +78,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     );
   };
 
-  // Format top rotating products chart data
   const topRotatingChartData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data
@@ -115,7 +91,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
       }));
   }, [reportData]);
 
-  // Format ABC classification pie chart data
   const abcChartData = useMemo(() => {
     if (!reportData?.data) return [];
 
@@ -131,7 +106,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     ].filter((item) => item.value > 0);
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'inventoryRotation'> => ({
@@ -149,7 +123,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'rotation-report-content',
@@ -170,7 +143,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Rotación de Inventario"
         description="Análisis ABC de rotación de productos para optimizar tu inventario"
@@ -179,16 +151,13 @@ export default function InventoryRotationReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         showStoreFilter={false}
       />
 
-      {/* Report Content */}
       <div id="rotation-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -232,9 +201,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Charts Row */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Top Rotating Products Bar Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -312,7 +279,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
             </CardContent>
           </Card>
 
-          {/* ABC Classification Pie Chart */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -383,7 +349,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {/* Products by Classification */}
         {reportData?.data && reportData.data.length > 0 && (
           <Card>
             <CardHeader>
@@ -428,7 +393,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* ABC Analysis Info */}
         <Card className="border-primary/20 bg-primary/5">
           <CardHeader>
             <CardTitle className="text-base">Análisis ABC - Interpretación</CardTitle>
@@ -466,7 +430,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
@@ -517,7 +480,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

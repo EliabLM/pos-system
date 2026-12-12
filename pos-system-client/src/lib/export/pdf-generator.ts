@@ -1,23 +1,8 @@
-/**
- * PDF Generator Utility
- *
- * Generates PDF files from HTML elements using jsPDF and html2canvas.
- * Client-side only - uses dynamic imports for browser compatibility.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import type { PDFGeneratorOptions } from '@/interfaces/reports';
 import { BUSINESS_TIME_ZONE } from '@/lib/time';
 
-/**
- * Generate a PDF from an HTML element
- *
- * @param options - PDF generation options
- * @throws Error if element not found or generation fails
- */
 export async function generatePDF(
   options: PDFGeneratorOptions
 ): Promise<void> {
@@ -31,19 +16,16 @@ export async function generatePDF(
   } = options;
 
   try {
-    // Dynamic imports for client-side only libraries
     const [{ jsPDF }, html2canvas] = await Promise.all([
       import('jspdf'),
       import('html2canvas'),
     ]);
 
-    // Find the element to convert
     const element = document.getElementById(elementId);
     if (!element) {
       throw new Error(`No se encontró el contenido "${elementId}"`);
     }
 
-    // Convert HTML to canvas with color fix
     const canvas = await html2canvas.default(element, {
       scale,
       logging: false,
@@ -51,7 +33,6 @@ export async function generatePDF(
       allowTaint: false,
       backgroundColor: '#ffffff',
       onclone: (clonedDoc) => {
-        // Add CSS override to replace oklch colors with RGB fallbacks
         const style = clonedDoc.createElement('style');
         style.textContent = `
           * {
@@ -68,7 +49,6 @@ export async function generatePDF(
         `;
         clonedDoc.head.appendChild(style);
 
-        // Ensure white background for PDF
         const clonedElement = clonedDoc.getElementById(elementId);
         if (clonedElement) {
           clonedElement.style.backgroundColor = 'white';
@@ -77,26 +57,22 @@ export async function generatePDF(
       },
     });
 
-    // Get canvas dimensions
     const imgData = canvas.toDataURL('image/png');
-    const imgWidth = orientation === 'landscape' ? 297 : 210; // A4 size in mm
+    const imgWidth = orientation === 'landscape' ? 297 : 210;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    // Create PDF
     const pdf = new jsPDF({
       orientation,
       unit: 'mm',
       format: 'a4',
     });
 
-    // Add title if provided
     if (title) {
       pdf.setFontSize(16);
       pdf.setFont('helvetica', 'bold');
       pdf.text(title, 14, 15);
     }
 
-    // Add date if requested
     if (includeDate) {
       const currentDate = new Date().toLocaleDateString('es-ES', {
         timeZone: BUSINESS_TIME_ZONE,
@@ -110,13 +86,10 @@ export async function generatePDF(
       pdf.text(`Generado: ${currentDate}`, dateX, title ? 15 : 10);
     }
 
-    // Calculate Y position for image (after title/date)
     const startY = title || includeDate ? 25 : 10;
 
-    // Add image to PDF
     pdf.addImage(imgData, 'PNG', 10, startY, imgWidth - 20, imgHeight);
 
-    // Handle multi-page PDFs
     const pageHeight = orientation === 'landscape' ? 210 : 297;
     let heightLeft = imgHeight - (pageHeight - startY);
 
@@ -133,7 +106,6 @@ export async function generatePDF(
       heightLeft -= pageHeight;
     }
 
-    // Save the PDF
     pdf.save(`${filename}.pdf`);
   } catch (error) {
     console.error('Error generating PDF:', error);
@@ -145,14 +117,6 @@ export async function generatePDF(
   }
 }
 
-/**
- * Generate a simple PDF with text content
- *
- * @param filename - Output filename (without extension)
- * @param title - Document title
- * @param content - Array of text lines to include
- * @param orientation - Page orientation
- */
 export async function generateSimplePDF(
   filename: string,
   title: string,
@@ -168,12 +132,10 @@ export async function generateSimplePDF(
       format: 'a4',
     });
 
-    // Add title
     pdf.setFontSize(18);
     pdf.setFont('helvetica', 'bold');
     pdf.text(title, 14, 20);
 
-    // Add date
     const currentDate = new Date().toLocaleDateString('es-ES', {
       timeZone: BUSINESS_TIME_ZONE,
       year: 'numeric',
@@ -184,7 +146,6 @@ export async function generateSimplePDF(
     pdf.setFont('helvetica', 'normal');
     pdf.text(`Generado: ${currentDate}`, 14, 30);
 
-    // Add content
     pdf.setFontSize(12);
     let yPosition = 40;
     const lineHeight = 7;
@@ -199,7 +160,6 @@ export async function generateSimplePDF(
       yPosition += lineHeight;
     });
 
-    // Save the PDF
     pdf.save(`${filename}.pdf`);
   } catch (error) {
     console.error('Error generating simple PDF:', error);
@@ -211,11 +171,6 @@ export async function generateSimplePDF(
   }
 }
 
-/**
- * Check if PDF generation is supported in the current environment
- *
- * @returns true if PDF generation is supported
- */
 export function isPDFSupported(): boolean {
   return typeof window !== 'undefined' && typeof document !== 'undefined';
 }

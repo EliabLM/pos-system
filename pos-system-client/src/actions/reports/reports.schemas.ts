@@ -3,20 +3,14 @@ import { endOfBusinessDay, startOfBusinessDay, toBusinessDayKey } from '@/lib/ti
 import type { Actor, ActorRole } from '@/lib/auth/actor';
 import { businessDateInput, idSchema, shortText } from '../common.schemas';
 
-/**
- * Report inputs. Reports are OWNER only and always run on a date range; the
- * organization comes from the actor, so any `organizationId` the client sends
- * is dropped (Zod objects strip unknown keys).
- */
 const startNotAfterEnd = (range: { startDate: Date | string; endDate: Date | string }) => {
   try {
     return toBusinessDayKey(range.startDate) <= toBusinessDayKey(range.endDate);
   } catch {
-    return false; // an unparsable date already failed its own check
+    return false;
   }
 };
 const reversedRange = { message: 'La fecha inicial no puede ser posterior a la final' };
-/** Whole business days: from 00:00 of the first day to 23:59:59.999 of the last one (America/Bogota). */
 const toBusinessDays = <T extends { startDate: Date | string; endDate: Date | string }>(range: T) => ({
   ...range,
   startDate: startOfBusinessDay(range.startDate),
@@ -78,17 +72,10 @@ export type InventoryReportInput = z.output<typeof inventoryReportFiltersSchema>
 export type CustomerReportInput = z.output<typeof customerReportFiltersSchema>;
 export type FinancialReportInput = z.output<typeof financialReportFiltersSchema>;
 
-/** Reports module: OWNER only (`lib/rbac.ts`). */
 export const REPORT_ROLES: readonly ActorRole[] = ['OWNER'];
 
-/** Validated filters plus the actor's organization, the only one a report reads. */
 export type ScopedReportFilters<T> = T & { organizationId: string };
 
-/**
- * Parses the client filters with `schema` and scopes them to the actor's
- * organization. Returns null when the filters are invalid. The caller must
- * have called `requireActor({ roles: REPORT_ROLES })` first.
- */
 export function scopeReportFilters<T>(
   actor: Actor,
   schema: z.ZodType<T>,

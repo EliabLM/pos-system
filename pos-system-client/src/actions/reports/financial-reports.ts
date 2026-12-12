@@ -21,12 +21,6 @@ import {
   financialReportFiltersSchema,
 } from './reports.schemas';
 
-/**
- * Financial reports (#360): the numbers come from `@pos/core/financial-reports`,
- * the same functions the API calls, so the web and the API give the same report.
- * Here: the session, the filters of the web and the response.
- */
-
 export interface FinancialReportFilters {
   storeId?: string;
   startDate: string;
@@ -38,10 +32,6 @@ export type ProfitLossData = ProfitLossReport;
 export type ProfitabilityData = ProfitabilityReport;
 export type CashFlowData = CashFlowReport;
 
-/**
- * Runs a report for the actor each action asks for: the action calls
- * `requireActor` itself, before any await, so the tenant reaches the queries.
- */
 async function runFinancialReport<T>(
   session: Promise<Actor>,
   rawFilters: FinancialReportFilters,
@@ -61,7 +51,6 @@ async function runFinancialReport<T>(
   }
 }
 
-/** Profit and loss: revenue, cost of what was sold and margins. */
 export async function getProfitLossReport(rawFilters: FinancialReportFilters): Promise<ActionResponse<ProfitLossData>> {
   return runFinancialReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -71,7 +60,6 @@ export async function getProfitLossReport(rawFilters: FinancialReportFilters): P
   );
 }
 
-/** Profitability per product and category. */
 export async function getProfitabilityReport(rawFilters: FinancialReportFilters): Promise<ActionResponse<ProfitabilityData>> {
   return runFinancialReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -81,7 +69,6 @@ export async function getProfitabilityReport(rawFilters: FinancialReportFilters)
   );
 }
 
-/** Cash flow: what was collected, per period and payment method. */
 export async function getCashFlowReport(rawFilters: FinancialReportFilters): Promise<ActionResponse<CashFlowData>> {
   return runFinancialReport(
     requireActor({ roles: REPORT_ROLES }),

@@ -32,18 +32,11 @@ import {
   customerReportFiltersSchema,
 } from './reports.schemas';
 
-/**
- * Customer reports (#361): the numbers come from `@pos/core/customer-reports`,
- * the same functions the API calls, so the web and the API give the same report.
- * Here: the session, the filters of the web and the response.
- */
-
 type CustomerReportRun<T> = (
   actor: Actor,
   filters: ScopedReportFilters<CustomerReportInput>
 ) => Promise<T>;
 
-/** The core filters of a web report. */
 const coreFilters = (filters: ScopedReportFilters<CustomerReportInput>) => ({
   startDate: filters.dateRange.startDate,
   endDate: filters.dateRange.endDate,
@@ -54,10 +47,6 @@ const coreFilters = (filters: ScopedReportFilters<CustomerReportInput>) => ({
   minPurchases: filters.minPurchases,
 });
 
-/**
- * Runs a report for the actor each action asks for: the action calls
- * `requireActor` itself, before any await, so the tenant reaches the queries.
- */
 async function runCustomerReport<T>(
   session: Promise<Actor>,
   rawFilters: CustomerReportFilters,
@@ -77,7 +66,6 @@ async function runCustomerReport<T>(
   }
 }
 
-/** Customer counts and what they bought. */
 export async function getCustomerSummary(rawFilters: CustomerReportFilters): Promise<ActionResponse<CustomerSummary>> {
   return runCustomerReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -87,7 +75,6 @@ export async function getCustomerSummary(rawFilters: CustomerReportFilters): Pro
   );
 }
 
-/** The customers who spent the most. */
 export async function getTopCustomers(rawFilters: CustomerReportFilters): Promise<ActionResponse<TopCustomerData[]>> {
   return runCustomerReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -100,7 +87,6 @@ export async function getTopCustomers(rawFilters: CustomerReportFilters): Promis
   );
 }
 
-/** Customers by level of spending. */
 export async function getCustomerSegments(
   rawFilters: CustomerReportFilters
 ): Promise<ActionResponse<CustomerSegmentRow[]>> {
@@ -112,7 +98,6 @@ export async function getCustomerSegments(
   );
 }
 
-/** Active, inactive, new and returning customers. */
 export async function getCustomerRetention(
   rawFilters: CustomerReportFilters
 ): Promise<ActionResponse<CustomerRetentionData>> {
@@ -124,7 +109,6 @@ export async function getCustomerRetention(
   );
 }
 
-/** Monthly retention of the customers by the month of their first purchase. */
 export async function getCohortAnalysis(rawFilters: CustomerReportFilters): Promise<ActionResponse<CohortData[]>> {
   return runCustomerReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -143,7 +127,6 @@ export async function getCohortAnalysis(rawFilters: CustomerReportFilters): Prom
   );
 }
 
-/** Customers by how long ago they last bought. */
 export async function getCustomerActivitySegments(
   rawFilters: CustomerReportFilters
 ): Promise<ActionResponse<CustomerActivitySegment[]>> {

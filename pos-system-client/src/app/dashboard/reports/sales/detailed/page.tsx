@@ -1,15 +1,3 @@
-/**
- * Detailed Sales Report Page
- *
- * Comprehensive sales report with:
- * - KPI summary cards
- * - Area chart showing sales trends over time
- * - Data table with all sales transactions
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -43,30 +31,22 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-/**
- * Detailed Sales Report Page Component
- */
 export default function DetailedSalesReportPage(): React.ReactElement {
-  // Date range state
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Store filter state
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  // Fetch sales report data
   const { data: reportData, isLoading, error } = useSalesReport({
     storeId,
     dateRange,
     period: 'day',
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesDetailed'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -75,7 +55,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Format chart data
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item) => ({
@@ -86,7 +65,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'salesDetailed'> => ({
@@ -99,7 +77,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'sales-report-content',
@@ -120,7 +97,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Ventas Detalladas"
         description="Análisis completo de ventas con tendencias y métricas clave"
@@ -129,7 +105,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
@@ -138,9 +113,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      {/* Report Content */}
       <div id="sales-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -181,7 +154,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Sales Trend Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -277,7 +249,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Summary Statistics */}
         {reportData?.summary && (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
@@ -324,7 +295,6 @@ export default function DetailedSalesReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">

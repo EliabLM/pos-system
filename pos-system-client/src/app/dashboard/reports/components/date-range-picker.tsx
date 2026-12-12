@@ -1,14 +1,3 @@
-/**
- * Date Range Picker Component
- *
- * Reusable date range selector with presets for common periods.
- * Note: Requires shadcn/ui calendar and popover components to be installed.
- *
- * TODO: Run `npx shadcn@latest add calendar popover` to install dependencies
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -18,12 +7,6 @@ import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import type { DateRangeFilter, DateRangePickerProps, DateRangePreset } from '@/interfaces/reports';
 
-/**
- * Date Range Picker Component
- *
- * This is a placeholder component. It will work fully once calendar and popover
- * components are installed via shadcn/ui.
- */
 export function DateRangePicker({
   value,
   onChange,
@@ -35,7 +18,6 @@ export function DateRangePicker({
   disabled = false,
   className = '',
 }: DateRangePickerProps): React.ReactElement {
-  // Default presets if none provided
   const defaultPresets: DateRangePreset[] = useMemo(
     () => [
       {
@@ -103,7 +85,6 @@ export function DateRangePicker({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      {/* Date Display Button */}
       <Button
         variant="outline"
         disabled={disabled}
@@ -113,7 +94,6 @@ export function DateRangePicker({
         <span>{formatDateRange()}</span>
       </Button>
 
-      {/* Presets */}
       <div className="flex flex-wrap gap-2">
         {activePresets.map((preset) => (
           <Button
@@ -132,11 +112,6 @@ export function DateRangePicker({
   );
 }
 
-/**
- * Simple Date Range Picker (without calendar UI)
- *
- * Fallback version using only preset buttons until calendar is installed
- */
 export function SimpleDateRangePicker({
   value,
   onChange,

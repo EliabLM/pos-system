@@ -26,18 +26,11 @@ import {
   salesReportFiltersSchema,
 } from './reports.schemas';
 
-/**
- * Sales reports (#359): the numbers come from `@pos/core/sales-reports`, the
- * same functions the API calls, so the web and the API give the same report.
- * Here: the session, the filters of the web and the response.
- */
-
 type SalesReportRun<T> = (
   actor: Actor,
   filters: ScopedReportFilters<SalesReportInput>
 ) => Promise<T>;
 
-/** The core filters of a web report: its business days, store, customer and seller. */
 const coreFilters = (filters: ScopedReportFilters<SalesReportInput>) => ({
   startDate: filters.dateRange.startDate,
   endDate: filters.dateRange.endDate,
@@ -46,10 +39,6 @@ const coreFilters = (filters: ScopedReportFilters<SalesReportInput>) => ({
   sellerId: filters.sellerId,
 });
 
-/**
- * Runs a report for the actor each action asks for: the action calls
- * `requireActor` itself, before any await, so the tenant reaches the queries.
- */
 async function runSalesReport<T>(
   session: Promise<Actor>,
   rawFilters: SalesReportFilters,
@@ -69,7 +58,6 @@ async function runSalesReport<T>(
   }
 }
 
-/** Detailed sales report: totals and one row per period. */
 export async function getSalesReport(rawFilters: SalesReportFilters): Promise<ActionResponse<DetailedSalesReport>> {
   return runSalesReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -79,7 +67,6 @@ export async function getSalesReport(rawFilters: SalesReportFilters): Promise<Ac
   );
 }
 
-/** Sales per product. */
 export async function getSalesByProduct(rawFilters: SalesReportFilters): Promise<ActionResponse<ProductSalesReportRow[]>> {
   return runSalesReport(requireActor({ roles: REPORT_ROLES }), rawFilters, (actor, filters) => getSalesByProductReport(prisma, actor, coreFilters(filters)), {
     ok: 'Ventas por producto obtenidas exitosamente',
@@ -87,7 +74,6 @@ export async function getSalesByProduct(rawFilters: SalesReportFilters): Promise
   });
 }
 
-/** Sales per product category. */
 export async function getSalesByCategory(rawFilters: SalesReportFilters): Promise<ActionResponse<CategorySalesReportRow[]>> {
   return runSalesReport(
     requireActor({ roles: REPORT_ROLES }),
@@ -97,7 +83,6 @@ export async function getSalesByCategory(rawFilters: SalesReportFilters): Promis
   );
 }
 
-/** Money collected per payment method. */
 export async function getSalesByPayment(
   rawFilters: SalesReportFilters
 ): Promise<ActionResponse<PaymentMethodSalesReportRow[]>> {
@@ -110,7 +95,6 @@ export async function getSalesByPayment(
   );
 }
 
-/** Sales per attributed seller (#75). */
 export async function getSalesBySeller(rawFilters: SalesReportFilters): Promise<ActionResponse<SellerSalesReportRow[]>> {
   return runSalesReport(requireActor({ roles: REPORT_ROLES }), rawFilters, (actor, filters) => getSalesBySellerReport(prisma, actor, coreFilters(filters)), {
     ok: 'Ventas por vendedor obtenidas exitosamente',

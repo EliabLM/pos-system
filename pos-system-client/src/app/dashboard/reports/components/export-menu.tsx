@@ -1,11 +1,3 @@
-/**
- * Export Menu Component
- *
- * Dropdown menu with PDF and Excel export options.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React from 'react';

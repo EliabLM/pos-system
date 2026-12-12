@@ -1,15 +1,3 @@
-/**
- * Sales by Payment Method Report Page
- *
- * Report showing:
- * - KPI cards for each payment method
- * - Pie chart showing payment method distribution
- * - Data table with payment method details
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -40,12 +28,12 @@ import type { DateRangeFilter } from '@/interfaces/reports';
 import { paymentTypeLabel } from '@/lib/labels';
 
 const COLORS = [
-  'hsl(220, 90%, 56%)',  // Blue
-  'hsl(142, 76%, 36%)',  // Green
-  'hsl(221, 83%, 53%)',  // Blue variant
-  'hsl(262, 83%, 58%)',  // Purple
-  'hsl(24, 95%, 53%)',   // Orange
-  'hsl(346, 87%, 43%)',  // Red
+  'hsl(220, 90%, 56%)',
+  'hsl(142, 76%, 36%)',
+  'hsl(221, 83%, 53%)',
+  'hsl(262, 83%, 58%)',
+  'hsl(24, 95%, 53%)',
+  'hsl(346, 87%, 43%)',
 ];
 
 export default function SalesByPaymentReportPage(): React.ReactElement {
@@ -71,7 +59,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Pie chart data
   const pieChartData = useMemo(() => {
     if (!paymentMethods) return [];
     return paymentMethods.map((pm) => ({
@@ -81,13 +68,11 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     }));
   }, [paymentMethods]);
 
-  // Top 3 payment methods
   const topPaymentMethods = useMemo(() => {
     if (!paymentMethods || paymentMethods.length === 0) return [];
     return paymentMethods.slice(0, 3);
   }, [paymentMethods]);
 
-  // Summary metrics
   const summary = useMemo(() => {
     if (!paymentMethods) {
       return { totalMethods: 0, totalAmount: 0, totalTransactions: 0 };
@@ -99,7 +84,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     };
   }, [paymentMethods]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!paymentMethods) return [];
     return paymentMethods.map((pm): ReportRow<'salesByPayment'> => ({
@@ -148,7 +132,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
       />
 
       <div id="payment-sales-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -184,7 +167,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Top 3 Payment Methods Cards */}
         {topPaymentMethods.length > 0 && (
           <div>
             <h3 className="text-lg font-semibold mb-4">Los 3 métodos de pago con más ingresos</h3>
@@ -228,7 +210,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Pie Chart - Distribution */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -307,7 +288,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Payment Methods Table */}
         {paymentMethods && paymentMethods.length > 0 && (
           <Card>
             <CardHeader>

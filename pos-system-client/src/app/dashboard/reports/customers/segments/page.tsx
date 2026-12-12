@@ -1,16 +1,3 @@
-/**
- * Customer Segments Report Page
- *
- * Report showing:
- * - KPI cards for segment metrics
- * - Pie chart showing customer distribution
- * - Bar chart for revenue comparison by segment
- * - Data table with segment details
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -46,10 +33,10 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
-  'hsl(262, 83%, 58%)', // Purple - VIP
-  'hsl(220, 90%, 56%)', // Blue - Premium
-  'hsl(142, 76%, 36%)', // Green - Regular
-  'hsl(24, 95%, 53%)',  // Orange - Ocasional
+  'hsl(262, 83%, 58%)',
+  'hsl(220, 90%, 56%)',
+  'hsl(142, 76%, 36%)',
+  'hsl(24, 95%, 53%)',
 ];
 
 export default function CustomerSegmentsReportPage(): React.ReactElement {
@@ -80,7 +67,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Pie chart data
   const pieChartData = useMemo(() => {
     if (!segments) return [];
     return segments.map((segment) => ({
@@ -90,7 +76,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     }));
   }, [segments]);
 
-  // Bar chart data
   const barChartData = useMemo(() => {
     if (!segments) return [];
     return segments.map((segment) => ({
@@ -100,7 +85,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     }));
   }, [segments]);
 
-  // Summary metrics
   const summaryMetrics = useMemo(() => {
     if (!segments) return { totalRevenue: 0, totalCustomers: 0 };
     return {
@@ -109,7 +93,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     };
   }, [segments]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!segments) return [];
     return segments.map((segment): ReportRow<'customersSegments'> => ({
@@ -159,7 +142,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
       />
 
       <div id="customer-segments-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -194,9 +176,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Charts Row */}
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Pie Chart - Customer Distribution */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -275,7 +255,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
             </CardContent>
           </Card>
 
-          {/* Bar Chart - Revenue Comparison */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -345,7 +324,6 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {/* Segments Table */}
         {segments && segments.length > 0 && (
           <Card>
             <CardHeader>

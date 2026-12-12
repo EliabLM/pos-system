@@ -1,16 +1,3 @@
-/**
- * Sales by Seller Report Page
- *
- * Report showing:
- * - Seller performance KPI cards
- * - Horizontal bar chart showing seller rankings
- * - Performance comparison cards
- * - Data table with seller metrics
- * - Export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -43,18 +30,17 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
-// Colores para el gráfico de barras - Solo HSL hardcodeados
 const CHART_COLORS = [
-  'hsl(220, 90%, 56%)',  // Blue
-  'hsl(142, 71%, 45%)',  // Green
-  'hsl(280, 65%, 60%)',  // Purple
-  'hsl(25, 95%, 53%)',   // Orange
-  'hsl(340, 75%, 55%)',  // Pink
-  'hsl(199, 89%, 48%)',  // Cyan
-  'hsl(48, 96%, 53%)',   // Yellow
-  'hsl(160, 60%, 45%)',  // Teal
-  'hsl(0, 84%, 60%)',    // Red
-  'hsl(262, 52%, 47%)',  // Deep Purple
+  'hsl(220, 90%, 56%)',
+  'hsl(142, 71%, 45%)',
+  'hsl(280, 65%, 60%)',
+  'hsl(25, 95%, 53%)',
+  'hsl(340, 75%, 55%)',
+  'hsl(199, 89%, 48%)',
+  'hsl(48, 96%, 53%)',
+  'hsl(160, 60%, 45%)',
+  'hsl(0, 84%, 60%)',
+  'hsl(262, 52%, 47%)',
 ];
 
 export default function SalesBySellerReportPage(): React.ReactElement {
@@ -80,7 +66,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Chart data - all sellers
   const chartData = useMemo(() => {
     if (!sellers) return [];
     return sellers.map((seller) => ({
@@ -92,13 +77,11 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     }));
   }, [sellers]);
 
-  // Top 3 sellers
   const topSellers = useMemo(() => {
     if (!sellers || sellers.length === 0) return [];
     return sellers.slice(0, 3);
   }, [sellers]);
 
-  // Summary metrics
   const summary = useMemo(() => {
     if (!sellers) return { totalSellers: 0, totalRevenue: 0, totalSales: 0, totalItems: 0 };
     return {
@@ -109,7 +92,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     };
   }, [sellers]);
 
-  // Excel data
   const excelData = useMemo(() => {
     if (!sellers) return [];
     return sellers.map((seller): ReportRow<'salesBySeller'> => ({
@@ -157,7 +139,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
       />
 
       <div id="seller-sales-report" className="space-y-6">
-        {/* Summary KPIs */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (
@@ -199,7 +180,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Top 3 Sellers Cards */}
         {topSellers.length > 0 && (
           <div>
             <div className="flex items-center gap-2 mb-4">
@@ -261,7 +241,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Ranking Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -344,7 +323,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Sellers Table */}
         {sellers && sellers.length > 0 && (
           <Card>
             <CardHeader>

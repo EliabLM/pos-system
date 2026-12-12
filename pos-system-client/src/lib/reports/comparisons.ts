@@ -1,25 +1,9 @@
-/**
- * Report Comparisons Utility
- *
- * Period comparison functions for analyzing changes over time.
- *
- * STRICT TYPING: Zero `any` types
- */
-
 import type {
   ComparisonResult,
   ChangeData,
   ComparisonSummary,
 } from '@/interfaces/reports';
 
-/**
- * Compare two periods of data
- *
- * @param current - Current period data
- * @param previous - Previous period data
- * @param metrics - Array of metric field names to compare
- * @returns Comparison result with change data
- */
 export function comparePeriods<T extends Record<string, unknown>>(
   current: T[],
   previous: T[],
@@ -54,13 +38,6 @@ export function comparePeriods<T extends Record<string, unknown>>(
   };
 }
 
-/**
- * Sum a metric across an array of data
- *
- * @param data - Array of data objects
- * @param metric - Metric field name
- * @returns Sum of the metric
- */
 function sumMetric<T extends Record<string, unknown>>(
   data: T[],
   metric: keyof T
@@ -73,12 +50,6 @@ function sumMetric<T extends Record<string, unknown>>(
   return Number(sum.toFixed(2));
 }
 
-/**
- * Generate comparison summary from change data
- *
- * @param changes - Array of change data
- * @returns Comparison summary
- */
 function generateComparisonSummary(changes: ChangeData[]): ComparisonSummary {
   const positiveChanges = changes.filter((c) => c.isPositive).length;
   const negativeChanges = changes.filter((c) => !c.isPositive).length;
@@ -99,13 +70,6 @@ function generateComparisonSummary(changes: ChangeData[]): ComparisonSummary {
   };
 }
 
-/**
- * Calculate change between two values
- *
- * @param current - Current value
- * @param previous - Previous value
- * @returns Change data
- */
 export function calculateChange(
   current: number,
   previous: number,
@@ -125,14 +89,6 @@ export function calculateChange(
   };
 }
 
-/**
- * Compare multiple metrics between two periods
- *
- * @param currentData - Current period summary data
- * @param previousData - Previous period summary data
- * @param metricKeys - Keys of metrics to compare
- * @returns Array of change data
- */
 export function compareMetrics(
   currentData: Record<string, number>,
   previousData: Record<string, number>,
@@ -145,15 +101,6 @@ export function compareMetrics(
   });
 }
 
-/**
- * Compare arrays of data by matching key
- *
- * @param current - Current period data
- * @param previous - Previous period data
- * @param matchKey - Key to match records by
- * @param valueKey - Key of value to compare
- * @returns Array of change data for matched records
- */
 export function compareByKey<T extends Record<string, unknown>>(
   current: T[],
   previous: T[],
@@ -162,7 +109,6 @@ export function compareByKey<T extends Record<string, unknown>>(
 ): ChangeData[] {
   const changes: ChangeData[] = [];
 
-  // Create maps for quick lookup
   const currentMap = new Map<string, number>();
   const previousMap = new Map<string, number>();
 
@@ -178,7 +124,6 @@ export function compareByKey<T extends Record<string, unknown>>(
     previousMap.set(key, value);
   });
 
-  // Get all unique keys
   const allKeys = new Set([...currentMap.keys(), ...previousMap.keys()]);
 
   allKeys.forEach((key) => {
@@ -191,26 +136,12 @@ export function compareByKey<T extends Record<string, unknown>>(
   return changes;
 }
 
-/**
- * Get top changes (biggest increases)
- *
- * @param changes - Array of change data
- * @param n - Number of top changes to return
- * @returns Top N changes by absolute value
- */
 export function getTopChanges(changes: ChangeData[], n: number): ChangeData[] {
   return [...changes]
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, n);
 }
 
-/**
- * Get biggest increases
- *
- * @param changes - Array of change data
- * @param n - Number of increases to return
- * @returns Top N increases
- */
 export function getBiggestIncreases(
   changes: ChangeData[],
   n: number
@@ -221,13 +152,6 @@ export function getBiggestIncreases(
     .slice(0, n);
 }
 
-/**
- * Get biggest decreases
- *
- * @param changes - Array of change data
- * @param n - Number of decreases to return
- * @returns Top N decreases
- */
 export function getBiggestDecreases(
   changes: ChangeData[],
   n: number
@@ -238,13 +162,6 @@ export function getBiggestDecreases(
     .slice(0, n);
 }
 
-/**
- * Calculate period-over-period growth rate
- *
- * @param currentPeriod - Current period total
- * @param previousPeriod - Previous period total
- * @returns Growth rate percentage
- */
 export function calculateGrowthRate(
   currentPeriod: number,
   previousPeriod: number
@@ -257,13 +174,6 @@ export function calculateGrowthRate(
   return Number(growthRate.toFixed(2));
 }
 
-/**
- * Calculate year-over-year change
- *
- * @param currentYear - Current year value
- * @param previousYear - Previous year value
- * @returns Year-over-year change data
- */
 export function calculateYoYChange(
   currentYear: number,
   previousYear: number
@@ -271,13 +181,6 @@ export function calculateYoYChange(
   return calculateChange(currentYear, previousYear, 'YoY');
 }
 
-/**
- * Calculate month-over-month change
- *
- * @param currentMonth - Current month value
- * @param previousMonth - Previous month value
- * @returns Month-over-month change data
- */
 export function calculateMoMChange(
   currentMonth: number,
   previousMonth: number
@@ -285,13 +188,6 @@ export function calculateMoMChange(
   return calculateChange(currentMonth, previousMonth, 'MoM');
 }
 
-/**
- * Calculate quarter-over-quarter change
- *
- * @param currentQuarter - Current quarter value
- * @param previousQuarter - Previous quarter value
- * @returns Quarter-over-quarter change data
- */
 export function calculateQoQChange(
   currentQuarter: number,
   previousQuarter: number
@@ -299,13 +195,6 @@ export function calculateQoQChange(
   return calculateChange(currentQuarter, previousQuarter, 'QoQ');
 }
 
-/**
- * Compare cumulative totals
- *
- * @param current - Current period cumulative values
- * @param previous - Previous period cumulative values
- * @returns Array of change data for each period
- */
 export function compareCumulativeTotals(
   current: number[],
   previous: number[]
@@ -325,13 +214,6 @@ export function compareCumulativeTotals(
   return changes;
 }
 
-/**
- * Calculate variance from baseline
- *
- * @param actual - Actual values
- * @param baseline - Baseline/expected values
- * @returns Array of variance change data
- */
 export function calculateVariance(
   actual: number[],
   baseline: number[]
@@ -351,23 +233,11 @@ export function calculateVariance(
   return variances;
 }
 
-/**
- * Format change data for display
- *
- * @param change - Change data
- * @returns Formatted string with sign and percentage
- */
 export function formatChange(change: ChangeData): string {
   const sign = change.isPositive ? '+' : '';
   return `${sign}${change.changePercentage.toFixed(1)}%`;
 }
 
-/**
- * Get change trend indicator
- *
- * @param change - Change data
- * @returns Trend indicator ('up', 'down', 'stable')
- */
 export function getChangeTrend(
   change: ChangeData
 ): 'up' | 'down' | 'stable' {
@@ -377,12 +247,6 @@ export function getChangeTrend(
   return change.isPositive ? 'up' : 'down';
 }
 
-/**
- * Calculate average change across multiple metrics
- *
- * @param changes - Array of change data
- * @returns Average change percentage
- */
 export function calculateAverageChange(changes: ChangeData[]): number {
   if (changes.length === 0) return 0;
 

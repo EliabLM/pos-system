@@ -1,16 +1,3 @@
-/**
- * Cash Flow Report Page
- *
- * Comprehensive cash flow analysis with:
- * - Cash inflows and outflows summary
- * - Net cash flow calculation
- * - Cash breakdown by payment method (pie chart)
- * - Period-based cash flow trend (area chart)
- * - PDF and Excel export functionality
- *
- * STRICT TYPING: Zero `any` types
- */
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -46,30 +33,22 @@ import { useCashFlowReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
-/**
- * Cash Flow Report Page Component
- */
 export default function CashFlowReportPage(): React.ReactElement {
-  // Date range state (default: last 30 days)
   const [dateRange, setDateRange] = useState({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
   });
 
-  // Store filter state
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  // Fetch cash flow report data
   const { data: reportData, isLoading, error } = useCashFlowReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
   });
 
-  // Export hooks
   const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
 
-  // Format currency
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -78,7 +57,6 @@ export default function CashFlowReportPage(): React.ReactElement {
     }).format(value);
   };
 
-  // Format chart data
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item) => ({
@@ -89,18 +67,16 @@ export default function CashFlowReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Pie chart colors
   const pieColors = [
-    'hsl(142 76% 36%)', // green
-    'hsl(217 91% 60%)', // blue
-    'hsl(262 83% 58%)', // purple
-    'hsl(47 96% 53%)',  // yellow
-    'hsl(0 84% 60%)',   // red
-    'hsl(173 58% 39%)', // teal
-    'hsl(24 95% 53%)',  // orange
+    'hsl(142 76% 36%)',
+    'hsl(217 91% 60%)',
+    'hsl(262 83% 58%)',
+    'hsl(47 96% 53%)',
+    'hsl(0 84% 60%)',
+    'hsl(173 58% 39%)',
+    'hsl(24 95% 53%)',
   ];
 
-  // Prepare Excel data
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
     return reportData.data.map((item): ReportRow<'financialCashFlow'> => ({
@@ -111,7 +87,6 @@ export default function CashFlowReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  // Export handlers
   const handleExportPDF = (): void => {
     exportToPDF({
       elementId: 'cashflow-report-content',
@@ -132,7 +107,6 @@ export default function CashFlowReportPage(): React.ReactElement {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Report Header */}
       <ReportHeader
         title="Flujo de Caja"
         description="Entradas y salidas de efectivo por método de pago, según la fecha de cada pago, con flujo neto"
@@ -141,7 +115,6 @@ export default function CashFlowReportPage(): React.ReactElement {
         isExporting={isExporting}
       />
 
-      {/* Filters */}
       <ReportFilters
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
@@ -150,9 +123,7 @@ export default function CashFlowReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      {/* Report Content */}
       <div id="cashflow-report-content" className="space-y-6">
-        {/* KPI Cards */}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (
@@ -191,7 +162,6 @@ export default function CashFlowReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        {/* Cash Flow Trend Chart */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -298,10 +268,8 @@ export default function CashFlowReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Cash by Payment Method */}
         {reportData?.summary?.cashByMethod && reportData.summary.cashByMethod.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
-            {/* Pie Chart */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
@@ -350,7 +318,6 @@ export default function CashFlowReportPage(): React.ReactElement {
               </CardContent>
             </Card>
 
-            {/* Payment Method List */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
@@ -395,7 +362,6 @@ export default function CashFlowReportPage(): React.ReactElement {
           </div>
         )}
 
-        {/* Summary Breakdown */}
         {reportData?.summary && (
           <Card>
             <CardHeader>
@@ -439,7 +405,6 @@ export default function CashFlowReportPage(): React.ReactElement {
                   </span>
                 </div>
 
-                {/* Note about outflows */}
                 {reportData.summary.cashOutflows === 0 && (
                   <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-950 rounded-md">
                     <p className="text-sm text-amber-900 dark:text-amber-100">
@@ -454,7 +419,6 @@ export default function CashFlowReportPage(): React.ReactElement {
           </Card>
         )}
 
-        {/* Error State */}
         {error && (
           <Card className="border-destructive">
             <CardContent className="pt-6">
