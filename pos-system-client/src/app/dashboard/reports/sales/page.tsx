@@ -112,7 +112,7 @@ export default function SalesReportsPage(): React.ReactElement {
                 Reportes Interactivos
               </p>
               <p className="text-sm text-blue-700 dark:text-blue-300">
-                Todos los reportes incluyen filtros por fecha y tienda, exportación a PDF y Excel,
+                Todos los reportes incluyen filtros por fecha y tienda, exportación a Excel,
                 y visualizaciones interactivas. Selecciona un reporte para comenzar el análisis.
               </p>
             </div>

@@ -49,7 +49,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesByPayment'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'salesByPayment'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -96,15 +96,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     }));
   }, [paymentMethods]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'payment-sales-report',
-      filename: `ventas-por-pago-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Ventas por Método de Pago',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `ventas-por-pago-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -118,7 +109,6 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
       <ReportHeader
         title="Ventas por Método de Pago"
         description="Dinero cobrado en el período, según la fecha de cada pago y su método (sin saldos a crédito)"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -131,7 +121,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="payment-sales-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

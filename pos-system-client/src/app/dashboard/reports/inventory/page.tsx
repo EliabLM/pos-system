@@ -120,7 +120,7 @@ export default function InventoryReportsPage(): React.ReactElement {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-primary mt-0.5">•</span>
-              <span>Exportar todos los reportes a PDF y Excel para análisis externo</span>
+              <span>Exportar todos los reportes a Excel para análisis externo</span>
             </li>
           </ul>
         </CardContent>

@@ -7,7 +7,6 @@ import { test, type TestContext } from 'node:test';
 import ExcelJS from 'exceljs';
 
 import { generateExcel } from './excel-generator';
-import { generateSimplePDF } from './pdf-generator';
 import { REPORT_COLUMNS } from './report-columns';
 
 async function exportAndRead(
@@ -166,19 +165,4 @@ test('ExcelJS genera los identificadores de formato condicional', async () => {
 
   const { x14Id } = rule as unknown as { x14Id?: string };
   assert.match(x14Id ?? '', /^\{[0-9A-F-]{36}\}$/i);
-});
-
-test('la exportación a PDF guarda un PDF', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'pos-export-'));
-  const previous = process.cwd();
-  process.chdir(directory);
-  t.after(() => {
-    process.chdir(previous);
-    rmSync(directory, { recursive: true, force: true });
-  });
-
-  await generateSimplePDF('reporte', 'Ventas', ['Café: 12500']);
-
-  const pdf = readFileSync(join(directory, 'reporte.pdf'), 'latin1');
-  assert.ok(pdf.startsWith('%PDF-'));
 });

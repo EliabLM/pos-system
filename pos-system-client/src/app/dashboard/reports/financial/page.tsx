@@ -96,7 +96,7 @@ export default function FinancialReportsPage(): React.ReactElement {
                 Reportes Financieros Detallados
               </p>
               <p className="text-sm text-green-700 dark:text-green-300">
-                Todos los reportes incluyen filtros por fecha y tienda, exportación a PDF y Excel,
+                Todos los reportes incluyen filtros por fecha y tienda, exportación a Excel,
                 y visualizaciones interactivas de márgenes, rentabilidad y flujo de caja.
               </p>
             </div>

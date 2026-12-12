@@ -56,7 +56,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesBySeller'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'salesBySeller'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -103,15 +103,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     }));
   }, [sellers]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'seller-sales-report',
-      filename: `ventas-por-vendedor-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Ventas por Vendedor',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `ventas-por-vendedor-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -125,7 +116,6 @@ export default function SalesBySellerReportPage(): React.ReactElement {
       <ReportHeader
         title="Ventas por Vendedor"
         description="Desempeño de ventas y puesto de cada vendedor del equipo"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -138,7 +128,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="seller-sales-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (

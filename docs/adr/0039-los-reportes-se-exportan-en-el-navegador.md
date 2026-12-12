@@ -7,14 +7,13 @@ La página ya tiene los datos del reporte, así que el archivo se arma en el nav
 
 ## Excel
 
-- ExcelJS se carga con `import()` al exportar, para que no entre en el paquete principal de la web. `jspdf` y `html2canvas` también se cargan con `import()`.
+- ExcelJS se carga con `import()` al exportar, para que no entre en el paquete principal de la web.
 - Cada reporte tiene su juego de columnas en `report-columns.ts`. Una columna sin encabezado hace fallar la exportación: una clave técnica no puede llegar al archivo.
 - Los encabezados siguen las palabras de la tabla en pantalla; en los reportes sin tabla, las de sus listas y gráficas. No todas las columnas del archivo están en la pantalla.
 
 ## PDF
 
-- El PDF es una captura de la pantalla con `html2canvas`. Esa librería no lee colores `oklch`, el formato de las variables del tema. El botón de los reportes está deshabilitado ([#465](https://github.com/EliabLM/pos-system/issues/465)).
-- Las series y porciones de las gráficas de los reportes usan colores fijos (HSL o hexadecimales), no variables del tema. La excepción es el color de la serie en la leyenda de las barras de segmentos de clientes.
+Los reportes no se exportan a PDF ([#465](https://github.com/EliabLM/pos-system/issues/465)). El botón capturaba la pantalla con `html2canvas`, que no lee colores `oklch`, el formato de las variables del tema, y estaba deshabilitado. Se quitó con sus dependencias: la exportación es la de Excel.
 
 ## Versiones que fija la raíz
 

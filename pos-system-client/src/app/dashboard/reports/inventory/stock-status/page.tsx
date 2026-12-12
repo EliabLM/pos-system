@@ -31,7 +31,7 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 export default function StockStatusReportPage(): React.ReactElement {
   const { data: reportData, isLoading, error } = useStockStatusReport();
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -87,15 +87,6 @@ export default function StockStatusReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'stock-status-report-content',
-      filename: `estado-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Estado de Inventario',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `estado-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -110,12 +101,11 @@ export default function StockStatusReportPage(): React.ReactElement {
       <ReportHeader
         title="Estado de Inventario"
         description="Alertas y valor del inventario. Las cifras son del stock de hoy."
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
 
-      <div id="stock-status-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (

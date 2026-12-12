@@ -67,7 +67,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
 
   const { data: businessType } = useBusinessType();
 
-  const { exportToPDF, exportToExcel, isExporting } =
+  const { exportToExcel, isExporting } =
     useExport<Record<string, string | number>>();
 
   const formatCurrency = (value: number): string => {
@@ -140,15 +140,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
     });
   }, [products, businessType]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'product-sales-report',
-      filename: `ventas-por-producto-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Ventas por Producto',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `ventas-por-producto-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -162,7 +153,6 @@ export default function SalesByProductReportPage(): React.ReactElement {
       <ReportHeader
         title="Ventas por Producto"
         description="Análisis de ventas agrupadas por producto con los más vendidos primero"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -175,7 +165,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="product-sales-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

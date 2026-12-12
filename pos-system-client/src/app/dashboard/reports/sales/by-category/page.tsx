@@ -57,7 +57,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'salesByCategory'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'salesByCategory'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -108,15 +108,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     }));
   }, [categories]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'category-sales-report',
-      filename: `ventas-por-categoria-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Ventas por Categoría',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `ventas-por-categoria-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -130,7 +121,6 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
       <ReportHeader
         title="Ventas por Categoría"
         description="Distribución de ventas por categorías de productos con porcentajes"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -143,7 +133,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="category-sales-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
             {[...Array(3)].map((_, i) => (

@@ -72,7 +72,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
 
   const activityPieData = useMemo(() => {
     if (!activitySegments) return [];
@@ -94,15 +94,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     }));
   }, [activitySegments]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'retention-report',
-      filename: `retencion-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Retención de Clientes',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `retencion-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -118,7 +109,6 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
       <ReportHeader
         title="Retención de Clientes"
         description="Análisis de retención, tasa de abandono y comportamiento de clientes en el tiempo"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -131,7 +121,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="retention-report" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {[...Array(4)].map((_, i) => (

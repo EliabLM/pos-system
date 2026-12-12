@@ -51,7 +51,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'inventoryRotation'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryRotation'>>();
 
   const getClassificationBadge = (classification: 'A' | 'B' | 'C'): React.ReactElement => {
     if (classification === 'A') {
@@ -123,15 +123,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'rotation-report-content',
-      filename: `rotacion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Reporte de Rotación de Inventario',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `rotacion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -146,7 +137,6 @@ export default function InventoryRotationReportPage(): React.ReactElement {
       <ReportHeader
         title="Rotación de Inventario"
         description="Análisis ABC de rotación de productos para optimizar tu inventario"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -157,7 +147,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
         showStoreFilter={false}
       />
 
-      <div id="rotation-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (

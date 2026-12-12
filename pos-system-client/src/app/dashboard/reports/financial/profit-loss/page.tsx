@@ -44,7 +44,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToPDF, exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
+  const { exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -76,15 +76,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const handleExportPDF = (): void => {
-    exportToPDF({
-      elementId: 'pl-report-content',
-      filename: `estado-resultados-${format(new Date(), 'yyyy-MM-dd')}`,
-      title: 'Estado de Resultados (P&L)',
-      orientation: 'landscape',
-    });
-  };
-
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
       filename: `estado-resultados-${format(new Date(), 'yyyy-MM-dd')}`,
@@ -99,7 +90,6 @@ export default function ProfitLossReportPage(): React.ReactElement {
       <ReportHeader
         title="Estado de Resultados (P&L)"
         description="Análisis de ingresos, costos, ganancia bruta y neta"
-        onExportPDF={handleExportPDF}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
       />
@@ -112,7 +102,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
         showStoreFilter={true}
       />
 
-      <div id="pl-report-content" className="space-y-6">
+      <div className="space-y-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
