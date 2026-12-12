@@ -128,7 +128,7 @@ export const REPORT_COLUMNS = {
     clientes: 'Clientes',
     porcentaje: '% Total',
     promedio_gastado: 'Promedio Gastado',
-    dias_ultima_compra: 'Días Última Compra',
+    dias_ultima_compra: 'Días Última Compra (promedio)',
   },
 };
 

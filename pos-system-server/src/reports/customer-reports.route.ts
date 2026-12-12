@@ -86,7 +86,7 @@ const retention = component(
   z.object({
     retentionRate: pct('Clientes activos sobre todos los clientes'),
     churnRate: pct('Tasa de abandono: lo que falta para 100'),
-    activeCustomers: z.int().describe('Su última compra del rango fue hace 30 días o menos, contados desde hoy'),
+    activeCustomers: z.int().describe('Su última compra del rango fue hace 30 días o menos, en días de Colombia contados desde hoy'),
     inactiveCustomers: z.int().describe('Todos los demás, hayan comprado o no'),
     newCustomers: z
       .int()
@@ -110,10 +110,14 @@ const activityRows = component(
           daysSinceLastPurchase: z
             .int()
             .nullable()
-            .describe('Referencia fija del grupo (su punto medio), no un promedio; `null` en los que no compraron'),
+            .describe(
+              'Promedio de los días de Colombia entre la última compra del rango de cada cliente del grupo y hoy, redondeado al entero; `null` si el grupo no tiene clientes y en los que no compraron',
+            ),
         }),
       )
-      .describe('Los 5 grupos según los días desde la última compra: 0-30, 30-90, 90-180, más de 180 y sin compras en el rango'),
+      .describe(
+        'Los 5 grupos según los días de Colombia desde la última compra del rango: 0-30, 31-90, 91-180, más de 180 y sin compras en el rango',
+      ),
   }),
   'Clientes por actividad',
 );
@@ -222,9 +226,7 @@ export const createCustomerReportRoutes = (actors: ActorResolver) => {
     }).handle(async (req) => {
       const actor = await owner(req.headers);
       const query = readReportQuery(customerQuery, req.query);
-      const rows = await getCustomerActivityReport(prisma, actor, reportRange(query));
-      const data = rows.map((row) => ({ ...row, daysSinceLastPurchase: row.daysSinceLastPurchase ?? null }));
-      return { status: 200, body: { data } };
+      return { status: 200, body: { data: await getCustomerActivityReport(prisma, actor, reportRange(query)) } };
     }),
     defineRoute({
       method: 'get',

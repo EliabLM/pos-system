@@ -12,7 +12,8 @@ import { listen } from '../test/listen.js';
 
 const REPORTS = '/api/v1/reports/customers';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(`${businessDayKey(new Date(Date.now() - days * DAY_MS))}T12:00:00-05:00`);
+const dayAgoAt = (days: number, time: string) => new Date(`${businessDayKey(new Date(Date.now() - days * DAY_MS))}T${time}:00-05:00`);
+const daysAgo = (days: number) => dayAgoAt(days, '12:00');
 const REPORTS_LIST = ['summary', 'top', 'segments', 'retention', 'activity', 'cohorts'] as const;
 type Report = (typeof REPORTS_LIST)[number];
 const RANGED = REPORTS_LIST.filter((report) => report !== 'cohorts');
@@ -49,6 +50,8 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
   let gamma: Tenant;
   let gammaOwner: string;
   let gammaNorth: string;
+  let delta: Tenant;
+  let deltaOwner: string;
   const ids = {} as Record<'north' | 'carla' | 'diego' | 'elena', string>;
 
   const get = async (report: Report, query: Record<string, string>, cookie = owner) => {
@@ -152,6 +155,20 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
     await recent.sell(daysAgo(120), c, 5_000, { where: recentNorth });
     await recent.sell(daysAgo(220), d, 200);
     await recent.sell(daysAgo(200), d, 800);
+
+    delta = await fixtures.createTenant('delta-clientes');
+    deltaOwner = await signIn(app, delta.owner.email);
+    const aged = await seller(delta);
+    const boughtLast = async (days: number, time: string) =>
+      aged.sell(dayAgoAt(days, time), await customer(delta, `Hace ${days}`), 1_000);
+    await boughtLast(0, '00:05');
+    await boughtLast(5, '23:30');
+    await boughtLast(30, '00:05');
+    await boughtLast(31, '23:30');
+    await boughtLast(40, '00:05');
+    await boughtLast(200, '23:30');
+    await boughtLast(-1, '12:00');
+    await customer(delta, 'Sin compras');
   }, 60_000);
   afterAll(async () => {
     await fixtures.cleanUp();
@@ -265,12 +282,32 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual([
-        { segment: 'Activos (0-30 días)', customerCount: 1, percentage: 20, averageSpent: 4_000, daysSinceLastPurchase: 15 },
-        { segment: 'Ocasionales (30-90 días)', customerCount: 1, percentage: 20, averageSpent: 2_000, daysSinceLastPurchase: 60 },
-        { segment: 'Dormidos (90-180 días)', customerCount: 1, percentage: 20, averageSpent: 5_000, daysSinceLastPurchase: 135 },
-        { segment: 'Inactivos (180+ días)', customerCount: 1, percentage: 20, averageSpent: 1_000, daysSinceLastPurchase: 270 },
+        { segment: 'Activos (0-30 días)', customerCount: 1, percentage: 20, averageSpent: 4_000, daysSinceLastPurchase: 10 },
+        { segment: 'Ocasionales (30-90 días)', customerCount: 1, percentage: 20, averageSpent: 2_000, daysSinceLastPurchase: 45 },
+        { segment: 'Dormidos (90-180 días)', customerCount: 1, percentage: 20, averageSpent: 5_000, daysSinceLastPurchase: 120 },
+        { segment: 'Inactivos (180+ días)', customerCount: 1, percentage: 20, averageSpent: 1_000, daysSinceLastPurchase: 200 },
         { segment: 'Nuevos (sin compras)', customerCount: 1, percentage: 20, averageSpent: 0, daysSinceLastPurchase: null },
       ]);
+    });
+
+    it('los días son el promedio del grupo, contados por días de Colombia, y un grupo vacío no los tiene', async () => {
+      const range = { from: recentRange().from, to: businessDayKey(dayAgoAt(-1, '12:00')) };
+      const activity = await get('activity', range, deltaOwner);
+      const retention = await get('retention', range, deltaOwner);
+
+      expect(
+        activity.body.data.map((row: { customerCount: number; daysSinceLastPurchase: number | null }) => [
+          row.customerCount,
+          row.daysSinceLastPurchase,
+        ]),
+      ).toEqual([
+        [4, 9],
+        [2, 36],
+        [0, null],
+        [1, 200],
+        [1, null],
+      ]);
+      expect(retention.body.activeCustomers).toBe(4);
     });
 
     it('con la tienda, quien no compró en ella cuenta como sin compras', async () => {
@@ -398,9 +435,6 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
             lastPurchaseDay: businessDayKey(new Date(lastPurchaseDate as string)),
           })),
         };
-      }
-      if (report === 'activity') {
-        return { data: rows.map((row) => ({ ...row, daysSinceLastPurchase: row.daysSinceLastPurchase ?? null })) };
       }
       if (report === 'cohorts') {
         return {

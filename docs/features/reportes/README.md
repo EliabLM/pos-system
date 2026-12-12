@@ -100,11 +100,15 @@ tienda, la cohorte de un cliente es el mes de su primera compra en esa tienda.
 | `GET /api/v1/reports/customers/top` | Compras, gasto, ticket, última compra y frecuencia (compras por cada 30 días) de cada cliente que compró |
 | `GET /api/v1/reports/customers/segments` | Los clientes que compraron, por gasto: VIP (10 %), Premium (20 %), Regular (40 %) y Ocasional (el resto); cada uno de los tres primeros tiene al menos un cliente |
 | `GET /api/v1/reports/customers/retention` | Activos (compraron hace 30 días o menos, contados desde hoy), inactivos, nuevos (una sola compra en el rango), recurrentes y días entre compras |
-| `GET /api/v1/reports/customers/activity` | Los clientes según los días desde su última compra del rango: 0-30, 30-90, 90-180, más de 180 y sin compras |
+| `GET /api/v1/reports/customers/activity` | Los clientes según los días desde su última compra del rango: 0-30, 31-90, 91-180, más de 180 y sin compras; de cada grupo, cuántos son, lo que gastó cada uno en promedio y el promedio de esos días |
 | `GET /api/v1/reports/customers/cohorts` | Los clientes por el mes de su primera compra y cuántos vuelven en los 12 meses siguientes; las 12 cohortes más recientes |
 
 Reglas:
 
+- Los días desde la última compra se cuentan hasta hoy entre días de Colombia (quien
+  compró ayer lleva 1; una venta con fecha futura cuenta como 0). El promedio de cada
+  grupo va redondeado al entero; un grupo sin clientes no tiene días (`null` en la API,
+  `N/A` en la web y en la exportación).
 - Los "nuevos" no son lo mismo en los dos reportes que los traen: en el resumen son los
   clientes creados en el rango; en la retención, los que compraron una sola vez en él.
 - Solo cuentan los clientes que no están borrados. Una venta sin cliente no es de

@@ -206,7 +206,11 @@ export interface CustomerRetentionReport {
 }
 
 const ACTIVE_DAYS = 30;
-const daysSince = (date: Date, now: number): number => (now - date.getTime()) / DAY_MS;
+
+function daysSince(date: Date, today: string): number {
+  const from = businessDayStart(toBusinessDay(date)).getTime();
+  return Math.max(0, Math.round((businessDayStart(today).getTime() - from) / DAY_MS));
+}
 
 export async function getCustomerRetentionReport(
   db: CustomerReportDb,
@@ -218,8 +222,8 @@ export async function getCustomerRetentionReport(
     db.customer.count({ where: customersWhere(actor, filters) }),
     purchasesPerCustomer(db, purchasesWhere(actor, filters)),
   ]);
-  const now = Date.now();
-  const activeCustomers = purchases.filter((row) => daysSince(row.last, now) <= ACTIVE_DAYS).length;
+  const today = toBusinessDay(new Date());
+  const activeCustomers = purchases.filter((row) => daysSince(row.last, today) <= ACTIVE_DAYS).length;
   const returning = purchases.filter((row) => row.count > 1);
   const gapDays = returning.reduce((sum, row) => sum + (row.last.getTime() - row.first.getTime()) / DAY_MS, 0);
   const gaps = returning.reduce((sum, row) => sum + row.count - 1, 0);
@@ -240,14 +244,14 @@ export interface CustomerActivityRow {
   customerCount: number;
   percentage: number;
   averageSpent: number;
-  daysSinceLastPurchase?: number;
+  daysSinceLastPurchase: number | null;
 }
 
 const ACTIVITY = [
-  { segment: 'Activos (0-30 días)', upTo: ACTIVE_DAYS, reference: 15 },
-  { segment: 'Ocasionales (30-90 días)', upTo: 90, reference: 60 },
-  { segment: 'Dormidos (90-180 días)', upTo: 180, reference: 135 },
-  { segment: 'Inactivos (180+ días)', upTo: Infinity, reference: 270 },
+  { segment: 'Activos (0-30 días)', upTo: ACTIVE_DAYS },
+  { segment: 'Ocasionales (30-90 días)', upTo: 90 },
+  { segment: 'Dormidos (90-180 días)', upTo: 180 },
+  { segment: 'Inactivos (180+ días)', upTo: Infinity },
 ];
 const WITHOUT_PURCHASES = 'Nuevos (sin compras)';
 
@@ -261,27 +265,33 @@ export async function getCustomerActivityReport(
     db.customer.count({ where: customersWhere(actor, filters) }),
     purchasesPerCustomer(db, purchasesWhere(actor, filters)),
   ]);
-  const now = Date.now();
+  const today = toBusinessDay(new Date());
+  const aged = purchases.map((row) => ({ total: row.total, days: daysSince(row.last, today) }));
   let after = -Infinity;
-  const rows: CustomerActivityRow[] = ACTIVITY.map(({ segment, upTo, reference }) => {
+  const rows: CustomerActivityRow[] = ACTIVITY.map(({ segment, upTo }) => {
     const from = after;
     after = upTo;
-    const members = purchases.filter((row) => {
-      const days = daysSince(row.last, now);
-      return days > from && days <= upTo;
-    });
+    const members = aged.filter(({ days }) => days > from && days <= upTo);
     return {
       segment,
       customerCount: members.length,
       percentage: percent(members.length, totalCustomers),
       averageSpent: ratio(members.reduce((sum, row) => sum + row.total, 0), members.length),
-      daysSinceLastPurchase: reference,
+      daysSinceLastPurchase: members.length
+        ? Math.round(members.reduce((sum, row) => sum + row.days, 0) / members.length)
+        : null,
     };
   });
   const without = Math.max(0, totalCustomers - purchases.length);
   return [
     ...rows,
-    { segment: WITHOUT_PURCHASES, customerCount: without, percentage: percent(without, totalCustomers), averageSpent: 0 },
+    {
+      segment: WITHOUT_PURCHASES,
+      customerCount: without,
+      percentage: percent(without, totalCustomers),
+      averageSpent: 0,
+      daysSinceLastPurchase: null,
+    },
   ];
 }
 

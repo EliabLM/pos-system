@@ -10,11 +10,12 @@ La web y la API llaman a las mismas funciones para dar los mismos números. Vari
 - Cuentan los clientes sin borrar y sus ventas. Una venta sin cliente, o de uno borrado, no está en ninguno de estos reportes: por eso sus totales pueden ser menores que los de ventas.
 - El filtro de tienda recorta las ventas, no los clientes: son de la organización, y el total no cambia al elegir tienda.
 - «Activo» en retención es haber comprado hace 30 días o menos **contando desde hoy**, pero solo con las compras del rango. Un rango que terminó hace meses no tiene clientes activos. Los grupos de actividad se calculan igual.
+- Los días desde la última compra se cuentan entre días de Colombia, no en bloques de 24 horas: quien compró ayer lleva 1 día, y una venta con fecha futura cuenta como 0. Con ellos se arman los grupos y se cuentan los activos.
 - «Nuevo» significa tres cosas: en el resumen, registrado en el rango; en retención, con una sola compra en el rango; en los grupos de actividad, «Nuevos (sin compras)» son los que no compraron en el rango, aunque sean clientes viejos.
 - Los días entre compras son el promedio de todos los intervalos. Se calculan sin leer cada venta: los intervalos de un cliente suman su última compra menos la primera.
 - Los segmentos van por gasto: 10 % VIP, 20 % Premium, 40 % Regular y el resto Ocasional. Los tres primeros intentan tener al menos un cliente, así que con muy pocos clientes los últimos quedan vacíos.
 - Las cohortes leen toda la historia, no un rango, y muestran las 12 más recientes.
-- Los días de la última compra de cada grupo son una referencia fija. Cambiarlo está en [#446](https://github.com/EliabLM/pos-system/issues/446).
+- Los días de la última compra que muestra cada grupo son el promedio de los de sus clientes, redondeado al entero. Un grupo sin clientes, y el de quienes no compraron, no tienen días.
 
 ## Inventario
 
