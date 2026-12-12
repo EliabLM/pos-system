@@ -7,22 +7,6 @@ import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageReq
 import { audit } from './audit.js';
 import { recordStockLines } from './stock.js';
 
-/**
- * Compras a proveedores (GLOSSARY.md), shared by the web and the API (ADR 0002).
- * Administration only: only the OWNER reads and writes them.
- * - the number (`COMP-AAAAMMDD-0001`, business day of Colombia) is taken under
- *   an advisory lock of the organization, so two purchases never share it;
- * - the total and every subtotal come from the items, never from the client;
- * - receiving needs a pending purchase and records an Entrada per item; it does
- *   not change the cost of the product (#344);
- * - only a pending purchase is cancelled, with its reason: what a received one
- *   brought in is undone with a Salida or an Ajuste of stock (#353);
- * - receiving and cancelling are audited, with the purchase number (#394).
- *
- * Writes run inside the caller's transaction (`runIdempotent()` in the API) and
- * check everything before their first write (ADR 0003). Only types are imported
- * from Prisma: the unit tests of the web bundle this module.
- */
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const SUPPLIER_MISSING_MESSAGE = 'El proveedor especificado no existe';
 export const PRODUCTS_MISSING_MESSAGE = 'Uno o más productos no existen o están inactivos';
@@ -32,7 +16,6 @@ export const ALREADY_CANCELLED_MESSAGE = 'La compra ya está cancelada';
 export const ALREADY_RECEIVED_MESSAGE = 'La compra ya fue recibida';
 export const CANCELLED_RECEIVE_MESSAGE = 'No se puede recibir una compra cancelada';
 export const TOTAL_TOO_LARGE_MESSAGE = 'El total de la compra no puede pasar de 9.999.999.999,99';
-/** Most a `Decimal(12,2)` holds, in cents. */
 const MAX_TOTAL_CENTS = 999_999_999_999;
 
 const deletedProductsMessage = (names: string[]) =>
@@ -42,7 +25,6 @@ const deletedProductsMessage = (names: string[]) =>
 
 const notFound = () => new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
 
-/** What the web and the API show of a purchase: supplier and items with their product. */
 export const purchaseInclude = {
   supplier: true,
   purchaseItems: {
@@ -57,42 +39,29 @@ export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof 
 
 export interface PurchaseItemInput {
   productId: string;
-  /** A positive whole number. */
   quantity: number;
-  /** Unit cost, up to two decimals. */
   unitPrice: number;
 }
 
 export interface NewPurchase {
   supplierId: string;
-  /** Without it, now. */
   purchaseDate?: Date | undefined;
   notes?: string | null | undefined;
   items: PurchaseItemInput[];
 }
 
-/** Money in whole cents: sums of costs never drift. */
 const cents = (amount: number) => Math.round(amount * 100);
 
-/**
- * Takes the next number of the organization's business day. Call it inside the
- * transaction that creates the purchase: the advisory lock is held until it
- * ends, and the date is read after waiting for it.
- */
 async function nextPurchaseNumber(
   tx: Prisma.TransactionClient,
   organizationId: string,
 ): Promise<{ purchaseNumber: string; createdAt: Date }> {
-  // A stable per-tenant lock also serializes different days of this tenant.
-  // Hash collisions only add contention; the MAX query remains tenant-scoped.
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}::text, 0))::text`;
 
   const createdAt = new Date();
   const day = businessDayKey(createdAt).replace(/-/g, '');
   const prefix = `COMP-${day}-`;
   const pattern = `^COMP-${day}-[0-9]{4,}$`;
-  // Every matching number counts, deleted ones and historical gaps included.
-  // Numeric (not bigint) keeps arbitrarily large valid suffixes.
   const [row] = await tx.$queryRaw<{ ordinal: { toString(): string } }[]>`
     SELECT COALESCE(MAX(SUBSTRING(purchase_number FROM ${prefix.length + 1}::integer)::numeric), 0) AS ordinal
     FROM purchases
@@ -103,7 +72,6 @@ async function nextPurchaseNumber(
   return { purchaseNumber: `${prefix}${String(next).padStart(4, '0')}`, createdAt };
 }
 
-/** Creates a pending purchase with its items; returns it as `findPurchase` does. */
 export async function createPurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -133,7 +101,6 @@ export async function createPurchase(
 
   const lines = input.items.map((item) => ({ ...item, subtotal: item.quantity * cents(item.unitPrice) }));
   const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
-  // No cost is negative, so a total that fits means every subtotal fits.
   if (total > MAX_TOTAL_CENTS) throw new RuleError('INVALID', TOTAL_TOO_LARGE_MESSAGE);
 
   const { purchaseNumber, createdAt } = await nextPurchaseNumber(tx, organizationId);
@@ -151,7 +118,6 @@ export async function createPurchase(
     select: { id: true },
   });
   await tx.purchaseItem.createMany({
-    // One millisecond apart: the items keep the order they were asked in.
     data: lines.map((line, index) => ({
       createdAt: new Date(createdAt.getTime() + index),
       purchaseId: purchase.id,
@@ -164,7 +130,6 @@ export async function createPurchase(
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 
-/** A purchase of the organization with its supplier and items, or null. */
 export async function findPurchase(
   db: Pick<PrismaClient, 'purchase'> | Prisma.TransactionClient,
   actor: Actor,
@@ -183,7 +148,6 @@ async function findPurchaseOrThrow(tx: Prisma.TransactionClient, actor: Actor, i
   return purchase;
 }
 
-/** Locks the purchase for the rest of the transaction and reads its state. */
 async function lockPurchase(tx: Prisma.TransactionClient, actor: Actor, id: string) {
   const [row] = await tx.$queryRaw<
     { id: string; status: PurchaseStatus; purchase_number: string; notes: string | null; total: { toString(): string } }[]
@@ -195,7 +159,6 @@ async function lockPurchase(tx: Prisma.TransactionClient, actor: Actor, id: stri
   return row;
 }
 
-/** Audit row of what happened to a pending purchase (#394). */
 function auditPurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -211,10 +174,6 @@ function auditPurchase(
   });
 }
 
-/**
- * Receives a pending purchase: every item adds its quantity to the stock as an
- * Entrada, referencing the purchase. The cost of the product does not change.
- */
 export async function receivePurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -236,7 +195,6 @@ export async function receivePurchase(
     orderBy: { name: 'asc' },
   });
   if (deleted.length > 0) throw new RuleError('INVALID', deletedProductsMessage(deleted.map((product) => product.name)));
-  // Purchases are of the organization, not of a store.
   await recordStockLines(
     tx,
     actor,
@@ -258,10 +216,6 @@ export async function receivePurchase(
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 
-/**
- * Cancels a pending purchase. The reason stays in its notes (`CANCELADO: …`),
- * as the web did. A received one is refused: its stock already came in.
- */
 export async function cancelPurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -283,7 +237,6 @@ export async function cancelPurchase(
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 
-/** A purchase of a list: who it is from, its state and its total. */
 const listSelect = {
   id: true,
   purchaseNumber: true,
@@ -301,22 +254,14 @@ export type PurchaseListItem = Prisma.PurchaseGetPayload<{ select: typeof listSe
 export interface PurchaseListFilters {
   status?: PurchaseStatus | undefined;
   supplierId?: string | undefined;
-  /** First and last business day (`YYYY-MM-DD`, America/Bogota) of `purchaseDate`, both included. */
   from?: string | undefined;
   to?: string | undefined;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Newest first; the id breaks the ties, so every purchase has one place. */
 const NEWEST_FIRST: Prisma.PurchaseOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
 
-/**
- * One page by cursor of the purchases, newest first. The cursor carries the id
- * of the last purchase seen; PostgreSQL compares its date with all its
- * precision. That purchase may no longer match the filters (it was received
- * meanwhile), so it is dropped only if it comes back.
- */
 export async function listPurchases(
   db: Pick<PrismaClient, 'purchase'>,
   actor: Actor,
@@ -349,7 +294,6 @@ export async function listPurchases(
     },
     select: listSelect,
     orderBy: NEWEST_FIRST,
-    // One more says there is a next page; another one, the cursor's own row.
     take: page.limit + (after ? 2 : 1),
     ...(after ? { cursor: { id: after } } : {}),
   });
@@ -369,7 +313,6 @@ export interface PurchaseSearch {
   maxAmount?: number | undefined;
 }
 
-/** The purchases as the web reads them: numbered pages, newest first. */
 export async function findPurchases(
   db: Pick<PrismaClient, 'purchase'>,
   actor: Actor,

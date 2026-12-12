@@ -6,22 +6,6 @@ import { COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 
-/**
- * Abonos (GLOSSARY.md), shared by the web and the API (ADR 0002):
- * - an ADMIN only works with the sales of its assigned store; the OWNER, with any;
- * - an abono needs an open shift of whoever records it and counts there, where
- *   the money enters, even if the sale belongs to another shift;
- * - it never exceeds the saldo por cobrar, never with the «Crédito» method and
- *   never on a cancelled sale; the abono that completes it leaves the sale paid;
- * - an older payment with the «Crédito» method is not edited;
- * - it is edited or deleted only while its shift is open (a closed one never
- *   changes, ADR 0001), and an ADMIN only in its own;
- * - no change leaves something to collect on a sale without a due date, which
- *   would never be vencida: such a sale is undone by cancelling it.
- *
- * They run inside the caller's transaction (`runIdempotent()` in the API) and
- * read everything before their first write (ADR 0003).
- */
 export const INVALID_METHOD_MESSAGE = 'Método de pago no válido';
 export const CREDIT_ABONO_MESSAGE = 'El medio de pago Crédito ya no se usa: elige con qué pagó el cliente';
 export const CANCELLED_SALE_ABONO_MESSAGE = 'No se puede abonar a una venta anulada';
@@ -43,15 +27,12 @@ export const overBalanceMessage = (balance: Prisma.Decimal) =>
 
 export interface AbonoInput {
   paymentMethodId: string;
-  /** Greater than zero. */
   amount: number;
   reference?: string | null | undefined;
   notes?: string | null | undefined;
-  /** Without it, now. */
   paymentDate?: Date | undefined;
 }
 
-/** What may change of an abono; what is left out stays. */
 export interface AbonoChange {
   amount?: number | undefined;
   reference?: string | null | undefined;
@@ -59,13 +40,11 @@ export interface AbonoChange {
   paymentDate?: Date | undefined;
 }
 
-/** Which abono and, from where the entry knows it, of which sale. */
 export interface AbonoRef {
   paymentId: string;
   saleId?: string | undefined;
 }
 
-/** Locks the sale row for the rest of the transaction: whoever collects or cancels it takes it first. */
 export async function lockSale(tx: Prisma.TransactionClient, organizationId: string, saleId: string): Promise<boolean> {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "sales"
@@ -74,7 +53,6 @@ export async function lockSale(tx: Prisma.TransactionClient, organizationId: str
   return locked.length > 0;
 }
 
-/** What has been collected of a sale, without the abono `except`. */
 async function collectedAmount(tx: Prisma.TransactionClient, saleId: string, except?: string) {
   const payments = await tx.salePayment.findMany({
     where: { saleId, ...COLLECTED_PAYMENT, ...(except ? { id: { not: except } } : {}) },
@@ -83,7 +61,6 @@ async function collectedAmount(tx: Prisma.TransactionClient, saleId: string, exc
   return payments.reduce((sum, payment) => sum.plus(payment.amount), toMoney(0));
 }
 
-/** Settlement state of the sale from what has been collected (abonos only touch status and paidDate). */
 async function syncSaleStatus(
   tx: Prisma.TransactionClient,
   sale: { id: string; total: Prisma.Decimal; status: SaleStatus },
@@ -98,17 +75,11 @@ async function syncSaleStatus(
   }
 }
 
-/**
- * A status set by hand (`updateSale` of the web) must agree with what has been
- * collected, as the one derived from the abonos does. Call it with the sale row
- * locked. Returns why the change is rejected, or null.
- */
 export async function manualStatusDenial(
   tx: Prisma.TransactionClient,
   sale: { id: string; total: Prisma.Decimal; status: SaleStatus },
   next: SaleStatus,
 ): Promise<string | null> {
-  // Its stock and money were already returned: bringing it back would not take them again.
   if (sale.status === 'CANCELLED') return 'Una venta anulada no puede cambiar de estado';
   const settled = (await collectedAmount(tx, sale.id)).greaterThanOrEqualTo(sale.total);
   if (next === 'PAID' && !settled) return 'La venta tiene saldo pendiente. Registra el abono y quedará pagada';
@@ -116,7 +87,6 @@ export async function manualStatusDenial(
   return null;
 }
 
-/** Records an abono in the actor's open shift. */
 export async function addSalePayment(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -140,7 +110,6 @@ export async function addSalePayment(
   if (!method) throw new RuleError('INVALID', INVALID_METHOD_MESSAGE);
   if (method.type === PaymentType.CREDIT) throw new RuleError('INVALID', CREDIT_ABONO_MESSAGE);
 
-  // Locked: two abonos at once cannot collect more than the balance.
   if (!(await lockSale(tx, actor.organizationId, found.id))) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
   const sale = await tx.sale.findUniqueOrThrow({
     where: { id: found.id },
@@ -148,8 +117,6 @@ export async function addSalePayment(
   });
   if (sale.status === 'CANCELLED') throw new RuleError('INVALID', CANCELLED_SALE_ABONO_MESSAGE);
 
-  // The money enters in the shift of whoever records it. Cash requires one; the
-  // database requires it for every method (shift_id is NOT NULL).
   const shift = await lockOwnShift(tx, actor);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
   if (!shift) {
@@ -179,10 +146,6 @@ export async function addSalePayment(
   return { id: payment.id, saleId: sale.id };
 }
 
-/**
- * The abono the actor is about to change, with its sale locked and read again, so
- * the checks are made against the same state the write sees.
- */
 async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor, ref: AbonoRef) {
   const load = () =>
     tx.salePayment.findFirst({
@@ -203,14 +166,12 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
   assertPaymentStore(actor, found.sale.storeId);
 
   await lockSale(tx, actor.organizationId, found.sale.id);
-  // A count of the payment's shift waits for this change, or this change sees it.
   await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${found.shiftId}::uuid FOR SHARE`;
   const payment = await load();
   if (!payment) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
 
   if (payment.shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
   if (payment.shift.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', PAYMENT_CLOSED_SHIFT_MESSAGE);
-  // Editing another person's abono would change that person's arqueo.
   if (actor.role === 'ADMIN' && payment.shift.openedById !== actor.userId) {
     throw new RuleError('FORBIDDEN', PAYMENT_OTHER_SHIFT_MESSAGE);
   }
@@ -218,7 +179,6 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
   return payment;
 }
 
-/** A sale left with something to collect needs a due date. */
 function assertDueDateForBalance(sale: { total: Prisma.Decimal; dueDate: Date | null }, collected: Prisma.Decimal) {
   if (!sale.dueDate && collected.lessThan(sale.total)) throw new RuleError('INVALID', NO_DUE_DATE_BALANCE_MESSAGE);
 }
@@ -248,7 +208,6 @@ export async function updateSalePayment(
   return { id: payment.id, saleId: payment.sale.id };
 }
 
-/** Soft delete: what it had settled is owed again. */
 export async function deleteSalePayment(
   tx: Prisma.TransactionClient,
   actor: Actor,

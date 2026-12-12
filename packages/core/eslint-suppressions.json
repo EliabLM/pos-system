@@ -104,11 +104,6 @@
       "count": 2
     }
   },
-  "src/adapters/prisma/assistant-operations.ts": {
-    "pos/no-comments": {
-      "count": 67
-    }
-  },
   "src/adapters/prisma/audit-descriptions.ts": {
     "pos/no-comments": {
       "count": 4
@@ -119,19 +114,9 @@
       "count": 12
     }
   },
-  "src/adapters/prisma/audit.ts": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
   "src/adapters/prisma/business-config.ts": {
     "pos/no-comments": {
       "count": 4
-    }
-  },
-  "src/adapters/prisma/cash-registers.ts": {
-    "pos/no-comments": {
-      "count": 5
     }
   },
   "src/adapters/prisma/catalog-writes.ts": {
@@ -144,39 +129,9 @@
       "count": 21
     }
   },
-  "src/adapters/prisma/customer-balance.ts": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
   "src/adapters/prisma/customer-reports.ts": {
     "pos/no-comments": {
       "count": 46
-    }
-  },
-  "src/adapters/prisma/customers.ts": {
-    "pos/no-comments": {
-      "count": 8
-    }
-  },
-  "src/adapters/prisma/dashboard.ts": {
-    "pos/no-comments": {
-      "count": 32
-    }
-  },
-  "src/adapters/prisma/db.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/adapters/prisma/financial-reports.ts": {
-    "pos/no-comments": {
-      "count": 27
-    }
-  },
-  "src/adapters/prisma/idempotency.ts": {
-    "pos/no-comments": {
-      "count": 11
     }
   },
   "src/adapters/prisma/inventory-reports.ts": {
@@ -199,26 +154,6 @@
       "count": 19
     }
   },
-  "src/adapters/prisma/own-seller.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/adapters/prisma/pending-sales.ts": {
-    "pos/no-comments": {
-      "count": 21
-    }
-  },
-  "src/adapters/prisma/pg-pool-config.ts": {
-    "pos/no-comments": {
-      "count": 5
-    }
-  },
-  "src/adapters/prisma/prisma-client.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
   "src/adapters/prisma/product-writes.ts": {
     "pos/no-comments": {
       "count": 19
@@ -229,124 +164,14 @@
       "count": 16
     }
   },
-  "src/adapters/prisma/purchases.ts": {
-    "pos/no-comments": {
-      "count": 27
-    }
-  },
-  "src/adapters/prisma/report-queries.ts": {
-    "pos/no-comments": {
-      "count": 25
-    }
-  },
-  "src/adapters/prisma/sale-cancel.ts": {
-    "pos/no-comments": {
-      "count": 13
-    }
-  },
-  "src/adapters/prisma/sale-payments.ts": {
-    "pos/no-comments": {
-      "count": 19
-    }
-  },
-  "src/adapters/prisma/sale-queries.ts": {
-    "pos/no-comments": {
-      "count": 28
-    }
-  },
-  "src/adapters/prisma/sales-day.ts": {
-    "pos/no-comments": {
-      "count": 6
-    }
-  },
-  "src/adapters/prisma/sales-reports.ts": {
-    "pos/no-comments": {
-      "count": 30
-    }
-  },
-  "src/adapters/prisma/sales.ts": {
-    "pos/no-comments": {
-      "count": 25
-    }
-  },
-  "src/adapters/prisma/shift-cash.ts": {
-    "pos/no-comments": {
-      "count": 3
-    }
-  },
-  "src/adapters/prisma/shift-close.ts": {
-    "pos/no-comments": {
-      "count": 11
-    }
-  },
-  "src/adapters/prisma/shift-history.ts": {
-    "pos/no-comments": {
-      "count": 11
-    }
-  },
-  "src/adapters/prisma/shift-movements.ts": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
-  "src/adapters/prisma/shift-status.ts": {
-    "pos/no-comments": {
-      "count": 4
-    }
-  },
-  "src/adapters/prisma/shifts.ts": {
-    "pos/no-comments": {
-      "count": 14
-    }
-  },
-  "src/adapters/prisma/stock-movements.ts": {
-    "pos/no-comments": {
-      "count": 27
-    }
-  },
-  "src/adapters/prisma/stock.ts": {
-    "pos/no-comments": {
-      "count": 13
-    }
-  },
-  "src/adapters/prisma/stores.ts": {
-    "pos/no-comments": {
-      "count": 10
-    }
-  },
   "src/adapters/prisma/suppliers.ts": {
     "pos/no-comments": {
       "count": 11
     }
   },
-  "src/adapters/prisma/tenant-db.ts": {
-    "pos/no-comments": {
-      "count": 5
-    }
-  },
-  "src/adapters/prisma/unique-violation.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
   "src/adapters/prisma/users.ts": {
     "pos/no-comments": {
       "count": 32
-    }
-  },
-  "src/adapters/prisma/violated-constraint.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/application/resolve-actor.ts": {
-    "pos/no-comments": {
-      "count": 19
-    }
-  },
-  "src/application/tenant-context.ts": {
-    "pos/no-comments": {
-      "count": 6
     }
   },
   "src/domain/actor.ts": {
@@ -402,11 +227,6 @@
   "src/domain/pagination.ts": {
     "pos/no-comments": {
       "count": 6
-    }
-  },
-  "src/domain/sale-access.ts": {
-    "pos/no-comments": {
-      "count": 1
     }
   },
   "src/domain/validation-types.ts": {

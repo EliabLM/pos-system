@@ -1,15 +1,5 @@
 import { CashMovementType, PaymentType, Prisma } from '../../generated/prisma/client.js';
 
-/**
- * The cash of a shift, for whatever moves it or counts it (a retiro, the close).
- * Both run inside a transaction: lock the shift first, then compute.
- */
-
-/**
- * Cash expected in the caja: base + CASH payments collected in the shift,
- * minus retiros and devoluciones and plus ingresos (GLOSSARY.md, "Efectivo
- * esperado").
- */
 export async function expectedCash(
   db: Pick<Prisma.TransactionClient, 'salePayment' | 'cashMovement'>,
   shift: { id: string; base: Prisma.Decimal },
@@ -36,12 +26,6 @@ export async function expectedCash(
   return cashPayments.reduce((sum, payment) => sum.plus(payment.amount), shift.base).plus(netMovements);
 }
 
-/**
- * Locks the shift row for the rest of the transaction. Serializes a retiro or
- * ingreso with the close (and with other movements), so the expected cash is
- * never computed from a stale state. Returns false when the shift is not of the
- * organization.
- */
 export async function lockShift(tx: Prisma.TransactionClient, organizationId: string, shiftId: string): Promise<boolean> {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "cash_shifts"

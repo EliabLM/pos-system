@@ -12,15 +12,7 @@ import { NO_ASSIGNED_STORE_MESSAGE } from '../../domain/errors.js';
 import { salesTotals, salesTotalsByBucket, topProductsByRevenue, unitsSoldByProduct } from './report-queries.js';
 import { collectedByPaymentMethod } from './sales-reports.js';
 
-/**
- * The dashboard (#362): what the web shows on its first screen. Any member reads
- * it; the web's actions and the API call these, so both give the same numbers.
- *
- * "Today" is the business day of America/Bogota. Amounts are COP rounded to two
- * decimals; percentages, two decimals too.
- */
 export interface DashboardFilters {
-  /** The owner's choice (all stores without it). An ADMIN always gets its own. */
   storeId?: string | null | undefined;
 }
 
@@ -28,19 +20,11 @@ export type DashboardDb = Pick<PrismaClient, '$queryRaw' | 'sale' | 'saleItem' |
 
 const round2 = (value: number): number => Number(value.toFixed(2));
 
-/**
- * The store a member sees: an ADMIN only its assigned one, whatever is asked
- * (403 without one); the OWNER the one it asks for, or all of them. Always
- * inside its organization, which every query filters too.
- */
 export function dashboardStore(actor: Actor, requested?: string | null): string | undefined {
   if (actor.role !== 'ADMIN') return requested ?? undefined;
   if (!actor.storeId) throw new ActorError('FORBIDDEN', NO_ASSIGNED_STORE_MESSAGE);
   return actor.storeId;
 }
-
-// ---------------------------------------------------------------------------
-// Indicators: today against yesterday
 
 export interface DayIndicators {
   revenue: number;
@@ -49,15 +33,12 @@ export interface DayIndicators {
 }
 
 export interface DashboardKpis {
-  /** Today, `YYYY-MM-DD`. */
   date: string;
   today: DayIndicators;
   yesterday: DayIndicators;
-  /** Change of each indicator against yesterday, in percent. */
   change: DayIndicators;
 }
 
-/** From nothing to something counts as +100 %. */
 const changeFrom = (before: number, now: number): number => {
   if (before === 0) return now > 0 ? 100 : 0;
   return round2(((now - before) / before) * 100);
@@ -88,13 +69,9 @@ export async function getDashboardKpis(db: DashboardDb, actor: Actor, filters: D
   };
 }
 
-// ---------------------------------------------------------------------------
-// Sales by period (the chart)
-
 export type SalesChartPeriod = 'day' | 'week' | 'month' | 'year';
 
 export interface SalesBucket {
-  /** `YYYY-MM-DD HH:00` (day), `YYYY-MM-DD` (week and month) or `YYYY-MM-01` (year), business time. */
   period: string;
   revenue: number;
   salesCount: number;
@@ -106,14 +83,9 @@ const BUCKET_OF_PERIOD = { day: 'hour', week: 'day', month: 'day', year: 'month'
 const DAYS_BACK = { week: 7, month: 30 } as const;
 const MONTHS_BACK = 12;
 
-/** `YYYY-MM-DD HH:00` of an instant in business time (UTC-5 all year). */
 const hourKey = (instant: Date): string =>
   `${businessDayKey(instant)} ${new Date(instant.getTime() - 5 * HOUR_MS).toISOString().slice(11, 13)}:00`;
 
-/**
- * The instant the chart ends at: now, or `reference`. A `YYYY-MM-DD` reference
- * is that business day, whole unless it is today.
- */
 function chartRange(reference: Date | string | undefined, now: Date) {
   if (typeof reference === 'string' && isBusinessDay(reference) && reference !== businessDayKey(now)) {
     const { gte, lt } = businessDayBounds(reference);
@@ -124,11 +96,6 @@ function chartRange(reference: Date | string | undefined, now: Date) {
   return { day: businessDayKey(end), end, hoursFrom: new Date(end.getTime() - 24 * HOUR_MS) };
 }
 
-/**
- * Sales grouped for the chart, one row per bucket (with zeros), oldest first:
- * `day`, the last 24 hours by hour; `week` and `month`, today and the 7 or 30
- * days before by day; `year`, this month and the 12 before by month.
- */
 export async function getDashboardSalesByPeriod(
   db: DashboardDb,
   actor: Actor,
@@ -175,20 +142,15 @@ export async function getDashboardSalesByPeriod(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Best-selling products
-
 export type TopProductsPeriod = 'today' | 'week' | 'month' | 'year';
 
 export interface DashboardTopProduct {
   productId: string;
   productName: string;
-  /** What the product stores: each entry turns it into a URL. */
   productImage: string | null;
   quantitySold: number;
   totalRevenue: number;
   numberOfSales: number;
-  /** Share of everything sold in the period, in percent. */
   percentageOfTotal: number;
   categoryName: string | null;
   brandName: string | null;
@@ -197,7 +159,6 @@ export interface DashboardTopProduct {
 
 const TOP_DAYS_BACK = { today: 0, week: 7, month: 30, year: 365 } as const;
 
-/** The products with the most revenue from `period` ago until today. No cost nor margin: an ADMIN reads it (#126). */
 export async function getDashboardTopProducts(
   db: DashboardDb,
   actor: Actor,
@@ -249,24 +210,16 @@ export async function getDashboardTopProducts(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Cash by payment method
-
 export interface DashboardCashStatusRow {
   paymentMethodId: string;
   paymentMethodName: string;
   paymentType: PaymentType;
   totalAmount: number;
   transactionCount: number;
-  /** Share of everything collected that day, in percent. */
   percentageOfTotal: number;
   averageTransactionAmount: number;
 }
 
-/**
- * What was collected with each payment method on a business day (today without
- * `date`): the same rows as the sales report by payment method (#200).
- */
 export async function getDashboardCashStatus(
   db: DashboardDb,
   actor: Actor,
@@ -290,9 +243,6 @@ export async function getDashboardCashStatus(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Stock alerts
-
 export type StockAlertSeverity = 'critical' | 'warning' | 'info';
 
 export interface DashboardStockAlert {
@@ -301,14 +251,10 @@ export interface DashboardStockAlert {
   productImage: string | null;
   currentStock: number;
   minStock: number;
-  /** `currentStock - minStock`: zero or negative. */
   stockDifference: number;
-  /** Stock over the minimum, in percent (0 when the minimum is 0). */
   percentageRemaining: number;
   severity: StockAlertSeverity;
-  /** Units sold a day over the last 30 days. */
   dailySalesAverage: number;
-  /** At that pace; null when it did not sell. */
   daysUntilStockout: number | null;
   categoryName: string | null;
   brandName: string | null;
@@ -320,7 +266,6 @@ export const MAX_STOCK_ALERTS = 50;
 const AVERAGE_DAYS = 30;
 const SEVERITY_ORDER: Record<StockAlertSeverity, number> = { critical: 0, warning: 1, info: 2 };
 
-/** Critical: out of stock or under 20 % of its minimum. Warning: under 50 %. */
 function severityOf(currentStock: number, minStock: number): StockAlertSeverity {
   if (currentStock === 0) return 'critical';
   if (minStock === 0) return 'info';
@@ -329,11 +274,6 @@ function severityOf(currentStock: number, minStock: number): StockAlertSeverity 
   return percentage < 50 ? 'warning' : 'info';
 }
 
-/**
- * The active products at their minimum stock or under it, the most urgent first
- * (severity, then fewer units), at most `MAX_STOCK_ALERTS`. Stock belongs to the
- * organization; the sales average, to the store the actor sees.
- */
 export async function getDashboardStockAlerts(
   db: DashboardDb,
   actor: Actor,
@@ -359,7 +299,6 @@ export async function getDashboardStockAlerts(
       brand: { select: { name: true } },
     },
   });
-  // Ranked before cutting: a critical product may have more units than a mild one.
   const urgent = low
     .map((product) => ({ product, severity: severityOf(product.currentStock, product.minStock) }))
     .sort(

@@ -4,18 +4,10 @@ import { businessDayBounds, businessDayStart } from '../../domain/business-day.j
 import { RuleError } from '../../domain/errors.js';
 import { COLLECTED_PAYMENT, OTHER_STORE_SALES_MESSAGE, saleScope } from './sale-queries.js';
 
-/**
- * What was sold between two business days (#333, the `ventas_de_hoy` tool of the
- * assistant), with the rules of the reads of ventas: whose sales (`saleScope`),
- * what counts as collected (`COLLECTED_PAYMENT`) and never a cancelled sale.
- */
 export interface SalesTotals {
-  /** What the sales add up to. */
   total: Prisma.Decimal;
   count: number;
-  /** What those sales have collected, by payment method, the largest first. */
   byPaymentMethod: { method: string; amount: Prisma.Decimal }[];
-  /** What is still to collect of them. */
   onCredit: Prisma.Decimal;
 }
 
@@ -59,17 +51,11 @@ export async function getSalesTotals(
   };
 }
 
-/**
- * The store whose sales the actor asks for by name, as a person says it («la del
- * norte»). Without a name: the ADMIN's own, or `null` (all of them) for the
- * OWNER. An ADMIN may only name its own.
- */
 export async function findSalesStore(
   db: Pick<PrismaClient, 'store'>,
   actor: Actor,
   name?: string,
 ): Promise<{ id: string; name: string } | null> {
-  // Throws for an ADMIN without an assigned store.
   const { storeId } = saleScope(actor);
   if (!storeId && !name) return null;
   const stores = await db.store.findMany({

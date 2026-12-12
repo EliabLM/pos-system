@@ -21,26 +21,6 @@ import { recordShiftMovement } from './shift-movements.js';
 import { findCurrentShift, getShiftOptions, openShift, SHIFT_IN_CLOSING_MESSAGE, toMoney, type ShiftWithRelations } from './shifts.js';
 import { stockShortages } from './stock.js';
 
-/**
- * What an assistant (GLOSSARY.md) writes for a person, in two steps (#334, ADR
- * 0004): it prepares the operation and shows the summary; only when the person
- * confirms is it recorded. The rules are the core's own use cases:
- *
- * - `prepare*` turns what the person said into a normalized operation (ids,
- *   prices, the stock that was missing) and validates it with the use case
- *   without leaving anything written: a sale is checked with `checkSale`, which
- *   only reads; an abono, an opening, a retiro or ingreso and the OWNER's
- *   decision on a venta pendiente de aprobación (#335) run their use case inside
- *   a transaction that is rolled back (`dryRun`).
- * - `confirmAssistantOperation` records that operation, inside the entry's
- *   idempotent transaction. Before a sale it reads prices and stock again, and
- *   before an approval, the stock: if either changed against the preview, it
- *   records nothing and asks to prepare again.
- *
- * Defaults of a sale: the person's own seller, the store and caja of their open
- * shift and cash for the whole total; a venta a crédito needs its due date. The
- * OWNER may change a line's price (audited); the ADMIN sells at the list price.
- */
 export const NO_SHIFT_FOR_ASSISTANT_MESSAGE =
   'No tienes un turno abierto. Primero abre uno: dime en qué caja y con qué base, y lo preparo con preparar_apertura';
 export const ADMIN_LIST_PRICE_MESSAGE =
@@ -61,28 +41,20 @@ const pesos = (amount: number) => `$${amount.toLocaleString('es-CO', { maximumFr
 const money = (value: Prisma.Decimal | number) => toMoney(value).toNumber();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** How many candidates an ambiguous name shows (#331: up to 3, with price and stock). */
 const CANDIDATES = 3;
 
 type Db = PrismaClient;
 type Tx = Prisma.TransactionClient;
-
-// ---------------------------------------------------------------------------
-// Operations: what the confirmation key carries, normalized and plain JSON.
-// ---------------------------------------------------------------------------
 
 export interface SaleOperation {
   kind: 'sale';
   sellerId: string;
   customerId: string | null;
   credit: boolean;
-  /** `AAAA-MM-DD`; only a venta a crédito. */
   dueDate: string | null;
   notes: string | null;
-  /** In product order, with the list price of the preview. */
   lines: { productId: string; quantity: number; unitPrice: number; listPrice: number }[];
   payments: { paymentMethodId: string; amount: number }[];
-  /** Units the stock did not cover at the preview, by product. */
   missing: { productId: string; units: number }[];
 }
 
@@ -108,12 +80,10 @@ export interface MovementOperation {
   reason: string;
 }
 
-/** The OWNER approves or rejects a venta pendiente de aprobación (#335). */
 export interface DecisionOperation {
   kind: 'decision';
   pendingSaleId: string;
   decision: 'APPROVE' | 'REJECT';
-  /** Units the stock did not cover at the preview of an approval, by product. */
   missing: { productId: string; units: number }[];
 }
 
@@ -124,11 +94,6 @@ export type AssistantOperation =
   | MovementOperation
   | DecisionOperation;
 
-// ---------------------------------------------------------------------------
-// Previews: what the person reads before confirming.
-// ---------------------------------------------------------------------------
-
-/** `SALE` is recorded; `APPROVAL` waits for the owner (ADMIN short of stock); `APPROVE_SHORTAGE` is the OWNER's sale with its Entrada automática. */
 export type SaleOutcome = 'SALE' | 'APPROVAL' | 'APPROVE_SHORTAGE';
 
 export interface SalePreview {
@@ -142,10 +107,8 @@ export interface SalePreview {
   total: number;
   payments: { method: string; amount: number }[];
   paid: number;
-  /** What stays as saldo por cobrar (a crédito). */
   balance: number;
   outcome: SaleOutcome;
-  /** What the stock does not cover: the units of the Entrada automática, or why it waits for approval. */
   shortages: { product: string; requested: number; available: number; missing: number }[];
 }
 
@@ -162,9 +125,7 @@ export interface OpeningPreview {
   cashRegister: string;
   store: string;
   base: number;
-  /** What was counted at the caja's last close: a reference, never the base. */
   lastCountedCash: number | null;
-  /** Base minus that count. */
   difference: number | null;
 }
 
@@ -187,9 +148,7 @@ export interface DecisionPreview {
   dueDate: string | null;
   lines: { product: string; quantity: number; unitPrice: number }[];
   total: number;
-  /** What was proposed: approving records them as collected. */
   payments: { method: string; amount: number }[];
-  /** What the stock does not cover now: the units of the Entrada automática if it is approved. */
   shortages: SalePreview['shortages'];
 }
 
@@ -197,10 +156,6 @@ export interface Prepared<Operation extends AssistantOperation, Preview> {
   operation: Operation;
   preview: Preview;
 }
-
-// ---------------------------------------------------------------------------
-// Results: what was recorded. Plain JSON: an idempotent replay returns it as is.
-// ---------------------------------------------------------------------------
 
 export type ConfirmedOperation =
   | {
@@ -213,7 +168,6 @@ export type ConfirmedOperation =
       balance: number;
       credit: boolean;
       dueDate: string | null;
-      /** Units of the Entrada automática por venta sin stock, by product (OWNER short of stock). */
       entries: { product: string; units: number }[];
     }
   | { kind: 'approval'; pendingSaleId: string; total: number; shortages: { product: string; missing: number }[] }
@@ -232,32 +186,17 @@ export type ConfirmedOperation =
       balance: number;
       credit: boolean;
       dueDate: string | null;
-      /** Units of the Entrada automática por venta sin stock, as recorded. */
       entries: { product: string; units: number }[];
     }
   | { kind: 'rejected'; pendingSaleId: string; store: string; requestedBy: string; total: number };
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * A preview takes the locks of the write it checks. It waits little for them and
- * holds them little: whoever is selling or closing the shift goes first, and the
- * person can ask again.
- */
 const DRY_RUN_LOCK_TIMEOUT = '2s';
 const DRY_RUN_LIMITS = { maxWait: 2_000, timeout: 4_000 };
 
-/** PostgreSQL gave up waiting for a lock (55P03), or Prisma for the transaction (P2028). */
 const timedOut = (error: unknown) =>
   error instanceof Error &&
   (('code' in error && error.code === 'P2028') || /55P03|lock timeout/i.test(error.message));
 
-/**
- * Runs a use case inside a transaction and rolls it back: the rules say yes or
- * no (a `RuleError` comes out as is) and nothing stays written.
- */
 async function dryRun<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
   const box: { done: boolean; value?: T } = { done: false };
   const rollback = new Error('dry run');
@@ -276,7 +215,6 @@ async function dryRun<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
   return box.value as T;
 }
 
-/** Up to three of several matches, or the one that matches, or none. */
 function pick<T>(matches: T[], { notFound, ambiguous }: { notFound: string; ambiguous: (some: T[]) => string }): T {
   const [first] = matches;
   if (!first) throw new RuleError('NOT_FOUND', notFound);
@@ -288,7 +226,6 @@ const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const containsAll = (field: string, text: string) =>
   words(text).map((word) => ({ [field]: { contains: word, mode: 'insensitive' as const } }));
 
-/** The open shift of the actor, the one an assistant sells, collects and moves cash in. */
 async function requireOpenShift(db: Pick<Db, 'cashShift'>, actor: Actor): Promise<ShiftWithRelations> {
   const shift = await findCurrentShift(db, actor);
   if (!shift) throw new RuleError('CONFLICT', NO_SHIFT_FOR_ASSISTANT_MESSAGE);
@@ -299,7 +236,6 @@ async function requireOpenShift(db: Pick<Db, 'cashShift'>, actor: Actor): Promis
 const productSelect = { id: true, name: true, salePrice: true, currentStock: true } satisfies Prisma.ProductSelect;
 type FoundProduct = Prisma.ProductGetPayload<{ select: typeof productSelect }>;
 
-/** A product to sell by id, SKU, barcode or name. Never a guess: several matches ask which one. */
 async function resolveProduct(db: Tx, actor: Actor, text: string): Promise<FoundProduct> {
   const active = { organizationId: actor.organizationId, isDeleted: false, isActive: true };
   const wanted = text.trim();
@@ -338,7 +274,6 @@ async function resolveProduct(db: Tx, actor: Actor, text: string): Promise<Found
   });
 }
 
-/** A customer by id, document, phone or name. */
 async function resolveCustomer(db: Tx, actor: Actor, text: string): Promise<{ id: string; name: string }> {
   const wanted = text.trim();
   const select = { id: true, firstName: true, lastName: true, document: true } satisfies Prisma.CustomerSelect;
@@ -372,7 +307,6 @@ async function resolveCustomer(db: Tx, actor: Actor, text: string): Promise<{ id
   return { id: customer.id, name: nameOf(customer) };
 }
 
-/** The seller of the sale: the person's own, or the active one they name. */
 async function resolveSeller(db: Tx, actor: Actor, text: string | undefined): Promise<{ id: string; name: string }> {
   const active = { organizationId: actor.organizationId, isActive: true, isDeleted: false };
   if (!text?.trim()) {
@@ -401,7 +335,6 @@ async function resolveSeller(db: Tx, actor: Actor, text: string | undefined): Pr
   });
 }
 
-/** A payment method by name; without one, cash. «Crédito» is left to the use case, which explains it. */
 async function resolveMethod(db: Tx, actor: Actor, text: string | undefined): Promise<{ id: string; name: string }> {
   const active = { organizationId: actor.organizationId, isActive: true, isDeleted: false };
   const select = { id: true, name: true } satisfies Prisma.PaymentMethodSelect;
@@ -431,21 +364,12 @@ async function resolveMethod(db: Tx, actor: Actor, text: string | undefined): Pr
   });
 }
 
-// ---------------------------------------------------------------------------
-// Prepare
-// ---------------------------------------------------------------------------
-
 export interface AssistantSaleRequest {
-  /** Each product by id, SKU, barcode or name. `unitPrice` only for the OWNER. */
   items: { product: string; quantity: number; unitPrice?: number | undefined }[];
-  /** Id, document, phone or name. */
   customer?: string | undefined;
-  /** Name of another active seller; without it, the person's own. */
   seller?: string | undefined;
-  /** A venta a crédito: needs `dueDate`; `payments` are its first payment. */
   credit?: boolean | undefined;
   dueDate?: string | undefined;
-  /** Without them, the whole total in cash (nothing for a venta a crédito). Without `method`, cash. */
   payments?: { method?: string | undefined; amount: number }[] | undefined;
   notes?: string | undefined;
 }
@@ -453,7 +377,6 @@ export interface AssistantSaleRequest {
 const shortageMap = (shortages: { productId: string; requested: number; available: number }[]) =>
   shortages.map(({ productId, requested, available }) => ({ productId, units: requested - available }));
 
-/** A sale as the person said it, validated and summarized. Writes nothing: `checkSale` only reads. */
 export async function prepareSale(
   db: Db,
   actor: Actor,
@@ -464,7 +387,6 @@ export async function prepareSale(
   const shift = await requireOpenShift(db, actor);
 
   return dryRun(db, async (tx) => {
-    // The same product said twice is one line.
     const resolved: { product: FoundProduct; quantity: number; unitPrice: number | undefined }[] = [];
     for (const item of request.items) {
       const product = await resolveProduct(tx, actor, item.product);
@@ -555,15 +477,12 @@ export async function prepareSale(
 }
 
 export interface AssistantPaymentRequest {
-  /** The sale's number (`A-000123`) or id. */
   sale: string;
   amount: number;
-  /** Without it, cash. */
   method?: string | undefined;
   reference?: string | undefined;
 }
 
-/** An abono to a sale, validated by `addSalePayment` in a transaction that is rolled back. */
 export async function preparePayment(
   db: Db,
   actor: Actor,
@@ -609,13 +528,10 @@ export async function preparePayment(
 }
 
 export interface AssistantOpeningRequest {
-  /** Name or id of the caja; without it, the only free one. */
   cashRegister?: string | undefined;
-  /** What the person counted. */
   base: number;
 }
 
-/** A shift opening, validated by `openShift` in a transaction that is rolled back. */
 export async function prepareOpening(
   db: Db,
   actor: Actor,
@@ -662,7 +578,6 @@ export interface AssistantMovementRequest {
   reason: string;
 }
 
-/** A retiro or ingreso of the person's open shift, validated by `recordShiftMovement` and rolled back. */
 export async function prepareMovement(
   db: Db,
   actor: Actor,
@@ -686,12 +601,10 @@ export async function prepareMovement(
 }
 
 export interface AssistantDecisionRequest {
-  /** Id of the venta pendiente, as `ventas_por_aprobar` gives it. */
   pendingSale: string;
   decision: 'APPROVE' | 'REJECT';
 }
 
-/** Only the OWNER decides, over a venta pendiente of its organization. */
 async function requireDecidable(db: Tx, actor: Actor, id: string): Promise<PendingSaleRecord> {
   if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_DECIDES_MESSAGE);
   const pending = UUID.test(id) ? await findPendingSale(db, actor, id) : null;
@@ -699,7 +612,6 @@ async function requireDecidable(db: Tx, actor: Actor, id: string): Promise<Pendi
   return pending;
 }
 
-/** An approval or a rejection, validated by its use case in a transaction that is rolled back. */
 export async function prepareDecision(
   db: Db,
   actor: Actor,
@@ -743,14 +655,8 @@ export async function prepareDecision(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Confirm
-// ---------------------------------------------------------------------------
-
-/** An actor that acts through an assistant: its audit rows carry the channel. */
 export type AssistantActor = Actor & { channel: AssistantChannel };
 
-/** Prices and stock as the preview saw them, or a rule that asks to prepare again. */
 async function assertSaleUnchanged(tx: Tx, actor: Actor, operation: SaleOperation): Promise<void> {
   const products = await tx.product.findMany({
     where: { id: { in: operation.lines.map((line) => line.productId) }, organizationId: actor.organizationId },
@@ -766,7 +672,6 @@ async function assertSaleUnchanged(tx: Tx, actor: Actor, operation: SaleOperatio
   assertSameShortages(now, operation.missing, (id) => products.find((product) => product.id === id)?.name);
 }
 
-/** The stock is missing what it was missing at the preview, or a rule that asks to prepare again. */
 function assertSameShortages(
   now: { productId: string; units: number }[],
   before: { productId: string; units: number }[],
@@ -818,7 +723,6 @@ async function confirmSale(tx: Tx, actor: AssistantActor, operation: SaleOperati
     };
   }
 
-  // The entries are the ones recorded: the stock may have moved since the check.
   const created =
     operation.missing.length > 0
       ? await createSaleApprovingShortages(tx, actor, input)
@@ -845,10 +749,6 @@ async function confirmSale(tx: Tx, actor: AssistantActor, operation: SaleOperati
   };
 }
 
-/**
- * The OWNER's decision. Its audit row (`sale.approval_approved` or
- * `_rejected`) is the use case's and carries the assistant's channel.
- */
 async function confirmDecision(
   tx: Tx,
   actor: AssistantActor,
@@ -866,7 +766,6 @@ async function confirmDecision(
   }
 
   const nameOf = (productId: string) => pending.items.find((item) => item.productId === productId)?.product.name;
-  // One already decided has no shortages to compare: the use case says why not.
   if (pending.status === 'PENDING') assertSameShortages(shortageMap(pending.shortages), operation.missing, nameOf);
   const { saleId, entries } = await approvePendingSale(tx, actor, pending.id);
   const sale = await findSale(tx, actor, saleId);
@@ -885,11 +784,6 @@ async function confirmDecision(
   };
 }
 
-/**
- * Records a prepared operation, inside the entry's idempotent transaction, with
- * the use case of the core: every rule is checked again. Its audit rows carry
- * the assistant's channel.
- */
 export async function confirmAssistantOperation(
   tx: Tx,
   actor: AssistantActor,

@@ -1,14 +1,6 @@
 import type { AuditAction, Prisma } from '../../generated/prisma/client.js';
 import type { ActorChannel } from '../../domain/actor.js';
 
-/**
- * Audit trail of sensitive events (#27) over `audit_logs`. NOT a server action:
- * the caller already resolved the actor, and passes the transaction client so
- * the row commits or rolls back together with the change it records.
- *
- * `metadata.event` names the business event; `action` is the closest value of
- * the existing `audit_action` enum.
- */
 const EVENT_ACTIONS = {
   'auth.login': 'LOGIN',
   'auth.logout': 'LOGOUT',
@@ -31,7 +23,6 @@ const EVENT_ACTIONS = {
   'purchase.received': 'UPDATE',
   'purchase.cancelled': 'UPDATE',
   'product.price_changed': 'UPDATE',
-  // Writes of an assistant (#334): the web and the app do not audit these.
   'assistant.sale_created': 'CREATE',
   'assistant.payment_added': 'CREATE',
   'assistant.shift_opened': 'CREATE',
@@ -44,13 +35,10 @@ export const AUDIT_EVENTS = Object.keys(EVENT_ACTIONS) as [AuditEvent, ...AuditE
 
 export interface AuditActor {
   userId: string;
-  /** null only for a sign-in of a user without organization yet. */
   organizationId: string | null;
-  /** Where the action came from (#334, #358): every row it causes says so. */
   channel?: ActorChannel | undefined;
 }
 
-/** The channel as `metadata.channel` stores it: `WEB`, `APP` or `ASSISTANT` with the assistant's id and name. */
 const channelMetadata = (channel: ActorChannel | undefined) => {
   if (!channel) return {};
   if (channel.kind !== 'ASSISTANT') return { channel: channel.kind };
@@ -86,11 +74,6 @@ export const audit = async (
   });
 };
 
-/**
- * For events that already happened outside our transaction (Better Auth owns
- * sessions and invitations): a failed audit write is logged, never turns the
- * successful operation into an error.
- */
 export const auditSafely = async (...args: Parameters<typeof audit>): Promise<void> => {
   try {
     await audit(...args);

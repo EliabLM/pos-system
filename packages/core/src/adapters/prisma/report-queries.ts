@@ -8,39 +8,13 @@ import {
   type BusinessPeriod,
 } from '../../domain/business-day.js';
 
-/**
- * The queries every report shares (#28, #359): the reports of the web and the
- * API, the dashboard and the assistant read the sales through these, so a
- * number is computed in one place. NOT use cases: the caller has already
- * authorized the actor and passes its organization. Every query filters
- * `organization_id` and binds values as parameters.
- *
- * Only types are imported from Prisma, and the SQL is one tagged template per
- * query (an optional filter is `$n IS NULL OR …`): the unit tests of the web
- * bundle this module.
- *
- * Sums come back as `float8` (numbers): amounts are COP, and the reports round
- * them to two decimals.
- */
-
 type RawDb = Pick<PrismaClient, '$queryRaw'>;
 
-/**
- * Sales every report reads (#124): live and not cancelled. PENDING and
- * OVERDUE (credit) sales DO count: they are real sales, only not collected
- * yet. The dashboard uses the same criterion.
- */
 export const reportableSales = {
   isDeleted: false,
   status: { not: 'CANCELLED' },
 } satisfies Prisma.SaleWhereInput;
 
-/**
- * Sales a report reads: one organization, whole business days (America/Bogota)
- * from `startDate` to `endDate`, both included, and optionally one store,
- * customer or attributed seller. A `YYYY-MM-DD` date is that business day; an
- * instant, the business day it falls in.
- */
 export interface SaleScope {
   organizationId: string;
   startDate: Date | string;
@@ -52,7 +26,6 @@ export interface SaleScope {
 
 export type SaleFilters = Omit<SaleScope, 'startDate' | 'endDate'>;
 
-/** The instants of a scope: from 00:00 of the first business day to 00:00 of the day after the last one. */
 export function scopeBounds(scope: Pick<SaleScope, 'startDate' | 'endDate'>): { gte: Date; lt: Date } {
   return {
     gte: businessDayStart(toBusinessDay(scope.startDate)),
@@ -60,7 +33,6 @@ export function scopeBounds(scope: Pick<SaleScope, 'startDate' | 'endDate'>): { 
   };
 }
 
-/** The scope as a Prisma filter of sales, for the `groupBy` and `aggregate` reads. */
 export function saleWhere(scope: SaleScope): Prisma.SaleWhereInput {
   return {
     ...saleFiltersWhere(scope),
@@ -78,7 +50,6 @@ function saleFiltersWhere(scope: SaleFilters): Prisma.SaleWhereInput {
   };
 }
 
-/** Number of sales of the scope, what they add up to and the average one (the dashboard). */
 export const salesTotals = async (db: Pick<PrismaClient, 'sale'>, scope: SaleScope) => {
   const totals = await db.sale.aggregate({
     where: saleWhere(scope),
@@ -93,7 +64,6 @@ export const salesTotals = async (db: Pick<PrismaClient, 'sale'>, scope: SaleSco
   };
 };
 
-/** Units sold of each of these products in the scope (the stock alerts). A product without sales has no entry. */
 export const unitsSoldByProduct = async (
   db: Pick<PrismaClient, 'saleItem'>,
   scope: SaleScope,
@@ -107,19 +77,16 @@ export const unitsSoldByProduct = async (
   return new Map(groups.map((group) => [group.productId, group._sum.quantity ?? 0]));
 };
 
-/** The key of the period (`YYYY-MM-DD`, its first business day) that contains a business day. */
 export const periodOfDay = (day: string, period: BusinessPeriod): string => businessPeriodStart(day, period);
 
 const BUCKET_FORMAT = { hour: 'YYYY-MM-DD HH24:00', day: 'YYYY-MM-DD', month: 'YYYY-MM-01' } as const;
 
 export interface BucketTotalsRow {
-  /** The bucket: `YYYY-MM-DD HH:00`, `YYYY-MM-DD` or `YYYY-MM-01` (business time). */
   key: string;
   sales: number;
   total: number;
 }
 
-/** Sale count and total per business hour, day or month between two exact instants (the dashboard). */
 export const salesTotalsByBucket = (
   db: RawDb,
   scope: SaleFilters,
@@ -142,7 +109,6 @@ export const salesTotalsByBucket = (
     GROUP BY 1`;
 };
 
-/** The bound values of a scope, in the order the queries below use them. */
 function scopeValues(scope: SaleScope) {
   const { gte, lt } = scopeBounds(scope);
   return {
@@ -156,20 +122,13 @@ function scopeValues(scope: SaleScope) {
 }
 
 export interface DailySalesRow {
-  /** Business day, `YYYY-MM-DD`. */
   day: string;
   sales: number;
   revenue: number;
   items: number;
-  /** Units sold × the product's current cost price. */
   cost: number;
 }
 
-/**
- * Sales per business day: count, revenue (sale totals), units and cost of
- * their live items. Sales and items are aggregated per day separately and
- * joined (one pass each), instead of a subquery per sale.
- */
 export const dailySales = (db: RawDb, scope: SaleScope): Promise<DailySalesRow[]> => {
   const v = scopeValues(scope);
   return db.$queryRaw<DailySalesRow[]>`
@@ -211,7 +170,6 @@ export interface SellerSalesRow {
   items: number;
 }
 
-/** Sales per attributed seller (not the user who registered them), the largest revenue first. */
 export const salesBySeller = (db: RawDb, scope: SaleScope): Promise<SellerSalesRow[]> => {
   const v = scopeValues(scope);
   return db.$queryRaw<SellerSalesRow[]>`
@@ -249,16 +207,6 @@ export interface DailyPaymentRow {
   amount: number;
 }
 
-/**
- * Money collected per payment method (#177): a payment with the Crédito method
- * (sales registered before #120) is the debt, not money, and its abonos are
- * already their own rows. Same rule as the sale balance.
- *
- * The money belongs to the day it was paid (#184): the range and the grouping
- * use `payment_date`, whenever the sale was made.
- *
- * Here: per business day of the payment and payment method name.
- */
 export const dailyPaymentsByMethod = (db: RawDb, scope: SaleScope): Promise<DailyPaymentRow[]> => {
   const v = scopeValues(scope);
   return db.$queryRaw<DailyPaymentRow[]>`
@@ -278,7 +226,6 @@ export const dailyPaymentsByMethod = (db: RawDb, scope: SaleScope): Promise<Dail
     GROUP BY 1, 2`;
 };
 
-/** Payments collected in the scope's days (by payment date, #184): total and count per method. */
 export const salePaymentsByMethod = (
   db: Pick<PrismaClient, 'salePayment'>,
   scope: SaleScope,
@@ -304,7 +251,6 @@ export interface ProductSalesRow {
   sales: number;
 }
 
-/** Best-selling products of the scope by revenue, plus the revenue of all products (the dashboard). */
 export const topProductsByRevenue = async (
   db: RawDb,
   scope: SaleScope,
@@ -341,21 +287,13 @@ export const topProductsByRevenue = async (
 };
 
 export interface CategorySalesRow {
-  /** null: the products without a category. */
   categoryId: string | null;
   categoryName: string | null;
-  /** Sales with at least one line of the category. */
   sales: number;
   revenue: number;
-  /** Units sold × the product's current cost price. */
   cost: number;
 }
 
-/**
- * Sales per product category (#359): revenue of the lines, their cost and how
- * many sales carry the category. A product deleted after it was sold still
- * counts, as in the other reports.
- */
 export const salesByCategory = (
   db: RawDb,
   scope: SaleScope,
@@ -387,14 +325,9 @@ export const salesByCategory = (
 
 export interface CustomerMonthRow {
   customerId: string;
-  /** Business month `YYYY-MM` with at least one purchase. */
   month: string;
 }
 
-/**
- * Months (business time) in which each live customer of the organization bought
- * (cancelled sales excluded), optionally only in one store.
- */
 export const customerPurchaseMonths = (
   db: RawDb,
   organizationId: string,
@@ -410,11 +343,6 @@ export const customerPurchaseMonths = (
       AND (${storeId}::uuid IS NULL OR s.store_id = ${storeId}::uuid)
     GROUP BY 1, 2`;
 
-/**
- * Units, revenue and live line count per product for the sale items in
- * `where`, grouped in the database, with the product (for its cost and
- * labels). Cost = units × the product's current cost price.
- */
 export async function salesPerProduct<P extends { id: string; costPrice: Prisma.Decimal }>(
   db: Pick<PrismaClient, 'saleItem'>,
   itemWhere: Prisma.SaleItemWhereInput,
