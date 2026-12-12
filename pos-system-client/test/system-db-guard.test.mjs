@@ -1,7 +1,3 @@
-/**
- * #26: `systemDb` sees every organization. Only code that runs before or across
- * the tenant may import it; a new use must be added here with its reason.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -22,7 +18,6 @@ const ALLOWED = {
   'core/scripts/sweep-orphan-images.ts': 'barrido de imágenes huérfanas (#384), que corre Ops: el bucket es de todas las organizaciones',
 };
 
-/** Where it is defined. */
 const DEFINITION = 'core/adapters/prisma/db.ts';
 
 function walk(dir) {

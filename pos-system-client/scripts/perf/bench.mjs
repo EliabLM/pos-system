@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Mide listados y reportes contra una base sembrada con
- * `pos-system-server/scripts/db/perf-seed.sql` (#28). Llama las server actions
- * reales con Prisma real; solo la sesión se reemplaza por el propietario demo.
- *
- *   DATABASE_URL=postgresql://…/pos_big node scripts/perf/bench.mjs [repeticiones]
- *
- * Imprime una tabla Markdown con la mediana en ms de cada consulta. Nunca la
- * corras contra producción: `createSale` escribe una venta.
- */
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -70,7 +60,6 @@ const m = await import(pathToFileURL(outfile).href);
 rmSync(dir, { recursive: true, force: true });
 const { prisma } = m;
 
-// Propietario demo y su turno abierto (los que usa perf-seed.sql).
 const [ctx] = await prisma.$queryRaw`
   SELECT u.id::text AS "userId", s.organization_id::text AS "organizationId", cr.store_id::text AS "storeId",
          (SELECT id::text FROM sellers WHERE organization_id = s.organization_id AND is_active AND NOT is_deleted ORDER BY id LIMIT 1) AS "sellerId",
@@ -130,7 +119,7 @@ const sizeOf = (value) => JSON.stringify(value ?? null).length;
 console.log('| Consulta | Mediana (ms) | Respuesta (KB) |');
 console.log('|---|---:|---:|');
 for (const [name, fn] of Object.entries(cases)) {
-  await fn(); // calienta conexión y planes
+  await fn();
   const times = [];
   let size = 0;
   for (let i = 0; i < runs; i++) {

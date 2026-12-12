@@ -1,5 +1,3 @@
-// Toolchain guards (#16): one Node version everywhere, pinned actions and CI on
-// main. No dependencies needed: runs with `node --test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -34,7 +32,6 @@ test('las imágenes instalan la misma versión de pnpm que packageManager', () =
   }
 });
 
-// #239: exact version, because npm's `latest` tag of `prisma` is the 8 RC.
 test('client y server usan la misma versión exacta de Prisma', () => {
   const versions = ['pos-system-client/package.json', 'pos-system-server/package.json'].flatMap((path) => {
     const manifest = readJson(path);
@@ -56,8 +53,6 @@ test('el CI completo también corre en push a main', () => {
   assert.match(read('.github/workflows/pr-ci.yml'), /^ {2}push:\n {4}branches: \[main\]$/m);
 });
 
-// #214: dependencies are reviewed by hand when a large spec closes
-// (docs/maintenance/dependencias.md), so nothing opens version bump PRs.
 test('no hay actualizaciones de versión de Dependabot', () => {
   for (const path of ['.github/dependabot.yml', '.github/dependabot.yaml']) {
     assert.ok(!existsSync(join(root, path)), path);
@@ -65,7 +60,6 @@ test('no hay actualizaciones de versión de Dependabot', () => {
   for (const path of workflows) assert.doesNotMatch(read(path), /dependabot/i, path);
 });
 
-// Native arm64, the hardware of production (under QEMU the build has broken before).
 test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
   for (const [path, job] of [['.github/workflows/pr-ci.yml', 'docker-arm64'], ['.github/workflows/build-push.yml', 'images']]) {
     const body = read(path).split(`\n  ${job}:\n`)[1];
@@ -74,8 +68,6 @@ test('las imágenes arm64 se construyen en runners arm64, sin QEMU', () => {
   }
 });
 
-// #240: one lockfile for the whole monorepo, so dependencies are installed and
-// reviewed once.
 test('el client es miembro del workspace y no tiene lockfile ni workspace propios', () => {
   assert.match(read('pnpm-workspace.yaml'), /^ {2}- 'pos-system-client'$/m);
   for (const path of ['pos-system-client/pnpm-lock.yaml', 'pos-system-client/pnpm-workspace.yaml']) {
@@ -83,7 +75,6 @@ test('el client es miembro del workspace y no tiene lockfile ni workspace propio
   }
 });
 
-// pnpm only reads overrides from the workspace root: in a member they are ignored.
 test('los overrides viven en la raíz y no se pierde ninguno', () => {
   assert.deepEqual(readJson('package.json').pnpm?.overrides, {
     effect: '^3.20.0',
@@ -104,24 +95,17 @@ test('los overrides viven en la raíz y no se pierde ninguno', () => {
   assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
 });
 
-// #240: several libraries import React types without declaring them, so they
-// take the one pnpm hoists. With a second version in the app, the web stops
-// type checking unless the root pins the web's.
 test('la raíz fija los mismos @types/react que el client', () => {
   const types = (path) => readJson(path).devDependencies?.['@types/react'];
   assert.equal(types('package.json'), types('pos-system-client/package.json'));
 });
 
-// #242: pnpm links optional peers that another member of the workspace brings
-// (Next, React Native) into the server's dependencies. Without --no-optional the
-// production node_modules of the API grows from ~100 MB to 1.3 GB.
 test('las imágenes del server no instalan los peers opcionales', () => {
   const installs = read('pos-system-server/Dockerfile').match(/^RUN pnpm install .*$/gm) ?? [];
   assert.equal(installs.length, 2);
   for (const install of installs) assert.match(install, / --no-optional /, install);
 });
 
-// #171: the drift between schema.prisma and the cash migrations (#168) reached main.
 test('el CI de PR falla si schema.prisma no coincide con las migraciones', () => {
   const command = read('.github/workflows/pr-ci.yml').match(/prisma migrate diff(?:.*\\\n)*.*/)?.[0] ?? '';
   for (const flag of [
@@ -138,8 +122,6 @@ test('el CI de PR migra un PostgreSQL limpio con la imagen del migrador', () => 
   assert.match(read('.github/workflows/pr-ci.yml'), /docker run --rm [^\n]*pos-system-server:migrate-pr\n/);
 });
 
-// #247: app-apk.yml builds the binary, but these commands are what catches a
-// type error or a broken session (#248).
 test('el CI de PR revisa los tipos, el lint y las pruebas de la app', () => {
   const checks = read('.github/workflows/pr-ci.yml').split('\n  checks:\n')[1].split('\n  e2e:\n')[0];
   for (const command of ['typecheck', 'lint', 'test']) {
@@ -149,8 +131,6 @@ test('el CI de PR revisa los tipos, el lint y las pruebas de la app', () => {
   assert.equal(readJson('pos-system-app/package.json').scripts.test, 'vitest run && jest');
 });
 
-// #201: eslint-plugin-react (inside eslint-config-expo) crashes on eslint 10
-// while auto-detecting the React version.
 test('la config de eslint de la app declara la versión de React', () => {
   assert.match(
     read('pos-system-app/eslint.config.js'),
@@ -158,8 +138,6 @@ test('la config de eslint de la app declara la versión de React', () => {
   );
 });
 
-// #271: branch protection requires only this check name, so it is the gate that
-// has to wait for every other job. A job left out of `needs` would not block merges.
 test('el check obligatorio de PR depende de todos los demás trabajos', () => {
   const jobs = read('.github/workflows/pr-ci.yml').split('\njobs:\n')[1];
   const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);

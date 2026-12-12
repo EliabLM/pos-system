@@ -2,8 +2,6 @@ import { test, expect } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
-// #336: «Asistentes conectados» en Mi Perfil. La conexión la crea la API al
-// aceptar el permiso (probado en pos-system-server); aquí se siembra.
 const db = createPrismaClient();
 const CLIENT_ID = 'https://e2e-336.example.com/oauth/client.json';
 const NAME = 'Asistente E2E';
@@ -47,7 +45,6 @@ test('P0 asistentes: el propietario ve su asistente conectado en Mi Perfil y lo 
   await page.getByRole('menuitem', { name: 'Mi Perfil' }).click();
 
   const section = page.getByRole('region', { name: 'Asistentes conectados' });
-  // Only their own: the administrator's connection is not listed.
   const connection = section.getByRole('listitem').filter({ hasText: NAME });
   await expect(connection).toHaveCount(1);
   await expect(connection).toContainText('e2e-336.example.com');

@@ -21,10 +21,8 @@ async function pick(page: Page, combobox: Locator, option: string): Promise<void
   await expect(combobox).toBeFocused();
 }
 
-// #267: the dialog used to paint «Marca» over «Categoría» and push «Cancelar» out.
 test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo debajo de otro', async ({ page }) => {
   const organization = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
-  // Long names are the worst case: a chosen option may not widen the dialog.
   const suffix = Date.now();
   const category = await db.category.create({
     data: { organizationId: organization.id, name: `Bebidas alcohólicas importadas de temporada E2E ${suffix}` },
@@ -34,7 +32,6 @@ test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo deba
   });
 
   try {
-    // The login fixture waits for the desktop sidebar: narrow the screen afterwards.
     await loginUI(page, OWNER);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/dashboard/purchases/new');
@@ -53,7 +50,6 @@ test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo deba
     expect(brandBox.y).toBeGreaterThanOrEqual(categoryBox.y + categoryBox.height);
     expect(unitBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height);
 
-    // Nothing sticks out sideways; the clipped overflow has no scrollbar, so measure each field.
     const frame = await boxOf(dialog);
     expect(frame.x).toBeGreaterThanOrEqual(0);
     expect(frame.x + frame.width).toBeLessThanOrEqual(390);
@@ -64,7 +60,6 @@ test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo deba
       expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
     }
 
-    // The body scrolls inside the dialog: the last field can be reached above the buttons.
     const description = dialog.getByRole('textbox', { name: 'Descripción del producto' });
     await description.scrollIntoViewIfNeeded();
     await expect(description).toBeInViewport({ ratio: 1 });
@@ -84,7 +79,6 @@ test('P0 compras: a 390 px Crear Producto cabe en la pantalla, con un campo deba
   }
 });
 
-// #270: from 768 px a long name widened its field and painted it over the next one.
 test('P0 compras: en escritorio un nombre largo se recorta dentro de su campo en Crear Producto', async ({ page }) => {
   const organization = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
   const suffix = Date.now();
@@ -94,7 +88,6 @@ test('P0 compras: en escritorio un nombre largo se recorta dentro de su campo en
   const brand = await db.brand.create({
     data: { organizationId: organization.id, name: `Industria Licorera Departamental de Antioquia E2E ${suffix}` },
   });
-  // «Unidad de Medida» is twice as wide: it takes a longer name to overflow it.
   const unit = await db.unitMeasure.create({
     data: {
       organizationId: organization.id,
@@ -119,7 +112,6 @@ test('P0 compras: en escritorio un nombre largo se recorta dentro de su campo en
     for (const width of [768, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
 
-      // One reading for everything: the dialog glides to its new place after a resize.
       const [categoryCell, brandCell, unitCell] = await dialog.evaluate((node) =>
         ['categoryId', 'brandId', 'unitMeasureId'].map((id) => {
           const field = node.querySelector(`#${id}`);
@@ -137,13 +129,11 @@ test('P0 compras: en escritorio un nombre largo se recorta dentro de su campo en
         }),
       );
 
-      // Category and brand share a row: one ends before the other starts.
       expect(brandCell.top, `${width} px`).toBe(categoryCell.top);
       expect(categoryCell.right, `${width} px`).toBeLessThanOrEqual(brandCell.left);
 
       for (const cell of [categoryCell, brandCell, unitCell]) {
         expect(cell.right, `${width} px`).toBeLessThanOrEqual(cell.cellRight);
-        // The name does not fit, and what is left over stays hidden inside the field.
         expect(cell.valueRight, `${width} px`).toBeLessThanOrEqual(cell.right);
         expect(cell.clipped, `${width} px`).toBe(true);
       }

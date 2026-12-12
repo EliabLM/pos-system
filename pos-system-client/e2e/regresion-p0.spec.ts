@@ -2,8 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, isSessionCookie, loginUI } from './fixtures/auth';
 
-// Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
-// El servicio CI usa un owner; esto prueba autorización de la aplicación, NO FORCE RLS.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -32,7 +30,6 @@ test('P0 registro con name crea identidad y sesión real', async ({ page }) => {
   await expect(page).toHaveURL(/\/onboarding/);
   const user = await db.user.findFirst({ where: { email, isDeleted: false } });
   expect(user?.name).toBe(name);
-  // Better Auth guarda la contraseña en la cuenta "credential" y la sesión con su token.
   const account = await db.account.findFirst({ where: { userId: user?.id, providerId: 'credential' } });
   expect(account?.password).toBeTruthy();
   expect(await db.session.count({ where: { userId: user?.id, token: { not: null } } })).toBe(1);
@@ -67,8 +64,6 @@ test('P0 sesión A rechaza proveedor de B y no escribe compras ni stock', async 
   const beforeMovements = await db.stockMovement.count();
   await loginUI(page, OWNER);
   await selectPurchaseItems(page);
-  // Tamper de un argumento de la acción real de Next con el ID de B (no mock).
-  // Solo modificar el POST de createPurchase; todas las lecturas y la respuesta vienen del servidor real.
   let tampered = 0;
   await page.route('**/dashboard/purchases/new', async route => {
     const request = route.request();

@@ -11,9 +11,6 @@ const require = createRequire(import.meta.url);
 
 const compat = new FlatCompat({
   baseDirectory: __dirname,
-  // The plugins are dependencies of eslint-config-next, not of this project.
-  // Without this they come from pnpm's hidden hoist, shared by the whole
-  // workspace, where another project's version can win.
   resolvePluginsRelativeTo: dirname(require.resolve("eslint-config-next/package.json")),
 });
 

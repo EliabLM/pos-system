@@ -1,14 +1,3 @@
-/**
- * Prueba guardián de route handlers: cada método HTTP exportado por un
- * `route.ts` de src/app debe comprobar la sesión él mismo con getActor() o
- * requireActor(), directamente o mediante una función local que lo haga.
- *
- * El middleware no es suficiente: su `matcher` excluye las rutas que terminan
- * en extensión de imagen (.webp, .png...), así que esas peticiones llegan al
- * handler sin pasar por él.
- *
- * - PUBLIC: handlers que por diseño responden sin sesión (archivo → método → motivo).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -46,7 +35,6 @@ function walk(dir) {
 
 const isExported = (node) => !!ts.getModifiers?.(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
-/** Top-level functions of the file: name → body node. */
 function localFunctions(source) {
   const fns = new Map();
   for (const st of source.statements) {
@@ -63,7 +51,6 @@ function localFunctions(source) {
   return fns;
 }
 
-/** True when the node calls a guard or references a local function that does. */
 function reachesGuard(node, guarded) {
   let found = false;
   const visit = (n) => {
@@ -76,12 +63,10 @@ function reachesGuard(node, guarded) {
   return found;
 }
 
-/** Exported HTTP handlers of a route file that never check the session. */
 export function findUnguardedHandlers(text, fileName = 'route.ts') {
   const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const fns = localFunctions(source);
   const guarded = new Set();
-  // Fixpoint: a function that reaches a guarded function is guarded too.
   for (let changed = true; changed; ) {
     changed = false;
     for (const [name, body] of fns) {
@@ -100,7 +85,6 @@ export function findUnguardedHandlers(text, fileName = 'route.ts') {
         if (ts.isIdentifier(decl.name) && HTTP_METHODS.has(decl.name.text) && !guarded.has(decl.name.text)) {
           unguarded.push(decl.name.text);
         }
-        // export const { GET, POST } = handler(...): handlers built elsewhere.
         if (ts.isObjectBindingPattern(decl.name)) {
           for (const el of decl.name.elements) {
             if (ts.isIdentifier(el.name) && HTTP_METHODS.has(el.name.text)) unguarded.push(el.name.text);

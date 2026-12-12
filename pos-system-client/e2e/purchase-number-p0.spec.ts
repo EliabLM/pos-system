@@ -3,7 +3,6 @@ import { createPrismaClient } from '@pos/core/prisma-client';
 import { businessDayCompact } from '../src/lib/time';
 import { OWNER, loginUI } from './fixtures/auth';
 
-// PostgreSQL real + Next server action real; no number is inserted by this test.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial', retries: 0 });
@@ -36,8 +35,6 @@ test('P0 consecutivo: dos tenants y dos creaciones concurrentes reales, soft-del
     await Promise.all([loginUI(a1, OWNER), loginUI(b1, { email: 'propietario.isolation@pos.test', password: OWNER.password })]);
     await Promise.all([prepare(a1), prepare(b1)]);
     await Promise.all([save(a1), save(b1)]);
-    // Same business day (America/Bogota) the server uses for the number;
-    // the UTC day differs from 19:00 to 24:00 in Bogota.
     const day = businessDayCompact(new Date());
     const prefix = `COMP-${day}-`;
     const firstA = await db.purchase.findFirstOrThrow({ where: { organizationId: orgA.id, purchaseNumber: `${prefix}0001` }, include: { purchaseItems: true } });

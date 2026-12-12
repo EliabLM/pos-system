@@ -1,11 +1,6 @@
 import { build } from 'esbuild';
 import { dirname, resolve } from 'node:path';
 
-/**
- * Bundles a TypeScript server module with esbuild, replacing the given import
- * specifiers (exact match) with in-memory mock sources, and imports it.
- * Everything else (zod, local helpers) is bundled for real.
- */
 export async function loadWithMocks(entry, mocks) {
   const specifiers = Object.keys(mocks).map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
   const filter = new RegExp(`^(?:${specifiers.join('|')})$`);
@@ -24,7 +19,6 @@ export async function loadWithMocks(entry, mocks) {
           plugin.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({
             contents: mocks[args.path],
             loader: 'js',
-            // A mock may import a real module (a class the code under test checks with instanceof).
             resolveDir: dirname(resolve(entry)),
           }));
         },

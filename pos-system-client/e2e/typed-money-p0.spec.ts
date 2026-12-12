@@ -2,9 +2,6 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, TURNO, loginUI } from './fixtures/auth';
 
-// #261: in every money field the typed "." is a thousands mark and only "," opens
-// decimals. #263: erasing a field never changes what is typed next. The select-all
-// way on the sale screens is covered in sale-p0 and quick-sale-p0.
 const db = createPrismaClient();
 const PREFIX = 'Dinero261';
 test.describe.configure({ mode: 'serial' });
@@ -18,17 +15,13 @@ test.afterAll(async () => {
 
 const demoOrg = () => db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
 
-// Money is typed key by key; `fill` would set the whole value at once. The soft
-// assertion lets the test go on to what actually gets stored.
 async function typeMoney(input: Locator, typed: string, shown = `$${typed}`): Promise<void> {
   await input.selectText();
   await input.pressSequentially(typed);
   await expect.soft(input).toHaveValue(shown);
-  // #263: and the same after erasing it with Backspace.
   await eraseAndType(input, typed, shown);
 }
 
-// #263: erase with Backspace from the end, then type without moving the caret.
 async function eraseAndType(input: Locator, typed: string, shown = `$${typed}`): Promise<void> {
   await input.click();
   await input.press('End');
@@ -37,7 +30,6 @@ async function eraseAndType(input: Locator, typed: string, shown = `$${typed}`):
   await expect.soft(input).toHaveValue(shown);
 }
 
-// Both amounts of #263, erasing what the field holds each time.
 async function eraseTwice(input: Locator, prefix = '$'): Promise<void> {
   await eraseAndType(input, '25.000', `${prefix}25.000`);
   await eraseAndType(input, '25.000,50', `${prefix}25.000,50`);
@@ -46,7 +38,6 @@ async function eraseTwice(input: Locator, prefix = '$'): Promise<void> {
 async function pick(page: Page, combobox: Locator, option: string | RegExp): Promise<void> {
   await combobox.click();
   await page.getByRole('option', { name: option }).click();
-  // The closing list hands focus back later; typing before that loses the selection.
   await expect(combobox).toBeFocused();
 }
 
@@ -55,7 +46,6 @@ test('P0 dinero abono: «25.000» abona 25.000 y la coma abre decimales', async 
   const startedAt = new Date();
   await loginUI(page, OWNER);
 
-  // A pending sale of 30.000 to pay against.
   await page.goto('/dashboard/sales/new');
   await pick(page, page.getByRole('combobox', { name: 'Seleccionar vendedor' }), 'Vendedor Demo');
   await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
@@ -196,7 +186,6 @@ test('P0 dinero turno: base, movimiento y efectivo contado', async ({ page }) =>
 test('P0 dinero filtros de ventas: «33.000» filtra por treinta y tres mil', async ({ page }) => {
   await loginUI(page, OWNER);
   await page.goto('/dashboard/sales');
-  // The seeded sale totals 33.000. The narrow range keeps it on the first page.
   const seeded = page.getByRole('row').filter({ hasText: 'SC-000001' });
   await page.getByRole('button', { name: 'Mostrar u ocultar filtros' }).click();
   await typeMoney(page.getByLabel('Monto mínimo'), '33.000');
@@ -216,7 +205,6 @@ test('P0 dinero borrado nueva venta: precio y monto de pago', async ({ page }) =
   await page.getByRole('listitem', { name: 'Agregar Producto A a la venta' }).click();
   const price = page.getByRole('textbox', { name: 'Precio unitario de Producto A' });
   const amount = page.getByRole('textbox', { name: 'Monto para Efectivo' });
-  // A zero is shown as empty, so cents under one peso and "-" are checked apart.
   for (const input of [price, amount]) {
     await typeMoney(input, '0,50');
     await eraseAndType(input, '-25.000', '$25.000');
@@ -277,7 +265,6 @@ test('P0 dinero borrado compra con producto nuevo: costo y precio de venta', asy
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
-  // The bug shows once a figure was already typed.
   for (const label of ['Precio de Costo', 'Precio de Venta']) {
     await typeMoney(dialog.getByLabel(label), '1.000');
     await eraseTwice(dialog.getByLabel(label));
@@ -309,8 +296,7 @@ test('P0 dinero borrado al editar un producto: costo y precio de venta', async (
   await loginUI(page, OWNER);
   await page.goto('/dashboard/products');
   await page.getByPlaceholder(/Buscar/).first().fill(product.name);
-  // The debounced search redraws the table and would close an already open menu.
-  await expect(page.getByRole('row')).toHaveCount(2); // header and the product
+  await expect(page.getByRole('row')).toHaveCount(2);
   await page.getByRole('row').filter({ hasText: product.name }).getByRole('button').last().click();
   await page.getByRole('menuitem', { name: 'Editar producto' }).click();
   const sheet = page.getByRole('dialog');

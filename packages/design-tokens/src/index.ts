@@ -1,18 +1,8 @@
-/**
- * @pos/design-tokens — design tokens shared between the web client and the mobile app.
- *
- * One palette, one spacing scale, one type scale — consumed by both projects so
- * they don't diverge into two unrelated design languages. Fase 2+ populates the
- * real tokens; these are placeholders that establish the structure.
- */
-
 export const colors = {
-  // Neutrals
   background: '#ffffff',
   foreground: '#0a0a0a',
   muted: '#6b7280',
   border: '#e5e7eb',
-  // Semantic
   primary: '#2563eb',
   destructive: '#dc2626',
   success: '#16a34a',

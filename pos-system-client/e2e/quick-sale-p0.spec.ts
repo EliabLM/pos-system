@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
-// Verification queries; Next is the only writer except where a test says otherwise.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 test.describe.configure({ mode: 'serial' });
@@ -105,7 +104,6 @@ test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X 
   const seller = await db.seller.findFirstOrThrow({
     where: { organizationId: organization.id, userId: admin.id, isDeleted: false },
   });
-  // Long names are the worst case: neither may widen the dialog.
   const product = await db.product.create({
     data: {
       organizationId: organization.id,
@@ -118,7 +116,6 @@ test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X 
 
   try {
     await db.seller.update({ where: { id: seller.id }, data: { name: 'María Fernanda Rodríguez Castellanos' } });
-    // The login fixture waits for the desktop sidebar: narrow the screen afterwards.
     await loginUI(page, ADMIN);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Mostrar u ocultar el menú lateral' }).click();
@@ -127,7 +124,6 @@ test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X 
     await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(product.name);
     await page.getByRole('option', { name: new RegExp(product.name) }).click();
     await dialog.getByRole('spinbutton', { name: 'Cantidad de productos' }).fill('2');
-    // The chip may open with the shift's last seller: pick the long one.
     await dialog.getByRole('button', { name: /^Vendedor:/ }).click();
     await page.getByRole('menuitem', { name: /María Fernanda/ }).click();
     await expect(dialog.getByRole('button', { name: /^Vendedor: María Fernanda/ })).toBeVisible();
@@ -146,8 +142,6 @@ test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X 
   }
 });
 
-// #180: these cases arrange data directly and restore it. The seeded OWNER has a
-// default store (Central) and an open shift; the shift is moved to Norte.
 for (const { title, keepsDefaultStore } of [
   { title: 'sin tienda asignada, el selector abre con la tienda del turno', keepsDefaultStore: false },
   { title: 'con tienda asignada, manda la tienda del turno', keepsDefaultStore: true },
@@ -181,7 +175,6 @@ for (const { title, keepsDefaultStore } of [
       } else {
         const selector = dialog.getByRole('combobox', { name: 'Seleccionar tienda' });
         await expect(selector).toHaveText(north.store.name);
-        // Closing and reopening goes back to the shift's store.
         await selector.click();
         await page.getByRole('option', { name: 'Store Central' }).click();
         await expect(selector).toHaveText('Store Central');

@@ -1,4 +1,3 @@
-/** Guard for the destructive synthetic seed, not a production provisioning tool. */
 export class SeedTargetError extends Error {
   constructor(message: string) {
     super(message);

@@ -1,14 +1,3 @@
-/**
- * Prueba guardián: toda función exportada de un archivo 'use server' en
- * src/actions/** debe llamar a getActor() o requireActor() (src/lib/auth/actor.ts).
- *
- * - PENDING: módulos aún no migrados. Vacía desde #15: todo módulo nuevo nace
- *   migrado. Si un módulo pendiente ya cumple, la prueba falla para que se
- *   saque de la lista.
- * - PUBLIC: acciones que por diseño corren sin sesión (login, registro...).
- * - ONBOARDING: acciones del usuario con sesión pero SIN membresía; solo ahí
- *   vale requireOnboardingUser() como guard (y en ningún otro archivo).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -19,16 +8,13 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const ACTIONS_DIR = join(ROOT, 'src', 'actions');
 const GUARDS = new Set(['getActor', 'requireActor']);
 
-/** Módulos pendientes de migrar (ruta relativa a src/actions → issue). */
 const PENDING = {};
 
-/** Acciones públicas: gestionan la sesión ellas mismas (archivo → motivo). */
 const PUBLIC = {
   'auth/logout.ts': 'cierra en Better Auth la sesión de la cookie',
   'auth/getCurrentUser.ts': 'lee la sesión con requireSessionUserId()',
 };
 
-/** Onboarding: archivo → acciones que usan requireOnboardingUser(). */
 const ONBOARDING = {
   'organization/organization.action.ts': ['createOrganization'],
 };
@@ -60,7 +46,6 @@ function callsGuard(node, guards = GUARDS) {
 
 const isExported = (node) => !!ts.getModifiers?.(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
-/** Devuelve los nombres de funciones exportadas que no llaman al guard. Solo aplica a archivos 'use server'. */
 export function findUnguardedActions(text, fileName = 'action.ts', onboarding = []) {
   const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   if (!hasUseServer(source)) return [];
@@ -78,8 +63,6 @@ export function findUnguardedActions(text, fileName = 'action.ts', onboarding = 
         }
       }
     } else if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
-      // Re-exportar desde un archivo 'use server' esconde acciones al guardián.
-      // Tampoco `export type {...}`: Turbopack responde 500 con `pnpm dev` (#194).
       unguarded.push('export {...}');
     }
   }

@@ -1,8 +1,3 @@
-/**
- * Source (for esbuild mocks) of a minimal `Prisma.sql` tag: nested fragments
- * are flattened into `text` (with `?` for each bound value) and `values`, so a
- * fake `$queryRaw` can audit which organization/store a query is bound to.
- */
 export const PRISMA_SQL_MOCK = `
   class Sql {
     constructor(text, values) { this.text = text; this.values = values; }

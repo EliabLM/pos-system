@@ -2,10 +2,6 @@ import { test, expect } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, CONFLICT, OWNER, loginUI } from './fixtures/auth';
 
-// #230: otra caja se lleva unidades mientras la venta está abierta y el cobro se
-// rechaza. Al propietario se le ofrece aprobarla (#328), al administrador enviarla
-// para aprobación (#326) y su venta rápida ajusta la cantidad.
-// Cada prueba usa un producto propio; la «otra caja» es un cambio directo del stock.
 const db = createPrismaClient();
 const productIds: string[] = [];
 test.afterAll(async () => {
@@ -74,7 +70,6 @@ test('P0 stock: al propietario sin stock un popup le dice lo que falta; rechazar
 
   await popup.getByRole('button', { name: 'Rechazar' }).click();
 
-  // Vuelve al carrito como estaba, sin registrar nada.
   await expect(popup).toBeHidden();
   await expect(sodaQuantity).toHaveValue('4');
   await expect(page.getByRole('combobox', { name: 'Seleccionar vendedor' })).toHaveText('Vendedor Demo');
@@ -128,7 +123,6 @@ test('P0 stock: al administrador rechazado se le conserva el carrito y envía la
   await sellStockElsewhere(soda.id, 2);
   await page.getByRole('button', { name: 'Crear Factura' }).click();
 
-  // #326: no se recorta el carrito; se ve lo que falta y se ofrece pedir aprobación.
   await expect(page.getByText('No hay stock suficiente: revisa lo que falta y envía la venta para aprobación')).toBeVisible();
   await expect(sodaQuantity).toHaveValue('4');
   await expect(page.getByText('Faltan 2 (quedan 2)')).toBeVisible();
@@ -174,14 +168,12 @@ test('P0 stock: la venta rápida rechazada baja la cantidad y, si no queda nada,
   await expect(page.getByText(`Ya no queda ${soda.name}; lo quitamos de la venta`)).toBeVisible();
   await expect(dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' })).toBeVisible();
   await expect(charge).toBeDisabled();
-  // #254: el formulario queda limpio y conserva la tienda.
   const validationErrors = dialog.getByText(/es requerid[oa]|debe ser|cantidad mínima|Máximo 2 decimales/);
   await expect(validationErrors).toHaveCount(0);
   await expect(dialog.getByText(storeName, { exact: true })).toBeVisible();
   expect(await soldQuantities(soda.id)).toEqual([]);
   expect(await stockOf(soda.id)).toBe(0);
 
-  // Listo para elegir otro; quitarlo a mano tampoco deja errores.
   await dialog.getByRole('combobox', { name: 'Buscar producto para filtrar' }).fill(water.name);
   await page.getByRole('option', { name: new RegExp(water.name) }).click();
   await expect(charge).toBeEnabled();

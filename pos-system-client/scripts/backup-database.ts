@@ -1,29 +1,3 @@
-/**
- * ============================================
- * SCRIPT DE BACKUP DE BASE DE DATOS
- * ============================================
- *
- * Crea un backup completo de la base de datos PostgreSQL
- * Usa pg_dump para exportar toda la estructura y datos
- *
- * Uso:
- *   pnpm tsx scripts/backup-database.ts [options]
- *
- * Opciones:
- *   --suffix=text      Sufijo para el nombre del archivo (default: timestamp)
- *   --output-dir=path  Directorio de salida (default: ./backups)
- *   --schema-only      Solo backup del schema, sin datos
- *   --data-only        Solo backup de datos, sin schema
- *   --compress         Comprimir backup con gzip
- *
- * Ejemplos:
- *   pnpm tsx scripts/backup-database.ts
- *   pnpm tsx scripts/backup-database.ts --suffix=pre-migration
- *   pnpm tsx scripts/backup-database.ts --compress
- *
- * ============================================
- */
-
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as fs from 'fs';
@@ -32,7 +6,6 @@ import { createPrismaClient } from '@pos/core/prisma-client';
 
 const execAsync = promisify(exec);
 
-// Configuración
 const config = {
   suffix: process.argv.find(arg => arg.startsWith('--suffix='))?.split('=')[1],
   outputDir: process.argv.find(arg => arg.startsWith('--output-dir='))?.split('=')[1] || './backups',
@@ -42,7 +15,6 @@ const config = {
   databaseUrl: process.env.DIRECT_URL || process.env.DATABASE_URL || '',
 };
 
-// Colores para consola
 const colors = {
   reset: '\x1b[0m',
   bright: '\x1b[1m',
@@ -65,22 +37,16 @@ function formatBytes(bytes: number): string {
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 }
 
-// ============================================
-// FUNCIÓN PRINCIPAL DE BACKUP
-// ============================================
-
 async function backupDatabase() {
   log('\n' + '='.repeat(60), colors.bright);
   log('  BACKUP DE BASE DE DATOS', colors.bright);
   log('='.repeat(60) + '\n', colors.bright);
 
   try {
-    // 1. Validar configuración
     if (!config.databaseUrl) {
       throw new Error('DATABASE_URL o DIRECT_URL no está definido en .env');
     }
 
-    // Parsear URL de base de datos
     const dbUrl = new URL(config.databaseUrl);
     const dbConfig = {
       host: dbUrl.hostname,
@@ -96,13 +62,11 @@ async function backupDatabase() {
     log(`   Database: ${dbConfig.database}`, colors.reset);
     log(`   Username: ${dbConfig.username}\n`, colors.reset);
 
-    // 2. Crear directorio de backups si no existe
     if (!fs.existsSync(config.outputDir)) {
       fs.mkdirSync(config.outputDir, { recursive: true });
       log(`📁 Directorio de backups creado: ${config.outputDir}`, colors.green);
     }
 
-    // 3. Generar nombre de archivo
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
     const suffix = config.suffix || timestamp;
     const extension = config.compress ? '.sql.gz' : '.sql';
@@ -111,7 +75,6 @@ async function backupDatabase() {
 
     log(`📝 Archivo de backup: ${filename}\n`, colors.cyan);
 
-    // 4. Construir comando pg_dump
     let pgDumpCmd = `PGPASSWORD="${dbConfig.password}" pg_dump`;
     pgDumpCmd += ` -h ${dbConfig.host}`;
     pgDumpCmd += ` -p ${dbConfig.port}`;
@@ -136,7 +99,6 @@ async function backupDatabase() {
 
     pgDumpCmd += ` > "${filepath}"`;
 
-    // 5. Obtener estadísticas antes del backup
     const prisma = createPrismaClient();
     const stats = {
       users: await prisma.user.count(),
@@ -152,7 +114,6 @@ async function backupDatabase() {
     log(`   Ventas:         ${stats.sales}`, colors.reset);
     log(`   Productos:      ${stats.products}\n`, colors.reset);
 
-    // 6. Ejecutar backup
     log('🔄 Ejecutando backup...', colors.blue);
     const startTime = Date.now();
 
@@ -161,7 +122,6 @@ async function backupDatabase() {
     const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     log(`✅ Backup completado en ${duration}s\n`, colors.green);
 
-    // 7. Verificar archivo creado
     if (!fs.existsSync(filepath)) {
       throw new Error('El archivo de backup no fue creado');
     }
@@ -175,7 +135,6 @@ async function backupDatabase() {
     log(`   Tamaño:   ${fileSize}`, colors.reset);
     log(`   Fecha:    ${fileStats.mtime.toLocaleString()}\n`, colors.reset);
 
-    // 8. Crear archivo de metadatos
     const metadataFilename = filename.replace(extension, '.json');
     const metadataPath = path.join(config.outputDir, metadataFilename);
 
@@ -197,7 +156,6 @@ async function backupDatabase() {
     fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2));
     log(`📋 Metadatos guardados: ${metadataFilename}\n`, colors.green);
 
-    // 9. Listar backups existentes
     const backupFiles = fs.readdirSync(config.outputDir)
       .filter(f => f.endsWith('.sql') || f.endsWith('.sql.gz'))
       .sort()
@@ -218,14 +176,12 @@ async function backupDatabase() {
       log('', colors.reset);
     }
 
-    // 10. Recomendaciones
     log('💡 Recomendaciones:', colors.cyan);
     log(`   1. Verificar el backup: psql < ${filepath}`, colors.reset);
     log(`   2. Guardar en lugar seguro (cloud storage)`, colors.reset);
     log(`   3. Probar restauración en staging`, colors.reset);
     log(`   4. Mantener múltiples backups (rotación)\n`, colors.reset);
 
-    // 11. Comando de restauración
     log('🔄 Para restaurar este backup:', colors.yellow);
     if (config.compress) {
       log(`   gunzip -c ${filepath} | psql -h ${dbConfig.host} -U ${dbConfig.username} -d ${dbConfig.database}\n`, colors.cyan);
@@ -253,10 +209,6 @@ async function backupDatabase() {
   }
 }
 
-// ============================================
-// FUNCIÓN DE LIMPIEZA DE BACKUPS ANTIGUOS
-// ============================================
-
 async function cleanupOldBackups(keepLast = 10) {
   log('\n🧹 Limpiando backups antiguos...', colors.blue);
 
@@ -282,7 +234,6 @@ async function cleanupOldBackups(keepLast = 10) {
       fs.unlinkSync(file.path);
       log(`      - ${file.name}`, colors.reset);
 
-      // Eliminar archivo de metadatos asociado
       const metadataPath = file.path.replace(/\.sql(\.gz)?$/, '.json');
       if (fs.existsSync(metadataPath)) {
         fs.unlinkSync(metadataPath);
@@ -295,15 +246,10 @@ async function cleanupOldBackups(keepLast = 10) {
   }
 }
 
-// ============================================
-// EJECUTAR SCRIPT
-// ============================================
-
 async function main() {
   try {
     const result = await backupDatabase();
 
-    // Limpiar backups antiguos (mantener últimos 10)
     if (process.argv.includes('--cleanup')) {
       await cleanupOldBackups(10);
     }
@@ -315,7 +261,6 @@ async function main() {
   }
 }
 
-// Ejecutar si es el módulo principal
 if (require.main === module) {
   main();
 }

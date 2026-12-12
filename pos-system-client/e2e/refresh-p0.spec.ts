@@ -2,8 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { OWNER, CONFLICT, loginUI } from './fixtures/auth';
 
-// #229: las pantallas se ponen al día solas. Dos navegadores, como en un negocio
-// real: la caja vende y el propietario lo ve en su panel sin recargar nada.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 
@@ -30,7 +28,6 @@ test('P0 refresco: la venta de la caja aparece en el panel del propietario en me
   await expect(transactionsToday(dashboard)).toHaveText(/^\d+$/);
   const before = Number(await transactionsToday(dashboard).innerText());
 
-  // El indicador avanza solo.
   const first = await secondsSinceUpdate(dashboard);
   await expect.poll(() => secondsSinceUpdate(dashboard)).toBeGreaterThan(first);
 

@@ -1,8 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 
-// #11: registro libre → onboarding → crear negocio → el usuario es OWNER de él.
-// Consultas de verificación, nunca mutaciones directas: el actor de las escrituras es Next.
 const db = createPrismaClient();
 test.afterAll(async () => db.$disconnect());
 
@@ -20,11 +18,9 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/onboarding/);
 
-  // El registro no crea membresía: sin rol ni organización hasta el onboarding.
   const user = await db.user.findFirstOrThrow({ where: { email, isDeleted: false } });
   expect(await db.membership.count({ where: { userId: user.id } })).toBe(0);
 
-  // Sin membresía no entra al dashboard.
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/onboarding/);
 
@@ -47,8 +43,6 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
   expect(org.isActive).toBe(true);
 });
 
-// CC-POS-24: NIT único por negocio. El segundo negocio con el mismo NIT (escrito
-// con otro formato) ve el mensaje junto al campo y no pierde lo que escribió.
 test('NIT repetido: el formulario muestra el mensaje junto al campo y conserva lo escrito', async ({ browser }) => {
   const digits = String(Date.now()).slice(-9);
   const formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}-1`;

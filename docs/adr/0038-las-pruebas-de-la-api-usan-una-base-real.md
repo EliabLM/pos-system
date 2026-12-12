@@ -22,6 +22,8 @@ Corren con `pnpm test:db` en `pos-system-client`, con las mismas dos conexiones.
 - **Una carrera que no se provoca con un bloqueo se repite varias rondas** (dos altas con el mismo código), porque en una sola las dos peticiones pueden no cruzarse.
 - **Una espera que demuestra un límite tiene que superarlo.** La prueba de ajustes sobre un producto ocupado retiene el bloqueo más de los 5 segundos que Prisma da por defecto a una transacción. Con menos pasaría aunque la action perdiera su `TRANSACTION_OPTIONS`.
 
+- **Sin Next no hay cabeceras.** `test/request-headers.ts` reemplaza `headers()` de `next/headers` y se importa antes que las actions: un módulo ES lee las exportaciones de `next/headers` una sola vez, al cargarlo. Ampliado en la limpieza de comentarios (#436).
+
 ## La paridad con la web
 
 Las pruebas de reportes y del dashboard llaman también a las server actions reales de la web y comparan. Solo se reemplaza la sesión, porque ahí no hay Next. De ahí salen dos rarezas:

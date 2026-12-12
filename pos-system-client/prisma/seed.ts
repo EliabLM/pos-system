@@ -1,31 +1,3 @@
-/**
- * ============================================
- * SEED IDEMPOTENTE — POS System (pos-system-client)
- * ============================================
- *
- * Puebla la DB local (docker compose) con un mínimo determinista de datos para
- * que la suite E2E de Playwright encuentre siempre el mismo estado en cada
- * corrida. Ver `docs/features/testing/playwright-test-plan.md` §5.
- *
- * Estrategia: deleteMany en orden inverso a las FKs y luego create en orden
- * correcto. Los IDs cambian por corrida (UUIDv7) — los specs deben resolver IDs
- * por UI o por consulta, nunca hardcodearlos.
- *
- * Ejecutar desde `pos-system-client/`:
- *   POS_SEED_ALLOW_RESET=1 pnpm db:seed # borra y recrea SOLO datos sintéticos
- *
- * Conexión: usa `process.env.DATABASE_URL`. Cuando se corre desde el host contra
- * el stack docker debe apuntar a `postgresql://pos:pos@localhost:5432/pos`.
- * Dentro del contenedor client apunta a `db:5432` (ya inyectado por compose).
- *
- * Contraseñas sembradas (todas cumplen la regex del registro):
- *   propietario@pos.test     → Propietario123!
- *   administrador@pos.test    → Administrador123!
- *   conflict@pos.test  → Conflict123!
- *   lock@pos.test      → Lock123!
- *   trash@pos.test     → Trash123!   (isDeleted=true)
- */
-
 import { Prisma, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '@pos/core/prisma/client';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import bcrypt from 'bcrypt';
@@ -44,9 +16,6 @@ async function hash(plain: string): Promise<string> {
 async function seed(prisma: Prisma.TransactionClient) {
   console.info('🌱 Seed: iniciando (reemplazo transaccional)...');
 
-  // ============================================================
-  // 1. BORRAR (orden inverso a FKs)
-  // ============================================================
   await prisma.pendingSalePayment.deleteMany({});
   await prisma.pendingSaleItem.deleteMany({});
   await prisma.pendingSale.deleteMany({});
@@ -79,9 +48,6 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.legacyIdMap.deleteMany({});
   console.info('🧹 Seed: registros previos eliminados.');
 
-  // ============================================================
-  // 2. ORGANIZATION + STORES
-  // ============================================================
   const org = await prisma.organization.create({
     data: {
       name: SEED_ORG_NAME,
@@ -106,7 +72,7 @@ async function seed(prisma: Prisma.TransactionClient) {
       department: 'Cundinamarca',
       phone: '+57 301 111 1111',
       saleNumberPrefix: 'SC',
-      lastSaleNumber: 1, // siguiente venta creada por test = SC-000002
+      lastSaleNumber: 1,
       isActive: true,
       isDeleted: false,
     },
@@ -128,11 +94,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // ============================================================
-  // 2b. CASH REGISTERS (CC-POS-38)
-  // ============================================================
-  // Every store starts with its "Caja principal", like the app does. Central
-  // gets a second one so list tests have more than one.
   await prisma.cashRegister.create({
     data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja principal' },
   });
@@ -142,7 +103,6 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.cashRegister.create({
     data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 3' },
   });
-  // Free caja for the dedicated shift E2E user (#77).
   await prisma.cashRegister.create({
     data: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja turnos' },
   });
@@ -150,9 +110,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     data: { organizationId: org.id, storeId: storeNorte.id, name: 'Caja principal' },
   });
 
-  // ============================================================
-  // 3. USERS (active = admin, seller; auxiliares para tests)
-  // ============================================================
   const ownerPass = await hash('Propietario123!');
   const adminPass = await hash('Administrador123!');
   const conflictPass = await hash('Conflict123!');
@@ -160,14 +117,11 @@ async function seed(prisma: Prisma.TransactionClient) {
   const trashPass = await hash('Trash123!');
   const turnoPass = await hash('Turno123!');
 
-  // #69: Better Auth reads the password from the credential account.
   const createCredential = (userId: string, password: string) =>
     prisma.account.create({
       data: { userId, providerId: 'credential', accountId: userId, password },
     });
 
-  // D3.3: users son identidades globales; la tenancy (org, store, role) vive
-  // en memberships. Cada user activo recibe su membership ACTIVE.
   const createUserWithMembership = async (input: {
     email: string;
     name: string;
@@ -201,7 +155,6 @@ async function seed(prisma: Prisma.TransactionClient) {
       },
     });
 
-    // #75: every live member has its own seller, named after the user.
     if (!input.deleted) {
       await prisma.seller.create({
         data: { organizationId: org.id, userId: user.id, name: input.name },
@@ -225,7 +178,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     role: MembershipRole.ADMIN,
   });
 
-  // Dedicated ADMIN for the full shift E2E (#77): starts without an open turno.
   await createUserWithMembership({
     email: 'turno@pos.test',
     name: 'Tina Turnos',
@@ -233,7 +185,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     role: MembershipRole.ADMIN,
   });
 
-  // Auxiliares de prueba — no tasks de login activo por defecto.
   await createUserWithMembership({
     email: 'conflict@pos.test',
     name: 'Connor Conflicto',
@@ -253,12 +204,9 @@ async function seed(prisma: Prisma.TransactionClient) {
     name: 'Trisha Borrada',
     passwordHash: trashPass,
     role: MembershipRole.ADMIN,
-    deleted: true, // escenario E034 / E146
+    deleted: true,
   });
 
-  // ============================================================
-  // 4. PARAMETRIZACIÓN
-  // ============================================================
   const categories = await Promise.all(
     ['Bebidas', 'Snacks', 'Licores'].map((name) =>
       prisma.category.create({
@@ -299,9 +247,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     ),
   );
 
-  // ============================================================
-  // 5. VENDEDORES (#75) — uno activo y uno inactivo para los escenarios
-  // ============================================================
   const sellerDemo = await prisma.seller.create({
     data: { organizationId: org.id, name: 'Vendedor Demo', isActive: true, isDeleted: false },
   });
@@ -309,9 +254,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     data: { organizationId: org.id, name: 'Vendedor Inactivo', isActive: false, isDeleted: false },
   });
 
-  // ============================================================
-  // 6. SUPPLIERS + CUSTOMERS
-  // ============================================================
   const suppliers = await Promise.all(
     [
       { name: 'Distrib SA', contactName: 'David', taxId: '1111', email: 'distrib@pos.test', phone: '3001' },
@@ -335,14 +277,10 @@ async function seed(prisma: Prisma.TransactionClient) {
     ),
   );
 
-  // ============================================================
-  // 7. PRODUCTS (stocks variados para los escenarios de venta)
-  // ============================================================
   const [catBebidas, , catLicores] = categories;
   const [brandA, brandB] = brands;
   const [unitU] = unitMeasures;
 
-  // 5 productos + 1 inactivo + 1 soft-deleted para E055/E062.
   const productsSeed = [
     { name: 'Producto A', barcode: 'BC001', sku: 'SKU001', costPrice: 5_000, salePrice: 7_500, currentStock: 100, minStock: 10, categoryId: catBebidas.id, brandId: brandA.id, unitMeasureId: unitU.id, isActive: true, isDeleted: false },
     { name: 'Producto B', barcode: 'BC002', sku: 'SKU002', costPrice: 12_000, salePrice: 18_000, currentStock: 50, minStock: 5, categoryId: catBebidas.id, brandId: brandB.id, unitMeasureId: unitU.id, isActive: true, isDeleted: false },
@@ -376,9 +314,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     ),
   );
 
-  // ============================================================
-  // 8. SYSTEM CONFIG (opcional, para onboarding consistente)
-  // ============================================================
   await prisma.systemConfig.create({
     data: {
       organizationId: org.id,
@@ -390,9 +325,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // ============================================================
-  // 9. VENTA HISTÓRICA PAID (SC-000001) + STOCK MOVEMENT OUT
-  // ============================================================
   const [productA, productB] = products;
   const [cashPM] = paymentMethods;
   const [customerJuan] = customers;
@@ -404,9 +336,6 @@ async function seed(prisma: Prisma.TransactionClient) {
   const subtotal = saleItems.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
   const total = subtotal;
 
-  // Historical shift (CC-POS-39): the seeded sale was made in a shift that is
-  // already closed. Sales can only be inserted while their shift is OPEN, so
-  // the shift is created open, the sale written, and then closed with its arqueo.
   const centralPrincipal = await prisma.cashRegister.findFirstOrThrow({
     where: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja principal' },
   });
@@ -450,7 +379,6 @@ async function seed(prisma: Prisma.TransactionClient) {
         isDeleted: false,
       },
     });
-    // Descuento de stock manual (el seed no invoca createSale → replicar).
     const previous = it.product.currentStock;
     const next = previous - it.quantity;
     await prisma.product.update({
@@ -498,8 +426,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // Open shifts for the accounts that sell in the existing E2E specs, so those
-  // specs keep working under ADR 0001. Each account has at most one open turno.
   const centralCaja2 = await prisma.cashRegister.findFirstOrThrow({
     where: { organizationId: org.id, storeId: storeCentral.id, name: 'Caja 2' },
   });
@@ -534,9 +460,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // ============================================================
-  // 10. PURCHASE PENDING (para E107/E108 — recibir/cancelar)
-  // ============================================================
   const [supplierDistrib] = suppliers;
   const purchase = await prisma.purchase.create({
     data: {
@@ -560,9 +483,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // ============================================================
-  // 10. AUDIT LOG (sembrado mínimo para reports/auditoría futura)
-  // ============================================================
   await prisma.auditLog.create({
     data: {
       actorUserId: admin.id,
@@ -575,8 +495,6 @@ async function seed(prisma: Prisma.TransactionClient) {
     },
   });
 
-  // Segunda organización independiente para regresión de autorización/tenant.
-  // Nombres y códigos iguales son intencionales: deben poder coexistir por org.
   const isolationOrg = await prisma.organization.create({
     data: { name: 'Pos Isolation Org', email: 'isolation@pos.test', nit: '900654321-0' },
   });
