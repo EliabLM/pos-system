@@ -4,21 +4,16 @@ import type { Actor } from '@/lib/auth/actor';
 import { getShiftsForActor } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-51: the shift history is paged (cursor), newest first, and keeps the
- * scope by role. Runs against real PostgreSQL (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-100-${Date.now()}`;
 const PAGE = 50;
-const ADMIN_A_SHIFTS = 60; // OWNER sees 60 + 20 = 80 (> one page)
+const ADMIN_A_SHIFTS = 60;
 const ADMIN_B_SHIFTS = 20;
 
 let organizationId: string;
@@ -49,8 +44,6 @@ before(async () => {
   }
   [adminA, adminB, owner] = created;
 
-  // One closed shift per hour, from 2026-01-01 on; A owns the even ones until
-  // it runs out, B the rest, so ownership interleaves in time.
   const day = 24 * 60 * 60 * 1000;
   const start = Date.parse('2026-01-01T05:00:00Z');
   const data = Array.from({ length: ADMIN_A_SHIFTS + ADMIN_B_SHIFTS }, (_, index) => {
@@ -69,7 +62,6 @@ before(async () => {
       difference: 0,
     };
   });
-  // 80 rows: A gets 60 (index % 4 != 3), B gets 20.
   await db.cashShift.createMany({ data });
 });
 

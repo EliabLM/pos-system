@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -9,11 +8,6 @@ import { auth } from '@/lib/auth/better-auth';
 import { createStockMovement } from './stock-movement.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-53 (#104): ajustes de stock que chocan, con la server action real y
- * una sesión real contra PostgreSQL (`pnpm test:db`). Solo se reemplaza
- * `next/headers`, porque aquí no hay una petición de Next.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -23,7 +17,6 @@ const db = ownerDb();
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-104-${Date.now()}`;
 const PASSWORD = 'Concurrencia#2026';
-/** Longer than Prisma's default interactive transaction timeout (5 s). */
 const SLOW_LOCK_MS = 6000;
 
 let organizationId: string;
@@ -75,7 +68,6 @@ const newProduct = async (label: string) =>
 const lockProduct = (tx: Prisma.TransactionClient, productId: string) =>
   tx.$queryRaw`SELECT 1 FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
 
-/** Resolves once some backend of this database is waiting for a lock. */
 const waitForBlockedQuery = async () => {
   for (let attempt = 0; attempt < 200; attempt++) {
     const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
@@ -114,8 +106,6 @@ test('un ajuste que choca en un bloqueo mutuo responde 409 y no deja cambios', a
   const productId = await newProduct('bloqueo');
   let adjustment: ReturnType<typeof createStockMovement> | undefined;
 
-  // The action locks the product and then needs the user row (foreign key of the
-  // movement); this transaction takes them in the opposite order.
   await db.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`;

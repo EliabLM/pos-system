@@ -17,6 +17,7 @@ La web, la API, el dashboard y el asistente muestran las mismas ventas. Si cada 
 
 ## Consecuencias
 
+- **La web no convierte a `Date` los días que filtran reportes, dashboard y turnos** (`businessDateInput`). Una fecha sola (`YYYY-MM-DD`) es ese día de Colombia; convertida sería la medianoche UTC, que en Bogotá es el día anterior.
 - Las funciones de `report-queries.ts` no autorizan. El caso de uso comprueba el rol antes y les pasa la organización y la tienda. `collectedByPaymentMethod` es igual: lo usan un reporte del propietario y el dashboard, que ve cualquier miembro.
 - El dashboard no lleva costo ni margen, porque también lo lee el administrador (#126). Este ve siempre su tienda, pida la que pida.
 - Las alertas de stock se ordenan por urgencia antes de recortar la lista: un producto crítico puede tener más unidades que uno leve. El stock es de la organización; el promedio de ventas, de la tienda que ve la persona.

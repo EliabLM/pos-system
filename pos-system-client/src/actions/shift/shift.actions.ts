@@ -34,7 +34,6 @@ import { shiftsFilterSchema } from './shift.schemas';
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-/** Cajas the actor can open a shift in; an ADMIN only sees its assigned store (core rule). */
 export const getShiftOptions = async (
   storeId?: string
 ): Promise<ActionResponse<Serialized<ShiftOption>[] | null>> => {
@@ -49,7 +48,6 @@ export const getShiftOptions = async (
   }
 };
 
-/** Open shift of the session user, with the last seller used in it. */
 export const getMyOpenShift = async (): Promise<ActionResponse<Serialized<OpenShiftContext> | null>> => {
   try {
     const actor = await requireActor();
@@ -78,7 +76,6 @@ export const openShift = async (
   }
 };
 
-/** Register a retiro or ingreso in the responsible administrator's open shift. */
 export const recordShiftMovement = async (
   shiftId: string,
   input: RecordShiftMovementInput
@@ -97,7 +94,6 @@ export const recordShiftMovement = async (
   }
 };
 
-/** First close step: the count, then POS shows expected and difference. */
 export const countShiftClose = async (
   shiftId: string,
   input: CountShiftInput

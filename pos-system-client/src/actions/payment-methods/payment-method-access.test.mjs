@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de medios de pago (#13): el administrador los lista para cobrar; administrarlos es del propietario.
 const paymentMethod = await load('src/actions/payment-methods/payment-methods.action.ts');
 
 const actions = {

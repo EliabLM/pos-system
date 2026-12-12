@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Input contracts for sales actions. Zod objects strip unknown keys, so
- * fields such as `organizationId`, `userId`, `subtotal` or `total` sent by
- * the client never reach Prisma: tenancy and identity come from the actor.
- */
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const money = z
   .number('El monto debe ser un número')
@@ -26,7 +21,6 @@ export const saleItemInputSchema = z.object({
   productId: id,
   unitMeasureId: id.nullish(),
   quantity,
-  /** Solo el propietario puede fijar otro precio; si falta, se usa el precio del producto. */
   unitPrice: money.optional(),
 });
 
@@ -50,7 +44,6 @@ export const createSaleInputSchema = z.object({
   }),
   saleItems: z.array(saleItemInputSchema).min(1, 'La venta debe tener al menos un artículo').max(500),
   salePayments: z.array(salePaymentInputSchema).max(50).optional(),
-  /** Solo el propietario: aprueba vender lo que falte (#328). */
   approveWithoutStock: z.boolean().optional(),
 });
 
@@ -68,7 +61,6 @@ export const saleFiltersSchema = z
   })
   .optional();
 
-/** The sales table pages by cursor: `nextCursor` of the previous page. */
 export const saleCursorSchema = z
   .object({
     cursor: z.string().max(200).optional(),

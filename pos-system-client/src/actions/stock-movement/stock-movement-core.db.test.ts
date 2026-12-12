@@ -6,19 +6,12 @@ import { recordStockEntries, recordStockMovements } from '@pos/core/stock-moveme
 import { createStockMovementInputSchema } from './stock-movement.schemas';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-09: movimientos de stock del núcleo, como los llama la web, contra
- * PostgreSQL real (`pnpm test:db`). Crea sus productos en la organización
- * demo y los borra al final. La API los prueba por HTTP en
- * `pos-system-server/src/stock/stock-movements.db.test.ts`.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-17-SM-${Date.now()}`;
 let organizationId: string;
@@ -54,7 +47,6 @@ const move = (productId: string, type: 'IN' | 'OUT' | 'ADJUSTMENT', quantity: nu
     return movement;
   });
 
-/** What the recepción of a compra writes: Entradas in its own transaction. */
 const receive = (productId: string, quantity: number) =>
   app.$transaction((tx) =>
     recordStockEntries(tx, { organizationId, userId }, [

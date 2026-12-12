@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// getCurrentUser: vista user + membresía activa que consumen el store y la UI.
-// El usuario sale de la sesión (Better Auth, vía actor), nunca de parámetros.
 const state = {};
 globalThis.__currentUserTest = state;
 

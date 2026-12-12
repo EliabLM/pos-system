@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -6,11 +5,6 @@ import { auth } from '@/lib/auth/better-auth';
 import { createProduct } from './products.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #239: two simultaneous saves of the same code pass the previous check, so the
- * unique index rejects one of them. The message must still name the code
- * (`pnpm test:db`; only `next/headers` is replaced).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -44,7 +38,6 @@ const cases = [
 
 for (const [field, message] of cases) {
   test(`dos altas simultáneas con el mismo ${field}: una se crea y la otra lo explica`, async () => {
-    // Several rounds: each pair may or may not overlap inside the database.
     for (let round = 0; round < 5; round++) {
       const create = (n: number) =>
         createProduct({

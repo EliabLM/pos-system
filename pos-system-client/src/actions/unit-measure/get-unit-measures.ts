@@ -6,7 +6,6 @@ import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 
-/** Unit measures of the actor's organization. Any member can read them. */
 export const getUnitMeasures = async (isActive?: boolean): Promise<ActionResponse<UnitMeasure[] | null>> => {
   try {
     const actor = await requireActor();

@@ -17,17 +17,6 @@ import { prisma } from '../utils';
 import { ruleErrorResponse } from '../transaction-errors';
 import { idSchema, updateUserInputSchema, userFiltersSchema } from './user.schemas';
 
-// ============================================================
-// D3.3: users es identidad global; la tenancy (org, store, role) vive en
-// memberships. Las reglas viven en `@pos/core/users` (#355), las mismas que usa
-// la API; estas actions validan la entrada y traducen la respuesta.
-//
-// Autorización (#11): todo sale de requireActor(). Solo el propietario gestiona
-// usuarios y solo los de SU organización; no hay acciones multi-organización.
-// Los administradores entran solo por invitación (#20, src/actions/invitation).
-// ============================================================
-
-/** The person as the web shows it: the user with the membership of the actor's organization. */
 export type UserWithTenancy = MemberWithTenancy;
 
 export interface UpdateUserInput {
@@ -66,7 +55,6 @@ const handleError = (error: unknown, context: string) => {
   return { status: 500, message: 'Error interno del servidor', data: null };
 };
 
-// GET MANY — usuarios de la organización del actor (vía memberships)
 export const getUsers = async (
   filters?: UserFilters,
   includeDeleted: boolean = false
@@ -84,7 +72,6 @@ export const getUsers = async (
   }
 };
 
-// GET ONE — el propietario ve usuarios de su organización; el administrador solo a sí mismo
 export const getUserById = async (
   userId: string
 ): Promise<ActionResponse<UserWithTenancy | null>> => {
@@ -99,7 +86,6 @@ export const getUserById = async (
   }
 };
 
-// UPDATE — campos de identidad en users; role/store en el membership de la org
 export const updateUser = async (
   userId: string,
   updateData: UpdateUserInput
@@ -118,7 +104,6 @@ export const updateUser = async (
   }
 };
 
-// ACTIVATE/DEACTIVATE USER
 export const toggleUserStatus = async (
   userId: string,
   isActive: boolean
@@ -139,8 +124,6 @@ export const toggleUserStatus = async (
   }
 };
 
-// SOFT DELETE — la baja: usuario + su membership en la organización del actor,
-// con su vendedor, sus sesiones y sus asistentes (#90, #336)
 export const softDeleteUser = async (userId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

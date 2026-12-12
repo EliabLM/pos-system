@@ -9,19 +9,12 @@ import {
 } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-43: cierre forzado del propietario against real PostgreSQL
- * (`pnpm test:db`). The OWNER closes, with its own count, the shift an ADMIN
- * left open; the shift is marked forced and the caja and the responsible can
- * open a new one. An ADMIN never closes the shift of another.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-81-${Date.now()}`;
 
@@ -57,7 +50,6 @@ before(async () => {
       data: { email: `${TAG.toLowerCase()}-${index}@test.co`, name: `${TAG} ${index}`, emailVerified: true },
     });
     userIds.push(user.id);
-    // The last one claims OWNER in its session but is an ADMIN in the database.
     const stored = index === 3 ? 'ADMIN' : role;
     await db.membership.create({
       data: { userId: user.id, organizationId, role: stored, status: 'ACTIVE' },
@@ -79,14 +71,12 @@ after(async () => {
   await db.$disconnect();
 });
 
-/** The two steps of a close that matches. */
 async function countAndClose(actor: Actor, shiftId: string, countedCash: number) {
   const counted = await countShiftCloseForActor(app, actor, shiftId, { countedCash });
   assert.equal(counted.status, 200, counted.message);
   return closeShiftForActor(app, actor, shiftId, {});
 }
 
-/** Opens a fresh shift for the actor so each test does not rely on the previous one. */
 async function openFresh(actor: Actor, cashRegisterId: string, base: number) {
   await db.cashShift.deleteMany({ where: { organizationId, status: 'OPEN', openedById: actor.userId } });
   const opened = await openShiftForActor(app, actor, { cashRegisterId, base });

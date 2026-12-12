@@ -4,17 +4,12 @@ import type { Actor } from '@/lib/auth/actor';
 import { getShiftsForActor, getShiftReportForActor } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-44: turnos del día de una caja y reporte de cierre completo against
- * real PostgreSQL (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-82-${Date.now()}`;
 
@@ -27,7 +22,6 @@ let adminB: Actor;
 let owner: Actor;
 const shiftIds: Record<string, string> = {};
 
-// 2026-03-10 and 2026-03-11 in America/Bogota (UTC-5).
 const at = (iso: string) => new Date(`${iso}-05:00`);
 
 before(async () => {
@@ -84,7 +78,6 @@ before(async () => {
     });
     shiftIds[key] = shift.id;
   };
-  // Caja 0, day 10: a long shift and a short one; caja 0, day 11; caja 1, day 10 (adminB).
   await closed('long', registerIds[0], adminA.userId, '2026-03-10T08:00:00', '2026-03-10T14:00:00');
   await closed('short', registerIds[0], adminA.userId, '2026-03-10T20:00:00', '2026-03-10T20:05:00');
   await closed('nextDay', registerIds[0], adminA.userId, '2026-03-11T08:00:00', '2026-03-11T09:00:00');

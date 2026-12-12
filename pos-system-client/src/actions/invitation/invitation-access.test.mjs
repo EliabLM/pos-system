@@ -2,10 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Invitaciones (#20): solo el propietario invita, a SU organización y con rol ADMIN.
-// Las reglas viven en `@pos/core/invitations` (#356) y se prueban contra
-// PostgreSQL en pos-system-server/src/invitations/invitations.db.test.ts.
-// Esta prueba cubre la frontera de la web: actor, validación y traducción de errores.
 const INVITATION = '00000000-0000-4000-8000-0000000000e1';
 const STORE = '00000000-0000-4000-8000-0000000000c1';
 const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };

@@ -64,7 +64,6 @@ const compiled = await build({
 const { createPurchase } = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const SUPPLIER = '00000000-0000-4000-8000-000000000001';
 const PRODUCT = '00000000-0000-4000-8000-000000000002';
-// La organización sale de la sesión; la del cliente se ignora.
 const create = async (org) => createPurchase({ supplierId: SUPPLIER, organizationId: org, status: 'PENDING', purchaseDate: new Date(), total: 0 }, [{ productId: PRODUCT, quantity: 2, unitPrice: 5, subtotal: 10, unitMeasureId: 'unit' }]);
 
 test('P0 contrato: tenants independientes, huecos históricos y soft-delete sin reuso', async () => {
@@ -85,16 +84,12 @@ test('P0 contrato: tenants independientes, huecos históricos y soft-delete sin 
 
 test('P0 contrato: día de negocio America/Bogota, cambio de día y createdAt coincidente', async () => {
   state.actor = { organizationId: 'org-a', role: 'OWNER' };
-  // 18:59 Bogotá: mismo día en UTC y en Bogotá.
   state.date = '2026-11-15T23:59:59.999Z';
   const before = await create('org-a');
-  // 20:00 Bogotá = 01:00 UTC del día siguiente: sigue siendo 15 en Bogotá.
   state.date = '2026-11-16T01:00:00.000Z';
   const evening = await create('org-a');
-  // 23:30 Bogotá = 04:30 UTC del día siguiente.
   state.date = '2026-11-16T04:30:00.000Z';
   const late = await create('org-a');
-  // 00:00 Bogotá = 05:00 UTC: empieza el día 16.
   state.date = '2026-11-16T05:00:00.000Z';
   const after = await create('org-a');
   assert.equal(before.data.purchaseNumber, 'COMP-20261115-0009');

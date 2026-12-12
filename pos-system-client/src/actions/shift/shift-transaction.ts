@@ -30,12 +30,6 @@ import {
   type RecordShiftMovementInput,
 } from './shift.schemas';
 
-/**
- * Turnos (GLOSSARY.md / ADR 0001) for an already authorized actor. These are
- * NOT server actions: the files in this module only authorize and delegate.
- * Receiving the Prisma client lets the rules run against real PostgreSQL.
- */
-
 const invalidInput = (message = 'Datos inválidos') =>
   ({ status: 400, message, data: null }) as const;
 const internalError = () =>
@@ -43,7 +37,6 @@ const internalError = () =>
 
 export type { CashMovementWithCreator, ShiftOption, ShiftReport, ShiftWithRelations };
 
-/** The answer of a rule (or of a missing store) of the core; null for anything else. */
 const ruleResponse = (error: unknown) => {
   if (error instanceof RuleError) return ruleErrorResponse(error);
   if (error instanceof ActorError) return { status: error.status, message: error.message, data: null } as const;
@@ -58,13 +51,10 @@ export interface ShiftClosePreview {
 
 export interface OpenShiftContext {
   shift: ShiftWithRelations;
-  /** Last seller used in the shift; the sale screens preselect it (#77). */
   lastSellerId: string | null;
-  /** Retiros e ingresos registered in the open shift. */
   movements: CashMovementWithCreator[];
 }
 
-/** Opens a shift with the counted base (core `openShift`); the base is never proposed. */
 export const openShiftForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -83,10 +73,6 @@ export const openShiftForActor = async (
   }
 };
 
-/**
- * First close step (core `countShift`): the count is stored and fixed, the
- * shift goes to «En cierre» and only then the expected cash is revealed.
- */
 export const countShiftCloseForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -114,10 +100,8 @@ export const countShiftCloseForActor = async (
   }
 };
 
-/** The report of a shift just closed, with how many ventas pendientes de aprobación it cancelled. */
 export type ShiftCloseReport = ShiftReport & { cancelledPendingSales: number };
 
-/** Second close step (core `closeShift`): only the note, mandatory on a difference. */
 export const closeShiftForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -140,7 +124,6 @@ export const closeShiftForActor = async (
   }
 };
 
-/** Retiro or ingreso in an open shift of the actor (core `recordShiftMovement`). */
 export const recordShiftMovementForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -168,7 +151,6 @@ export const recordShiftMovementForActor = async (
   }
 };
 
-/** The actor's shift that is not closed (open or in closing), with the last seller used in it. */
 export const getMyOpenShiftForActor = async (
   db: PrismaClient,
   actor: Actor
@@ -201,7 +183,6 @@ export const getMyOpenShiftForActor = async (
   }
 };
 
-/** Cajas available to open a shift (core `getShiftOptions`); ADMIN only sees its assigned store. */
 export const getShiftOptionsForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -219,24 +200,19 @@ export const getShiftOptionsForActor = async (
 };
 
 export interface ShiftsFilter {
-  /** Business day (YYYY-MM-DD, America/Bogota) in which the shifts were opened. */
   date?: Date | string;
   cashRegisterId?: string;
-  /** `nextCursor` of the previous page. */
   cursor?: string;
-  /** Page size; defaults to `SHIFTS_PAGE_SIZE`. */
   limit?: number;
 }
 
 export interface ShiftsPage {
   items: ShiftWithRelations[];
-  /** Value to pass as `cursor` for the next page; `null` on the last page. */
   nextCursor: string | null;
 }
 
 export const SHIFTS_PAGE_SIZE = 50;
 
-/** Shift history, newest first and paged by cursor (core `listShifts`): an ADMIN sees its own. */
 export const getShiftsForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -264,7 +240,6 @@ export const getShiftsForActor = async (
   }
 };
 
-/** Close report of a closed shift (core `getShiftReport`). */
 export const getShiftReportForActor = async (
   db: PrismaClient,
   actor: Actor,

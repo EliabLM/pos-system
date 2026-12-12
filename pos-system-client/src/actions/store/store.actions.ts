@@ -42,7 +42,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-// CREATE (OWNER): the store and its "Caja principal" are created together or not at all.
 export const createStore = async (input: CreateStoreInput): Promise<ActionResponse<Store | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -85,7 +84,6 @@ export const getStoreById = async (storeId: string): Promise<ActionResponse<Stor
   }
 };
 
-// UPDATE (OWNER)
 export const updateStore = async (
   storeId: string,
   input: UpdateStoreInput
@@ -105,7 +103,6 @@ export const updateStore = async (
   }
 };
 
-// SOFT DELETE (OWNER)
 export const softDeleteStore = async (storeId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

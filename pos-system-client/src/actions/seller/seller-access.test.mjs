@@ -2,9 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADMIN_A, ID, OWNER_A, OWNER_B, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Seller contract (#75): organization entity managed only by the owner.
-// Account-linked sellers are read-only here; every member can read the active
-// sellers and its own seller for the sale forms.
 const sellers = await load('src/actions/seller/index.ts');
 
 assertContract(test, 'seller.getSellers', {

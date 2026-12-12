@@ -3,7 +3,6 @@ import { name } from '../common.schemas';
 
 const paymentType = z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']);
 
-/** Whitelisted payment method fields; organization and audit fields come from the server. */
 export const createPaymentMethodInputSchema = z.object({
   name,
   type: paymentType,

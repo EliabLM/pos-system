@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de marcas (#12): tenant e identidad salen del actor de sesión.
 const brand = await load('src/actions/brand/brand.actions.ts');
 const emptyList = (data) => assert.deepEqual(data, []);
 
@@ -39,7 +38,6 @@ test('brand: control positivo, el admin de B borra su marca con filtro de organi
   assert.deepEqual(update.where, { id: ID.brand, organizationId: 'org-b', isDeleted: false });
 });
 
-// Listas livianas (#49): sin organización ni la lista completa de productos, para cualquier rol.
 for (const [role, actor] of [['OWNER', OWNER_B], ['administrador', { ...OWNER_B, userId: 'seller-b', role: 'ADMIN' }]]) {
   test(`getBrands: ${role} recibe la lista sin organization ni products`, async () => {
     reset(actor);

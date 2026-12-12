@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, assertScopedTo, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de clientes (#13): tenant e identidad salen del actor de sesión.
-// El administrador crea y busca clientes para vender; el resto es de administración.
 const customer = await load('src/actions/customer/customer.actions.ts');
 
 const actions = {

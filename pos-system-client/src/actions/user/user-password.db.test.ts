@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -6,12 +5,6 @@ import { auth } from '@/lib/auth/better-auth';
 import { updateUser } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #69: the OWNER's password change writes the Better Auth credential account
- * (`accounts.password`).
- * Runs the real server action against the migrated and seeded throwaway
- * database; only `next/headers` is replaced (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -39,7 +32,6 @@ async function call(path: string, body: unknown, cookie?: string) {
 
 const signInStatus = async (password: string) => (await call('/sign-in/email', { email: EMAIL, password })).status;
 
-/** The member signs in on a new device and gets that device's cookie. */
 async function openSession(password: string) {
   const signIn = await call('/sign-in/email', { email: EMAIL, password });
   assert.equal(signIn.status, 200);
@@ -48,7 +40,6 @@ async function openSession(password: string) {
 
 const sessionOf = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }) });
 
-/** Runs an action with another account's cookie and goes back to the owner's. */
 async function actingAs<T>(email: string, password: string, run: () => Promise<T>): Promise<T> {
   const signIn = await call('/sign-in/email', { email, password });
   assert.equal(signIn.status, 200);
@@ -61,7 +52,6 @@ async function actingAs<T>(email: string, password: string, run: () => Promise<T
   }
 }
 
-/** A member who joined the demo organization by invitation (#20). */
 before(async () => {
   const owner = await call('/sign-in/email', { email: 'propietario@pos.test', password: 'Propietario123!' });
   assert.equal(owner.status, 200);
@@ -196,7 +186,6 @@ test('#183: un propietario no cambia la contraseña de otro propietario', async 
   const sessionsBefore = await db.session.count({ where: { userId } });
   await db.membership.updateMany({ where: { userId }, data: { role: 'OWNER' } });
   try {
-    // A revoked owner is still an owner, and demoting in the same call is no way around it.
     for (const [status, extra] of [
       ['ACTIVE', {}],
       ['ACTIVE', { role: 'ADMIN' }],

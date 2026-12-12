@@ -4,7 +4,6 @@ import { idSchema, shortText } from '../common.schemas';
 const movementType = z.enum(['IN', 'OUT', 'ADJUSTMENT']);
 const optionalText = shortText.nullish().transform((value) => value || null);
 
-/** Whitelisted movement fields; organization, user and stock values come from the server. */
 export const createStockMovementInputSchema = z
   .object({
     productId: idSchema,
@@ -14,7 +13,6 @@ export const createStockMovementInputSchema = z
     reference: optionalText,
     storeId: idSchema.nullish().transform((value) => value ?? null),
   })
-  // Un ajuste puede dejar el stock en 0 (#51); entradas y salidas siguen exigiendo > 0.
   .superRefine((movement, context) => {
     if (movement.type !== 'ADJUSTMENT' && movement.quantity === 0) {
       context.addIssue({

@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OWNER_A, OWNER_B, ID, ADMIN_A, assertContract, foreign, load, reset, state } from '../../../test/catalog-harness.mjs';
 
-// Contrato de compras (#13): solo administración; tenant e identidad salen del actor.
 const purchase = await load('src/actions/purchase/purchase.actions.ts');
 const item = () => ({ productId: ID.product, quantity: 2, unitPrice: 4 });
 
 const actions = {
   createPurchase: {
     run: () => purchase.createPurchase({ supplierId: ID.supplier, ...foreign }, [item()]),
-    expectA: 400, // el proveedor de B no existe para A
+    expectA: 400,
     adminOnly: true,
   },
   getPurchases: { run: () => purchase.getPurchases(), expectA: 200, adminOnly: true, empty: (data) => assert.deepEqual(data.purchases, []) },
@@ -27,7 +26,6 @@ test('purchase.createPurchase: el proveedor de otra organización se rechaza con
 
 test('purchase.createPurchase: estado, total, número y organización salen del servidor', async () => {
   reset(OWNER_B);
-  // The purchase the core reads back after creating it.
   state.overrides.purchase = { id: 'new-purchase' };
   state.overrides.$queryRaw = (query) => (query.text.includes('MAX(') ? [{ ordinal: { toString: () => '0' } }] : []);
   const result = await purchase.createPurchase(
@@ -68,7 +66,6 @@ test('purchase.receivePurchase: el propietario de B recibe con su identidad y su
   };
   const result = await purchase.receivePurchase(ID.purchase);
   assert.equal(result.status, 200);
-  // Entrada relativa: suma la cantidad recibida (2) al stock en un solo UPDATE de la organización.
   const [movement] = state.writes.find((w) => w.model === 'stockMovement' && w.method === 'createManyAndReturn').data;
   assert.equal(movement.userId, 'admin-b');
   assert.equal(movement.organizationId, 'org-b');

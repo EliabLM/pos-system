@@ -10,19 +10,11 @@ import { saleInclude } from './sale.include';
 import { ruleErrorResponse, TRANSACTION_OPTIONS } from '../transaction-errors';
 import { createSaleInputSchema, idSchema, type CreateSaleInput } from './sale.schemas';
 
-/**
- * Registro y anulación de ventas para un actor ya autorizado. NO son server
- * actions: `createSale`/`cancelSale` resuelven el actor de la sesión y llaman
- * aquí con el cliente de Prisma compartido. Recibir el cliente permite probar
- * contra PostgreSQL real sin la sesión de Next.
- */
-
 const invalidInput = (message = 'Datos inválidos') =>
   ({ status: 400, message, data: null }) as const;
 const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 
-/** Creates the sale with the core (`@pos/core/sales`), which holds every rule. */
 export const createSaleForActor = async (
   db: PrismaClient,
   actor: Actor,
@@ -51,7 +43,6 @@ export const createSaleForActor = async (
     }, TRANSACTION_OPTIONS);
     return { status: 201, message: 'Venta creada exitosamente', data: newSale };
   } catch (error) {
-    // The web keeps answering a 400 with what is missing, as before (#230).
     if (error instanceof InsufficientStockError) {
       return { ...invalidInput(error.message), stockShortages: error.shortages };
     }

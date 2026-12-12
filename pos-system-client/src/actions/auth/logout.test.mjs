@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWithMocks } from '../../../test/load-with-mocks.mjs';
 
-// Logout: Better Auth borra la sesión de la cookie en BD (revocación real,
-// cubierta en src/lib/auth/auth-flow.test.ts); la acción solo se la pasa.
 const state = { calls: [] };
 globalThis.__logoutTest = state;
 

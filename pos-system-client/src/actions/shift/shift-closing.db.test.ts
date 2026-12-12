@@ -17,18 +17,12 @@ import {
 } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #307: el conteo queda fijo y el turno pasa a «En cierre», contra PostgreSQL
- * real (`pnpm test:db`). En ese estado no entra ni sale efectivo: ni ventas, ni
- * abonos, ni retiros o ingresos, ni anulaciones que lo muevan.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-307-${Date.now()}`;
 const IN_CLOSING = /Este turno está en cierre/;
@@ -100,7 +94,6 @@ const open = async (actor: Actor, base = 100_000) => {
   return result.data!.id;
 };
 
-/** A new administrator with its open shift. */
 const cashier = async () => {
   const actor = await person('ADMIN');
   return { actor, shiftId: await open(actor) };
@@ -210,7 +203,6 @@ test('en un turno en cierre no se abona, ni se corrige o borra un abono suyo', a
   assertInClosing(await deleteSalePaymentForActor(app, actor, abono.data!.id));
   assertInClosing(await updateSalePaymentForActor(app, owner, abono.data!.id, { amount: 1 }));
 
-  // The sale of a closing shift can still be paid with money that enters elsewhere.
   const other = await cashier();
   const elsewhere = await addSalePaymentForActor(app, other.actor, saleId, { paymentMethodId: cashId, amount: 8000 });
   assert.equal(elsewhere.status, 201, elsewhere.message);

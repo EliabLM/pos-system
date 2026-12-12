@@ -1,4 +1,3 @@
-// First: replaces `next/headers` before the actions load.
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -10,11 +9,6 @@ import {
 } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
-/**
- * #193: an owner does not change the role of, deactivate or remove another owner
- * of the organization. Runs the real server actions against the migrated and
- * seeded throwaway database; only `next/headers` is replaced (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
@@ -40,7 +34,6 @@ const signIn = async (email: string, password: string) => {
 
 const membership = () => db.membership.findFirstOrThrow({ where: { userId, organizationId } });
 
-/** Everything the rule protects, to compare before and after a rejected call. */
 const snapshot = async () => {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
   const { role, status, deletedAt } = await membership();
@@ -55,7 +48,6 @@ const snapshot = async () => {
   };
 };
 
-/** A second owner of the demo organization. */
 before(async () => {
   request.headers = new Headers({ cookie: await signIn('propietario@pos.test', 'Propietario123!') });
   const owner = await db.membership.findFirstOrThrow({

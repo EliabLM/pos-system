@@ -22,15 +22,8 @@ import {
 } from './cash-register.schemas';
 import { prisma } from '../utils';
 
-/**
- * Cajas (GLOSSARY.md): the owner manages every caja of the organization; an
- * ADMIN only reads the cajas of its assigned store and cannot change them.
- * The rules live in `@pos/core/cash-registers`.
- */
-
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
-/** A caja always comes with its store's name so the list reads without extra queries. */
 export type CashRegisterWithStore = CashRegister & { store: Pick<Store, 'id' | 'name'> };
 
 const invalidCashRegisterId = () => invalidInput('ID de la caja es requerido');
@@ -47,7 +40,6 @@ const handleError = (error: unknown, context: string): ActionResponse<null> => {
   return internalError();
 };
 
-// GET MANY (any member: the owner filters by store, the admin sees only its own store)
 export const getCashRegisters = async (
   storeId?: string
 ): Promise<ActionResponse<CashRegisterWithStore[] | null>> => {
@@ -69,7 +61,6 @@ export const getCashRegisters = async (
   }
 };
 
-// CREATE (OWNER): the admin gets 403 from requireActor before touching the DB
 export const createCashRegister = async (
   input: CreateCashRegisterInput
 ): Promise<ActionResponse<CashRegister | null>> => {
@@ -86,7 +77,6 @@ export const createCashRegister = async (
   }
 };
 
-// UPDATE (OWNER): rename and/or deactivate a caja; a caja is never deleted
 export const updateCashRegister = async (
   cashRegisterId: string,
   input: UpdateCashRegisterInput

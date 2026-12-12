@@ -9,7 +9,6 @@ import { firstIssue, idSchema, invalidInput } from '../common.schemas';
 import { ruleResponse } from '../transaction-errors';
 import { updateUnitMeasureInputSchema, type UpdateUnitMeasureInput } from './unit-measure.schemas';
 
-/** Updates a unit measure of the actor's organization. OWNER only. */
 export const updateUnitMeasure = async (
   unitMeasureId: string,
   input: UpdateUnitMeasureInput

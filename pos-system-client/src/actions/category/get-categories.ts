@@ -6,7 +6,6 @@ import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
 
-/** Categories of the actor's organization. Any member can read them. */
 export const getCategories = async (isActive?: boolean): Promise<ActionResponse<Category[] | null>> => {
   try {
     const actor = await requireActor();

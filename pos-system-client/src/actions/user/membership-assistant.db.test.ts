@@ -3,17 +3,12 @@ import { after, before, test } from 'node:test';
 import { softDeleteMember } from '@pos/core/users';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * #336: giving a membership up revokes the person's assistant connections in
- * that organization, with their tokens. Runs against real PostgreSQL (`pnpm test:db`).
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-336-${Date.now()}`;
 const CLIENT_ID = `https://${TAG}.example.com/client.json`;
@@ -28,7 +23,6 @@ const connect = async (user: string, organization: string) => {
   await db.oauthRefreshToken.create({ data: { ...owner, token: `${TAG}-${user}-${organization}` } });
 };
 
-/** Connections and refresh tokens a person has in an organization. */
 const connectionsOf = async (user: string, organization: string) => [
   await db.oauthConsent.count({ where: { userId: user, referenceId: organization } }),
   await db.oauthRefreshToken.count({ where: { userId: user, referenceId: organization } }),

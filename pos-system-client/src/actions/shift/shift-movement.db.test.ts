@@ -10,18 +10,12 @@ import {
 } from './shift-transaction';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
-/**
- * CC-POS-40 (#78): retiros e ingresos del turno contra PostgreSQL real
- * (`pnpm test:db`). Un retiro baja el efectivo esperado, un ingreso lo sube y
- * ambos aparecen en el reporte de cierre con su motivo.
- */
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
   throw new Error('test:db solo corre con NODE_ENV=test contra una base local descartable');
 }
 
 const db = ownerDb();
-// The code under test connects like the app does: application role + tenant (#26).
 const app = appDb(() => organizationId);
 const TAG = `CI-78-${Date.now()}`;
 
@@ -150,7 +144,6 @@ test('un retiro baja y un ingreso sube el efectivo esperado, y el reporte los li
   assert.equal(deposit.status, 201, deposit.message);
   assert.equal(deposit.data!.type, 'DEPOSIT');
 
-  // Esperado = base 100.000 + efectivo 10.000 - retiro 30.000 + ingreso 5.000
   const preview = await countShiftCloseForActor(app, actor('u1'), shiftId, { countedCash: 85_000 });
   assert.equal(preview.status, 200, preview.message);
   assert.equal(Number(preview.data!.expectedCash), 85_000);

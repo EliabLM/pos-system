@@ -15,14 +15,6 @@ import { prisma } from '../utils';
 import { ruleResponse } from '../transaction-errors';
 import { createInvitationInputSchema, invitationIdSchema } from './invitation.schemas';
 
-// ============================================================
-// Invitaciones (#20). Los administradores entran solo por invitación del propietario:
-// el propietario crea una invitación para un correo y copia el enlace
-// /invitacion/<id> (no hay servicio de correo). Las reglas viven en
-// `@pos/core/invitations` (#356), las mismas que usa la API; estas actions
-// validan la entrada y traducen la respuesta.
-// ============================================================
-
 export type InvitationView = Invitation;
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -36,8 +28,6 @@ const handleError = (error: unknown, context: string) => {
   return { status: 500, message: 'Error interno del servidor', data: null };
 };
 
-// CREATE — el propietario invita un correo a SU organización como administrador,
-// con la tienda que operará (#89). Sin tienda activa de la organización, 400.
 export const createInvitation = async (input: {
   email: string;
   storeId: string;
@@ -61,7 +51,6 @@ export const createInvitation = async (input: {
   }
 };
 
-// GET MANY — invitaciones pendientes y vigentes de la organización del actor
 export const getPendingInvitations = async (): Promise<ActionResponse<InvitationView[] | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -74,7 +63,6 @@ export const getPendingInvitations = async (): Promise<ActionResponse<Invitation
   }
 };
 
-// CANCEL — el propietario revoca una invitación pendiente de su organización
 export const cancelInvitation = async (invitationId: string): Promise<ActionResponse> => {
   try {
     const actor = await requireActor(OWNER_ONLY);

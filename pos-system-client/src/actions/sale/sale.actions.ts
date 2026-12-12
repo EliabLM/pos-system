@@ -32,15 +32,9 @@ const internalError = () =>
   ({ status: 500, message: 'Error interno del servidor', data: null }) as const;
 const saleNotFound = () =>
   ({ status: 404, message: 'Venta no encontrada', data: null }) as const;
-/** Lo que una lectura niega: sin sesión o membresía, o una regla del núcleo. */
 const readDenial = (error: unknown) =>
   actorErrorResponse(error) ?? (error instanceof RuleError ? ruleErrorResponse(error) : null);
 
-// ===========================
-// SALE ACTIONS
-// ===========================
-
-// CREATE SALE
 export const createSale = async (
   input: CreateSaleInput
 ): Promise<CreateSaleResponse<Serialized<Sale> | null>> => {
@@ -53,7 +47,6 @@ export const createSale = async (
   }
 };
 
-// GET SALES (organización del actor)
 export const getSales = async (
   filtersInput?: SaleFiltersInput,
   includeDeleted: boolean = false,
@@ -69,7 +62,6 @@ export const getSales = async (
       return invalidInput('Filtros de ventas inválidos');
     }
 
-    // Qué ventas ve cada rol lo decide el núcleo (RBAC: el ADMIN solo su tienda).
     const { data: sales, nextCursor } = await findSales(prisma, actor, parsedFilters.data ?? {}, {
       include: saleInclude,
       includeDeleted: includeDeleted === true,
@@ -91,7 +83,6 @@ export const getSales = async (
   }
 };
 
-// Definir el tipo de include sin where clauses para una correcta inferencia de tipos
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const saleIncludeForType = {
   store: true,
@@ -119,12 +110,10 @@ const saleIncludeForType = {
   },
 } as const satisfies Prisma.SaleInclude;
 
-// Tipo para venta con todas las relaciones incluidas
 export type SaleWithRelations = Prisma.SaleGetPayload<{
   include: typeof saleIncludeForType;
 }> & { overdue: boolean };
 
-// GET SALE BY ID
 export const getSaleById = async (
   saleId: string
 ): Promise<ActionResponse<Serialized<SaleWithRelations> | null>> => {
@@ -150,7 +139,6 @@ export const getSaleById = async (
   }
 };
 
-// UPDATE SALE (solo OWNER). No anula: eso es `cancelSale`, que devuelve stock y dinero.
 export const updateSale = async (
   saleId: string,
   updateInput: UpdateSaleInput
@@ -175,7 +163,6 @@ export const updateSale = async (
 
     if (!existingSale) return saleNotFound();
 
-    // Verificar cliente si se está actualizando
     if (updateData.customerId) {
       const customer = await prisma.customer.findFirst({
         where: {
@@ -196,7 +183,6 @@ export const updateSale = async (
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      // Same lock as abonos and cancellation: the status and payments checked are the final ones.
       await lockSale(tx, actor.organizationId, existingSale.id);
       const current = await tx.sale.findUniqueOrThrow({
         where: { id: existingSale.id },
@@ -209,7 +195,6 @@ export const updateSale = async (
         if (message) return { denial: message };
       }
 
-      // Only a paid sale has a payment date
       let paidDate: Date | null | undefined;
       if (next === 'PAID') {
         paidDate = statusChanges ? updateData.paidDate ?? new Date() : updateData.paidDate;
@@ -261,7 +246,6 @@ export const updateSale = async (
   }
 };
 
-// CANCEL SALE (OWNER; ADMIN solo en su turno abierto, lo valida la transacción)
 export const cancelSale = async (
   saleId: string,
   reason?: string

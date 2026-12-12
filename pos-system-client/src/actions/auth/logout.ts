@@ -1,14 +1,5 @@
 'use server';
 
-/**
- * ============================================
- * LOGOUT USER ACTION
- * ============================================
- *
- * Cierra la sesión actual: Better Auth borra la fila de `sessions` y la cookie
- * (plugin nextCookies). La siguiente acción con esa cookie es "no autenticado".
- */
-
 import { headers } from 'next/headers';
 import { ActionResponse } from '@/interfaces';
 import { auth } from '@/lib/auth/better-auth';

@@ -14,7 +14,6 @@ import {
   withdrawPendingSaleForActor,
 } from './pending-sale-transaction';
 
-/** A venta pendiente de aprobación as the browser receives it. */
 export type PendingSaleView = Serialized<PendingSaleRecord>;
 
 const OWNER_ONLY = { roles: ['OWNER'] } as const;
@@ -26,7 +25,6 @@ const serialized = <T>(result: ActionResponse<T | null>): ActionResponse<Seriali
   data: result.data === null ? null : serializeDecimals(result.data),
 });
 
-/** An ADMIN short of stock sends the sale for the owner's approval (#326). */
 export const requestSaleApproval = async (
   input: CreateSaleInput
 ): Promise<ActionResponse<PendingSaleView | null>> => {
@@ -38,7 +36,6 @@ export const requestSaleApproval = async (
   }
 };
 
-/** The latest pending sales: an ADMIN's own, every one for the OWNER. */
 export const getPendingSales = async (): Promise<ActionResponse<PendingSaleView[] | null>> => {
   try {
     const actor = await requireActor();
@@ -48,7 +45,6 @@ export const getPendingSales = async (): Promise<ActionResponse<PendingSaleView[
   }
 };
 
-/** Whoever asked for the approval withdraws it while it waits. */
 export const withdrawPendingSale = async (id: string): Promise<ActionResponse<PendingSaleView | null>> => {
   try {
     const actor = await requireActor();
@@ -58,7 +54,6 @@ export const withdrawPendingSale = async (id: string): Promise<ActionResponse<Pe
   }
 };
 
-/** The sales waiting for the owner: the bandeja «Ventas por aprobar» (#327). */
 export const getSalesToApprove = async (): Promise<ActionResponse<PendingSaleView[] | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -68,7 +63,6 @@ export const getSalesToApprove = async (): Promise<ActionResponse<PendingSaleVie
   }
 };
 
-/** How many sales wait for the owner: the counter of the menu. */
 export const getSalesToApproveCount = async (): Promise<ActionResponse<number | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -78,7 +72,6 @@ export const getSalesToApproveCount = async (): Promise<ActionResponse<number | 
   }
 };
 
-/** The owner approves a pending sale. */
 export const approvePendingSale = async (id: string): Promise<ActionResponse<PendingSaleView | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
@@ -88,7 +81,6 @@ export const approvePendingSale = async (id: string): Promise<ActionResponse<Pen
   }
 };
 
-/** The owner rejects a pending sale. */
 export const rejectPendingSale = async (id: string): Promise<ActionResponse<PendingSaleView | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
