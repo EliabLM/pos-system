@@ -1,7 +1,7 @@
 # Un asistente se conecta con OAuth y sin registro previo
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #332, #334 y #336; escrita aquí en la limpieza de comentarios (#429, spec #424).
-> **Aplica a:** `authorization.ts`, `pages.ts`, `pages-script.ts` y `mcp.ts` en `pos-system-server/src/assistant/`.
+> **Aplica a:** `authorization.ts`, `pages.ts`, `pages-script.ts` y `mcp.ts` en `pos-system-server/src/assistant/`, y `assistant-connections.tsx` de la web.
 
 La API es el servidor de autorización OAuth 2.1 de `/mcp`, con los plugins de Better Auth. Un asistente se identifica solo con la URL de su documento de metadatos (CIMD): nadie registra, edita ni lista clientes. Si se pudiera, cualquiera con una cuenta publicaría un cliente con el nombre de un asistente conocido que devuelve a la persona a su propio dominio.
 
@@ -10,6 +10,7 @@ Por eso `ASSISTANT_DISABLED_PATHS` cierra endpoints que los plugins montan solos
 ## Lo que ve la persona
 
 - El nombre del asistente es el que él mismo dice. La página de permiso muestra además el dominio que lo identifica y el dominio al que vuelve, y avisa si son distintos.
+- La lista de asistentes conectados de Mi Perfil muestra ese dominio bajo el nombre, por lo mismo.
 - Con varias organizaciones elige una antes del permiso. El consentimiento es de esa organización, y se comprueba que la persona todavía pueda usarla.
 - Las páginas no se guardan en caché, porque llevan una solicitud firmada que vence pronto. El script la devuelve con su firma (`oauth_query`) en cada llamada a Better Auth.
 - El script de las páginas es un archivo del mismo origen: la política de contenido no admite scripts dentro del HTML.

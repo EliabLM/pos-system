@@ -1,7 +1,7 @@
 # El administrador ve lo que puede vender, y nunca el costo
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #291, #293, #295, #349, #358 y #451; escrita aquí en la limpieza de comentarios (#428, spec #424).
-> **Aplica a:** `products.ts`, `catalogs.ts`, `stores.ts`, `business-config.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`.
+> **Aplica a:** `products.ts`, `catalogs.ts`, `stores.ts`, `business-config.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`; `cash-registers.ts` del mismo sitio y la pantalla de Cajas de la web.
 
 Un administrador lee los productos sin el costo, sin compras y sin movimientos de stock. Los lee con un `select` explícito (`adminProductSelect`): una columna nueva de `Product` no le llega hasta que alguien la añada ahí. Cambiarlo por un `include` o por quitar campos al final volvería a exponer lo que se agregue después.
 
@@ -15,7 +15,9 @@ Un administrador lee los productos sin el costo, sin compras y sin movimientos d
 **Excepciones, todas en la web:**
 
 - `findCategories`, `findBrands` y `findUnitMeasures` muestran también lo inactivo a cualquier miembro.
-- `findCashRegisters` le muestra también las cajas inactivas de su tienda.
+- `findCashRegisters` le muestra también las cajas inactivas de su tienda, y sin tienda asignada responde 403 en vez de una lista vacía.
+
+Por eso la pantalla de Cajas muestra una lectura fallida de las cajas como error con reintento, y no como una lista vacía.
 
 ## Consecuencias
 
