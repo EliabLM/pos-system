@@ -6,7 +6,7 @@
 Una organización puede tener varios propietarios. Ninguno le quita a otro el rol, lo desactiva ni lo da de baja. Dos cambios que parecen inocentes entran en la misma regla:
 
 - **El correo.** Es con lo que el otro inicia sesión: cambiarlo lo deja fuera.
-- **La contraseña.** Cambiarla cierra sus sesiones, así que equivale a quitarle la cuenta. Desde Usuarios tampoco se cambia la propia.
+- **La contraseña.** Cambiarla cierra sus sesiones y desconecta sus asistentes, así que equivale a quitarle la cuenta. Desde Usuarios tampoco se cambia la propia.
 
 Sí puede cambiarle el nombre, la foto y la tienda. Cuenta como propietario quien tenga ese rol en cualquier estado de la membresía, también invitada, suspendida o borrada.
 

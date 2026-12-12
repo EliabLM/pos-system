@@ -10,6 +10,6 @@
 ## Consecuencias
 
 - El prefijo y el contador de una tienda no se editan después de crearla: el prefijo está en todos sus números de venta. `StoreChanges` no los tiene.
-- El número de venta solo es único dentro de su tienda. Buscar por número exige la tienda, y si un administrador pide la de otra no se busca: la suya puede tener ese mismo número y se mostraría otra venta. El asistente pregunta de qué tienda es.
+- El número de venta solo es único dentro de su tienda. Abrir una venta por su número exige la tienda (la búsqueda de la lista no), y si un administrador pide la de otra no se busca: la suya puede tener ese mismo número y se mostraría otra venta. El asistente pregunta de qué tienda es.
 - Una tienda con ventas no se borra. Solo la web ofrece borrarla; la API la desactiva.
 - El número de una compra puede pasar de 9999 en un día y el cálculo no usa enteros de tamaño fijo.

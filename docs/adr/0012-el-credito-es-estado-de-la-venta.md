@@ -7,15 +7,15 @@ Hubo un medio de pago Crédito: una venta fiada se guardaba con un pago por el t
 
 ## Cómo se lee lo que ya estaba
 
-- Los pagos viejos con el medio Crédito siguen en la base, pero son la deuda, no un cobro: no cuentan en el saldo, en lo cobrado ni en los reportes (`COLLECTED_PAYMENT`). Tampoco se editan ni se registran nuevos.
+- Los pagos viejos con el medio Crédito siguen en la base, pero son la deuda, no un cobro: no cuentan en el saldo, en lo cobrado ni en los reportes de ventas y financieros (`COLLECTED_PAYMENT` y el mismo filtro en `report-queries.ts`). El reporte de cierre de un turno sí los muestra entre sus medios de pago, y el detalle de la venta en la web los lista. Tampoco se editan ni se registran nuevos.
 - El estado `OVERDUE` es de antes. Se lee como una venta a crédito y nadie necesita ponerlo.
 
 ## Reglas
 
 - **Vencida se calcula, no se guarda.** Es una venta a crédito con total mayor que 0 cuya fecha de vencimiento es un día de negocio pasado. La regla está dos veces, como filtro de la base (`overdueWhere`) y sobre una venta leída (`isOverdue`): **se cambian juntas**. El filtro se apoya en el estado porque Prisma no compara un total con una suma de pagos.
-- **Una venta a crédito siempre debe algo.** La que se cobra completa, al crearla o con un abono, queda `PAID`. Si se corrige o borra un abono vuelve a `PENDING`. Un estado puesto a mano desde la web tiene que coincidir con lo cobrado.
+- **Una venta a crédito debe algo.** La que se cobra completa, al crearla o con un abono, queda `PAID`. Si se corrige o borra un abono vuelve a `PENDING`. Un estado puesto a mano desde la web tiene que coincidir con lo cobrado. La excepción es una de total 0, que se guarda `PENDING` sin deber nada y por eso nunca vence.
 - **La fecha de vencimiento se conserva al pagarla.** Así se reconocen las ventas que fueron a crédito.
-- **Corregir o borrar un abono no deja saldo en una venta sin fecha de vencimiento**, porque nunca vencería. Esa venta se anula. Crear una venta a crédito también exige la fecha. La edición de la web (`updateSale`) no lo comprueba: acepta quitar la fecha a una venta con saldo.
+- **Corregir o borrar un abono no deja saldo en una venta sin fecha de vencimiento**, porque nunca vencería. Esa venta se anula. Crear una venta a crédito también exige la fecha. La edición de la web (`updateSale`) no lo comprueba: acepta quitar la fecha a una venta con saldo ([#448](https://github.com/EliabLM/pos-system/issues/448)).
 - **Una venta anulada no cambia de estado.** Su stock y su dinero ya se devolvieron, y reactivarla no los volvería a tomar.
 - **En los reportes, el dinero cuenta el día en que se pagó**, no el de la venta. La excepción son los totales del asistente (`getSalesTotals`), que dicen cuánto se ha cobrado de las ventas del rango, sea cual sea la fecha del pago. Una venta registrada con un día pasado se cobró ese día, y sus pagos llevan esa fecha.
 - **Un abono entra en el turno de quien lo registra**, aunque la venta sea de otro. La base exige turno para todo medio de pago, no solo el efectivo. Nadie corrige el abono del turno de otra persona, salvo el propietario: cambiaría un arqueo ajeno.

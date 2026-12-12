@@ -3,7 +3,7 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #291, #293, #295, #349, #358 y #451; escrita aquí en la limpieza de comentarios (#428, spec #424).
 > **Aplica a:** `products.ts`, `catalogs.ts`, `stores.ts`, `business-config.ts`, `users.ts`, `shift-history.ts` y `audit-queries.ts` en `packages/core/src/adapters/prisma/`; `cash-registers.ts` del mismo sitio, la pantalla de Cajas de la web y, en `pos-system-client/src/actions/`, las ventas (`sale.include.ts`), los clientes, las compras, los proveedores y los movimientos de stock.
 
-Un administrador lee los productos sin el costo, sin compras y sin movimientos de stock. Los lee con un `select` explícito (`adminProductSelect`): una columna nueva de `Product` no le llega hasta que alguien la añada ahí. Cambiarlo por un `include` o por quitar campos al final volvería a exponer lo que se agregue después.
+Un administrador lee los productos sin el costo, sin compras y sin movimientos de stock. Los lee con un `select` explícito (`adminProductSelect` en la web; `listSelect` y `detailSelect`, que piden el costo solo para el propietario, en la API): una columna nueva de `Product` no le llega hasta que alguien la añada ahí. Cambiarlo por un `include` o por quitar campos al final volvería a exponer lo que se agregue después.
 
 ## Qué más ve
 

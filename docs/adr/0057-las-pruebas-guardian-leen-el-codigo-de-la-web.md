@@ -8,7 +8,7 @@ Algunas reglas no las ve ni el tipo ni una prueba de comportamiento: una action 
 ## Quién puede ejecutar qué
 
 - **Server actions** (`actions-guard`): toda función exportada de un archivo `'use server'` de `src/actions` llama a `getActor()` o `requireActor()`. Las excepciones son cerrar sesión, leer el usuario actual y `createOrganization`, la única que puede usar `requireOnboardingUser`. Re-exportar desde un archivo `'use server'` cuenta como falta: escondería actions al guardián, y `export type {…}` además hace que `pnpm dev` responda 500 con Turbopack (#194).
-- **Route handlers** (`route-handlers-guard`): cada método de un `route.ts` comprueba la sesión, él o una función de su archivo. El middleware no basta: su `matcher` deja fuera las rutas que terminan en `.png`, `.webp`, `.css`, `.js` y similares, y esas peticiones llegan al handler sin pasar por él. Son públicas las de Better Auth, las imágenes y las dos de estado.
+- **Route handlers** (`route-handlers-guard`): cada método de un `route.ts` comprueba la sesión, él o una función de su archivo. El middleware no basta: su `matcher` deja fuera las rutas que terminan en `.png`, `.webp`, `.css`, `.js` y similares, y esas peticiones llegan al handler sin pasar por él. Son públicas las de Better Auth, leer una imagen y las dos de estado; subir una imagen pide sesión.
 - **`systemDb`** (`system-db-guard`): ver [0016](./0016-el-actor-abre-el-aislamiento.md).
 - **Stock** (`stock-writes-guard`): ninguna action actualiza `products.current_stock` ([0014](./0014-el-stock-es-una-cadena-de-movimientos.md)); el `create` del producto pasa.
 

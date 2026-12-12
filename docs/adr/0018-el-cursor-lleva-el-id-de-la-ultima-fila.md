@@ -1,7 +1,7 @@
 # El cursor de una lista por fecha lleva el id de la última fila
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #309, #322, #326, #352 y #353; escrita aquí en la limpieza de comentarios (#427, spec #424).
-> **Aplica a:** `listShifts`, `listSales`, `findSales`, `listPendingSales`, `listPurchases` y `listStockMovements` en `packages/core/src/adapters/prisma/`.
+> **Aplica a:** `listShifts`, `listSales`, `findSales`, `listPendingSales`, `listPurchases`, `listStockMovements` y `listAuditLogs` en `packages/core/src/adapters/prisma/`.
 
 Una fecha de PostgreSQL tiene microsegundos y una de JavaScript, milisegundos. Si el cursor llevara la fecha, dos filas del mismo milisegundo se repetirían o se perderían entre páginas. Por eso lleva solo el id: PostgreSQL busca esa fila y compara con toda su precisión. El id también desempata el orden, así que cada fila tiene un solo lugar.
 

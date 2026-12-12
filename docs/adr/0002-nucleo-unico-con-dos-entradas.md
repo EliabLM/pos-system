@@ -1,16 +1,16 @@
 # Núcleo único con dos entradas (Express y server actions) y borrado de las actions al final
 
-> **Fecha:** 2026-12-08 · **Estado:** Aceptada. Pendiente de implementar, desde el spec #238.
+> **Fecha:** 2026-12-08 · **Estado:** Aceptada. En marcha desde el spec #238: la API ya funciona sobre el núcleo; falta que la web pase a usarla y borrar las actions.
 > **Aplica a:** todo el repo: las reglas de negocio van en `packages/core`, y `pos-system-server` y `pos-system-client/src/actions` son entradas.
 
 ## Contexto
 
-Toda la lógica de negocio vive en las server actions de `pos-system-client`, que solo sirven a la web. `pos-system-server` solo responde health. Además de la web, POS va a tener dos consumidores: una app móvil (Expo) y un agente asistente conectado por MCP. Los tres necesitan las mismas reglas de venta, caja, inventario, permisos y aislamiento por organización, y la web tiene que seguir vendiendo mientras se construye la API.
+Al tomar la decisión, toda la lógica de negocio vivía en las server actions de `pos-system-client`, que solo sirven a la web, y `pos-system-server` solo respondía health. Además de la web, POS iba a tener dos consumidores: una app móvil (Expo) y un agente asistente conectado por MCP. Los tres necesitan las mismas reglas de venta, caja, inventario, permisos y aislamiento por organización, y la web tiene que seguir vendiendo mientras se construye la API.
 
 ## Decisión
 
 - La lógica pasa a un núcleo único, `packages/core`, con Clean Architecture: dominio, casos de uso y adaptadores (Prisma con aislamiento por organización y Better Auth).
-- Express (`pos-system-server`) y las server actions son dos entradas que llaman al mismo núcleo. Ninguna regla de negocio se escribe en una entrada ni se duplica.
+- Express (`pos-system-server`) y las server actions son dos entradas que llaman al mismo núcleo. Ninguna regla de negocio se escribe en una entrada ni se duplica. Dos escrituras de la web todavía no han pasado al núcleo: los clientes ([0031](./0031-los-valores-unicos-los-decide-el-indice.md)) y la edición de una venta (`updateSale`).
 - `pos-system-server` es la capa HTTP de la API REST (`/api/v1`) y conserva el schema, las migraciones y la imagen `migrate`.
 - Las server actions se borran al final, cuando la API esté completa, integrada con la app móvil y la web haya pasado a usarla.
 
