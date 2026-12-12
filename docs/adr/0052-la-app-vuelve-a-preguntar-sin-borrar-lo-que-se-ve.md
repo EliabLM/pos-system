@@ -22,8 +22,7 @@ La web, otra caja o el asistente cambian lo que la app muestra, y la red del cel
 
 ## Qué pasa si falla
 
-- En Inicio, las listas, el historial de turnos y el turno actual, lo que ya se veía se queda y el error va encima. Cada sección reintenta lo suyo, con un botón que la nombra cuando hay otro «Reintentar» a la vista.
+- En Inicio, las listas, el historial de turnos, el turno actual, el detalle de cliente, el reporte de cierre y la apertura de turno, lo que ya se veía se queda y el error va encima. Cada sección reintenta lo suyo, con un botón que la nombra cuando hay otro «Reintentar» a la vista.
 - El encabezado de una lista con campos se pasa como elemento y no como componente, para que los campos no pierdan el foco al redibujar.
 - En Perfil, un error que responde la API (sin organización, acceso suspendido) oculta los datos de antes. Sin conexión se siguen viendo.
 - El detalle de venta y el de venta pendiente, el saldo del cliente y los turnos sin cerrar dejan lo que había sin avisar.
-- El detalle de cliente, el reporte de cierre y la apertura de turno cambian lo que había por el error ([#487](https://github.com/EliabLM/pos-system/issues/487)).

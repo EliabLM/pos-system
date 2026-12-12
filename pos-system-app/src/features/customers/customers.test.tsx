@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -196,6 +196,29 @@ describe('detalle del cliente', () => {
     queryClient.clear();
 
     expect(await screen.findByText('No existe ese cliente')).toBeTruthy();
+  });
+
+  it('un fallo al refrescar deja lo que se veía y pone el error encima con reintentar', async () => {
+    const shown = customerDetail('Ana', 'Ruiz', { city: 'Cali' });
+    await openDetailOf(shown);
+    await screen.findByText('Cali');
+    await screen.findByText('Saldo por cobrar');
+
+    api.failCustomers = true;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['customer', shown.id] });
+    });
+
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    expect(screen.getByText('Cali')).toBeTruthy();
+    expect(screen.getByText('Saldo por cobrar')).toBeTruthy();
+
+    api.failCustomers = false;
+    api.customerDetails.set(shown.id, { ...shown, city: 'Palmira' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('Palmira')).toBeTruthy();
+    expect(screen.queryByText('Error interno')).toBeNull();
   });
 
   it('con error del servidor ofrece reintentar', async () => {

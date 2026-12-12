@@ -1,4 +1,4 @@
-import { ApiClientError, unwrap } from '@pos/api-client';
+import { unwrap } from '@pos/api-client';
 import type { ShiftReport } from '@pos/dto-types';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
@@ -6,9 +6,9 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/features/session/app-session';
-import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { failureOf } from './failure';
 import { dateTime, money } from './format';
 
 const cents = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2 });
@@ -35,21 +35,21 @@ export function ShiftReportScreen() {
       </View>
     );
   }
-  if (report.isError) {
-    const failure = report.error instanceof ApiClientError ? report.error.message : OFFLINE_MESSAGE;
-    return (
-      <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
-        <Text accessibilityRole="alert" style={[styles.text, { color: colors.destructive }]}>
-          {failure}
-        </Text>
-        <Button title="Reintentar" loading={report.isFetching} onPress={() => void report.refetch()} />
-      </View>
-    );
+  const failure = report.isError && (
+    <>
+      <Text accessibilityRole="alert" style={[styles.text, { color: colors.destructive }]}>
+        {failureOf(report.error)}
+      </Text>
+      <Button title="Reintentar" loading={report.isFetching} onPress={() => void report.refetch()} />
+    </>
+  );
+  if (!report.data) {
+    return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  return <Report report={report.data} />;
+  return <Report report={report.data} notice={failure} />;
 }
 
-function Report({ report }: { report: ShiftReport }) {
+function Report({ report, notice }: { report: ShiftReport; notice: ReactNode }) {
   const colors = useColors();
   const { shift, paymentTotals, movements, cancelledSales } = report;
   const balanced = shift.difference === 0;
@@ -60,6 +60,7 @@ function Report({ report }: { report: ShiftReport }) {
 
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.content}>
+      {notice}
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {shift.cashRegister.name} · {shift.store.name}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, screen, waitForElementToBeRemoved } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitForElementToBeRemoved } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -244,6 +244,26 @@ describe('reporte de cierre', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByText('Cuadra')).toBeTruthy();
+  });
+
+  it('un fallo al refrescar deja el reporte y pone el error encima con reintentar', async () => {
+    api.reports.set(summary.id, closeReport(summary));
+    await openReport();
+    await screen.findByText('Cuadra');
+
+    api.offlinePaths.add(`/api/v1/shifts/${encodeURIComponent(summary.id)}/report`);
+    await act(async () => {
+      void queryClient.refetchQueries({ queryKey: ['shift', 'report'] });
+    });
+
+    expect(await screen.findByText(OFFLINE, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText('Cuadra')).toBeTruthy();
+
+    api.offlinePaths.clear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    await waitForElementToBeRemoved(() => screen.queryByText(OFFLINE));
+    expect(screen.getByText('Cuadra')).toBeTruthy();
   });
 });
 
