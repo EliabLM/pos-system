@@ -1,0 +1,28 @@
+# Qué miden los reportes de clientes y de inventario
+
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #360 y #361; escrita aquí en la limpieza de comentarios (#428, spec #424).
+> **Aplica a:** `customer-reports.ts` e `inventory-reports.ts` en `packages/core/src/adapters/prisma/`, y las pantallas y rutas que los muestran.
+
+La web y la API llaman a las mismas funciones para dar los mismos números. Varias cifras se pueden calcular de otra forma; estas son las definiciones elegidas.
+
+## Clientes
+
+- Cuentan los clientes sin borrar y sus ventas. Una venta sin cliente, o de uno borrado, no está en ninguno de estos reportes: por eso sus totales pueden ser menores que los de ventas.
+- El filtro de tienda recorta las ventas, no los clientes: son de la organización, y el total no cambia al elegir tienda.
+- «Activo» en retención es haber comprado hace 30 días o menos **contando desde hoy**, pero solo con las compras del rango. Un rango que terminó hace meses no tiene clientes activos. Los grupos de actividad se calculan igual.
+- «Nuevo» significa dos cosas: en el resumen, registrado en el rango; en retención, con una sola compra en el rango.
+- Los días entre compras son el promedio de todos los intervalos. Se calculan sin leer cada venta: los intervalos de un cliente suman su última compra menos la primera.
+- Los segmentos van por gasto: 10 % VIP, 20 % Premium, 40 % Regular y el resto Ocasional. Los tres primeros intentan tener al menos un cliente, así que con muy pocos clientes los últimos quedan vacíos.
+- Las cohortes leen toda la historia, no un rango, y muestran las 12 más recientes.
+- Los días de la última compra de cada grupo son una referencia fija. Cambiarlo está en #446.
+
+## Inventario
+
+- Estado y valoración son el stock **de hoy** al costo de hoy, de los productos activos. No hay foto de una fecha pasada.
+- La rotación divide lo vendido en el rango entre el inventario promedio y la lleva a un año. Ese promedio es el stock de hoy más lo vendido, dividido en dos. No mira el stock que había al empezar el rango.
+- En los movimientos, el resumen cuenta todos los del rango y el detalle solo los 1.000 más recientes.
+- La cantidad de un Ajuste es el stock que quedó, no la diferencia. El total de ajustes suma esas cantidades.
+
+## Los días
+
+Un `AAAA-MM-DD` es ese día de negocio tal como está escrito. Un instante se convierte al día de Colombia en que ocurrió (`toBusinessDay`). Pasar una fecha por `new Date()` antes la correría un día.
