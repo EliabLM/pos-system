@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
+import { confirmWrite } from '@/lib/confirm-write';
 import {
   useSoftDeleteCustomer,
   useToggleCustomerActiveStatus,
@@ -81,11 +82,14 @@ export const CustomerActions = ({
         showCancelButton: true,
         showConfirmButton: true,
         showLoaderOnConfirm: true,
-        preConfirm: async () => {
-          await toggleActiveStatusMutation.mutateAsync({
-            customerId: item.id,
-          });
-        },
+        preConfirm: () =>
+          confirmWrite(
+            () =>
+              toggleActiveStatusMutation.mutateAsync({
+                customerId: item.id,
+              }),
+            'Ha ocurrido un error al cambiar el estado del cliente'
+          ),
         allowOutsideClick: () => !Swal.isLoading(),
       }).then((result) => {
         if (result.isConfirmed) {

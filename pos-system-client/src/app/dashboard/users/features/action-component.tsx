@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
+import { confirmWrite } from '@/lib/confirm-write';
 import { useSoftDeleteUser, useToggleUserStatus } from '@/hooks/useUsers';
 import type { UserWithTenancy as User } from '@/actions/user/user.actions';
 
@@ -77,12 +78,15 @@ export const UserActionComponent = ({
         showCancelButton: true,
         showConfirmButton: true,
         showLoaderOnConfirm: true,
-        preConfirm: async () => {
-          await toggleStatusMutation.mutateAsync({
-            userId: item.id,
-            isActive: newStatus,
-          });
-        },
+        preConfirm: () =>
+          confirmWrite(
+            () =>
+              toggleStatusMutation.mutateAsync({
+                userId: item.id,
+                isActive: newStatus,
+              }),
+            'Ha ocurrido un error cambiando el estado del usuario'
+          ),
         allowOutsideClick: () => !Swal.isLoading(),
       });
 
