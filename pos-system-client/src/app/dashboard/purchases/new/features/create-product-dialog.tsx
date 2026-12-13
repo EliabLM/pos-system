@@ -56,6 +56,7 @@ import { useActiveCategories } from '@/hooks/useCategories';
 import { useActiveBrands } from '@/hooks/useBrands';
 import { useActiveUnitMeasures } from '@/hooks/useUnitMeasures';
 import { useBusinessType } from '@/hooks/useSystemConfig';
+import { productNameExample } from '@/lib/product-name-example';
 import { discardUploadedProductImage } from '@/actions/product';
 import { uploadProductImageFile } from '@/lib/images/upload-client';
 
@@ -371,7 +372,7 @@ export default function CreateProductDialog({
                       <Input
                         id="name"
                         {...register('name')}
-                        placeholder="Ej: Cerveza Corona 355ml"
+                        placeholder={productNameExample(businessType)}
                         className="text-lg"
                         aria-required="true"
                         aria-invalid={!!errors.name}
