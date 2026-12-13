@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCustomer,
   getCustomers,
@@ -53,11 +53,13 @@ interface UpdateCustomerParams {
 export const useCustomers = (
   filters?: CustomerFilters,
   includeDeleted: boolean = false,
-  pagination?: CustomerPagination
+  pagination?: CustomerPagination,
+  keepPrevious: boolean = false
 ) => {
   const user = useStore((state) => state.user);
 
   return useQuery({
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     queryKey: [
       'customers',
       user?.organizationId,
@@ -271,5 +273,5 @@ export const useAllCustomers = (
   filters?: CustomerFilters,
   pagination?: CustomerPagination
 ) => {
-  return useCustomers(filters, false, pagination);
+  return useCustomers(filters, false, pagination, true);
 };

@@ -58,6 +58,7 @@ const UnitMeasuresList = () => {
             <CardContent>
               <DataTable
                 loading={unitMeasures.isLoading}
+                refreshing={unitMeasures.isFetching}
                 data={unitMeasures.data ?? []}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}

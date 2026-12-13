@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { notifyManager, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, notifyManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getDashboardKPIs,
   getSalesByPeriod,
@@ -57,6 +57,7 @@ export function useTopProducts(
   limit: number = 10
 ) {
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['dashboard', 'top-products', organizationId, period, storeId, limit],
     queryFn: async () => {
       if (!organizationId) {

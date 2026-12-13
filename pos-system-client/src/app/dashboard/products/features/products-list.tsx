@@ -71,7 +71,7 @@ const ProductsList = () => {
     return filters;
   }, [debouncedSearchTerm, categoryFilter, brandFilter, statusFilter]);
 
-  const products = useProducts(apiFilters);
+  const products = useProducts(apiFilters, false, { keepPrevious: true });
 
   const filteredProducts = useMemo(() => {
     const detailed = (products.data ?? []).filter(hasProductDetail);
@@ -158,6 +158,7 @@ const ProductsList = () => {
 
               <DataTable
                 loading={products.isLoading}
+                refreshing={products.isFetching}
                 data={filteredProducts}
                 filtered={hasActiveFilters}
                 filtersKey={JSON.stringify([apiFilters, stockFilter])}

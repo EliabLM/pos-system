@@ -17,6 +17,15 @@ import {
 } from 'recharts';
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -44,7 +53,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: paymentMethods, isLoading, error } = useSalesByPayment({
+  const { data: paymentMethods, isLoading, isFetching, error } = useSalesByPayment({
     storeId,
     dateRange,
   });
@@ -278,7 +287,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {paymentMethods && paymentMethods.length > 0 && (
+        {(isLoading || (paymentMethods && paymentMethods.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Métodos de Pago</CardTitle>
@@ -287,55 +296,55 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">#</th>
-                      <th className="text-left p-2 font-medium">Método</th>
-                      <th className="text-left p-2 font-medium">Tipo</th>
-                      <th className="text-right p-2 font-medium">Transacciones</th>
-                      <th className="text-right p-2 font-medium">Monto Total</th>
-                      <th className="text-right p-2 font-medium">Ticket Promedio</th>
-                      <th className="text-right p-2 font-medium">% Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paymentMethods.map((method, index) => (
-                      <tr key={method.paymentMethodId} className="border-b hover:bg-muted/50">
-                        <td className="p-2">{index + 1}</td>
-                        <td className="p-2 font-medium">{method.paymentMethodName}</td>
-                        <td className="p-2">
-                          <span className="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
-                            {paymentTypeLabel(method.paymentType)}
-                          </span>
-                        </td>
-                        <td className="p-2 text-right">{method.transactionCount}</td>
-                        <td className="p-2 text-right font-medium">
-                          {formatCurrency(method.totalAmount)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {formatCurrency(method.averageTicket)}
-                        </td>
-                        <td className="p-2 text-right font-medium">
-                          {method.percentage.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 font-bold">
-                      <td colSpan={3} className="p-2">Total</td>
-                      <td className="p-2 text-right">{summary.totalTransactions}</td>
-                      <td className="p-2 text-right">{formatCurrency(summary.totalAmount)}</td>
-                      <td className="p-2 text-right">
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>Método</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead className="text-right">Transacciones</TableHead>
+                    <TableHead className="text-right">Monto Total</TableHead>
+                    <TableHead className="text-right">Ticket Promedio</TableHead>
+                    <TableHead className="text-right">% Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={7}>
+                  {paymentMethods?.map((method, index) => (
+                    <TableRow key={method.paymentMethodId}>
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell className="font-medium">{method.paymentMethodName}</TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
+                          {paymentTypeLabel(method.paymentType)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">{method.transactionCount}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(method.totalAmount)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(method.averageTicket)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {method.percentage.toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {paymentMethods && (
+                  <TableFooter className="bg-transparent">
+                    <TableRow className="border-t-2 font-bold">
+                      <TableCell colSpan={3} className="p-2">Total</TableCell>
+                      <TableCell className="text-right">{summary.totalTransactions}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(summary.totalAmount)}</TableCell>
+                      <TableCell className="text-right">
                         {formatCurrency(summary.totalAmount / summary.totalTransactions)}
-                      </td>
-                      <td className="p-2 text-right">100%</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                      </TableCell>
+                      <TableCell className="text-right">100%</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
             </CardContent>
           </Card>
         )}

@@ -21,6 +21,15 @@ import {
   YAxis,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -52,7 +61,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: sellers, isLoading, error } = useSalesBySeller({
+  const { data: sellers, isLoading, isFetching, error } = useSalesBySeller({
     storeId,
     dateRange,
   });
@@ -309,7 +318,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {sellers && sellers.length > 0 && (
+        {(isLoading || (sellers && sellers.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Vendedores</CardTitle>
@@ -318,58 +327,58 @@ export default function SalesBySellerReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">Puesto</th>
-                      <th className="text-left p-2 font-medium">Vendedor</th>
-                      <th className="text-right p-2 font-medium">Ventas</th>
-                      <th className="text-right p-2 font-medium">Ingresos</th>
-                      <th className="text-right p-2 font-medium">Ticket Promedio</th>
-                      <th className="text-right p-2 font-medium">Artículos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sellers.map((seller, index) => (
-                      <tr key={seller.sellerId} className="border-b hover:bg-muted/50">
-                        <td className="p-2">
-                          <div className="flex items-center gap-2">
-                            {index < 3 && (
-                              <IconTrophy className={`size-4 ${
-                                index === 0 ? 'text-yellow-500' :
-                                index === 1 ? 'text-gray-400' :
-                                'text-orange-600'
-                              }`} />
-                            )}
-                            <span className="font-medium">#{index + 1}</span>
-                          </div>
-                        </td>
-                        <td className="p-2 font-medium">{seller.sellerName}</td>
-                        <td className="p-2 text-right">{seller.salesCount}</td>
-                        <td className="p-2 text-right font-medium">
-                          {formatCurrency(seller.totalRevenue)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {formatCurrency(seller.averageTicket)}
-                        </td>
-                        <td className="p-2 text-right">{seller.totalItems}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 font-bold">
-                      <td colSpan={2} className="p-2">Total</td>
-                      <td className="p-2 text-right">{summary.totalSales}</td>
-                      <td className="p-2 text-right">{formatCurrency(summary.totalRevenue)}</td>
-                      <td className="p-2 text-right">
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Puesto</TableHead>
+                    <TableHead>Vendedor</TableHead>
+                    <TableHead className="text-right">Ventas</TableHead>
+                    <TableHead className="text-right">Ingresos</TableHead>
+                    <TableHead className="text-right">Ticket Promedio</TableHead>
+                    <TableHead className="text-right">Artículos</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={6}>
+                  {sellers?.map((seller, index) => (
+                    <TableRow key={seller.sellerId}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {index < 3 && (
+                            <IconTrophy className={`size-4 ${
+                              index === 0 ? 'text-yellow-500' :
+                              index === 1 ? 'text-gray-400' :
+                              'text-orange-600'
+                            }`} />
+                          )}
+                          <span className="font-medium">#{index + 1}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-medium">{seller.sellerName}</TableCell>
+                      <TableCell className="text-right">{seller.salesCount}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(seller.totalRevenue)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(seller.averageTicket)}
+                      </TableCell>
+                      <TableCell className="text-right">{seller.totalItems}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {sellers && (
+                  <TableFooter className="bg-transparent">
+                    <TableRow className="border-t-2 font-bold">
+                      <TableCell colSpan={2} className="p-2">Total</TableCell>
+                      <TableCell className="text-right">{summary.totalSales}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(summary.totalRevenue)}</TableCell>
+                      <TableCell className="text-right">
                         {formatCurrency(summary.totalRevenue / summary.totalSales)}
-                      </td>
-                      <td className="p-2 text-right">{summary.totalItems}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                      </TableCell>
+                      <TableCell className="text-right">{summary.totalItems}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
             </CardContent>
           </Card>
         )}

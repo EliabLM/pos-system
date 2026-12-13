@@ -39,12 +39,47 @@ const formatCurrency = (value: number) => {
   }).format(value)
 }
 
+function ReceiveItemsTable({
+  items,
+  loading,
+  refreshing,
+}: {
+  items: NonNullable<ReturnType<typeof usePurchaseById>["data"]>["purchaseItems"] | undefined
+  loading: boolean
+  refreshing: boolean
+}) {
+  return (
+    <div className="rounded-md border">
+      <Table loading={loading} refreshing={refreshing}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Producto</TableHead>
+            <TableHead className="text-right">Cantidad</TableHead>
+            <TableHead className="text-right">Precio</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody columns={3}>
+          {items?.map((item) => (
+            <TableRow key={item.id}>
+              <TableCell>{item.product.name}</TableCell>
+              <TableCell className="text-right">{item.quantity}</TableCell>
+              <TableCell className="text-right">
+                {formatCurrency(item.unitPrice)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
 export default function ReceivePurchaseDialog({
   purchaseId,
   open,
   onOpenChange,
 }: ReceivePurchaseDialogProps) {
-  const { data: purchase, isLoading } = usePurchaseById(open ? purchaseId : null)
+  const { data: purchase, isLoading, isFetching } = usePurchaseById(open ? purchaseId : null)
   const receiveMutation = useReceivePurchase()
 
   const handleReceive = async () => {
@@ -75,7 +110,7 @@ export default function ReceivePurchaseDialog({
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-40 w-full" />
+            <ReceiveItemsTable items={undefined} loading refreshing={false} />
           </div>
         ) : purchase ? (
           <div className="space-y-6">
@@ -107,28 +142,7 @@ export default function ReceivePurchaseDialog({
 
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Productos a Recibir</h3>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Producto</TableHead>
-                      <TableHead className="text-right">Cantidad</TableHead>
-                      <TableHead className="text-right">Precio</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {purchase.purchaseItems?.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.product.name}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(item.unitPrice)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <ReceiveItemsTable items={purchase.purchaseItems} loading={false} refreshing={isFetching} />
             </div>
 
             <Alert>

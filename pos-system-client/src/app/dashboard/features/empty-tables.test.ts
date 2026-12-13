@@ -30,6 +30,7 @@ const render = (table: unknown, props: Record<string, unknown> = {}) => {
         data: [],
         columns: [],
         loading: false,
+        refreshing: false,
         showFilters: false,
         setSheetOpen: noop,
         setItemSelected: noop,
@@ -97,3 +98,44 @@ for (const [name, table] of Object.entries({
     assert.match(render(table), /data-slot="table-message"/);
   });
 }
+
+const all = {
+  Brands,
+  Categories,
+  Customers,
+  Movements,
+  PaymentMethods,
+  Products,
+  Purchases,
+  Sales,
+  Stores,
+  Suppliers,
+  UnitMeasures,
+  Users,
+};
+
+for (const [name, table] of Object.entries(all)) {
+  test(`${name}: la primera carga muestra encabezados y esqueleto`, () => {
+    const html = render(table, { loading: true, refreshing: true });
+    assert.match(html, /<th[\s>]/);
+    assert.match(html, /data-slot="skeleton"/);
+    assert.match(html, /class="sr-only"[^>]*>Cargando\.\.\.</);
+    assert.doesNotMatch(html, /data-slot="table-message"|table-refreshing/);
+  });
+
+  test(`${name}: al recargar no vuelve el esqueleto`, () => {
+    const html = render(table, { refreshing: true });
+    assert.match(html, /data-slot="table-refreshing"/);
+    assert.doesNotMatch(html, /data-slot="skeleton"|Cargando|Actualizando/);
+  });
+}
+
+test('Brands: al recargar, las filas se quedan', () => {
+  const now = new Date('2026-01-05T12:00:00Z');
+  const html = render(Brands, {
+    refreshing: true,
+    data: [{ id: '1', name: 'Marca X', isActive: true, createdAt: now, updatedAt: now }],
+  });
+  assert.match(html, />Marca X</);
+  assert.match(html, /data-slot="table-refreshing"/);
+});

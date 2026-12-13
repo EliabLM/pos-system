@@ -18,7 +18,7 @@ import { useAllSuppliers } from '@/hooks/useSuppliers';
 import SupplierForm from './supplier-form';
 
 const SuppliersList = () => {
-  const { data: suppliersData, isLoading } = useAllSuppliers();
+  const { data: suppliersData, isLoading, isFetching } = useAllSuppliers();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [itemSelected, setItemSelected] = useState<Supplier | null>(null);
 
@@ -58,6 +58,7 @@ const SuppliersList = () => {
             <CardContent>
               <DataTable
                 loading={isLoading}
+                refreshing={isFetching}
                 data={suppliers}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}

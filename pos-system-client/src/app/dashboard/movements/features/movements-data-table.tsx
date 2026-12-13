@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { RefreshCcw, Loader2Icon } from 'lucide-react';
+import { RefreshCcw } from 'lucide-react';
 import {
   closestCenter,
   DndContext,
@@ -177,24 +177,18 @@ export function MovementsDataTable({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {!showFilters &&
-            (!refreshing ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={showFilters}
-                onClick={onRefresh}
-                aria-label="Actualizar datos"
-              >
-                <RefreshCcw className="size-4" />
-                <span className="hidden sm:inline ml-2">Actualizar</span>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                <Loader2Icon className="size-4 animate-spin" />
-                <span className="hidden sm:inline ml-2">Actualizando...</span>
-              </Button>
-            ))}
+          {!showFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={refreshing}
+              onClick={onRefresh}
+              aria-label="Actualizar datos"
+            >
+              <RefreshCcw className="size-4" />
+              <span className="hidden sm:inline ml-2">Actualizar</span>
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -246,7 +240,7 @@ export function MovementsDataTable({
             sensors={sensors}
             id={sortableId}
           >
-            <Table>
+            <Table loading={loading} refreshing={refreshing}>
               <TableHeader className="bg-muted sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -265,22 +259,8 @@ export function MovementsDataTable({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableMessageCell
-                      colSpan={getColumns().length}
-                      className="h-24 text-center"
-                    >
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
-                        <span className="text-muted-foreground">
-                          Cargando movimientos...
-                        </span>
-                      </div>
-                    </TableMessageCell>
-                  </TableRow>
-                ) : table.getRowModel().rows?.length ? (
+              <TableBody columns={table.getVisibleLeafColumns().length}>
+                {table.getRowModel().rows?.length ? (
                   <SortableContext
                     items={dataIds}
                     strategy={verticalListSortingStrategy}

@@ -21,6 +21,14 @@ import {
   Cell,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -39,7 +47,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: reportData, isLoading, error } = useProfitabilityReport({
+  const { data: reportData, isLoading, isFetching, error } = useProfitabilityReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
@@ -301,7 +309,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {reportData?.byProduct && reportData.byProduct.length > 0 && (
+        {(isLoading || (reportData?.byProduct && reportData?.byProduct.length > 0)) && (
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -313,47 +321,45 @@ export default function ProfitabilityReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-3 font-semibold">Producto</th>
-                      <th className="text-right p-3 font-semibold">Unidades</th>
-                      <th className="text-right p-3 font-semibold">Ingresos</th>
-                      <th className="text-right p-3 font-semibold">Costo</th>
-                      <th className="text-right p-3 font-semibold">Ganancia</th>
-                      <th className="text-right p-3 font-semibold">Margen</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reportData.byProduct.map((product, index) => (
-                      <tr key={product.productId} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
-                        <td className="p-3 font-medium">{product.productName}</td>
-                        <td className="p-3 text-right">{product.units}</td>
-                        <td className="p-3 text-right">{formatCurrency(product.revenue)}</td>
-                        <td className="p-3 text-right text-red-600">{formatCurrency(product.cost)}</td>
-                        <td className="p-3 text-right text-green-600 font-medium">
-                          {formatCurrency(product.profit)}
-                        </td>
-                        <td className={`p-3 text-right font-semibold ${
-                          product.margin > 30
-                            ? 'text-green-600'
-                            : product.margin > 15
-                            ? 'text-blue-600'
-                            : 'text-orange-600'
-                        }`}>
-                          {product.margin.toFixed(2)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="p-3 font-semibold">Producto</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Unidades</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Ingresos</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Costo</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Ganancia</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Margen</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={6}>
+                  {reportData?.byProduct?.map((product, index) => (
+                    <TableRow key={product.productId} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
+                      <TableCell className="p-3 font-medium">{product.productName}</TableCell>
+                      <TableCell className="p-3 text-right">{product.units}</TableCell>
+                      <TableCell className="p-3 text-right">{formatCurrency(product.revenue)}</TableCell>
+                      <TableCell className="p-3 text-right text-red-600">{formatCurrency(product.cost)}</TableCell>
+                      <TableCell className="p-3 text-right text-green-600 font-medium">
+                        {formatCurrency(product.profit)}
+                      </TableCell>
+                      <TableCell className={`p-3 text-right font-semibold ${
+                        product.margin > 30
+                          ? 'text-green-600'
+                          : product.margin > 15
+                          ? 'text-blue-600'
+                          : 'text-orange-600'
+                      }`}>
+                        {product.margin.toFixed(2)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}
 
-        {reportData?.byCategory && reportData.byCategory.length > 0 && (
+        {(isLoading || (reportData?.byCategory && reportData?.byCategory.length > 0)) && (
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -365,40 +371,38 @@ export default function ProfitabilityReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-3 font-semibold">Categoría</th>
-                      <th className="text-right p-3 font-semibold">Ingresos</th>
-                      <th className="text-right p-3 font-semibold">Costo</th>
-                      <th className="text-right p-3 font-semibold">Ganancia</th>
-                      <th className="text-right p-3 font-semibold">Margen</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reportData.byCategory.map((category, index) => (
-                      <tr key={category.categoryId ?? 'sin-categoria'} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
-                        <td className="p-3 font-medium">{category.categoryName}</td>
-                        <td className="p-3 text-right">{formatCurrency(category.revenue)}</td>
-                        <td className="p-3 text-right text-red-600">{formatCurrency(category.cost)}</td>
-                        <td className="p-3 text-right text-green-600 font-medium">
-                          {formatCurrency(category.profit)}
-                        </td>
-                        <td className={`p-3 text-right font-semibold ${
-                          category.margin > 30
-                            ? 'text-green-600'
-                            : category.margin > 15
-                            ? 'text-blue-600'
-                            : 'text-orange-600'
-                        }`}>
-                          {category.margin.toFixed(2)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="p-3 font-semibold">Categoría</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Ingresos</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Costo</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Ganancia</TableHead>
+                    <TableHead className="text-right p-3 font-semibold">Margen</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={5}>
+                  {reportData?.byCategory?.map((category, index) => (
+                    <TableRow key={category.categoryId ?? 'sin-categoria'} className={index % 2 === 0 ? 'bg-muted/50' : ''}>
+                      <TableCell className="p-3 font-medium">{category.categoryName}</TableCell>
+                      <TableCell className="p-3 text-right">{formatCurrency(category.revenue)}</TableCell>
+                      <TableCell className="p-3 text-right text-red-600">{formatCurrency(category.cost)}</TableCell>
+                      <TableCell className="p-3 text-right text-green-600 font-medium">
+                        {formatCurrency(category.profit)}
+                      </TableCell>
+                      <TableCell className={`p-3 text-right font-semibold ${
+                        category.margin > 30
+                          ? 'text-green-600'
+                          : category.margin > 15
+                          ? 'text-blue-600'
+                          : 'text-orange-600'
+                      }`}>
+                        {category.margin.toFixed(2)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}

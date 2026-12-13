@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   updateUser,
   getUsers,
@@ -29,6 +29,7 @@ export const useUsers = (
   const user = useStore((state) => state.user);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['users', user?.organizationId, filters, includeDeleted],
     queryFn: async () => {
       if (!user?.organizationId) {

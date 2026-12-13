@@ -231,11 +231,13 @@ function DraggableRow({ row }: { row: AppRow<SupplierWithIncludes> }) {
 export function DataTable({
   data,
   loading,
+  refreshing,
   setSheetOpen,
   setItemSelected,
 }: {
   data: SupplierWithIncludes[];
   loading: boolean;
+  refreshing: boolean;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<React.SetStateAction<SupplierWithIncludes | null>>;
 }) {
@@ -359,7 +361,7 @@ export function DataTable({
             sensors={sensors}
             id={sortableId}
           >
-            <Table>
+            <Table loading={loading} refreshing={refreshing}>
               <TableHeader className="bg-muted sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -378,7 +380,10 @@ export function DataTable({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="**:data-[slot=table-cell]:first:w-8">
+              <TableBody
+                columns={table.getVisibleLeafColumns().length}
+                className="**:data-[slot=table-cell]:first:w-8"
+              >
                 {table.getRowModel().rows?.length ? (
                   <SortableContext
                     items={dataIds}
@@ -388,22 +393,6 @@ export function DataTable({
                       <DraggableRow key={row.id} row={row} />
                     ))}
                   </SortableContext>
-                ) : loading ? (
-                  <TableRow>
-                    <TableMessageCell
-                      colSpan={
-                        getColumns({
-                          setItemSelected,
-                          setSheetOpen,
-                          setDetailSheetOpen,
-                          setDetailSupplier,
-                        }).length
-                      }
-                      className="h-24 text-center"
-                    >
-                      Cargando...
-                    </TableMessageCell>
-                  </TableRow>
                 ) : (
                   <TableRow>
                     <TableMessageCell

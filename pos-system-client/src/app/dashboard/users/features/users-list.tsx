@@ -170,6 +170,7 @@ const UsersList = () => {
             <CardContent>
               <DataTable
                 loading={users.isLoading}
+                refreshing={users.isFetching}
                 data={filteredUsers}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}

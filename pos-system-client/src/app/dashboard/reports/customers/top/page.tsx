@@ -22,6 +22,14 @@ import {
   Cell,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -42,7 +50,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: customers, isLoading: isLoadingCustomers, error } = useTopCustomers({
+  const { data: customers, isLoading: isLoadingCustomers, isFetching, error } = useTopCustomers({
     storeId,
     dateRange,
   });
@@ -219,7 +227,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {customers && customers.length > 0 && (
+        {(isLoadingCustomers || (customers && customers.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Clientes</CardTitle>
@@ -228,58 +236,56 @@ export default function TopCustomersReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">#</th>
-                      <th className="text-left p-2 font-medium">Cliente</th>
-                      <th className="text-left p-2 font-medium">Email</th>
-                      <th className="text-right p-2 font-medium">Compras</th>
-                      <th className="text-right p-2 font-medium">Total Gastado</th>
-                      <th className="text-right p-2 font-medium">Ticket Promedio</th>
-                      <th className="text-right p-2 font-medium">Frecuencia</th>
-                      <th className="text-right p-2 font-medium">Última Compra</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {customers.map((customer, index) => (
-                      <tr key={customer.customerId} className="border-b hover:bg-muted/50">
-                        <td className="p-2">{index + 1}</td>
-                        <td className="p-2 font-medium">{customer.customerName}</td>
-                        <td className="p-2">
-                          {customer.email ? (
-                            <div className="flex items-center gap-1">
-                              <IconMail className="size-3 text-muted-foreground" />
-                              <span className="text-xs">{customer.email}</span>
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">N/A</span>
-                          )}
-                        </td>
-                        <td className="p-2 text-right">{customer.totalPurchases}</td>
-                        <td className="p-2 text-right font-medium text-green-600">
-                          {formatCurrency(customer.totalSpent)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {formatCurrency(customer.averageTicket)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {customer.frequency.toFixed(2)} /mes
-                        </td>
-                        <td className="p-2 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <IconCalendar className="size-3 text-muted-foreground" />
-                            <span className="text-xs">
-                              {format(new Date(customer.lastPurchaseDate), 'dd/MM/yyyy', { locale: es })}
-                            </span>
+              <Table loading={isLoadingCustomers} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead className="text-right">Compras</TableHead>
+                    <TableHead className="text-right">Total Gastado</TableHead>
+                    <TableHead className="text-right">Ticket Promedio</TableHead>
+                    <TableHead className="text-right">Frecuencia</TableHead>
+                    <TableHead className="text-right">Última Compra</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={8}>
+                  {customers?.map((customer, index) => (
+                    <TableRow key={customer.customerId}>
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell className="font-medium">{customer.customerName}</TableCell>
+                      <TableCell>
+                        {customer.email ? (
+                          <div className="flex items-center gap-1">
+                            <IconMail className="size-3 text-muted-foreground" />
+                            <span className="text-xs">{customer.email}</span>
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">{customer.totalPurchases}</TableCell>
+                      <TableCell className="text-right font-medium text-green-600">
+                        {formatCurrency(customer.totalSpent)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(customer.averageTicket)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {customer.frequency.toFixed(2)} /mes
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <IconCalendar className="size-3 text-muted-foreground" />
+                          <span className="text-xs">
+                            {format(new Date(customer.lastPurchaseDate), 'dd/MM/yyyy', { locale: es })}
+                          </span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}

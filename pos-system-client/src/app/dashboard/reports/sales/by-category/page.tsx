@@ -24,6 +24,15 @@ import {
 } from 'recharts';
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -53,7 +62,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: categories, isLoading, error } = useSalesByCategory({
+  const { data: categories, isLoading, isFetching, error } = useSalesByCategory({
     storeId,
     dateRange,
   });
@@ -312,7 +321,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {categories && categories.length > 0 && (
+        {(isLoading || (categories && categories.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Categorías</CardTitle>
@@ -321,58 +330,58 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">#</th>
-                      <th className="text-left p-2 font-medium">Categoría</th>
-                      <th className="text-right p-2 font-medium">Ventas</th>
-                      <th className="text-right p-2 font-medium">Ingresos</th>
-                      <th className="text-right p-2 font-medium">Ganancia</th>
-                      <th className="text-right p-2 font-medium">Margen</th>
-                      <th className="text-right p-2 font-medium">% Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {categories.map((category, index) => (
-                      <tr key={category.categoryId ?? 'sin-categoria'} className="border-b hover:bg-muted/50">
-                        <td className="p-2">{index + 1}</td>
-                        <td className="p-2 font-medium">{category.categoryName}</td>
-                        <td className="p-2 text-right">{category.salesCount}</td>
-                        <td className="p-2 text-right font-medium">
-                          {formatCurrency(category.revenue)}
-                        </td>
-                        <td className="p-2 text-right text-green-600 font-medium">
-                          {formatCurrency(category.profit)}
-                        </td>
-                        <td className="p-2 text-right">{category.profitMargin.toFixed(1)}%</td>
-                        <td className="p-2 text-right font-medium">
-                          {category.percentage.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 font-bold">
-                      <td colSpan={2} className="p-2">Total</td>
-                      <td className="p-2 text-right">
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>Categoría</TableHead>
+                    <TableHead className="text-right">Ventas</TableHead>
+                    <TableHead className="text-right">Ingresos</TableHead>
+                    <TableHead className="text-right">Ganancia</TableHead>
+                    <TableHead className="text-right">Margen</TableHead>
+                    <TableHead className="text-right">% Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={7}>
+                  {categories?.map((category, index) => (
+                    <TableRow key={category.categoryId ?? 'sin-categoria'}>
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell className="font-medium">{category.categoryName}</TableCell>
+                      <TableCell className="text-right">{category.salesCount}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(category.revenue)}
+                      </TableCell>
+                      <TableCell className="text-right text-green-600 font-medium">
+                        {formatCurrency(category.profit)}
+                      </TableCell>
+                      <TableCell className="text-right">{category.profitMargin.toFixed(1)}%</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {category.percentage.toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {categories && (
+                  <TableFooter className="bg-transparent">
+                    <TableRow className="border-t-2 font-bold">
+                      <TableCell colSpan={2} className="p-2">Total</TableCell>
+                      <TableCell className="text-right">
                         {categories.reduce((sum, c) => sum + c.salesCount, 0)}
-                      </td>
-                      <td className="p-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {formatCurrency(summary.totalRevenue)}
-                      </td>
-                      <td className="p-2 text-right text-green-600">
+                      </TableCell>
+                      <TableCell className="text-right text-green-600">
                         {formatCurrency(summary.totalProfit)}
-                      </td>
-                      <td className="p-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {((summary.totalProfit / summary.totalRevenue) * 100).toFixed(1)}%
-                      </td>
-                      <td className="p-2 text-right">100%</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                      </TableCell>
+                      <TableCell className="text-right">100%</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
             </CardContent>
           </Card>
         )}

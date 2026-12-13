@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createProduct,
   updateProduct,
@@ -22,12 +22,13 @@ interface ProductFilters {
 interface ProductsRefresh {
   screen?: 'sale' | 'products';
   enabled?: boolean;
+  keepPrevious?: boolean;
 }
 
 export const useProducts = (
   filters?: ProductFilters,
   includeDeleted: boolean = false,
-  { screen = 'products', enabled = true }: ProductsRefresh = {}
+  { screen = 'products', enabled = true, keepPrevious = false }: ProductsRefresh = {}
 ) => {
   const user = useStore((state) => state.user);
 
@@ -48,6 +49,7 @@ export const useProducts = (
     },
     enabled: enabled && !!user?.organizationId,
     gcTime: 10 * 60 * 1000,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     ...liveQuery(screen),
   });
 };

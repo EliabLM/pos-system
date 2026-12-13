@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createSale,
   getSales,
@@ -43,6 +43,7 @@ export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false)
   const user = useStore((state) => state.user);
 
   return useInfiniteQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['sales', user?.organizationId, user?.role, user?.storeId, filters, includeDeleted],
     queryFn: async ({ pageParam }) => {
       if (!user?.organizationId) {

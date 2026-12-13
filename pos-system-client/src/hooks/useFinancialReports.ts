@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
 import {
@@ -43,6 +43,7 @@ export function useProfitabilityReport(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'financial', 'profitability', organizationId, filters],
     queryFn: async () => {
       const response = await getProfitabilityReport(filters);

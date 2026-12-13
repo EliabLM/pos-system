@@ -94,12 +94,25 @@ const getStatusBadge = (status: string) => {
   }
 };
 
+function SaleItemsHeader() {
+  return (
+    <TableHeader className="bg-muted">
+      <TableRow>
+        <TableHead className="min-w-[200px]">Producto</TableHead>
+        <TableHead className="text-right">Cantidad</TableHead>
+        <TableHead className="text-right">Precio Unit.</TableHead>
+        <TableHead className="text-right">Subtotal</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function SaleDetailDialog({
   open,
   onOpenChange,
   saleId,
 }: SaleDetailDialogProps) {
-  const { data: sale, isLoading, error } = useSaleById(open ? saleId : null);
+  const { data: sale, isLoading, isFetching, error } = useSaleById(open ? saleId : null);
   const { data: businessType } = useBusinessType();
 
   if (isLoading) {
@@ -115,7 +128,10 @@ export function SaleDetailDialog({
           <div className="flex flex-col items-center justify-center py-12 gap-4">
             <Skeleton className="h-8 w-full max-w-64" />
             <Skeleton className="h-4 w-full max-w-48" />
-            <Skeleton className="h-32 w-full" />
+            <Table loading refreshing={false}>
+              <SaleItemsHeader />
+              <TableBody columns={4} />
+            </Table>
           </div>
         </DialogContent>
       </Dialog>
@@ -438,16 +454,9 @@ export function SaleDetailDialog({
               </div>
 
               <div className="hidden sm:block border rounded-lg overflow-hidden">
-                <Table>
-                  <TableHeader className="bg-muted">
-                    <TableRow>
-                      <TableHead className="min-w-[200px]">Producto</TableHead>
-                      <TableHead className="text-right">Cantidad</TableHead>
-                      <TableHead className="text-right">Precio Unit.</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <Table loading={false} refreshing={isFetching}>
+                  <SaleItemsHeader />
+                  <TableBody columns={4}>
                     {sale.saleItems.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>

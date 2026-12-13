@@ -51,7 +51,8 @@ type PurchaseWithRelations = Serialized<Purchase> & {
 
 interface DataTableProps {
   data: PurchaseWithRelations[]
-  isLoading: boolean
+  loading: boolean
+  refreshing: boolean
 }
 
 const getStatusBadge = (status: PurchaseStatus) => {
@@ -76,7 +77,7 @@ const formatCurrency = (value: number) => {
   }).format(value)
 }
 
-export default function DataTable({ data, isLoading }: DataTableProps) {
+export default function DataTable({ data, loading, refreshing }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
@@ -172,10 +173,6 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
     },
   })
 
-  if (isLoading) {
-    return <div className="text-center py-8">Cargando compras...</div>
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -215,7 +212,7 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
       </div>
 
       <div className="rounded-md border">
-        <Table>
+        <Table loading={loading} refreshing={refreshing}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -234,7 +231,7 @@ export default function DataTable({ data, isLoading }: DataTableProps) {
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody columns={table.getVisibleLeafColumns().length}>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow

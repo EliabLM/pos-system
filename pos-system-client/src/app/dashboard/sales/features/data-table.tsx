@@ -40,7 +40,7 @@ import {
 } from '@tanstack/react-table';
 import { features, type AppColumnDef, type AppRow } from '@/lib/table-features';
 import { NumericFormat } from 'react-number-format';
-import { Loader2Icon, RefreshCcw } from 'lucide-react';
+import { RefreshCcw } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -347,7 +347,6 @@ export function DataTable({
   loadingMore: boolean;
   onLoadMore: () => void;
 }) {
-
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({});
@@ -416,21 +415,17 @@ export function DataTable({
     <div className="w-full flex-col justify-start gap-6">
       <div className="flex items-center justify-end mb-4 ">
         <div className="flex items-center gap-2">
-          {!showFilters &&
-            (!refreshing ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={showFilters}
-                onClick={onRefresh}
-              >
-                <RefreshCcw />
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm">
-                <Loader2Icon className="animate-spin" />
-              </Button>
-            ))}
+          {!showFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={refreshing}
+              onClick={onRefresh}
+              aria-label="Actualizar datos"
+            >
+              <RefreshCcw />
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -475,7 +470,7 @@ export function DataTable({
             sensors={sensors}
             id={sortableId}
           >
-            <Table>
+            <Table loading={loading} refreshing={refreshing}>
               <TableHeader className="bg-muted sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -494,17 +489,11 @@ export function DataTable({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="**:data-[slot=table-cell]:first:w-8">
-                {loading ? (
-                  <TableRow>
-                    <TableMessageCell
-                      colSpan={getColumns().length}
-                      className="h-24 text-center"
-                    >
-                      Cargando...
-                    </TableMessageCell>
-                  </TableRow>
-                ) : table.getRowModel().rows?.length ? (
+              <TableBody
+                columns={table.getVisibleLeafColumns().length}
+                className="**:data-[slot=table-cell]:first:w-8"
+              >
+                {table.getRowModel().rows?.length ? (
                   <SortableContext
                     items={dataIds}
                     strategy={verticalListSortingStrategy}
@@ -537,7 +526,6 @@ export function DataTable({
             onClick={onLoadMore}
             disabled={loadingMore}
           >
-            {loadingMore && <Loader2Icon className="animate-spin" />}
             Cargar más ventas
           </Button>
         )}
