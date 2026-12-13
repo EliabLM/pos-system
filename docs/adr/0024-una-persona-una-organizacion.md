@@ -18,7 +18,7 @@ Esa comprobación usa `systemDb`: con RLS, el propietario no ve las membresías 
 Aceptar una invitación, crear la organización y dar de baja bloquean la fila de la persona (`FOR UPDATE`) y comprueban sus reglas con el bloqueo tomado. Gana la primera y la otra se rechaza con un mensaje:
 
 - aceptar y crear comprueban que la persona no esté dada de baja ni tenga otra membresía sin borrar;
-- la baja comprueba que no haya entrado en otra organización, que no sea propietaria y que no tenga ventas ni movimientos ([0026](./0026-la-baja-conserva-el-historial.md)).
+- la baja comprueba que no haya entrado en otra organización, que no sea propietaria y que no tenga ventas, movimientos ni un turno sin cerrar ([0026](./0026-la-baja-conserva-el-historial.md)).
 
 Al aceptar, la membresía se mira también antes del bloqueo, para responder pronto. Lo que se miró antes puede haber cambiado: decide la comprobación de dentro.
 

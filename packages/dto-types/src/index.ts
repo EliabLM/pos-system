@@ -1136,7 +1136,7 @@ export interface paths {
         get: operations["getMember"];
         put?: never;
         post?: never;
-        /** Dar de baja a una persona: desactiva su vendedor, cierra sus sesiones y desconecta sus asistentes. 409 si tiene ventas o movimientos o está en otra organización. Solo el propietario */
+        /** Dar de baja a una persona: desactiva su vendedor, cierra sus sesiones y desconecta sus asistentes. 409 si tiene ventas, movimientos o un turno sin cerrar, o está en otra organización. Solo el propietario */
         delete: operations["removeMember"];
         options?: never;
         head?: never;

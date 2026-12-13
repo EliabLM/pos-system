@@ -176,7 +176,7 @@ export const createUserRoutes = (actors: ActorResolver) => {
       operationId: 'removeMember',
       tag: TAG,
       summary:
-        'Dar de baja a una persona: desactiva su vendedor, cierra sus sesiones y desconecta sus asistentes. 409 si tiene ventas o movimientos o está en otra organización. Solo el propietario',
+        'Dar de baja a una persona: desactiva su vendedor, cierra sus sesiones y desconecta sus asistentes. 409 si tiene ventas, movimientos o un turno sin cerrar, o está en otra organización. Solo el propietario',
       access: 'session',
       params: memberParams,
       problems: [409],
