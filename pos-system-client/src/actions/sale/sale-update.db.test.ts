@@ -146,3 +146,27 @@ test('las notas se editan sin cambiar el estado, y paidDate no se fija con saldo
   assert.equal(row.notes, 'Entregar el lunes');
   assert.equal(row.paidDate, null);
 });
+
+test('no se quita la fecha de vencimiento a una venta con saldo', async () => {
+  const sale = await sell('PENDING');
+  await pay(sale.id, 500);
+  const before = (await saleRow(sale.id)).dueDate;
+  const result = await updateSale(sale.id, { dueDate: null, notes: 'sin fecha' });
+  assert.equal(result.status, 400, result.message);
+  assert.match(result.message, /fecha de vencimiento/);
+  const row = await saleRow(sale.id);
+  assert.deepEqual(row.dueDate, before);
+  assert.equal(row.notes, null);
+});
+
+test('la fecha de una venta con saldo se cambia, y la de una pagada se puede quitar', async () => {
+  const sale = await sell('PENDING');
+  const next = new Date('2999-01-15T05:00:00Z');
+  const moved = await updateSale(sale.id, { dueDate: next });
+  assert.equal(moved.status, 200, moved.message);
+  assert.deepEqual((await saleRow(sale.id)).dueDate, next);
+  await pay(sale.id, 2000);
+  const removed = await updateSale(sale.id, { dueDate: null });
+  assert.equal(removed.status, 200, removed.message);
+  assert.equal((await saleRow(sale.id)).dueDate, null);
+});

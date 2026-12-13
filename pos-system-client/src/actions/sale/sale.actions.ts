@@ -9,7 +9,7 @@ import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { ruleErrorResponse } from '../transaction-errors';
-import { lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
+import { dueDateRemovalDenial, lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
 import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
 import {
@@ -186,12 +186,16 @@ export const updateSale = async (
       await lockSale(tx, actor.organizationId, existingSale.id);
       const current = await tx.sale.findUniqueOrThrow({
         where: { id: existingSale.id },
-        select: { id: true, status: true, total: true },
+        select: { id: true, status: true, total: true, dueDate: true },
       });
       const next = updateData.status ?? current.status;
       const statusChanges = next !== current.status;
       if (statusChanges) {
         const message = await manualStatusDenial(tx, current, next);
+        if (message) return { denial: message };
+      }
+      if (updateData.dueDate === null) {
+        const message = await dueDateRemovalDenial(tx, current);
         if (message) return { denial: message };
       }
 

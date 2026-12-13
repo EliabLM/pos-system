@@ -12,7 +12,7 @@ import {
   type UpdateSalePaymentInput,
 } from '../sale/sale.schemas';
 
-export { lockSale, manualStatusDenial } from '@pos/core/sale-payments';
+export { dueDateRemovalDenial, lockSale, manualStatusDenial } from '@pos/core/sale-payments';
 
 const invalidInput = (message: string) => ({ status: 400, message, data: null }) as const;
 const internalError = () =>
