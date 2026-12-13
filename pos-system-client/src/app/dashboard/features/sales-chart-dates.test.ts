@@ -27,7 +27,7 @@ for (const zone of ['America/Bogota', 'Pacific/Kiritimati']) {
           active: true,
           period,
           label: key,
-          payload: [{ dataKey: 'sales', value: 1000 }],
+          payload: [{ value: 1000 }],
         })
       );
       assert.ok(plain(html).includes(`>${detail}</p>`), plain(html));

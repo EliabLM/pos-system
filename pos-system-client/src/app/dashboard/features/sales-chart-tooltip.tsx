@@ -15,7 +15,7 @@ interface SalesChartTooltipProps {
   active?: boolean;
   label?: ReactNode;
   period: PeriodValue;
-  payload?: ReadonlyArray<{ dataKey?: unknown; value?: unknown; color?: string }>;
+  payload?: ReadonlyArray<{ value?: unknown; color?: string }>;
 }
 
 export function SalesChartTooltip({
@@ -41,7 +41,7 @@ export function SalesChartTooltip({
             aria-hidden="true"
           />
           <span className="text-muted-foreground">
-            {entry.dataKey === 'sales' ? 'Periodo actual' : 'Periodo anterior'}:
+            Periodo actual:
           </span>
           <span className="font-semibold tabular-nums">
             {formatCurrency(entry.value as number)}

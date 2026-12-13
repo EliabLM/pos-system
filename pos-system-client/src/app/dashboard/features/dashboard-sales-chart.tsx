@@ -40,7 +40,6 @@ function getPeriodDescription(period: PeriodValue): string {
 interface ChartDataPoint {
   label: string;
   sales: number;
-  previousSales?: number;
 }
 
 function transformData(
@@ -51,7 +50,6 @@ function transformData(
   return data.map((item) => ({
     label: item.date,
     sales: item.sales,
-    previousSales: undefined,
   }));
 }
 
@@ -178,24 +176,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                     stopOpacity={0}
                   />
                 </linearGradient>
-                <linearGradient
-                  id="colorPreviousSales"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="5%"
-                    stopColor="var(--muted-foreground)"
-                    stopOpacity={0.4}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--muted-foreground)"
-                    stopOpacity={0}
-                  />
-                </linearGradient>
               </defs>
 
               <CartesianGrid
@@ -226,21 +206,6 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
                 content={(props) => <SalesChartTooltip {...props} period={period} />}
                 cursor={{ strokeDasharray: '3 3' }}
               />
-
-              {chartData.some((d) => d.previousSales !== undefined) && (
-                <Area
-                  type="monotone"
-                  dataKey="previousSales"
-                  stroke="var(--muted-foreground)"
-                  strokeWidth={1.5}
-                  strokeDasharray="5 5"
-                  fillOpacity={1}
-                  fill="url(#colorPreviousSales)"
-                  name="Periodo anterior"
-                  isAnimationActive={true}
-                  animationDuration={800}
-                />
-              )}
 
               <Area
                 type="monotone"
