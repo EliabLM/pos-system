@@ -1,198 +1,88 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { IconCalendar } from '@tabler/icons-react';
-import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
-import { es } from 'date-fns/locale';
+import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import type { DateRangeFilter, DateRangePickerProps, DateRangePreset } from '@/interfaces/reports';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { DateRangeFilter } from '@/interfaces/reports';
+import {
+  daysToRange,
+  matchingPresets,
+  RANGE_PRESETS,
+  rangeDays,
+  rangeErrors,
+  todayKey,
+  type RangeDays,
+} from './report-range';
+
+const FIELDS = [
+  { field: 'from', label: 'Desde' },
+  { field: 'to', label: 'Hasta' },
+] as const;
 
 export function DateRangePicker({
   value,
   onChange,
-  presets,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  minDate: _minDate,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  maxDate: _maxDate,
-  disabled = false,
-  className = '',
-}: DateRangePickerProps): React.ReactElement {
-  const defaultPresets: DateRangePreset[] = useMemo(
-    () => [
-      {
-        label: 'Hoy',
-        getValue: () => ({
-          startDate: new Date(),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Ayer',
-        getValue: () => ({
-          startDate: subDays(new Date(), 1),
-          endDate: subDays(new Date(), 1),
-        }),
-      },
-      {
-        label: 'Últimos 7 días',
-        getValue: () => ({
-          startDate: subDays(new Date(), 6),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Últimos 30 días',
-        getValue: () => ({
-          startDate: subDays(new Date(), 29),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Este mes',
-        getValue: () => ({
-          startDate: startOfMonth(new Date()),
-          endDate: endOfMonth(new Date()),
-        }),
-      },
-      {
-        label: 'Mes pasado',
-        getValue: () => {
-          const lastMonth = subMonths(new Date(), 1);
-          return {
-            startDate: startOfMonth(lastMonth),
-            endDate: endOfMonth(lastMonth),
-          };
-        },
-      },
-    ],
-    []
-  );
-
-  const activePresets = presets || defaultPresets;
-
-  const formatDateRange = (): string => {
-    const { startDate, endDate } = value;
-    const startStr = format(startDate, 'dd MMM yyyy', { locale: es });
-    const endStr = format(endDate, 'dd MMM yyyy', { locale: es });
-
-    if (startStr === endStr) {
-      return startStr;
-    }
-
-    return `${startStr} - ${endStr}`;
-  };
-
-  return (
-    <div className={`flex flex-col gap-2 ${className}`}>
-      <Button
-        variant="outline"
-        disabled={disabled}
-        className="w-full justify-start gap-2 text-left font-normal sm:w-auto"
-      >
-        <IconCalendar className="size-4" />
-        <span>{formatDateRange()}</span>
-      </Button>
-
-      <div className="flex flex-wrap gap-2">
-        {activePresets.map((preset) => (
-          <Button
-            key={preset.label}
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange(preset.getValue())}
-            disabled={disabled}
-            className="text-xs"
-          >
-            {preset.label}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function SimpleDateRangePicker({
-  value,
-  onChange,
-  className = '',
 }: {
   value: DateRangeFilter;
   onChange: (range: DateRangeFilter) => void;
-  className?: string;
 }): React.ReactElement {
-  const presets: DateRangePreset[] = useMemo(
-    () => [
-      {
-        label: 'Hoy',
-        getValue: () => ({
-          startDate: new Date(),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Últimos 7 días',
-        getValue: () => ({
-          startDate: subDays(new Date(), 6),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Últimos 30 días',
-        getValue: () => ({
-          startDate: subDays(new Date(), 29),
-          endDate: new Date(),
-        }),
-      },
-      {
-        label: 'Este mes',
-        getValue: () => ({
-          startDate: startOfMonth(new Date()),
-          endDate: endOfMonth(new Date()),
-        }),
-      },
-      {
-        label: 'Mes pasado',
-        getValue: () => {
-          const lastMonth = subMonths(new Date(), 1);
-          return {
-            startDate: startOfMonth(lastMonth),
-            endDate: endOfMonth(lastMonth),
-          };
-        },
-      },
-    ],
-    []
-  );
+  const id = useId();
+  const today = todayKey();
+  const applied = rangeDays(value);
+  const [draft, setDraft] = useState<RangeDays>(applied);
+  const [synced, setSynced] = useState<RangeDays>(applied);
 
-  const formatDateRange = (): string => {
-    const { startDate, endDate } = value;
-    const startStr = format(startDate, 'dd MMM yyyy', { locale: es });
-    const endStr = format(endDate, 'dd MMM yyyy', { locale: es });
+  if (synced.from !== applied.from || synced.to !== applied.to) {
+    setSynced(applied);
+    setDraft(applied);
+  }
 
-    if (startStr === endStr) {
-      return startStr;
-    }
+  const errors = rangeErrors(draft, today);
+  const marked = matchingPresets(draft, today);
 
-    return `${startStr} - ${endStr}`;
+  const choose = (days: RangeDays): void => {
+    setDraft(days);
+    const problems = rangeErrors(days, today);
+    if (!problems.from && !problems.to) onChange(daysToRange(days));
   };
 
   return (
-    <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center gap-2">
-        <IconCalendar className="size-4 text-muted-foreground" />
-        <span className="text-sm font-medium">{formatDateRange()}</span>
+    <div className="space-y-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+        {FIELDS.map(({ field, label }) => (
+          <div key={field} className="space-y-1">
+            <Label htmlFor={`${id}-${field}`}>{label}</Label>
+            <Input
+              id={`${id}-${field}`}
+              type="date"
+              value={draft[field]}
+              min={field === 'to' ? draft.from || undefined : undefined}
+              max={today}
+              aria-invalid={Boolean(errors[field])}
+              aria-describedby={errors[field] ? `${id}-${field}-error` : undefined}
+              onChange={(event) => choose({ ...draft, [field]: event.target.value })}
+            />
+            {errors[field] && (
+              <p id={`${id}-${field}-error`} role="alert" className="text-sm text-destructive">
+                {errors[field]}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {presets.map((preset) => (
+        {RANGE_PRESETS.map(({ label, days }) => (
           <Button
-            key={preset.label}
-            variant="outline"
+            key={label}
+            type="button"
+            variant={marked.includes(label) ? 'default' : 'outline'}
+            aria-pressed={marked.includes(label)}
             size="sm"
-            onClick={() => onChange(preset.getValue())}
+            onClick={() => choose(days(today))}
           >
-            {preset.label}
+            {label}
           </Button>
         ))}
       </div>

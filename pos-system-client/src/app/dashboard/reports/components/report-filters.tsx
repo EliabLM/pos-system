@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { SimpleDateRangePicker } from './date-range-picker';
+import { DateRangePicker } from './date-range-picker';
 import { Card, CardContent } from '@/components/ui/card';
 import { useStores } from '@/hooks/useStores';
 import type { ReportFiltersProps } from '@/interfaces/reports';
@@ -22,8 +22,8 @@ export function ReportFilters({
       <CardContent className="pt-6">
         <div className="grid gap-6 @xl:grid-cols-2 @min-[50rem]:grid-cols-3">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Período</label>
-            <SimpleDateRangePicker
+            <p className="text-sm font-medium">Período</p>
+            <DateRangePicker
               value={dateRange}
               onChange={onDateRangeChange}
             />
