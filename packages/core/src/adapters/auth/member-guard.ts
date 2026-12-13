@@ -1,25 +1,37 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { REMOVED_USER_MESSAGE, UNAVAILABLE_INVITATION_STORE_MESSAGE } from '../../domain/auth-messages.js';
+import {
+  ALREADY_IN_ORGANIZATION_MESSAGE,
+  REMOVED_USER_MESSAGE,
+  UNAVAILABLE_INVITATION_STORE_MESSAGE,
+} from '../../domain/auth-messages.js';
 
 const CONFLICT_TYPE = 'urn:pos-agil:problem:conflict';
 
-export function withMembershipRules(db: PrismaClient): PrismaClient {
+export function withMembershipRules(
+  db: PrismaClient,
+  transactions: Pick<PrismaClient, '$transaction'>,
+): PrismaClient {
   return db.$extends({
     query: {
       membership: {
         create({ args }) {
-          return db.$transaction(async (tx) => {
+          return transactions.$transaction(async (tx) => {
             const data = args.data as Prisma.MembershipUncheckedCreateInput;
             const [user] = await tx.$queryRaw<{ isDeleted: boolean; email: string }[]>`
               SELECT is_deleted AS "isDeleted", email FROM users WHERE id = ${data.userId}::uuid FOR UPDATE`;
             if (user?.isDeleted) throw conflict(REMOVED_USER_MESSAGE);
+            const joined = await tx.membership.findFirst({
+              where: { userId: data.userId, deletedAt: null },
+              select: { id: true },
+            });
+            if (joined) throw conflict(ALREADY_IN_ORGANIZATION_MESSAGE);
             const defaultStoreId = user
               ? await invitedStoreId(tx, { organizationId: data.organizationId, email: user.email })
               : null;
             return tx.membership.create({ ...args, data: { ...data, defaultStoreId } });
-          });
+          }, { maxWait: 10_000, timeout: 30_000 });
         },
       },
     },

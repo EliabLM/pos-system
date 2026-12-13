@@ -168,7 +168,7 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
-    database: prismaAdapter(withMembershipRules(withJsonListNulls(systemDb)), { provider: 'postgresql' }),
+    database: prismaAdapter(withMembershipRules(withJsonListNulls(systemDb), systemDb), { provider: 'postgresql' }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: baseURL ?? process.env.BETTER_AUTH_URL,
     secureCookies: secureCookiesFromEnv(process.env.HTTPS_ENABLED),

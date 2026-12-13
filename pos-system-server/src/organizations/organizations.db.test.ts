@@ -12,7 +12,7 @@ import type { OpenApiDocument } from '../contract/openapi.js';
 import { createContractRouter } from '../contract/route.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
 import { errorHandler } from '../shared/infra/http/errorHandler.js';
-import { createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
+import { APP_HEADERS, createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
 import { createOrganizationRoute } from './organizations.route.js';
 
 const ORGANIZATIONS = '/api/v1/organizations';
@@ -158,7 +158,7 @@ describe('crear la organización por HTTP', () => {
     });
   });
 
-  async function waitForLock(query: string) {
+  async function waitForLock(query: string, expected = 1) {
     await expect
       .poll(
         async () => {
@@ -168,7 +168,7 @@ describe('crear la organización por HTTP', () => {
         },
         { timeout: 15_000 },
       )
-      .toBeGreaterThan(0);
+      .toBeGreaterThanOrEqual(expected);
   }
 
   const leftovers = async (person: Member, name: string) => ({
@@ -297,6 +297,59 @@ describe('crear la organización por HTTP', () => {
     });
     expect(await leftovers(person, body.name)).toEqual(NOTHING);
   }, 60_000);
+
+  it.each([{ first: 'crear' }, { first: 'aceptar' }])(
+    'crear un negocio y aceptar una invitación a la vez: gana $first y la otra se rechaza',
+    async ({ first }) => {
+      const tenant = await fixtures.createTenant(`invita-${first}`);
+      const person = await newcomer();
+      const body = input();
+      const invitation = await db.invitation.create({
+        data: {
+          organizationId: tenant.organization.id,
+          inviterId: tenant.owner.id,
+          email: person.email,
+          role: 'ADMIN',
+          storeId: tenant.store.id,
+          status: 'pending',
+          expiresAt: new Date(Date.now() + 3_600_000),
+        },
+      });
+      const operations: Record<string, () => Promise<request.Response>> = {
+        crear: () => create(person.cookie, body),
+        aceptar: async () =>
+          request(app)
+            .post('/api/auth/organization/accept-invitation')
+            .set({ ...APP_HEADERS, cookie: person.cookie })
+            .send({ invitationId: invitation.id }),
+      };
+      const order = first === 'crear' ? ['crear', 'aceptar'] : ['aceptar', 'crear'];
+
+      const running: Promise<request.Response>[] = [];
+      await db.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${person.id}::uuid FOR UPDATE`;
+          for (const name of order) {
+            running.push((operations[name] as () => Promise<request.Response>)());
+            await waitForLock('%FROM users%FOR UPDATE%', running.length);
+          }
+        },
+        { timeout: 40_000 },
+      );
+      const [winner, loser] = await Promise.all(running);
+
+      expect(winner?.status).toBe(first === 'crear' ? 201 : 200);
+      expect(loser?.status).toBe(409);
+      expect(loser?.body.detail).toBe(
+        first === 'crear'
+          ? 'Ya perteneces a una organización. Una cuenta solo puede estar en una organización'
+          : 'El usuario ya pertenece a una organización',
+      );
+      expect(await db.membership.count({ where: { userId: person.id } })).toBe(1);
+      expect(await db.organization.count({ where: { name: body.name } })).toBe(first === 'crear' ? 1 : 0);
+    },
+    60_000,
+  );
 
   it('si el alta de otra persona no suelta el turno, responde 503 pronto y se puede reintentar', async () => {
     const person = await newcomer();
