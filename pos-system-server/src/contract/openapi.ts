@@ -201,12 +201,13 @@ La cookie de la web no sirve aquí.
 **Errores:** todo \`/api/v1\` responde \`application/problem+json\` (RFC 9457), también en rutas que no existen.
 Las rutas de \`/api/auth\` usan el formato de Better Auth (\`AuthError\`).
 
-**Escrituras:** llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
+**Escrituras:** las de \`/api/v1\` llevan el encabezado \`Idempotency-Key\` (un UUID por intento). Un reintento con la misma clave
 y el mismo cuerpo devuelve la respuesta guardada sin repetir la operación; con otro cuerpo, 422.
 Crear la organización no lo lleva: una persona solo puede crear una, así que repetirlo responde 403.
 Las demás excepciones, todas solo del propietario, no llevan ese encabezado: subir una imagen, administrar los productos,
-administrar los catálogos (categorías, marcas, unidades de medida, métodos de pago, vendedores, tiendas, cajas y
-proveedores) y la configuración del negocio.
+los catálogos (categorías, marcas, unidades de medida, métodos de pago, vendedores, tiendas, cajas y proveedores), la
+configuración del negocio, los usuarios y las invitaciones, cancelar una compra (repetirlo responde 409) y borrar un
+movimiento de stock (repetirlo responde 404).
 
 **Listas:** paginadas por cursor, con los parámetros \`cursor\` y \`limit\`. La respuesta trae \`data\` y \`pageInfo.nextCursor\`.
 

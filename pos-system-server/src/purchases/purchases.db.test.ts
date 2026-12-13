@@ -422,11 +422,18 @@ describe('compras por HTTP', () => {
       const { body: purchase } = await create(order(alphaStock));
       expect((await cancel(purchase.id, '   ')).status).toBe(422);
       expect((await cancel(purchase.id, 'Duplicada')).status).toBe(200);
+      const stored = () =>
+        Promise.all([
+          db.purchase.findUniqueOrThrow({ where: { id: purchase.id } }),
+          db.auditLog.count({ where: { targetId: purchase.id } }),
+        ]);
+      const before = await stored();
 
       const again = await cancel(purchase.id, 'Duplicada');
 
       expect(again.status).toBe(409);
       expect(again.body.detail).toBe('La compra ya está cancelada');
+      expect(await stored()).toEqual(before);
     });
   });
 

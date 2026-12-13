@@ -566,6 +566,23 @@ describe('movimientos de stock por HTTP', () => {
       expect(await stockOf(productId)).toBe(1);
     });
 
+    it('borrar dos veces es 404 y no toca el movimiento que pasa a ser el último', async () => {
+      const productId = await newProduct(2);
+      await write(ENTRIES, { items: [{ productId, quantity: 5 }] });
+      const last = await write(ENTRIES, { items: [{ productId, quantity: 1 }] });
+      expect((await remove(last.body.movements[0].id)).status).toBe(200);
+      const stored = () =>
+        Promise.all([
+          stockOf(productId),
+          db.stockMovement.findMany({ where: { productId } }),
+          db.auditLog.count({ where: { targetId: productId } }),
+        ]);
+      const before = await stored();
+
+      expect((await remove(last.body.movements[0].id)).status).toBe(404);
+      expect(await stored()).toEqual(before);
+    });
+
     it('404 si el movimiento es de otra organización o no existe', async () => {
       const productId = await newProduct(1);
       const mine = await write(ENTRIES, { items: [{ productId, quantity: 1 }] });
