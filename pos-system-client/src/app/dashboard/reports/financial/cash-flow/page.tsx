@@ -330,12 +330,12 @@ export default function CashFlowReportPage(): React.ReactElement {
                         key={method.method}
                         className="flex items-center justify-between border-b pb-3"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           <div
-                            className="size-4 rounded-full"
+                            className="size-4 shrink-0 rounded-full"
                             style={{ backgroundColor: pieColors[index % pieColors.length] }}
                           />
-                          <span className="font-medium">{method.method}</span>
+                          <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{method.method}</span>
                         </div>
                         <div className="text-right">
                           <div className="font-bold">{formatCurrency(method.amount)}</div>

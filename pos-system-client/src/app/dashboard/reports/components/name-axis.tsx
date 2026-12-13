@@ -24,8 +24,8 @@ function NameTick({ x, y, payload, labelWidth, labelHeight }: NameTickProps): Re
     >
       <div className="flex h-full items-center justify-end">
         <span
-          className="line-clamp-6 text-right text-xs text-muted-foreground [overflow-wrap:anywhere]"
-          style={{ lineHeight: `${LINE_HEIGHT}px` }}
+          className="line-clamp-1 text-right text-xs text-muted-foreground [overflow-wrap:anywhere]"
+          style={{ lineHeight: `${LINE_HEIGHT}px`, WebkitLineClamp: labelHeight / LINE_HEIGHT }}
         >
           {payload?.value}
         </span>

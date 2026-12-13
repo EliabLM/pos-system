@@ -109,3 +109,59 @@ for (const width of [360, 768, 1024, 1280]) {
     }
   });
 }
+
+const HUGE_NAME = 'María de los Ángeles Restrepo Villavicencio '.repeat(5).trim().slice(0, 200);
+
+for (const [width, lines] of [
+  [360, 6],
+  [768, 4],
+  [1280, 4],
+]) {
+  test(`P0 gráficos de barras a ${width} px: un nombre de 200 caracteres termina en puntos suspensivos`, async ({ page }) => {
+    test.setTimeout(120_000);
+    if (!business) throw new Error('falta el negocio de la prueba');
+    const where = { organizationId: business.organizationId };
+    await db.seller.updateMany({ where, data: { name: HUGE_NAME } });
+    try {
+      await page.setViewportSize({ width, height: 900 });
+      await loginUI(page, business.owner);
+      await page.goto('/dashboard/reports/sales/by-seller', { waitUntil: 'networkidle' });
+      const label = page.locator('.recharts-cartesian-axis-tick-label foreignObject span').filter({ hasText: HUGE_NAME });
+      await expect(label).toBeVisible();
+      await expect
+        .poll(() =>
+          label.evaluate((span) => {
+            const text = span.getBoundingClientRect();
+            const row = span.closest('foreignObject')?.getBoundingClientRect();
+            return {
+              lineas: Math.round(span.clientHeight / parseFloat(getComputedStyle(span).lineHeight)),
+              limite: Number(getComputedStyle(span).webkitLineClamp),
+              recortado: span.scrollHeight > span.clientHeight,
+              entero: !!row && text.top >= row.top - 1 && text.bottom <= row.bottom + 1,
+            };
+          }),
+        )
+        .toEqual({ lineas: lines, limite: lines, recortado: true, entero: true });
+    } finally {
+      await db.seller.updateMany({ where, data: { name: SELLER_NAME } });
+    }
+  });
+}
+
+test('P0 flujo de caja a 360 px: el círculo de un método con nombre largo no se aplasta', async ({ page }) => {
+  if (!business) throw new Error('falta el negocio de la prueba');
+  const where = { organizationId: business.organizationId, type: 'TRANSFER' as const };
+  const { name } = await db.paymentMethod.findFirstOrThrow({ where });
+  await db.paymentMethod.updateMany({ where, data: { name: CATEGORIES[0] } });
+  try {
+    await page.setViewportSize({ width: 360, height: 900 });
+    await loginUI(page, business.owner);
+    await page.goto('/dashboard/reports/financial/cash-flow', { waitUntil: 'networkidle' });
+    const row = page.locator('main main span.font-medium').filter({ hasText: CATEGORIES[0] });
+    await expect(row).toBeVisible();
+    const dot = await row.locator('xpath=preceding-sibling::div[1]').boundingBox();
+    expect(dot && { width: Math.round(dot.width), height: Math.round(dot.height) }).toEqual({ width: 16, height: 16 });
+  } finally {
+    await db.paymentMethod.updateMany({ where, data: { name } });
+  }
+});
