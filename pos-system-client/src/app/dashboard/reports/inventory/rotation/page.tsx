@@ -149,7 +149,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             {[...Array(4)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -163,7 +163,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             <KpiCard
               title="Rotación Promedio"
               value={reportData.summary.averageRotationRate.toFixed(2)}
@@ -191,7 +191,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
         </Card>
 
         {reportData?.summary && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Productos Activos</CardTitle>

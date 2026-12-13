@@ -104,7 +104,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             {[...Array(4)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -118,7 +118,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             <KpiCard
               title="Ingresos Totales"
               value={formatCurrency(reportData.summary.totalRevenue)}
@@ -252,7 +252,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
         </Card>
 
         {reportData?.summary && (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[50rem]:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Costo de Ventas (COGS)</CardTitle>

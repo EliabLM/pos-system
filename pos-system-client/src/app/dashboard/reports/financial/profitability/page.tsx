@@ -22,6 +22,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBesideSidebar } from '@/hooks/use-beside-sidebar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
@@ -31,6 +32,7 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 
 export default function ProfitabilityReportPage(): React.ReactElement {
+  const besideSidebar = useBesideSidebar();
   const [dateRange, setDateRange] = useState({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
@@ -114,7 +116,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             {[...Array(3)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -128,7 +130,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
               title="Margen Promedio"
               value={`${reportData.summary.averageMargin.toFixed(2)}%`}
@@ -241,25 +243,51 @@ export default function ProfitabilityReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : topProductsByRevenue.length > 0 ? (
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={topProductsByRevenue}>
+              <ResponsiveContainer width="100%" height={besideSidebar ? Math.max(400, topProductsByRevenue.length * 90) : 400}>
+                <BarChart
+                  layout={besideSidebar ? 'vertical' : 'horizontal'}
+                  data={topProductsByRevenue}
+                >
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="productName"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    angle={-45}
-                    textAnchor="end"
-                    height={100}
-                  />
-                  <YAxis
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    tickFormatter={(value: number) =>
-                      new Intl.NumberFormat('es-CO', {
-                        notation: 'compact',
-                        compactDisplay: 'short',
-                      }).format(value)
-                    }
-                  />
+                  {besideSidebar ? (
+                    <>
+                      <XAxis
+                        type="number"
+                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                        tickFormatter={(value: number) =>
+                          new Intl.NumberFormat('es-CO', {
+                            notation: 'compact',
+                            compactDisplay: 'short',
+                          }).format(value)
+                        }
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="productName"
+                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                        width={150}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <XAxis
+                        dataKey="productName"
+                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={100}
+                      />
+                      <YAxis
+                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                        tickFormatter={(value: number) =>
+                          new Intl.NumberFormat('es-CO', {
+                            notation: 'compact',
+                            compactDisplay: 'short',
+                          }).format(value)
+                        }
+                      />
+                    </>
+                  )}
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
@@ -291,7 +319,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                       return null;
                     }}
                   />
-                  <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="revenue" radius={besideSidebar ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
                     {topProductsByRevenue.map((_, index) => (
                       <Cell
                         key={`cell-${index}`}

@@ -97,7 +97,7 @@ export default function SalesReportsPage(): React.ReactElement {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-3">
         {salesReports.map((report) => (
           <SalesReportCard key={report.id} report={report} />
         ))}

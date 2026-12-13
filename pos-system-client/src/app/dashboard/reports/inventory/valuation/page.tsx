@@ -25,6 +25,7 @@ import {
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBesideSidebar } from '@/hooks/use-beside-sidebar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
@@ -45,6 +46,7 @@ const CHART_COLORS = [
 ];
 
 export default function InventoryValuationReportPage(): React.ReactElement {
+  const besideSidebar = useBesideSidebar();
   const { data: reportData, isLoading, error } = useInventoryValuationReport();
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
@@ -114,7 +116,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             {[...Array(4)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -128,7 +130,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             <KpiCard
               title="Valor Total de Inventario"
               value={formatCurrency(reportData.summary.totalInventoryValue)}
@@ -155,7 +157,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -241,29 +243,54 @@ export default function InventoryValuationReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[350px] w-full" />
               ) : brandChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={350}>
+                <ResponsiveContainer width="100%" height={besideSidebar ? Math.max(350, brandChartData.length * 90) : 350}>
                   <BarChart
+                    layout={besideSidebar ? 'vertical' : 'horizontal'}
                     data={brandChartData}
-                    margin={{ top: 5, right: 20, left: 20, bottom: 80 }}
+                    margin={besideSidebar ? { right: 20 } : { top: 5, right: 20, left: 20, bottom: 80 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                    />
-                    <YAxis
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                      domain={[0, 'dataMax']}
-                      tickFormatter={(value: number) =>
-                        new Intl.NumberFormat('es-CO', {
-                          notation: 'compact',
-                          compactDisplay: 'short',
-                        }).format(value)
-                      }
-                    />
+                    {besideSidebar ? (
+                      <>
+                        <XAxis
+                          type="number"
+                          domain={[0, 'dataMax']}
+                          tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                          tickFormatter={(value: number) =>
+                            new Intl.NumberFormat('es-CO', {
+                              notation: 'compact',
+                              compactDisplay: 'short',
+                            }).format(value)
+                          }
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="name"
+                          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+                          width={150}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <XAxis
+                          dataKey="name"
+                          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+                          angle={-45}
+                          textAnchor="end"
+                          height={80}
+                        />
+                        <YAxis
+                          tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                          domain={[0, 'dataMax']}
+                          tickFormatter={(value: number) =>
+                            new Intl.NumberFormat('es-CO', {
+                              notation: 'compact',
+                              compactDisplay: 'short',
+                            }).format(value)
+                          }
+                        />
+                      </>
+                    )}
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
@@ -284,7 +311,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                     <Bar
                       dataKey="value"
                       fill="#3b82f6"
-                      radius={[4, 4, 0, 0]}
+                      radius={besideSidebar ? [0, 4, 4, 0] : [4, 4, 0, 0]}
                       maxBarSize={60}
                       minPointSize={5}
                     />
@@ -349,7 +376,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         )}
 
         {reportData?.summary && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Valor Promedio por Producto</CardTitle>

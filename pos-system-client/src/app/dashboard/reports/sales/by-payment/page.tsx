@@ -123,7 +123,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             {[...Array(3)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -136,7 +136,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
               title="Métodos de Pago"
               value={summary.totalMethods}
@@ -160,7 +160,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
         {topPaymentMethods.length > 0 && (
           <div>
             <h3 className="text-lg font-semibold mb-4">Los 3 métodos de pago con más ingresos</h3>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 @min-[50rem]:grid-cols-3">
               {topPaymentMethods.map((method, index) => (
                 <Card key={method.paymentMethodId} className="border-primary/20">
                   <CardHeader className="pb-3">

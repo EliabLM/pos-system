@@ -10,7 +10,7 @@ export default function ReportsLayout({
   children,
 }: ReportsLayoutProps): React.ReactElement {
   return (
-    <div className="space-y-1">
+    <div className="@container space-y-1">
       <nav className="flex items-center gap-2 text-sm text-muted-foreground px-4 py-2">
         <Link
           href="/dashboard"

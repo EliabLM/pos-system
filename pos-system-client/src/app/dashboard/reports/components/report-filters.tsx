@@ -20,7 +20,7 @@ export function ReportFilters({
   return (
     <Card className={className}>
       <CardContent className="pt-6">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 @xl:grid-cols-2 @min-[50rem]:grid-cols-3">
           <div className="space-y-2">
             <label className="text-sm font-medium">Período</label>
             <SimpleDateRangePicker
@@ -52,7 +52,7 @@ export function ReportFilters({
           )}
 
           {additionalFilters && (
-            <div className="md:col-span-2 lg:col-span-1">
+            <div className="@xl:col-span-2 @min-[50rem]:col-span-1">
               {additionalFilters}
             </div>
           )}

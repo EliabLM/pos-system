@@ -130,7 +130,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             {[...Array(4)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -143,7 +143,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-2 @min-[60rem]:grid-cols-4">
             <KpiCard
               title="Vendedores"
               value={summary.totalSellers}
@@ -176,7 +176,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
               <IconTrophy className="size-6 text-yellow-500" />
               <h3 className="text-lg font-semibold">Los 3 vendedores con más ingresos</h3>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 @min-[50rem]:grid-cols-3">
               {topSellers.map((seller, index) => {
                 const medalColor =
                   index === 0 ? 'text-yellow-500' :
