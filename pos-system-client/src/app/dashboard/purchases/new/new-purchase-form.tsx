@@ -342,7 +342,7 @@ export default function NewPurchaseForm() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex gap-2">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <SupplierCombobox
                   value={selectedSupplierId}
                   onValueChange={setSelectedSupplierId}
@@ -355,8 +355,8 @@ export default function NewPurchaseForm() {
                 onClick={() => setCreateSupplierDialogOpen(true)}
                 className="flex-shrink-0"
               >
-                <IconPlus className="h-4 w-4 mr-2" />
-                Crear Proveedor
+                <IconPlus className="h-4 w-4 sm:mr-2" />
+                <span className="sr-only sm:not-sr-only">Crear Proveedor</span>
               </Button>
             </div>
             {selectedSupplierId && (
@@ -427,7 +427,7 @@ export default function NewPurchaseForm() {
               {!products.isLoading &&
                 products.data &&
                 products.data.length > 0 && (
-                  <ScrollArea className="h-64 border rounded-lg mt-2 bg-muted/30">
+                  <ScrollArea className="h-64 border rounded-lg mt-2 bg-muted/30 [&_[data-slot=scroll-area-viewport]>div]:!block">
                     <div
                       className="p-2 space-y-1"
                       role="list"
@@ -451,7 +451,7 @@ export default function NewPurchaseForm() {
                               height={40}
                             />
                             <div className="text-left min-w-0">
-                              <p className="font-medium truncate">
+                              <p className="font-medium break-words sm:truncate">
                                 {product.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
@@ -476,7 +476,7 @@ export default function NewPurchaseForm() {
                             </div>
                           </div>
                           <div className="flex items-center gap-3 flex-shrink-0">
-                            <span className="font-semibold text-sm">
+                            <span className="hidden sm:inline font-semibold text-sm">
                               {new Intl.NumberFormat('es-CO', {
                                 style: 'currency',
                                 currency: 'COP',
@@ -534,8 +534,8 @@ export default function NewPurchaseForm() {
                         width={50}
                         height={50}
                       />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">
+                      <div className="flex-1 min-w-0 w-full sm:w-auto">
+                        <p className="font-medium text-sm break-words sm:truncate">
                           {item.product.name}
                         </p>
                         <p className="text-xs text-muted-foreground">

@@ -232,7 +232,7 @@ export default function SupplierCombobox({
                 </div>
               ) : displayedSuppliers.length > 0 ? (
                 <>
-                  <ScrollArea className="max-h-[320px]">
+                  <ScrollArea className="max-h-[320px] [&_[data-slot=scroll-area-viewport]>div]:!block">
                     <div className="p-1 space-y-0.5">
                       {displayedSuppliers.map((supplier) => (
                         <button
