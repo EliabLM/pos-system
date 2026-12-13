@@ -29,4 +29,4 @@ Corren con `pnpm test:db` en `pos-system-client`, con las mismas dos conexiones.
 Las pruebas de reportes y del dashboard llaman también a las server actions reales de la web y comparan. Solo se reemplaza la sesión, porque ahí no hay Next. De ahí salen dos rarezas:
 
 - `vitest.config.ts` resuelve `@/` hacia el código de la web. El código de la API no usa ese alias.
-- Las actions se importan con una ruta variable, para que el typecheck de la API no compile la web. El comentario `@vite-ignore` de esas importaciones está en [#454](https://github.com/EliabLM/pos-system/issues/454).
+- Las actions se importan con una ruta variable, para que el typecheck de la API no compile la web. Va sin `@vite-ignore`: Vitest ya calla el aviso de Vite sobre esas importaciones (#454).

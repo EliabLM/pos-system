@@ -419,7 +419,7 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
   describe('paridad con la web', () => {
     type Row = Record<string, unknown>;
     const runWeb = async (tenant: Tenant, report: Report, filters: unknown) => {
-      const actions = (await import(/* @vite-ignore */ WEB_CUSTOMER_REPORTS)) as Record<(typeof WEB_ACTION)[Report], WebAction>;
+      const actions = (await import(WEB_CUSTOMER_REPORTS)) as Record<(typeof WEB_ACTION)[Report], WebAction>;
       web.actor = { userId: tenant.owner.id, organizationId: tenant.organization.id, role: 'OWNER', storeId: null };
       return runAsTenant(tenant.organization.id, () => actions[WEB_ACTION[report]](filters));
     };

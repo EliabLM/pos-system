@@ -1,27 +1,2 @@
 {
-  "src/dashboard/dashboard.db.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/reports/customer-reports.db.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/reports/financial-reports.db.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/reports/inventory-reports.db.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  },
-  "src/reports/sales-reports.db.test.ts": {
-    "pos/no-comments": {
-      "count": 1
-    }
-  }
 }

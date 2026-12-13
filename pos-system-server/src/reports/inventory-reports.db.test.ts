@@ -544,7 +544,7 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
 
     it.each(REPORTS_LIST)('%s: la web y la API dan lo mismo', async (report) => {
       const api = await get(report, queryOf(report));
-      const actions = (await import(/* @vite-ignore */ WEB_INVENTORY_REPORTS)) as WebInventoryReports;
+      const actions = (await import(WEB_INVENTORY_REPORTS)) as WebInventoryReports;
       web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
       const fromWeb = await runAsTenant(alpha.organization.id, () => actions[WEB_ACTION[report]]({ dateRange }));
 

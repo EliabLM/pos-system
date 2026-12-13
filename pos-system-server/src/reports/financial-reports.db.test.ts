@@ -373,7 +373,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     ] as const))('%s del %s al %s (tienda %s): la web y la API dan lo mismo', async (report, from, to, store) => {
       const storeId = store ? alpha.store.id : undefined;
       const api = await get(report, { from, to, ...(storeId ? { storeId } : {}) });
-      const actions = (await import(/* @vite-ignore */ WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
+      const actions = (await import(WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
       web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
       const fromWeb = await runAsTenant(alpha.organization.id, () => actions[WEB_ACTION[report]](webFilters(from, to, storeId)));
 
