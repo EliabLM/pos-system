@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { businessDayBounds, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
+import { matchByName } from '../../domain/name-match.js';
 import { COLLECTED_PAYMENT, OTHER_STORE_SALES_MESSAGE, saleScope } from './sale-queries.js';
 
 export interface SalesTotals {
@@ -76,14 +77,8 @@ export async function findSalesStore(
     select: { id: true, name: true, isActive: true },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
-  const wanted = name?.trim().toLocaleLowerCase('es');
-  const matching = (match: (storeName: string) => boolean) =>
-    stores.filter((store) => match(store.name.toLocaleLowerCase('es')));
-  let found = stores;
-  if (wanted) {
-    const exact = matching((storeName) => storeName === wanted);
-    found = exact.length > 0 ? exact : matching((storeName) => storeName.includes(wanted));
-  }
+  const wanted = name?.trim();
+  const found = wanted ? matchByName(stores, wanted) : stores;
 
   if (storeId) {
     const own = stores.find((store) => store.id === storeId) ?? null;

@@ -2,6 +2,7 @@ import { CashShiftStatus, PaymentType, type Prisma, type PrismaClient } from '..
 import type { Actor, AssistantChannel } from '../../domain/actor.js';
 import { businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
+import { foldName, matchByName } from '../../domain/name-match.js';
 import { audit } from './audit.js';
 import { customerWhere } from './customers.js';
 import {
@@ -557,12 +558,10 @@ export async function prepareOpening(
   const wanted = request.cashRegister?.trim();
   let register: (typeof options)[number];
   if (wanted) {
-    const same = options.filter(
-      (option) => option.id === wanted || option.name.toLocaleLowerCase('es') === wanted.toLocaleLowerCase('es'),
-    );
-    const matches = same.length > 0 ? same : options.filter((option) => option.name.toLocaleLowerCase('es').includes(wanted.toLocaleLowerCase('es')));
+    const byId = options.filter((option) => option.id === wanted);
+    const matches = byId.length > 0 ? byId : matchByName(options, wanted);
     const stores = sortedStores(matches.map((option) => option.store.name));
-    const repeated = new Set(matches.map((option) => option.name.toLocaleLowerCase('es'))).size === 1;
+    const repeated = new Set(matches.map((option) => foldName(option.name))).size === 1;
     if (repeated && stores.length > 1) {
       throw new RuleError('INVALID', askStore(`La caja «${wanted}» está`, stores.join(', ')));
     }

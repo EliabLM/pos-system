@@ -955,6 +955,170 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
     });
   });
 
+  describe('nombres escritos sin tilde (#524)', () => {
+    const SALE_NUMBER = 'A-000001';
+
+    const storesNamed = async (label: string, first: string, second: string, registers: [string, string]) => {
+      const tenant = await fixtures.createTenant(label);
+      const organizationId = tenant.organization.id;
+      const own = await db().store.update({
+        where: { id: tenant.store.id },
+        data: { name: first },
+        select: { id: true, name: true },
+      });
+      const other = await db().store.create({
+        data: { organizationId, name: second, address: 'Calle 4' },
+        select: { id: true, name: true },
+      });
+      const register = (storeId: string, name: string) =>
+        db().cashRegister.create({ data: { organizationId, storeId, name }, select: { id: true } });
+      await register(own.id, registers[0]);
+      await register(own.id, registers[1]);
+      const spare = await register(other.id, 'Caja de apoyo');
+      const seller = await db().seller.create({ data: { organizationId, name: 'Vendedora Lucía' } });
+      await db().paymentMethod.create({ data: { organizationId, name: 'Efectivo', type: 'CASH' } });
+      const past = await db().cashShift.create({
+        data: { organizationId, cashRegisterId: spare.id, openedById: tenant.owner.id, base: 0 },
+      });
+      await db().sale.create({
+        data: {
+          organizationId,
+          storeId: own.id,
+          saleNumber: SALE_NUMBER,
+          userId: tenant.owner.id,
+          sellerId: seller.id,
+          shiftId: past.id,
+          subtotal: 30_000,
+          total: 30_000,
+          status: 'PENDING',
+          dueDate: new Date('2027-12-30T05:00:00Z'),
+        },
+      });
+      await db().cashShift.update({
+        where: { id: past.id },
+        data: {
+          status: 'CLOSED',
+          countedCash: 0,
+          expectedCash: 0,
+          difference: 0,
+          closedAt: new Date(),
+          closedById: tenant.owner.id,
+        },
+      });
+      return { tenant, own, other };
+    };
+
+    const QUERIES = ['ventas_de_hoy', 'resumen_ventas', 'ventas_por_aprobar', 'alertas_stock'];
+    const UNKNOWN_STORE = 'No sé cuál tienda es';
+
+    describe('una tienda y una caja con tilde', () => {
+      let shop: Awaited<ReturnType<typeof storesNamed>>;
+
+      beforeAll(async () => {
+        shop = await storesNamed('mcp-op-sin-tilde', 'Web Álamo Ño', 'Centro', ['Cájá Única', 'Caja 2']);
+      });
+
+      it('las consultas reconocen «alamo»', async () => {
+        const client = await as(shop.tenant.owner);
+        for (const name of QUERIES) {
+          const named = await call(client, name, { store: 'alamo' });
+          expect(named.isError, `${name}: ${named.text}`).toBe(false);
+        }
+      });
+
+      it('la ñ no es una tilde: «no» no encuentra «Ño»', async () => {
+        const unknown = await call(await as(shop.tenant.owner), 'ventas_de_hoy', { store: 'alamo no' });
+        expect(unknown.text).toContain(UNKNOWN_STORE);
+      });
+
+      it('el administrador nombra su tienda sin tilde y no puede nombrar otra', async () => {
+        const client = await as(shop.tenant.admin);
+
+        const { prepared } = await prepare(client, 'preparar_apertura', { cashRegister: 'unica', store: 'alamo', base: 0 });
+        expect(prepared.summary).toMatchObject({ store: shop.own.name });
+
+        const refused = await call(client, 'preparar_apertura', { store: 'centro', base: 0 });
+        expect(refused.text).toContain('Solo puedes nombrar tu tienda asignada');
+      });
+
+      it('preparar_apertura y preparar_abono reconocen la tienda y la caja sin tilde', async () => {
+        const { tenant, own } = shop;
+        const client = await as(tenant.owner);
+
+        for (const cashRegister of ['caja unica', 'UNIC']) {
+          const { prepared } = await prepare(client, 'preparar_apertura', { cashRegister, store: 'alamo', base: 0 });
+          expect(prepared.summary).toMatchObject({ cashRegister: 'Cájá Única', store: own.name });
+        }
+
+        const { prepared: opening } = await prepare(client, 'preparar_apertura', { cashRegister: 'unica', base: 0 });
+        expect((await confirm(client, opening.key)).isError).toBe(false);
+        const { prepared: payment } = await prepare(client, 'preparar_abono', {
+          sale: SALE_NUMBER,
+          store: 'alamo',
+          amount: 1_000,
+        });
+        expect(payment.summary).toMatchObject({ store: own.name });
+      });
+    });
+
+    describe('dos nombres que solo difieren en la tilde', () => {
+      let twins: Awaited<ReturnType<typeof storesNamed>>;
+
+      beforeAll(async () => {
+        twins = await storesNamed('mcp-op-gemelas-tilde', 'Álamo', 'Alamo', ['Caja Álamo', 'Caja Alamo']);
+      });
+
+      it('el nombre escrito igual elige su tienda y si no hay, se pregunta cuál', async () => {
+        const { tenant, own, other } = twins;
+        const client = await as(tenant.owner);
+
+        for (const [store, expected] of [
+          ['alamo', other.name],
+          ['ÁLAMO', own.name],
+          ['Álamo'.normalize('NFD'), own.name],
+        ] as const) {
+          const { data } = await call(client, 'ventas_de_hoy', { store });
+          expect(data.store, store).toBe(expected);
+        }
+
+        const asked = await call(client, 'ventas_de_hoy', { store: 'alámo' });
+        expect(asked.isError).toBe(true);
+        expect(asked.text).toContain(UNKNOWN_STORE);
+      });
+
+      it('el nombre escrito igual elige su caja y si no hay, se pregunta cuál', async () => {
+        const { tenant } = twins;
+        const client = await as(tenant.owner);
+
+        for (const cashRegister of ['Caja Álamo', 'Caja Alamo']) {
+          const { prepared } = await prepare(client, 'preparar_apertura', {
+            cashRegister: cashRegister.toLowerCase(),
+            base: 0,
+          });
+          expect(prepared.summary).toMatchObject({ cashRegister });
+        }
+
+        const asked = await call(client, 'preparar_apertura', { cashRegister: 'caja alámo', base: 0 });
+        expect(asked.text).toContain('Hay varias cajas parecidas');
+      });
+
+      it('al administrador el nombre exacto de la otra tienda le sigue siendo ajeno', async () => {
+        const refused = await call(await as(twins.tenant.admin), 'ventas_de_hoy', { store: 'alamo' });
+        expect(refused.text).toContain('Solo puedes ver las ventas de tu tienda asignada');
+      });
+    });
+
+    it('una caja repetida en dos tiendas con y sin tilde pregunta de qué tienda', async () => {
+      const { tenant, other } = await storesNamed('mcp-op-caja-tilde', 'Centro', 'Norte', ['Caja Río', 'Caja 2']);
+      await db().cashRegister.create({
+        data: { organizationId: tenant.organization.id, storeId: other.id, name: 'Caja Rio' },
+      });
+
+      const asked = await call(await as(tenant.owner), 'preparar_apertura', { cashRegister: 'caja rìo', base: 0 });
+      expect(asked.text).toContain('en varias tiendas: Centro, Norte. ¿De qué tienda?');
+    });
+  });
+
   describe('con permiso Consultar', () => {
     it('ni prepara ni confirma: el permiso no alcanza', async () => {
       const operar = await as(alpha.admin);
