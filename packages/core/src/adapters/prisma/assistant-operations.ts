@@ -16,7 +16,7 @@ import {
 } from './pending-sales.js';
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
-import { findSalesStore } from './sales-day.js';
+import { findSalesStore, storeLabels } from './sales-day.js';
 import { checkSale, createSale, DUE_DATE_REQUIRED_MESSAGE, type CreateSaleInput } from './sales.js';
 import { recordShiftMovement } from './shift-movements.js';
 import { findCurrentShift, getShiftOptions, openShift, SHIFT_IN_CLOSING_MESSAGE, toMoney, type ShiftWithRelations } from './shifts.js';
@@ -227,7 +227,7 @@ function pick<T>(matches: T[], { notFound, ambiguous }: { notFound: string; ambi
 
 const sortedStores = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b, 'es'));
 
-const askStore = (what: string, stores: string[]) => `${what} en varias tiendas: ${stores.join(', ')}. ¿De qué tienda?`;
+const askStore = (what: string, stores: string) => `${what} en varias tiendas: ${stores}. ¿De qué tienda?`;
 
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const containsAll = (field: string, text: string) =>
@@ -499,7 +499,7 @@ export async function preparePayment(
   await requireOpenShift(db, actor);
   return dryRun(db, async (tx) => {
     const wanted = request.sale.trim();
-    const store = await findSalesStore(tx, actor, request.store, OTHER_STORE_NAMED_MESSAGE);
+    const store = await findSalesStore(tx, actor, request.store, { otherStoreMessage: OTHER_STORE_NAMED_MESSAGE });
     const sales = await tx.sale.findMany({
       where: {
         organizationId: actor.organizationId,
@@ -507,11 +507,11 @@ export async function preparePayment(
         ...(store ? { storeId: store.id } : {}),
         ...(UUID.test(wanted) ? { id: wanted } : { saleNumber: { equals: wanted, mode: 'insensitive' } }),
       },
-      select: { id: true, store: { select: { name: true } } },
+      select: { id: true, store: { select: { name: true, isActive: true } } },
     });
     const found = pick(sales, {
       notFound: `No encontré la venta «${wanted}»${store ? ` en ${store.name}` : ''}. Dime su número, como A-000123`,
-      ambiguous: () => askStore(`La venta «${wanted}» existe`, sortedStores(sales.map((sale) => sale.store.name))),
+      ambiguous: () => askStore(`La venta «${wanted}» existe`, storeLabels(sales.map((sale) => sale.store))),
     });
     const method = await resolveMethod(tx, actor, request.method);
     const before = await findSale(tx, actor, found.id);
@@ -548,7 +548,10 @@ export async function prepareOpening(
   actor: Actor,
   request: AssistantOpeningRequest,
 ): Promise<Prepared<OpeningOperation, OpeningPreview>> {
-  const store = await findSalesStore(db, actor, request.store, OTHER_STORE_NAMED_MESSAGE);
+  const store = await findSalesStore(db, actor, request.store, {
+    otherStoreMessage: OTHER_STORE_NAMED_MESSAGE,
+    onlyActive: true,
+  });
   const options = await getShiftOptions(db, actor, { storeId: store?.id });
   const names = (list: typeof options) => list.map((option) => `${option.name} (${option.store.name})`).join('; ');
   const wanted = request.cashRegister?.trim();
@@ -561,7 +564,7 @@ export async function prepareOpening(
     const stores = sortedStores(matches.map((option) => option.store.name));
     const repeated = new Set(matches.map((option) => option.name.toLocaleLowerCase('es'))).size === 1;
     if (repeated && stores.length > 1) {
-      throw new RuleError('INVALID', askStore(`La caja «${wanted}» está`, stores));
+      throw new RuleError('INVALID', askStore(`La caja «${wanted}» está`, stores.join(', ')));
     }
     register = pick(matches, {
       notFound: `No encontré la caja «${wanted}». Cajas: ${names(options) || 'ninguna'}`,

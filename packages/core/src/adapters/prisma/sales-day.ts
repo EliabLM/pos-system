@@ -51,17 +51,29 @@ export async function getSalesTotals(
   };
 }
 
+export function storeLabels(stores: { name: string; isActive: boolean }[]): string {
+  const sorted = [...stores].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name, 'es'));
+  return sorted.map((store) => (store.isActive ? store.name : `${store.name} (inactiva)`)).join(', ');
+}
+
+const inactiveStoreMessage = (stores: { name: string }[]) => {
+  const names = stores.map((store) => `«${store.name}»`).join(', ');
+  return stores.length === 1
+    ? `La tienda ${names} está desactivada: no se puede abrir un turno en ella.`
+    : `Las tiendas ${names} están desactivadas: no se puede abrir un turno en ellas.`;
+};
+
 export async function findSalesStore(
   db: Pick<PrismaClient, 'store'>,
   actor: Actor,
   name?: string,
-  otherStoreMessage = OTHER_STORE_SALES_MESSAGE,
+  { otherStoreMessage = OTHER_STORE_SALES_MESSAGE, onlyActive = false } = {},
 ): Promise<{ id: string; name: string } | null> {
   const { storeId } = saleScope(actor);
   if (!storeId && !name) return null;
   const stores = await db.store.findMany({
     where: { organizationId: actor.organizationId, isDeleted: false },
-    select: { id: true, name: true },
+    select: { id: true, name: true, isActive: true },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
   const wanted = name?.trim().toLocaleLowerCase('es');
@@ -78,14 +90,13 @@ export async function findSalesStore(
     if (wanted && !(found.length === 1 && found[0]?.id === storeId)) {
       throw new RuleError('FORBIDDEN', otherStoreMessage);
     }
-    return own;
+    return own && { id: own.id, name: own.name };
   }
-  const [only, ...others] = found;
+  const usable = (list: typeof stores) => (onlyActive ? list.filter((store) => store.isActive) : list);
+  const [only, ...others] = usable(found);
+  if (!only && found.length > 0) throw new RuleError('INVALID', inactiveStoreMessage(found));
   if (!only || others.length > 0) {
-    throw new RuleError(
-      'INVALID',
-      `No sé cuál tienda es «${name}». Tus tiendas: ${stores.map((store) => store.name).join(', ')}.`,
-    );
+    throw new RuleError('INVALID', `No sé cuál tienda es «${name}». Tus tiendas: ${storeLabels(usable(stores)) || 'ninguna'}.`);
   }
-  return only;
+  return { id: only.id, name: only.name };
 }
