@@ -50,7 +50,7 @@ export default function CustomersReportsPage(): React.ReactElement {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 @xl:grid-cols-2 @min-[50rem]:grid-cols-3">
         <ReportCard
           title="Mejores Clientes"
           description="Listado de los mejores clientes por volumen de compras y frecuencia. Identifica tus clientes más valiosos."

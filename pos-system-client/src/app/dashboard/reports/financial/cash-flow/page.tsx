@@ -115,7 +115,7 @@ export default function CashFlowReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             {[...Array(3)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -129,7 +129,7 @@ export default function CashFlowReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
               title="Entradas de Efectivo"
               value={formatCurrency(reportData.summary.cashInflows)}
@@ -259,7 +259,7 @@ export default function CashFlowReportPage(): React.ReactElement {
         </Card>
 
         {reportData?.summary?.cashByMethod && reportData.summary.cashByMethod.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 @3xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">

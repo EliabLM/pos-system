@@ -295,7 +295,7 @@ export default function ReportsPage(): React.ReactElement {
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @min-[50rem]:grid-cols-3">
               {category.reports.map((report) => (
                 <ReportCardComponent key={report.id} report={report} />
               ))}

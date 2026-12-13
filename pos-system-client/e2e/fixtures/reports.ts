@@ -1,0 +1,179 @@
+import type { PrismaClient } from '@pos/core/prisma/client';
+import type { Credentials } from './auth';
+import { OWNER } from './auth';
+
+const DAY = 86_400_000;
+
+const PRODUCTS = [
+  'Aguardiente Antioqueño sin azúcar edición especial caja por doce botellas de 750 ml',
+  'Ron Viejo de Caldas Gran Reserva Especial quince años en estuche de colección',
+  'Whisky escocés de malta añejado dieciocho años botella de un litro',
+  'Cerveza artesanal de temporada paquete por veinticuatro unidades',
+];
+
+const CUSTOMERS = [
+  ['María Fernanda del Carmen', 'Rodríguez Villavicencio', 'compras.distribuidora.villavicencio@correo.example'],
+  ['Distribuidora y Comercializadora', 'Los Comuneros del Oriente S.A.S.', 'facturacion@loscomunerosdeloriente.example'],
+  ['Juan Sebastián', 'Echeverri Montoya', 'juansebastian.echeverri@correo.example'],
+] as const;
+
+export interface ReportsBusiness {
+  owner: Credentials;
+  organizationId: string;
+  userId: string;
+}
+
+export async function createReportsBusiness(db: PrismaClient): Promise<ReportsBusiness> {
+  const stamp = Date.now();
+  const owner = { email: `reportes-${stamp}@pos.test`, password: OWNER.password };
+  const { password } = await db.account.findFirstOrThrow({
+    where: { providerId: 'credential', user: { email: OWNER.email } },
+  });
+  const { id: organizationId } = await db.organization.create({
+    data: { name: `Licorera Reportes ${stamp}`, email: owner.email },
+  });
+  const { id: storeId } = await db.store.create({
+    data: {
+      organizationId,
+      name: 'Supermercado y Licorera La Gran Esquina del Barrio',
+      address: 'Calle 1 # 2-3',
+      saleNumberPrefix: 'LR',
+    },
+  });
+  const { id: userId } = await db.user.create({
+    data: { email: owner.email, name: 'Propietaria de la Licorera', emailVerified: true },
+  });
+  await db.account.create({ data: { userId, providerId: 'credential', accountId: userId, password } });
+  await db.membership.create({
+    data: { userId, organizationId, role: 'OWNER', defaultStoreId: storeId, acceptedAt: new Date() },
+  });
+  const { id: sellerId } = await db.seller.create({
+    data: { organizationId, userId, name: 'Alejandra Patricia Bustamante Arboleda' },
+  });
+  const { id: cashRegisterId } = await db.cashRegister.create({
+    data: { organizationId, storeId, name: 'Caja principal' },
+  });
+  const { id: shiftId } = await db.cashShift.create({
+    data: { organizationId, cashRegisterId, openedById: userId, openedAt: new Date(), base: 100_000 },
+  });
+  const paymentMethodIds: string[] = [];
+  for (const [name, type] of [
+    ['Transferencia a la cuenta de ahorros del negocio', 'TRANSFER'],
+    ['Efectivo', 'CASH'],
+  ] as const) {
+    const method = await db.paymentMethod.create({ data: { organizationId, name, type } });
+    paymentMethodIds.push(method.id);
+  }
+  const productIds: string[] = [];
+  for (const [index, name] of PRODUCTS.entries()) {
+    const category = await db.category.create({
+      data: { organizationId, name: `Licores y bebidas importadas de la línea ${index + 1}` },
+    });
+    const product = await db.product.create({
+      data: {
+        organizationId,
+        name,
+        sku: `REP-${index + 1}-${stamp}`,
+        categoryId: category.id,
+        costPrice: 8_250_000,
+        salePrice: 12_345_000,
+        currentStock: index === 0 ? 0 : 345,
+        minStock: 10,
+      },
+    });
+    productIds.push(product.id);
+    await db.stockMovement.create({
+      data: {
+        organizationId,
+        productId: product.id,
+        storeId,
+        userId,
+        type: 'IN',
+        quantity: 1_345,
+        previousStock: 0,
+        newStock: 1_345,
+        reason: 'Inventario inicial del negocio',
+      },
+    });
+  }
+  const customerIds: string[] = [];
+  for (const [firstName, lastName, email] of CUSTOMERS) {
+    const customer = await db.customer.create({ data: { organizationId, firstName, lastName, email } });
+    customerIds.push(customer.id);
+  }
+  let saleNumber = 0;
+  for (const daysAgo of [0, 3, 40, 75]) {
+    for (const [index, customerId] of customerIds.entries()) {
+      saleNumber += 1;
+      const date = new Date(Date.now() - daysAgo * DAY);
+      const productId = productIds[(saleNumber + index) % productIds.length];
+      const quantity = 40 + saleNumber;
+      const total = quantity * 12_345_000;
+      const sale = await db.sale.create({
+        data: {
+          organizationId,
+          storeId,
+          saleNumber: `LR-${String(saleNumber).padStart(6, '0')}`,
+          customerId,
+          userId,
+          sellerId,
+          shiftId,
+          subtotal: total,
+          total,
+          saleDate: date,
+          paidDate: date,
+        },
+      });
+      await db.saleItem.create({
+        data: { organizationId, saleId: sale.id, productId, quantity, unitPrice: 12_345_000, subtotal: total },
+      });
+      await db.salePayment.create({
+        data: {
+          organizationId,
+          saleId: sale.id,
+          paymentMethodId: paymentMethodIds[index % paymentMethodIds.length],
+          shiftId,
+          amount: total,
+          paymentDate: date,
+        },
+      });
+      await db.stockMovement.create({
+        data: {
+          organizationId,
+          productId,
+          storeId,
+          userId,
+          type: 'OUT',
+          quantity,
+          previousStock: 1_345,
+          newStock: 1_345 - quantity,
+          reason: 'Venta',
+          createdAt: date,
+        },
+      });
+    }
+  }
+  return { owner, organizationId, userId };
+}
+
+export async function removeReportsBusiness(db: PrismaClient, business: ReportsBusiness): Promise<void> {
+  const where = { organizationId: business.organizationId };
+  await db.stockMovement.deleteMany({ where });
+  await db.salePayment.deleteMany({ where });
+  await db.saleItem.deleteMany({ where });
+  await db.sale.deleteMany({ where });
+  await db.cashShift.deleteMany({ where });
+  await db.cashRegister.deleteMany({ where });
+  await db.seller.deleteMany({ where });
+  await db.product.deleteMany({ where });
+  await db.category.deleteMany({ where });
+  await db.customer.deleteMany({ where });
+  await db.paymentMethod.deleteMany({ where });
+  await db.auditLog.deleteMany({ where });
+  await db.session.deleteMany({ where: { userId: business.userId } });
+  await db.membership.deleteMany({ where });
+  await db.account.deleteMany({ where: { userId: business.userId } });
+  await db.user.deleteMany({ where: { id: business.userId } });
+  await db.store.deleteMany({ where });
+  await db.organization.deleteMany({ where: { id: business.organizationId } });
+}

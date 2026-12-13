@@ -135,7 +135,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             {[...Array(3)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -148,7 +148,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
               title="Categorías"
               value={summary.totalCategories}
@@ -168,7 +168,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">

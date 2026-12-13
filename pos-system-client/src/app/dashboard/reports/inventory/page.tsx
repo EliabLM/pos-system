@@ -58,7 +58,7 @@ export default function InventoryReportsPage(): React.ReactElement {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+      <div className="grid gap-6 @xl:grid-cols-2">
         <ReportCard
           title="Estado de Inventario"
           description="Visualiza el estado actual de tu inventario con niveles de stock, alertas de productos con bajo stock y valoración total."

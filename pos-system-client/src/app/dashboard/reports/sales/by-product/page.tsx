@@ -167,7 +167,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             {[...Array(3)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
@@ -180,7 +180,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
               title="Productos Vendidos"
               value={summary.totalProducts}
@@ -203,7 +203,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         {topProducts.length > 0 && (
           <div>
             <h3 className="text-lg font-semibold mb-4">Los 3 productos con más ingresos</h3>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 @min-[50rem]:grid-cols-3">
               {topProducts.map((product, index) => (
                 <Card key={product.productId} className="border-primary/20">
                   <CardHeader className="pb-3">
@@ -217,7 +217,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <p className="font-semibold text-lg mb-1 truncate">
+                    <p className="font-semibold text-lg mb-1 truncate md:max-xl:whitespace-normal md:max-xl:break-words">
                       {product.productName}
                     </p>
                     <div className="space-y-1 text-sm">
