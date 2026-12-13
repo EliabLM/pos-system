@@ -827,7 +827,7 @@ export const NewSaleForm = () => {
                               height={40}
                             />
                             <div className="text-left min-w-0">
-                              <p className="font-medium truncate">
+                              <p className="font-medium wrap-anywhere">
                                 {product.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
@@ -914,14 +914,14 @@ export const NewSaleForm = () => {
                     }).format(totals.subtotal)}
                   </span>
                 </div>
-                <div className="space-y-2">
+                <div className="@container space-y-2">
                   {selectedProducts.map((item, index) => {
                     const left = leftOfShortLines.get(item.productId);
                     return (
                       <div
                         key={item.productId}
                         className={cn(
-                          'flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 bg-background rounded-lg border',
+                          'flex flex-col @2xl:flex-row items-start @2xl:items-center gap-3 p-3 bg-background rounded-lg border',
                           left !== undefined && 'border-amber-500'
                         )}
                       >
@@ -932,8 +932,8 @@ export const NewSaleForm = () => {
                           width={50}
                           height={50}
                         />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate">
+                        <div className="flex-1 min-w-0 w-full @2xl:w-auto">
+                          <p className="font-medium text-sm wrap-anywhere">
                             {item.product.name}
                           </p>
                           {left !== undefined && <StockLeftBadge left={left} />}
@@ -971,7 +971,7 @@ export const NewSaleForm = () => {
                             • Stock disponible: {stockOf(item)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                        <div className="flex items-center gap-2 flex-wrap w-full @2xl:w-auto">
                           <div className="flex flex-col gap-1 w-20">
                             <Label
                               htmlFor={`quantity-${index}`}
