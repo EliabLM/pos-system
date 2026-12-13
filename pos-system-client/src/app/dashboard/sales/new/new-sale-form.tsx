@@ -70,6 +70,7 @@ import { useSaleStore } from '@/hooks/useSaleStore';
 
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 type ProductWithRelations = Omit<Serialized<Product>, 'costPrice' | 'deletedAt'> & {
   unitMeasure?: UnitMeasure | null;
@@ -780,6 +781,7 @@ export const NewSaleForm = () => {
                   className="w-full pl-9"
                   placeholder="Buscar producto por nombre, código o SKU..."
                   value={searchTerm}
+                  maxLength={SEARCH_MAX_LENGTH}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   aria-label="Buscar productos"
                   aria-describedby="search-hint"

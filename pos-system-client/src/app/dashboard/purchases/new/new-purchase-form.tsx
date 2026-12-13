@@ -49,6 +49,7 @@ import { hasProductDetail, type Serialized } from '@/interfaces';
 import SupplierCombobox from './features/supplier-combobox';
 import CreateSupplierDialog from './features/create-supplier-dialog';
 import CreateProductDialog from './features/create-product-dialog';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 type ProductWithRelations = Serialized<Product> & {
   unitMeasure?: { id: string; name: string; abbreviation: string } | null;
@@ -404,6 +405,7 @@ export default function NewPurchaseForm() {
                   className="w-full pl-9"
                   placeholder="Buscar producto por nombre, código o SKU..."
                   value={searchTerm}
+                  maxLength={SEARCH_MAX_LENGTH}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   aria-label="Buscar productos"
                   aria-describedby="search-hint"

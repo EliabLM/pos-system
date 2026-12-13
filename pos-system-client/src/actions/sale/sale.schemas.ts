@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const money = z
@@ -55,7 +56,7 @@ export const saleFiltersSchema = z
     status: saleStatus.optional(),
     dateFrom: z.coerce.date().optional(),
     dateTo: z.coerce.date().optional(),
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
     minAmount: money.optional(),
     maxAmount: money.optional(),
   })

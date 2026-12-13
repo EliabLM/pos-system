@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-react';
 import { useProducts } from '@/hooks/useProducts';
 import { cn } from '@/lib/utils';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface ProductFilterComboboxProps {
   selectedProductId?: string;
@@ -182,6 +183,7 @@ export function ProductFilterCombobox({
               type="text"
               placeholder="Buscar producto..."
               value={searchTerm}
+              maxLength={SEARCH_MAX_LENGTH}
               onChange={handleInputChange}
               onFocus={handleInputFocus}
               disabled={disabled}

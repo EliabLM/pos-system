@@ -32,6 +32,7 @@ import { useSales } from '@/hooks/useSales';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { DataTable } from './data-table';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface SaleFiltersState {
   search?: string;
@@ -131,6 +132,7 @@ export const SaleList = () => {
                       id="filter-search"
                       placeholder="Número de venta o cliente..."
                       value={filters.search || ''}
+                      maxLength={SEARCH_MAX_LENGTH}
                       onChange={(e) =>
                         setFilters((prev) => ({
                           ...prev,

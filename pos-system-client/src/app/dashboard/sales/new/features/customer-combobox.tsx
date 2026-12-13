@@ -17,6 +17,7 @@ import {
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
 import { documentTypeLabel } from '@/lib/labels';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface CustomerComboboxProps {
   value: string | null;
@@ -200,6 +201,7 @@ export function CustomerCombobox({
               type="text"
               placeholder="Buscar cliente por nombre, email o documento..."
               value={searchTerm}
+              maxLength={SEARCH_MAX_LENGTH}
               onChange={handleInputChange}
               onFocus={handleInputFocus}
               disabled={disabled}

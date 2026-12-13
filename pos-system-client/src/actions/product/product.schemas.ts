@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, longText, money, name, optionalText, shortText, stockQuantity } from '../common.schemas';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const editableFields = {
   name,
@@ -36,7 +37,7 @@ export const productFiltersSchema = z
     categoryId: idSchema.optional(),
     brandId: idSchema.optional(),
     lowStock: z.boolean().optional(),
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
   })
   .optional();
 

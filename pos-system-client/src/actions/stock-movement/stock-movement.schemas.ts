@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, shortText } from '../common.schemas';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const movementType = z.enum(['IN', 'OUT', 'ADJUSTMENT']);
 const optionalText = shortText.nullish().transform((value) => value || null);
@@ -31,7 +32,7 @@ export const stockMovementFiltersSchema = z
     storeId: idSchema.optional(),
     dateFrom: z.coerce.date().optional(),
     dateTo: z.coerce.date().optional(),
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
   })
   .optional();
 

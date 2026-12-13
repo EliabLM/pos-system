@@ -15,6 +15,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useActiveBrands } from '@/hooks/useBrands';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface ProductsFiltersProps {
   searchTerm: string;
@@ -87,6 +88,7 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
               id="search-products"
               placeholder="Buscar por nombre, SKU o código de barras..."
               value={searchTerm}
+              maxLength={SEARCH_MAX_LENGTH}
               onChange={(e) => onSearchChange(e.target.value)}
               className="pl-10 pr-10"
             />

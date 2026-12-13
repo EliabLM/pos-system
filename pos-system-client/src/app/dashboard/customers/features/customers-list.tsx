@@ -26,6 +26,7 @@ import { useAllCustomers } from '@/hooks/useCustomers';
 import { Customer } from '@pos/core/prisma/browser';
 
 import CustomerForm from './customer-form';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 type CustomerWithIncludes = Customer & {
   sales?: unknown[];
@@ -158,6 +159,7 @@ const CustomersList = () => {
                     <Input
                       placeholder="Buscar por nombre, email, teléfono o documento..."
                       value={searchTerm}
+                      maxLength={SEARCH_MAX_LENGTH}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10"
                     />
