@@ -27,6 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByCategory } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
@@ -79,13 +80,13 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
   const barChartData = useMemo(() => {
     if (!categories) return [];
     return categories.map((cat) => ({
-      name: cat.categoryName.length > 15
-        ? `${cat.categoryName.substring(0, 15)}...`
-        : cat.categoryName,
+      name: cat.categoryName,
       revenue: cat.revenue,
       profit: cat.profit,
     }));
   }, [categories]);
+
+  const nameAxis = useNameAxis(barChartData.length);
 
   const summary = useMemo(() => {
     if (!categories) return { totalCategories: 0, totalRevenue: 0, totalProfit: 0 };
@@ -168,7 +169,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
           </div>
         )}
 
-        <div className="grid gap-6 @3xl:grid-cols-2">
+        <div className="grid *:min-w-0 gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -200,7 +201,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                         content={({ active, payload }) => {
                           if (active && payload && payload.length) {
                             return (
-                              <div className="rounded-lg border bg-background p-3 shadow-lg">
+                              <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                                 <p className="font-semibold text-sm mb-2">
                                   {payload[0].name}
                                 </p>
@@ -259,17 +260,11 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[400px] w-full" />
               ) : barChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={400}>
-                  <BarChart data={barChartData}>
+                <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
+                  <BarChart data={barChartData} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
-                      dataKey="name"
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                      angle={-45}
-                      textAnchor="end"
-                      height={100}
-                    />
-                    <YAxis
+                      type="number"
                       tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       tickFormatter={(value: number) =>
                         new Intl.NumberFormat('es-CO', {
@@ -278,11 +273,12 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                         }).format(value)
                       }
                     />
+                    <YAxis dataKey="name" {...nameAxis.axisProps} />
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-lg border bg-background p-3 shadow-lg">
+                            <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                               <p className="font-semibold text-sm mb-2">
                                 {payload[0].payload.name}
                               </p>
@@ -307,8 +303,8 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
                       }}
                     />
                     <Legend itemSorter={null} />
-                    <Bar dataKey="revenue" name="Ingresos" fill="hsl(220, 90%, 56%)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="profit" name="Ganancia" fill="hsl(142, 76%, 36%)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="revenue" name="Ingresos" fill="hsl(220, 90%, 56%)" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="profit" name="Ganancia" fill="hsl(142, 76%, 36%)" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : null}

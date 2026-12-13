@@ -96,7 +96,7 @@ export function KpiCard({
   const formattedValue = `${prefix}${formatValue(value)}${suffix}`;
 
   return (
-    <Card className={className}>
+    <Card className={cn('min-w-0', className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -104,7 +104,7 @@ export function KpiCard({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-3xl font-bold tabular-nums tracking-tight">{formattedValue}</div>
+        <div className="text-3xl font-bold tabular-nums tracking-tight break-words">{formattedValue}</div>
         {trend && <div className="mt-2">{renderTrend()}</div>}
       </CardContent>
     </Card>

@@ -25,9 +25,9 @@ import {
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useBesideSidebar } from '@/hooks/use-beside-sidebar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
@@ -46,7 +46,6 @@ const CHART_COLORS = [
 ];
 
 export default function InventoryValuationReportPage(): React.ReactElement {
-  const besideSidebar = useBesideSidebar();
   const { data: reportData, isLoading, error } = useInventoryValuationReport();
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
@@ -82,6 +81,8 @@ export default function InventoryValuationReportPage(): React.ReactElement {
       .sort((a, b) => b.value - a.value)
       .slice(0, 10);
   }, [reportData]);
+
+  const nameAxis = useNameAxis(brandChartData.length);
 
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
@@ -157,7 +158,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        <div className="grid gap-6 @3xl:grid-cols-2">
+        <div className="grid *:min-w-0 gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -194,7 +195,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                         content={({ active, payload }) => {
                           if (active && payload && payload.length) {
                             return (
-                              <div className="rounded-lg border bg-background p-3 shadow-lg">
+                              <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                                 <p className="font-semibold text-sm mb-1">
                                   {payload[0].name}
                                 </p>
@@ -243,59 +244,30 @@ export default function InventoryValuationReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[350px] w-full" />
               ) : brandChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={besideSidebar ? Math.max(350, brandChartData.length * 90) : 350}>
+                <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                   <BarChart
-                    layout={besideSidebar ? 'vertical' : 'horizontal'}
+                    layout="vertical"
                     data={brandChartData}
-                    margin={besideSidebar ? { right: 20 } : { top: 5, right: 20, left: 20, bottom: 80 }}
+                    margin={{ right: 20 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    {besideSidebar ? (
-                      <>
-                        <XAxis
-                          type="number"
-                          domain={[0, 'dataMax']}
-                          tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                          tickFormatter={(value: number) =>
-                            new Intl.NumberFormat('es-CO', {
-                              notation: 'compact',
-                              compactDisplay: 'short',
-                            }).format(value)
-                          }
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-                          width={150}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-                          angle={-45}
-                          textAnchor="end"
-                          height={80}
-                        />
-                        <YAxis
-                          tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                          domain={[0, 'dataMax']}
-                          tickFormatter={(value: number) =>
-                            new Intl.NumberFormat('es-CO', {
-                              notation: 'compact',
-                              compactDisplay: 'short',
-                            }).format(value)
-                          }
-                        />
-                      </>
-                    )}
+                    <XAxis
+                      type="number"
+                      domain={[0, 'dataMax']}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                      tickFormatter={(value: number) =>
+                        new Intl.NumberFormat('es-CO', {
+                          notation: 'compact',
+                          compactDisplay: 'short',
+                        }).format(value)
+                      }
+                    />
+                    <YAxis dataKey="name" {...nameAxis.axisProps} />
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-lg border bg-background p-3 shadow-lg">
+                            <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                               <p className="font-semibold text-sm mb-1">
                                 {payload[0].payload.name}
                               </p>
@@ -311,7 +283,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                     <Bar
                       dataKey="value"
                       fill="#3b82f6"
-                      radius={besideSidebar ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+                      radius={[0, 4, 4, 0]}
                       maxBarSize={60}
                       minPointSize={5}
                     />
@@ -346,11 +318,11 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                     key={product.productId}
                     className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
                   >
-                    <div className="flex items-center gap-3 flex-1">
-                      <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="flex items-center justify-center size-8 shrink-0 rounded-full bg-primary/10 text-primary text-sm font-medium">
                         {index + 1}
                       </div>
-                      <div>
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
                         <p className="font-medium text-sm">{product.productName}</p>
                         <p className="text-xs text-muted-foreground">
                           SKU: {product.sku} • Stock: {product.currentStock} unidades
@@ -376,7 +348,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         )}
 
         {reportData?.summary && (
-          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
+          <div className="grid *:min-w-0 gap-4 @min-[50rem]:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Valor Promedio por Producto</CardTitle>
@@ -400,7 +372,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                 <CardTitle className="text-base">Categoría con Mayor Valor</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold break-words">
                   {categoryChartData.length > 0 ? categoryChartData[0].name : 'N/A'}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
@@ -416,7 +388,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                 <CardTitle className="text-base">Marca con Mayor Valor</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold break-words">
                   {brandChartData.length > 0 ? brandChartData[0].name : 'N/A'}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">

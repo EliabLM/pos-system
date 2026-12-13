@@ -28,6 +28,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByProduct } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
@@ -81,14 +82,13 @@ export default function SalesByProductReportPage(): React.ReactElement {
   const chartData = useMemo(() => {
     if (!products) return [];
     return products.slice(0, 10).map((product) => ({
-      name:
-        product.productName.length > 20
-          ? `${product.productName.substring(0, 20)}...`
-          : product.productName,
+      name: product.productName,
       revenue: product.revenue,
       quantity: product.quantity,
     }));
   }, [products]);
+
+  const nameAxis = useNameAxis(chartData.length);
 
   const topProducts = useMemo(() => {
     if (!products || products.length === 0) return [];
@@ -203,7 +203,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         {topProducts.length > 0 && (
           <div>
             <h3 className="text-lg font-semibold mb-4">Los 3 productos con más ingresos</h3>
-            <div className="grid gap-4 @min-[50rem]:grid-cols-3">
+            <div className="grid *:min-w-0 gap-4 @min-[50rem]:grid-cols-3">
               {topProducts.map((product, index) => (
                 <Card key={product.productId} className="border-primary/20">
                   <CardHeader className="pb-3">
@@ -259,11 +259,10 @@ export default function SalesByProductReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[500px] w-full" />
             ) : chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={500}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                 <BarChart
                   data={chartData}
                   layout="vertical"
-                  margin={{ left: 100 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -279,17 +278,12 @@ export default function SalesByProductReportPage(): React.ReactElement {
                       }).format(value)
                     }
                   />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    width={100}
-                  />
+                  <YAxis dataKey="name" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">
                               {payload[0].payload.name}
                             </p>

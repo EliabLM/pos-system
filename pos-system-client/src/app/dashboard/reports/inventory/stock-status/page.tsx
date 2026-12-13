@@ -22,15 +22,14 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useBesideSidebar } from '@/hooks/use-beside-sidebar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 export default function StockStatusReportPage(): React.ReactElement {
-  const besideSidebar = useBesideSidebar();
   const { data: reportData, isLoading, error } = useStockStatusReport();
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
@@ -72,6 +71,8 @@ export default function StockStatusReportPage(): React.ReactElement {
       .sort((a, b) => b.value - a.value)
       .slice(0, 10);
   }, [reportData]);
+
+  const nameAxis = useNameAxis(chartData.length);
 
   const excelData = useMemo(() => {
     if (!reportData?.data) return [];
@@ -164,56 +165,28 @@ export default function StockStatusReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={besideSidebar ? Math.max(400, chartData.length * 90) : 400}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                 <BarChart
-                  layout={besideSidebar ? 'vertical' : 'horizontal'}
+                  layout="vertical"
                   data={chartData}
                 >
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  {besideSidebar ? (
-                    <>
-                      <XAxis
-                        type="number"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        tickFormatter={(value: number) =>
-                          new Intl.NumberFormat('es-CO', {
-                            notation: 'compact',
-                            compactDisplay: 'short',
-                          }).format(value)
-                        }
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="category"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        width={150}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <XAxis
-                        dataKey="category"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        angle={-45}
-                        textAnchor="end"
-                        height={100}
-                      />
-                      <YAxis
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        tickFormatter={(value: number) =>
-                          new Intl.NumberFormat('es-CO', {
-                            notation: 'compact',
-                            compactDisplay: 'short',
-                          }).format(value)
-                        }
-                      />
-                    </>
-                  )}
+                  <XAxis
+                    type="number"
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                    tickFormatter={(value: number) =>
+                      new Intl.NumberFormat('es-CO', {
+                        notation: 'compact',
+                        compactDisplay: 'short',
+                      }).format(value)
+                    }
+                  />
+                  <YAxis dataKey="category" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">
                               {payload[0].payload.category}
                             </p>
@@ -234,7 +207,7 @@ export default function StockStatusReportPage(): React.ReactElement {
                   <Bar
                     dataKey="value"
                     fill="#3b82f6"
-                    radius={besideSidebar ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+                    radius={[0, 4, 4, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>

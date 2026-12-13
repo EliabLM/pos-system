@@ -4,18 +4,36 @@ import { OWNER } from './auth';
 
 const DAY = 86_400_000;
 
-const PRODUCTS = [
-  'Aguardiente Antioqueño sin azúcar edición especial caja por doce botellas de 750 ml',
-  'Ron Viejo de Caldas Gran Reserva Especial quince años en estuche de colección',
-  'Whisky escocés de malta añejado dieciocho años botella de un litro',
-  'Cerveza artesanal de temporada paquete por veinticuatro unidades',
+export const PRODUCTS = [
+  'Aguardiente Antioqueño sin azúcar edición especial caja por doce botellas 750 ml',
+  'Ron Viejo de Caldas Gran Reserva Especial quince años en estuche de colección XL',
+  'Whisky escocés de malta añejado dieciocho años botella de un litro con dos vasos',
+  'Cerveza artesanal de temporada paquete por veinticuatro unidades surtidas frías',
 ];
 
 const CUSTOMERS = [
-  ['María Fernanda del Carmen', 'Rodríguez Villavicencio', 'compras.distribuidora.villavicencio@correo.example'],
-  ['Distribuidora y Comercializadora', 'Los Comuneros del Oriente S.A.S.', 'facturacion@loscomunerosdeloriente.example'],
-  ['Juan Sebastián', 'Echeverri Montoya', 'juansebastian.echeverri@correo.example'],
+  ['María Fernanda del Carmen Auxiliadora', 'Rodríguez Villavicencio de los Santos Acevedo', 'compras.distribuidora.villavicencio@correo.example'],
+  ['Distribuidora y Comercializadora Mayorista', 'Los Comuneros del Oriente Colombiano S.A.S.', 'facturacion@loscomunerosdeloriente.example'],
+  ['Juan Sebastián Alejandro de Jesús', 'Echeverri Montoya Bustamante y Compañía Ltda.', 'juansebastian.echeverri@correo.example'],
 ] as const;
+
+export const CUSTOMER_NAMES = CUSTOMERS.map(([firstName, lastName]) => `${firstName} ${lastName}`);
+
+export const CATEGORIES = [
+  'Licores nacionales tradicionales de destilería departamental con estampilla roja',
+  'Rones añejos de reserva especial para coleccionistas y regalos de fin de año XL',
+  'Whiskies escoceses e irlandeses de malta importados en presentación de estuche A',
+  'BebidasFermentadasArtesanalesDeTemporadaSinEspaciosNiSeparadoresDeNingunaClaseZ',
+];
+
+export const BRANDS = [
+  'Fábrica de Licores y Alcoholes del departamento de Antioquia empresa industrial A',
+  'Industria Licorera de Caldas sociedad de economía mixta del orden departamental B',
+  'Destilerías Unidas de las Tierras Altas de Escocia importadas por distribuidor C',
+  'Cervecería Artesanal Independiente del Barrio La Candelaria en Santa Marta D.C.E',
+];
+
+export const SELLER_NAME = 'Alejandra Patricia de los Ángeles Bustamante Arboleda y Restrepo Villavicencio';
 
 export interface ReportsBusiness {
   owner: Credentials;
@@ -48,7 +66,7 @@ export async function createReportsBusiness(db: PrismaClient): Promise<ReportsBu
     data: { userId, organizationId, role: 'OWNER', defaultStoreId: storeId, acceptedAt: new Date() },
   });
   const { id: sellerId } = await db.seller.create({
-    data: { organizationId, userId, name: 'Alejandra Patricia Bustamante Arboleda' },
+    data: { organizationId, userId, name: SELLER_NAME },
   });
   const { id: cashRegisterId } = await db.cashRegister.create({
     data: { organizationId, storeId, name: 'Caja principal' },
@@ -67,14 +85,16 @@ export async function createReportsBusiness(db: PrismaClient): Promise<ReportsBu
   const productIds: string[] = [];
   for (const [index, name] of PRODUCTS.entries()) {
     const category = await db.category.create({
-      data: { organizationId, name: `Licores y bebidas importadas de la línea ${index + 1}` },
+      data: { organizationId, name: CATEGORIES[index] },
     });
+    const brand = await db.brand.create({ data: { organizationId, name: BRANDS[index] } });
     const product = await db.product.create({
       data: {
         organizationId,
         name,
         sku: `REP-${index + 1}-${stamp}`,
         categoryId: category.id,
+        brandId: brand.id,
         costPrice: 8_250_000,
         salePrice: 12_345_000,
         currentStock: index === 0 ? 0 : 345,
@@ -167,6 +187,7 @@ export async function removeReportsBusiness(db: PrismaClient, business: ReportsB
   await db.seller.deleteMany({ where });
   await db.product.deleteMany({ where });
   await db.category.deleteMany({ where });
+  await db.brand.deleteMany({ where });
   await db.customer.deleteMany({ where });
   await db.paymentMethod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });

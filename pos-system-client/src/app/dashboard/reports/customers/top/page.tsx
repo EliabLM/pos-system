@@ -25,6 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useTopCustomers, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
@@ -64,12 +65,12 @@ export default function TopCustomersReportPage(): React.ReactElement {
   const chartData = useMemo(() => {
     if (!customers) return [];
     return customers.slice(0, 10).map((customer) => ({
-      name: customer.customerName.length > 20
-        ? `${customer.customerName.substring(0, 20)}...`
-        : customer.customerName,
+      name: customer.customerName,
       totalSpent: customer.totalSpent,
     }));
   }, [customers]);
+
+  const nameAxis = useNameAxis(chartData.length);
 
   const excelData = useMemo(() => {
     if (!customers) return [];
@@ -164,7 +165,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={400}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                 <BarChart data={chartData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
@@ -177,17 +178,12 @@ export default function TopCustomersReportPage(): React.ReactElement {
                       }).format(value)
                     }
                   />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    width={150}
-                  />
+                  <YAxis dataKey="name" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">
                               {payload[0].payload.name}
                             </p>

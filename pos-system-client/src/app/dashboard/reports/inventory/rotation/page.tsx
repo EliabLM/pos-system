@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useInventoryRotationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
@@ -84,12 +85,12 @@ export default function InventoryRotationReportPage(): React.ReactElement {
       .filter((item) => item.rotationRate > 0)
       .slice(0, 10)
       .map((item) => ({
-        name: item.productName.length > 20
-          ? item.productName.substring(0, 20) + '...'
-          : item.productName,
+        name: item.productName,
         rotacion: item.rotationRate,
       }));
   }, [reportData]);
+
+  const nameAxis = useNameAxis(topRotatingChartData.length);
 
   const abcChartData = useMemo(() => {
     if (!reportData?.data) return [];
@@ -191,7 +192,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
           </div>
         ) : null}
 
-        <div className="grid gap-6 @3xl:grid-cols-2">
+        <div className="grid *:min-w-0 gap-6 @3xl:grid-cols-2">
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -206,11 +207,11 @@ export default function InventoryRotationReportPage(): React.ReactElement {
               {isLoading ? (
                 <Skeleton className="h-[350px] w-full" />
               ) : topRotatingChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={Math.max(topRotatingChartData.length * 40, 350)}>
+                <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                   <BarChart
                     data={topRotatingChartData}
                     layout="vertical"
-                    margin={{ top: 5, right: 20, left: 100, bottom: 5 }}
+                    margin={{ top: 5, right: 20, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
@@ -218,17 +219,12 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                       tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                       domain={[0, 'dataMax']}
                     />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                      width={100}
-                    />
+                    <YAxis dataKey="name" {...nameAxis.axisProps} />
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-lg border bg-background p-3 shadow-lg">
+                            <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                               <p className="font-semibold text-sm mb-1">
                                 {payload[0].payload.name}
                               </p>
@@ -302,7 +298,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                         content={({ active, payload }) => {
                           if (active && payload && payload.length) {
                             return (
-                              <div className="rounded-lg border bg-background p-3 shadow-lg">
+                              <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                                 <p className="font-semibold text-sm mb-1">
                                   {payload[0].name}
                                 </p>
@@ -354,9 +350,9 @@ export default function InventoryRotationReportPage(): React.ReactElement {
                     key={product.productId}
                     className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
                   >
-                    <div className="flex items-center gap-3 flex-1">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
                           <p className="font-medium text-sm">{product.productName}</p>
                           {getClassificationBadge(product.classification)}
                         </div>

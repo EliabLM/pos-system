@@ -24,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesBySeller } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
@@ -69,13 +70,13 @@ export default function SalesBySellerReportPage(): React.ReactElement {
   const chartData = useMemo(() => {
     if (!sellers) return [];
     return sellers.map((seller) => ({
-      name: seller.sellerName.length > 20
-        ? `${seller.sellerName.substring(0, 20)}...`
-        : seller.sellerName,
+      name: seller.sellerName,
       revenue: seller.totalRevenue,
       sales: seller.salesCount,
     }));
   }, [sellers]);
+
+  const nameAxis = useNameAxis(chartData.length);
 
   const topSellers = useMemo(() => {
     if (!sellers || sellers.length === 0) return [];
@@ -176,7 +177,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
               <IconTrophy className="size-6 text-yellow-500" />
               <h3 className="text-lg font-semibold">Los 3 vendedores con más ingresos</h3>
             </div>
-            <div className="grid gap-4 @min-[50rem]:grid-cols-3">
+            <div className="grid *:min-w-0 gap-4 @min-[50rem]:grid-cols-3">
               {topSellers.map((seller, index) => {
                 const medalColor =
                   index === 0 ? 'text-yellow-500' :
@@ -243,7 +244,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[500px] w-full" />
             ) : chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={Math.max(chartData.length * 50, 400)}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                 <BarChart data={chartData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
@@ -256,17 +257,12 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                       }).format(value)
                     }
                   />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    width={150}
-                  />
+                  <YAxis dataKey="name" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">
                               {payload[0].payload.name}
                             </p>
