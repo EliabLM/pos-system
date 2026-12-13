@@ -127,9 +127,11 @@ const SupplierForm = ({
     } catch (error) {
       console.error('Error al guardar el proveedor:', error);
       toast.error(
-        itemSelected
-          ? 'Ha ocurrido un error actualizando el proveedor'
-          : 'Ha ocurrido un error creando el proveedor'
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : itemSelected
+            ? 'Ha ocurrido un error actualizando el proveedor'
+            : 'Ha ocurrido un error creando el proveedor'
       );
     } finally {
       setIsLoading(false);

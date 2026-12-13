@@ -123,8 +123,8 @@ export default function CreateSupplierDialog({
             onOpenChange(false)
           }
         },
-        onError: () => {
-          toast.error("Error al crear el proveedor")
+        onError: (error) => {
+          toast.error(error.message.trim() || "Error al crear el proveedor")
         },
       }
     )

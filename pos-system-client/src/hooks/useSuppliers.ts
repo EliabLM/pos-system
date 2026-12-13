@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   createSupplier,
   getSuppliers,
@@ -111,15 +110,6 @@ export const useCreateSupplier = () => {
       queryClient.invalidateQueries({
         queryKey: ['suppliers', user?.organizationId],
       });
-      toast.success('Proveedor creado exitosamente');
-    },
-    onError: (error) => {
-      console.error('Error creando el proveedor:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al crear el proveedor'
-      );
     },
   });
 };
@@ -142,23 +132,13 @@ export const useUpdateSupplier = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['suppliers', user?.organizationId],
       });
       queryClient.invalidateQueries({
         queryKey: ['supplier', variables.supplierId],
       });
-
-      toast.success('Proveedor actualizado exitosamente');
-    },
-    onError: (error) => {
-      console.error('Error actualizando el proveedor:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al actualizar el proveedor'
-      );
     },
   });
 };
@@ -188,15 +168,6 @@ export const useSoftDeleteSupplier = () => {
       queryClient.invalidateQueries({
         queryKey: ['supplier', variables.supplierId],
       });
-      toast.success('Proveedor eliminado exitosamente');
-    },
-    onError: (error) => {
-      console.error('Error eliminando el proveedor:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al eliminar el proveedor'
-      );
     },
   });
 };
@@ -219,26 +190,13 @@ export const useToggleSupplierActiveStatus = () => {
 
       return response.data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['suppliers', user?.organizationId],
       });
       queryClient.invalidateQueries({
         queryKey: ['supplier', variables.supplierId],
       });
-      toast.success(
-        data?.isActive
-          ? 'Proveedor activado exitosamente'
-          : 'Proveedor desactivado exitosamente'
-      );
-    },
-    onError: (error) => {
-      console.error('Error cambiando estado del proveedor:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al cambiar el estado del proveedor'
-      );
     },
   });
 };
