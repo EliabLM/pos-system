@@ -18731,7 +18731,7 @@
             ]
           },
           "saleNumberPrefix": {
-            "description": "Prefijo de los números de venta",
+            "description": "Prefijo de los números de venta; si no llega o llega en blanco, se arma a partir del nombre",
             "type": "string",
             "maxLength": 255
           },

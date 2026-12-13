@@ -80,6 +80,22 @@ describe('administrar tiendas por HTTP', () => {
       ]);
     });
 
+    it.each([
+      ['no llega', 'Sucursal Bocagrande', undefined, 'sucursal-bocagrande'],
+      ['llega vacío', 'Almacén El Cabrero', '', 'almacen-el-cabrero'],
+      ['llega en blanco', '  Manga #2 (Sur)  ', '   ', 'manga-2-sur'],
+      ['llega y el nombre es largo', 'Distribuidora Central de Calzado del Caribe', undefined, 'distribuidora-central-de-calza'],
+      ['no llega y el nombre no tiene letras ni números', '北京 ¡!', undefined, 'tienda'],
+    ])('arma el prefijo desde el nombre cuando %s', async (_case, name, saleNumberPrefix, expected) => {
+      const res = await send('post', STORES, owner, { name, address: 'Calle 1', saleNumberPrefix });
+
+      expect(res.status).toBe(201);
+      expect(res.body.saleNumberPrefix).toBe(expected);
+      expect(await db.store.findUniqueOrThrow({ where: { id: res.body.id } })).toMatchObject({
+        saleNumberPrefix: expected,
+      });
+    });
+
     it('si falla la creación de la caja no queda la tienda', async () => {
       const name = `Sin caja ${alpha.organization.id}`;
       await db.$executeRawUnsafe(

@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
+import { saleNumberPrefixFrom } from '../../domain/sale-number-prefix.js';
 import { isUniqueViolation } from './unique-violation.js';
 
 export const DEFAULT_CASH_REGISTER_NAME = 'Caja principal';
@@ -71,7 +72,7 @@ export async function createStore(db: Pick<PrismaClient, 'store' | '$transaction
           ...editable(input),
           name: input.name,
           address: input.address,
-          saleNumberPrefix: input.saleNumberPrefix ?? '',
+          saleNumberPrefix: blankToNull(input.saleNumberPrefix) ?? saleNumberPrefixFrom(input.name),
           lastSaleNumber: 0,
           organizationId,
         },

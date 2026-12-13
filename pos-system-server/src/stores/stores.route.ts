@@ -30,7 +30,12 @@ const createRequest = component(
   'CreateStoreRequest',
   z.strictObject({
     ...editableFields,
-    saleNumberPrefix: z.string().trim().max(255).optional().describe('Prefijo de los números de venta'),
+    saleNumberPrefix: z
+      .string()
+      .trim()
+      .max(255)
+      .optional()
+      .describe('Prefijo de los números de venta; si no llega o llega en blanco, se arma a partir del nombre'),
     isActive: z.boolean().optional().describe('Activa si no se envía'),
   }),
 );
