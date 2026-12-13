@@ -15,6 +15,13 @@ Esa comprobación usa `systemDb`: con RLS, el propietario no ve las membresías 
 
 ## Dos cosas a la vez
 
-Aceptar una invitación, crear la organización y dar de baja bloquean la fila de la persona (`FOR UPDATE`). Con el bloqueo tomado, las dos primeras comprueban que la persona no esté dada de baja, y la baja comprueba que no haya entrado en otra organización. Lo que se miró antes del bloqueo puede haber cambiado.
+Aceptar una invitación, crear la organización y dar de baja bloquean la fila de la persona (`FOR UPDATE`) y comprueban sus reglas con el bloqueo tomado. Gana la primera y la otra se rechaza con un mensaje:
 
-Hay comprobaciones que no están protegidas así. Al aceptar una invitación, que la persona no tenga otra membresía se mira antes del bloqueo y no se repite. Al dar de baja, las ventas y los movimientos de stock también se cuentan antes y no se vuelven a contar. Las dos están en [#452](https://github.com/EliabLM/pos-system/issues/452). Editar, desactivar o restaurar a una persona mira sus otras organizaciones sin tomar ningún bloqueo.
+- aceptar y crear comprueban que la persona no esté dada de baja ni tenga otra membresía sin borrar;
+- la baja comprueba que no haya entrado en otra organización, que no sea propietaria y que no tenga ventas ni movimientos ([0026](./0026-la-baja-conserva-el-historial.md)).
+
+Al aceptar, la membresía se mira también antes del bloqueo, para responder pronto. Lo que se miró antes puede haber cambiado: decide la comprobación de dentro.
+
+`withMembershipRules` abre esa transacción con `systemDb` y no con el cliente extendido que recibe Better Auth. Con el extendido cada consulta va en su propia transacción ([0016](./0016-el-actor-abre-el-aislamiento.md)) y el bloqueo se suelta antes de crear la membresía.
+
+Editar, desactivar o restaurar a una persona mira sus otras organizaciones sin tomar ningún bloqueo.

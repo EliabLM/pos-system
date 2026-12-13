@@ -390,23 +390,25 @@ export async function softDeleteMember(
   await revokeAssistantConnections(db, input);
 }
 
+async function assertWithoutRecords(userId: string): Promise<void> {
+  const sales = await systemDb.sale.count({ where: { userId } });
+  const movements = await systemDb.stockMovement.count({ where: { userId } });
+  if (sales + movements === 0) return;
+  throw new RuleError(
+    'CONFLICT',
+    `No se puede eliminar el usuario. Tiene ${sales + movements} transacción(es) asociada(s)`,
+  );
+}
+
 export async function removeMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
   const existing = await requireOrgUser(db, actor, userId);
-  if (await isOrgOwner(db, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
-
-  const sales = await systemDb.sale.count({ where: { userId } });
-  const movements = await systemDb.stockMovement.count({ where: { userId } });
-  if (sales + movements > 0) {
-    throw new RuleError(
-      'CONFLICT',
-      `No se puede eliminar el usuario. Tiene ${sales + movements} transacción(es) asociada(s)`,
-    );
-  }
 
   const removed = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    if (await isOrgOwner(tx, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
+    await assertWithoutRecords(userId);
     await assertOwnIdentity(userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
     await auditLifecycle(tx, actor, 'user.removed', existing);
@@ -414,7 +416,7 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
       where: { id: userId },
       include: { memberships: orgMembershipInclude(actor.organizationId, true) },
     });
-  });
+  }, { maxWait: 10_000, timeout: 30_000 });
   return composeUser(removed);
 }
 

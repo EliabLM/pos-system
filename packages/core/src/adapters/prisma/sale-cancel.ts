@@ -2,6 +2,7 @@ import { CashMovementType, CashShiftStatus, PaymentType, Prisma } from '../../ge
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { audit } from './audit.js';
+import { assertAccountNotRemoved } from './removed-account.js';
 import { SALE_NOT_FOUND_MESSAGE, saleScope } from './sale-queries.js';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
 import { recordStockLines } from './stock.js';
@@ -18,6 +19,7 @@ export async function cancelSale(
   { reason }: { reason?: string | undefined } = {},
 ): Promise<void> {
   const orgId = actor.organizationId;
+  await assertAccountNotRemoved(tx, actor.userId);
   const [sale] = await tx.$queryRaw<
     { storeId: string; shiftId: string; saleNumber: string; status: string; notes: string | null; total: string }[]
   >`
