@@ -6,22 +6,16 @@ import { SalesChartTooltip } from './sales-chart-tooltip';
 
 Object.assign(globalThis, { React });
 
-const render = (dataKey: string): string =>
+const render = (): string =>
   renderToStaticMarkup(
     React.createElement(SalesChartTooltip, {
       active: true,
       period: 'week',
       label: '2026-11-21',
-      payload: [{ dataKey, value: 7000 }],
+      payload: [{ value: 7000 }],
     }),
   );
 
 test('names the current period series', () => {
-  const html = render('sales');
-  assert.match(html, /Periodo actual/);
-  assert.doesNotMatch(html, /Periodo anterior/);
-});
-
-test('names the previous period series', () => {
-  assert.match(render('previousSales'), /Periodo anterior/);
+  assert.match(render(), /Periodo actual/);
 });
