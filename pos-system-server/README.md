@@ -23,7 +23,7 @@ El server importa `@pos/core` desde su `dist/`: después de editar el núcleo, c
 `pnpm --filter @pos/core build`. Las pruebas usan además `@pos/api-client`; compila todos los paquetes
 desde la raíz con `pnpm -r --filter './packages/*' build`.
 
-Salvo la administración de los catálogos (spec #340, ADR 0003) y el alta de la organización (#357), una escritura se declara con `idempotent: true` (y `body`, `problems`) en `defineRoute()`, lee la clave con
+Salvo las excepciones del [ADR 0003](../docs/adr/0003-idempotencia-de-las-escrituras.md), una escritura se declara con `idempotent: true` (y `body`, `problems`) en `defineRoute()`, lee la clave con
 `idempotencyKeyOf()` y corre su caso de uso dentro de `runIdempotent()` de `@pos/core/idempotency` (ADR 0003).
 
 `test:db` necesita una base desechable en localhost, migrada y con los roles de
