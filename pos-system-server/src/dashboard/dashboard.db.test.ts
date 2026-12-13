@@ -285,7 +285,7 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       '%s como %s: la web y la API dan lo mismo',
       async (section, role) => {
         const api = await get(section, {}, role === 'OWNER' ? owner : admin);
-        const actions = (await import(/* @vite-ignore */ WEB_DASHBOARD)) as WebDashboard;
+        const actions = (await import(WEB_DASHBOARD)) as WebDashboard;
         const organizationId = alpha.organization.id;
         web.actor =
           role === 'OWNER'
