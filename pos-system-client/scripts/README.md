@@ -22,7 +22,15 @@ Este directorio contiene todos los scripts necesarios para migrar de Clerk a aut
 
 ### 1. Backup de Base de Datos
 
+El script no lee `.env`. La URL (`DIRECT_URL` o, si falta, `DATABASE_URL`) se pasa
+como variable de entorno o con `--env-file`; los ejemplos de abajo dan por hecho
+que ya está exportada. Si el usuario o la contraseña llevan caracteres especiales,
+van codificados en la URL (`@` como `%40`, `%` como `%25`).
+
 ```bash
+# Tomar la URL de un archivo
+pnpm tsx --env-file=.env scripts/backup-database.ts
+
 # Backup simple
 pnpm tsx scripts/backup-database.ts
 
@@ -46,9 +54,11 @@ pnpm tsx scripts/backup-database.ts --cleanup
 Si `pg_dump` falla, el script termina con código 1 y no deja el respaldo (mientras
 se escribe se llama `*.partial`).
 
-**Verificar un respaldo comprimido** (debe imprimir `PostgreSQL database dump complete`):
+**Verificar un respaldo** (debe imprimir `PostgreSQL database dump complete`; nunca
+pases el archivo a `psql` para verificarlo, porque lo restaura):
 
 ```bash
+grep "PostgreSQL database dump complete" backups/[archivo].sql
 gunzip -c backups/[archivo].sql.gz | grep "PostgreSQL database dump complete"
 ```
 
