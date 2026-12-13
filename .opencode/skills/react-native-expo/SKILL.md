@@ -72,7 +72,7 @@ The mobile POS app is **React Native + Expo**. This skill is the operational rul
 - **Strict TS, no `any`/`@ts-ignore`.** Use `unknown` + narrowing.
 - **UI copy in Spanish**, sentence case; code/identifiers in English. (Same as the web client.)
 - **`@tabler/icons-react`** is the icon set on web; for native, **the team should pick ONE icon set and centralize it** — likely `@expo/vector-icons` wrapping a single family (e.g. `@tabler/icons-react-native` if it exists for the target SDK, or MaterialCommunityIcons). Don't let three icon families accrete.
-- **Design tokens shared with the web app** — the goal is one palette/spacing scale declared once and consumed by both projects. Where possible, factor the design tokens into a workspace package. Both projects must NOT diverge into two unrelated design languages.
+- **Same design language as the web app** — there is no shared tokens package: the app copies the web palette by hand into `src/ui/theme.ts` (`docs/adr/0053-la-app-repite-lo-que-comparte-con-la-web.md`). Change one side, review the other.
 - **TanStack Query** for server data on the app too (matches the web client's data-flow conventions) — one cache layer, invalidation by queryKey, retry/offline behavior configured. Don't hand-roll fetch state.
 - **State management:** Zustand persists to storage (the web app uses sessionStorage; on native, persist via `expo-secure-store` for auth-relevant slices and `expo-sqlite`/AsyncStorage for the rest). Don't double-store the same slice in two places.
 
@@ -109,7 +109,7 @@ pos-system-app/
 - AsyncStorage for tokens — use `expo-secure-store`.
 - Third-party barcode scanner when `expo-camera` CameraView does it natively and stays version-aligned with the SDK.
 - Scanner firing every frame (missing dedup) — UX disaster (même scan → même producto diez veces).
-- Diverging design tokens from the web app — pick once, share.
+- Diverging design tokens from the web app — change one side, review the other (ADR 0053).
 - `eas update` for a native change — wrong tool; rebuild.
 - Treating `expo-sqlite` as a cache (overwrite state) instead of as an event ledger (append, reconcile) — leads to money reconciliation bugs after reconnect.
 

@@ -106,7 +106,7 @@
 - `pos-system-client/` — Next.js 15 + Prisma/PostgreSQL + Better Auth (app POS operativa; el JWT propio se eliminó en #19). Desde el 2026-08-20 ya **no es dueño del schema Prisma**: consume el cliente que se genera en `packages/core` desde el schema del server.
 - `pos-system-server/` — Express 5 + TypeScript, capa HTTP de la API (`/api/auth`, `GET /api/v1/me`, health), vitest + supertest. **Dueño de `prisma/schema.prisma` + migraciones desde Fase 1 paso 1**; las migraciones las aplica el servicio `migrate` del compose (`prisma migrate deploy` con el rol migrador), **no** el arranque de la app. El dominio irá en `packages/core` (ADR 0002) y el server será su capa HTTP.
 - `pos-system-app/` — Expo SDK 58 + expo-router, scaffold limpio. Sin features de negocio aún (inicio de sesión en el spec 1).
-- `packages/core/` — núcleo compartido (#241). `dto-types` y `api-client` se generan del contrato OpenAPI (#243); `design-tokens` sigue vacío.
+- `packages/core/` — núcleo compartido (#241). `dto-types` y `api-client` se generan del contrato OpenAPI (#243).
 - Repo remoto: `https://github.com/EliabLM/pos-system` (privado, branch `main`).
 - Decisiones estratégicas confirmadas: **D1 = monorepo pnpm workspaces**, **D2 = migración incremental strangler-fig**, **D3 = schema auth target** (ver [`auth/AUTH_TARGET_SCHEMA.md`](./auth/AUTH_TARGET_SCHEMA.md); el JWT propio de D3.1 se reemplazó por Better Auth en #19).
 - Toda la documentación vive en `docs/` de este repo padre.

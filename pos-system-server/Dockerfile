@@ -42,7 +42,6 @@ COPY pos-system-client/package.json pos-system-client/
 COPY packages/core/package.json packages/core/
 COPY packages/dto-types/package.json packages/dto-types/
 COPY packages/api-client/package.json packages/api-client/
-COPY packages/design-tokens/package.json packages/design-tokens/
 COPY pos-system-app/package.json pos-system-app/
 
 # ---- stage 1: deps (dev incluido, para compilar y migrar) ----

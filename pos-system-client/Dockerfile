@@ -41,7 +41,6 @@ COPY pos-system-client/package.json pos-system-client/
 COPY pos-system-server/package.json pos-system-server/
 COPY packages/dto-types/package.json packages/dto-types/
 COPY packages/api-client/package.json packages/api-client/
-COPY packages/design-tokens/package.json packages/design-tokens/
 COPY pos-system-app/package.json pos-system-app/
 # El núcleo y el schema deben existir antes del install: el postinstall de
 # @pos/core corre `prisma generate` y lo compila.

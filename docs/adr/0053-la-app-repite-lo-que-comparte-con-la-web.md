@@ -5,6 +5,8 @@
 
 La app no importa código de la web ni de `@pos/core`. Lo que las dos muestran igual está escrito dos veces, y **quien cambia un lado revisa el otro**: ninguna prueba compara los dos.
 
+Tampoco hay un paquete de tokens de diseño: `packages/design-tokens` solo tenía valores de relleno y ninguna aplicación lo importaba, así que se quitó (#490). Unificar las paletas en un paquete queda para un rediseño.
+
 - **Pesos** sin centavos, como el dashboard de la web. El reporte de cierre es la excepción: muestra los centavos cuando la cifra los tiene, para que un descuadre no desaparezca al redondear. El resto de la app redondea, también el paso 2 del cierre.
 - **Fechas y horas** en `America/Bogota` ([0050](./0050-los-dias-del-negocio-son-los-de-colombia.md)).
 - **Nombres:** las severidades de las alertas de stock (Crítico, Urgente, Advertencia) y `Passport`, que se guarda así y se muestra como «Pasaporte».

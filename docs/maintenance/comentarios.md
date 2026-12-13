@@ -42,12 +42,12 @@ mueve código, o si cambia algo que no sea código, Markdown o una base.
 
 Los comentarios que ya estaban se cuentan por archivo en `eslint-suppressions.json`.
 Hay uno en `pos-system-client`, `pos-system-server`, `pos-system-app` y `packages/core`,
-y otro en la raíz para `scripts/`, `@pos/api-client` y `@pos/design-tokens`.
+y otro en la raíz para `scripts/` y `@pos/api-client`.
 
 ```bash
 pnpm lint:comments:prune   # baja las bases después de borrar comentarios
 pnpm lint:comments         # la misma comprobación del CI, frente a origin/main
-pnpm lint                  # lint de scripts/, api-client y design-tokens
+pnpm lint                  # lint de scripts/ y api-client
 pnpm test:lint             # pruebas de la regla y de la comprobación
 ```
 
