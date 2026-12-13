@@ -5,7 +5,7 @@
 
 Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas filas. Cada operación bloquea las filas que va a cambiar o de cuyo estado depende, y todas lo hacen en el mismo orden, para que se esperen en lugar de bloquearse entre sí. El precio, el cliente, el vendedor y el medio de pago se leen sin bloqueo. El orden es:
 
-1. la persona que vende, anula o pidió la aprobación (`FOR KEY SHARE`);
+1. la persona que vende, anula, abre un turno o pidió la aprobación (`FOR KEY SHARE`);
 2. la venta (`FOR UPDATE`);
 3. los turnos: `FOR SHARE` quien escribe en ellos, `FOR UPDATE` el conteo, el cierre, los retiros y los ingresos. Si son varios, por id;
 4. la venta pendiente de aprobación (`FOR UPDATE`);
@@ -21,7 +21,7 @@ Una compra se bloquea antes que sus productos al recibirla. Una operación que n
 
 ## Por qué
 
-- **La persona primero.** Dar de baja la bloquea con `FOR UPDATE` ([0026](./0026-la-baja-conserva-el-historial.md)) y choca con `FOR KEY SHARE`: la baja espera a la venta en curso, y la venta que llega después ve la cuenta dada de baja. La misma persona sí hace varias operaciones a la vez. Con `Idempotency-Key`, guardar la clave ya toma ese bloqueo por la llave foránea, antes que los demás de la lista.
+- **La persona primero.** Dar de baja la bloquea con `FOR UPDATE` ([0026](./0026-la-baja-conserva-el-historial.md)) y choca con `FOR KEY SHARE`: la baja espera a la venta o a la apertura de turno en curso, y la que llega después ve la cuenta dada de baja. La misma persona sí hace varias operaciones a la vez. Con `Idempotency-Key`, guardar la clave ya toma ese bloqueo por la llave foránea, antes que los demás de la lista.
 - **Venta antes que turnos.** Un abono y una anulación de la misma venta se esperan, y los pagos que lee la anulación son los definitivos. Dos abonos a la vez tampoco cobran más que el saldo.
 - **`FOR SHARE` en el turno.** Varias ventas entran a la vez en el mismo turno, pero el conteo espera a las que están escribiendo, y la que llega después ve el turno en cierre. Sin el bloqueo entraría dinero en un turno ya contado.
 - **`FOR UPDATE` en los retiros e ingresos.** Dos retiros a la vez calcularían el efectivo esperado con el mismo estado viejo y dejarían la caja en negativo.

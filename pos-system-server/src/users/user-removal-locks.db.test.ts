@@ -5,7 +5,7 @@ import request from 'supertest';
 import { createApp } from '../app.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
 
-describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { timeout: 60_000 }, () => {
+describe('dar de baja a la vez que la persona vende, mueve stock o abre un turno (#452, #531)', { timeout: 60_000 }, () => {
   const app = createApp({ webUrl: 'https://pos.example.test' });
   const fixtures = createTenantFixtures(app);
   const { db } = fixtures;
@@ -15,7 +15,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   let owner: string;
   let cash: string;
   let seller: string;
-  let person: Member & { cookie: string; sellerId: string };
+  let person: Member & { cookie: string; sellerId: string; registerId: string };
   let product: string;
 
   const post = async (cookie: string, path: string, body: object = {}) =>
@@ -33,6 +33,14 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
     payments: [{ paymentMethodId: cash, amount: quantity * 3_000 }],
   });
   const sell: Operation = () => post(person.cookie, '/sales', saleOf(1));
+  const open: Operation = () => post(person.cookie, '/shifts', { cashRegisterId: person.registerId, base: 100_000 });
+  const count = (shift: string) => post(person.cookie, `/shifts/${shift}/count`, { countedCash: 100_000 });
+  const openedAndClosed = async (during: () => Promise<unknown> = async () => undefined) => {
+    const shift = await created(open());
+    await during();
+    expect((await count(shift)).status).toBe(200);
+    expect((await post(person.cookie, `/shifts/${shift}/close`, { note: 'Prueba' })).status).toBe(200);
+  };
   const requestApproval: Operation = () => post(person.cookie, '/pending-sales', saleOf(20));
   const remove: Operation = async () => request(app).delete(`/api/v1/users/${person.id}`).set('cookie', owner);
 
@@ -96,8 +104,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
     const register = await db.cashRegister.create({
       data: { organizationId, storeId: tenant.store.id, name: `Caja ${label}` },
     });
-    person = { ...member, cookie: await signIn(app, member.email), sellerId: own.id };
-    await created(post(person.cookie, '/shifts', { cashRegisterId: register.id, base: 100_000 }));
+    person = { ...member, cookie: await signIn(app, member.email), sellerId: own.id, registerId: register.id };
     product = (
       await db.product.create({
         data: { organizationId, name: `Arroz ${label}`, costPrice: 1_000, salePrice: 3_000, currentStock: 10 },
@@ -109,6 +116,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   const REMOVED = 'Esta cuenta está dada de baja y no puede vender ni anular ventas';
 
   it('la venta llega primero: se guarda y la baja se rechaza', async () => {
+    await created(open());
     const [winner, loser] = await whileRecording(sell);
 
     expect(winner?.status).toBe(201);
@@ -118,6 +126,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   });
 
   it('la baja llega primero: la venta se rechaza y no deja nada', async () => {
+    await openedAndClosed();
     const [winner, loser] = await whileRemoving(sell);
 
     expect(winner?.status).toBe(200);
@@ -128,6 +137,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   });
 
   it('el movimiento de una anulación llega primero: se guarda y la baja se rechaza', async () => {
+    await created(open());
     const sale = await saleOfAnotherInTheirShift();
 
     const [winner, loser] = await whileRecording(() => post(person.cookie, `/sales/${sale}/cancel`, { reason: 'Prueba' }));
@@ -139,7 +149,10 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   });
 
   it('la baja llega primero: la anulación se rechaza y el stock no vuelve', async () => {
-    const sale = await saleOfAnotherInTheirShift();
+    let sale = '';
+    await openedAndClosed(async () => {
+      sale = await saleOfAnotherInTheirShift();
+    });
 
     const [winner, loser] = await whileRemoving(() => post(person.cookie, `/sales/${sale}/cancel`, { reason: 'Prueba' }));
 
@@ -151,6 +164,7 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
   });
 
   it('el propietario aprueba primero una venta que pidió la persona: se guarda y la baja se rechaza', async () => {
+    await created(open());
     const pending = await created(requestApproval());
 
     const [winner, loser] = await whileRecording(() => post(owner, `/pending-sales/${pending}/approve`));
@@ -160,25 +174,80 @@ describe('dar de baja a la vez que la persona vende o mueve stock (#452)', { tim
     expect(await isRemoved()).toBe(false);
   });
 
-  it('la baja llega primero: aprobar lo que pidió la persona se rechaza', async () => {
+  it('lo que pidió quien ya estaba dado de baja con el turno abierto no se aprueba', async () => {
+    await created(open());
     const pending = await created(requestApproval());
+    await db.user.update({ where: { id: person.id }, data: { isDeleted: true, deletedAt: new Date(), isActive: false } });
 
-    const [winner, loser] = await whileRemoving(() => post(owner, `/pending-sales/${pending}/approve`));
+    const approval = await post(owner, `/pending-sales/${pending}/approve`);
 
-    expect(winner?.status).toBe(200);
-    expect(loser?.status).toBe(409);
-    expect(loser?.body.detail).toBe('No se puede aprobar: la cuenta de quien la pidió está dada de baja');
+    expect(approval.status).toBe(409);
+    expect(approval.body.detail).toBe('No se puede aprobar: la cuenta de quien la pidió está dada de baja');
     expect(await recordsOf(person.id)).toBe(0);
     expect((await post(owner, `/pending-sales/${pending}/reject`)).status).toBe(200);
   });
 
   it('la baja llega primero: la persona ya no envía una venta para aprobación', async () => {
+    await openedAndClosed();
     const [winner, loser] = await whileRemoving(requestApproval);
 
     expect(winner?.status).toBe(200);
     expect(loser?.status).toBe(403);
     expect(loser?.body.detail).toBe(REMOVED);
     expect(await db.pendingSale.count({ where: { requestedById: person.id } })).toBe(0);
+  });
+
+  const UNCLOSED = 'No se puede eliminar el usuario. Tiene un turno sin cerrar: primero hay que cerrarlo';
+  const personState = async () => ({
+    user: await db.user.findUniqueOrThrow({ where: { id: person.id } }),
+    memberships: await db.membership.findMany({ where: { userId: person.id } }),
+    seller: await db.seller.findUniqueOrThrow({ where: { id: person.sellerId } }),
+    sessions: await db.session.count({ where: { userId: person.id } }),
+    shifts: await db.cashShift.findMany({ where: { openedById: person.id } }),
+    audits: await db.auditLog.count({ where: { targetId: person.id } }),
+  });
+
+  it.each([
+    ['abierto', async () => undefined],
+    ['en cierre', async (shift: string) => expect((await count(shift)).status).toBe(200)],
+  ])('con un turno %s, la baja se rechaza y no cambia nada', async (_, prepare) => {
+    await prepare(await created(open()));
+    const before = await personState();
+
+    const res = await remove();
+
+    expect(res.status).toBe(409);
+    expect(res.body.detail).toBe(UNCLOSED);
+    expect(await personState()).toEqual(before);
+  });
+
+  it('con el turno cerrado, la baja funciona', async () => {
+    await openedAndClosed();
+
+    expect((await remove()).status).toBe(200);
+    expect(await isRemoved()).toBe(true);
+  });
+
+  it('abrir el turno llega primero: queda abierto y la baja se rechaza', async () => {
+    const [winner, loser] = await inOrder(
+      (tx) => tx.$queryRaw`SELECT id FROM cash_registers WHERE id = ${person.registerId}::uuid FOR UPDATE`,
+      open,
+      remove,
+    );
+
+    expect(winner?.status).toBe(201);
+    expect(loser?.status).toBe(409);
+    expect(loser?.body.detail).toBe(UNCLOSED);
+    expect(await isRemoved()).toBe(false);
+  });
+
+  it('la baja llega primero: abrir el turno se rechaza y la caja queda libre', async () => {
+    const [winner, loser] = await whileRemoving(open);
+
+    expect(winner?.status).toBe(200);
+    expect(loser?.status).toBe(403);
+    expect(loser?.body.detail).toBe('Esta cuenta está dada de baja y no puede abrir un turno');
+    expect(await db.cashShift.count({ where: { cashRegisterId: person.registerId } })).toBe(0);
   });
 
   it('quien pasa a propietario mientras tanto no se da de baja', async () => {

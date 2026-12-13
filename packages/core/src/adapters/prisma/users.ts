@@ -10,6 +10,7 @@ import { revokeAssistantConnections } from '../auth/assistant-connections.js';
 import { audit } from './audit.js';
 import { systemDb } from './db.js';
 import { syncOwnSellerName } from './own-seller.js';
+import { NOT_CLOSED } from './shifts.js';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
 import { isUniqueViolation } from './unique-violation.js';
 
@@ -19,6 +20,8 @@ const OWNER_PASSWORD_MESSAGE = 'La contraseña de un propietario no se puede cam
 const SHARED_IDENTITY_MESSAGE =
   'El usuario pertenece también a otra organización y no se puede modificar desde aquí';
 const DUPLICATE_EMAIL_MESSAGE = 'Ya existe un usuario con ese email';
+const UNCLOSED_SHIFT_MESSAGE =
+  'No se puede eliminar el usuario. Tiene un turno sin cerrar: primero hay que cerrarlo';
 const ADMIN_NEEDS_STORE_MESSAGE = 'Un administrador no puede quedar sin tienda';
 
 const notFound = () => new RuleError('NOT_FOUND', USER_NOT_FOUND_MESSAGE);
@@ -400,6 +403,15 @@ async function assertWithoutRecords(userId: string): Promise<void> {
   );
 }
 
+async function assertWithoutUnclosedShift(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  organizationId: string,
+): Promise<void> {
+  const unclosed = await tx.cashShift.count({ where: { organizationId, openedById: userId, status: NOT_CLOSED } });
+  if (unclosed > 0) throw new RuleError('CONFLICT', UNCLOSED_SHIFT_MESSAGE);
+}
+
 export async function removeMember(db: UsersDb, actor: Actor, userId: string): Promise<UserWithTenancy> {
   assertOwner(actor);
   if (userId === actor.userId) throw new RuleError('INVALID', 'No puedes eliminar tu propio usuario');
@@ -410,6 +422,7 @@ export async function removeMember(db: UsersDb, actor: Actor, userId: string): P
     if (await isOrgOwner(tx, userId, actor.organizationId)) throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
     await assertWithoutRecords(userId);
     await assertOwnIdentity(userId, actor.organizationId);
+    await assertWithoutUnclosedShift(tx, userId, actor.organizationId);
     await softDeleteMember(tx, { userId, organizationId: actor.organizationId });
     await auditLifecycle(tx, actor, 'user.removed', existing);
     return tx.user.findUniqueOrThrow({

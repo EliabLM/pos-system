@@ -63,7 +63,7 @@ export const openShiftForActor = async (
   const parsed = openShiftInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error.issues[0]?.message ?? 'Datos inválidos');
   try {
-    const shift = await openShift(db, actor, parsed.data);
+    const shift = await db.$transaction((tx) => openShift(tx, actor, parsed.data), TRANSACTION_OPTIONS);
     return { status: 201, message: 'Turno abierto exitosamente', data: shift };
   } catch (error) {
     const known = ruleResponse(error);

@@ -1,6 +1,7 @@
 import { CashShiftStatus, Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
+import { assertAccountNotRemoved, REMOVED_ACCOUNT_SHIFT_MESSAGE } from './removed-account.js';
 import { violatedConstraint } from './violated-constraint.js';
 
 type ShiftDb = Pick<PrismaClient, 'cashRegister' | 'cashShift'>;
@@ -110,8 +111,13 @@ const CONFLICT_BY_INDEX: Record<string, string> = {
   cash_shifts_one_unclosed_per_user: ALREADY_OPEN_MESSAGE,
 };
 
-export async function openShift(db: ShiftDb, actor: Actor, input: OpenShiftInput): Promise<ShiftWithRelations> {
-  const register = await db.cashRegister.findFirst({
+export async function openShift(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  input: OpenShiftInput,
+): Promise<ShiftWithRelations> {
+  await assertAccountNotRemoved(tx, actor.userId, REMOVED_ACCOUNT_SHIFT_MESSAGE);
+  const register = await tx.cashRegister.findFirst({
     where: {
       id: input.cashRegisterId,
       organizationId: actor.organizationId,
@@ -126,24 +132,22 @@ export async function openShift(db: ShiftDb, actor: Actor, input: OpenShiftInput
     throw new RuleError('FORBIDDEN', 'Solo puedes abrir turnos en una caja de tu tienda asignada');
   }
 
-  const [busy, mine, counted] = await Promise.all([
-    db.cashShift.findFirst({
-      where: { organizationId: actor.organizationId, cashRegisterId: register.id, status: NOT_CLOSED },
-      select: { id: true },
-    }),
-    db.cashShift.findFirst({
-      where: { organizationId: actor.organizationId, openedById: actor.userId, status: NOT_CLOSED },
-      select: { id: true },
-    }),
-    lastCountedCash(db, actor, [register.id]),
-  ]);
+  const busy = await tx.cashShift.findFirst({
+    where: { organizationId: actor.organizationId, cashRegisterId: register.id, status: NOT_CLOSED },
+    select: { id: true },
+  });
   if (busy) throw new RuleError('CONFLICT', REGISTER_BUSY_MESSAGE);
+  const mine = await tx.cashShift.findFirst({
+    where: { organizationId: actor.organizationId, openedById: actor.userId, status: NOT_CLOSED },
+    select: { id: true },
+  });
   if (mine) throw new RuleError('CONFLICT', ALREADY_OPEN_MESSAGE);
+  const counted = await lastCountedCash(tx, actor, [register.id]);
 
   const base = toMoney(input.base);
   const proposedBase = counted.get(register.id) ?? null;
   try {
-    return await db.cashShift.create({
+    return await tx.cashShift.create({
       data: {
         organizationId: actor.organizationId,
         cashRegisterId: register.id,

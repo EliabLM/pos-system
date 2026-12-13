@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { Prisma } from '@pos/core/prisma/client';
+import { removeMember } from '@pos/core/users';
 import type { Actor } from '@/lib/auth/actor';
 import { createSaleForActor } from '../sale/sale-transaction';
 import {
@@ -87,7 +90,7 @@ before(async () => {
   sellerId = seller.id;
 
   userIds = [];
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 6; index++) {
     const user = await db.user.create({
       data: { email: `${TAG.toLowerCase()}-${index}@test.co`, name: `${TAG} ${index}`, emailVerified: true },
     });
@@ -112,6 +115,7 @@ after(async () => {
   await db.paymentMethod.deleteMany({ where: { organizationId } });
   await db.product.deleteMany({ where: { id: productId } });
   await db.seller.deleteMany({ where: { organizationId } });
+  await db.membership.deleteMany({ where: { organizationId } });
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.store.deleteMany({ where: { organizationId } });
   await db.organization.deleteMany({ where: { id: organizationId } });
@@ -207,6 +211,70 @@ test('la base propuesta es lo contado en el último cierre de la caja; una base 
   assert.equal(Number(second.data!.proposedBase), 30_000);
   assert.equal(Number(second.data!.base), 35_000);
   assert.equal(Number(second.data!.baseDifference), 5000);
+});
+
+const whileHolding = async (hold: (tx: Prisma.TransactionClient) => Promise<unknown>, ...operations: (() => Promise<unknown>)[]) => {
+  const running: Promise<unknown>[] = [];
+  await db.$transaction(
+    async (tx) => {
+      await hold(tx);
+      for (const operation of operations) {
+        running.push(operation());
+        for (let attempt = 0; ; attempt++) {
+          const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          if (waiting >= running.length) break;
+          if (attempt > 500) throw new Error(`no hay ${running.length} operaciones esperando un bloqueo`);
+          await sleep(10);
+        }
+      }
+    },
+    { timeout: 20_000 }
+  );
+  await Promise.allSettled(running);
+};
+
+test('abrir desde la web a la vez que la baja nunca deja un turno abierto de una cuenta dada de baja (#531)', async () => {
+  const { userId } = actor('u6');
+  const owner = await db.user.create({ data: { email: `${TAG.toLowerCase()}-dueno@test.co`, name: `${TAG} dueño` } });
+  userIds.push(owner.id);
+  await db.membership.createMany({
+    data: [
+      { organizationId, userId, role: 'ADMIN', defaultStoreId: storeId },
+      { organizationId, userId: owner.id, role: 'OWNER' },
+    ],
+  });
+  const ownerActor: Actor = { userId: owner.id, organizationId, role: 'OWNER', storeId: null };
+  const remove = () =>
+    removeMember(app, ownerActor, userId).then(
+      () => 'dada de baja',
+      (error: Error) => error.message
+    );
+  let opened: Awaited<ReturnType<typeof open>> | undefined;
+  let removal: string | undefined;
+  const opening = async () => (opened = await open('u6', registerIds[4]));
+
+  await whileHolding(
+    (tx) => tx.$queryRaw`SELECT id FROM cash_registers WHERE id = ${registerIds[4]}::uuid FOR UPDATE`,
+    opening,
+    async () => (removal = await remove())
+  );
+  assert.equal(opened?.status, 201, opened?.message);
+  assert.equal(removal, 'No se puede eliminar el usuario. Tiene un turno sin cerrar: primero hay que cerrarlo');
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: userId } })).isDeleted, false);
+
+  await db.cashShift.delete({ where: { id: opened!.data!.id } });
+  await whileHolding(
+    async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+      await tx.user.update({ where: { id: userId }, data: { isDeleted: true, deletedAt: new Date() } });
+    },
+    opening
+  );
+  assert.equal(opened?.status, 403, opened?.message);
+  assert.equal(opened?.message, 'Esta cuenta está dada de baja y no puede abrir un turno');
+  assert.equal(await db.cashShift.count({ where: { openedById: userId } }), 0);
 });
 
 test('cualquier escritura sobre un turno cerrado falla', async () => {
