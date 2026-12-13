@@ -337,6 +337,54 @@ describe('invitaciones por HTTP', () => {
       await expect(statusOf(id)).resolves.toBe('pending');
     });
 
+    it('con dos invitaciones aceptadas a la vez entra a una organización y la otra se rechaza', async () => {
+      const person = await fixtures.createUser('acepta-dos');
+      const invitations = [
+        await invited(owner, person.email, alpha.store.id),
+        await invited(betaOwner, person.email, beta.store.id),
+      ];
+      const cookie = await signIn(app, person.email);
+
+      const running: Promise<request.Response>[] = [];
+      await db.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM users WHERE id = ${person.id}::uuid FOR UPDATE`;
+          for (const { id } of invitations) {
+            running.push(
+              request(app)
+                .post(ACCEPT)
+                .set({ ...APP_HEADERS, cookie })
+                .send({ invitationId: id })
+                .then((res) => res),
+            );
+            await vi.waitFor(
+              async () => {
+                const [row] = await db.$queryRaw<{ waiting: number }[]>`
+                  SELECT count(*)::int AS waiting FROM pg_stat_activity
+                  WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+                expect(row?.waiting).toBeGreaterThanOrEqual(running.length);
+              },
+              { timeout: 20_000, interval: 50 },
+            );
+          }
+        },
+        { timeout: 45_000 },
+      );
+      const results = await Promise.all(running);
+
+      expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+      const won = results.findIndex(({ status }) => status === 200);
+      const lost = 1 - won;
+      expect(results[lost]?.headers['content-type']).toMatch(/^application\/problem\+json/);
+      expect(results[lost]?.body.detail).toBe(
+        'Ya perteneces a una organización. Una cuenta solo puede estar en una organización',
+      );
+      const memberships = await db.membership.findMany({ where: { userId: person.id } });
+      expect(memberships.map((row) => row.organizationId)).toEqual([[alpha, beta][won]?.organization.id]);
+      await expect(statusOf(invitations[won]?.id as string)).resolves.toBe('accepted');
+      await expect(statusOf(invitations[lost]?.id as string)).resolves.toBe('pending');
+    }, 60_000);
+
     it.each([
       { gone: 'desactivada', data: { isActive: false } },
       { gone: 'borrada', data: { isDeleted: true, deletedAt: new Date() } },

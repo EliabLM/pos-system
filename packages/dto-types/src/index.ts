@@ -1049,7 +1049,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** El propietario aprueba: la venta se registra completa, con sus pagos, en el turno de quien la pidió, y por cada producto que falte en ese momento se crea una Entrada automática por venta sin stock. 409 si ya no está pendiente, si ese turno está en cierre o cerrado, o si un producto fue borrado */
+        /** El propietario aprueba: la venta se registra completa, con sus pagos, en el turno de quien la pidió, y por cada producto que falte en ese momento se crea una Entrada automática por venta sin stock. 409 si ya no está pendiente, si ese turno está en cierre o cerrado, si quien la pidió está dado de baja o si un producto fue borrado */
         post: operations["approvePendingSale"];
         delete?: never;
         options?: never;

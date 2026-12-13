@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
+import { holdAccount } from './removed-account.js';
 import { checkSale, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
 import { AUTOMATIC_ENTRY_REASON, lockProducts, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
@@ -15,6 +16,7 @@ export const SHIFT_CLOSED_REASON = 'Turno cerrado sin aprobación';
 export const ONLY_OWNER_DECIDES_MESSAGE = 'Solo el propietario decide sobre las ventas por aprobar';
 export const SHIFT_CLOSING_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió está en cierre';
 export const SHIFT_CLOSED_NO_APPROVAL_MESSAGE = 'No se puede aprobar: el turno de quien la pidió ya se cerró';
+export const REQUESTER_REMOVED_MESSAGE = 'No se puede aprobar: la cuenta de quien la pidió está dada de baja';
 export const PRODUCT_GONE_MESSAGE = 'Un producto de esta venta ya no existe: recházala';
 export const ONLY_OWNER_APPROVES_STOCK_MESSAGE = 'Solo el propietario aprueba una venta sin stock';
 
@@ -256,6 +258,7 @@ export async function approvePendingSale(
   const where = { id, organizationId: actor.organizationId };
   const pending = await tx.pendingSale.findFirst({ where, include: { items: true, payments: true } });
   if (!pending) throw new RuleError('NOT_FOUND', PENDING_SALE_NOT_FOUND_MESSAGE);
+  const requester = await holdAccount(tx, pending.requestedById);
   const [shift] = await tx.$queryRaw<{ status: CashShiftStatus }[]>`
     SELECT "status"::text AS "status" FROM "cash_shifts"
     WHERE "id" = ${pending.shiftId}::uuid AND "organization_id" = ${actor.organizationId}::uuid
@@ -263,6 +266,8 @@ export async function approvePendingSale(
   await lockWaiting(tx, actor, id);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_CLOSING_NO_APPROVAL_MESSAGE);
   if (shift?.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
+
+  if (requester.isDeleted) throw new RuleError('CONFLICT', REQUESTER_REMOVED_MESSAGE);
 
   const lines = [...pending.items]
     .sort((a, b) => a.productId.localeCompare(b.productId))

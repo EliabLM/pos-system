@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayKey } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { audit } from './audit.js';
+import { assertAccountNotRemoved } from './removed-account.js';
 import { lockOwnShift } from './shift-close.js';
 import { NOT_CLOSED, NO_ASSIGNED_STORE_MESSAGE, SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 import { lockProducts, recordStockLines } from './stock.js';
@@ -110,6 +111,7 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
     throw new RuleError('INVALID', PAID_WITHOUT_PAYMENTS_MESSAGE);
   }
 
+  await assertAccountNotRemoved(tx, actor.userId);
   const storeId = await saleStore(tx, actor, input.storeId);
 
   if (input.customerId) {
