@@ -21,6 +21,16 @@ La web los llama desde sus server actions (`pos-system-client/src/actions/report
 y la API desde `pos-system-server/src/reports/`. Exportar a Excel se queda en la
 web (no hay exportación a PDF): la API responde solo JSON.
 
+## Filtro de fechas en la web
+
+Los reportes con período comparten `reports/components/date-range-picker.tsx`: los
+campos «Desde» y «Hasta» y los períodos fijos (Hoy, Últimos 7 días, Últimos 30 días,
+Este mes y Mes pasado). Los días son de Colombia e incluyen las dos fechas completas
+([ADR 0050](../../adr/0050-los-dias-del-negocio-son-los-de-colombia.md)). «Hasta» no
+puede ser anterior a «Desde» ni posterior a hoy: el campo lo dice y el reporte se queda
+con el último rango válido. El Excel sale con las cifras de ese rango. El rango no va en
+la URL: al abrir otro reporte vuelve a su valor inicial.
+
 ## Reportes de ventas en la API
 
 Todos con `from` y `to` (días `AAAA-MM-DD`, ambos incluidos) y `storeId` opcional.

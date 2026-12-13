@@ -6,6 +6,7 @@
 
 **Fase: Migración de monolito a 3 proyectos. Fases 0 y 1 cerradas, con RLS activo en producción desde el 7-dic-2026 (#245). Cerrados los specs 1 a 4 de la API (#238, #289, #304, #317) y el 4b (#318). En curso el spec 5 de 7, el asistente por MCP (#331): conectar, consultar y operar ya están en `main` (#332, #333, #334); faltan las ventas por aprobar (#335), Asistentes conectados (#336) y publicarlo en producción (#338).**
 
+- **Los reportes de la web dejan elegir un rango de fechas propio (#467, PR abierto, 2026-12-13):** el filtro de los 13 reportes con período tiene «Desde» y «Hasta», con días completos de Colombia, además de los períodos fijos; una fecha que no sirve lo dice en el campo y no vuelve a pedir el reporte. «Este mes» ahora termina hoy y no el último día del mes. La API y la app no cambian. Sin migración.
 - **Sin configuración de cobertura (#453, PR abierto, 2026-12-13):** la API pedía 60 % en `vitest.config.ts` y nada lo medía. Se quitó el umbral, los `coverage` de los `.gitignore` y `.dockerignore` y lo que prometían dos skills. Las pruebas corren igual.
 - **Sin comentarios en el código (#454, PR abierto, 2026-12-13):** salieron los cinco `@vite-ignore` de las pruebas de paridad de la API, que no hacían nada porque Vitest ya calla ese aviso. La base del lint queda en cero.
 - **Un cliente de nombre muy largo ya no ensancha Nueva venta (#542, PR abierto, 2026-12-13):** el nombre y el correo bajan de línea en el campo y en la lista del buscador, y el botón para quitar el cliente pasa de 20 a 36 px. Sin migración.

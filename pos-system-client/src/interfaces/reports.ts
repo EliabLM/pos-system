@@ -106,21 +106,6 @@ export interface ComparisonSummary {
   overallTrend: 'up' | 'down' | 'stable';
 }
 
-export interface DateRangePreset {
-  label: string;
-  getValue: () => DateRangeFilter;
-}
-
-export interface DateRangePickerProps {
-  value: DateRangeFilter;
-  onChange: (range: DateRangeFilter) => void;
-  presets?: DateRangePreset[];
-  minDate?: Date;
-  maxDate?: Date;
-  disabled?: boolean;
-  className?: string;
-}
-
 export interface ReportHeaderProps {
   title: string;
   description?: string;
