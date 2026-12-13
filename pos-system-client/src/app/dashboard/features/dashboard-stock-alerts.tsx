@@ -5,7 +5,6 @@ import {
   IconAlertTriangle,
   IconAlertCircle,
   IconCircleCheck,
-  IconPackage,
   IconChevronDown,
   IconChevronUp,
 } from '@tabler/icons-react';
@@ -124,7 +123,6 @@ const AlertCardSkeleton = () => (
         </div>
         <Skeleton className="h-4 w-full max-w-[7rem]" />
         <Skeleton className="h-4 w-full max-w-[6rem]" />
-        <Skeleton className="h-8 sm:h-9 w-full" />
       </div>
     </CardContent>
   </Card>
@@ -206,18 +204,6 @@ const AlertCard = ({ alert }: AlertCardProps) => {
                 {alert.daysUntilStockout} días para agotarse
               </div>
             )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full text-xs sm:text-sm"
-            disabled={true}
-            title="Próximamente"
-            aria-label={`Generar orden de compra para ${alert.productName}`}
-          >
-            <IconPackage className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            Generar orden
-          </Button>
         </div>
       </CardContent>
     </Card>
