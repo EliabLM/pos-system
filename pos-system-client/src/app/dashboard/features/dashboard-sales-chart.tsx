@@ -25,6 +25,7 @@ import { useStore } from '@/store';
 import { SalesByPeriod } from '@/interfaces';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { SalesChartTooltip, formatCurrency } from './sales-chart-tooltip';
+import { formatSalesAxisDate } from './sales-chart-dates';
 
 function getPeriodDescription(period: PeriodValue): string {
   const descriptions: Record<PeriodValue, string> = {
@@ -205,6 +206,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
 
               <XAxis
                 dataKey="label"
+                tickFormatter={(key: string) => formatSalesAxisDate(key, period)}
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                 tickLine={false}
                 axisLine={false}
@@ -221,7 +223,7 @@ export function DashboardSalesChart({ selectedStoreId }: DashboardSalesChartProp
               />
 
               <Tooltip
-                content={SalesChartTooltip}
+                content={(props) => <SalesChartTooltip {...props} period={period} />}
                 cursor={{ strokeDasharray: '3 3' }}
               />
 

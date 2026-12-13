@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { PeriodValue } from '@/components/dashboard';
+import { formatSalesDetailDate } from './sales-chart-dates';
 
 export function formatCurrency(value: number): string {
   return new Intl.NumberFormat('es-CO', {
@@ -12,6 +14,7 @@ export function formatCurrency(value: number): string {
 interface SalesChartTooltipProps {
   active?: boolean;
   label?: ReactNode;
+  period: PeriodValue;
   payload?: ReadonlyArray<{ dataKey?: unknown; value?: unknown; color?: string }>;
 }
 
@@ -19,6 +22,7 @@ export function SalesChartTooltip({
   active,
   payload,
   label,
+  period,
 }: SalesChartTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null;
@@ -26,7 +30,9 @@ export function SalesChartTooltip({
 
   return (
     <div className="rounded-lg border bg-background p-3 shadow-md">
-      <p className="font-medium text-sm mb-2">{label}</p>
+      <p className="font-medium text-sm mb-2">
+        {typeof label === 'string' ? formatSalesDetailDate(label, period) : label}
+      </p>
       {payload.map((entry, index) => (
         <div key={index} className="flex items-center gap-2 text-sm">
           <div
