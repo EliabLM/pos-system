@@ -69,7 +69,7 @@ async function backupDatabase() {
 
   try {
     if (!config.databaseUrl) {
-      throw new Error('DATABASE_URL o DIRECT_URL no está definido en .env');
+      throw new Error('Falta DIRECT_URL o DATABASE_URL: pásala como variable de entorno o con --env-file=<archivo>');
     }
 
     const dbUrl = new URL(config.databaseUrl);
@@ -77,8 +77,8 @@ async function backupDatabase() {
       host: dbUrl.hostname,
       port: dbUrl.port || '5432',
       database: dbUrl.pathname.slice(1).split('?')[0],
-      username: dbUrl.username,
-      password: dbUrl.password,
+      username: decodeURIComponent(dbUrl.username),
+      password: decodeURIComponent(dbUrl.password),
     };
 
     log('📊 Configuración de base de datos:', colors.blue);
@@ -123,7 +123,7 @@ async function backupDatabase() {
       log('⚙️  Compresión: Habilitada (gzip)\n', colors.green);
     }
 
-    const prisma = createPrismaClient();
+    const prisma = createPrismaClient(config.databaseUrl);
     const stats = {
       users: await prisma.user.count(),
       organizations: await prisma.organization.count(),
@@ -199,7 +199,7 @@ async function backupDatabase() {
     log('💡 Recomendaciones:', colors.cyan);
     const verifyCommand = config.compress
       ? `gunzip -c "${filepath}" | grep "PostgreSQL database dump complete"`
-      : `psql < ${filepath}`;
+      : `grep "PostgreSQL database dump complete" "${filepath}"`;
     log(`   1. Verificar el backup: ${verifyCommand}`, colors.reset);
     log(`   2. Guardar en lugar seguro (cloud storage)`, colors.reset);
     log(`   3. Probar restauración en staging`, colors.reset);
