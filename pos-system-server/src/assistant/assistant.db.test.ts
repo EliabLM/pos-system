@@ -190,6 +190,7 @@ describe('asistente por MCP: autorización y estado_turno (#332)', () => {
       ['GET', `/api/auth/oauth2/get-client?client_id=${encodeURIComponent(ASSISTANT_CLIENT_ID)}`],
       ['GET', '/api/auth/oauth2/get-clients'],
       ['POST', '/api/auth/oauth2/update-consent'],
+      ['POST', '/api/auth/oauth2/delete-consent'],
       ['GET', '/api/auth/token'],
     ])('%s %s responde 404 aun con sesión', async (method, path) => {
       const cookie = await signIn(app, alpha.owner.email);

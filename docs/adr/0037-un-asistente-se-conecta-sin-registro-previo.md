@@ -5,7 +5,7 @@
 
 La API es el servidor de autorización OAuth 2.1 de `/mcp`, con los plugins de Better Auth. Un asistente se identifica solo con la URL de su documento de metadatos (CIMD): nadie registra, edita ni lista clientes. Si se pudiera, cualquiera con una cuenta publicaría un cliente con el nombre de un asistente conocido que devuelve a la persona a su propio dominio.
 
-Por eso `ASSISTANT_DISABLED_PATHS` cierra endpoints que los plugins montan solos. Incluye `/token`, del plugin `jwt`, que daría un JWT a cualquier sesión. Por lo mismo `jwt()` lleva `disableSettingJwtHeader`: sin esa opción, `/get-session` lo entrega en la cabecera `set-auth-jwt`. **Al actualizar Better Auth hay que revisar qué endpoints nuevos trae.** `/oauth2/delete-consent` sigue abierto para el consentimiento propio: está en [#455](https://github.com/EliabLM/pos-system/issues/455). Qué es una conexión y cómo se desconecta está en el [0029](./0029-las-conexiones-de-asistente-se-borran.md).
+Por eso `ASSISTANT_DISABLED_PATHS` cierra endpoints que los plugins montan solos. Incluye `/token`, del plugin `jwt`, que daría un JWT a cualquier sesión. Por lo mismo `jwt()` lleva `disableSettingJwtHeader`: sin esa opción, `/get-session` lo entrega en la cabecera `set-auth-jwt`. **Al actualizar Better Auth hay que revisar qué endpoints nuevos trae.** Entre ellos `/oauth2/delete-consent`: borra solo el consentimiento y deja vivos los tokens, así que una conexión se quita desde POS, que borra las dos cosas. Qué es una conexión y cómo se desconecta está en el [0029](./0029-las-conexiones-de-asistente-se-borran.md).
 
 ## Lo que ve la persona
 

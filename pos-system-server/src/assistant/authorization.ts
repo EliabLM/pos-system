@@ -27,6 +27,7 @@ export const ASSISTANT_DISABLED_PATHS = [
   '/oauth2/get-client',
   '/oauth2/get-clients',
   '/oauth2/update-consent',
+  '/oauth2/delete-consent',
 ];
 
 const ACCESS_TOKEN_SECONDS = 60 * 60;
