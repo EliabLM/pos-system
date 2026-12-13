@@ -21,6 +21,8 @@ export const CANCELLED_SALE_PAYMENT_MESSAGE = 'No se pueden modificar los abonos
 export const CREDIT_PAYMENT_EDIT_MESSAGE = 'El medio de pago Crédito ya no se usa: ese pago no se puede editar';
 export const NO_DUE_DATE_BALANCE_MESSAGE =
   'La venta no tiene fecha de vencimiento y quedaría con saldo por cobrar. Para deshacerla, anúlala';
+export const DUE_DATE_REMOVAL_MESSAGE =
+  'No puedes quitar la fecha de vencimiento a una venta con saldo por cobrar, porque nunca saldría como vencida';
 
 export const overBalanceMessage = (balance: Prisma.Decimal) =>
   `El abono supera el saldo por cobrar de $ ${balance.toNumber().toLocaleString('es-CO')}`;
@@ -85,6 +87,15 @@ export async function manualStatusDenial(
   if (next === 'PAID' && !settled) return 'La venta tiene saldo pendiente. Registra el abono y quedará pagada';
   if (next !== 'PAID' && settled) return 'La venta ya está cobrada. Corrige o elimina el pago para dejarla pendiente';
   return null;
+}
+
+export async function dueDateRemovalDenial(
+  tx: Prisma.TransactionClient,
+  sale: { id: string; total: Prisma.Decimal; status: SaleStatus; dueDate: Date | null },
+): Promise<string | null> {
+  if (!sale.dueDate || sale.status === 'CANCELLED') return null;
+  const settled = (await collectedAmount(tx, sale.id)).greaterThanOrEqualTo(sale.total);
+  return settled ? null : DUE_DATE_REMOVAL_MESSAGE;
 }
 
 export async function addSalePayment(
