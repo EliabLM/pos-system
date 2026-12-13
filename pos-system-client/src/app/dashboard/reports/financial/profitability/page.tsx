@@ -22,9 +22,9 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useBesideSidebar } from '@/hooks/use-beside-sidebar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
+import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitabilityReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
@@ -32,7 +32,6 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 
 export default function ProfitabilityReportPage(): React.ReactElement {
-  const besideSidebar = useBesideSidebar();
   const [dateRange, setDateRange] = useState({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
@@ -67,6 +66,8 @@ export default function ProfitabilityReportPage(): React.ReactElement {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10);
   }, [reportData]);
+
+  const nameAxis = useNameAxis(topProductsByRevenue.length);
 
   const chartColors = [
     'hsl(142 76% 36%)',
@@ -163,26 +164,21 @@ export default function ProfitabilityReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : topProductsByMargin.length > 0 ? (
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={topProductsByMargin} layout="vertical" margin={{ left: 20 }}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
+                <BarChart data={topProductsByMargin} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     type="number"
                     tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                     tickFormatter={(value: number) => `${value.toFixed(0)}%`}
                   />
-                  <YAxis
-                    type="category"
-                    dataKey="productName"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    width={150}
-                  />
+                  <YAxis dataKey="productName" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">{data.productName}</p>
                             <div className="space-y-1 text-xs">
                               <div className="flex items-center justify-between gap-4">
@@ -243,57 +239,29 @@ export default function ProfitabilityReportPage(): React.ReactElement {
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : topProductsByRevenue.length > 0 ? (
-              <ResponsiveContainer width="100%" height={besideSidebar ? Math.max(400, topProductsByRevenue.length * 90) : 400}>
+              <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
                 <BarChart
-                  layout={besideSidebar ? 'vertical' : 'horizontal'}
+                  layout="vertical"
                   data={topProductsByRevenue}
                 >
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  {besideSidebar ? (
-                    <>
-                      <XAxis
-                        type="number"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        tickFormatter={(value: number) =>
-                          new Intl.NumberFormat('es-CO', {
-                            notation: 'compact',
-                            compactDisplay: 'short',
-                          }).format(value)
-                        }
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="productName"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        width={150}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <XAxis
-                        dataKey="productName"
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        angle={-45}
-                        textAnchor="end"
-                        height={100}
-                      />
-                      <YAxis
-                        tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                        tickFormatter={(value: number) =>
-                          new Intl.NumberFormat('es-CO', {
-                            notation: 'compact',
-                            compactDisplay: 'short',
-                          }).format(value)
-                        }
-                      />
-                    </>
-                  )}
+                  <XAxis
+                    type="number"
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                    tickFormatter={(value: number) =>
+                      new Intl.NumberFormat('es-CO', {
+                        notation: 'compact',
+                        compactDisplay: 'short',
+                      }).format(value)
+                    }
+                  />
+                  <YAxis dataKey="productName" {...nameAxis.axisProps} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
                             <p className="font-semibold text-sm mb-2">{data.productName}</p>
                             <div className="space-y-1 text-xs">
                               <div className="flex items-center justify-between gap-4">
@@ -319,7 +287,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                       return null;
                     }}
                   />
-                  <Bar dataKey="revenue" radius={besideSidebar ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
+                  <Bar dataKey="revenue" radius={[0, 4, 4, 0]}>
                     {topProductsByRevenue.map((_, index) => (
                       <Cell
                         key={`cell-${index}`}
