@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
+import { confirmWrite } from '@/lib/confirm-write';
 import {
   useSoftDeleteSupplier,
   useToggleSupplierActiveStatus,
@@ -81,11 +82,14 @@ export const SupplierActions = ({
         showCancelButton: true,
         showConfirmButton: true,
         showLoaderOnConfirm: true,
-        preConfirm: async () => {
-          await toggleActiveStatusMutation.mutateAsync({
-            supplierId: item.id,
-          });
-        },
+        preConfirm: () =>
+          confirmWrite(
+            () =>
+              toggleActiveStatusMutation.mutateAsync({
+                supplierId: item.id,
+              }),
+            'Ha ocurrido un error al cambiar el estado del proveedor'
+          ),
         allowOutsideClick: () => !Swal.isLoading(),
       }).then((result) => {
         if (result.isConfirmed) {
