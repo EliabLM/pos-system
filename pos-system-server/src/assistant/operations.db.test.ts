@@ -824,6 +824,137 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
     });
   });
 
+  describe('una tienda activa y una desactivada (#511)', () => {
+    const SALE_NUMBER = 'A-000001';
+    let tenant: Tenant;
+    let closed: { id: string; name: string };
+    let saleId: string;
+
+    beforeAll(async () => {
+      tenant = await fixtures.createTenant('mcp-op-desactivada');
+      const organizationId = tenant.organization.id;
+      closed = await db().store.create({
+        data: { organizationId, name: 'Bodega Vieja', address: 'Calle 3', isActive: false },
+        select: { id: true, name: true },
+      });
+      const register = (storeId: string, name: string) =>
+        db().cashRegister.create({ data: { organizationId, storeId, name }, select: { id: true } });
+      await register(tenant.store.id, 'Caja 1');
+      const old = await register(closed.id, 'Caja vieja');
+      const seller = await db().seller.create({ data: { organizationId, name: 'Vendedora Lucía' } });
+      await db().paymentMethod.create({ data: { organizationId, name: 'Efectivo', type: 'CASH' } });
+      const past = await db().cashShift.create({
+        data: { organizationId, cashRegisterId: old.id, openedById: tenant.owner.id, base: 0 },
+      });
+      const sale = await db().sale.create({
+        data: {
+          organizationId,
+          storeId: closed.id,
+          saleNumber: SALE_NUMBER,
+          userId: tenant.owner.id,
+          sellerId: seller.id,
+          shiftId: past.id,
+          subtotal: 30_000,
+          total: 30_000,
+          status: 'PENDING',
+          dueDate: new Date('2027-12-30T05:00:00Z'),
+        },
+        select: { id: true },
+      });
+      saleId = sale.id;
+      await db().cashShift.update({
+        where: { id: past.id },
+        data: {
+          status: 'CLOSED',
+          countedCash: 0,
+          expectedCash: 0,
+          difference: 0,
+          closedAt: new Date(),
+          closedById: tenant.owner.id,
+        },
+      });
+    });
+
+    const storeList = () => `Tus tiendas: ${tenant.store.name}, ${closed.name} (inactiva).`;
+
+    it('las consultas la aceptan por su nombre y la lista la marca «(inactiva)» al final', async () => {
+      const client = await as(tenant.owner);
+
+      for (const name of ['ventas_de_hoy', 'resumen_ventas', 'ventas_por_aprobar', 'alertas_stock']) {
+        const named = await call(client, name, { store: 'bodega' });
+        expect(named.isError, `${name}: ${named.text}`).toBe(false);
+
+        const unknown = await call(client, name, { store: 'no existe' });
+        expect(unknown.text, name).toContain(storeList());
+      }
+    });
+
+    it('al preparar una apertura la lista solo trae las activas y nombrar la desactivada lo dice', async () => {
+      const client = await as(tenant.owner);
+
+      const unknown = await call(client, 'preparar_apertura', { store: 'no existe', base: 0 });
+      expect(unknown.text).toContain(`Tus tiendas: ${tenant.store.name}.`);
+      expect(unknown.text).not.toContain(closed.name);
+
+      for (const store of [closed.name, 'bodega']) {
+        const refused = await call(client, 'preparar_apertura', { store, base: 0 });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toContain(
+          `La tienda «${closed.name}» está desactivada: no se puede abrir un turno en ella.`,
+        );
+      }
+    });
+
+    it('al administrador nombrar la desactivada le responde como con cualquier tienda ajena', async () => {
+      const refused = await call(await as(tenant.admin), 'preparar_apertura', { store: closed.name, base: 0 });
+      expect(refused.text).toContain('Solo puedes nombrar tu tienda asignada');
+    });
+
+    it('abona a la venta de la tienda desactivada, nombrándola', async () => {
+      const client = await as(tenant.owner);
+      const { prepared: opening } = await prepare(client, 'preparar_apertura', { store: tenant.store.name, base: 0 });
+      expect((await confirm(client, opening.key)).isError).toBe(false);
+
+      const unknown = await call(client, 'preparar_abono', { sale: SALE_NUMBER, store: 'no existe', amount: 1_000 });
+      expect(unknown.text).toContain(storeList());
+
+      const { prepared } = await prepare(client, 'preparar_abono', {
+        sale: SALE_NUMBER,
+        store: 'bodega',
+        amount: 1_000,
+      });
+      expect(prepared.summary).toMatchObject({ store: closed.name, balanceAfter: 29_000 });
+      expect((await confirm(client, prepared.key)).isError).toBe(false);
+      expect(await db().salePayment.count({ where: { saleId } })).toBe(1);
+    });
+
+    it('si el número de venta se repite, marca la tienda desactivada al final', async () => {
+      const organizationId = tenant.organization.id;
+      const twin = await db().sale.findUniqueOrThrow({ where: { id: saleId } });
+      const open = await db().cashShift.findFirstOrThrow({
+        where: { organizationId, openedById: tenant.owner.id, status: 'OPEN' },
+        select: { id: true },
+      });
+      await db().sale.create({
+        data: {
+          organizationId,
+          storeId: tenant.store.id,
+          saleNumber: SALE_NUMBER,
+          userId: twin.userId,
+          sellerId: twin.sellerId,
+          shiftId: open.id,
+          subtotal: 30_000,
+          total: 30_000,
+          status: 'PENDING',
+          dueDate: new Date('2027-12-30T05:00:00Z'),
+        },
+      });
+
+      const asked = await call(await as(tenant.owner), 'preparar_abono', { sale: SALE_NUMBER, amount: 1_000 });
+      expect(asked.text).toContain(`en varias tiendas: ${tenant.store.name}, ${closed.name} (inactiva). ¿De qué tienda?`);
+    });
+  });
+
   describe('con permiso Consultar', () => {
     it('ni prepara ni confirma: el permiso no alcanza', async () => {
       const operar = await as(alpha.admin);
