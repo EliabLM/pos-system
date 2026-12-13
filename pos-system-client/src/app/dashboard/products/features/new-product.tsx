@@ -55,6 +55,7 @@ import {
 } from '@/components/ui/select';
 import { ProductWithIncludesNumberPrice } from '@/interfaces';
 import { useBusinessType } from '@/hooks/useSystemConfig';
+import { productNameExample } from '@/lib/product-name-example';
 import { ProductFieldsLiquor } from './product-fields-liquor';
 import { ProductFieldsFootwear } from './product-fields-footwear';
 
@@ -437,7 +438,7 @@ const NewProduct = ({
                         <Input
                           id="name"
                           type="text"
-                          placeholder="Ej: Nike Air Max 90 Rojo"
+                          placeholder={productNameExample(businessType)}
                           {...field}
                         />
                       </FormControl>

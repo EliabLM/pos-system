@@ -112,7 +112,7 @@ test('P0 dinero compra con producto nuevo: costo y precio de venta', async ({ pa
   await startPurchase(page);
   await page.getByRole('button', { name: 'Crear Producto' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder('Ej: Cerveza Corona 355ml').fill(name);
+  await dialog.getByPlaceholder('Nombre del producto').fill(name);
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
@@ -131,7 +131,7 @@ test('P0 dinero producto: costo «25.000» y precio de venta con decimales', asy
   await page.goto('/dashboard/products');
   await page.getByRole('button', { name: 'Crear nuevo producto' }).click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByPlaceholder('Ej: Nike Air Max 90 Rojo').fill(name);
+  await sheet.getByPlaceholder('Nombre del producto').fill(name);
   await pick(page, sheet.getByRole('combobox', { name: /Categoría/ }), 'Bebidas');
   await pick(page, sheet.getByRole('combobox', { name: /Marca/ }), 'Marca A');
   await pick(page, sheet.getByRole('combobox', { name: /Unidad de Medida/ }), /unidad/);
@@ -261,7 +261,7 @@ test('P0 dinero borrado compra con producto nuevo: costo y precio de venta', asy
   await startPurchase(page);
   await page.getByRole('button', { name: 'Crear Producto' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder('Ej: Cerveza Corona 355ml').fill(name);
+  await dialog.getByPlaceholder('Nombre del producto').fill(name);
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
