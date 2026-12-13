@@ -451,7 +451,7 @@ export default function NewPurchaseForm() {
                               height={40}
                             />
                             <div className="text-left min-w-0">
-                              <p className="font-medium break-words sm:truncate">
+                              <p className="font-medium wrap-anywhere">
                                 {product.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
@@ -521,11 +521,11 @@ export default function NewPurchaseForm() {
                     }).format(totals.subtotal)}
                   </span>
                 </div>
-                <div className="space-y-2">
+                <div className="@container space-y-2">
                   {selectedProducts.map((item, index) => (
                     <div
                       key={item.productId}
-                      className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 bg-background rounded-lg border"
+                      className="flex flex-col @2xl:flex-row items-start @2xl:items-center gap-3 p-3 bg-background rounded-lg border"
                     >
                       <Image
                         className="rounded-md object-cover flex-shrink-0 border"
@@ -534,8 +534,8 @@ export default function NewPurchaseForm() {
                         width={50}
                         height={50}
                       />
-                      <div className="flex-1 min-w-0 w-full sm:w-auto">
-                        <p className="font-medium text-sm break-words sm:truncate">
+                      <div className="flex-1 min-w-0 w-full @2xl:w-auto">
+                        <p className="font-medium text-sm wrap-anywhere">
                           {item.product.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -547,7 +547,7 @@ export default function NewPurchaseForm() {
                           • Stock actual: {item.product.currentStock}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                      <div className="flex items-center gap-2 flex-wrap w-full @2xl:w-auto">
                         <div className="flex flex-col gap-1 w-20">
                           <Label
                             htmlFor={`quantity-${index}`}
