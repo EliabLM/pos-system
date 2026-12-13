@@ -20,6 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { useActiveProducts } from "@/hooks/useProducts"
 import { Product } from "@pos/core/prisma/browser"
+import { SEARCH_MAX_LENGTH } from "@/lib/search-limit"
 
 interface SelectedProduct {
   productId: string
@@ -93,6 +94,7 @@ export default function ProductSelector({
           <CommandInput
             placeholder="Buscar por nombre, SKU o código de barras..."
             value={search}
+            maxLength={SEARCH_MAX_LENGTH}
             onValueChange={setSearch}
           />
           <CommandList>

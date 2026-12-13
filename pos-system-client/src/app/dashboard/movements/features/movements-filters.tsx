@@ -15,6 +15,7 @@ import { ProductFilterCombobox } from '@/components/product-filter-combobox';
 import { useActiveUsers } from '@/hooks/useUsers';
 import { StockMovementType } from '@pos/core/prisma/browser';
 import { Badge } from '@/components/ui/badge';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface MovementsFiltersProps {
   searchTerm: string;
@@ -92,6 +93,7 @@ export function MovementsFilters({
             id="filter-search"
             placeholder="Razón o referencia..."
             value={searchTerm}
+            maxLength={SEARCH_MAX_LENGTH}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-describedby="filter-search-description"
           />

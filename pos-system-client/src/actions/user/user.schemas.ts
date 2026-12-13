@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { validatePassword } from '@pos/core/validation';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const role = z.enum(['OWNER', 'ADMIN']);
@@ -32,6 +33,6 @@ export const userFiltersSchema = z
     isActive: z.boolean().optional(),
     role: role.optional(),
     storeId: id.optional(),
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
   })
   .optional();

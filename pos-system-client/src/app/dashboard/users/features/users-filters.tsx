@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { IconX, IconSearch } from '@tabler/icons-react';
 import { useActiveStores } from '@/hooks/useStores';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface UsersFiltersProps {
   searchTerm: string;
@@ -64,6 +65,7 @@ export function UsersFilters({
             id="filter-search"
             placeholder="Nombre, email, usuario..."
             value={searchTerm}
+            maxLength={SEARCH_MAX_LENGTH}
             onChange={(e) => onSearchChange(e.target.value)}
             className="pl-9"
             aria-describedby="filter-search-description"

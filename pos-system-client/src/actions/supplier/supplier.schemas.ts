@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { name, optionalText } from '../common.schemas';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const editableFields = {
   name,
@@ -22,7 +23,7 @@ export const updateSupplierInputSchema = z.object(editableFields).partial();
 
 export const supplierFiltersSchema = z
   .object({
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
     isActive: z.boolean().optional(),
     city: z.string().trim().max(255).optional(),
     department: z.string().trim().max(255).optional(),

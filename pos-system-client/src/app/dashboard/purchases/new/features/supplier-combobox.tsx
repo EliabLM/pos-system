@@ -16,6 +16,7 @@ import {
 } from '@tabler/icons-react';
 import { useActiveSuppliers } from '@/hooks/useSuppliers';
 import { cn } from '@/lib/utils';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface SupplierComboboxProps {
   value: string | null;
@@ -203,6 +204,7 @@ export default function SupplierCombobox({
               type="text"
               placeholder="Buscar proveedor por nombre, email o NIT..."
               value={searchTerm}
+              maxLength={SEARCH_MAX_LENGTH}
               onChange={handleInputChange}
               onFocus={handleInputFocus}
               disabled={disabled}

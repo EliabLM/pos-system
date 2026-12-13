@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateInput, idSchema, longText, money } from '../common.schemas';
+import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const quantity = z.number().int().positive('La cantidad debe ser mayor a 0').max(1_000_000);
 const unitPrice = money;
@@ -27,7 +28,7 @@ export const purchaseFiltersSchema = z
     status: z.enum(['PENDING', 'RECEIVED', 'CANCELLED']).optional(),
     dateFrom: dateInput.optional(),
     dateTo: dateInput.optional(),
-    search: z.string().trim().max(100).optional(),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
     minAmount: money.optional(),
     maxAmount: money.optional(),
   })
