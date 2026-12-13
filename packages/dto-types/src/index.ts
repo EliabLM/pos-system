@@ -3466,7 +3466,7 @@ export interface components {
             department?: string | null;
             /** @description Opcional; vacío o `null` lo borra */
             phone?: string | null;
-            /** @description Prefijo de los números de venta */
+            /** @description Prefijo de los números de venta; si no llega o llega en blanco, se arma a partir del nombre */
             saleNumberPrefix?: string;
             /** @description Activa si no se envía */
             isActive?: boolean;

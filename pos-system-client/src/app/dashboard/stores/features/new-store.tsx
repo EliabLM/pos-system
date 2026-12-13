@@ -31,7 +31,6 @@ import {
   useUpdateStore,
 } from '@/hooks/useStores';
 import { Store } from '@pos/core/prisma/browser';
-import { createSlug } from '@/utils/createSlug';
 
 const schema = yup.object().shape({
   name: yup
@@ -112,7 +111,6 @@ const NewStore = ({
           name: data.name,
           description: data.description,
           address: data.address,
-          saleNumberPrefix: createSlug(data.name),
           city: data.city,
           department: data.department,
           phone: data.phone,

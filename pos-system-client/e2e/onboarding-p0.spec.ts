@@ -63,7 +63,7 @@ test('P0 registro y onboarding: crea solo el usuario y luego su negocio, donde q
 
   await page.goto('/dashboard/stores');
   await createStore('Tienda sin ciudad');
-  expect(await storeNamed('Tienda sin ciudad')).toMatchObject({ city: null, department: null });
+  expect(await storeNamed('Tienda sin ciudad')).toMatchObject({ city: null, department: null, saleNumberPrefix: 'tienda-sin-ciudad' });
 
   await createStore('Tienda de Cali', { city: 'Cali', department: 'Valle del Cauca' });
   expect(await storeNamed('Tienda de Cali')).toMatchObject({ city: 'Cali', department: 'Valle del Cauca' });

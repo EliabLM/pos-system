@@ -5,6 +5,8 @@
 
 **Ventas.** El número sale de un contador en la tienda que se incrementa en un solo `UPDATE` dentro de la transacción de la venta. La fila de la tienda queda bloqueada hasta el final: las ventas se numeran en orden y una que se revierte no gasta número.
 
+**Prefijo.** Lo fija el núcleo al crear la tienda (#510): se respeta el que llegue y, si no llega o llega en blanco, sale del nombre (minúsculas, sin tildes, guiones en vez de espacios, hasta 30 caracteres). De un nombre sin letras latinas ni números sale `tienda`, para que ninguna venta quede numerada `-000001`. Las tiendas creadas antes con el prefijo vacío no cambian.
+
 **Compras.** El número (`COMP-AAAAMMDD-0001`) es el mayor del día más uno, calculado bajo un bloqueo `pg_advisory_xact_lock` de la organización. Es de la organización y no del día, así que serializa también dos días distintos. Si el hash de dos organizaciones coincide solo se esperan: la consulta sigue filtrando por la suya. Cuentan también las compras borradas, y la fecha se lee después de esperar, para que el día del número y el de la compra sean el mismo.
 
 ## Consecuencias
