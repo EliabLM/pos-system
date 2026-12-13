@@ -163,16 +163,16 @@ export function CustomerCombobox({
       {selectedCustomer ? (
         <Badge
           variant="outline"
-          className="flex h-10 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-normal"
+          className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-1 text-sm font-normal whitespace-normal"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <IconUserHeart className="size-5 shrink-0 text-primary" />
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="truncate font-medium">
+              <span className="font-medium wrap-anywhere">
                 {selectedCustomer.name}
               </span>
               {selectedCustomer.email && (
-                <span className="text-xs text-muted-foreground truncate">
+                <span className="text-xs text-muted-foreground wrap-anywhere">
                   {selectedCustomer.email}
                 </span>
               )}
@@ -184,7 +184,7 @@ export function CustomerCombobox({
             size="sm"
             onClick={handleClearSelection}
             disabled={disabled}
-            className="h-5 w-5 p-0 hover:bg-destructive/10 shrink-0"
+            className="size-9 p-0 hover:bg-destructive/10"
             aria-label="Limpiar selección de cliente"
           >
             <IconX className="size-3" />
@@ -242,17 +242,17 @@ export function CustomerCombobox({
                         >
                           <IconUserHeart className="size-5 shrink-0 text-primary" />
                           <div className="flex flex-col items-start min-w-0 flex-1">
-                            <span className="font-medium truncate w-full text-left">
+                            <span className="font-medium wrap-anywhere w-full text-left">
                               {customer.firstName} {customer.lastName}
                             </span>
                             {customer.email && (
-                              <span className="text-xs text-muted-foreground truncate w-full text-left flex items-center gap-1">
-                                <IconMail className="size-3" />
+                              <span className="text-xs text-muted-foreground wrap-anywhere w-full text-left flex items-center gap-1">
+                                <IconMail className="size-3 shrink-0" />
                                 {customer.email}
                               </span>
                             )}
                             {customer.document && (
-                              <span className="text-xs text-muted-foreground truncate w-full text-left">
+                              <span className="text-xs text-muted-foreground wrap-anywhere w-full text-left">
                                 {documentTypeLabel(customer.documentType)}: {customer.document}
                               </span>
                             )}
