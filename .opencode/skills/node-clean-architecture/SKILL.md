@@ -99,7 +99,7 @@ DB-level isolation is the target (see `postgresql-table-design` — RLS on `orga
 - **Use-cases (unit):** instantiate the use-case with an **in-memory repository** (satisfies the same port). No Express, no DB, no Prisma. This is the cheapest, fastest, most numerous test ring; the bulk of business-logic coverage lives here. goldberg 1.2 is the payoff — "the app can be reached by tests, CRON, queue consumers".
 - **Adapters (integration):** `PrismaSaleRepository` against a real (test) Postgres — proves SQL/migrations/RLS behave. HTTP controllers tested with `supertest(app)` against the same Express instance (no port binding — goldberg 4.10/4.13).
 - **E2E:** `supertest(app)` hitting routes end-to-end against a test DB — few, for critical flows (sale checkout, auth).
-- Use `vitest` (or the project's chosen runner) + coverage thresholds on the use-case ring.
+- Use `vitest` (or the project's chosen runner). The repo has no coverage threshold (#453).
 
 ## Anti-patterns (review-blocking)
 

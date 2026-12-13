@@ -16,7 +16,6 @@ docs
 **/node_modules
 **/.next
 **/dist
-**/coverage
 **/*.log
 **/.env
 **/.env.local

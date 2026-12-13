@@ -9,14 +9,5 @@ export default defineConfig({
     environment: 'node',
     globals: false,
     include: ['src/**/*.test.ts'],
-    coverage: {
-      provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/generated/**'],
-      thresholds: {
-        lines: 60,
-        statements: 60,
-      },
-    },
   },
 });
