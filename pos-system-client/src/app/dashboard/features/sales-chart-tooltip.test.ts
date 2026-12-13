@@ -10,6 +10,7 @@ const render = (dataKey: string): string =>
   renderToStaticMarkup(
     React.createElement(SalesChartTooltip, {
       active: true,
+      period: 'week',
       label: '2026-11-21',
       payload: [{ dataKey, value: 7000 }],
     }),
