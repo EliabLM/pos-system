@@ -86,6 +86,7 @@ test('P0 dos cajas: la caja 1 vende y la caja 2 ve el stock nuevo en menos de 15
 test('P0 venta rápida: el stock del producto elegido se pone al día en menos de 15 segundos', async ({ page }) => {
   const soda = await newProduct('Gaseosa rápida al día', 5);
 
+  await page.clock.install();
   await loginUI(page, ADMIN);
   await page.getByRole('button', { name: 'Venta Rápida' }).click();
   const dialog = page.getByRole('dialog');
@@ -95,7 +96,8 @@ test('P0 venta rápida: el stock del producto elegido se pone al día en menos d
   await expect(dialog.getByText('Stock bajo. Solo quedan 5 unidades')).toBeVisible();
 
   await setStock(soda.id, 2);
-  await expect(dialog.getByText('Stock bajo. Solo quedan 2 unidades')).toBeVisible({ timeout: 15_000 });
+  await page.clock.fastForward(15_000);
+  await expect(dialog.getByText('Stock bajo. Solo quedan 2 unidades')).toBeVisible();
 
   const mark = dialog.getByText('Quedan 2', { exact: true });
   const quantity = dialog.getByRole('spinbutton', { name: 'Cantidad de productos' });
