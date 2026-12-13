@@ -136,6 +136,12 @@ test('P0 venta rápida: a 390 px el diálogo cabe en la pantalla, con total y X 
     const clear = dialog.getByRole('button', { name: 'Limpiar selección de producto' });
     await clear.scrollIntoViewIfNeeded();
     await expect(clear).toBeInViewport({ ratio: 1 });
+    for (const name of ['Cancelar', 'Registrar Venta']) {
+      const height = await dialog
+        .getByRole('button', { name, exact: true })
+        .evaluate((element) => element.getBoundingClientRect().height);
+      expect(height, `alto de ${name}`).toBe(36);
+    }
   } finally {
     await db.seller.update({ where: { id: seller.id }, data: { name: seller.name } });
     await db.product.update({ where: { id: product.id }, data: { isDeleted: true, deletedAt: new Date() } });

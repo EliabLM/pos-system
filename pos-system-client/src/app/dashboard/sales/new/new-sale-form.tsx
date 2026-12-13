@@ -1281,7 +1281,7 @@ export const NewSaleForm = () => {
                   <Button
                     type="submit"
                     disabled={submitting || selectedProducts.length === 0}
-                    className="flex-1 h-11"
+                    className="sm:flex-1 h-11"
                     size="lg"
                   >
                     {submitting ? (
@@ -1303,7 +1303,7 @@ export const NewSaleForm = () => {
                       router.push('/dashboard/sales');
                     }}
                     disabled={submitting}
-                    className="flex-1 sm:flex-none h-11"
+                    className="h-11"
                     size="lg"
                   >
                     Cancelar

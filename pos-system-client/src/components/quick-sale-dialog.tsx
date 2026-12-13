@@ -736,7 +736,6 @@ export function QuickSaleDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="flex-1 sm:flex-none"
               disabled={
                 form.formState.isSubmitting || createSaleMutation.isPending
               }
@@ -754,7 +753,6 @@ export function QuickSaleDialog({
                 createSaleMutation.isPending ||
                 isLoadingPaymentMethods
               }
-              className="flex-1 sm:flex-none"
             >
               {form.formState.isSubmitting || createSaleMutation.isPending ? (
                 <>
