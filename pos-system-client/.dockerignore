@@ -7,7 +7,6 @@ node_modules
 .env*.local
 Dockerfile
 .dockerignore
-coverage
 *.log
 npm-debug.log*
 pnpm-debug.log*

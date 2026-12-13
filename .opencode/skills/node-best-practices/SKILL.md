@@ -51,7 +51,7 @@ Source: goldbergyoni `nodebestpractices` (Spanish translation) — 102 items, la
 - **At least API/component tests** (4.1) using `supertest(app)` against the same Express instance — no real port, no real HTTP client overhead; the app boots in-process. goldberg 4.13 (test middleware separately) is trivial here because routes are thin.
 - **Test names in 3 parts** (4.2): `describe( system under test ) → it('condition → expected')`. **AAA** structure (4.3).
 - **No global mutable fixtures** (4.5); per-test data, the in-memory repository or a clean test DB.
-- **Coverage** (4.8): threshold on the **use-case ring** of `node-clean-architecture` (the cheap, fast, business-rules tests); don't chase 100% on adapters/E2E.
+- **Coverage** (4.8): this repo does not measure it and has no threshold (#453).
 - **Tag/label tests** by ring (`@unit`, `@integration`, `@e2e`) so CI runs the fast ring every save and slow rings on push (4.7).
 - **CI/quality** (4.5): `pnpm audit` for vulnerable deps (4.6/6.7) and a notifier for outdated (4.9). Use the LTS Node in CI and prod (5.17).
 - **e2e on prod-like env** (4.10): same Node, same DB engine, same env var keys — only values differ.
