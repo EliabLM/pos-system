@@ -172,7 +172,8 @@ const mocks = {
     export const createSale = async (tx, actor, input) => {
       globalThis.__saleTest.created.push({ actor, input });
       return { id: 'new-sale', saleNumber: 'A-000001' };
-    };`,
+    };
+    export const holdNewSaleCustomer = async () => {};`,
   '@pos/core/sale-cancel': `
     import { RuleError } from '@pos/core/errors';
     export const cancelSale = async (tx, actor, saleId) => {

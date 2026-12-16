@@ -4,6 +4,7 @@ import { RuleError } from '@pos/core/errors';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { Sale, Prisma, MembershipRole } from '@pos/core/prisma/client';
 import { findSaleRecord, findSales } from '@pos/core/sale-queries';
+import { holdNewSaleCustomer } from '@pos/core/sales';
 import { isShiftInClosingError, SHIFT_IN_CLOSING_MESSAGE } from '@pos/core/shifts';
 import { ActionResponse, CreateSaleResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -163,31 +164,13 @@ export const updateSale = async (
 
     if (!existingSale) return saleNotFound();
 
-    if (updateData.customerId) {
-      const customer = await prisma.customer.findFirst({
-        where: {
-          id: updateData.customerId,
-          organizationId: actor.organizationId,
-          isDeleted: false,
-        },
-        select: { id: true },
-      });
-
-      if (!customer) {
-        return {
-          status: 400,
-          message: 'El cliente especificado no existe',
-          data: null,
-        };
-      }
-    }
-
     const result = await prisma.$transaction(async (tx) => {
       await lockSale(tx, actor.organizationId, existingSale.id);
       const current = await tx.sale.findUniqueOrThrow({
         where: { id: existingSale.id },
-        select: { id: true, status: true, total: true, dueDate: true },
+        select: { id: true, status: true, total: true, dueDate: true, shiftId: true, customerId: true },
       });
+      await holdNewSaleCustomer(tx, actor.organizationId, current, updateData.customerId);
       const next = updateData.status ?? current.status;
       const statusChanges = next !== current.status;
       if (statusChanges) {
@@ -228,7 +211,7 @@ export const updateSale = async (
       data: serializeDecimals(result.sale),
     };
   } catch (error) {
-    const denied = actorErrorResponse(error);
+    const denied = readDenial(error);
     if (denied) return denied;
     if (isShiftInClosingError(error)) {
       return { status: 409, message: SHIFT_IN_CLOSING_MESSAGE, data: null };

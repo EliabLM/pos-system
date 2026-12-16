@@ -64,6 +64,7 @@ after(async () => {
   await db.paymentMethod.deleteMany({ where: inOrg });
   await db.product.deleteMany({ where: inOrg });
   await db.seller.deleteMany({ where: inOrg });
+  await db.customer.deleteMany({ where: inOrg });
   await db.membership.deleteMany({ where: inOrg });
   await db.user.deleteMany({ where: { id: userId } });
   await db.store.deleteMany({ where: inOrg });
@@ -71,12 +72,12 @@ after(async () => {
   await db.$disconnect();
 });
 
-async function sell(status: 'PAID' | 'PENDING') {
+async function sell(status: 'PAID' | 'PENDING', customerId?: string) {
   const product = await db.product.create({
     data: { organizationId, name: `${TAG}-${crypto.randomUUID()}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
   });
   const result = await createSale({
-    saleData: { storeId, sellerId, status, ...(status === 'PENDING' ? { dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) } : {}) },
+    saleData: { storeId, sellerId, customerId, status, ...(status === 'PENDING' ? { dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) } : {}) },
     saleItems: [{ productId: product.id, quantity: 2 }],
     salePayments: status === 'PAID' ? [{ paymentMethodId: cashId, amount: 2000 }] : [],
   });
@@ -169,4 +170,44 @@ test('la fecha de una venta con saldo se cambia, y la de una pagada se puede qui
   const removed = await updateSale(sale.id, { dueDate: null });
   assert.equal(removed.status, 200, removed.message);
   assert.equal((await saleRow(sale.id)).dueDate, null);
+});
+
+const newCustomer = async (isActive: boolean) =>
+  (await db.customer.create({ data: { organizationId, firstName: TAG, lastName: 'Cliente', isActive } })).id;
+
+test('una venta no cambia a un cliente desactivado', async () => {
+  const current = await newCustomer(true);
+  const sale = await sell('PENDING', current);
+
+  const result = await updateSale(sale.id, { customerId: await newCustomer(false), notes: 'otro cliente' });
+
+  assert.equal(result.status, 400, result.message);
+  assert.equal(result.message, 'El cliente está desactivado: no se le puede vender');
+  const row = await saleRow(sale.id);
+  assert.equal(row.customerId, current);
+  assert.equal(row.notes, null);
+});
+
+test('una venta cambia a un cliente activo, y no a uno que no existe', async () => {
+  const sale = await sell('PENDING', await newCustomer(true));
+  const next = await newCustomer(true);
+
+  const missing = await updateSale(sale.id, { customerId: crypto.randomUUID() });
+  assert.equal(missing.status, 400);
+  assert.equal(missing.message, 'El cliente especificado no existe');
+
+  assert.equal((await updateSale(sale.id, { customerId: next })).status, 200);
+  assert.equal((await saleRow(sale.id)).customerId, next);
+});
+
+test('una venta de un cliente que se desactivó se edita sin quitarlo y recibe abonos', async () => {
+  const customerId = await newCustomer(true);
+  const sale = await sell('PENDING', customerId);
+  await db.customer.update({ where: { id: customerId }, data: { isActive: false } });
+
+  const result = await updateSale(sale.id, { customerId, notes: 'Entregar el lunes' });
+
+  assert.equal(result.status, 200, result.message);
+  assert.equal((await saleRow(sale.id)).notes, 'Entregar el lunes');
+  await pay(sale.id, 500);
 });

@@ -8,7 +8,7 @@ Un administrador al que no le alcanza el stock no pierde la venta: la envía al 
 ## Decisión
 
 - Mientras espera no tiene número, no mueve stock y no cuenta en el efectivo. Pasa todas las reglas de una venta menos la del stock.
-- Al aprobar se registra completa, con la fecha de ese momento, en el turno de quien la pidió, que debe seguir abierto. Su cuenta no puede estar dada de baja ([0026](./0026-la-baja-conserva-el-historial.md)). **Los precios y los pagos propuestos no se vuelven a comprobar**: el propietario aprueba lo que ve.
+- Al aprobar se registra completa, con la fecha de ese momento, en el turno de quien la pidió, que debe seguir abierto. El cliente debe seguir activo (#566): si lo desactivaron mientras esperaba, la venta solo se puede rechazar o retirar. La cuenta de quien la pidió no puede estar dada de baja ([0026](./0026-la-baja-conserva-el-historial.md)). **Los precios y los pagos propuestos no se vuelven a comprobar**: el propietario aprueba lo que ve.
 - La Entrada automática cubre solo lo que falta con el stock de ese momento, calculado con los productos bloqueados. El stock nunca queda negativo. Si ya alcanza, no hay entrada.
 - El propietario al que le falta stock aprueba en el acto (`createSaleApprovingShortages`). Queda el mismo registro que si la venta hubiera pasado por la bandeja, con él como quien pide y quien aprueba, y el mismo evento de aprobación (`sale.approval_approved`). No hay `sale.approval_requested`, porque nadie la envió. Si el stock alcanza, es una venta normal.
 - Cerrar el turno cancela sus pendientes: después no habría turno abierto donde registrarlas.

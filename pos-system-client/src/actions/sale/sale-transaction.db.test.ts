@@ -31,6 +31,7 @@ let foreignSellerId: string;
 let foreignOrgId: string;
 const productIds: string[] = [];
 const sellerIds: string[] = [];
+const customerIds: string[] = [];
 const extraUserIds: string[] = [];
 
 before(async () => {
@@ -94,6 +95,7 @@ after(async () => {
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
   await db.seller.deleteMany({ where: { id: { in: sellerIds } } });
+  await db.customer.deleteMany({ where: { id: { in: customerIds } } });
   await db.cashShift.deleteMany({ where: { cashRegisterId: { in: [cashRegisterId, cashRegisterId2] } } });
   await db.cashRegister.deleteMany({ where: { id: { in: [cashRegisterId, cashRegisterId2] } } });
   await db.user.deleteMany({ where: { id: { in: extraUserIds } } });
@@ -311,6 +313,26 @@ test('vender con un vendedor inactivo falla sin dejar nada guardado', async () =
 
   assert.equal(result.status, 400, result.message);
   assert.match(result.message, /vendedor/i);
+  await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('vender a un cliente desactivado falla sin dejar nada guardado', async () => {
+  const customer = await db.customer.create({
+    data: { organizationId: actor.organizationId, firstName: TAG, lastName: 'Desactivado', isActive: false },
+  });
+  customerIds.push(customer.id);
+  const productId = await newProduct(5);
+  const salesBefore = await db.sale.count({ where: { storeId } });
+  const counterBefore = (await db.store.findUniqueOrThrow({ where: { id: storeId } })).lastSaleNumber;
+
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId, sellerId, customerId: customer.id, status: 'PAID' },
+    saleItems: [{ productId, quantity: 1, unitPrice: 1000 }],
+    salePayments: [{ paymentMethodId: cashId, amount: 1000 }],
+  });
+
+  assert.equal(result.status, 400, result.message);
+  assert.equal(result.message, 'El cliente está desactivado: no se le puede vender');
   await intactAfter(productId, salesBefore, counterBefore);
 });
 

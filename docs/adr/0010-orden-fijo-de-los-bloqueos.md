@@ -3,14 +3,15 @@
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada con las ventas, los abonos y los turnos; escrita aquí en la limpieza de comentarios (#427, spec #424).
 > **Aplica a:** ventas, abonos, turnos, ventas pendientes, compras y stock en `packages/core/src/adapters/prisma/` (`sales.ts`, `sale-cancel.ts`, `sale-payments.ts`, `pending-sales.ts`, `shift-*.ts`, `purchases.ts`, `stock.ts`, `stock-movements.ts`, `removed-account.ts`), y `updateSale` en `pos-system-client/src/actions/sale/sale.actions.ts`.
 
-Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas filas. Cada operación bloquea las filas que va a cambiar o de cuyo estado depende, y todas lo hacen en el mismo orden, para que se esperen en lugar de bloquearse entre sí. El precio, el cliente, el vendedor y el medio de pago se leen sin bloqueo. El orden es:
+Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas filas. Cada operación bloquea las filas que va a cambiar o de cuyo estado depende, y todas lo hacen en el mismo orden, para que se esperen en lugar de bloquearse entre sí. El precio, el vendedor y el medio de pago se leen sin bloqueo. El orden es:
 
 1. la persona que vende, anula, abre un turno o pidió la aprobación (`FOR KEY SHARE`);
 2. la venta (`FOR UPDATE`);
 3. los turnos: `FOR SHARE` quien escribe en ellos, `FOR UPDATE` el conteo, el cierre, los retiros y los ingresos. Si son varios, por id;
 4. la venta pendiente de aprobación (`FOR UPDATE`);
-5. el contador de ventas de la tienda;
-6. los productos, por id (`FOR UPDATE`). Una venta los bloquea antes de insertar sus ítems.
+5. el cliente de la venta (`FOR SHARE`);
+6. el contador de ventas de la tienda;
+7. los productos, por id (`FOR UPDATE`). Una venta los bloquea antes de insertar sus ítems.
 
 Una compra se bloquea antes que sus productos al recibirla. Una operación que no usa un nivel se lo salta, pero no vuelve atrás.
 
@@ -26,6 +27,7 @@ Una compra se bloquea antes que sus productos al recibirla. Una operación que n
 - **`FOR SHARE` en el turno.** Varias ventas entran a la vez en el mismo turno, pero el conteo espera a las que están escribiendo, y la que llega después ve el turno en cierre. Sin el bloqueo entraría dinero en un turno ya contado.
 - **`FOR UPDATE` en los retiros e ingresos.** Dos retiros a la vez calcularían el efectivo esperado con el mismo estado viejo y dejarían la caja en negativo.
 - **Turno antes que venta pendiente.** Es el orden del cierre, que bloquea el turno y luego cancela sus pendientes. La aprobación hace lo mismo.
+- **El cliente después del turno y de la pendiente.** Desactivarlo lo actualiza, y ese cambio choca con `FOR SHARE`: la desactivación espera a la venta en curso, y la venta que llega después lo ve desactivado y se rechaza (#566). Varias ventas al mismo cliente no se esperan entre sí. Al cambiar el cliente de una venta en la web se bloquea antes su turno, porque el trigger de `sales` también lo bloquea al guardar.
 - **Productos por id.** Dos operaciones con los mismos productos en distinto orden se bloquearían entre sí. `lockProducts` (`stock.ts`) los ordena en la consulta, y los ítems de ventas, ventas pendientes y compras se ordenan por producto antes de guardarlos.
 - **Productos antes que ítems.** Dos tiendas tienen contadores distintos, así que dos ventas del mismo producto llegan juntas a los productos. Con los ítems ya insertados, cada una tendría el producto compartido y esperaría a la otra para bloquearlo, y PostgreSQL revertiría una (#444).
 

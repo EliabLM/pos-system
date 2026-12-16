@@ -4,7 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
 import { holdAccount } from './removed-account.js';
-import { checkSale, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
+import { checkSale, holdActiveCustomer, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
 import { AUTOMATIC_ENTRY_REASON, lockProducts, recordStockLines, stockShortages, type StockShortage } from './stock.js';
 
 export const PENDING_SALE_NOT_FOUND_MESSAGE = 'Venta pendiente no encontrada';
@@ -268,6 +268,7 @@ export async function approvePendingSale(
   if (shift?.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
 
   if (requester.isDeleted) throw new RuleError('CONFLICT', REQUESTER_REMOVED_MESSAGE);
+  if (pending.customerId) await holdActiveCustomer(tx, actor.organizationId, pending.customerId, 'CONFLICT');
 
   const lines = [...pending.items]
     .sort((a, b) => a.productId.localeCompare(b.productId))
