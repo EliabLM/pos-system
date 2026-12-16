@@ -10,7 +10,7 @@ import DataTable from "./data-table"
 export default function PurchasesList() {
   const router = useRouter()
 
-  const { data: purchasesData, isLoading } = usePurchases()
+  const { data: purchasesData, isLoading, isFetching } = usePurchases()
 
   const purchases = purchasesData?.purchases || []
 
@@ -32,7 +32,7 @@ export default function PurchasesList() {
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable data={purchases} isLoading={isLoading} />
+          <DataTable data={purchases} loading={isLoading} refreshing={isFetching} />
         </CardContent>
       </Card>
     </div>

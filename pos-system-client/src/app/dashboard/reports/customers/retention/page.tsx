@@ -28,6 +28,14 @@ import {
 } from 'recharts';
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -62,12 +70,12 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { data: cohorts, isLoading: isLoadingCohorts } = useCohortAnalysis({
+  const { data: cohorts, isLoading: isLoadingCohorts, isFetching: isFetchingCohorts } = useCohortAnalysis({
     storeId,
     dateRange,
   });
 
-  const { data: activitySegments, isLoading: isLoadingSegments } = useCustomerActivitySegments({
+  const { data: activitySegments, isLoading: isLoadingSegments, isFetching: isFetchingSegments, isPlaceholderData } = useCustomerActivitySegments({
     storeId,
     dateRange,
   });
@@ -111,6 +119,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
         description="Análisis de retención, tasa de abandono y comportamiento de clientes en el tiempo"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters
@@ -357,7 +366,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {activitySegments && activitySegments.length > 0 && (
+        {(isLoadingSegments || (activitySegments && activitySegments.length > 0)) && (
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -369,55 +378,53 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">Segmento</th>
-                      <th className="text-right p-2 font-medium">Clientes</th>
-                      <th className="text-right p-2 font-medium">% Total</th>
-                      <th className="text-right p-2 font-medium">Promedio Gastado</th>
-                      <th className="text-right p-2 font-medium">Días Última Compra (promedio)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activitySegments.map((segment, index) => (
-                      <tr key={segment.segment} className="border-b hover:bg-muted/50">
-                        <td className="p-2">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="size-3 rounded-full"
-                              style={{ backgroundColor: SEGMENT_COLORS[index % SEGMENT_COLORS.length] }}
-                            />
-                            <span className="font-medium">{segment.segment}</span>
-                          </div>
-                        </td>
-                        <td className="p-2 text-right">{segment.customerCount}</td>
-                        <td className="p-2 text-right font-medium">
-                          {segment.percentage.toFixed(1)}%
-                        </td>
-                        <td className="p-2 text-right">
-                          {new Intl.NumberFormat('es-CO', {
-                            style: 'currency',
-                            currency: 'COP',
-                            minimumFractionDigits: 0,
-                          }).format(segment.averageSpent)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {segment.daysSinceLastPurchase === null
-                            ? 'N/A'
-                            : `${segment.daysSinceLastPurchase} ${segment.daysSinceLastPurchase === 1 ? 'día' : 'días'}`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table loading={isLoadingSegments} refreshing={isFetchingSegments} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Segmento</TableHead>
+                    <TableHead className="text-right">Clientes</TableHead>
+                    <TableHead className="text-right">% Total</TableHead>
+                    <TableHead className="text-right">Promedio Gastado</TableHead>
+                    <TableHead className="text-right">Días Última Compra (promedio)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={5}>
+                  {activitySegments?.map((segment, index) => (
+                    <TableRow key={segment.segment}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="size-3 rounded-full"
+                            style={{ backgroundColor: SEGMENT_COLORS[index % SEGMENT_COLORS.length] }}
+                          />
+                          <span className="font-medium">{segment.segment}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">{segment.customerCount}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {segment.percentage.toFixed(1)}%
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {new Intl.NumberFormat('es-CO', {
+                          style: 'currency',
+                          currency: 'COP',
+                          minimumFractionDigits: 0,
+                        }).format(segment.averageSpent)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {segment.daysSinceLastPurchase === null
+                          ? 'N/A'
+                          : `${segment.daysSinceLastPurchase} ${segment.daysSinceLastPurchase === 1 ? 'día' : 'días'}`}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}
 
-        {cohorts && cohorts.length > 0 && (
+        {(isLoadingCohorts || (cohorts && cohorts.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Análisis de Cohortes</CardTitle>
@@ -426,52 +433,50 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium sticky left-0 bg-background">
-                        Cohorte
-                      </th>
-                      <th className="text-right p-2 font-medium">Tamaño</th>
-                      {cohorts[0]?.retentionByMonth.slice(0, 6).map((month) => (
-                        <th key={month.month} className="text-center p-2 font-medium min-w-[60px]">
-                          Mes {month.month}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cohorts.slice(0, 6).map((cohort) => (
-                      <tr key={cohort.cohortMonth} className="border-b hover:bg-muted/50">
-                        <td className="p-2 font-medium sticky left-0 bg-background">
-                          {format(parseISO(`${cohort.cohortMonth}-01`), 'MMM yyyy', { locale: es })}
-                        </td>
-                        <td className="p-2 text-right">{cohort.cohortSize}</td>
-                        {cohort.retentionByMonth.slice(0, 6).map((month) => {
-                          const rate = month.retentionRate;
-                          const bgColor =
-                            rate >= 75
-                              ? 'bg-green-100 dark:bg-green-950 text-green-900 dark:text-green-100'
-                              : rate >= 50
-                              ? 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-100'
-                              : rate >= 25
-                              ? 'bg-orange-100 dark:bg-orange-950 text-orange-900 dark:text-orange-100'
-                              : 'bg-red-100 dark:bg-red-950 text-red-900 dark:text-red-100';
-
-                          return (
-                            <td key={month.month} className="p-1 text-center">
-                              <div className={`rounded px-2 py-1 font-medium ${bgColor}`}>
-                                {rate.toFixed(0)}%
-                              </div>
-                            </td>
-                          );
-                        })}
-                      </tr>
+              <Table loading={isLoadingCohorts} refreshing={isFetchingCohorts} className="text-xs [&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="sticky left-0 bg-background">
+                      Cohorte
+                    </TableHead>
+                    <TableHead className="text-right">Tamaño</TableHead>
+                    {(cohorts?.[0]?.retentionByMonth ?? Array.from({ length: 6 }, (_, month) => ({ month }))).slice(0, 6).map((month) => (
+                      <TableHead key={month.month} className="text-center min-w-[60px]">
+                        Mes {month.month}
+                      </TableHead>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={8}>
+                  {cohorts?.slice(0, 6).map((cohort) => (
+                    <TableRow key={cohort.cohortMonth}>
+                      <TableCell className="font-medium sticky left-0 bg-background">
+                        {format(parseISO(`${cohort.cohortMonth}-01`), 'MMM yyyy', { locale: es })}
+                      </TableCell>
+                      <TableCell className="text-right">{cohort.cohortSize}</TableCell>
+                      {cohort.retentionByMonth.slice(0, 6).map((month) => {
+                        const rate = month.retentionRate;
+                        const bgColor =
+                          rate >= 75
+                            ? 'bg-green-100 dark:bg-green-950 text-green-900 dark:text-green-100'
+                            : rate >= 50
+                            ? 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-100'
+                            : rate >= 25
+                            ? 'bg-orange-100 dark:bg-orange-950 text-orange-900 dark:text-orange-100'
+                            : 'bg-red-100 dark:bg-red-950 text-red-900 dark:text-red-100';
+
+                        return (
+                          <TableCell key={month.month} className="p-1 text-center">
+                            <div className={`rounded px-2 py-1 font-medium ${bgColor}`}>
+                              {rate.toFixed(0)}%
+                            </div>
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
               <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <div className="size-3 rounded bg-green-500" />

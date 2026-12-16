@@ -2,20 +2,42 @@
 
 import * as React from "react"
 
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+const SKELETON_ROWS = 5
+
+const TableLoadingContext = React.createContext(false)
+
+function Table({
+  className,
+  loading,
+  refreshing,
+  ...props
+}: React.ComponentProps<"table"> & { loading: boolean; refreshing: boolean }) {
   return (
-    <div
-      data-slot="table-container"
-      className="@container relative w-full overflow-x-auto"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <TableLoadingContext.Provider value={loading}>
+      <div className="relative">
+        {refreshing && !loading && (
+          <div
+            data-slot="table-refreshing"
+            aria-hidden="true"
+            className="bg-primary absolute inset-x-0 top-0 z-20 h-0.5 animate-pulse"
+          />
+        )}
+        <div
+          data-slot="table-container"
+          aria-busy={loading || refreshing}
+          className="@container relative w-full overflow-x-auto"
+        >
+          <table
+            data-slot="table"
+            className={cn("w-full caption-bottom text-sm", className)}
+            {...props}
+          />
+        </div>
+      </div>
+    </TableLoadingContext.Provider>
   )
 }
 
@@ -29,13 +51,37 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   )
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+function TableBody({
+  className,
+  columns,
+  children,
+  ...props
+}: React.ComponentProps<"tbody"> & { columns: number }) {
+  const loading = React.useContext(TableLoadingContext)
+
   return (
     <tbody
       data-slot="table-body"
       className={cn("[&_tr:last-child]:border-0", className)}
       {...props}
-    />
+    >
+      {loading
+        ? Array.from({ length: SKELETON_ROWS }, (_, row) => (
+            <TableRow key={row}>
+              {Array.from({ length: columns }, (_, column) => (
+                <TableCell key={column}>
+                  <Skeleton className="h-5 w-full min-w-4" />
+                  {row === 0 && column === 0 && (
+                    <span className="sr-only" role="status">
+                      Cargando...
+                    </span>
+                  )}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))
+        : children}
+    </tbody>
   )
 }
 

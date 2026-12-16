@@ -48,6 +48,7 @@ import { getColumns } from './columns';
 interface DataTableProps {
   data: User[];
   loading: boolean;
+  refreshing: boolean;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<React.SetStateAction<User | null>>;
   setDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -57,6 +58,7 @@ interface DataTableProps {
 export function DataTable({
   data,
   loading,
+  refreshing,
   setSheetOpen,
   setItemSelected,
   setDialogOpen,
@@ -147,7 +149,7 @@ export function DataTable({
 
       <div className="relative flex flex-col gap-4 overflow-auto">
         <div className="overflow-hidden rounded-lg border">
-          <Table>
+          <Table loading={loading} refreshing={refreshing}>
             <TableHeader className="bg-muted sticky top-0 z-10">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
@@ -166,7 +168,7 @@ export function DataTable({
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
+            <TableBody columns={table.getVisibleLeafColumns().length}>
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
@@ -183,20 +185,6 @@ export function DataTable({
                     ))}
                   </TableRow>
                 ))
-              ) : loading ? (
-                <TableRow>
-                  <TableMessageCell
-                    colSpan={columns.length}
-                    className="h-24 text-center"
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                      <span className="text-sm text-muted-foreground">
-                        Cargando usuarios...
-                      </span>
-                    </div>
-                  </TableMessageCell>
-                </TableRow>
               ) : (
                 <TableRow>
                   <TableMessageCell

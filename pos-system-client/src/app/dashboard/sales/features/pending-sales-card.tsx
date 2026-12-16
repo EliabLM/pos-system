@@ -55,7 +55,7 @@ export const PendingSalesCard = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table loading={false} refreshing={pending.isFetching}>
           <TableHeader>
             <TableRow>
               <TableHead>Enviada</TableHead>
@@ -65,7 +65,7 @@ export const PendingSalesCard = () => {
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody columns={5}>
             {pending.data.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>{when.format(new Date(item.createdAt))}</TableCell>

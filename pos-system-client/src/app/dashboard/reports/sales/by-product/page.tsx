@@ -25,6 +25,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -60,6 +68,8 @@ export default function SalesByProductReportPage(): React.ReactElement {
   const {
     data: products,
     isLoading,
+    isFetching,
+    isPlaceholderData,
     error,
   } = useSalesByProduct({
     storeId,
@@ -155,6 +165,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         description="Análisis de ventas agrupadas por producto con los más vendidos primero"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters
@@ -334,7 +345,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {products && products.length > 0 && (
+        {(isLoading || (products && products.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Productos</CardTitle>
@@ -343,89 +354,86 @@ export default function SalesByProductReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">#</th>
-                      <th className="text-left p-2 font-medium">Producto</th>
-                      <th className="text-left p-2 font-medium">Categoría</th>
-                      <th className="text-left p-2 font-medium">Unidad</th>
+              <Table loading={isLoading} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>Producto</TableHead>
+                    <TableHead>Categoría</TableHead>
+                    <TableHead>Unidad</TableHead>
+                    {businessType === 'liquor_store' && (
+                      <>
+                        <TableHead className="text-right">
+                          Volumen
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Alcohol
+                        </TableHead>
+                      </>
+                    )}
+                    {businessType === 'shoe_store' && (
+                      <>
+                        <TableHead>Talla</TableHead>
+                        <TableHead>Color</TableHead>
+                      </>
+                    )}
+                    <TableHead className="text-right">Cantidad</TableHead>
+                    <TableHead className="text-right">Ingresos</TableHead>
+                    <TableHead className="text-right">Ganancia</TableHead>
+                    <TableHead className="text-right">Margen</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={businessType === 'liquor_store' || businessType === 'shoe_store' ? 10 : 8}>
+                  {products?.map((product, index) => (
+                    <TableRow
+                      key={product.productId}
+                    >
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell className="font-medium">
+                        {product.productName}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {product.category || 'Sin categoría'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {product.unitMeasure || '-'}
+                      </TableCell>
                       {businessType === 'liquor_store' && (
                         <>
-                          <th className="text-right p-2 font-medium">
-                            Volumen
-                          </th>
-                          <th className="text-right p-2 font-medium">
-                            Alcohol
-                          </th>
+                          <TableCell className="text-right">
+                            {product.volume ? `${product.volume}ml` : '-'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {product.alcoholGrade
+                              ? `${product.alcoholGrade}%`
+                              : '-'}
+                          </TableCell>
                         </>
                       )}
                       {businessType === 'shoe_store' && (
                         <>
-                          <th className="text-left p-2 font-medium">Talla</th>
-                          <th className="text-left p-2 font-medium">Color</th>
+                          <TableCell className="text-left">
+                            {product.size || '-'}
+                          </TableCell>
+                          <TableCell className="text-left">
+                            {product.color || '-'}
+                          </TableCell>
                         </>
                       )}
-                      <th className="text-right p-2 font-medium">Cantidad</th>
-                      <th className="text-right p-2 font-medium">Ingresos</th>
-                      <th className="text-right p-2 font-medium">Ganancia</th>
-                      <th className="text-right p-2 font-medium">Margen</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map((product, index) => (
-                      <tr
-                        key={product.productId}
-                        className="border-b hover:bg-muted/50"
-                      >
-                        <td className="p-2">{index + 1}</td>
-                        <td className="p-2 font-medium">
-                          {product.productName}
-                        </td>
-                        <td className="p-2 text-muted-foreground">
-                          {product.category || 'Sin categoría'}
-                        </td>
-                        <td className="p-2 text-muted-foreground">
-                          {product.unitMeasure || '-'}
-                        </td>
-                        {businessType === 'liquor_store' && (
-                          <>
-                            <td className="p-2 text-right">
-                              {product.volume ? `${product.volume}ml` : '-'}
-                            </td>
-                            <td className="p-2 text-right">
-                              {product.alcoholGrade
-                                ? `${product.alcoholGrade}%`
-                                : '-'}
-                            </td>
-                          </>
-                        )}
-                        {businessType === 'shoe_store' && (
-                          <>
-                            <td className="p-2 text-left">
-                              {product.size || '-'}
-                            </td>
-                            <td className="p-2 text-left">
-                              {product.color || '-'}
-                            </td>
-                          </>
-                        )}
-                        <td className="p-2 text-right">{product.quantity}</td>
-                        <td className="p-2 text-right font-medium">
-                          {formatCurrency(product.revenue)}
-                        </td>
-                        <td className="p-2 text-right text-green-600 font-medium">
-                          {formatCurrency(product.profit)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {product.profitMargin.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      <TableCell className="text-right">{product.quantity}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(product.revenue)}
+                      </TableCell>
+                      <TableCell className="text-right text-green-600 font-medium">
+                        {formatCurrency(product.profit)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {product.profitMargin.toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}

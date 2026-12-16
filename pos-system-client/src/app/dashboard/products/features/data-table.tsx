@@ -46,7 +46,6 @@ import { NumericFormat } from 'react-number-format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Card } from '@/components/ui/card';
 import {
   Tooltip,
@@ -400,6 +399,7 @@ function DraggableRow({ row }: { row: AppRow<ProductWithIncludesNumberPrice> }) 
 export function DataTable({
   data,
   loading,
+  refreshing,
   filtered = false,
   filtersKey,
   setSheetOpen,
@@ -407,6 +407,7 @@ export function DataTable({
 }: {
   data: ProductWithIncludesNumberPrice[];
   loading: boolean;
+  refreshing: boolean;
   filtered?: boolean;
   filtersKey: string;
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -514,7 +515,7 @@ export function DataTable({
             sensors={sensors}
             id={sortableId}
           >
-            <Table>
+            <Table loading={loading} refreshing={refreshing}>
               <TableHeader className="bg-muted sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -533,49 +534,11 @@ export function DataTable({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="**:data-[slot=table-cell]:first:w-8">
-                {loading ? (
-                  <>
-                    {Array.from({ length: 10 }).map((_, index) => (
-                      <TableRow key={index}>
-                        <TableCell>
-                          <Skeleton className="mx-auto h-4 w-4" />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Skeleton className="h-16 w-16 rounded-lg" />
-                            <div className="space-y-2">
-                              <Skeleton className="h-4 w-48" />
-                              <Skeleton className="h-3 w-20" />
-                              <div className="flex gap-1">
-                                <Skeleton className="h-5 w-16" />
-                                <Skeleton className="h-5 w-16" />
-                              </div>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-2">
-                            <Skeleton className="h-4 w-24" />
-                            <Skeleton className="h-5 w-16" />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Skeleton className="h-6 w-20" />
-                        </TableCell>
-                        <TableCell>
-                          <Skeleton className="h-4 w-32" />
-                        </TableCell>
-                        <TableCell>
-                          <Skeleton className="h-6 w-20" />
-                        </TableCell>
-                        <TableCell>
-                          <Skeleton className="mx-auto h-8 w-8 rounded" />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </>
-                ) : table.getRowModel().rows?.length ? (
+              <TableBody
+                columns={table.getVisibleLeafColumns().length}
+                className="**:data-[slot=table-cell]:first:w-8"
+              >
+                {table.getRowModel().rows?.length ? (
                   <SortableContext
                     items={dataIds}
                     strategy={verticalListSortingStrategy}

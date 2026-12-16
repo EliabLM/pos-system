@@ -23,6 +23,15 @@ import {
 } from 'recharts';
 import { PieLegend } from '@/components/charts/pie-legend';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
@@ -47,7 +56,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: segments, isLoading: isLoadingSegments, error } = useCustomerSegments({
+  const { data: segments, isLoading: isLoadingSegments, isFetching, isPlaceholderData, error } = useCustomerSegments({
     storeId,
     dateRange,
   });
@@ -121,6 +130,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
         description="Clasificación de clientes por nivel de gasto (VIP, Premium, Regular, Ocasional)"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters
@@ -314,7 +324,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
           </Card>
         </div>
 
-        {segments && segments.length > 0 && (
+        {(isLoadingSegments || (segments && segments.length > 0)) && (
           <Card>
             <CardHeader>
               <CardTitle>Detalle de Segmentos</CardTitle>
@@ -323,61 +333,61 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">Segmento</th>
-                      <th className="text-right p-2 font-medium">Clientes</th>
-                      <th className="text-right p-2 font-medium">Ingresos</th>
-                      <th className="text-right p-2 font-medium">Promedio Gastado</th>
-                      <th className="text-right p-2 font-medium">% Ingresos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {segments.map((segment, index) => (
-                      <tr key={segment.segment} className="border-b hover:bg-muted/50">
-                        <td className="p-2">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="size-3 rounded-full"
-                              style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                            />
-                            <span className="font-medium">{segment.segment}</span>
-                          </div>
-                        </td>
-                        <td className="p-2 text-right">{segment.customerCount}</td>
-                        <td className="p-2 text-right font-medium text-green-600">
-                          {formatCurrency(segment.totalRevenue)}
-                        </td>
-                        <td className="p-2 text-right">
-                          {formatCurrency(segment.averageSpent)}
-                        </td>
-                        <td className="p-2 text-right font-medium">
-                          {segment.percentage.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 font-bold">
-                      <td className="p-2">Total</td>
-                      <td className="p-2 text-right">
+              <Table loading={isLoadingSegments} refreshing={isFetching} className="[&_td]:whitespace-normal">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Segmento</TableHead>
+                    <TableHead className="text-right">Clientes</TableHead>
+                    <TableHead className="text-right">Ingresos</TableHead>
+                    <TableHead className="text-right">Promedio Gastado</TableHead>
+                    <TableHead className="text-right">% Ingresos</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody columns={5}>
+                  {segments?.map((segment, index) => (
+                    <TableRow key={segment.segment}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="size-3 rounded-full"
+                            style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                          />
+                          <span className="font-medium">{segment.segment}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">{segment.customerCount}</TableCell>
+                      <TableCell className="text-right font-medium text-green-600">
+                        {formatCurrency(segment.totalRevenue)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(segment.averageSpent)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {segment.percentage.toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {segments && (
+                  <TableFooter className="bg-transparent">
+                    <TableRow className="border-t-2 font-bold">
+                      <TableCell>Total</TableCell>
+                      <TableCell className="text-right">
                         {summaryMetrics.totalCustomers}
-                      </td>
-                      <td className="p-2 text-right text-green-600">
+                      </TableCell>
+                      <TableCell className="text-right text-green-600">
                         {formatCurrency(summaryMetrics.totalRevenue)}
-                      </td>
-                      <td className="p-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {summaryMetrics.totalCustomers > 0
                           ? formatCurrency(summaryMetrics.totalRevenue / summaryMetrics.totalCustomers)
                           : '$0'}
-                      </td>
-                      <td className="p-2 text-right">100%</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                      </TableCell>
+                      <TableCell className="text-right">100%</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
             </CardContent>
           </Card>
         )}

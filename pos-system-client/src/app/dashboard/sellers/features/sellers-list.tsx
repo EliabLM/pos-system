@@ -21,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
 
 import type { Seller } from '@pos/core/prisma/browser';
 import { useSellers } from '@/hooks/useSellers';
@@ -67,19 +66,13 @@ const SellersList = () => {
               </CardAction>
             </CardHeader>
             <CardContent>
-              {sellers.isLoading ? (
-                <div className='space-y-2'>
-                  {[...Array(3)].map((_, index) => (
-                    <Skeleton key={index} className='h-10 w-full' />
-                  ))}
-                </div>
-              ) : !sellers.data || sellers.data.sellers.length === 0 ? (
+              {!sellers.isLoading && !sellers.data?.sellers.length ? (
                 <p className='py-8 text-center text-sm text-muted-foreground'>
                   Todavía no hay vendedores. Crea el primero para poder
                   atribuir ventas.
                 </p>
               ) : (
-                <Table>
+                <Table loading={sellers.isLoading} refreshing={sellers.isFetching}>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre</TableHead>
@@ -87,8 +80,8 @@ const SellersList = () => {
                       <TableHead className='w-12' />
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
-                    {sellers.data.sellers.map((seller) => (
+                  <TableBody columns={3}>
+                    {sellers.data?.sellers.map((seller) => (
                       <TableRow key={seller.id}>
                         <TableCell>
                           <div className='flex items-center gap-2'>

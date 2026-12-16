@@ -51,12 +51,51 @@ const formatCurrency = (value: number) => {
   }).format(value)
 }
 
+function PurchaseItemsTable({
+  items,
+  loading,
+  refreshing,
+}: {
+  items: NonNullable<ReturnType<typeof usePurchaseById>["data"]>["purchaseItems"] | undefined
+  loading: boolean
+  refreshing: boolean
+}) {
+  return (
+    <div className="rounded-md border">
+      <Table loading={loading} refreshing={refreshing}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Producto</TableHead>
+            <TableHead className="text-right">Cantidad</TableHead>
+            <TableHead className="text-right">Precio Unitario</TableHead>
+            <TableHead className="text-right">Subtotal</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody columns={4}>
+          {items?.map((item) => (
+            <TableRow key={item.id}>
+              <TableCell>{item.product.name}</TableCell>
+              <TableCell className="text-right">{item.quantity}</TableCell>
+              <TableCell className="text-right">
+                {formatCurrency(item.unitPrice)}
+              </TableCell>
+              <TableCell className="text-right">
+                {formatCurrency(item.quantity * Number(item.unitPrice))}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
 export default function PurchaseDetailDialog({
   purchaseId,
   open,
   onOpenChange,
 }: PurchaseDetailDialogProps) {
-  const { data: purchase, isLoading } = usePurchaseById(open ? purchaseId : null)
+  const { data: purchase, isLoading, isFetching } = usePurchaseById(open ? purchaseId : null)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,7 +119,7 @@ export default function PurchaseDetailDialog({
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-40 w-full" />
+            <PurchaseItemsTable items={undefined} loading refreshing={false} />
             <Skeleton className="h-20 w-full" />
           </div>
         ) : purchase ? (
@@ -139,32 +178,7 @@ export default function PurchaseDetailDialog({
 
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Productos</h3>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Producto</TableHead>
-                      <TableHead className="text-right">Cantidad</TableHead>
-                      <TableHead className="text-right">Precio Unitario</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {purchase.purchaseItems?.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.product.name}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(item.unitPrice)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(item.quantity * Number(item.unitPrice))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <PurchaseItemsTable items={purchase.purchaseItems} loading={false} refreshing={isFetching} />
             </div>
 
             <Separator />

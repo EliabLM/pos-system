@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createStockMovement,
   getStockMovements,
@@ -39,6 +39,7 @@ export const useStockMovements = (
   const user = useStore((state) => state.user);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['stockMovements', user?.organizationId, filters, pagination],
     queryFn: async () => {
       if (!user?.organizationId) {

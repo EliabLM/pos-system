@@ -57,6 +57,7 @@ const PaymentMethodsList = () => {
             <CardContent>
               <DataTable
                 loading={paymentMethods.isLoading}
+                refreshing={paymentMethods.isFetching}
                 data={paymentMethods.data ?? []}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}

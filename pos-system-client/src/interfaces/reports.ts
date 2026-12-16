@@ -111,6 +111,7 @@ export interface ReportHeaderProps {
   description?: string;
   onExportExcel?: () => void;
   isExporting?: boolean;
+  exportDisabled?: boolean;
   showExport?: boolean;
   children?: React.ReactNode;
   className?: string;

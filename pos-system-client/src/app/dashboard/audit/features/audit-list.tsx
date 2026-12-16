@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -48,22 +47,16 @@ const AuditList = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {logs.isLoading ? (
-                <div className='space-y-2'>
-                  {[...Array(5)].map((_, index) => (
-                    <Skeleton key={index} className='h-10 w-full' />
-                  ))}
-                </div>
-              ) : logs.isError ? (
+              {logs.isError ? (
                 <p className='py-8 text-center text-sm text-destructive'>
                   No se pudo cargar la auditoría. Recarga la página.
                 </p>
-              ) : !logs.data || logs.data.entries.length === 0 ? (
+              ) : !logs.isLoading && !logs.data?.entries.length ? (
                 <p className='py-8 text-center text-sm text-muted-foreground'>
                   Todavía no hay eventos registrados.
                 </p>
               ) : (
-                <Table>
+                <Table loading={logs.isLoading} refreshing={logs.isFetching}>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Fecha</TableHead>
@@ -72,8 +65,8 @@ const AuditList = () => {
                       <TableHead>Detalle</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
-                    {logs.data.entries.map((entry) => (
+                  <TableBody columns={4}>
+                    {logs.data?.entries.map((entry) => (
                       <TableRow key={entry.id}>
                         <TableCell>{dateTime.format(new Date(entry.createdAt))}</TableCell>
                         <TableCell>

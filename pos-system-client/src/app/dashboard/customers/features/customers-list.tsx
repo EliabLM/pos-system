@@ -84,7 +84,7 @@ const CustomersList = () => {
     return filters;
   }, [debouncedSearchTerm, cityFilter, departmentFilter, statusFilter]);
 
-  const { data: customersResponse, isLoading } = useAllCustomers(apiFilters);
+  const { data: customersResponse, isLoading, isFetching } = useAllCustomers(apiFilters);
 
   const customers = useMemo(() => {
     return customersResponse?.customers ?? [];
@@ -226,6 +226,7 @@ const CustomersList = () => {
 
               <DataTable
                 loading={isLoading}
+                refreshing={isFetching}
                 data={customers}
                 filtered={Boolean(hasActiveFilters)}
                 setSheetOpen={setSheetOpen}

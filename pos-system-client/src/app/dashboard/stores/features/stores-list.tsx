@@ -56,7 +56,8 @@ const StoresList = () => {
             </CardHeader>
             <CardContent>
               <DataTable
-                loading={stores.isFetching}
+                loading={stores.isLoading}
+                refreshing={stores.isFetching}
                 data={stores.data ?? []}
                 setSheetOpen={setSheetOpen}
                 setItemSelected={setItemSelected}

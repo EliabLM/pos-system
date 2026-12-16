@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
 import {
@@ -20,6 +20,7 @@ export function useCustomerSummary(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'summary', organizationId, filters],
     queryFn: async () => {
       const response = await getCustomerSummary(filters);
@@ -48,6 +49,7 @@ export function useTopCustomers(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'top', organizationId, filters],
     queryFn: async () => {
       const response = await getTopCustomers(filters);
@@ -76,6 +78,7 @@ export function useCustomerSegments(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'segments', organizationId, filters],
     queryFn: async () => {
       const response = await getCustomerSegments(filters);
@@ -132,6 +135,7 @@ export function useCohortAnalysis(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'cohort', organizationId, filters],
     queryFn: async () => {
       const response = await getCohortAnalysis(filters);
@@ -160,6 +164,7 @@ export function useCustomerActivitySegments(
   const organizationId = useStore((state) => state.user?.organizationId);
 
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'activity-segments', organizationId, filters],
     queryFn: async () => {
       const response = await getCustomerActivitySegments(filters);
