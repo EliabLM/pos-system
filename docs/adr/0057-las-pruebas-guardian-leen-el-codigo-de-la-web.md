@@ -18,5 +18,5 @@ Algunas reglas no las ve ni el tipo ni una prueba de comportamiento: una action 
 - **`FormControl`** (`form-control-guard`): pasa `id` y los atributos `aria-*` a su único hijo. Si envuelve un `<div>`, la etiqueta deja de apuntar al campo y el lector de pantalla no anuncia el error.
 - **Español** (`table-copy-guard` y `ui-copy-guard`): buscan palabras en inglés que ya se corrigieron. No son un corrector: una palabra inglesa nueva pasa. «Email», «Stock», «Total» y «Ticket» son de uso corriente y valen.
 - **Buscadores** (`search-limit-guard`): un campo de búsqueda lleva `maxLength={SEARCH_MAX_LENGTH}`, el mismo máximo que valida el servidor. Sin él la action rechaza la búsqueda y la pantalla no lo dice (#543). Lo reconoce por el nombre: un `value` con «search».
-- **Carga de las tablas** (`table-loading-guard`): ver [0061](./0061-las-tablas-cargan-desde-el-componente-compartido.md). Su lista son los archivos con tabla que usan `Skeleton` en algo que no es la tabla.
+- **Carga de las tablas** (`table-loading-guard`): ver [0062](./0062-las-tablas-cargan-desde-el-componente-compartido.md). Su lista son los archivos con tabla que usan `Skeleton` en algo que no es la tabla.
 - **Dinero** (`money-input-guard`): ver [0042](./0042-un-campo-de-dinero-borrado-pasa-nan.md).
