@@ -1,7 +1,7 @@
 import { CashShiftStatus, PaymentType, Prisma, type SaleStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { businessDayKey } from '../../domain/business-day.js';
-import { RuleError } from '../../domain/errors.js';
+import { RuleError, type RuleErrorKind } from '../../domain/errors.js';
 import { audit } from './audit.js';
 import { assertAccountNotRemoved } from './removed-account.js';
 import { lockOwnShift } from './shift-close.js';
@@ -16,6 +16,8 @@ export const PAYMENTS_OVER_TOTAL_MESSAGE = 'El total de pagos excede el total de
 export const DUE_DATE_REQUIRED_MESSAGE = 'La venta a crédito necesita la fecha de vencimiento';
 export const CREDIT_METHOD_MESSAGE =
   'El medio de pago Crédito ya no se usa: deja la venta a crédito y registra solo lo que el cliente pagó';
+export const CUSTOMER_MISSING_MESSAGE = 'El cliente especificado no existe';
+export const CUSTOMER_INACTIVE_MESSAGE = 'El cliente está desactivado: no se le puede vender';
 
 export const priceChangedMessage = (productName: string) => `El precio de ${productName} cambió. Recarga la venta`;
 
@@ -70,6 +72,31 @@ async function saleStore(tx: Prisma.TransactionClient, actor: Actor, storeId: st
   return found.id;
 }
 
+export async function holdActiveCustomer(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  customerId: string,
+  kind: RuleErrorKind = 'INVALID',
+): Promise<void> {
+  const [customer] = await tx.$queryRaw<{ isActive: boolean }[]>`
+    SELECT is_active AS "isActive" FROM customers
+    WHERE id = ${customerId}::uuid AND organization_id = ${organizationId}::uuid AND is_deleted = false
+    FOR SHARE`;
+  if (!customer) throw new RuleError(kind, CUSTOMER_MISSING_MESSAGE);
+  if (!customer.isActive) throw new RuleError(kind, CUSTOMER_INACTIVE_MESSAGE);
+}
+
+export async function holdNewSaleCustomer(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  sale: { shiftId: string; customerId: string | null },
+  customerId: string | null | undefined,
+): Promise<void> {
+  if (!customerId || customerId === sale.customerId) return;
+  await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${sale.shiftId}::uuid FOR SHARE`;
+  await holdActiveCustomer(tx, organizationId, customerId);
+}
+
 async function checkPayments(tx: Prisma.TransactionClient, actor: Actor, payments: SalePaymentInput[]) {
   const methodIds = [...new Set(payments.map((payment) => payment.paymentMethodId))];
   if (methodIds.length > 0) {
@@ -113,14 +140,6 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
 
   await assertAccountNotRemoved(tx, actor.userId);
   const storeId = await saleStore(tx, actor, input.storeId);
-
-  if (input.customerId) {
-    const customer = await tx.customer.findFirst({
-      where: { id: input.customerId, organizationId: orgId, isDeleted: false },
-      select: { id: true },
-    });
-    if (!customer) throw new RuleError('INVALID', 'El cliente especificado no existe');
-  }
 
   const productIds = [...new Set(input.items.map((item) => item.productId))];
   const products = await tx.product.findMany({
@@ -177,6 +196,8 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
   const shift = await lockOwnShift(tx, actor, { storeId });
   if (!shift) throw new RuleError('CONFLICT', NO_OPEN_SHIFT_MESSAGE);
   if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
+
+  if (input.customerId) await holdActiveCustomer(tx, orgId, input.customerId);
 
   return {
     storeId,

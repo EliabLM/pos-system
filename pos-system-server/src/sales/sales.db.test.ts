@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
@@ -103,6 +104,16 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
   const stockOf = async (productId: string) =>
     (await db.product.findUniqueOrThrow({ where: { id: productId }, select: { currentStock: true } })).currentStock;
   const salesOf = (shiftId: string) => db.sale.count({ where: { shiftId } });
+  const untilWaiting = async () => {
+    for (let attempt = 0; attempt < 400; attempt += 1) {
+      const [row] = await db.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      if (row && row.waiting > 0) return;
+      await sleep(10);
+    }
+    throw new Error('ninguna operación espera un bloqueo');
+  };
 
   beforeAll(async () => {
     contract = await readContract(app);
@@ -452,6 +463,64 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       const { cashier, shiftId } = await cashierWithShift(alpha, `alfa-inactivo-${randomUUID().slice(0, 4)}`);
       const res = await sell(cashier, paidSale(alphaShop, await inactive()));
       expect(res.status).toBe(422);
+      expect(await salesOf(shiftId)).toBe(0);
+    });
+  });
+
+  describe('cliente desactivado', () => {
+    const DEACTIVATED = 'El cliente está desactivado: no se le puede vender';
+    const newCustomer = async (isActive: boolean) =>
+      (await db.customer.create({ data: { organizationId: alpha.organization.id, firstName: 'Luz', lastName: 'Mora', isActive } })).id;
+
+    it('no recibe ventas nuevas, pagadas ni a crédito (422)', async () => {
+      const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-desactivado');
+      const customerId = await newCustomer(false);
+      const rice = await stockOf(alphaShop.rice.id);
+
+      for (const terms of [{}, { status: 'CREDIT', dueDate: '2027-01-15', payments: [] }]) {
+        const res = await sell(cashier, paidSale(alphaShop, { customerId, ...terms }));
+        expect(res.status).toBe(422);
+        expect(res.body.detail).toBe(DEACTIVATED);
+      }
+      expect(await salesOf(shiftId)).toBe(0);
+      expect(await stockOf(alphaShop.rice.id)).toBe(rice);
+    });
+
+    it('sigue abonando a la venta a crédito que ya tenía', async () => {
+      const { cashier } = await cashierWithShift(alpha, 'alfa-abona-desactivado');
+      const customerId = await newCustomer(true);
+      const credit = paidSale(alphaShop, { customerId, status: 'CREDIT', dueDate: '2027-01-15', payments: [] });
+      const sale = await sell(cashier, credit);
+      expect(sale.status).toBe(201);
+      await db.customer.update({ where: { id: customerId }, data: { isActive: false } });
+
+      const res = await request(app)
+        .post(`${SALES}/${sale.body.id}/payments`)
+        .set('cookie', await as(cashier))
+        .set('idempotency-key', randomUUID())
+        .send({ paymentMethodId: alphaShop.cash, amount: 2_000.5 });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ customer: { id: customerId }, paid: 2_000.5, balance: 15_000 });
+    });
+
+    it('si lo desactivan mientras se registra la venta, la venta espera y se rechaza', async () => {
+      const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-desactiva-a-la-vez');
+      const customerId = await newCustomer(true);
+      const selling = await db.$transaction(
+        async (tx) => {
+          await tx.customer.update({ where: { id: customerId }, data: { isActive: false } });
+          const response = sell(cashier, paidSale(alphaShop, { customerId }));
+          await Promise.race([untilWaiting(), response]);
+          return { response };
+        },
+        { timeout: 15_000 },
+      );
+
+      const res = await selling.response;
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe(DEACTIVATED);
       expect(await salesOf(shiftId)).toBe(0);
     });
   });

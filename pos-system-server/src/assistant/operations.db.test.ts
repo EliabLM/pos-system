@@ -437,6 +437,24 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       }
     });
 
+    it('si desactivan al cliente desde la vista previa no registra la venta', async () => {
+      const client = await as(alpha.admin);
+      const { prepared } = await prepare(client, 'preparar_venta', {
+        items: [{ product: 'Nike Zoom', quantity: 1 }],
+        customer: '1010',
+      });
+      const before = await salesOf(alpha);
+      await db().customer.update({ where: { id: alphaShop.customer.id }, data: { isActive: false } });
+      try {
+        const answer = await confirm(client, prepared.key);
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('El cliente está desactivado: no se le puede vender');
+        expect(await salesOf(alpha)).toBe(before);
+      } finally {
+        await db().customer.update({ where: { id: alphaShop.customer.id }, data: { isActive: true } });
+      }
+    });
+
     it('si el stock cambió desde la vista previa no registra y pide preparar de nuevo', async () => {
       const client = await as(alpha.admin);
       const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Nike Air', quantity: 2 }] });

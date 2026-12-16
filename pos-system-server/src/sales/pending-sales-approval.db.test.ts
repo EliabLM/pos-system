@@ -286,6 +286,24 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
       expect(res.body.detail).toBe('Un producto de esta venta ya no existe: recházala');
       expect(await db.sale.count({ where: { shiftId } })).toBe(0);
     });
+
+    it('un cliente desactivado mientras esperaba impide aprobar (409), pero la venta se puede rechazar', async () => {
+      const { cashier, shiftId } = await cashierWithShift('alfa-cliente-desactivado');
+      const panela = await product('Panela', 0);
+      const customer = await db.customer.create({
+        data: { organizationId: alpha.organization.id, firstName: 'Luz', lastName: 'Mora' },
+      });
+      const id = await sendSale(cashier, [{ id: panela.id, quantity: 1 }], { customerId: customer.id });
+      await db.customer.update({ where: { id: customer.id }, data: { isActive: false } });
+
+      const res = await approve(alpha.owner, id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('El cliente está desactivado: no se le puede vender');
+      expect(await db.sale.count({ where: { shiftId } })).toBe(0);
+      expect(await stockOf(panela.id)).toBe(0);
+      expect((await reject(alpha.owner, id)).body).toMatchObject({ status: 'REJECTED' });
+    });
   });
 
   describe('aprobar o rechazar dos veces no duplica', () => {

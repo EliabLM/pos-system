@@ -246,7 +246,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     operationId: 'createSale',
     tag: TAG,
     summary:
-      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock`',
+      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 422 si el cliente está desactivado; 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock`',
     access: 'session',
     body: saleRequest,
     idempotent: true,
