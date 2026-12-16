@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { loginUI } from './fixtures/auth';
 import {
@@ -144,6 +144,78 @@ for (const [width, lines] of [
         .toEqual({ lineas: lines, limite: lines, recortado: true, entero: true });
     } finally {
       await db.seller.updateMany({ where, data: { name: SELLER_NAME } });
+    }
+  });
+}
+
+const HUGE_PRODUCTS = [
+  'Aguardiente Antioqueño sin azúcar edición especial conmemorativa de la feria de las flores ',
+  'Ron añejo de Caldas en estuche de madera con dos copas y un sacacorchos de acero inoxidable ',
+  'Whisky escocés de malta madurado en barricas de roble americano para clientes mayoristas y ',
+  'Cerveza rubia tipo lager en lata por seis u ocho unidades con envío refrigerado al por mayor ',
+].map((words) => words.repeat(3).slice(0, 199) + 'Z');
+
+async function labelAsSeen(page: Page, label: Locator) {
+  await label.evaluate((span) => span.scrollIntoView({ block: 'center' }));
+  const box = await label.boundingBox();
+  if (!box) throw new Error('falta la etiqueta');
+  const clip = { x: box.x, y: box.y, width: box.width + 6, height: box.height };
+  const asPainted = await page.screenshot({ clip, animations: 'disabled' });
+  const setOverflow = (value: string): Promise<void> =>
+    label.evaluate((span, overflow) => {
+      const frame = span.closest('foreignObject');
+      for (const element of [span, frame]) {
+        if (element instanceof HTMLElement || element instanceof SVGElement) element.style.overflow = overflow;
+      }
+    }, value);
+  await setOverflow('visible');
+  const unclipped = await page.screenshot({ clip, animations: 'disabled' });
+  await setOverflow('');
+  return {
+    nombre: (await label.textContent()) ?? '',
+    recortado: await label.evaluate((span) => span.scrollHeight > span.clientHeight),
+    seVeEntero: asPainted.equals(unclipped),
+  };
+}
+
+for (const width of [360, 768, 1280]) {
+  test(`P0 gráficos de barras a ${width} px: los puntos suspensivos caben en la etiqueta`, async ({ page }) => {
+    test.setTimeout(120_000);
+    if (!business) throw new Error('falta el negocio de la prueba');
+    const where = { organizationId: business.organizationId };
+    const rename = async (from: string[], to: string[]): Promise<void> => {
+      for (const [index, name] of from.entries()) {
+        await db.product.updateMany({ where: { ...where, name }, data: { name: to[index] } });
+      }
+    };
+    await rename(PRODUCTS, HUGE_PRODUCTS);
+    try {
+      await page.setViewportSize({ width, height: 900 });
+      await loginUI(page, business.owner);
+      await page.goto('/dashboard/reports/sales/by-product', { waitUntil: 'networkidle' });
+      const labels = page.locator('.recharts-cartesian-axis-tick-label foreignObject span');
+      await expect(labels).toHaveCount(HUGE_PRODUCTS.length);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(2_000);
+      const seen: { nombre: string; recortado: boolean; seVeEntero: boolean }[] = [];
+      for (const label of await labels.all()) {
+        seen.push(await labelAsSeen(page, label));
+      }
+      expect(seen.sort((a, b) => a.nombre.localeCompare(b.nombre))).toEqual(
+        [...HUGE_PRODUCTS]
+          .sort((a, b) => a.localeCompare(b))
+          .map((nombre) => ({ nombre, recortado: true, seVeEntero: true })),
+      );
+      const first = labels.first();
+      const name = (await first.textContent()) ?? '';
+      await first.scrollIntoViewIfNeeded();
+      const bar = page.locator('.recharts-bar-rectangle').first();
+      const box = await bar.boundingBox();
+      if (!box) throw new Error('falta la barra');
+      await page.mouse.move(box.x + 2, box.y + box.height / 2);
+      await expect(page.locator('.recharts-tooltip-wrapper').filter({ hasText: name })).toBeVisible();
+    } finally {
+      await rename(HUGE_PRODUCTS, PRODUCTS);
     }
   });
 }

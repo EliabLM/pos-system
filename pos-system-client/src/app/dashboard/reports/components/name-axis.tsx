@@ -14,7 +14,24 @@ interface NameTickProps {
   labelHeight: number;
 }
 
+function useRoomForEllipsis(name: string | undefined, width: number, height: number) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const fit = (): void => {
+      const label = ref.current;
+      if (!label) return;
+      label.style.paddingRight = '';
+      if (label.scrollHeight > label.clientHeight) label.style.paddingRight = '1em';
+    };
+    fit();
+    document.fonts.addEventListener('loadingdone', fit);
+    return () => document.fonts.removeEventListener('loadingdone', fit);
+  }, [name, width, height]);
+  return ref;
+}
+
 function NameTick({ x, y, payload, labelWidth, labelHeight }: NameTickProps): React.ReactElement {
+  const ref = useRoomForEllipsis(payload?.value, labelWidth, labelHeight);
   return (
     <foreignObject
       x={Number(x) - labelWidth + AXIS_GAP}
@@ -24,6 +41,7 @@ function NameTick({ x, y, payload, labelWidth, labelHeight }: NameTickProps): Re
     >
       <div className="flex h-full items-center justify-end">
         <span
+          ref={ref}
           className="line-clamp-1 text-right text-xs text-muted-foreground [overflow-wrap:anywhere]"
           style={{ lineHeight: `${LINE_HEIGHT}px`, WebkitLineClamp: labelHeight / LINE_HEIGHT }}
         >
