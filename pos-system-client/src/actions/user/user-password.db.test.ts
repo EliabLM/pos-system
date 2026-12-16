@@ -1,6 +1,7 @@
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import bcrypt from 'bcrypt';
 import { auth } from '@/lib/auth/better-auth';
 import { updateUser } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
@@ -84,6 +85,20 @@ test('el propietario cambia la contraseña de un invitado y el login acepta solo
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
   assert.ok(user.passwordChangedAt);
   assert.equal(await db.account.count({ where: { userId, providerId: 'credential' } }), 1);
+});
+
+test('#445: quien ya tenía una contraseña muy común sigue entrando, pero nadie puede ponerla', async () => {
+  const account = { userId, providerId: 'credential' };
+  const { password: current } = await db.account.findFirstOrThrow({ where: account });
+  await db.account.updateMany({ where: account, data: { password: await bcrypt.hash('Password123!', 12) } });
+
+  assert.equal(await signInStatus('Password123!'), 200);
+  const result = await updateUser(userId, { password: 'Password123!' });
+  assert.equal(result.status, 400);
+  assert.match(result.message, /muy común/);
+  assert.equal(await signInStatus('Password123!'), 200);
+
+  await db.account.updateMany({ where: account, data: { password: current } });
 });
 
 test('si el usuario no tenía cuenta credential, el cambio de contraseña la crea', async () => {

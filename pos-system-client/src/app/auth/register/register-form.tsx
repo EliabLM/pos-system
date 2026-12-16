@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import * as yup from 'yup';
 import { IconEye, IconEyeOff, IconLoader2 } from '@tabler/icons-react';
 import Swal from 'sweetalert2';
 
@@ -29,36 +28,7 @@ import { cn } from '@/lib/utils';
 import { authClient } from '@/lib/auth/auth-client';
 import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage, USER_EXISTS_MESSAGE } from '@/lib/auth/auth-messages';
-
-const signUpSchema = yup.object({
-  name: yup
-    .string()
-    .required('El nombre es requerido')
-    .min(3, 'El nombre debe tener al menos 3 caracteres')
-    .max(100, 'El nombre no puede tener más de 100 caracteres')
-    .matches(
-      /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/,
-      'El nombre solo puede contener letras'
-    ),
-  email: yup
-    .string()
-    .required('El email es requerido')
-    .email('Ingresa un email válido'),
-  password: yup
-    .string()
-    .required('La contraseña es requerida')
-    .min(8, 'La contraseña debe tener al menos 8 caracteres')
-    .matches(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])/,
-      'La contraseña debe contener al menos una mayúscula, una minúscula, un número y un carácter especial (@$!%*?&#)'
-    ),
-  confirmPassword: yup
-    .string()
-    .required('Confirma tu contraseña')
-    .oneOf([yup.ref('password')], 'Las contraseñas no coinciden'),
-});
-
-type SignUpFormData = yup.InferType<typeof signUpSchema>;
+import { registerSchema, type RegisterFormData } from './register-schema';
 
 export const RegisterForm = ({
   className,
@@ -71,8 +41,8 @@ export const RegisterForm = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const form = useForm<SignUpFormData>({
-    resolver: yupResolver(signUpSchema),
+  const form = useForm<RegisterFormData>({
+    resolver: yupResolver(registerSchema),
     criteriaMode: 'firstError',
     defaultValues: {
       name: '',
@@ -86,7 +56,7 @@ export const RegisterForm = ({
 
   const returnTo = invitationReturnPath(invitationId);
 
-  const onSubmit = async (data: SignUpFormData) => {
+  const onSubmit = async (data: RegisterFormData) => {
     try {
       setIsLoading(true);
 

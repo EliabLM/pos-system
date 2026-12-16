@@ -13,6 +13,8 @@ const RESTORE = '/api/v1/users/{id}/restore';
 const ME = '/api/v1/me';
 const AUDIT = '/api/v1/audit-logs';
 const NEW_PASSWORD = 'Otra#Clave2026';
+const COMMON_PASSWORD = 'Password123!';
+const COMMON_PASSWORD_HASH = '$2b$12$wdmElxU3smPPNtGs9rkyLe7s00.9X2YclMqGqJPVJ4BV.YjckMc16';
 const CLIENT_ID = 'https://assistant.example.com/oauth/355-client.json';
 
 describe('usuarios y membresías por HTTP', () => {
@@ -357,6 +359,20 @@ describe('usuarios y membresías por HTTP', () => {
       for (const body of [{ password: 'corta' }, { password: NEW_PASSWORD, userId: beta.admin.id }]) {
         expect((await send('post', PASSWORD_PATH, owner, alpha.admin.id, body)).status).toBe(422);
       }
+    });
+
+    it('rechaza una contraseña muy común y deja entrar a quien ya la tenía', async () => {
+      const { member } = await newAdmin('clave-comun');
+
+      const rejected = await send('post', PASSWORD_PATH, owner, member.id, { password: COMMON_PASSWORD });
+      expect(rejected.status).toBe(422);
+      expect(JSON.stringify(rejected.body)).toContain('La contraseña es muy común');
+
+      await db.account.updateMany({
+        where: { userId: member.id, providerId: 'credential' },
+        data: { password: COMMON_PASSWORD_HASH },
+      });
+      expect(await signInStatus(member.email, COMMON_PASSWORD)).toBe(200);
     });
 
     it('no cambia la de un propietario, la de quien está en otra organización ni la de otra organización', async () => {

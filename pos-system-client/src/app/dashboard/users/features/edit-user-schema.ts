@@ -16,7 +16,6 @@ export const editUserSchema = yup.object({
     .string()
     .default('')
     .defined()
-    .max(128, 'La contraseña no puede tener más de 128 caracteres')
     .test('password-rules', (value, context) => {
       if (!value) return true;
       const result = validatePassword(value);
