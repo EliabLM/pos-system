@@ -5,7 +5,6 @@ import {
   IconBuildingWarehouse,
   IconCash,
   IconUserHeart,
-  IconTruck,
   IconFileAnalytics,
   IconChartBar,
   IconCreditCard,
@@ -23,7 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import type { ReportCard, ReportCategory } from '@/interfaces/reports';
 
 const reportCategories: ReportCategory[] = [
@@ -41,7 +39,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconFileAnalytics,
         href: '/dashboard/reports/sales/detailed',
         category: 'sales',
-        enabled: true,
       },
       {
         id: 'sales-by-product',
@@ -50,7 +47,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconBoxMultiple,
         href: '/dashboard/reports/sales/by-product',
         category: 'sales',
-        enabled: true,
       },
       {
         id: 'sales-by-category',
@@ -59,7 +55,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconArrowsSort,
         href: '/dashboard/reports/sales/by-category',
         category: 'sales',
-        enabled: true,
       },
       {
         id: 'sales-by-payment',
@@ -68,7 +63,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconCreditCard,
         href: '/dashboard/reports/sales/by-payment',
         category: 'sales',
-        enabled: true,
       },
       {
         id: 'sales-by-seller',
@@ -77,7 +71,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconUsers,
         href: '/dashboard/reports/sales/by-seller',
         category: 'sales',
-        enabled: true,
       },
     ],
   },
@@ -94,7 +87,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconBuildingWarehouse,
         href: '/dashboard/reports/inventory/stock-status',
         category: 'inventory',
-        enabled: true,
       },
       {
         id: 'stock-movements',
@@ -103,7 +95,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconArrowsSort,
         href: '/dashboard/reports/inventory/movements',
         category: 'inventory',
-        enabled: true,
       },
       {
         id: 'inventory-valuation',
@@ -112,7 +103,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconReportMoney,
         href: '/dashboard/reports/inventory/valuation',
         category: 'inventory',
-        enabled: true,
       },
       {
         id: 'inventory-rotation',
@@ -121,7 +111,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartLine,
         href: '/dashboard/reports/inventory/rotation',
         category: 'inventory',
-        enabled: true,
       },
     ],
   },
@@ -138,7 +127,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartBar,
         href: '/dashboard/reports/financial/profit-loss',
         category: 'financial',
-        enabled: true,
       },
       {
         id: 'profitability',
@@ -147,7 +135,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconTrendingUp,
         href: '/dashboard/reports/financial/profitability',
         category: 'financial',
-        enabled: true,
       },
       {
         id: 'cash-flow',
@@ -156,7 +143,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconWallet,
         href: '/dashboard/reports/financial/cash-flow',
         category: 'financial',
-        enabled: true,
       },
     ],
   },
@@ -173,7 +159,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconUserHeart,
         href: '/dashboard/reports/customers/top',
         category: 'customer',
-        enabled: true,
       },
       {
         id: 'customer-segments',
@@ -182,7 +167,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconChartBar,
         href: '/dashboard/reports/customers/segments',
         category: 'customer',
-        enabled: true,
       },
       {
         id: 'customer-retention',
@@ -191,33 +175,6 @@ const reportCategories: ReportCategory[] = [
         icon: IconTrendingUp,
         href: '/dashboard/reports/customers/retention',
         category: 'customer',
-        enabled: true,
-      },
-    ],
-  },
-  {
-    id: 'supplier',
-    title: 'Reportes de Proveedores',
-    description: 'Compras y desempeño de proveedores',
-    icon: IconTruck,
-    reports: [
-      {
-        id: 'supplier-purchases',
-        title: 'Compras por Proveedor',
-        description: 'Total de compras realizadas a cada proveedor',
-        icon: IconShoppingCart,
-        href: '/dashboard/reports/suppliers/purchases',
-        category: 'supplier',
-        enabled: false,
-      },
-      {
-        id: 'supplier-performance',
-        title: 'Desempeño de Proveedores',
-        description: 'Evaluación de cumplimiento y calidad de proveedores',
-        icon: IconChartLine,
-        href: '/dashboard/reports/suppliers/performance',
-        category: 'supplier',
-        enabled: false,
       },
     ],
   },
@@ -229,16 +186,11 @@ function ReportCardComponent({
   report: ReportCard;
 }): React.ReactElement {
   const Icon = report.icon;
-  const isEnabled = report.enabled;
 
-  const content = (
-    <Card
-      className={`transition-all hover:shadow-md ${
-        !isEnabled ? 'opacity-60' : ''
-      }`}
-    >
-      <CardHeader>
-        <div className="flex items-start justify-between">
+  return (
+    <Link href={report.href}>
+      <Card className="transition-all hover:shadow-md">
+        <CardHeader>
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-primary/10 p-2">
               <Icon className="size-5 text-primary" />
@@ -250,21 +202,10 @@ function ReportCardComponent({
               </CardDescription>
             </div>
           </div>
-          {!isEnabled && (
-            <Badge variant="secondary" className="text-xs">
-              Próximamente
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-    </Card>
+        </CardHeader>
+      </Card>
+    </Link>
   );
-
-  if (!isEnabled) {
-    return content;
-  }
-
-  return <Link href={report.href}>{content}</Link>;
 }
 
 export default function ReportsPage(): React.ReactElement {
@@ -273,8 +214,7 @@ export default function ReportsPage(): React.ReactElement {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Reportes</h1>
         <p className="mt-2 text-muted-foreground">
-          Análisis detallados de ventas, inventario, finanzas, clientes y
-          proveedores
+          Análisis detallados de ventas, inventario, finanzas y clientes
         </p>
       </div>
 

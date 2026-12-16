@@ -304,8 +304,7 @@ export interface ReportCard {
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   href: string;
-  category: 'sales' | 'inventory' | 'financial' | 'customer' | 'supplier';
-  enabled: boolean;
+  category: 'sales' | 'inventory' | 'financial' | 'customer';
 }
 
 export interface ReportCategory {
