@@ -16,7 +16,6 @@ import {
   CartesianGrid,
   Cell,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -33,7 +32,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesBySeller } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
@@ -268,7 +267,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
                     }
                   />
                   <YAxis dataKey="name" {...nameAxis.axisProps} />
-                  <Tooltip
+                  <NameTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (

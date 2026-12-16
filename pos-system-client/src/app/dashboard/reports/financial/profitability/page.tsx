@@ -15,7 +15,6 @@ import {
   BarChart,
   CartesianGrid,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
   Cell,
@@ -32,7 +31,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitabilityReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
@@ -182,7 +181,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                     tickFormatter={(value: number) => `${value.toFixed(0)}%`}
                   />
                   <YAxis dataKey="productName" {...nameAxis.axisProps} />
-                  <Tooltip
+                  <NameTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
@@ -265,7 +264,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
                     }
                   />
                   <YAxis dataKey="productName" {...nameAxis.axisProps} />
-                  <Tooltip
+                  <NameTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;

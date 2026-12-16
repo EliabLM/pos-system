@@ -237,3 +237,115 @@ test('P0 flujo de caja a 360 px: el círculo de un método con nombre largo no s
     await db.paymentMethod.updateMany({ where, data: { name } });
   }
 });
+
+const hugeName = (index: number): string =>
+  `${index} ${'Aguardiente Antioqueño sin azúcar edición especial '.repeat(5)}`.slice(0, 199) + 'Z';
+
+async function withHugeNames(organizationId: string, run: () => Promise<void>): Promise<void> {
+  const where = { organizationId };
+  const rename = async (huge: boolean): Promise<void> => {
+    const pairs = (names: string[]): [string, string][] =>
+      names.map((name, index) => (huge ? [name, hugeName(index)] : [hugeName(index), name]));
+    for (const [name, next] of pairs(PRODUCTS)) {
+      await db.product.updateMany({ where: { ...where, name }, data: { name: next } });
+    }
+    for (const [name, next] of pairs(CATEGORIES)) {
+      await db.category.updateMany({ where: { ...where, name }, data: { name: next } });
+    }
+    for (const [name, next] of pairs(BRANDS)) {
+      await db.brand.updateMany({ where: { ...where, name }, data: { name: next } });
+    }
+    for (const [name, next] of pairs([SELLER_NAME])) {
+      await db.seller.updateMany({ where: { ...where, name }, data: { name: next } });
+    }
+  };
+  const customers = await db.customer.findMany({ where, orderBy: { id: 'asc' } });
+  try {
+    await rename(true);
+    for (const [index, { id }] of customers.entries()) {
+      const name = hugeName(index);
+      const space = name.indexOf(' ', 100);
+      await db.customer.update({
+        where: { id },
+        data: { firstName: name.slice(0, space), lastName: name.slice(space + 1) },
+      });
+    }
+    await run();
+  } finally {
+    await rename(false);
+    for (const { id, firstName, lastName } of customers) {
+      await db.customer.update({ where: { id }, data: { firstName, lastName } });
+    }
+  }
+}
+
+async function tooltipProblems(chart: Locator): Promise<string[]> {
+  return chart.evaluate((element, names) => {
+    const problems: string[] = [];
+    const tooltip = element.querySelector('.recharts-tooltip-wrapper');
+    if (!tooltip || getComputedStyle(tooltip).visibility !== 'visible') return ['el globo no se abre'];
+    const box = tooltip.getBoundingClientRect();
+    const screen = document.documentElement.clientWidth;
+    if (box.left < -1) problems.push(`el globo se sale ${Math.round(-box.left)} px por la izquierda`);
+    if (box.right > screen + 1) problems.push(`el globo se sale ${Math.round(box.right - screen)} px por la derecha`);
+    const card = element.closest('[data-slot="card"]')?.getBoundingClientRect();
+    if (card && (box.left < card.left - 1 || box.right > card.right + 1)) problems.push('el globo se sale de su tarjeta');
+    const walker = document.createTreeWalker(tooltip, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      if (text.left < box.left - 1 || text.right > box.right + 1 || text.top < box.top - 1 || text.bottom > box.bottom + 1) {
+        problems.push(`"${node.textContent.trim().slice(0, 40)}" se sale del globo`);
+      }
+    }
+    if (!names.some((name) => tooltip.textContent?.includes(name))) problems.push('el globo no trae el nombre completo');
+    for (let parent: Element | null = element; parent; parent = parent.parentElement) {
+      if (parent.matches('[data-slot="sidebar-inset"], body, html') && parent.scrollWidth > parent.clientWidth) {
+        problems.push(`la página se desplaza ${parent.scrollWidth - parent.clientWidth} px de lado`);
+        break;
+      }
+    }
+    return problems;
+  }, [0, 1, 2, 3].map(hugeName));
+}
+
+for (const width of [360, 768, 1280]) {
+  test(`P0 gráficos de barras a ${width} px: el globo de un nombre de 200 caracteres se ve completo`, async ({ page }) => {
+    test.setTimeout(240_000);
+    if (!business) throw new Error('falta el negocio de la prueba');
+    const { owner, organizationId } = business;
+    await withHugeNames(organizationId, async () => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width, height: 900 });
+      await loginUI(page, owner);
+      for (const { path, charts } of CHARTS) {
+        await page.goto(`/dashboard/reports${path}`, { waitUntil: 'networkidle' });
+        const named = page
+          .locator('.recharts-wrapper')
+          .filter({ has: page.locator('.recharts-cartesian-axis-tick-label foreignObject span') })
+          .filter({ visible: true });
+        await expect(named).toHaveCount(charts);
+        for (const [index, chart] of (await named.all()).entries()) {
+          const label = chart.locator('.recharts-cartesian-axis-tick-label foreignObject').first();
+          await label.evaluate((frame) => frame.scrollIntoView({ block: 'center' }));
+          await page.waitForTimeout(500);
+          const row = await label.boundingBox();
+          const surface = await chart.boundingBox();
+          if (!row || !surface) throw new Error('falta el gráfico');
+          for (const [place, x] of [
+            ['al inicio de la barra', row.x + row.width + 12],
+            ['al final de la barra', surface.x + surface.width - 48],
+          ] as const) {
+            await page.mouse.move(x, row.y + row.height / 2);
+            await page.waitForTimeout(400);
+            expect.soft(await tooltipProblems(chart), `${path}, gráfico ${index + 1}, ${place}`).toEqual([]);
+            await page.mouse.move(1, 1);
+            await page.waitForTimeout(200);
+          }
+        }
+      }
+    });
+  });
+}
