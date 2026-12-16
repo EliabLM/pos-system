@@ -15,7 +15,6 @@ import {
   BarChart,
   CartesianGrid,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -24,7 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
@@ -183,7 +182,7 @@ export default function StockStatusReportPage(): React.ReactElement {
                     }
                   />
                   <YAxis dataKey="category" {...nameAxis.axisProps} />
-                  <Tooltip
+                  <NameTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (

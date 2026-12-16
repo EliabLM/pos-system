@@ -27,7 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
@@ -264,7 +264,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                       }
                     />
                     <YAxis dataKey="name" {...nameAxis.axisProps} />
-                    <Tooltip
+                    <NameTooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (

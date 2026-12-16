@@ -1,10 +1,24 @@
 'use client';
 
 import * as React from 'react';
+import { Tooltip, useChartWidth, usePlotArea } from 'recharts';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 const LINE_HEIGHT = 16;
 const AXIS_GAP = 8;
+const TOOLTIP_MAX_WIDTH = 240;
+
+export function NameTooltip(props: React.ComponentProps<typeof Tooltip>): React.ReactElement {
+  const plotArea = usePlotArea();
+  const chartWidth = useChartWidth() ?? 0;
+  const fitsInPlot = !plotArea || plotArea.width >= TOOLTIP_MAX_WIDTH;
+  return (
+    <Tooltip
+      {...props}
+      position={fitsInPlot ? undefined : { x: Math.max(0, chartWidth - TOOLTIP_MAX_WIDTH) }}
+    />
+  );
+}
 
 interface NameTickProps {
   x?: number | string;

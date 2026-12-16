@@ -15,7 +15,6 @@ import {
   Bar,
   BarChart,
   ResponsiveContainer,
-  Tooltip,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -33,7 +32,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
-import { useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useTopCustomers, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
@@ -188,7 +187,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
                     }
                   />
                   <YAxis dataKey="name" {...nameAxis.axisProps} />
-                  <Tooltip
+                  <NameTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
