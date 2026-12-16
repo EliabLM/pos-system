@@ -128,7 +128,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
         description="Desempeño de ventas y puesto de cada vendedor del equipo"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!sellers || isPlaceholderData}
       />
 
       <ReportFilters

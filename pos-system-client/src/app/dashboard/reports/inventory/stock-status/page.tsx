@@ -30,7 +30,7 @@ import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 
 export default function StockStatusReportPage(): React.ReactElement {
-  const { data: reportData, isLoading, error } = useStockStatusReport();
+  const { data: reportData, isLoading, isPlaceholderData, error } = useStockStatusReport();
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
 
@@ -106,6 +106,7 @@ export default function StockStatusReportPage(): React.ReactElement {
         description="Alertas y valor del inventario. Las cifras son del stock de hoy."
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <div className="space-y-6">

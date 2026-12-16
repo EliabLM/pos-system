@@ -46,7 +46,7 @@ const CHART_COLORS = [
 ];
 
 export default function InventoryValuationReportPage(): React.ReactElement {
-  const { data: reportData, isLoading, error } = useInventoryValuationReport();
+  const { data: reportData, isLoading, isPlaceholderData, error } = useInventoryValuationReport();
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
 
@@ -113,6 +113,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
         description="Valor del inventario por categorías y marcas. Las cifras son del stock de hoy."
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <div className="space-y-6">

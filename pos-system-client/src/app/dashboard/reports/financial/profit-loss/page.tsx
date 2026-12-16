@@ -38,7 +38,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: reportData, isLoading, error } = useProfitLossReport({
+  const { data: reportData, isLoading, isPlaceholderData, error } = useProfitLossReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
@@ -92,6 +92,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
         description="Análisis de ingresos, costos, ganancia bruta y neta"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters

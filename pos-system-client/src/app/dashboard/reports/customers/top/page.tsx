@@ -110,7 +110,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
         description="Análisis de los mejores clientes por volumen de compras"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!customers || isPlaceholderData}
       />
 
       <ReportFilters

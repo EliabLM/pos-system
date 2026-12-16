@@ -48,7 +48,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     endDate: new Date(),
   });
 
-  const { data: reportData, isLoading, error } = useInventoryRotationReport({
+  const { data: reportData, isLoading, isPlaceholderData, error } = useInventoryRotationReport({
     dateRange,
   });
 
@@ -140,6 +140,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
         description="Análisis ABC de rotación de productos para optimizar tu inventario"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters

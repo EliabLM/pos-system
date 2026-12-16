@@ -119,7 +119,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
         description="Análisis de retención, tasa de abandono y comportamiento de clientes en el tiempo"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!activitySegments || isPlaceholderData}
       />
 
       <ReportFilters

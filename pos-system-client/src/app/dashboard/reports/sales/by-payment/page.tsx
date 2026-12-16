@@ -120,7 +120,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
         description="Dinero cobrado en el período, según la fecha de cada pago y su método (sin saldos a crédito)"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!paymentMethods || isPlaceholderData}
       />
 
       <ReportFilters

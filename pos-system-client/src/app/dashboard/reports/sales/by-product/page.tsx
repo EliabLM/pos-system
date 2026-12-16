@@ -165,7 +165,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
         description="Análisis de ventas agrupadas por producto con los más vendidos primero"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!products || isPlaceholderData}
       />
 
       <ReportFilters

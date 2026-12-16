@@ -113,7 +113,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
         description="Rentabilidad por producto y categoría con identificación de mejores márgenes"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters
