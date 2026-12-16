@@ -11,6 +11,7 @@ export function ReportHeader({
   description,
   onExportExcel,
   isExporting = false,
+  exportDisabled = false,
   showExport = true,
   children,
   className = '',
@@ -37,7 +38,7 @@ export function ReportHeader({
               variant="outline"
               size="sm"
               onClick={onExportExcel}
-              disabled={isExporting}
+              disabled={isExporting || exportDisabled}
               className="gap-2"
             >
               <IconFileTypeXls className="size-4" />

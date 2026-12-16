@@ -61,7 +61,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: sellers, isLoading, isFetching, error } = useSalesBySeller({
+  const { data: sellers, isLoading, isFetching, isPlaceholderData, error } = useSalesBySeller({
     storeId,
     dateRange,
   });
@@ -128,6 +128,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
         description="Desempeño de ventas y puesto de cada vendedor del equipo"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters

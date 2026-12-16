@@ -50,7 +50,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: customers, isLoading: isLoadingCustomers, isFetching, error } = useTopCustomers({
+  const { data: customers, isLoading: isLoadingCustomers, isFetching, isPlaceholderData, error } = useTopCustomers({
     storeId,
     dateRange,
   });
@@ -110,6 +110,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
         description="Análisis de los mejores clientes por volumen de compras"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters

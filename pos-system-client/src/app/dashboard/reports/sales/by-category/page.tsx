@@ -62,7 +62,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: categories, isLoading, isFetching, error } = useSalesByCategory({
+  const { data: categories, isLoading, isFetching, isPlaceholderData, error } = useSalesByCategory({
     storeId,
     dateRange,
   });
@@ -133,6 +133,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
         description="Distribución de ventas por categorías de productos con porcentajes"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters

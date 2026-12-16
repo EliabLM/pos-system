@@ -56,7 +56,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: segments, isLoading: isLoadingSegments, isFetching, error } = useCustomerSegments({
+  const { data: segments, isLoading: isLoadingSegments, isFetching, isPlaceholderData, error } = useCustomerSegments({
     storeId,
     dateRange,
   });
@@ -130,6 +130,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
         description="Clasificación de clientes por nivel de gasto (VIP, Premium, Regular, Ocasional)"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters

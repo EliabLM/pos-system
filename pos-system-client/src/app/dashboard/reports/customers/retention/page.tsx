@@ -75,7 +75,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { data: activitySegments, isLoading: isLoadingSegments, isFetching: isFetchingSegments } = useCustomerActivitySegments({
+  const { data: activitySegments, isLoading: isLoadingSegments, isFetching: isFetchingSegments, isPlaceholderData } = useCustomerActivitySegments({
     storeId,
     dateRange,
   });
@@ -119,6 +119,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
         description="Análisis de retención, tasa de abandono y comportamiento de clientes en el tiempo"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters

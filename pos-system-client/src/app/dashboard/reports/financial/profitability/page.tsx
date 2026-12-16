@@ -47,7 +47,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: reportData, isLoading, isFetching, error } = useProfitabilityReport({
+  const { data: reportData, isLoading, isFetching, isPlaceholderData, error } = useProfitabilityReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
@@ -113,6 +113,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
         description="Rentabilidad por producto y categoría con identificación de mejores márgenes"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={isPlaceholderData}
       />
 
       <ReportFilters
