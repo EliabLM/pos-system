@@ -39,7 +39,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: reportData, isLoading, error } = useSalesReport({
+  const { data: reportData, isLoading, isPlaceholderData, error } = useSalesReport({
     storeId,
     dateRange,
     period: 'day',
@@ -93,6 +93,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
         description="Análisis completo de ventas con tendencias y métricas clave"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters

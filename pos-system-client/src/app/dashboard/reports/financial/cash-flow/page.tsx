@@ -41,7 +41,7 @@ export default function CashFlowReportPage(): React.ReactElement {
 
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
-  const { data: reportData, isLoading, error } = useCashFlowReport({
+  const { data: reportData, isLoading, isPlaceholderData, error } = useCashFlowReport({
     storeId,
     startDate: dateRange.startDate.toISOString(),
     endDate: dateRange.endDate.toISOString(),
@@ -103,6 +103,7 @@ export default function CashFlowReportPage(): React.ReactElement {
         description="Entradas y salidas de efectivo por método de pago, según la fecha de cada pago, con flujo neto"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters

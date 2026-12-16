@@ -130,7 +130,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
         description="Clasificación de clientes por nivel de gasto (VIP, Premium, Regular, Ocasional)"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!segments || isPlaceholderData}
       />
 
       <ReportFilters

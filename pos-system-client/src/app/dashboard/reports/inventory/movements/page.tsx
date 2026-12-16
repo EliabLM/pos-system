@@ -40,7 +40,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
     endDate: new Date(),
   });
 
-  const { data: reportData, isLoading, error } = useStockMovementsReport({
+  const { data: reportData, isLoading, isPlaceholderData, error } = useStockMovementsReport({
     dateRange,
   });
 
@@ -103,6 +103,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
         description="Historial completo de entradas, salidas y ajustes de inventario"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        exportDisabled={!reportData || isPlaceholderData}
       />
 
       <ReportFilters

@@ -133,7 +133,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
         description="Distribución de ventas por categorías de productos con porcentajes"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        exportDisabled={isPlaceholderData}
+        exportDisabled={!categories || isPlaceholderData}
       />
 
       <ReportFilters

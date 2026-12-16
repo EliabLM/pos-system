@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -10,22 +10,38 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const client = join(import.meta.dirname, '..');
 const outdir = join(client, 'node_modules', '.cache', 'report-export-test');
 
+const rows = [];
+const report = { data: [] };
+
 const reports = [
-  ['sales/by-seller', 'useSalesBySeller'],
-  ['sales/by-product', 'useSalesByProduct'],
-  ['sales/by-category', 'useSalesByCategory'],
-  ['sales/by-payment', 'useSalesByPayment'],
-  ['financial/profitability', 'useProfitabilityReport'],
-  ['customers/segments', 'useCustomerSegments'],
-  ['customers/top', 'useTopCustomers'],
-  ['customers/retention', 'useCustomerActivitySegments'],
+  ['sales/detailed', 'useSalesReport', report],
+  ['sales/by-seller', 'useSalesBySeller', rows],
+  ['sales/by-product', 'useSalesByProduct', rows],
+  ['sales/by-category', 'useSalesByCategory', rows],
+  ['sales/by-payment', 'useSalesByPayment', rows],
+  ['financial/cash-flow', 'useCashFlowReport', report],
+  ['financial/profit-loss', 'useProfitLossReport', report],
+  ['financial/profitability', 'useProfitabilityReport', { byProduct: [], byCategory: [] }],
+  ['inventory/movements', 'useStockMovementsReport', report],
+  ['inventory/rotation', 'useInventoryRotationReport', report],
+  ['inventory/stock-status', 'useStockStatusReport', report],
+  [
+    'inventory/valuation',
+    'useInventoryValuationReport',
+    { data: [], summary: { totalInventoryValue: 0, totalProducts: 0, valueByCategory: {}, valueByBrand: {} } },
+  ],
+  ['customers/segments', 'useCustomerSegments', rows],
+  ['customers/top', 'useTopCustomers', rows],
+  ['customers/retention', 'useCustomerActivitySegments', rows],
 ];
 
-const query = (name) => `export const ${name} = () => globalThis.__reportQuery('${name}');`;
+const queries = (...names) =>
+  names.map((name) => `export const ${name} = () => globalThis.__reportQuery('${name}');`).join('\n');
 const mocks = {
-  '@/hooks/useSalesReports': ['useSalesBySeller', 'useSalesByProduct', 'useSalesByCategory', 'useSalesByPayment'].map(query).join('\n'),
-  '@/hooks/useFinancialReports': query('useProfitabilityReport'),
-  '@/hooks/useCustomerReports': ['useCustomerSummary', 'useTopCustomers', 'useCustomerSegments', 'useCustomerRetention', 'useCohortAnalysis', 'useCustomerActivitySegments'].map(query).join('\n'),
+  '@/hooks/useSalesReports': queries('useSalesReport', 'useSalesBySeller', 'useSalesByProduct', 'useSalesByCategory', 'useSalesByPayment'),
+  '@/hooks/useFinancialReports': queries('useCashFlowReport', 'useProfitLossReport', 'useProfitabilityReport'),
+  '@/hooks/useInventoryReports': queries('useStockMovementsReport', 'useInventoryRotationReport', 'useStockStatusReport', 'useInventoryValuationReport'),
+  '@/hooks/useCustomerReports': queries('useCustomerSummary', 'useTopCustomers', 'useCustomerSegments', 'useCustomerRetention', 'useCohortAnalysis', 'useCustomerActivitySegments'),
   '@/hooks/useExport': 'export const useExport = () => ({ exportToExcel() {}, isExporting: false });',
   '@/hooks/useStores': 'export const useStores = () => ({ data: [], isLoading: false });',
   '@/hooks/useSystemConfig': 'export const useBusinessType = () => ({ data: undefined });',
@@ -82,11 +98,25 @@ function exportButton(Page, hook, state) {
 
 test.after(() => rmSync(outdir, { recursive: true, force: true }));
 
-for (const [path, hook] of reports) {
-  test(`${path}: no exporta mientras se ven los datos del filtro anterior`, async () => {
+test('cubre todos los reportes que exportan', () => {
+  const root = join(client, 'src/app/dashboard/reports');
+  const pages = readdirSync(root, { recursive: true })
+    .filter((file) => file.endsWith('page.tsx') && readFileSync(join(root, file), 'utf8').includes('onExportExcel'))
+    .map((file) => dirname(file));
+  assert.deepEqual(reports.map(([path]) => path).sort(), pages.sort());
+});
+
+for (const [path, hook, data] of reports) {
+  test(`${path}: exporta solo con los datos del filtro elegido`, async (t) => {
     const Page = await loadPage(path);
-    assert.equal(exportButton(Page, hook, { isFetching: true, isPlaceholderData: true }), true);
-    assert.equal(exportButton(Page, hook, { isFetching: true }), false);
-    assert.equal(exportButton(Page, hook, {}), false);
+    const states = [
+      ['primera carga o filtro nuevo sin datos', { isLoading: true, isFetching: true }, true],
+      ['datos del filtro anterior', { data, isFetching: true, isPlaceholderData: true }, true],
+      ['recarga con el mismo filtro', { data, isFetching: true }, false],
+      ['datos cargados', { data }, false],
+    ];
+    for (const [name, state, disabled] of states) {
+      await t.test(name, () => assert.equal(exportButton(Page, hook, state), disabled));
+    }
   });
 }
