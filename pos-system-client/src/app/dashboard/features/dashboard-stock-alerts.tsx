@@ -101,15 +101,6 @@ const getBorderColor = (severity: 'critical' | 'warning' | 'info'): string => {
   return 'border-l-blue-500 dark:border-l-blue-400';
 };
 
-const formatStockInfo = (
-  currentStock: number,
-  minStock: number,
-  unitMeasure?: string
-): string => {
-  const unit = unitMeasure || 'unidades';
-  return `${currentStock} / ${minStock} ${unit}`;
-};
-
 const AlertCardSkeleton = () => (
   <Card className="border-l-4">
     <CardContent className="pt-4 sm:pt-6">
@@ -190,12 +181,14 @@ const AlertCard = ({ alert }: AlertCardProps) => {
 
           <div className="text-xs sm:text-sm text-muted-foreground">
             <span className="font-medium">Stock actual:</span>{' '}
-            {formatStockInfo(
-              alert.currentStock,
-              alert.minStock,
-              alert.sku || undefined
-            )}
+            {`${alert.currentStock} / ${alert.minStock}`}
           </div>
+
+          {alert.sku && (
+            <div className="text-xs text-muted-foreground break-words">
+              <span className="font-medium">SKU:</span> {alert.sku}
+            </div>
+          )}
 
           {alert.daysUntilStockout !== undefined &&
             alert.daysUntilStockout !== null && (
