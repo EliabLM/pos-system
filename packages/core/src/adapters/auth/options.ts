@@ -4,8 +4,13 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { organization } from 'better-auth/plugins/organization';
 import { createAccessControl } from 'better-auth/plugins/access';
 import { SIGN_IN_DENIED_CODE } from '../../domain/auth-messages.js';
-import { validatePassword, validateEmail } from '../../domain/validation.js';
-import { AuthError } from '../../domain/validation-types.js';
+import {
+  InvalidEmailError,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  validateEmail,
+  validatePassword,
+} from '../../domain/validation.js';
 
 export { assertAuthEnv } from './env.js';
 
@@ -85,7 +90,7 @@ function checkSignUp(body: unknown): void {
   try {
     validateEmail(typeof email === 'string' ? email : '');
   } catch (error) {
-    if (error instanceof AuthError) throw new APIError('BAD_REQUEST', { message: error.message });
+    if (error instanceof InvalidEmailError) throw new APIError('BAD_REQUEST', { message: error.message });
     throw error;
   }
   const strength = validatePassword(typeof password === 'string' ? password : '');
@@ -102,8 +107,8 @@ export function buildAuthOptions(input: AuthOptionsInput) {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      minPasswordLength: 8,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
       password: {
         hash: (password: string) => bcrypt.hash(password, BCRYPT_ROUNDS),
         verify: ({ hash, password }: { hash: string; password: string }) => bcrypt.compare(password, hash),

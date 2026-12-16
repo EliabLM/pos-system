@@ -7,7 +7,7 @@ import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenia
 import { authErrorMessage, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 
 const BASE_URL = 'http://localhost:3000';
-const PASSWORD = 'Secreta#2026';
+const PASSWORD = 'Panela#2026';
 const MAX_ATTEMPTS = 5;
 
 type Row = Record<string, unknown>;
@@ -172,6 +172,37 @@ test('una contraseña con hash bcrypt (usuarios existentes y seed) inicia sesió
   const res = await call(auth, '/sign-in/email', { body: { email: 'seed@pos.test', password: 'Propietario123!' }, ip: nextIp() });
   assert.equal(res.status, 200);
   assert.match(res.cookie, /session_token=/);
+});
+
+test('una cuenta que ya existe entra con una contraseña que el registro ya no acepta', async () => {
+  const { db, auth } = setup();
+  const now = new Date();
+  for (const [index, password] of ['Password123!', 'Administrador123!', 'abc'].entries()) {
+    const email = `anterior${index}@pos.test`;
+    const rejected = await call(auth, '/sign-up/email', { body: { name: 'Anterior', email, password }, ip: nextIp() });
+    assert.equal(rejected.status, 400, password);
+
+    const userId = crypto.randomUUID();
+    const hash = await bcrypt.hash(password, 12);
+    db.user.push({ id: userId, name: 'Anterior', email, emailVerified: false, isActive: true, isDeleted: false, createdAt: now, updatedAt: now });
+    db.account.push({ id: crypto.randomUUID(), userId, providerId: 'credential', accountId: userId, password: hash, createdAt: now, updatedAt: now });
+
+    const entered = await call(auth, '/sign-in/email', { body: { email, password }, ip: nextIp() });
+    assert.equal(entered.status, 200, password);
+    assert.match(entered.cookie, /session_token=/);
+    assert.equal(db.account.find((account) => account.userId === userId)?.password, hash);
+  }
+});
+
+test('registro: dice que la contraseña es muy común', async () => {
+  const { db, auth } = setup();
+  const res = await call(auth, '/sign-up/email', { body: { name: 'A', email: 'a@pos.test', password: 'Qwerty2026*' }, ip: nextIp() });
+  assert.equal(res.status, 400);
+  assert.equal(
+    authErrorMessage({ status: 400, ...res.json }),
+    'La contraseña es muy común, aunque lleve números o símbolos. Elige una más difícil de adivinar',
+  );
+  assert.equal(db.user.length, 0);
 });
 
 test('registro: valida nombre, correo y fuerza de la contraseña; ignora campos internos', async () => {

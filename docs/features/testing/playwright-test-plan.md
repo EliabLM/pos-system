@@ -161,12 +161,12 @@ Implementar un **page-object-model** en `e2e/pages/` y **fixtures** en `e2e/fixt
 | E022 | Registro | GUEST | validation | — | `firstName` 1 char | Mensaje mínimo 2 | — |
 | E023 | Registro | GUEST | validation | — | `lastName` 51 chars | Mensaje máximo 50 | — |
 | E024 | Registro | GUEST | validation | — | email `not-an-email` | "Formato de correo electrónico inválido" | — |
-| E025 | Registro | GUEST | validation | — | email desechable (`admin@mailinator.com`) | Rechazado por `allowDisposable:false` | — |
+| E025 | Registro | GUEST | validation | — | email desechable (`admin@mailinator.com`) | Rechazado: dominio desechable | — |
 | E026 | Registro | GUEST | validation | — | password `short1A!` (7 chars) | "La contraseña debe tener al menos 8 caracteres" | — |
-| E027 | Registro | GUEST | validation | — | password sin mayúscula (`admin123!`) | "debe contener al menos una mayúscula" | — |
-| E028 | Registro | GUEST | validation | — | password sin minúscula (`ADMIN123!`) | "al menos una minúscula" | — |
+| E027 | Registro | GUEST | validation | — | password sin mayúscula (`admin123!`) | "debe contener al menos una letra mayúscula" | — |
+| E028 | Registro | GUEST | validation | — | password sin minúscula (`ADMIN123!`) | "al menos una letra minúscula" | — |
 | E029 | Registro | GUEST | validation | — | password sin número (`AdminPass!`) | "al menos un número" | — |
-| E030 | Registro | GUEST | validation | — | password sin especial (`Admin1234`) | "al menos un carácter especial de @$!%*?&#" | — |
+| E030 | Registro | GUEST | validation | — | password sin especial (`Admin1234`) | "al menos un carácter especial" | — |
 | E031 | Registro | GUEST | validation | — | `confirmPassword` distinto al password | "Las contraseñas no coinciden" | — |
 | E032 | Registro | GUEST | error | `admin@pos.test` existe | Registrar con ese email (sin org) | 409, "Ya existe un usuario con este correo electrónico" | admin |
 | E033 | Registro | GUEST | error | `admin` username existe | Registrar con ese username (sin org) | 409, "Ya existe un usuario con este nombre de usuario" | admin |

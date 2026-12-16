@@ -13,7 +13,7 @@ import {
   updateMember,
   type UserWithTenancy,
 } from '@pos/core/users';
-import { validatePassword } from '@pos/core/validation';
+import { PASSWORD_MAX_LENGTH, validatePassword } from '@pos/core/validation';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
@@ -64,7 +64,7 @@ const passwordRequest = component(
   z.strictObject({
     password: z
       .string()
-      .max(128)
+      .meta({ maxLength: PASSWORD_MAX_LENGTH })
       .superRefine((value, ctx) => {
         const result = validatePassword(value);
         if (!result.valid) ctx.addIssue({ code: 'custom', message: result.errors[0] ?? 'Contraseña inválida' });

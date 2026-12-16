@@ -4,15 +4,12 @@ import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
 
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const role = z.enum(['OWNER', 'ADMIN']);
-const password = z
-  .string()
-  .max(128)
-  .superRefine((value, ctx) => {
-    const result = validatePassword(value);
-    if (!result.valid) {
-      ctx.addIssue({ code: 'custom', message: result.errors[0] ?? 'Contraseña inválida' });
-    }
-  });
+const password = z.string().superRefine((value, ctx) => {
+  const result = validatePassword(value);
+  if (!result.valid) {
+    ctx.addIssue({ code: 'custom', message: result.errors[0] ?? 'Contraseña inválida' });
+  }
+});
 
 const optionalStoreId = z.preprocess((value) => (value === '' ? null : value), id.nullish());
 

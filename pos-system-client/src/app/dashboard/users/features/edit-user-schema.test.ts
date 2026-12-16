@@ -18,7 +18,7 @@ test('dejar la contraseña vacía es válido: no se cambia', async () => {
 });
 
 test('la contraseña nueva sigue las mismas reglas que el registro', async () => {
-  for (const weak of ['Corta#1', 'sinmayuscula#2026', 'SinEspecial2026', `Aa1#${'x'.repeat(130)}`]) {
+  for (const weak of ['Corta#1', 'sinmayuscula#2026', 'SinEspecial2026', 'Password123!', `Aa1#${'x'.repeat(130)}`]) {
     assert.ok(await firstError(weak, weak), weak);
   }
   assert.equal(await firstError('Nueva#Clave2026', 'Nueva#Clave2026'), null);

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Loader2Icon } from 'lucide-react';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { toast } from 'sonner';
 
@@ -32,19 +31,7 @@ import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage } from '@/lib/auth/auth-messages';
 import { useStore } from '@/store';
 import { User } from '@/interfaces';
-
-const schema = yup.object().shape({
-  email: yup
-    .string()
-    .email('Correo electrónico inválido')
-    .required('El correo electrónico es obligatorio'),
-  password: yup
-    .string()
-    .min(6, 'La contraseña debe tener al menos 6 caracteres')
-    .required('La contraseña es obligatoria'),
-});
-
-type LoginFormData = yup.InferType<typeof schema>;
+import { loginSchema, type LoginFormData } from './login-schema';
 
 export function LoginForm({
   className,
@@ -67,7 +54,7 @@ export function LoginForm({
     },
     mode: 'all',
     reValidateMode: 'onChange',
-    resolver: yupResolver(schema),
+    resolver: yupResolver(loginSchema),
   });
 
   const returnTo = invitationReturnPath(invitationId);
