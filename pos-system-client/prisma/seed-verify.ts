@@ -15,6 +15,8 @@ async function main() {
   assert.equal(await client.seller.count(), 10);
   assert.equal(await client.seller.count({ where: { userId: { not: null } } }), 7);
   assert.equal(await client.sale.count(), 1);
+  assert.equal(await client.expenseCategory.count(), 14);
+  assert.equal(await client.expense.count(), 0);
 
   const organizations = await client.organization.findMany();
   assert.equal(new Set(organizations.map((org) => org.slug)).size, 2);

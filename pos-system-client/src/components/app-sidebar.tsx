@@ -20,6 +20,7 @@ import {
   IconUsersGroup,
   IconHistory,
   IconClockHour4,
+  IconReceipt,
 } from '@tabler/icons-react';
 
 import { NavParametrization } from '@/components/nav-parametrization';
@@ -75,6 +76,12 @@ const data = {
       title: 'Compras',
       url: '/dashboard/purchases',
       icon: IconShoppingCart,
+    },
+    {
+      title: 'Gastos',
+      url: '/dashboard/expenses',
+      icon: IconReceipt,
+      label: 'Nuevo',
     },
     {
       title: 'Productos',

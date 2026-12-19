@@ -2,7 +2,7 @@ import type { Organization, Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import type { BusinessType } from '../../domain/business-type.js';
 import { RuleError } from '../../domain/errors.js';
-import { INITIAL_CATALOGS, INITIAL_PAYMENT_METHODS } from '../../domain/initial-catalog.js';
+import { INITIAL_CATALOGS, INITIAL_EXPENSE_CATEGORIES, INITIAL_PAYMENT_METHODS } from '../../domain/initial-catalog.js';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '../../domain/nit.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { BUSINESS_TYPE_KEY } from './business-config.js';
@@ -120,4 +120,7 @@ async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: Bu
   for (const method of INITIAL_PAYMENT_METHODS) await createPaymentMethod(tx, owner, method);
   for (const brand of catalog.brands) await createBrand(tx, owner, brand);
   for (const unit of catalog.unitMeasures) await createUnitMeasure(tx, owner, unit);
+  await tx.expenseCategory.createMany({
+    data: INITIAL_EXPENSE_CATEGORIES.map((name) => ({ organizationId: owner.organizationId, name })),
+  });
 }

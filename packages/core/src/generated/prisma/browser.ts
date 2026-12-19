@@ -217,3 +217,13 @@ export type OauthAccessToken = Prisma.OauthAccessTokenModel
  * 
  */
 export type OauthClientAssertion = Prisma.OauthClientAssertionModel
+/**
+ * Model ExpenseCategory
+ * 
+ */
+export type ExpenseCategory = Prisma.ExpenseCategoryModel
+/**
+ * Model Expense
+ * 
+ */
+export type Expense = Prisma.ExpenseModel

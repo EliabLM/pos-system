@@ -64,6 +64,7 @@ describe('crear la organización por HTTP', () => {
     await db.auditLog.deleteMany({ where });
     await db.systemConfig.deleteMany({ where });
     await db.category.deleteMany({ where });
+    await db.expenseCategory.deleteMany({ where });
     await db.brand.deleteMany({ where });
     await db.paymentMethod.deleteMany({ where });
     await db.unitMeasure.deleteMany({ where });
@@ -146,6 +147,21 @@ describe('crear la organización por HTTP', () => {
       );
       expect(await names('payment-methods')).toEqual([...PAYMENT_METHODS].sort());
       expect((await read(person.cookie, '/api/v1/business-config')).businessType).toBe(businessType);
+    });
+
+    it('arranca con la lista inicial de categorías de gasto, todas activas', async () => {
+      const person = await newcomer();
+
+      await create(person.cookie, input());
+
+      const categories = (await read(person.cookie, '/api/v1/expense-categories?limit=100')).data as {
+        name: string;
+        isActive: boolean;
+      }[];
+      expect(categories.map(({ name }) => name).sort()).toEqual(
+        ['Arriendo', 'Servicios públicos', 'Nómina', 'Transporte', 'Publicidad', 'Mantenimiento', 'Otros'].sort(),
+      );
+      expect(categories.every(({ isActive }) => isActive)).toBe(true);
     });
 
     it('no siembra el medio de pago Crédito', async () => {

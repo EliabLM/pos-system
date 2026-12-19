@@ -15,6 +15,16 @@ export const INITIAL_PAYMENT_METHODS: readonly { name: string; type: PaymentType
   { name: 'Otro', type: 'OTHER' },
 ];
 
+export const INITIAL_EXPENSE_CATEGORIES: readonly string[] = [
+  'Arriendo',
+  'Servicios públicos',
+  'Nómina',
+  'Transporte',
+  'Publicidad',
+  'Mantenimiento',
+  'Otros',
+];
+
 const FOOTWEAR_CATEGORIES = [
   { name: 'Calzado Hombre', description: 'Calzado deportivo para hombre' },
   { name: 'Calzado Mujer', description: 'Calzado deportivo para mujer' },

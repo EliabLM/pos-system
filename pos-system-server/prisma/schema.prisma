@@ -65,6 +65,8 @@ model Organization {
 
   @@map("organizations")
   pendingSales PendingSale[]
+  expenseCategories ExpenseCategory[]
+  expenses          Expense[]
 }
 
 model Store {
@@ -91,6 +93,7 @@ model Store {
   // Back side of the composite FKs (#26).
   tenantSales Sale[] @relation("sales_org_store_fkey")
   pendingSales PendingSale[] @relation("pending_sales_org_store_fkey")
+  expenses     Expense[]     @relation("expenses_org_store_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -199,6 +202,7 @@ model User {
   sales          Sale[]
   requestedPendingSales PendingSale[] @relation("pending_sales_requested_by")
   resolvedPendingSales  PendingSale[] @relation("pending_sales_resolved_by")
+  createdExpenses       Expense[]     @relation("expenses_created_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -515,6 +519,7 @@ model PaymentMethod {
   // Back side of the composite FKs (#26).
   tenantSalePayments SalePayment[] @relation("sale_payments_org_payment_method_fkey")
   pendingSalePayments PendingSalePayment[] @relation("pending_sale_payments_org_payment_method_fkey")
+  expenses            Expense[]            @relation("expenses_org_payment_method_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -1309,4 +1314,49 @@ model OauthClientAssertion {
 
   @@index([expiresAt])
   @@map("oauth_client_assertions")
+}
+
+model ExpenseCategory {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  isActive       Boolean      @default(true) @map("is_active")
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  expenses       Expense[]    @relation("expenses_org_category_fkey")
+
+  @@index([organizationId, isDeleted])
+  @@unique([organizationId, id], map: "expense_categories_organization_id_id_key")
+  @@map("expense_categories")
+}
+
+model Expense {
+  id              String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  expenseDate     DateTime        @map("expense_date") @db.Date
+  categoryId      String          @map("category_id") @db.Uuid
+  amount          Decimal         @db.Decimal(12, 2)
+  paymentMethodId String          @map("payment_method_id") @db.Uuid
+  storeId         String?         @map("store_id") @db.Uuid
+  notes           String?
+  createdById     String          @map("created_by_id") @db.Uuid
+  isDeleted       Boolean         @default(false) @map("is_deleted")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  createdBy       User            @relation("expenses_created_by", fields: [createdById], references: [id])
+  category        ExpenseCategory @relation("expenses_org_category_fkey", fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "expenses_org_category_fkey")
+  paymentMethod   PaymentMethod   @relation("expenses_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "expenses_org_payment_method_fkey")
+  store           Store?          @relation("expenses_org_store_fkey", fields: [organizationId, storeId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "expenses_org_store_fkey")
+
+  @@index([organizationId, isDeleted, expenseDate])
+  @@index([categoryId])
+  @@index([paymentMethodId])
+  @@index([storeId])
+  @@index([createdById])
+  @@map("expenses")
 }

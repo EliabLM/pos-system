@@ -1,6 +1,7 @@
 import { Prisma, MembershipRole, MembershipStatus, SaleStatus, PaymentType, StockMovementType, AuditAction, PurchaseStatus, CashShiftStatus } from '@pos/core/prisma/client';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import bcrypt from 'bcrypt';
+import { INITIAL_EXPENSE_CATEGORIES } from '@pos/core/initial-catalog';
 import { assertSeedTarget, SeedTargetError } from './seed-guard';
 
 const client = createPrismaClient();
@@ -16,6 +17,8 @@ async function hash(plain: string): Promise<string> {
 async function seed(prisma: Prisma.TransactionClient) {
   console.info('🌱 Seed: iniciando (reemplazo transaccional)...');
 
+  await prisma.expense.deleteMany({});
+  await prisma.expenseCategory.deleteMany({});
   await prisma.pendingSalePayment.deleteMany({});
   await prisma.pendingSaleItem.deleteMany({});
   await prisma.pendingSale.deleteMany({});
@@ -61,6 +64,10 @@ async function seed(prisma: Prisma.TransactionClient) {
       isDeleted: false,
     },
   });
+
+  const expenseCategories = (organizationId: string) =>
+    prisma.expenseCategory.createMany({ data: INITIAL_EXPENSE_CATEGORIES.map((name) => ({ organizationId, name })) });
+  await expenseCategories(org.id);
 
   const storeCentral = await prisma.store.create({
     data: {
@@ -498,6 +505,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   const isolationOrg = await prisma.organization.create({
     data: { name: 'Pos Isolation Org', email: 'isolation@pos.test', nit: '900654321-0' },
   });
+  await expenseCategories(isolationOrg.id);
   const isolationStore = await prisma.store.create({
     data: { organizationId: isolationOrg.id, name: SEED_STORE_CENTRAL,
       address: 'Dirección sintética', saleNumberPrefix: 'SI' },

@@ -611,6 +611,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda, y el total de lo filtrado. Solo el propietario */
+        get: operations["listExpenses"];
+        put?: never;
+        /** Registrar un gasto. No pasa por la caja ni pide turno abierto; queda en la Auditoría. 422 con monto de cero o menos, fecha futura, medio de pago inactivo o de tipo crédito, categoría inactiva o tienda que no es de la organización. Solo el propietario */
+        post: operations["recordExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categorías de gasto de la organización por nombre. Solo el propietario */
+        get: operations["listExpenseCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business-config": {
         parameters: {
             query?: never;
@@ -2165,6 +2200,77 @@ export interface components {
                 barcode: string | null;
             }[];
         };
+        ExpenseCategory: {
+            id: string;
+            name: string;
+            isActive: boolean;
+        };
+        Expense: {
+            id: string;
+            /**
+             * Format: date
+             * @description Día del gasto en Colombia (AAAA-MM-DD)
+             */
+            expenseDate: string;
+            /** @description Monto en COP */
+            amount: number;
+            category: {
+                id: string;
+                name: string;
+            };
+            paymentMethod: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+            };
+            /** @description Tienda que carga con el gasto; `null` si es de todo el negocio */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            notes: string | null;
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ExpensePage: {
+            data: components["schemas"]["Expense"][];
+            pageInfo: components["schemas"]["PageInfo"];
+            /** @description Totales de lo filtrado, no solo de esta página */
+            summary: {
+                /** @description Cuántos gastos cumplen los filtros, en todas las páginas */
+                count: number;
+                /** @description Suma de sus montos en COP */
+                total: number;
+            };
+        };
+        RecordExpenseRequest: {
+            /**
+             * Format: date
+             * @description Día del gasto (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
+             */
+            expenseDate?: string;
+            /**
+             * Format: uuid
+             * @description Categoría de gasto activa de la organización
+             */
+            categoryId: string;
+            /** @description Monto en COP */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
+             */
+            paymentMethodId: string;
+            /** @description Tienda de la organización que carga con el gasto; sin ella, todo el negocio */
+            storeId?: string | null;
+            notes?: string | null;
+        };
         Health: {
             /** @constant */
             status: "ok";
@@ -3620,6 +3726,10 @@ export interface components {
         };
         PurchasePage: {
             data: components["schemas"]["PurchaseSummary"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        ExpenseCategoryPage: {
+            data: components["schemas"]["ExpenseCategory"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPage: {
@@ -7336,6 +7446,228 @@ export interface operations {
             };
         };
     };
+    listExpenses: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Desde este día del gasto, incluido (AAAA-MM-DD, hora de Colombia) */
+                from?: string;
+                /** @description Hasta este día del gasto, incluido (AAAA-MM-DD, hora de Colombia) */
+                to?: string;
+                /** @description Solo los de esta categoría de gasto */
+                categoryId?: string;
+                /** @description Solo los de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de gastos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description El gasto registrado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listExpenseCategories: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+                /** @description Cuáles traer según su estado */
+                status?: "active" | "inactive" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de categorías de gasto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategoryPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getBusinessConfig: {
         parameters: {
             query?: never;
@@ -10447,7 +10779,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "expense.created" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo lo que hizo esta persona */
                 userId?: string;
                 /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -12438,6 +12770,10 @@ export type DashboardSalesByPeriod = components['schemas']['DashboardSalesByPeri
 export type DashboardStockAlerts = components['schemas']['DashboardStockAlerts'];
 export type DashboardTopProducts = components['schemas']['DashboardTopProducts'];
 export type DeletedStockMovement = components['schemas']['DeletedStockMovement'];
+export type Expense = components['schemas']['Expense'];
+export type ExpenseCategory = components['schemas']['ExpenseCategory'];
+export type ExpenseCategoryPage = components['schemas']['ExpenseCategoryPage'];
+export type ExpensePage = components['schemas']['ExpensePage'];
 export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
 export type Health = components['schemas']['Health'];
 export type ImageUpload = components['schemas']['ImageUpload'];
@@ -12470,6 +12806,7 @@ export type PurchasePage = components['schemas']['PurchasePage'];
 export type PurchaseSummary = components['schemas']['PurchaseSummary'];
 export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type Ready = components['schemas']['Ready'];
+export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
