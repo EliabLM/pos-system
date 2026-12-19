@@ -303,6 +303,7 @@ export type StoreWhereInput = {
   invitations?: Prisma.InvitationListRelationFilter
   tenantSales?: Prisma.SaleListRelationFilter
   pendingSales?: Prisma.PendingSaleListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
 }
 
 export type StoreOrderByWithRelationInput = {
@@ -328,6 +329,7 @@ export type StoreOrderByWithRelationInput = {
   invitations?: Prisma.InvitationOrderByRelationAggregateInput
   tenantSales?: Prisma.SaleOrderByRelationAggregateInput
   pendingSales?: Prisma.PendingSaleOrderByRelationAggregateInput
+  expenses?: Prisma.ExpenseOrderByRelationAggregateInput
 }
 
 export type StoreWhereUniqueInput = Prisma.AtLeast<{
@@ -357,6 +359,7 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   invitations?: Prisma.InvitationListRelationFilter
   tenantSales?: Prisma.SaleListRelationFilter
   pendingSales?: Prisma.PendingSaleListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
 }, "id" | "organizationId_id">
 
 export type StoreOrderByWithAggregationInput = {
@@ -425,6 +428,7 @@ export type StoreCreateInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateInput = {
@@ -449,6 +453,7 @@ export type StoreUncheckedCreateInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUpdateInput = {
@@ -473,6 +478,7 @@ export type StoreUpdateInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateInput = {
@@ -497,6 +503,7 @@ export type StoreUncheckedUpdateInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateManyInput = {
@@ -777,6 +784,22 @@ export type StoreUpdateOneWithoutInvitationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutInvitationsInput, Prisma.StoreUpdateWithoutInvitationsInput>, Prisma.StoreUncheckedUpdateWithoutInvitationsInput>
 }
 
+export type StoreCreateNestedOneWithoutExpensesInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpensesInput
+  connect?: Prisma.StoreWhereUniqueInput
+}
+
+export type StoreUpdateOneWithoutExpensesNestedInput = {
+  create?: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.StoreCreateOrConnectWithoutExpensesInput
+  upsert?: Prisma.StoreUpsertWithoutExpensesInput
+  disconnect?: Prisma.StoreWhereInput | boolean
+  delete?: Prisma.StoreWhereInput | boolean
+  connect?: Prisma.StoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StoreUpdateToOneWithWhereWithoutExpensesInput, Prisma.StoreUpdateWithoutExpensesInput>, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+}
+
 export type StoreCreateWithoutOrganizationInput = {
   id?: string
   name: string
@@ -798,6 +821,7 @@ export type StoreCreateWithoutOrganizationInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutOrganizationInput = {
@@ -821,6 +845,7 @@ export type StoreUncheckedCreateWithoutOrganizationInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutOrganizationInput = {
@@ -891,6 +916,7 @@ export type StoreCreateWithoutCashRegistersInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutCashRegistersInput = {
@@ -914,6 +940,7 @@ export type StoreUncheckedCreateWithoutCashRegistersInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutCashRegistersInput = {
@@ -953,6 +980,7 @@ export type StoreUpdateWithoutCashRegistersInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutCashRegistersInput = {
@@ -976,6 +1004,7 @@ export type StoreUncheckedUpdateWithoutCashRegistersInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutSalesInput = {
@@ -999,6 +1028,7 @@ export type StoreCreateWithoutSalesInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutSalesInput = {
@@ -1022,6 +1052,7 @@ export type StoreUncheckedCreateWithoutSalesInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutSalesInput = {
@@ -1050,6 +1081,7 @@ export type StoreCreateWithoutTenantSalesInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutStoreInput
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutTenantSalesInput = {
@@ -1073,6 +1105,7 @@ export type StoreUncheckedCreateWithoutTenantSalesInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutTenantSalesInput = {
@@ -1112,6 +1145,7 @@ export type StoreUpdateWithoutSalesInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutSalesInput = {
@@ -1135,6 +1169,7 @@ export type StoreUncheckedUpdateWithoutSalesInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUpsertWithoutTenantSalesInput = {
@@ -1169,6 +1204,7 @@ export type StoreUpdateWithoutTenantSalesInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutStoreNestedInput
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutTenantSalesInput = {
@@ -1192,6 +1228,7 @@ export type StoreUncheckedUpdateWithoutTenantSalesInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutPendingSalesInput = {
@@ -1215,6 +1252,7 @@ export type StoreCreateWithoutPendingSalesInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutStoreInput
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutPendingSalesInput = {
@@ -1238,6 +1276,7 @@ export type StoreUncheckedCreateWithoutPendingSalesInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutPendingSalesInput = {
@@ -1277,6 +1316,7 @@ export type StoreUpdateWithoutPendingSalesInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutStoreNestedInput
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutPendingSalesInput = {
@@ -1300,6 +1340,7 @@ export type StoreUncheckedUpdateWithoutPendingSalesInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutMembershipsInput = {
@@ -1323,6 +1364,7 @@ export type StoreCreateWithoutMembershipsInput = {
   invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutMembershipsInput = {
@@ -1346,6 +1388,7 @@ export type StoreUncheckedCreateWithoutMembershipsInput = {
   invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutMembershipsInput = {
@@ -1385,6 +1428,7 @@ export type StoreUpdateWithoutMembershipsInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutMembershipsInput = {
@@ -1408,6 +1452,7 @@ export type StoreUncheckedUpdateWithoutMembershipsInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreCreateWithoutInvitationsInput = {
@@ -1431,6 +1476,7 @@ export type StoreCreateWithoutInvitationsInput = {
   cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutStoreInput
 }
 
 export type StoreUncheckedCreateWithoutInvitationsInput = {
@@ -1454,6 +1500,7 @@ export type StoreUncheckedCreateWithoutInvitationsInput = {
   cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutStoreInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutStoreInput
 }
 
 export type StoreCreateOrConnectWithoutInvitationsInput = {
@@ -1493,6 +1540,7 @@ export type StoreUpdateWithoutInvitationsInput = {
   cashRegisters?: Prisma.CashRegisterUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutInvitationsInput = {
@@ -1514,6 +1562,119 @@ export type StoreUncheckedUpdateWithoutInvitationsInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
   cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+  tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreCreateWithoutExpensesInput = {
+  id?: string
+  name: string
+  description?: string | null
+  address: string
+  city?: string | null
+  department?: string | null
+  phone?: string | null
+  saleNumberPrefix?: string
+  lastSaleNumber?: number
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  sales?: Prisma.SaleCreateNestedManyWithoutStoreInput
+  organization: Prisma.OrganizationCreateNestedOneWithoutStoresInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutDefaultStoreInput
+  cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutStoreInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutStoreInput
+  tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantStoreInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutStoreInput
+}
+
+export type StoreUncheckedCreateWithoutExpensesInput = {
+  id?: string
+  organizationId: string
+  name: string
+  description?: string | null
+  address: string
+  city?: string | null
+  department?: string | null
+  phone?: string | null
+  saleNumberPrefix?: string
+  lastSaleNumber?: number
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutStoreInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutDefaultStoreInput
+  cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutStoreInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStoreInput
+  tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantStoreInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutStoreInput
+}
+
+export type StoreCreateOrConnectWithoutExpensesInput = {
+  where: Prisma.StoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+}
+
+export type StoreUpsertWithoutExpensesInput = {
+  update: Prisma.XOR<Prisma.StoreUpdateWithoutExpensesInput, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+  create: Prisma.XOR<Prisma.StoreCreateWithoutExpensesInput, Prisma.StoreUncheckedCreateWithoutExpensesInput>
+  where?: Prisma.StoreWhereInput
+}
+
+export type StoreUpdateToOneWithWhereWithoutExpensesInput = {
+  where?: Prisma.StoreWhereInput
+  data: Prisma.XOR<Prisma.StoreUpdateWithoutExpensesInput, Prisma.StoreUncheckedUpdateWithoutExpensesInput>
+}
+
+export type StoreUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleNumberPrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  lastSaleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUpdateManyWithoutStoreNestedInput
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutStoresNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutDefaultStoreNestedInput
+  cashRegisters?: Prisma.CashRegisterUpdateManyWithoutStoreNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
+  tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+}
+
+export type StoreUncheckedUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleNumberPrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  lastSaleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutStoreNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutDefaultStoreNestedInput
+  cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutStoreNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
 }
@@ -1556,6 +1717,7 @@ export type StoreUpdateWithoutOrganizationInput = {
   invitations?: Prisma.InvitationUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateWithoutOrganizationInput = {
@@ -1579,6 +1741,7 @@ export type StoreUncheckedUpdateWithoutOrganizationInput = {
   invitations?: Prisma.InvitationUncheckedUpdateManyWithoutStoreNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantStoreNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutStoreNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutStoreNestedInput
 }
 
 export type StoreUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1610,6 +1773,7 @@ export type StoreCountOutputType = {
   invitations: number
   tenantSales: number
   pendingSales: number
+  expenses: number
 }
 
 export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1619,6 +1783,7 @@ export type StoreCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   invitations?: boolean | StoreCountOutputTypeCountInvitationsArgs
   tenantSales?: boolean | StoreCountOutputTypeCountTenantSalesArgs
   pendingSales?: boolean | StoreCountOutputTypeCountPendingSalesArgs
+  expenses?: boolean | StoreCountOutputTypeCountExpensesArgs
 }
 
 /**
@@ -1673,6 +1838,13 @@ export type StoreCountOutputTypeCountPendingSalesArgs<ExtArgs extends runtime.Ty
   where?: Prisma.PendingSaleWhereInput
 }
 
+/**
+ * StoreCountOutputType without action
+ */
+export type StoreCountOutputTypeCountExpensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseWhereInput
+}
+
 
 export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1697,6 +1869,7 @@ export type StoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   invitations?: boolean | Prisma.Store$invitationsArgs<ExtArgs>
   tenantSales?: boolean | Prisma.Store$tenantSalesArgs<ExtArgs>
   pendingSales?: boolean | Prisma.Store$pendingSalesArgs<ExtArgs>
+  expenses?: boolean | Prisma.Store$expensesArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["store"]>
 
@@ -1765,6 +1938,7 @@ export type StoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   invitations?: boolean | Prisma.Store$invitationsArgs<ExtArgs>
   tenantSales?: boolean | Prisma.Store$tenantSalesArgs<ExtArgs>
   pendingSales?: boolean | Prisma.Store$pendingSalesArgs<ExtArgs>
+  expenses?: boolean | Prisma.Store$expensesArgs<ExtArgs>
   _count?: boolean | Prisma.StoreCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1784,6 +1958,7 @@ export type $StorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     invitations: Prisma.$InvitationPayload<ExtArgs>[]
     tenantSales: Prisma.$SalePayload<ExtArgs>[]
     pendingSales: Prisma.$PendingSalePayload<ExtArgs>[]
+    expenses: Prisma.$ExpensePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2202,6 +2377,7 @@ export interface Prisma__StoreClient<T, Null = never, ExtArgs extends runtime.Ty
   invitations<T extends Prisma.Store$invitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$invitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantSales<T extends Prisma.Store$tenantSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$tenantSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pendingSales<T extends Prisma.Store$pendingSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$pendingSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  expenses<T extends Prisma.Store$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Store$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2788,6 +2964,30 @@ export type Store$pendingSalesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.PendingSaleScalarFieldEnum | Prisma.PendingSaleScalarFieldEnum[]
+}
+
+/**
+ * Store.expenses
+ */
+export type Store$expensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Expense
+   */
+  select?: Prisma.ExpenseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Expense
+   */
+  omit?: Prisma.ExpenseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseInclude<ExtArgs> | null
+  where?: Prisma.ExpenseWhereInput
+  orderBy?: Prisma.ExpenseOrderByWithRelationInput | Prisma.ExpenseOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseScalarFieldEnum | Prisma.ExpenseScalarFieldEnum[]
 }
 
 /**
