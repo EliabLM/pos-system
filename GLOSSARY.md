@@ -47,7 +47,7 @@ Cierre que hace el propietario de un turno ajeno que sigue sin cerrar. Si el tur
 
 **Retiro**:
 Salida de efectivo de la caja durante un turno que no es una venta ni una devolución (por ejemplo, llevar dinero a la caja fuerte). Lleva monto y motivo.
-_Evitar_: gasto, egreso
+_Evitar_: gasto (es del propietario y no sale de la caja), egreso
 
 **Ingreso**:
 Entrada de efectivo a la caja durante un turno que no viene de un cobro (por ejemplo, cambio que trae el propietario). Lleva monto y motivo. «Ingreso» es solo de efectivo de caja: las unidades que suben el stock son una entrada de inventario.
@@ -132,6 +132,16 @@ _Evitar_: corrección de stock
 **Alerta de stock**:
 Aviso de que un producto está en su stock mínimo o por debajo.
 _Evitar_: faltante (es de efectivo)
+
+### Gastos
+
+**Gasto**:
+Plata que el negocio paga por operar y que no es mercancía para vender: arriendo, servicios, nómina. Lo registra solo el propietario, con fecha, categoría, monto, medio de pago, tienda o todo el negocio, y nota. No pasa por la caja ni por un turno, y no se paga a crédito.
+_Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
+
+**Categoría de gasto**:
+Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella. Cada negocio empieza con una lista inicial; una desactivada no se escoge al registrar, y los gastos que ya la tienen la conservan.
+_Evitar_: categoría (a secas, que es de productos), rubro, concepto
 
 ### Asistente
 

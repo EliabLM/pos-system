@@ -24,7 +24,7 @@ Desde #305 son 23, con `idempotency_keys`; desde #326, 26, con `pending_sales`, 
 | `getActor()` | Guarda la organización de la petición (`packages/core/src/application/tenant-context.ts`). |
 | `prisma` (`packages/core/src/adapters/prisma/db.ts`) | Ejecuta cada operación en una transacción con `SET LOCAL app.tenant_id`. En las transacciones interactivas lo fija una vez, al empezar. Sin organización no ve filas. |
 | `systemDb` | Ve todas las organizaciones (`app.is_superadmin`). Solo para login, actor, enlace de invitación, onboarding y comprobaciones sobre la identidad global del usuario. La lista de archivos permitidos está en `test/system-db-guard.test.mjs`. |
-| FK compuestas | `(organization_id, x_id)` en ventas, ítems, pagos, compras y movimientos de stock. Aplican a todos los roles, también al dueño. |
+| FK compuestas | `(organization_id, x_id)` en ventas, ítems, pagos, compras, movimientos de stock y gastos. Aplican a todos los roles, también al dueño. |
 
 `users`, `sessions`, `accounts`, `verifications` y `legacy_id_map` no tienen RLS:
 son identidad global o infraestructura. Una tabla nueva con datos de una
