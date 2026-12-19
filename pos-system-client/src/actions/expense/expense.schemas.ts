@@ -47,3 +47,13 @@ export const expenseFiltersSchema = z
 export type ExpenseFiltersInput = z.input<typeof expenseFiltersSchema>;
 
 export const expenseCategoryStatusSchema = z.enum(['active', 'inactive', 'all']).optional();
+
+const categoryName = z.string().trim().min(1, 'Escribe el nombre de la categoría').max(100, 'El nombre no puede superar 100 caracteres');
+
+export const expenseCategoryNameSchema = categoryName;
+
+export const expenseCategoryChangesSchema = z
+  .object({ name: categoryName.optional(), isActive: z.boolean().optional() })
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), 'Envía lo que quieres cambiar');
+
+export type ExpenseCategoryChangesInput = z.input<typeof expenseCategoryChangesSchema>;

@@ -3,6 +3,12 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
 import {
+  createExpenseCategory,
+  deleteExpenseCategory,
+  MAX_CATEGORY_NAME,
+  updateExpenseCategory,
+} from '@pos/core/expense-categories';
+import {
   deleteExpense,
   listExpenseCategories,
   listExpenses,
@@ -124,6 +130,32 @@ const categoryFilters = z.object({
 
 const categoryQuery = pageQuerySchema.extend(categoryFilters.shape);
 
+const categoryName = z.string().trim().min(1, 'El nombre de la categoría es requerido').max(MAX_CATEGORY_NAME);
+
+const categoryRequest = component(
+  'ExpenseCategoryRequest',
+  z.strictObject({ name: categoryName.describe('Nombre único en la organización, sin distinguir mayúsculas') }),
+  'Categoría de gasto nueva; nace activa',
+);
+
+const categoryChange = component(
+  'UpdateExpenseCategoryRequest',
+  z
+    .strictObject({
+      name: categoryName.optional().describe('Nombre nuevo; también sale en los gastos viejos'),
+      isActive: z
+        .boolean()
+        .optional()
+        .describe('`false` la saca de las que se escogen al registrar (sus gastos siguen) y `true` la reactiva'),
+    })
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de una categoría de gasto; lo que no se envía se queda como está',
+);
+
+const categoryParams = z.object({ id: z.uuid().describe('Identificador de la categoría de gasto') });
+
+const categoryRemoved = component('ExpenseCategoryRemoved', z.object({ id: z.string() }), 'Categoría de gasto borrada');
+
 const toExpense = (expense: ExpenseView): z.output<typeof expenseSchema> => ({
   ...expense,
   createdAt: expense.createdAt.toISOString(),
@@ -226,5 +258,56 @@ export const createExpenseRoutes = (actors: ActorResolver) => [
     const { cursor, limit, status } = validate(categoryQuery, req.query);
     const page = await listExpenseCategories(prisma, actor, { status }, { cursor, limit });
     return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/expense-categories',
+    operationId: 'createExpenseCategory',
+    problems: [409],
+    tag: TAG,
+    summary:
+      'Agregar una categoría de gasto. Sin Idempotency-Key: repetirla responde 409 por el nombre. Queda en la Auditoría. 409 si ya existe una con ese nombre, sin distinguir mayúsculas. Solo el propietario',
+    access: 'session',
+    body: categoryRequest,
+    responses: { 201: { description: 'La categoría creada', schema: expenseCategory } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const input = validate(categoryRequest, req.body);
+    return { status: 201, body: await prisma.$transaction((tx) => createExpenseCategory(tx, actor, input)) };
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/expense-categories/:id',
+    operationId: 'updateExpenseCategory',
+    problems: [409],
+    tag: TAG,
+    summary:
+      'Renombrar, desactivar o activar una categoría de gasto. Renombrar se refleja en los gastos viejos; desactivar la saca de las que se escogen al registrar, pero sus gastos siguen en la lista y en los reportes. Sin Idempotency-Key: repetirlo deja lo mismo. Queda en la Auditoría con lo que cambió. 409 si el nombre ya es de otra. Solo el propietario',
+    access: 'session',
+    params: categoryParams,
+    body: categoryChange,
+    responses: { 200: { description: 'La categoría como quedó', schema: expenseCategory } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(categoryParams, req.params);
+    const changes = validate(categoryChange, req.body);
+    return { status: 200, body: await prisma.$transaction((tx) => updateExpenseCategory(tx, actor, id, changes)) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/expense-categories/:id',
+    operationId: 'deleteExpenseCategory',
+    problems: [409],
+    tag: TAG,
+    summary:
+      'Borrar una categoría de gasto sin gastos (borrado lógico). 409 si tiene gastos: desactívala. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Queda en la Auditoría. Solo el propietario',
+    access: 'session',
+    params: categoryParams,
+    responses: { 200: { description: 'La categoría borrada', schema: categoryRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(categoryParams, req.params);
+    await prisma.$transaction((tx) => deleteExpenseCategory(tx, actor, id));
+    return { status: 200, body: { id } };
   }),
 ];

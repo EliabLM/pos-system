@@ -12,6 +12,11 @@ import {
   type ExpensePage,
   type ExpenseView,
 } from '@pos/core/expenses';
+import {
+  createExpenseCategory as addCategory,
+  deleteExpenseCategory as removeCategory,
+  updateExpenseCategory as changeCategory,
+} from '@pos/core/expense-categories';
 import { MembershipRole } from '@pos/core/prisma/client';
 import type { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -19,10 +24,13 @@ import { prisma } from '../utils';
 import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
 import { isTransactionConflict, ruleResponse, TRANSACTION_OPTIONS, transactionConflictResponse } from '../transaction-errors';
 import {
+  expenseCategoryChangesSchema,
+  expenseCategoryNameSchema,
   expenseCategoryStatusSchema,
   expenseFiltersSchema,
   recordExpenseSchema,
   updateExpenseSchema,
+  type ExpenseCategoryChangesInput,
   type ExpenseFiltersInput,
   type RecordExpenseInput,
   type UpdateExpenseInput,
@@ -112,5 +120,46 @@ export const getExpenseCategories = async (
     return { status: 200, message: 'Categorías de gasto obtenidas', data: categories };
   } catch (error) {
     return handleError(error, 'listing expense categories');
+  }
+};
+
+export const createExpenseCategory = async (name: string): Promise<ActionResponse<ExpenseCategoryItem | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const parsed = expenseCategoryNameSchema.safeParse(name);
+    if (!parsed.success) return invalidInput(firstIssue(parsed.error));
+    const category = await prisma.$transaction((tx) => addCategory(tx, actor, { name: parsed.data }), TRANSACTION_OPTIONS);
+    return { status: 201, message: 'Categoría de gasto creada', data: category };
+  } catch (error) {
+    return handleError(error, 'creating expense category');
+  }
+};
+
+export const updateExpenseCategory = async (
+  id: string,
+  changes: ExpenseCategoryChangesInput,
+): Promise<ActionResponse<ExpenseCategoryItem | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const parsedId = idSchema.safeParse(id);
+    if (!parsedId.success) return invalidInput(firstIssue(parsedId.error));
+    const parsed = expenseCategoryChangesSchema.safeParse(changes);
+    if (!parsed.success) return invalidInput(firstIssue(parsed.error));
+    const category = await prisma.$transaction((tx) => changeCategory(tx, actor, parsedId.data, parsed.data), TRANSACTION_OPTIONS);
+    return { status: 200, message: 'Categoría de gasto actualizada', data: category };
+  } catch (error) {
+    return handleError(error, 'updating expense category');
+  }
+};
+
+export const deleteExpenseCategory = async (id: string): Promise<ActionResponse<{ id: string } | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const parsedId = idSchema.safeParse(id);
+    if (!parsedId.success) return invalidInput(firstIssue(parsedId.error));
+    await prisma.$transaction((tx) => removeCategory(tx, actor, parsedId.data), TRANSACTION_OPTIONS);
+    return { status: 200, message: 'Categoría de gasto borrada', data: { id: parsedId.data } };
+  } catch (error) {
+    return handleError(error, 'deleting expense category');
   }
 };

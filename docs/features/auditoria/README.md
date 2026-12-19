@@ -26,6 +26,9 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
 | `expense.created` | El propietario registra un gasto (#579) | fecha, monto, categoría, medio de pago, tienda, nota |
 | `expense.updated` | El propietario corrige un gasto (#574); si no cambia nada, no se audita | solo los campos que cambiaron, con su valor anterior y el nuevo |
+| `expense_category.created` | El propietario agrega una categoría de gasto (#576) | nombre |
+| `expense_category.updated` | Renombra, desactiva o activa una categoría de gasto (#576); si no cambia nada, no se audita | solo lo que cambió (nombre, activa), antes y después |
+| `expense_category.deleted` | Borra una categoría de gasto sin gastos (#576), borrado lógico | nombre y si estaba activa |
 | `expense.deleted` | El propietario borra un gasto (#574), borrado lógico | cómo estaba: fecha, monto, categoría, medio de pago, tienda, nota |
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.

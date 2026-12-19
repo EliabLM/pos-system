@@ -140,7 +140,7 @@ Plata que el negocio paga por operar y que no es mercancía para vender: arriend
 _Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
 
 **Categoría de gasto**:
-Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella. Cada negocio empieza con una lista inicial; una desactivada no se escoge al registrar, y los gastos que ya la tienen la conservan.
+Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella, sin distinguir mayúsculas. Cada negocio empieza con una lista inicial que el propietario edita: agrega, renombra (el nombre nuevo sale también en los gastos viejos), desactiva y activa. Una desactivada no se escoge al registrar, y sus gastos la conservan y siguen en la lista, el filtro y los reportes. Solo se borra la que no tiene gastos.
 _Evitar_: categoría (a secas, que es de productos), rubro, concepto
 
 ### Asistente

@@ -6,6 +6,7 @@ import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
+import { lockExpenseCategory } from './expense-categories.js';
 
 export const FUTURE_DATE_MESSAGE = 'La fecha del gasto no puede ser futura';
 export const INVALID_DATE_MESSAGE = 'La fecha del gasto no es válida';
@@ -107,6 +108,7 @@ export async function recordExpense(
   if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
   if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
 
+  await lockExpenseCategory(tx, organizationId, input.categoryId, 'share');
   const category = await tx.expenseCategory.findFirst({
     where: { id: input.categoryId, organizationId, isDeleted: false, isActive: true },
     select: { name: true },
@@ -191,6 +193,7 @@ export async function updateExpense(
   const categoryId = changes.categoryId ?? current.categoryId;
   let categoryName = view.category.name;
   if (categoryId !== current.categoryId) {
+    await lockExpenseCategory(tx, organizationId, categoryId, 'share');
     const category = await tx.expenseCategory.findFirst({
       where: { id: categoryId, organizationId, isDeleted: false, isActive: true },
       select: { name: true },
