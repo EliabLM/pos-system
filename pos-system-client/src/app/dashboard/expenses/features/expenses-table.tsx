@@ -1,6 +1,14 @@
 "use client"
 
+import { IconDotsVertical, IconEdit, IconTrash } from "@tabler/icons-react"
 import type { ExpenseView } from "@/actions/expense"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Table,
   TableBody,
@@ -12,15 +20,17 @@ import {
 } from "@/components/ui/table"
 import { formatExpenseDay, formatExpenseMoney, WHOLE_BUSINESS } from "./expense-format"
 
-const COLUMNS = 6
+const COLUMNS = 7
 
 interface ExpensesTableProps {
   data: ExpenseView[]
   loading: boolean
   refreshing: boolean
+  onEdit: (expense: ExpenseView) => void
+  onDelete: (expense: ExpenseView) => void
 }
 
-export default function ExpensesTable({ data, loading, refreshing }: ExpensesTableProps) {
+export default function ExpensesTable({ data, loading, refreshing, onEdit, onDelete }: ExpensesTableProps) {
   return (
     <div className="rounded-md border">
       <Table loading={loading} refreshing={refreshing}>
@@ -32,6 +42,9 @@ export default function ExpensesTable({ data, loading, refreshing }: ExpensesTab
             <TableHead>Medio de pago</TableHead>
             <TableHead>Tienda</TableHead>
             <TableHead>Nota</TableHead>
+            <TableHead className="w-12">
+              <span className="sr-only">Acciones</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody columns={COLUMNS}>
@@ -44,6 +57,25 @@ export default function ExpensesTable({ data, loading, refreshing }: ExpensesTab
                 <TableCell>{expense.paymentMethod.name}</TableCell>
                 <TableCell>{expense.store?.name ?? WHOLE_BUSINESS}</TableCell>
                 <TableCell className="max-w-64 truncate text-muted-foreground">{expense.notes ?? ""}</TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label="Acciones del gasto">
+                        <IconDotsVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => onEdit(expense)}>
+                        <IconEdit className="mr-2 h-4 w-4" />
+                        Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem variant="destructive" onSelect={() => onDelete(expense)}>
+                        <IconTrash className="mr-2 h-4 w-4" />
+                        Borrar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
               </TableRow>
             ))
           ) : (
