@@ -6,6 +6,7 @@ import {
   deleteExpense,
   listExpenseCategories,
   listExpenses,
+  NO_STORE,
   recordExpense,
   updateExpense,
   type ExpenseView,
@@ -109,7 +110,10 @@ const listFilters = z.object({
   from: businessDay.optional().describe('Desde este día del gasto, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día del gasto, incluido (AAAA-MM-DD, hora de Colombia)'),
   categoryId: z.uuid().optional().describe('Solo los de esta categoría de gasto'),
-  storeId: z.uuid().optional().describe('Solo los de esta tienda'),
+  storeId: z
+    .union([z.uuid(), z.literal(NO_STORE)])
+    .optional()
+    .describe('Solo los de esta tienda; `none` trae solo los de todo el negocio, los que no tienen tienda'),
 });
 
 const listQuery = pageQuerySchema.extend(listFilters.shape);
@@ -135,7 +139,7 @@ export const createExpenseRoutes = (actors: ActorResolver) => [
     operationId: 'listExpenses',
     tag: TAG,
     summary:
-      'Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda, y el total de lo filtrado. Solo el propietario',
+      'Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda (none para los de todo el negocio), y el total de lo filtrado. 422 si la fecha inicial es posterior a la final. Solo el propietario',
     access: 'session',
     paginated: true,
     query: listFilters,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useStore } from "@/store"
 import { toast } from "sonner"
@@ -39,5 +39,9 @@ export default function ExpensesPage() {
     return null
   }
 
-  return <ExpensesList />
+  return (
+    <Suspense fallback={null}>
+      <ExpensesList />
+    </Suspense>
+  )
 }

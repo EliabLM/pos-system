@@ -4909,7 +4909,7 @@
         "tags": [
           "Gastos"
         ],
-        "summary": "Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda, y el total de lo filtrado. Solo el propietario",
+        "summary": "Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda (none para los de todo el negocio), y el total de lo filtrado. 422 si la fecha inicial es posterior a la final. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -4959,11 +4959,19 @@
             "name": "storeId",
             "in": "query",
             "required": false,
-            "description": "Solo los de esta tienda",
+            "description": "Solo los de esta tienda; `none` trae solo los de todo el negocio, los que no tienen tienda",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "const": "none"
+                }
+              ]
             }
           }
         ],

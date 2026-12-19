@@ -6,14 +6,15 @@ import { formatExpenseDay, formatExpenseMoney, WHOLE_BUSINESS } from "./expense-
 interface ExpenseCardsProps {
   data: ExpenseView[]
   loading: boolean
+  emptyMessage: string
   onEdit: (expense: ExpenseView) => void
 }
 
-export default function ExpenseCards({ data, loading, onEdit }: ExpenseCardsProps) {
+export default function ExpenseCards({ data, loading, emptyMessage, onEdit }: ExpenseCardsProps) {
   if (!data.length) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground" aria-busy={loading}>
-        {loading ? "Cargando gastos…" : "No has registrado gastos hoy."}
+        {loading ? "Cargando gastos…" : emptyMessage}
       </p>
     )
   }

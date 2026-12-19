@@ -28,13 +28,13 @@ export const useExpenses = (filters: ExpenseFilters) => {
   });
 };
 
-export const useExpenseCategories = () => {
+export const useExpenseCategories = (status: 'active' | 'all' = 'active') => {
   const user = useStore((state) => state.user);
 
   return useQuery({
-    queryKey: ['expense-categories', user?.organizationId],
+    queryKey: ['expense-categories', user?.organizationId, status],
     queryFn: async () => {
-      const response = await getExpenseCategories('active');
+      const response = await getExpenseCategories(status);
       if (response.status !== 200 || !response.data) throw new Error(response.message);
       return response.data;
     },

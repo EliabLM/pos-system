@@ -16,6 +16,8 @@ export const CREDIT_MESSAGE = 'Un gasto no se paga a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const CATEGORY_MESSAGE = 'La categoría de gasto no existe o está inactiva';
 export const STORE_MESSAGE = 'La tienda no existe';
+export const RANGE_MESSAGE = 'La fecha inicial no puede ser posterior a la final';
+export const NO_STORE = 'none';
 export const NOT_FOUND_MESSAGE = 'El gasto no existe';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 const MAX_CENTS = 999_999_999_999;
@@ -314,11 +316,12 @@ export async function listExpenses(
   page: PageRequest,
 ): Promise<ExpensePage> {
   assertOwner(actor);
+  if (from && to && from > to) throw new RuleError('INVALID', RANGE_MESSAGE);
   const scope = { organizationId: actor.organizationId, isDeleted: false };
   const where: Prisma.ExpenseWhereInput = {
     ...scope,
     ...(categoryId ? { categoryId } : {}),
-    ...(storeId ? { storeId } : {}),
+    ...(storeId ? { storeId: storeId === NO_STORE ? null : storeId } : {}),
     ...(from || to
       ? { expenseDate: { ...(from ? { gte: dateOf(from) } : {}), ...(to ? { lte: dateOf(to) } : {}) } }
       : {}),
