@@ -13,6 +13,8 @@ const actions = {
     adminOnly: true,
     empty: (data) => assert.deepEqual(data.data, []),
   },
+  updateExpense: { run: () => expenses.updateExpense(ID.expense, { amount: 10, ...foreign }), expectA: 404, adminOnly: true },
+  deleteExpense: { run: () => expenses.deleteExpense(ID.expense), expectA: 404, adminOnly: true },
   getExpenseCategories: { run: () => expenses.getExpenseCategories(), expectA: 200, adminOnly: true, empty: (data) => assert.deepEqual(data, []) },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `expense.${name}`, spec);
@@ -54,4 +56,20 @@ test('expense.createExpense: un medio de tipo crédito se rechaza con su mensaje
   assert.equal(result.status, 400);
   assert.equal(result.message, 'Un gasto no se paga a crédito');
   assert.deepEqual(state.writes, []);
+});
+
+test('expense.updateExpense: un cuerpo vacío o un id mal escrito es 400 sin consultar', async () => {
+  for (const run of [() => expenses.updateExpense(ID.expense, {}), () => expenses.updateExpense('x', { amount: 5 }), () => expenses.updateExpense(ID.expense, { amount: 0 })]) {
+    reset(OWNER_B);
+    const result = await run();
+    assert.equal(result.status, 400);
+    assert.equal(state.calls.length, 0);
+  }
+});
+
+test('expense.deleteExpense: un id mal escrito es 400 sin consultar', async () => {
+  reset(OWNER_B);
+  const result = await expenses.deleteExpense('x');
+  assert.equal(result.status, 400);
+  assert.equal(state.calls.length, 0);
 });

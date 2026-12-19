@@ -2,9 +2,11 @@
 
 import { InvalidCursorError } from '@pos/core/pagination';
 import {
+  deleteExpense as removeExpense,
   listExpenseCategories,
   listExpenses,
   recordExpense,
+  updateExpense as changeExpense,
   type ExpenseCategoryItem,
   type ExpenseCategoryStatus,
   type ExpensePage,
@@ -14,14 +16,16 @@ import { MembershipRole } from '@pos/core/prisma/client';
 import type { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma } from '../utils';
-import { firstIssue, internalError, invalidInput } from '../common.schemas';
+import { firstIssue, idSchema, internalError, invalidInput } from '../common.schemas';
 import { isTransactionConflict, ruleResponse, TRANSACTION_OPTIONS, transactionConflictResponse } from '../transaction-errors';
 import {
   expenseCategoryStatusSchema,
   expenseFiltersSchema,
   recordExpenseSchema,
+  updateExpenseSchema,
   type ExpenseFiltersInput,
   type RecordExpenseInput,
+  type UpdateExpenseInput,
 } from './expense.schemas';
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
@@ -46,6 +50,35 @@ export const createExpense = async (input: RecordExpenseInput): Promise<ActionRe
     return { status: 201, message: 'Gasto registrado', data: expense };
   } catch (error) {
     return handleError(error, 'recording expense');
+  }
+};
+
+export const updateExpense = async (
+  id: string,
+  changes: UpdateExpenseInput,
+): Promise<ActionResponse<ExpenseView | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const parsedId = idSchema.safeParse(id);
+    if (!parsedId.success) return invalidInput(firstIssue(parsedId.error));
+    const parsed = updateExpenseSchema.safeParse(changes);
+    if (!parsed.success) return invalidInput(firstIssue(parsed.error));
+    const expense = await prisma.$transaction((tx) => changeExpense(tx, actor, parsedId.data, parsed.data), TRANSACTION_OPTIONS);
+    return { status: 200, message: 'Gasto actualizado', data: expense };
+  } catch (error) {
+    return handleError(error, 'updating expense');
+  }
+};
+
+export const deleteExpense = async (id: string): Promise<ActionResponse<{ id: string } | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const parsedId = idSchema.safeParse(id);
+    if (!parsedId.success) return invalidInput(firstIssue(parsedId.error));
+    await prisma.$transaction((tx) => removeExpense(tx, actor, parsedId.data), TRANSACTION_OPTIONS);
+    return { status: 200, message: 'Gasto borrado', data: { id: parsedId.data } };
+  } catch (error) {
+    return handleError(error, 'deleting expense');
   }
 };
 
