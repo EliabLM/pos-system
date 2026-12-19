@@ -5,6 +5,7 @@ import {
   BRANDS,
   CATEGORIES,
   CUSTOMER_NAMES,
+  EXPENSE_CATEGORIES,
   PRODUCTS,
   SELLER_NAME,
   createReportsBusiness,
@@ -21,6 +22,7 @@ const CHARTS = [
   { path: '/sales/by-category', charts: 1, names: CATEGORIES },
   { path: '/sales/by-seller', charts: 1, names: [SELLER_NAME] },
   { path: '/financial/profitability', charts: 2, names: PRODUCTS },
+  { path: '/financial/profit-loss', charts: 1, names: EXPENSE_CATEGORIES },
   { path: '/inventory/rotation', charts: 1, names: PRODUCTS },
   { path: '/inventory/stock-status', charts: 1, names: CATEGORIES },
   { path: '/inventory/valuation', charts: 1, names: BRANDS },
@@ -254,6 +256,9 @@ async function withHugeNames(organizationId: string, run: () => Promise<void>): 
     }
     for (const [name, next] of pairs(BRANDS)) {
       await db.brand.updateMany({ where: { ...where, name }, data: { name: next } });
+    }
+    for (const [name, next] of pairs(EXPENSE_CATEGORIES)) {
+      await db.expenseCategory.updateMany({ where: { ...where, name }, data: { name: next } });
     }
     for (const [name, next] of pairs([SELLER_NAME])) {
       await db.seller.updateMany({ where: { ...where, name }, data: { name: next } });

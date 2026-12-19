@@ -91,6 +91,7 @@ export const REPORT_COLUMNS = {
     ingresos: 'Ingresos',
     costo: 'Costo',
     ganancia_bruta: 'Ganancia Bruta',
+    gastos_operacion: 'Gastos de operación',
     ganancia_neta: 'Ganancia Neta',
   },
   financialCashFlow: {

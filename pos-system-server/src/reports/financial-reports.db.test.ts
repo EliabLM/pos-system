@@ -29,6 +29,11 @@ const WEB_ACTION = {
   profitability: 'getProfitabilityReport',
 } as const;
 type WebFinancialReports = Record<(typeof WEB_ACTION)[Report], WebAction>;
+const WEB_PROFIT_LOSS_EXCEL = new URL(
+  '../../../pos-system-client/src/app/dashboard/reports/financial/profit-loss/profit-loss-excel.ts',
+  import.meta.url,
+).pathname;
+type ExcelRows = (report: unknown) => Array<Record<string, string | null>>;
 
 describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   const app = createApp();
@@ -40,7 +45,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   let owner: string;
   let admin: string;
   let betaOwner: string;
-  const ids = {} as Record<'north' | 'beer' | 'bread' | 'rum' | 'drinks' | 'liquor', string>;
+  const ids = {} as Record<'north' | 'beer' | 'bread' | 'rum' | 'drinks' | 'liquor' | 'rent' | 'utilities', string>;
 
   const get = async (report: Report, query: Record<string, string>, cookie = owner) => {
     const res = await request(app).get(`${REPORTS}/${report}`).query(query).set({ cookie });
@@ -150,6 +155,34 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       },
     });
 
+    ids.rent = (await db.expenseCategory.create({ data: { organizationId, name: 'Arriendo del local' } })).id;
+    ids.utilities = (await db.expenseCategory.create({ data: { organizationId, name: 'Luz y agua', isActive: false } })).id;
+    const spend = async (
+      day: string,
+      categoryId: string,
+      amount: number,
+      storeId: string | null,
+      extra: { isDeleted?: boolean; organizationId?: string; paymentMethodId?: string; createdById?: string } = {},
+    ) =>
+      db.expense.create({
+        data: {
+          organizationId,
+          expenseDate: new Date(`${day}T00:00:00.000Z`),
+          categoryId,
+          amount,
+          paymentMethodId: cash,
+          storeId,
+          createdById: alpha.owner.id,
+          ...extra,
+        },
+      });
+    await spend('2026-11-02', ids.rent, 1_500, null);
+    await spend('2026-11-10', ids.utilities, 300, ids.north);
+    await spend('2026-11-14', ids.rent, 500, alpha.store.id);
+    await spend('2026-11-03', ids.rent, 9_000, null, { isDeleted: true });
+    await spend('2026-11-16', ids.rent, 7_000, null);
+    await spend('2026-10-20', ids.utilities, 2_000, null);
+
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
     const betaSeller = await db.seller.create({ data: { organizationId: betaId, name: 'Beta' } });
@@ -173,6 +206,12 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           create: [{ paymentMethodId: betaCash.id, shiftId: betaShift, amount: 9_999, paymentDate: new Date('2026-11-02T12:00:00-05:00') }],
         },
       },
+    });
+    const betaRent = await db.expenseCategory.create({ data: { organizationId: betaId, name: 'Arriendo beta' } });
+    await spend('2026-11-02', betaRent.id, 50_000, null, {
+      organizationId: betaId,
+      paymentMethodId: betaCash.id,
+      createdById: beta.owner.id,
     });
   }, 60_000);
   afterAll(async () => {
@@ -219,7 +258,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   });
 
   describe('pérdidas y ganancias', () => {
-    it('resta a lo vendido el costo actual, con la venta a crédito y sin la anulada', async () => {
+    it('resta a lo vendido el costo actual y los gastos del rango, sin la compra ni el gasto borrado', async () => {
       const res = await get('profit-loss', NOV_1_15);
 
       expect(res.status).toBe(200);
@@ -229,14 +268,18 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           costOfGoodsSold: 5_700,
           grossProfit: 4_800,
           grossMargin: 45.71,
-          operatingExpenses: 0,
-          netProfit: 4_800,
-          netMargin: 45.71,
+          operatingExpenses: 2_300,
+          expensesByCategory: [
+            { categoryId: ids.rent, categoryName: 'Arriendo del local', amount: 2_000 },
+            { categoryId: ids.utilities, categoryName: 'Luz y agua', amount: 300 },
+          ],
+          netProfit: 2_500,
+          netMargin: 23.81,
         },
         data: [
-          { period: '2026-10-26', revenue: 1_000, cogs: 400, grossProfit: 600, netProfit: 600 },
-          { period: '2026-11-02', revenue: 7_500, cogs: 4_900, grossProfit: 2_600, netProfit: 2_600 },
-          { period: '2026-11-09', revenue: 2_000, cogs: 400, grossProfit: 1_600, netProfit: 1_600 },
+          { period: '2026-10-26', revenue: 1_000, cogs: 400, grossProfit: 600, operatingExpenses: 0, netProfit: 600 },
+          { period: '2026-11-02', revenue: 7_500, cogs: 4_900, grossProfit: 2_600, operatingExpenses: 1_500, netProfit: 1_100 },
+          { period: '2026-11-09', revenue: 2_000, cogs: 400, grossProfit: 1_600, operatingExpenses: 800, netProfit: 800 },
         ],
       });
     });
@@ -250,7 +293,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     it.each([
       ['2026-11-08', ['2026-11-01', '2026-11-02']],
       ['2026-11-09', ['2026-10-26', '2026-11-02']],
-      ['2026-12-31', ['2026-10-26', '2026-11-02', '2026-11-09']],
+      ['2026-12-31', ['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16']],
       ['2027-01-01', ['2026-11-01']],
     ])('del 1 de noviembre al %s agrupa según el largo del rango', async (to, periods) => {
       const res = await get('profit-loss', { from: '2026-11-01', to });
@@ -258,19 +301,66 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       expect(res.body.data.map((row: { period: string }) => row.period)).toEqual(periods);
     });
 
-    it('sin ventas da ceros, sin filas', async () => {
+    it('sin ventas ni gastos da ceros, sin filas', async () => {
       const res = await get('profit-loss', { from: '2026-10-01', to: '2026-10-02' });
 
       expect(res.body).toEqual({
-        summary: { totalRevenue: 0, costOfGoodsSold: 0, grossProfit: 0, grossMargin: 0, operatingExpenses: 0, netProfit: 0, netMargin: 0 },
+        summary: {
+          totalRevenue: 0,
+          costOfGoodsSold: 0,
+          grossProfit: 0,
+          grossMargin: 0,
+          operatingExpenses: 0,
+          expensesByCategory: [],
+          netProfit: 0,
+          netMargin: 0,
+        },
         data: [],
       });
     });
 
-    it('con la tienda solo cuenta sus ventas', async () => {
+    it('un periodo solo con gastos da su fila y una ganancia neta negativa', async () => {
+      const res = await get('profit-loss', { from: '2026-11-16', to: '2026-11-20' });
+
+      expect(res.body).toEqual({
+        summary: {
+          totalRevenue: 0,
+          costOfGoodsSold: 0,
+          grossProfit: 0,
+          grossMargin: 0,
+          operatingExpenses: 7_000,
+          expensesByCategory: [{ categoryId: ids.rent, categoryName: 'Arriendo del local', amount: 7_000 }],
+          netProfit: -7_000,
+          netMargin: 0,
+        },
+        data: [{ period: '2026-11-16', revenue: 0, cogs: 0, grossProfit: 0, operatingExpenses: 7_000, netProfit: -7_000 }],
+      });
+    });
+
+    it('el periodo anterior cuenta sus propios gastos', async () => {
+      const res = await get('profit-loss', { from: '2026-10-17', to: '2026-10-31' });
+
+      expect(res.body.summary).toMatchObject({
+        totalRevenue: 0,
+        operatingExpenses: 2_000,
+        expensesByCategory: [{ categoryId: ids.utilities, categoryName: 'Luz y agua', amount: 2_000 }],
+        netProfit: -2_000,
+      });
+    });
+
+    it('con la tienda solo cuenta sus ventas y sus gastos, sin los generales', async () => {
       const res = await get('profit-loss', { ...NOV_1_15, storeId: ids.north });
 
-      expect(res.body.summary).toMatchObject({ totalRevenue: 5_000, costOfGoodsSold: 4_000, grossMargin: 20 });
+      expect(res.body.summary).toEqual({
+        totalRevenue: 5_000,
+        costOfGoodsSold: 4_000,
+        grossProfit: 1_000,
+        grossMargin: 20,
+        operatingExpenses: 300,
+        expensesByCategory: [{ categoryId: ids.utilities, categoryName: 'Luz y agua', amount: 300 }],
+        netProfit: 700,
+        netMargin: 14,
+      });
     });
   });
 
@@ -339,9 +429,12 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const profitLoss = await get('profit-loss', query, betaOwner);
       const profitability = await get('profitability', query, betaOwner);
 
-      expect(own.body.summary).toMatchObject({ totalRevenue: 9_999 });
+      expect(own.body.summary).toMatchObject({ totalRevenue: 9_999, operatingExpenses: 50_000 });
       expect(cashFlow.body.summary).toMatchObject({ cashInflows: 0, cashByMethod: [] });
-      expect(profitLoss.body).toMatchObject({ summary: { totalRevenue: 0, costOfGoodsSold: 0 }, data: [] });
+      expect(profitLoss.body).toMatchObject({
+        summary: { totalRevenue: 0, costOfGoodsSold: 0, operatingExpenses: 0, expensesByCategory: [] },
+        data: [],
+      });
       expect(profitability.body).toMatchObject({ byProduct: [], byCategory: [] });
     });
 
@@ -369,7 +462,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
 
     it.each(REPORTS_LIST.flatMap((report) => [
       [report, '2026-11-01', '2026-11-15', undefined],
-      [report, '2026-11-01', '2026-11-02', 'centro'],
+      [report, '2026-11-01', '2026-11-15', 'centro'],
     ] as const))('%s del %s al %s (tienda %s): la web y la API dan lo mismo', async (report, from, to, store) => {
       const storeId = store ? alpha.store.id : undefined;
       const api = await get(report, { from, to, ...(storeId ? { storeId } : {}) });
@@ -380,6 +473,25 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       expect(api.status).toBe(200);
       expect(fromWeb.status).toBe(200);
       expect(JSON.parse(JSON.stringify(fromWeb.data))).toEqual(api.body);
+    });
+
+    it('el Excel de pérdidas y ganancias da las cifras de la API y de la web', async () => {
+      const api = await get('profit-loss', NOV_1_15);
+      const actions = (await import(WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
+      const { profitLossExcelRows } = (await import(WEB_PROFIT_LOSS_EXCEL)) as { profitLossExcelRows: ExcelRows };
+      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
+      const fromWeb = await runAsTenant(alpha.organization.id, () =>
+        actions.getProfitLossReport(webFilters('2026-11-01', '2026-11-15')),
+      );
+      const plain = (rows: Array<Record<string, string | null>>) =>
+        rows.map((row) => Object.values(row).map((value) => value?.replace(/\s/g, ' ') ?? null));
+
+      expect(plain(profitLossExcelRows(fromWeb.data))).toEqual(plain(profitLossExcelRows(api.body)));
+      expect(plain(profitLossExcelRows(api.body)).slice(-3)).toEqual([
+        ['Total', '$ 10.500', '$ 5.700', '$ 4.800', '$ 2.300', '$ 2.500'],
+        ['Gastos: Arriendo del local', null, null, null, '$ 2.000', null],
+        ['Gastos: Luz y agua', null, null, null, '$ 300', null],
+      ]);
     });
   });
 });

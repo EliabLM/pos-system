@@ -41,8 +41,19 @@ const profitLossReport = component(
       costOfGoodsSold: cop('Costo de lo vendido, con el costo actual de cada producto'),
       grossProfit: cop('Ganancia bruta: vendido menos costo'),
       grossMargin: pct('Ganancia bruta sobre lo vendido'),
-      operatingExpenses: cop('Gastos de operación: hoy no se registran, siempre 0'),
-      netProfit: cop('Ganancia neta'),
+      operatingExpenses: cop(
+        'Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan',
+      ),
+      expensesByCategory: z
+        .array(
+          z.object({
+            categoryId: z.string().describe('Categoría de gasto, también si está desactivada'),
+            categoryName: z.string(),
+            amount: cop('Gastado en la categoría'),
+          }),
+        )
+        .describe('Los gastos de operación por categoría, de la mayor a la menor'),
+      netProfit: cop('Ganancia neta: ganancia bruta menos gastos de operación'),
       netMargin: pct('Ganancia neta sobre lo vendido'),
     }),
     data: z
@@ -52,10 +63,11 @@ const profitLossReport = component(
           revenue: cop('Total vendido'),
           cogs: cop('Costo de lo vendido'),
           grossProfit: cop('Ganancia bruta'),
+          operatingExpenses: cop('Gastos de operación'),
           netProfit: cop('Ganancia neta'),
         }),
       )
-      .describe(`${GROUPING}. Solo los periodos con ventas, del más antiguo al más reciente`),
+      .describe(`${GROUPING}. Solo los periodos con ventas o gastos, del más antiguo al más reciente`),
   }),
   'Pérdidas y ganancias: totales del rango y una fila por periodo',
 );
@@ -115,7 +127,7 @@ export const createFinancialReportRoutes = (actors: ActorResolver) => {
       path: '/reports/financial/profit-loss',
       operationId: 'getProfitLossReport',
       tag: TAG,
-      summary: `Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. ${OWNER_ONLY}`,
+      summary: `Pérdidas y ganancias: vendido, costo, gastos de operación y ganancia, en total y por periodo. ${OWNER_ONLY}`,
       access: 'session',
       query: reportQuery,
       responses: { 200: { description: 'El reporte', schema: profitLossReport } },

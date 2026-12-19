@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import {
   IconCash,
   IconTrendingUp,
@@ -9,6 +10,7 @@ import {
   IconReportMoney,
   IconArrowDown,
   IconArrowUp,
+  IconReceipt,
 } from '@tabler/icons-react';
 import { subDays, format } from 'date-fns';
 import {
@@ -19,6 +21,7 @@ import {
   XAxis,
   YAxis,
   Bar,
+  BarChart,
   ComposedChart,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +32,11 @@ import { ReportFilters } from '@/app/dashboard/reports/components/report-filters
 import { useProfitLossReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
+import { rangeDays } from '@/app/dashboard/reports/components/report-range';
+import { formatProfitLossMoney, profitLossExcelRows } from './profit-loss-excel';
+
+const STORE_NOTE = 'No incluye los gastos generales del negocio';
 
 export default function ProfitLossReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState({
@@ -46,13 +54,11 @@ export default function ProfitLossReportPage(): React.ReactElement {
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
 
-  const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-    }).format(value);
-  };
+  const formatCurrency = formatProfitLossMoney;
+  const expensesByCategory = reportData?.summary.expensesByCategory ?? [];
+  const nameAxis = useNameAxis(expensesByCategory.length);
+  const range = rangeDays(dateRange);
+  const expensesHref = `/dashboard/expenses?from=${range.from}&to=${range.to}${storeId ? `&store=${storeId}` : ''}`;
 
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
@@ -61,20 +67,15 @@ export default function ProfitLossReportPage(): React.ReactElement {
       revenue: item.revenue,
       cogs: item.cogs,
       grossProfit: item.grossProfit,
+      operatingExpenses: item.operatingExpenses,
       netProfit: item.netProfit,
     }));
   }, [reportData]);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'financialProfitLoss'> => ({
-      periodo: item.period,
-      ingresos: formatCurrency(item.revenue),
-      costo: formatCurrency(item.cogs),
-      ganancia_bruta: formatCurrency(item.grossProfit),
-      ganancia_neta: formatCurrency(item.netProfit),
-    }));
-  }, [reportData]);
+  const excelData = useMemo(
+    (): ReportRow<'financialProfitLoss'>[] => (reportData ? profitLossExcelRows(reportData) : []),
+    [reportData]
+  );
 
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
@@ -201,6 +202,12 @@ export default function ProfitLossReportPage(): React.ReactElement {
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-4">
+                                <span className="text-muted-foreground">Gastos:</span>
+                                <span className="font-medium text-red-600">
+                                  {formatCurrency(payload[0].payload.operatingExpenses)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-4">
                                 <span className="text-muted-foreground">G. Neta:</span>
                                 <span className="font-medium text-blue-600">
                                   {formatCurrency(payload[0].payload.netProfit)}
@@ -283,17 +290,20 @@ export default function ProfitLossReportPage(): React.ReactElement {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Gastos Operativos</CardTitle>
+                <CardTitle className="text-base">Gastos de operación</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">
+                <div className="text-3xl font-bold text-red-600">
                   {formatCurrency(reportData.summary.operatingExpenses)}
                 </div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  No registrados en el sistema
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <Link href={expensesHref} className="font-medium text-primary underline-offset-4 hover:underline">
+                    Ver gastos
+                  </Link>
+                  {storeId && <span className="text-muted-foreground">{STORE_NOTE}</span>}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -338,25 +348,93 @@ export default function ProfitLossReportPage(): React.ReactElement {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between py-2 border-b">
-                  <div className="flex items-center gap-2 pl-4">
-                    <IconArrowDown className="size-4 text-red-600" />
-                    <span className="text-muted-foreground">(-) Gastos Operativos</span>
+                <div className="border-b py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2 pl-4">
+                      <IconArrowDown className="size-4 shrink-0 text-red-600" />
+                      <span className="text-muted-foreground">(-) Gastos de operación</span>
+                    </div>
+                    <span className="shrink-0 text-red-600 font-medium" data-testid="profit-loss-expenses">
+                      {formatCurrency(reportData.summary.operatingExpenses)}
+                    </span>
                   </div>
-                  <span className="text-red-600 font-medium">
-                    {formatCurrency(reportData.summary.operatingExpenses)}
-                  </span>
+                  {expensesByCategory.length > 0 && (
+                    <ul className="mt-2 space-y-1 pl-10 text-sm" aria-label="Gastos de operación por categoría">
+                      {expensesByCategory.map((category) => (
+                        <li key={category.categoryId} className="flex items-start justify-between gap-3">
+                          <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+                            {category.categoryName}
+                          </span>
+                          <span className="shrink-0">{formatCurrency(category.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {storeId && <p className="mt-2 pl-10 text-xs text-muted-foreground">{STORE_NOTE}</p>}
                 </div>
 
                 <div className="flex items-center justify-between py-3 bg-blue-50 dark:bg-blue-950 px-3 rounded-md">
                   <span className="font-semibold text-blue-900 dark:text-blue-100">
                     Ganancia Neta
                   </span>
-                  <span className="text-2xl font-bold text-blue-600">
+                  <span className="text-2xl font-bold text-blue-600" data-testid="profit-loss-net-profit">
                     {formatCurrency(reportData.summary.netProfit)}
                   </span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {reportData?.summary && (
+          <Card className="min-w-0">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <IconReceipt className="size-5 text-primary" />
+                <CardTitle>Gastos de operación por categoría</CardTitle>
+              </div>
+              <CardDescription>
+                {storeId ? `En qué se fue la plata de esta tienda. ${STORE_NOTE}` : 'En qué se fue la plata del negocio'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {expensesByCategory.length > 0 ? (
+                <ResponsiveContainer width="100%" height={nameAxis.chartHeight}>
+                  <BarChart data={expensesByCategory} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                    <XAxis
+                      type="number"
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                      tickFormatter={(value: number) =>
+                        new Intl.NumberFormat('es-CO', { notation: 'compact', compactDisplay: 'short' }).format(value)
+                      }
+                    />
+                    <YAxis dataKey="categoryName" {...nameAxis.axisProps} />
+                    <NameTooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const category = payload[0].payload as (typeof expensesByCategory)[number];
+                        return (
+                          <div className="max-w-60 rounded-lg border bg-background p-3 shadow-lg [overflow-wrap:anywhere]">
+                            <p className="mb-2 text-sm font-semibold">{category.categoryName}</p>
+                            <p className="text-xs font-medium text-red-600">{formatCurrency(category.amount)}</p>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Bar dataKey="amount" fill="hsl(0 84% 60%)" radius={[0, 4, 4, 0]} name="Gastos" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-32 items-center justify-center">
+                  <p className="text-center text-sm text-muted-foreground">
+                    No registraste gastos en este período.{' '}
+                    <Link href={expensesHref} className="font-medium text-primary underline-offset-4 hover:underline">
+                      Ver gastos
+                    </Link>
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

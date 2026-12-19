@@ -12,6 +12,19 @@ const outdir = join(client, 'node_modules', '.cache', 'report-export-test');
 
 const rows = [];
 const report = { data: [] };
+const profitLoss = {
+  data: [],
+  summary: {
+    totalRevenue: 0,
+    costOfGoodsSold: 0,
+    grossProfit: 0,
+    grossMargin: 0,
+    operatingExpenses: 0,
+    expensesByCategory: [],
+    netProfit: 0,
+    netMargin: 0,
+  },
+};
 
 const reports = [
   ['sales/detailed', 'useSalesReport', report],
@@ -20,7 +33,7 @@ const reports = [
   ['sales/by-category', 'useSalesByCategory', rows],
   ['sales/by-payment', 'useSalesByPayment', rows],
   ['financial/cash-flow', 'useCashFlowReport', report],
-  ['financial/profit-loss', 'useProfitLossReport', report],
+  ['financial/profit-loss', 'useProfitLossReport', profitLoss],
   ['financial/profitability', 'useProfitabilityReport', { byProduct: [], byCategory: [] }],
   ['inventory/movements', 'useStockMovementsReport', report],
   ['inventory/rotation', 'useInventoryRotationReport', report],
@@ -45,6 +58,7 @@ const mocks = {
   '@/hooks/useExport': 'export const useExport = () => ({ exportToExcel() {}, isExporting: false });',
   '@/hooks/useStores': 'export const useStores = () => ({ data: [], isLoading: false });',
   '@/hooks/useSystemConfig': 'export const useBusinessType = () => ({ data: undefined });',
+  'next/link': "import { createElement } from 'react'; export default ({ href, children, ...rest }) => createElement('a', { href, ...rest }, children);",
 };
 
 async function loadPage(path) {
@@ -63,7 +77,7 @@ async function loadPage(path) {
       {
         name: 'mocks',
         setup(plugin) {
-          plugin.onResolve({ filter: /^@\/hooks\// }, (args) =>
+          plugin.onResolve({ filter: /^(@\/hooks\/|next\/link$)/ }, (args) =>
             args.path in mocks ? { path: args.path, namespace: 'mock' } : null,
           );
           plugin.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({

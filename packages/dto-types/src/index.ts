@@ -1461,7 +1461,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403 */
+        /** Pérdidas y ganancias: vendido, costo, gastos de operación y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403 */
         get: operations["getProfitLossReport"];
         put?: never;
         post?: never;
@@ -2914,14 +2914,22 @@ export interface components {
                 grossProfit: number;
                 /** @description Ganancia bruta sobre lo vendido, en porcentaje con dos decimales */
                 grossMargin: number;
-                /** @description Gastos de operación: hoy no se registran, siempre 0, en pesos colombianos (COP) */
+                /** @description Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP) */
                 operatingExpenses: number;
-                /** @description Ganancia neta, en pesos colombianos (COP) */
+                /** @description Los gastos de operación por categoría, de la mayor a la menor */
+                expensesByCategory: {
+                    /** @description Categoría de gasto, también si está desactivada */
+                    categoryId: string;
+                    categoryName: string;
+                    /** @description Gastado en la categoría, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
+                /** @description Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP) */
                 netProfit: number;
                 /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
                 netMargin: number;
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date
@@ -2934,6 +2942,8 @@ export interface components {
                 cogs: number;
                 /** @description Ganancia bruta, en pesos colombianos (COP) */
                 grossProfit: number;
+                /** @description Gastos de operación, en pesos colombianos (COP) */
+                operatingExpenses: number;
                 /** @description Ganancia neta, en pesos colombianos (COP) */
                 netProfit: number;
             }[];

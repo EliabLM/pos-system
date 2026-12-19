@@ -33,6 +33,12 @@ export const BRANDS = [
   'Cervecería Artesanal Independiente del Barrio La Candelaria en Santa Marta D.C.E',
 ];
 
+export const EXPENSE_CATEGORIES = [
+  'Arriendo del local comercial de la esquina con parqueadero para clientes y bodega',
+  'Servicios públicos de energía, acueducto, alcantarillado, aseo e internet del mes',
+  'ManoDeObraDeMantenimientoDeNeverasYCuartosFríosSinEspaciosNiSeparadoresDeNingúnTipo',
+];
+
 export const SELLER_NAME = 'Alejandra Patricia de los Ángeles Bustamante Arboleda y Restrepo Villavicencio';
 
 export interface ReportsBusiness {
@@ -173,6 +179,20 @@ export async function createReportsBusiness(db: PrismaClient): Promise<ReportsBu
       });
     }
   }
+  const today = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  for (const [index, name] of EXPENSE_CATEGORIES.entries()) {
+    const category = await db.expenseCategory.create({ data: { organizationId, name } });
+    await db.expense.create({
+      data: {
+        organizationId,
+        expenseDate: new Date(`${today}T00:00:00.000Z`),
+        categoryId: category.id,
+        amount: 3_500_000 - index * 1_000_000,
+        paymentMethodId: paymentMethodIds[0],
+        createdById: userId,
+      },
+    });
+  }
   return { owner, organizationId, userId };
 }
 
@@ -189,6 +209,8 @@ export async function removeReportsBusiness(db: PrismaClient, business: ReportsB
   await db.category.deleteMany({ where });
   await db.brand.deleteMany({ where });
   await db.customer.deleteMany({ where });
+  await db.expense.deleteMany({ where });
+  await db.expenseCategory.deleteMany({ where });
   await db.paymentMethod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
   await db.session.deleteMany({ where: { userId: business.userId } });
