@@ -143,6 +143,10 @@ _Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
 En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
 _Evitar_: gastos operativos
 
+**Salidas del Flujo de caja**:
+En Flujo de caja, la suma de los gastos del periodo por la fecha del gasto, repartida por medio de pago. El flujo neto es las entradas menos las salidas. Las compras, los retiros de caja y las devoluciones no son salidas.
+_Evitar_: egresos, salidas de efectivo (una salida es también de stock)
+
 **Categoría de gasto**:
 Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella, sin distinguir mayúsculas. Cada negocio empieza con una lista inicial que el propietario edita: agrega, renombra (el nombre nuevo sale también en los gastos viejos), desactiva y activa. Una desactivada no se escoge al registrar, y sus gastos la conservan y siguen en la lista, el filtro y los reportes. Solo se borra la que no tiene gastos.
 _Evitar_: categoría (a secas, que es de productos), rubro, concepto

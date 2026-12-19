@@ -47,6 +47,4 @@ Cada registro deja `expense.created` en la Auditoría («Gasto registrado»), en
 
 - **Pérdidas y ganancias (#577):** «Gastos de operación» suma los gastos del período por su fecha, con una línea por categoría (también las desactivadas) y una tarjeta con barras por categoría; la ganancia neta y el margen neto los descuentan. «Ver gastos» abre esta lista con el mismo rango (y la tienda, si hay una elegida). Con una tienda elegida cuentan solo sus gastos y sale la nota «No incluye los gastos generales del negocio»; con todas, todos. El Excel trae los gastos por período y por categoría. Ver [reportes](../reportes/README.md).
 
-## Pendiente
-
-Flujo de caja (#578).
+- **Flujo de caja (#578):** las salidas son los gastos del período por su fecha, por período y por medio de pago, y el flujo neto es las entradas menos las salidas. Las compras, los retiros de caja y las devoluciones no cuentan como salidas. Con una tienda elegida cuentan solo sus gastos y sale la misma nota; con todas, todos. La web agrega la tarjeta «Salidas por medio de pago» y el Excel las salidas por medio de pago. Ver [reportes](../reportes/README.md).
