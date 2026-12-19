@@ -1,0 +1,9 @@
+SELECT c.name AS categoria, c.is_active AS activa, coalesce(s.name, 'Todo el negocio') AS tienda, sum(e.amount) AS total FROM expenses e JOIN expense_categories c ON c.id = e.category_id JOIN organizations o ON o.id = e.organization_id LEFT JOIN stores s ON s.id = e.store_id WHERE o.name = 'Pos Demo Org' AND NOT e.is_deleted AND e.expense_date BETWEEN '2026-11-19' AND '2026-12-19' GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+     categoria      | activa |        tienda        |  total   
+--------------------+--------+----------------------+----------
+ Arriendo           | t      | Todo el negocio      | 25000.00
+ Servicios públicos | t      | Store Central        |  8000.00
+ Publicidad         | f      | Todo el negocio      |  6000.00
+ Transporte         | t      | Store Sucursal Norte |  3500.00
+(4 rows)
+
