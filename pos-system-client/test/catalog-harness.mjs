@@ -19,6 +19,8 @@ export const ID = {
   categoryA: '00000000-0000-4000-8000-0000000000a1',
   storeA: '00000000-0000-4000-8000-0000000000a2',
   cashRegister: '00000000-0000-4000-8000-0000000000be',
+  expenseCategory: '00000000-0000-4000-8000-0000000000bf',
+  expense: '00000000-0000-4000-8000-0000000000c0',
 };
 
 export const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', storeId: null };
@@ -57,6 +59,13 @@ const records = {
   supplier: () => ({
     id: ID.supplier, organizationId: 'org-b', name: 'Proveedor B', email: 'p@example.com', taxId: '900',
     isActive: true, isDeleted: false, _count: { purchases: 0 },
+  }),
+  expenseCategory: () => ({ id: ID.expenseCategory, organizationId: 'org-b', name: 'Arriendo', isActive: true, isDeleted: false }),
+  expense: () => ({
+    id: ID.expense, organizationId: 'org-b', expenseDate: new Date('2026-12-19T00:00:00Z'), amount: dec(5000),
+    categoryId: ID.expenseCategory, paymentMethodId: ID.paymentMethod, storeId: null, notes: null, isDeleted: false,
+    createdAt: new Date('2026-12-19T15:00:00Z'), category: { id: ID.expenseCategory, name: 'Arriendo' },
+    paymentMethod: { id: ID.paymentMethod, name: 'Efectivo', type: 'CASH' }, store: null, createdBy: { id: 'admin-b', name: 'Propietario B' },
   }),
   paymentMethod: () => ({ id: ID.paymentMethod, organizationId: 'org-b', name: 'Efectivo', type: 'CASH', isActive: true, isDeleted: false }),
   seller: () => ({ id: ID.seller, organizationId: 'org-b', userId: null, name: 'Vendedor B', isActive: true, isDeleted: false }),
