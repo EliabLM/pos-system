@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import type { ExpenseView } from "@/actions/expense"
-import { IconPlus } from "@tabler/icons-react"
+import { IconPlus, IconTags } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useExpenses } from "@/hooks/useExpenses"
@@ -13,11 +13,13 @@ import ExpensesTable from "./expenses-table"
 import ExpenseCards from "./expense-cards"
 import DeleteExpenseDialog from "./delete-expense-dialog"
 import ExpenseDialog from "./expense-dialog"
+import ExpenseCategoriesDialog from "./expense-categories-dialog"
 import ExpenseFiltersBar from "./expense-filters-bar"
 import { expenseSearch, hasActiveFilters, parseExpenseFilters, type ExpenseFilters } from "./expense-filters"
 
 export default function ExpensesList() {
   const [recording, setRecording] = useState(false)
+  const [managing, setManaging] = useState(false)
   const [editing, setEditing] = useState<ExpenseView | null>(null)
   const [deleting, setDeleting] = useState<ExpenseView | null>(null)
   const router = useRouter()
@@ -48,10 +50,16 @@ export default function ExpensesList() {
                 Lo que pagas por operar tu negocio. No pasa por la caja ni pide turno
               </CardDescription>
             </div>
-            <Button onClick={() => setRecording(true)}>
-              <IconPlus className="mr-2 h-4 w-4" />
-              Registrar gasto
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setManaging(true)}>
+                <IconTags className="mr-2 h-4 w-4" />
+                Categorías
+              </Button>
+              <Button onClick={() => setRecording(true)}>
+                <IconPlus className="mr-2 h-4 w-4" />
+                Registrar gasto
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -93,6 +101,7 @@ export default function ExpensesList() {
         </CardContent>
       </Card>
       <ExpenseDialog open={recording} onOpenChange={setRecording} />
+      <ExpenseCategoriesDialog open={managing} onOpenChange={setManaging} />
       <ExpenseDialog
         open={!!editing}
         expense={editing}

@@ -3,6 +3,11 @@ import { after, before, test } from 'node:test';
 import { businessDayKey } from '@pos/core/business-day';
 import { RuleError } from '@pos/core/errors';
 import {
+  createExpenseCategory,
+  deleteExpenseCategory,
+  updateExpenseCategory,
+} from '@pos/core/expense-categories';
+import {
   deleteExpense,
   listExpenseCategories,
   listExpenses,
@@ -181,4 +186,27 @@ test('editar y borrar a la vez sobre el mismo gasto no se bloquea: se esperan y 
   const audits = await db.auditLog.findMany({ where: { targetId: target.id } });
   const deletes = audits.filter((row) => row.action === 'SOFT_DELETE');
   assert.equal(deletes.length, 1);
+});
+
+test('con la conexión de la web (RLS), un negocio no renombra ni borra la categoría de gasto del otro, y crea la suya aunque se llame igual', async () => {
+  const name = `${NOTE} Empaques`;
+  const mine = await as(demo, () => app.$transaction((tx) => createExpenseCategory(tx, owner(demo), { name })));
+  const theirs = await as(isolation, () => app.$transaction((tx) => createExpenseCategory(tx, owner(isolation), { name: name.toUpperCase() })));
+
+  await assert.rejects(
+    as(demo, () => app.$transaction((tx) => updateExpenseCategory(tx, owner(demo), theirs.id, { name: 'Robada' }))),
+    (error) => error instanceof RuleError && error.kind === 'NOT_FOUND',
+  );
+  await assert.rejects(
+    as(demo, () => app.$transaction((tx) => deleteExpenseCategory(tx, owner(demo), theirs.id))),
+    (error) => error instanceof RuleError && error.kind === 'NOT_FOUND',
+  );
+  await assert.rejects(
+    as(demo, () => app.$transaction((tx) => createExpenseCategory(tx, owner(demo), { name: name.toLowerCase() }))),
+    (error) => error instanceof RuleError && error.kind === 'CONFLICT',
+  );
+  await as(demo, () => app.$transaction((tx) => deleteExpenseCategory(tx, owner(demo), mine.id)));
+  await as(isolation, () => app.$transaction((tx) => deleteExpenseCategory(tx, owner(isolation), theirs.id)));
+  await db.auditLog.deleteMany({ where: { targetType: 'expense_category', targetId: { in: [mine.id, theirs.id] } } });
+  await db.expenseCategory.deleteMany({ where: { id: { in: [mine.id, theirs.id] } } });
 });
