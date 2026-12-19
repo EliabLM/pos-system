@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { businessDayKey } from '@pos/core/business-day';
 import { RuleError } from '@pos/core/errors';
-import { deleteExpense, listExpenseCategories, listExpenses, recordExpense, updateExpense } from '@pos/core/expenses';
+import {
+  deleteExpense,
+  listExpenseCategories,
+  listExpenses,
+  NO_STORE,
+  RANGE_MESSAGE,
+  recordExpense,
+  updateExpense,
+} from '@pos/core/expenses';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
@@ -105,6 +113,37 @@ test('con la conexión de la web (RLS), un negocio no ve ni usa los gastos ni la
       }),
     ),
     'la política de la base rechaza escribir en otra organización',
+  );
+});
+
+test('con la conexión de la web (RLS), los filtros combinan fechas, categoría y tienda, y el total es el de lo filtrado', async () => {
+  const store = await db.store.findFirstOrThrow({ where: { organizationId: demo.organizationId, isDeleted: false } });
+  const other = await db.expenseCategory.findFirstOrThrow({ where: { organizationId: demo.organizationId, name: 'Otros' } });
+  const day = '2026-01-15';
+  const inStore = await record(demo, { expenseDate: day, amount: 300, storeId: store.id });
+  const general = await record(demo, { expenseDate: day, amount: 700 });
+  const generalOther = await record(demo, { expenseDate: day, amount: 50, categoryId: other.id });
+  await record(demo, { expenseDate: '2026-01-16', amount: 9 });
+  const run = (filters: object, t: Tenant = demo) =>
+    as(t, () => listExpenses(app, owner(t), filters, { limit: 100 }));
+  const ids = (page: { data: { id: string }[] }) => page.data.map(({ id }) => id).sort();
+
+  const none = await run({ from: day, to: day, storeId: NO_STORE });
+  assert.deepEqual(ids(none), [general.id, generalOther.id].sort());
+  assert.deepEqual(none.summary, { count: 2, total: 750 });
+
+  const byStore = await run({ from: day, to: day, storeId: store.id });
+  assert.deepEqual(ids(byStore), [inStore.id]);
+
+  const byCategory = await run({ from: day, to: day, storeId: NO_STORE, categoryId: other.id });
+  assert.deepEqual(byCategory.summary, { count: 1, total: 50 });
+
+  const foreign = await run({ from: day, to: day, categoryId: isolation.categoryId });
+  assert.deepEqual(foreign.summary, { count: 0, total: 0 });
+
+  await assert.rejects(
+    run({ from: '2026-01-16', to: day }),
+    (error) => error instanceof RuleError && error.message === RANGE_MESSAGE,
   );
 });
 

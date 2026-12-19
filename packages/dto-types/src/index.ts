@@ -618,7 +618,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda, y el total de lo filtrado. Solo el propietario */
+        /** Gastos del más reciente al más antiguo por día del gasto, con filtros por fechas, categoría y tienda (none para los de todo el negocio), y el total de lo filtrado. 422 si la fecha inicial es posterior a la final. Solo el propietario */
         get: operations["listExpenses"];
         put?: never;
         /** Registrar un gasto. No pasa por la caja ni pide turno abierto; queda en la Auditoría. 422 con monto de cero o menos, fecha futura, medio de pago inactivo o de tipo crédito, categoría inactiva o tienda que no es de la organización. Solo el propietario */
@@ -7502,8 +7502,8 @@ export interface operations {
                 to?: string;
                 /** @description Solo los de esta categoría de gasto */
                 categoryId?: string;
-                /** @description Solo los de esta tienda */
-                storeId?: string;
+                /** @description Solo los de esta tienda; `none` trae solo los de todo el negocio, los que no tienen tienda */
+                storeId?: string | "none";
             };
             header?: never;
             path?: never;

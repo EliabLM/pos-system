@@ -253,6 +253,56 @@ describe('gastos por HTTP', () => {
       expect(byCategory.body.summary).toEqual({ count: 1, total: 50 });
     });
 
+    it('storeId=none trae solo los de todo el negocio, y se combina con fechas y categoría', async () => {
+      const day = addDaysToBusinessDay(today, -70);
+      await record(expense(betaBooks, { expenseDate: day, amount: 300, storeId: beta.store.id }), betaOwner);
+      const general = await record(expense(betaBooks, { expenseDate: day, amount: 700 }), betaOwner);
+      const generalAds = await record(expense(betaBooks, { expenseDate: day, amount: 50, categoryId: betaBooks.ads }), betaOwner);
+      await record(expense(betaBooks, { expenseDate: addDaysToBusinessDay(day, -1), amount: 5 }), betaOwner);
+
+      const none = await list({ from: day, to: day, storeId: 'none' }, betaOwner);
+      const noneAds = await list({ from: day, to: day, storeId: 'none', categoryId: betaBooks.ads }, betaOwner);
+
+      expect(none.status).toBe(200);
+      expect(none.body.data.map((row: { id: string }) => row.id)).toEqual([generalAds.body.id, general.body.id]);
+      expect(none.body.data.every((row: { store: unknown }) => row.store === null)).toBe(true);
+      expect(none.body.summary).toEqual({ count: 2, total: 750 });
+      expect(noneAds.body.summary).toEqual({ count: 1, total: 50 });
+    });
+
+    it('una categoría desactivada sigue filtrando sus gastos viejos', async () => {
+      const day = addDaysToBusinessDay(today, -75);
+      const old = await record(expense(betaBooks, { expenseDate: day, amount: 80 }), betaOwner);
+      await db.expense.update({ where: { id: old.body.id }, data: { categoryId: betaBooks.retired } });
+
+      const res = await list({ from: day, to: day, categoryId: betaBooks.retired }, betaOwner);
+
+      expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([old.body.id]);
+      expect(res.body.summary).toEqual({ count: 1, total: 80 });
+    });
+
+    it('con la categoría o la tienda de otra organización no trae nada', async () => {
+      const day = addDaysToBusinessDay(today, -80);
+      await record(expense(alphaBooks, { expenseDate: day, amount: 11 }));
+      await record(expense(betaBooks, { expenseDate: day, amount: 22, storeId: beta.store.id }), betaOwner);
+
+      const byCategory = await list({ from: day, to: day, categoryId: betaBooks.rent });
+      const byStore = await list({ from: day, to: day, storeId: beta.store.id });
+
+      expect(byCategory.body.data).toEqual([]);
+      expect(byCategory.body.summary).toEqual({ count: 0, total: 0 });
+      expect(byStore.body.data).toEqual([]);
+      expect(byStore.body.summary).toEqual({ count: 0, total: 0 });
+    });
+
+    it('una fecha inicial posterior a la final es 422, y un storeId que no es uuid ni none también', async () => {
+      const inverted = await list({ from: today, to: addDaysToBusinessDay(today, -1) });
+      const bad = await list({ storeId: 'todas' });
+
+      expect(inverted.status).toBe(422);
+      expect(bad.status).toBe(422);
+    });
+
     it('pagina con el cursor sin repetir ni saltar gastos, y el total es el de todas las páginas', async () => {
       const day = addDaysToBusinessDay(today, -50);
       const ids: string[] = [];
