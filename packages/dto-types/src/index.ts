@@ -1444,7 +1444,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Flujo de caja: lo cobrado por periodo y por medio de pago. Solo el propietario; el administrador recibe 403 */
+        /** Flujo de caja: entradas, salidas (gastos) y neto por periodo y por medio de pago. Solo el propietario; el administrador recibe 403 */
         get: operations["getCashFlowReport"];
         put?: never;
         post?: never;
@@ -2877,7 +2877,7 @@ export interface components {
             summary: {
                 /** @description Lo cobrado, en pesos colombianos (COP) */
                 cashInflows: number;
-                /** @description Salidas: hoy no se registra ninguna, siempre 0, en pesos colombianos (COP) */
+                /** @description Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP) */
                 cashOutflows: number;
                 /** @description Entradas menos salidas, en pesos colombianos (COP) */
                 netCashFlow: number;
@@ -2888,8 +2888,15 @@ export interface components {
                     /** @description Lo cobrado, en pesos colombianos (COP) */
                     amount: number;
                 }[];
+                /** @description Lo gastado con cada medio de pago, del mayor al menor */
+                outflowsByMethod: {
+                    /** @description Nombre del medio de pago */
+                    method: string;
+                    /** @description Lo gastado, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date

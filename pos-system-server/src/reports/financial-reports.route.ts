@@ -20,17 +20,22 @@ const cashFlowReport = component(
   z.object({
     summary: z.object({
       cashInflows: cop('Lo cobrado'),
-      cashOutflows: cop('Salidas: hoy no se registra ninguna, siempre 0'),
+      cashOutflows: cop(
+        'Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan',
+      ),
       netCashFlow: cop('Entradas menos salidas'),
       cashByMethod: z
         .array(z.object({ method: z.string().describe('Nombre del medio de pago'), amount: cop('Lo cobrado') }))
         .describe('Lo cobrado con cada medio de pago, del mayor al menor'),
+      outflowsByMethod: z
+        .array(z.object({ method: z.string().describe('Nombre del medio de pago'), amount: cop('Lo gastado') }))
+        .describe('Lo gastado con cada medio de pago, del mayor al menor'),
     }),
     data: z
       .array(z.object({ period, inflows: cop('Entradas'), outflows: cop('Salidas'), net: cop('Neto') }))
-      .describe(`${GROUPING}. Solo los periodos con pagos, del más antiguo al más reciente`),
+      .describe(`${GROUPING}. Solo los periodos con pagos o gastos, del más antiguo al más reciente`),
   }),
-  'Flujo de caja: cada pago cuenta el día en que se pagó y el medio Crédito no cuenta, porque es deuda',
+  'Flujo de caja: cada pago cuenta el día en que se pagó y el medio Crédito no cuenta, porque es deuda; cada gasto cuenta el día del gasto',
 );
 
 const profitLossReport = component(
@@ -113,7 +118,7 @@ export const createFinancialReportRoutes = (actors: ActorResolver) => {
       path: '/reports/financial/cash-flow',
       operationId: 'getCashFlowReport',
       tag: TAG,
-      summary: `Flujo de caja: lo cobrado por periodo y por medio de pago. ${OWNER_ONLY}`,
+      summary: `Flujo de caja: entradas, salidas (gastos) y neto por periodo y por medio de pago. ${OWNER_ONLY}`,
       access: 'session',
       query: reportQuery,
       responses: { 200: { description: 'El reporte', schema: cashFlowReport } },

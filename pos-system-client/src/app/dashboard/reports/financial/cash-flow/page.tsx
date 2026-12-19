@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import {
   IconCashBanknote,
   IconTrendingUp,
@@ -9,6 +10,7 @@ import {
   IconCash,
   IconArrowUp,
   IconArrowDown,
+  IconReceipt,
 } from '@tabler/icons-react';
 import { subDays, format } from 'date-fns';
 import {
@@ -32,6 +34,11 @@ import { ReportFilters } from '@/app/dashboard/reports/components/report-filters
 import { useCashFlowReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
 import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { rangeDays } from '@/app/dashboard/reports/components/report-range';
+import { cashFlowExcelRows, formatCashFlowMoney } from './cash-flow-excel';
+
+const STORE_NOTE = 'No incluye los gastos generales del negocio';
+const NOT_COUNTED = 'Las compras, los retiros de caja y las devoluciones no cuentan como salidas.';
 
 export default function CashFlowReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState({
@@ -49,13 +56,10 @@ export default function CashFlowReportPage(): React.ReactElement {
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
 
-  const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-    }).format(value);
-  };
+  const formatCurrency = formatCashFlowMoney;
+  const outflowsByMethod = reportData?.summary?.outflowsByMethod ?? [];
+  const range = rangeDays(dateRange);
+  const expensesHref = `/dashboard/expenses?from=${range.from}&to=${range.to}${storeId ? `&store=${storeId}` : ''}`;
 
   const chartData = useMemo(() => {
     if (!reportData?.data) return [];
@@ -77,15 +81,10 @@ export default function CashFlowReportPage(): React.ReactElement {
     'hsl(24 95% 53%)',
   ];
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'financialCashFlow'> => ({
-      periodo: item.period,
-      entradas: formatCurrency(item.inflows),
-      salidas: formatCurrency(item.outflows),
-      flujo_neto: formatCurrency(item.net),
-    }));
-  }, [reportData]);
+  const excelData = useMemo(
+    (): ReportRow<'financialCashFlow'>[] => (reportData?.data ? cashFlowExcelRows(reportData) : []),
+    [reportData]
+  );
 
   const handleExportExcel = (): void => {
     exportToExcel(excelData, {
@@ -100,7 +99,7 @@ export default function CashFlowReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Flujo de Caja"
-        description="Entradas y salidas de efectivo por método de pago, según la fecha de cada pago, con flujo neto"
+        description="Lo que cobraste y los gastos que pagaste, por medio de pago, con el flujo neto"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
         exportDisabled={!reportData || isPlaceholderData}
@@ -137,7 +136,7 @@ export default function CashFlowReportPage(): React.ReactElement {
               icon={<IconTrendingUp className="size-5 text-green-600" />}
             />
             <KpiCard
-              title="Salidas de Efectivo"
+              title="Salidas (gastos)"
               value={formatCurrency(reportData.summary.cashOutflows)}
               icon={<IconTrendingDown className="size-5 text-red-600" />}
             />
@@ -356,6 +355,51 @@ export default function CashFlowReportPage(): React.ReactElement {
         {reportData?.summary && (
           <Card>
             <CardHeader>
+              <div className="flex items-center gap-2">
+                <IconReceipt className="size-5 text-primary" />
+                <CardTitle>Salidas por medio de pago</CardTitle>
+              </div>
+              <CardDescription>
+                {storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos de todo el negocio'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {outflowsByMethod.length > 0 ? (
+                <ul className="space-y-3" aria-label="Salidas por medio de pago">
+                  {outflowsByMethod.map((method, index) => (
+                    <li key={method.method} className="flex items-center justify-between gap-3 border-b pb-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className="size-4 shrink-0 rounded-full"
+                          style={{ backgroundColor: pieColors[index % pieColors.length] }}
+                        />
+                        <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{method.method}</span>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-bold">{formatCurrency(method.amount)}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {((method.amount / (reportData.summary?.cashOutflows || 1)) * 100).toFixed(1)}%
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-center text-sm text-muted-foreground">No registraste gastos en este período.</p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <Link href={expensesHref} className="font-medium text-primary underline-offset-4 hover:underline">
+                  Ver gastos
+                </Link>
+                <span className="text-muted-foreground">{NOT_COUNTED}</span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {reportData?.summary && (
+          <Card>
+            <CardHeader>
               <CardTitle>Resumen de Flujo de Caja</CardTitle>
               <CardDescription>
                 Cálculo del flujo neto de efectivo
@@ -379,10 +423,10 @@ export default function CashFlowReportPage(): React.ReactElement {
                   <div className="flex items-center gap-2">
                     <IconArrowDown className="size-4 text-red-600" />
                     <span className="font-medium text-red-900 dark:text-red-100">
-                      Salidas de Efectivo
+                      Salidas (gastos)
                     </span>
                   </div>
-                  <span className="text-lg font-bold text-red-600">
+                  <span className="text-lg font-bold text-red-600" data-testid="cash-flow-outflows">
                     {formatCurrency(reportData.summary.cashOutflows)}
                   </span>
                 </div>
@@ -391,20 +435,18 @@ export default function CashFlowReportPage(): React.ReactElement {
                   <span className="font-semibold text-blue-900 dark:text-blue-100">
                     Flujo Neto de Efectivo
                   </span>
-                  <span className={`text-2xl font-bold ${reportData.summary.netCashFlow >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <span
+                    className={`text-2xl font-bold ${reportData.summary.netCashFlow >= 0 ? 'text-green-600' : 'text-red-600'}`}
+                    data-testid="cash-flow-net"
+                  >
                     {formatCurrency(reportData.summary.netCashFlow)}
                   </span>
                 </div>
 
-                {reportData.summary.cashOutflows === 0 && (
-                  <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-950 rounded-md">
-                    <p className="text-sm text-amber-900 dark:text-amber-100">
-                      <span className="font-semibold">Nota:</span> Las salidas de efectivo
-                      (compras a proveedores) no están implementadas en el sistema actual.
-                      El flujo neto refleja únicamente las entradas por ventas.
-                    </p>
-                  </div>
-                )}
+                <p className="pt-1 text-xs text-muted-foreground">
+                  {NOT_COUNTED}
+                  {storeId && ` ${STORE_NOTE}.`}
+                </p>
               </div>
             </CardContent>
           </Card>

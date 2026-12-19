@@ -12,6 +12,10 @@ const outdir = join(client, 'node_modules', '.cache', 'report-export-test');
 
 const rows = [];
 const report = { data: [] };
+const cashFlow = {
+  data: [],
+  summary: { cashInflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
+};
 const profitLoss = {
   data: [],
   summary: {
@@ -32,7 +36,7 @@ const reports = [
   ['sales/by-product', 'useSalesByProduct', rows],
   ['sales/by-category', 'useSalesByCategory', rows],
   ['sales/by-payment', 'useSalesByPayment', rows],
-  ['financial/cash-flow', 'useCashFlowReport', report],
+  ['financial/cash-flow', 'useCashFlowReport', cashFlow],
   ['financial/profit-loss', 'useProfitLossReport', profitLoss],
   ['financial/profitability', 'useProfitabilityReport', { byProduct: [], byCategory: [] }],
   ['inventory/movements', 'useStockMovementsReport', report],
