@@ -11177,7 +11177,7 @@
         "tags": [
           "Reportes"
         ],
-        "summary": "Pérdidas y ganancias: vendido, costo y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403",
+        "summary": "Pérdidas y ganancias: vendido, costo, gastos de operación y ganancia, en total y por periodo. Solo el propietario; el administrador recibe 403",
         "security": [
           {
             "sessionCookie": []
@@ -17261,11 +17261,36 @@
               },
               "operatingExpenses": {
                 "type": "number",
-                "description": "Gastos de operación: hoy no se registran, siempre 0, en pesos colombianos (COP)"
+                "description": "Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP)"
+              },
+              "expensesByCategory": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "categoryId": {
+                      "type": "string",
+                      "description": "Categoría de gasto, también si está desactivada"
+                    },
+                    "categoryName": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Gastado en la categoría, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "categoryId",
+                    "categoryName",
+                    "amount"
+                  ]
+                },
+                "description": "Los gastos de operación por categoría, de la mayor a la menor"
               },
               "netProfit": {
                 "type": "number",
-                "description": "Ganancia neta, en pesos colombianos (COP)"
+                "description": "Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP)"
               },
               "netMargin": {
                 "type": "number",
@@ -17278,6 +17303,7 @@
               "grossProfit",
               "grossMargin",
               "operatingExpenses",
+              "expensesByCategory",
               "netProfit",
               "netMargin"
             ]
@@ -17305,6 +17331,10 @@
                   "type": "number",
                   "description": "Ganancia bruta, en pesos colombianos (COP)"
                 },
+                "operatingExpenses": {
+                  "type": "number",
+                  "description": "Gastos de operación, en pesos colombianos (COP)"
+                },
                 "netProfit": {
                   "type": "number",
                   "description": "Ganancia neta, en pesos colombianos (COP)"
@@ -17315,10 +17345,11 @@
                 "revenue",
                 "cogs",
                 "grossProfit",
+                "operatingExpenses",
                 "netProfit"
               ]
             },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, del más antiguo al más reciente"
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente"
           }
         },
         "required": [

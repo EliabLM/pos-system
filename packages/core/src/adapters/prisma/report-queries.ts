@@ -162,6 +162,34 @@ export const dailySales = (db: RawDb, scope: SaleScope): Promise<DailySalesRow[]
     ORDER BY per_day.d`;
 };
 
+export interface DailyExpenseRow {
+  day: string;
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+}
+
+export const dailyExpensesByCategory = (
+  db: RawDb,
+  scope: Pick<SaleScope, 'organizationId' | 'startDate' | 'endDate' | 'storeId'>,
+): Promise<DailyExpenseRow[]> => {
+  const storeId = scope.storeId ?? null;
+  return db.$queryRaw<DailyExpenseRow[]>`
+    SELECT to_char(e.expense_date, 'YYYY-MM-DD') AS day,
+           ec.id::text AS "categoryId",
+           ec.name AS "categoryName",
+           sum(e.amount)::float8 AS amount
+    FROM expenses e
+    JOIN expense_categories ec ON ec.id = e.category_id AND ec.organization_id = e.organization_id
+    WHERE e.organization_id = ${scope.organizationId}::uuid
+      AND e.is_deleted = false
+      AND (${storeId}::uuid IS NULL OR e.store_id = ${storeId}::uuid)
+      AND e.expense_date >= ${toBusinessDay(scope.startDate)}::date
+      AND e.expense_date <= ${toBusinessDay(scope.endDate)}::date
+    GROUP BY 1, 2, 3
+    ORDER BY 1`;
+};
+
 export interface SellerSalesRow {
   sellerId: string;
   sellerName: string;

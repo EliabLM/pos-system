@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { toBusinessDay, type BusinessPeriod } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import {
+  dailyExpensesByCategory,
   dailyPaymentsByMethod,
   dailySales,
   periodOfDay,
@@ -90,6 +91,12 @@ export async function getCashFlowReport(
   };
 }
 
+export interface ExpenseCategoryTotal {
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+}
+
 export interface ProfitLossReport {
   summary: {
     totalRevenue: number;
@@ -97,6 +104,7 @@ export interface ProfitLossReport {
     grossProfit: number;
     grossMargin: number;
     operatingExpenses: number;
+    expensesByCategory: ExpenseCategoryTotal[];
     netProfit: number;
     netMargin: number;
   };
@@ -105,6 +113,7 @@ export interface ProfitLossReport {
     revenue: number;
     cogs: number;
     grossProfit: number;
+    operatingExpenses: number;
     netProfit: number;
   }>;
 }
@@ -116,30 +125,52 @@ export async function getProfitLossReport(
 ): Promise<ProfitLossReport> {
   assertOwner(actor);
   const period = periodFor(filters);
-  const days = await dailySales(db, scopeOf(actor, filters));
+  const scope = scopeOf(actor, filters);
+  const [days, expenses] = await Promise.all([dailySales(db, scope), dailyExpensesByCategory(db, scope)]);
 
   let revenue = 0;
   let cogs = 0;
-  const periods = new Map<string, { revenue: number; cogs: number }>();
+  let spent = 0;
+  const periods = new Map<string, { revenue: number; cogs: number; expenses: number }>();
+  const rowOf = (day: string) => {
+    const key = periodOfDay(day, period);
+    const row = periods.get(key) ?? { revenue: 0, cogs: 0, expenses: 0 };
+    periods.set(key, row);
+    return row;
+  };
   for (const day of days) {
     revenue += day.revenue;
     cogs += day.cost;
-    const key = periodOfDay(day.day, period);
-    const row = periods.get(key) ?? { revenue: 0, cogs: 0 };
-    periods.set(key, { revenue: row.revenue + day.revenue, cogs: row.cogs + day.cost });
+    const row = rowOf(day.day);
+    row.revenue += day.revenue;
+    row.cogs += day.cost;
+  }
+  const categories = new Map<string, ExpenseCategoryTotal>();
+  for (const expense of expenses) {
+    spent += expense.amount;
+    rowOf(expense.day).expenses += expense.amount;
+    const category = categories.get(expense.categoryId) ?? {
+      categoryId: expense.categoryId,
+      categoryName: expense.categoryName,
+      amount: 0,
+    };
+    category.amount += expense.amount;
+    categories.set(expense.categoryId, category);
   }
 
   const profit = revenue - cogs;
-  const margin = round2(percentOf(profit, revenue));
   return {
     summary: {
       totalRevenue: round2(revenue),
       costOfGoodsSold: round2(cogs),
       grossProfit: round2(profit),
-      grossMargin: margin,
-      operatingExpenses: 0,
-      netProfit: round2(profit),
-      netMargin: margin,
+      grossMargin: round2(percentOf(profit, revenue)),
+      operatingExpenses: round2(spent),
+      expensesByCategory: [...categories.values()]
+        .map((category) => ({ ...category, amount: round2(category.amount) }))
+        .sort((a, b) => b.amount - a.amount || a.categoryName.localeCompare(b.categoryName, 'es')),
+      netProfit: round2(profit - spent),
+      netMargin: round2(percentOf(profit - spent, revenue)),
     },
     data: [...periods.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -148,7 +179,8 @@ export async function getProfitLossReport(
         revenue: round2(row.revenue),
         cogs: round2(row.cogs),
         grossProfit: round2(row.revenue - row.cogs),
-        netProfit: round2(row.revenue - row.cogs),
+        operatingExpenses: round2(row.expenses),
+        netProfit: round2(row.revenue - row.cogs - row.expenses),
       })),
   };
 }
