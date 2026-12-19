@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import type { ExpenseView } from "@/actions/expense"
 import { IconPlus } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
@@ -12,14 +13,29 @@ import ExpensesTable from "./expenses-table"
 import ExpenseCards from "./expense-cards"
 import DeleteExpenseDialog from "./delete-expense-dialog"
 import ExpenseDialog from "./expense-dialog"
+import ExpenseFiltersBar from "./expense-filters-bar"
+import { expenseSearch, hasActiveFilters, parseExpenseFilters, type ExpenseFilters } from "./expense-filters"
 
 export default function ExpensesList() {
   const [recording, setRecording] = useState(false)
   const [editing, setEditing] = useState<ExpenseView | null>(null)
   const [deleting, setDeleting] = useState<ExpenseView | null>(null)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const today = businessDayKey(new Date())
-  const { data, isLoading, isFetching, isError, error } = useExpenses({ from: today, to: today })
+  const filters = useMemo(() => parseExpenseFilters(new URLSearchParams(searchParams.toString()), today), [searchParams, today])
+  const filtered = hasActiveFilters(filters, today)
+  const apply = useCallback(
+    (next: ExpenseFilters) => {
+      const search = expenseSearch(next, today)
+      router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false })
+    },
+    [router, pathname, today],
+  )
+  const { data, isLoading, isFetching, isError, error } = useExpenses(filters)
   const expenses = data?.data ?? []
+  const emptyMessage = filtered ? "No hay gastos con estos filtros." : "No has registrado gastos hoy."
 
   return (
     <div className="space-y-4 p-4 pt-6 md:p-8">
@@ -39,8 +55,14 @@ export default function ExpensesList() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          <ExpenseFiltersBar
+            filters={filters}
+            active={filtered}
+            onChange={apply}
+            onClear={() => apply({ from: today, to: today, categoryId: undefined, storeId: undefined })}
+          />
           <div className="rounded-md border p-4" aria-live="polite">
-            <p className="text-sm text-muted-foreground">Total de hoy</p>
+            <p className="text-sm text-muted-foreground">{filtered ? "Total de lo filtrado" : "Total de hoy"}</p>
             <p className="text-2xl font-semibold tabular-nums" data-testid="expenses-total">
               {data ? formatExpenseMoney(data.summary.total) : "—"}
             </p>
@@ -60,12 +82,13 @@ export default function ExpensesList() {
               data={expenses}
               loading={isLoading}
               refreshing={isFetching}
+              emptyMessage={emptyMessage}
               onEdit={setEditing}
               onDelete={setDeleting}
             />
           </div>
           <div className="md:hidden">
-            <ExpenseCards data={expenses} loading={isLoading} onEdit={setEditing} />
+            <ExpenseCards data={expenses} loading={isLoading} emptyMessage={emptyMessage} onEdit={setEditing} />
           </div>
         </CardContent>
       </Card>

@@ -26,11 +26,12 @@ interface ExpensesTableProps {
   data: ExpenseView[]
   loading: boolean
   refreshing: boolean
+  emptyMessage: string
   onEdit: (expense: ExpenseView) => void
   onDelete: (expense: ExpenseView) => void
 }
 
-export default function ExpensesTable({ data, loading, refreshing, onEdit, onDelete }: ExpensesTableProps) {
+export default function ExpensesTable({ data, loading, refreshing, emptyMessage, onEdit, onDelete }: ExpensesTableProps) {
   return (
     <div className="rounded-md border">
       <Table loading={loading} refreshing={refreshing}>
@@ -81,7 +82,7 @@ export default function ExpensesTable({ data, loading, refreshing, onEdit, onDel
           ) : (
             <TableRow>
               <TableMessageCell colSpan={COLUMNS} className="h-24 text-center">
-                No has registrado gastos hoy.
+                {emptyMessage}
               </TableMessageCell>
             </TableRow>
           )}

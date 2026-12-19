@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NO_STORE } from '@pos/core/expenses';
 import { idSchema } from '../common.schemas';
 
 const businessDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa una fecha AAAA-MM-DD');
@@ -37,7 +38,7 @@ export const expenseFiltersSchema = z
     from: businessDay.optional(),
     to: businessDay.optional(),
     categoryId: idSchema.optional(),
-    storeId: idSchema.optional(),
+    storeId: z.union([z.literal(NO_STORE), idSchema]).optional(),
     cursor: z.string().min(1).max(500).optional(),
     limit: z.number().int().min(1).max(200).optional(),
   })
