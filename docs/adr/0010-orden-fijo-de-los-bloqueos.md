@@ -1,7 +1,7 @@
 # Las escrituras bloquean siempre en el mismo orden
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada con las ventas, los abonos y los turnos; escrita aquí en la limpieza de comentarios (#427, spec #424).
-> **Aplica a:** ventas, abonos, turnos, ventas pendientes, compras y stock en `packages/core/src/adapters/prisma/` (`sales.ts`, `sale-cancel.ts`, `sale-payments.ts`, `pending-sales.ts`, `shift-*.ts`, `purchases.ts`, `stock.ts`, `stock-movements.ts`, `removed-account.ts`), y `updateSale` en `pos-system-client/src/actions/sale/sale.actions.ts`.
+> **Aplica a:** ventas, abonos, turnos, ventas pendientes, compras y stock en `packages/core/src/adapters/prisma/` (`sales.ts`, `sale-cancel.ts`, `sale-payments.ts`, `pending-sales.ts`, `shift-*.ts`, `purchases.ts`, `stock.ts`, `stock-movements.ts`, `removed-account.ts`, `expenses.ts`, `expense-categories.ts`), y `updateSale` en `pos-system-client/src/actions/sale/sale.actions.ts`.
 
 Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas filas. Cada operación bloquea las filas que va a cambiar o de cuyo estado depende, y todas lo hacen en el mismo orden, para que se esperen en lugar de bloquearse entre sí. El precio, el vendedor y el medio de pago se leen sin bloqueo. El orden es:
 
@@ -13,7 +13,7 @@ Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas f
 6. el contador de ventas de la tienda;
 7. los productos, por id (`FOR UPDATE`). Una venta los bloquea antes de insertar sus ítems.
 
-Una compra se bloquea antes que sus productos al recibirla. Una operación que no usa un nivel se lo salta, pero no vuelve atrás.
+Una compra se bloquea antes que sus productos al recibirla. Un gasto (`FOR UPDATE`) y su categoría de gasto (`FOR SHARE` quien registra o mueve un gasto, `FOR UPDATE` quien la renombra, desactiva o borra) son hojas aparte, en ese orden y sin tomar otras filas de esta lista ([0063](./0063-un-gasto-es-del-propietario-y-no-pasa-por-la-caja.md)). Una operación que no usa un nivel se lo salta, pero no vuelve atrás.
 
 **Insertar un ítem también bloquea su producto.** La llave foránea toma `FOR KEY SHARE`, que choca con `FOR UPDATE`. Por eso:
 
