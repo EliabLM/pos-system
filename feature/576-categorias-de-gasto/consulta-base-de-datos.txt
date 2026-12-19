@@ -1,0 +1,27 @@
+-- Consulta de solo lectura a la base local de prueba (datos inventados)
+select c.name, c.is_active, c.is_deleted from expense_categories c where c.organization_id=(select id from organizations where name='Pos Demo Org') and (c.name like 'Bolsas y cajas%' or c.name like 'Temporal%' or c.name like 'Empaques%') order by c.name;
+select a.created_at::timestamp(0) as cuando, a.metadata->>'event' as evento, a.old_values, a.new_values from audit_logs a where a.metadata->>'event' like 'expense_category.%' and a.created_at > now() - interval '3 hours' order by a.created_at;
+
+SET
+          name          | is_active | is_deleted 
+------------------------+-----------+------------
+ Bolsas y cajas celular | f         | f
+ Bolsas y cajas laptop  | f         | f
+ Temporal celular       | t         | t
+ Temporal laptop        | t         | t
+(4 rows)
+
+       cuando        |          evento          |                   old_values                   |             new_values             
+---------------------+--------------------------+------------------------------------------------+------------------------------------
+ 2026-12-19 16:37:21 | expense_category.created |                                                | {"name": "Empaques laptop"}
+ 2026-12-19 16:37:28 | expense_category.updated | {"name": "Empaques laptop"}                    | {"name": "Bolsas y cajas laptop"}
+ 2026-12-19 16:37:30 | expense_category.updated | {"isActive": true}                             | {"isActive": false}
+ 2026-12-19 16:37:34 | expense_category.created |                                                | {"name": "Temporal laptop"}
+ 2026-12-19 16:37:35 | expense_category.deleted | {"name": "Temporal laptop", "isActive": true}  | 
+ 2026-12-19 16:39:54 | expense_category.created |                                                | {"name": "Empaques celular"}
+ 2026-12-19 16:40:00 | expense_category.updated | {"name": "Empaques celular"}                   | {"name": "Bolsas y cajas celular"}
+ 2026-12-19 16:40:04 | expense_category.updated | {"isActive": true}                             | {"isActive": false}
+ 2026-12-19 16:40:07 | expense_category.created |                                                | {"name": "Temporal celular"}
+ 2026-12-19 16:40:08 | expense_category.deleted | {"name": "Temporal celular", "isActive": true} | 
+(10 rows)
+
