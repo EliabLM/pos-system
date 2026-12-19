@@ -1,0 +1,7 @@
+-- consulta de solo lectura a la base local (datos inventados)
+SELECT pm.name AS medio_de_pago, sum(e.amount) AS salidas, count(*) AS gastos FROM expenses e JOIN payment_methods pm ON pm.id = e.payment_method_id WHERE e.organization_id = '<organización de prueba>' AND e.is_deleted = false GROUP BY 1 ORDER BY 2 DESC;
+                  medio_de_pago                   |  salidas   | gastos 
+--------------------------------------------------+------------+--------
+ Transferencia a la cuenta de ahorros del negocio | 7500000.00 |      3
+(1 row)
+
