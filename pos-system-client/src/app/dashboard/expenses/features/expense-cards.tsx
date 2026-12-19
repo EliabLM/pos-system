@@ -1,0 +1,38 @@
+"use client"
+
+import type { ExpenseView } from "@/actions/expense"
+import { formatExpenseDay, formatExpenseMoney, WHOLE_BUSINESS } from "./expense-format"
+
+interface ExpenseCardsProps {
+  data: ExpenseView[]
+  loading: boolean
+}
+
+export default function ExpenseCards({ data, loading }: ExpenseCardsProps) {
+  if (!data.length) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground" aria-busy={loading}>
+        {loading ? "Cargando gastos…" : "No has registrado gastos hoy."}
+      </p>
+    )
+  }
+  return (
+    <ul className="space-y-2" aria-busy={loading}>
+      {data.map((expense) => (
+        <li key={expense.id} className="rounded-md border p-3" data-testid="expense-card">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">{expense.category.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatExpenseDay(expense.expenseDate)} · {expense.paymentMethod.name}
+              </p>
+            </div>
+            <p className="shrink-0 font-semibold tabular-nums">{formatExpenseMoney(expense.amount)}</p>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{expense.store?.name ?? WHOLE_BUSINESS}</p>
+          {expense.notes && <p className="mt-1 break-words text-sm">{expense.notes}</p>}
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -23,6 +23,7 @@ export function NavMain({
     url: string;
     icon?: Icon;
     badge?: number;
+    label?: string;
   }[];
 }) {
   const [quickSaleOpen, setQuickSaleOpen] = useState(false);
@@ -57,6 +58,11 @@ export function NavMain({
                 <SidebarMenuButton tooltip={item.title}>
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
+                  {item.label && (
+                    <span className="ml-auto rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary group-data-[collapsible=icon]:hidden">
+                      {item.label}
+                    </span>
+                  )}
                 </SidebarMenuButton>
                 {!!item.badge && (
                   <SidebarMenuBadge
