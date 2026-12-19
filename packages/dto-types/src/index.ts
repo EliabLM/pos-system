@@ -629,6 +629,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un gasto: deja de verse y de contar en la lista y en los reportes, pero el registro queda en la base. Queda en la Auditoría. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario */
+        delete: operations["deleteExpense"];
+        options?: never;
+        head?: never;
+        /** Corregir un gasto: monto, fecha, categoría, medio de pago, tienda o nota. Las mismas reglas de registrar, pero conserva su categoría, medio o tienda si no los cambias aunque ya estén inactivos. Queda en la Auditoría con lo que cambió. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si fue borrado o es de otra organización. Solo el propietario */
+        patch: operations["updateExpense"];
+        trace?: never;
+    };
     "/api/v1/expense-categories": {
         parameters: {
             query?: never;
@@ -2270,6 +2288,31 @@ export interface components {
             /** @description Tienda de la organización que carga con el gasto; sin ella, todo el negocio */
             storeId?: string | null;
             notes?: string | null;
+        };
+        UpdateExpenseRequest: {
+            /**
+             * Format: date
+             * @description Día del gasto (AAAA-MM-DD, hora de Colombia); no puede ser futuro
+             */
+            expenseDate?: string;
+            /**
+             * Format: uuid
+             * @description Categoría de gasto activa; un gasto conserva la suya aunque se desactive
+             */
+            categoryId?: string;
+            /** @description Monto en COP */
+            amount?: number;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo; nunca uno de tipo `CREDIT`
+             */
+            paymentMethodId?: string;
+            /** @description Tienda de la organización; `null` lo pasa a todo el negocio */
+            storeId?: string | null;
+            notes?: string | null;
+        };
+        ExpenseRemoved: {
+            id: string;
         };
         Health: {
             /** @constant */
@@ -7596,6 +7639,164 @@ export interface operations {
             };
         };
     };
+    deleteExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del gasto */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El gasto borrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del gasto */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description El gasto como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listExpenseCategories: {
         parameters: {
             query?: {
@@ -10779,7 +10980,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "expense.created" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "expense.created" | "expense.updated" | "expense.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo lo que hizo esta persona */
                 userId?: string;
                 /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -12774,6 +12975,7 @@ export type Expense = components['schemas']['Expense'];
 export type ExpenseCategory = components['schemas']['ExpenseCategory'];
 export type ExpenseCategoryPage = components['schemas']['ExpenseCategoryPage'];
 export type ExpensePage = components['schemas']['ExpensePage'];
+export type ExpenseRemoved = components['schemas']['ExpenseRemoved'];
 export type ForceCloseShiftRequest = components['schemas']['ForceCloseShiftRequest'];
 export type Health = components['schemas']['Health'];
 export type ImageUpload = components['schemas']['ImageUpload'];
@@ -12857,6 +13059,7 @@ export type UpdateBrandRequest = components['schemas']['UpdateBrandRequest'];
 export type UpdateBusinessSettingRequest = components['schemas']['UpdateBusinessSettingRequest'];
 export type UpdateCashRegisterRequest = components['schemas']['UpdateCashRegisterRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
+export type UpdateExpenseRequest = components['schemas']['UpdateExpenseRequest'];
 export type UpdateMemberRequest = components['schemas']['UpdateMemberRequest'];
 export type UpdatePaymentMethodRequest = components['schemas']['UpdatePaymentMethodRequest'];
 export type UpdateProductRequest = components['schemas']['UpdateProductRequest'];

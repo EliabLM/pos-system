@@ -47,7 +47,7 @@ describe('gastos por HTTP', () => {
     if (key) pending = pending.set('idempotency-key', key);
     if (query) pending = pending.query(query);
     const res = await (body ? pending.send(body) : pending);
-    assertMatchesContract(contract, res, method, path);
+    assertMatchesContract(contract, res, method, path.replace(/\/expenses\/[^/]+$/, '/expenses/{id}'));
     return res;
   };
 
@@ -297,6 +297,279 @@ describe('gastos por HTTP', () => {
         { id: alphaBooks.ads, name: 'Publicidad', isActive: true },
       ]);
       expect(all.body.data.map((row: { id: string }) => row.id)).toEqual([alphaBooks.rent, alphaBooks.retired, alphaBooks.ads]);
+    });
+  });
+
+  describe('PATCH /expenses/{id}', () => {
+    const patch = (id: string, body: object, cookie = owner) => send('patch', `${EXPENSES}/${id}`, cookie, { body, key: null });
+    const audits = (id: string, event: string) =>
+      db.auditLog.findMany({ where: { targetId: id, metadata: { path: ['event'], equals: event } } });
+    const stored = (id: string) => db.expense.findUniqueOrThrow({ where: { id } });
+
+    it('cambia monto, fecha, categoría, medio, tienda y nota, y devuelve el gasto como quedó', async () => {
+      const created = await record(expense(alphaBooks, { notes: 'Mal anotado' }));
+      const saturday = addDaysToBusinessDay(today, -2);
+
+      const res = await patch(created.body.id, {
+        amount: 90_000,
+        expenseDate: saturday,
+        categoryId: alphaBooks.ads,
+        paymentMethodId: alphaBooks.cash,
+        storeId: alpha.store.id,
+        notes: '  Publicidad de diciembre ',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        ...created.body,
+        amount: 90_000,
+        expenseDate: saturday,
+        category: { id: alphaBooks.ads, name: 'Publicidad' },
+        paymentMethod: { id: alphaBooks.cash, name: 'Efectivo', type: 'CASH' },
+        store: { id: alpha.store.id, name: alpha.store.name },
+        notes: 'Publicidad de diciembre',
+      });
+      expect((await stored(created.body.id)).amount.toNumber()).toBe(90_000);
+    });
+
+    it('lo que no se envía se queda, y storeId y notes en null los vacían', async () => {
+      const created = await record(expense(alphaBooks, { storeId: alpha.store.id, notes: 'Con tienda' }));
+
+      const amountOnly = await patch(created.body.id, { amount: 10 });
+      const cleared = await patch(created.body.id, { storeId: null, notes: null });
+
+      expect(amountOnly.body).toEqual({ ...created.body, amount: 10 });
+      expect(cleared.body).toEqual({ ...created.body, amount: 10, store: null, notes: null });
+    });
+
+    it('queda en la Auditoría solo con lo que cambió, antes y después, en la misma transacción', async () => {
+      const created = await record(expense(alphaBooks, { amount: 80_000, storeId: alpha.store.id }));
+
+      await patch(created.body.id, { amount: 95_000.5, categoryId: alphaBooks.ads, storeId: null });
+
+      const [row, ...others] = await audits(created.body.id, 'expense.updated');
+      expect(others).toEqual([]);
+      expect(row).toMatchObject({
+        actorUserId: alpha.owner.id,
+        organizationId: alpha.organization.id,
+        action: 'UPDATE',
+        targetType: 'expense',
+        metadata: { event: 'expense.updated', channel: 'APP' },
+        oldValues: { amount: 80_000, category: 'Arriendo', store: alpha.store.name },
+        newValues: { amount: 95_000.5, category: 'Publicidad', store: null },
+      });
+      const audit = await send('get', '/api/v1/audit-logs', owner, { query: { event: 'expense.updated' }, key: null });
+      expect(audit.body.data[0]).toMatchObject({ eventLabel: 'Gasto modificado' });
+      expect(audit.body.data[0].description).toMatch(/monto \$\s80\.000 → \$\s95\.000,5/);
+      expect(audit.body.data[0].description).toContain(`categoría Arriendo → Publicidad`);
+      expect(audit.body.data[0].description).toContain(`tienda ${alpha.store.name} → Todo el negocio`);
+    });
+
+    it('un cambio que deja todo igual responde 200 sin escribir ni auditar', async () => {
+      const created = await record(expense(alphaBooks, { notes: 'Igual' }));
+      const before = (await stored(created.body.id)).updatedAt;
+
+      const res = await patch(created.body.id, { amount: 1_200_000.5, notes: 'Igual', categoryId: alphaBooks.rent });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(created.body);
+      expect(await audits(created.body.id, 'expense.updated')).toEqual([]);
+      expect((await stored(created.body.id)).updatedAt).toEqual(before);
+    });
+
+    it('un gasto con la categoría desactivada la conserva al editar otros campos', async () => {
+      const created = await record(expense(alphaBooks, { categoryId: alphaBooks.ads }));
+      await db.expenseCategory.update({ where: { id: alphaBooks.ads }, data: { isActive: false } });
+      try {
+        const sameCategory = await patch(created.body.id, { categoryId: alphaBooks.ads, amount: 77 });
+        const noCategory = await patch(created.body.id, { notes: 'Sigue igual' });
+        const toRetired = await patch(created.body.id, { categoryId: alphaBooks.retired });
+
+        expect(sameCategory.status).toBe(200);
+        expect(noCategory.body.category).toEqual({ id: alphaBooks.ads, name: 'Publicidad' });
+        expect(toRetired.status).toBe(422);
+        expect(toRetired.body.detail).toBe('La categoría de gasto no existe o está inactiva');
+      } finally {
+        await db.expenseCategory.update({ where: { id: alphaBooks.ads }, data: { isActive: true } });
+      }
+    });
+
+    it.each([
+      ['un monto de cero', { amount: 0 }, 'El monto debe ser mayor a 0'],
+      ['más de dos decimales', { amount: 10.005 }, 'El monto admite como mucho dos decimales'],
+      ['una fecha futura', () => ({ expenseDate: addDaysToBusinessDay(today, 1) }), 'La fecha del gasto no puede ser futura'],
+      ['un medio de tipo crédito', () => ({ paymentMethodId: alphaBooks.credit }), 'Un gasto no se paga a crédito'],
+      ['un medio inactivo', () => ({ paymentMethodId: alphaBooks.closedMethod }), 'El medio de pago no existe o está inactivo'],
+      ['un medio de otra organización', () => ({ paymentMethodId: betaBooks.cash }), 'El medio de pago no existe o está inactivo'],
+      ['una categoría de otra organización', () => ({ categoryId: betaBooks.rent }), 'La categoría de gasto no existe o está inactiva'],
+      ['una tienda de otra organización', () => ({ storeId: beta.store.id }), 'La tienda no existe'],
+    ])('rechaza %s con su mensaje y no cambia nada', async (_case, change, message) => {
+      const created = await record(expense(alphaBooks));
+      const body = typeof change === 'function' ? change() : change;
+
+      const res = await patch(created.body.id, body);
+
+      expect(res.status).toBe(422);
+      expect(JSON.stringify(res.body)).toContain(message);
+      expect((await stored(created.body.id)).amount.toNumber()).toBe(1_200_000.5);
+      expect(await audits(created.body.id, 'expense.updated')).toEqual([]);
+    });
+
+    it('un cuerpo vacío o con un campo que no existe es 422', async () => {
+      const created = await record(expense(alphaBooks));
+
+      const empty = await patch(created.body.id, {});
+      const unknown = await patch(created.body.id, { shiftId: randomUUID() });
+      const badId = await patch('no-es-un-uuid', { amount: 1 });
+
+      expect([empty.status, unknown.status, badId.status]).toEqual([422, 422, 422]);
+    });
+
+    it('un gasto borrado, inexistente o de otra organización es 404', async () => {
+      const gone = await record(expense(alphaBooks));
+      await db.expense.update({ where: { id: gone.body.id }, data: { isDeleted: true, deletedAt: new Date() } });
+      const theirs = await record(expense(betaBooks), betaOwner);
+
+      const results = [
+        await patch(gone.body.id, { amount: 1 }),
+        await patch(randomUUID(), { amount: 1 }),
+        await patch(theirs.body.id, { amount: 1 }),
+      ];
+
+      expect(results.map((res) => res.status)).toEqual([404, 404, 404]);
+      expect((await stored(theirs.body.id)).amount.toNumber()).toBe(1_200_000.5);
+    });
+
+    it('el administrador recibe 403 y el gasto no cambia', async () => {
+      const created = await record(expense(alphaBooks));
+
+      const res = await patch(created.body.id, { amount: 1 }, admin);
+
+      expect(res.status).toBe(403);
+      expect((await stored(created.body.id)).amount.toNumber()).toBe(1_200_000.5);
+    });
+
+    it('dos ediciones a la vez se esperan: las dos salen bien y quedan dos auditorías, sin bloqueo mutuo', async () => {
+      const created = await record(expense(alphaBooks, { amount: 100 }));
+
+      const results = await Promise.all([
+        patch(created.body.id, { amount: 200 }),
+        patch(created.body.id, { amount: 300, categoryId: alphaBooks.ads }),
+        patch(created.body.id, { notes: 'a la vez' }),
+      ]);
+
+      expect(results.map((res) => res.status)).toEqual([200, 200, 200]);
+      const rows = await audits(created.body.id, 'expense.updated');
+      expect(rows).toHaveLength(3);
+      const final = await stored(created.body.id);
+      const last = rows.map((row) => row.newValues as Record<string, unknown>).filter((values) => 'amount' in values);
+      expect(last.map((values) => values.amount)).toContain(final.amount.toNumber());
+    });
+  });
+
+  describe('DELETE /expenses/{id}', () => {
+    const remove = (id: string, cookie = owner) => send('delete', `${EXPENSES}/${id}`, cookie, { key: null });
+    const patch = (id: string, body: object) => send('patch', `${EXPENSES}/${id}`, owner, { body, key: null });
+
+    it('lo saca de la lista y del total sin eliminarlo de la base', async () => {
+      const day = addDaysToBusinessDay(today, -70);
+      const kept = await record(expense(alphaBooks, { expenseDate: day, amount: 100 }));
+      const gone = await record(expense(alphaBooks, { expenseDate: day, amount: 200 }));
+
+      const res = await remove(gone.body.id);
+      const page = await list({ from: day, to: day });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id: gone.body.id });
+      expect(page.body.data.map((row: { id: string }) => row.id)).toEqual([kept.body.id]);
+      expect(page.body.summary).toEqual({ count: 1, total: 100 });
+      expect(await db.expense.findUnique({ where: { id: gone.body.id } })).toMatchObject({
+        isDeleted: true,
+        deletedAt: expect.any(Date),
+        amount: expect.anything(),
+      });
+    });
+
+    it('queda en la Auditoría con lo que se borró', async () => {
+      const created = await record(expense(alphaBooks, { amount: 33_000, storeId: alpha.store.id, notes: 'Por error' }));
+
+      await remove(created.body.id);
+
+      const rows = await db.auditLog.findMany({
+        where: { targetId: created.body.id, metadata: { path: ['event'], equals: 'expense.deleted' } },
+      });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        actorUserId: alpha.owner.id,
+        action: 'SOFT_DELETE',
+        storeId: alpha.store.id,
+        oldValues: {
+          expenseDate: today,
+          amount: 33_000,
+          category: 'Arriendo',
+          paymentMethod: 'Transferencia',
+          store: alpha.store.name,
+          notes: 'Por error',
+        },
+      });
+      const audit = await send('get', '/api/v1/audit-logs', owner, { query: { event: 'expense.deleted' }, key: null });
+      expect(audit.body.data[0]).toMatchObject({ eventLabel: 'Gasto borrado' });
+      expect(audit.body.data[0].description).toContain('Arriendo por');
+    });
+
+    it('borrarlo otra vez, o editarlo después, es 404 y no audita de nuevo', async () => {
+      const created = await record(expense(alphaBooks));
+      await remove(created.body.id);
+
+      const again = await remove(created.body.id);
+      const edited = await patch(created.body.id, { amount: 1 });
+
+      expect([again.status, edited.status]).toEqual([404, 404]);
+      expect(await db.auditLog.count({ where: { targetId: created.body.id, action: 'SOFT_DELETE' } })).toBe(1);
+    });
+
+    it('uno inexistente, de otra organización o con un id que no es uuid no se borra', async () => {
+      const theirs = await record(expense(betaBooks), betaOwner);
+
+      const results = [await remove(randomUUID()), await remove(theirs.body.id), await remove('no-es-un-uuid')];
+
+      expect(results.map((res) => res.status)).toEqual([404, 404, 422]);
+      expect((await db.expense.findUniqueOrThrow({ where: { id: theirs.body.id } })).isDeleted).toBe(false);
+    });
+
+    it('el administrador recibe 403 y el gasto sigue', async () => {
+      const created = await record(expense(alphaBooks));
+
+      const res = await remove(created.body.id, admin);
+
+      expect(res.status).toBe(403);
+      expect((await db.expense.findUniqueOrThrow({ where: { id: created.body.id } })).isDeleted).toBe(false);
+    });
+
+    it('una edición y un borrado a la vez: ninguna se bloquea, y gana el orden de los bloqueos', async () => {
+      const created = await record(expense(alphaBooks, { amount: 500 }));
+
+      const [edited, removed] = await Promise.all([
+        patch(created.body.id, { amount: 600 }),
+        remove(created.body.id),
+      ]);
+
+      expect(removed.status).toBe(200);
+      expect([200, 404]).toContain(edited.status);
+      const edits = await db.auditLog.count({
+        where: { targetId: created.body.id, metadata: { path: ['event'], equals: 'expense.updated' } },
+      });
+      expect(edits).toBe(edited.status === 200 ? 1 : 0);
+      expect((await db.expense.findUniqueOrThrow({ where: { id: created.body.id } })).isDeleted).toBe(true);
+    });
+
+    it('dos borrados a la vez: uno borra y el otro es 404, con una sola auditoría', async () => {
+      const created = await record(expense(alphaBooks));
+
+      const results = await Promise.all([remove(created.body.id), remove(created.body.id)]);
+
+      expect(results.map((res) => res.status).sort()).toEqual([200, 404]);
+      expect(await db.auditLog.count({ where: { targetId: created.body.id, action: 'SOFT_DELETE' } })).toBe(1);
     });
   });
 

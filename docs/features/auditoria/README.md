@@ -24,6 +24,9 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `purchase.received` | Se recibe una compra (#394) | número de compra, total |
 | `purchase.cancelled` | Se cancela una compra pendiente (#394) | número de compra, total, motivo |
 | `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
+| `expense.created` | El propietario registra un gasto (#579) | fecha, monto, categoría, medio de pago, tienda, nota |
+| `expense.updated` | El propietario corrige un gasto (#574); si no cambia nada, no se audita | solo los campos que cambiaron, con su valor anterior y el nuevo |
+| `expense.deleted` | El propietario borra un gasto (#574), borrado lógico | cómo estaba: fecha, monto, categoría, medio de pago, tienda, nota |
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
 

@@ -24,6 +24,8 @@ const EVENT_ACTIONS = {
   'purchase.cancelled': 'UPDATE',
   'product.price_changed': 'UPDATE',
   'expense.created': 'CREATE',
+  'expense.updated': 'UPDATE',
+  'expense.deleted': 'SOFT_DELETE',
   'assistant.sale_created': 'CREATE',
   'assistant.payment_added': 'CREATE',
   'assistant.shift_opened': 'CREATE',

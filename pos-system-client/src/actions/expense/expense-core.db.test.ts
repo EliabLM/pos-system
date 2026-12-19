@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { businessDayKey } from '@pos/core/business-day';
 import { RuleError } from '@pos/core/errors';
-import { listExpenseCategories, listExpenses, recordExpense } from '@pos/core/expenses';
+import { deleteExpense, listExpenseCategories, listExpenses, recordExpense, updateExpense } from '@pos/core/expenses';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
@@ -106,4 +106,40 @@ test('con la conexión de la web (RLS), un negocio no ve ni usa los gastos ni la
     ),
     'la política de la base rechaza escribir en otra organización',
   );
+});
+
+test('con la conexión de la web (RLS), un negocio no edita ni borra el gasto del otro', async () => {
+  const theirs = await record(isolation, { amount: 7_700 });
+
+  await assert.rejects(
+    as(demo, () => app.$transaction((tx) => updateExpense(tx, owner(demo), theirs.id, { amount: 1 }))),
+    (error) => error instanceof RuleError && error.kind === 'NOT_FOUND',
+  );
+  await assert.rejects(
+    as(demo, () => app.$transaction((tx) => deleteExpense(tx, owner(demo), theirs.id))),
+    (error) => error instanceof RuleError && error.kind === 'NOT_FOUND',
+  );
+  const intact = await db.expense.findUniqueOrThrow({ where: { id: theirs.id } });
+  assert.equal(intact.amount.toNumber(), 7_700);
+  assert.equal(intact.isDeleted, false);
+});
+
+test('editar y borrar a la vez sobre el mismo gasto no se bloquea: se esperan y uno solo gana el borrado', async () => {
+  const target = await record(demo, { amount: 100 });
+
+  const settled = await Promise.allSettled([
+    as(demo, () => app.$transaction((tx) => updateExpense(tx, owner(demo), target.id, { amount: 200 }))),
+    as(demo, () => app.$transaction((tx) => updateExpense(tx, owner(demo), target.id, { amount: 300 }))),
+    as(demo, () => app.$transaction((tx) => deleteExpense(tx, owner(demo), target.id))),
+  ]);
+
+  for (const result of settled) {
+    if (result.status === 'rejected') assert.ok(result.reason instanceof RuleError && result.reason.kind === 'NOT_FOUND');
+  }
+  assert.equal(settled[2]?.status, 'fulfilled');
+  const final = await db.expense.findUniqueOrThrow({ where: { id: target.id } });
+  assert.equal(final.isDeleted, true);
+  const audits = await db.auditLog.findMany({ where: { targetId: target.id } });
+  const deletes = audits.filter((row) => row.action === 'SOFT_DELETE');
+  assert.equal(deletes.length, 1);
 });

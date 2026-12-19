@@ -16,6 +16,20 @@ export const recordExpenseSchema = z.object({
   notes: z.string().trim().max(500, 'La nota no puede superar 500 caracteres').nullish(),
 });
 
+export const updateExpenseSchema = z
+  .object({
+    expenseDate: businessDay,
+    categoryId: idSchema,
+    amount: recordExpenseSchema.shape.amount,
+    paymentMethodId: idSchema,
+    storeId: idSchema.nullable(),
+    notes: recordExpenseSchema.shape.notes,
+  })
+  .partial()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), 'Envía lo que quieres cambiar');
+
+export type UpdateExpenseInput = z.input<typeof updateExpenseSchema>;
+
 export type RecordExpenseInput = z.input<typeof recordExpenseSchema>;
 
 export const expenseFiltersSchema = z

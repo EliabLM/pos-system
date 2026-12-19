@@ -2,11 +2,19 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
-import { listExpenseCategories, listExpenses, recordExpense, type ExpenseView } from '@pos/core/expenses';
+import {
+  deleteExpense,
+  listExpenseCategories,
+  listExpenses,
+  recordExpense,
+  updateExpense,
+  type ExpenseView,
+} from '@pos/core/expenses';
 import { runIdempotent } from '@pos/core/idempotency';
 import { defineRoute } from '../contract/route.js';
 import { component, pageInfoSchema, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
+import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { money, optionalText } from '../sales/sales.route.js';
 
@@ -74,6 +82,29 @@ const recordRequest = component(
   'Gasto nuevo. No pide caja ni turno',
 );
 
+const updateRequest = component(
+  'UpdateExpenseRequest',
+  z
+    .strictObject({
+      expenseDate: businessDay.describe('Día del gasto (AAAA-MM-DD, hora de Colombia); no puede ser futuro'),
+      categoryId: z.uuid().describe('Categoría de gasto activa; un gasto conserva la suya aunque se desactive'),
+      amount: money
+        .positive('El monto debe ser mayor a 0')
+        .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+        .describe('Monto en COP'),
+      paymentMethodId: z.uuid().describe('Medio de pago activo; nunca uno de tipo `CREDIT`'),
+      storeId: z.uuid().nullable().describe('Tienda de la organización; `null` lo pasa a todo el negocio'),
+      notes: optionalText(500),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un gasto; lo que no se envía se queda como está',
+);
+
+const expenseParams = z.object({ id: z.uuid().describe('Identificador del gasto') });
+
+const expenseRemoved = component('ExpenseRemoved', z.object({ id: z.string() }), 'Gasto borrado');
+
 const listFilters = z.object({
   from: businessDay.optional().describe('Desde este día del gasto, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día del gasto, incluido (AAAA-MM-DD, hora de Colombia)'),
@@ -137,6 +168,42 @@ export const createExpenseRoutes = (actors: ActorResolver) => [
       status: 201 as const,
       body: toExpense(await recordExpense(tx, actor, input)),
     }));
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/expenses/:id',
+    operationId: 'updateExpense',
+    tag: TAG,
+    summary:
+      'Corregir un gasto: monto, fecha, categoría, medio de pago, tienda o nota. Las mismas reglas de registrar, pero conserva su categoría, medio o tienda si no los cambias aunque ya estén inactivos. Queda en la Auditoría con lo que cambió. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: expenseParams,
+    body: updateRequest,
+    responses: { 200: { description: 'El gasto como quedó', schema: expenseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(expenseParams, req.params);
+    const changes = validate(updateRequest, req.body);
+    return {
+      status: 200,
+      body: toExpense(await prisma.$transaction((tx) => updateExpense(tx, actor, id, changes))),
+    };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/expenses/:id',
+    operationId: 'deleteExpense',
+    tag: TAG,
+    summary:
+      'Borrar un gasto: deja de verse y de contar en la lista y en los reportes, pero el registro queda en la base. Queda en la Auditoría. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
+    access: 'session',
+    params: expenseParams,
+    responses: { 200: { description: 'El gasto borrado', schema: expenseRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(expenseParams, req.params);
+    await prisma.$transaction((tx) => deleteExpense(tx, actor, id));
+    return { status: 200, body: { id } };
   }),
   defineRoute({
     method: 'get',

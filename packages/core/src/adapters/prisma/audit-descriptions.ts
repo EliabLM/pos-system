@@ -23,6 +23,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'purchase.cancelled': 'Compra cancelada',
   'product.price_changed': 'Cambio de precio',
   'expense.created': 'Gasto registrado',
+  'expense.updated': 'Gasto modificado',
+  'expense.deleted': 'Gasto borrado',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -45,6 +47,8 @@ const asValues = (value: unknown): Values =>
 
 const amount = (value: unknown) => (typeof value === 'number' ? money.format(value) : '—');
 const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '—');
+const storeName = (value: unknown) => (typeof value === 'string' ? value : 'Todo el negocio');
+const noteText = (value: unknown) => (typeof value === 'string' ? `«${value}»` : 'sin nota');
 const role = (value: unknown) => ROLE_LABELS[text(value)] ?? text(value);
 
 export interface AuditFacts {
@@ -125,13 +129,29 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       ];
       return `${target}: ${changes.join(', ')}`;
     }
+    case 'expense.updated': {
+      const changes = [
+        ...('expenseDate' in after
+          ? [`fecha ${text(before.expenseDate)} → ${text(after.expenseDate)}`]
+          : []),
+        ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+        ...('category' in after ? [`categoría ${text(before.category)} → ${text(after.category)}`] : []),
+        ...('paymentMethod' in after ? [`medio ${text(before.paymentMethod)} → ${text(after.paymentMethod)}`] : []),
+        ...('store' in after ? [`tienda ${storeName(before.store)} → ${storeName(after.store)}`] : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ];
+      return changes.join(', ');
+    }
     case 'expense.created':
+    case 'expense.deleted': {
+      const values = entry.event === 'expense.deleted' ? before : after;
       return [
-        `${text(after.category)} por ${amount(after.amount)} · ${text(after.expenseDate)}`,
-        text(after.paymentMethod),
-        typeof after.store === 'string' ? after.store : 'Todo el negocio',
-        ...(typeof after.notes === 'string' ? [after.notes] : []),
+        `${text(values.category)} por ${amount(values.amount)} · ${text(values.expenseDate)}`,
+        text(values.paymentMethod),
+        storeName(values.store),
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
+    }
     case 'assistant.sale_created':
       return `${text(after.saleNumber)} por ${amount(after.total)}`;
     case 'assistant.payment_added':

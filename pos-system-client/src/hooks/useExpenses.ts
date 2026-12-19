@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createExpense,
+  deleteExpense,
   getExpenseCategories,
   getExpenses,
+  updateExpense,
   type ExpenseFiltersInput,
   type RecordExpenseInput,
+  type UpdateExpenseInput,
 } from '@/actions/expense';
 import { useStore } from '@/store';
 
@@ -48,6 +51,34 @@ export const useCreateExpense = () => {
     mutationFn: async (input: RecordExpenseInput) => {
       const response = await createExpense(input);
       if (response.status !== 201 || !response.data) throw new Error(response.message);
+      return response.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),
+  });
+};
+
+export const useUpdateExpense = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useMutation({
+    mutationFn: async ({ id, changes }: { id: string; changes: UpdateExpenseInput }) => {
+      const response = await updateExpense(id, changes);
+      if (response.status !== 200 || !response.data) throw new Error(response.message);
+      return response.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),
+  });
+};
+
+export const useDeleteExpense = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await deleteExpense(id);
+      if (response.status !== 200 || !response.data) throw new Error(response.message);
       return response.data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),

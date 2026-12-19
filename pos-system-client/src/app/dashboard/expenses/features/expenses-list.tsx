@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import type { ExpenseView } from "@/actions/expense"
 import { IconPlus } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,10 +10,13 @@ import { businessDayKey } from "@/lib/time"
 import { formatExpenseMoney } from "./expense-format"
 import ExpensesTable from "./expenses-table"
 import ExpenseCards from "./expense-cards"
-import RecordExpenseDialog from "./record-expense-dialog"
+import DeleteExpenseDialog from "./delete-expense-dialog"
+import ExpenseDialog from "./expense-dialog"
 
 export default function ExpensesList() {
   const [recording, setRecording] = useState(false)
+  const [editing, setEditing] = useState<ExpenseView | null>(null)
+  const [deleting, setDeleting] = useState<ExpenseView | null>(null)
   const today = businessDayKey(new Date())
   const { data, isLoading, isFetching, isError, error } = useExpenses({ from: today, to: today })
   const expenses = data?.data ?? []
@@ -52,14 +56,30 @@ export default function ExpensesList() {
             </p>
           )}
           <div className="hidden md:block">
-            <ExpensesTable data={expenses} loading={isLoading} refreshing={isFetching} />
+            <ExpensesTable
+              data={expenses}
+              loading={isLoading}
+              refreshing={isFetching}
+              onEdit={setEditing}
+              onDelete={setDeleting}
+            />
           </div>
           <div className="md:hidden">
-            <ExpenseCards data={expenses} loading={isLoading} />
+            <ExpenseCards data={expenses} loading={isLoading} onEdit={setEditing} />
           </div>
         </CardContent>
       </Card>
-      <RecordExpenseDialog open={recording} onOpenChange={setRecording} />
+      <ExpenseDialog open={recording} onOpenChange={setRecording} />
+      <ExpenseDialog
+        open={!!editing}
+        expense={editing}
+        onOpenChange={(open) => !open && setEditing(null)}
+        onDelete={(expense) => {
+          setEditing(null)
+          setDeleting(expense)
+        }}
+      />
+      <DeleteExpenseDialog expense={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
     </div>
   )
 }
