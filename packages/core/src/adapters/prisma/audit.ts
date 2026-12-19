@@ -23,6 +23,7 @@ const EVENT_ACTIONS = {
   'purchase.received': 'UPDATE',
   'purchase.cancelled': 'UPDATE',
   'product.price_changed': 'UPDATE',
+  'expense.created': 'CREATE',
   'assistant.sale_created': 'CREATE',
   'assistant.payment_added': 'CREATE',
   'assistant.shift_opened': 'CREATE',

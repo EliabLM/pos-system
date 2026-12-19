@@ -44,7 +44,7 @@ export const pageQuerySchema = z.object({
 
 export type PageQuery = z.output<typeof pageQuerySchema>;
 
-const pageInfoSchema = component(
+export const pageInfoSchema = component(
   'PageInfo',
   z.object({
     nextCursor: z.string().nullable().describe('Cursor opaco de la página siguiente; `null` en la última'),

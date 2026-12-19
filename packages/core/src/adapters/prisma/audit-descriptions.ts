@@ -22,6 +22,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'purchase.received': 'Compra recibida',
   'purchase.cancelled': 'Compra cancelada',
   'product.price_changed': 'Cambio de precio',
+  'expense.created': 'Gasto registrado',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -124,6 +125,13 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       ];
       return `${target}: ${changes.join(', ')}`;
     }
+    case 'expense.created':
+      return [
+        `${text(after.category)} por ${amount(after.amount)} · ${text(after.expenseDate)}`,
+        text(after.paymentMethod),
+        typeof after.store === 'string' ? after.store : 'Todo el negocio',
+        ...(typeof after.notes === 'string' ? [after.notes] : []),
+      ].join(' · ');
     case 'assistant.sale_created':
       return `${text(after.saleNumber)} por ${amount(after.total)}`;
     case 'assistant.payment_added':
