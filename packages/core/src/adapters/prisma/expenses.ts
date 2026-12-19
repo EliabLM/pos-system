@@ -16,7 +16,10 @@ export const CREDIT_MESSAGE = 'Un gasto no se paga a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const CATEGORY_MESSAGE = 'La categoría de gasto no existe o está inactiva';
 export const STORE_MESSAGE = 'La tienda no existe';
+export const NOT_FOUND_MESSAGE = 'El gasto no existe';
+export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 const MAX_CENTS = 999_999_999_999;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface NewExpense {
   expenseDate?: string | undefined;
@@ -144,6 +147,147 @@ export async function recordExpense(
   return toView(row);
 }
 
+export interface ExpenseChanges {
+  expenseDate?: string | undefined;
+  categoryId?: string | undefined;
+  amount?: number | undefined;
+  paymentMethodId?: string | undefined;
+  storeId?: string | null | undefined;
+  notes?: string | null | undefined;
+}
+
+async function lockExpense(tx: Prisma.TransactionClient, actor: Actor, id: string) {
+  if (!UUID.test(id)) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
+  const [locked] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id::text AS id FROM expenses
+    WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid AND is_deleted = false
+    FOR UPDATE`;
+  if (!locked) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
+  return tx.expense.findFirstOrThrow({
+    where: { id, organizationId: actor.organizationId, isDeleted: false },
+    select: { ...expenseSelect, categoryId: true, paymentMethodId: true, storeId: true },
+  });
+}
+
+export async function updateExpense(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  id: string,
+  changes: ExpenseChanges,
+  now: Date = new Date(),
+): Promise<ExpenseView> {
+  assertOwner(actor);
+  const { organizationId } = actor;
+  if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
+  const current = await lockExpense(tx, actor, id);
+  const view = toView(current);
+
+  const expenseDate = changes.expenseDate === undefined ? view.expenseDate : expenseDay(changes.expenseDate, now);
+  const cents = changes.amount === undefined ? Math.round(view.amount * 100) : amountInCents(changes.amount);
+  const notes = changes.notes === undefined ? view.notes : changes.notes?.trim() || null;
+
+  const categoryId = changes.categoryId ?? current.categoryId;
+  let categoryName = view.category.name;
+  if (categoryId !== current.categoryId) {
+    const category = await tx.expenseCategory.findFirst({
+      where: { id: categoryId, organizationId, isDeleted: false, isActive: true },
+      select: { name: true },
+    });
+    if (!category) throw new RuleError('INVALID', CATEGORY_MESSAGE);
+    categoryName = category.name;
+  }
+
+  const paymentMethodId = changes.paymentMethodId ?? current.paymentMethodId;
+  let methodName = view.paymentMethod.name;
+  if (paymentMethodId !== current.paymentMethodId) {
+    const method = await tx.paymentMethod.findFirst({
+      where: { id: paymentMethodId, organizationId, isDeleted: false, isActive: true },
+      select: { name: true, type: true },
+    });
+    if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
+    if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
+    methodName = method.name;
+  }
+
+  const storeId = changes.storeId === undefined ? current.storeId : changes.storeId;
+  let storeName = view.store?.name ?? null;
+  if (storeId !== current.storeId) {
+    const store = storeId
+      ? await tx.store.findFirst({ where: { id: storeId, organizationId, isDeleted: false }, select: { name: true } })
+      : null;
+    if (storeId && !store) throw new RuleError('INVALID', STORE_MESSAGE);
+    storeName = store?.name ?? null;
+  }
+
+  const before = {
+    expenseDate: view.expenseDate,
+    amount: view.amount,
+    category: view.category.name,
+    paymentMethod: view.paymentMethod.name,
+    store: view.store?.name ?? null,
+    notes: view.notes,
+  };
+  const after = {
+    expenseDate,
+    amount: cents / 100,
+    category: categoryName,
+    paymentMethod: methodName,
+    store: storeName,
+    notes,
+  };
+  const differs: Record<keyof typeof before, boolean> = {
+    expenseDate: before.expenseDate !== after.expenseDate,
+    amount: before.amount !== after.amount,
+    category: categoryId !== current.categoryId,
+    paymentMethod: paymentMethodId !== current.paymentMethodId,
+    store: storeId !== current.storeId,
+    notes: before.notes !== after.notes,
+  };
+  const keys = (Object.keys(differs) as (keyof typeof before)[]).filter((key) => differs[key]);
+  if (!keys.length) return view;
+
+  const row = await tx.expense.update({
+    where: { id },
+    data: {
+      expenseDate: dateOf(expenseDate),
+      amount: cents / 100,
+      categoryId,
+      paymentMethodId,
+      storeId,
+      notes,
+    },
+    select: expenseSelect,
+  });
+  const pick = (values: typeof before) => Object.fromEntries(keys.map((key) => [key, values[key]]));
+  await audit(tx, actor, 'expense.updated', {
+    targetType: 'expense',
+    targetId: id,
+    storeId,
+    oldValues: pick(before),
+    newValues: pick(after),
+  });
+  return toView(row);
+}
+
+export async function deleteExpense(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
+  assertOwner(actor);
+  const current = toView(await lockExpense(tx, actor, id));
+  await tx.expense.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
+  await audit(tx, actor, 'expense.deleted', {
+    targetType: 'expense',
+    targetId: id,
+    storeId: current.store?.id ?? null,
+    oldValues: {
+      expenseDate: current.expenseDate,
+      amount: current.amount,
+      category: current.category.name,
+      paymentMethod: current.paymentMethod.name,
+      store: current.store?.name ?? null,
+      notes: current.notes,
+    },
+  });
+}
+
 export interface ExpenseFilters {
   from?: string | undefined;
   to?: string | undefined;
@@ -156,8 +300,6 @@ export interface ExpensePage extends Page<ExpenseView> {
 }
 
 type ExpenseDb = Pick<PrismaClient, 'expense' | 'expenseCategory'>;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const NEWEST_FIRST: Prisma.ExpenseOrderByWithRelationInput[] = [
   { expenseDate: 'desc' },
