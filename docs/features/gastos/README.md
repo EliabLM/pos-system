@@ -43,6 +43,10 @@ Cada registro deja `expense.created` en la Auditoría («Gasto registrado»), en
 - Concurrencia: registrar un gasto bloquea su categoría con `FOR SHARE`; renombrar, desactivar y borrar, con `FOR UPDATE` ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)). Un gasto nunca queda en una categoría recién borrada.
 - La migración `20261219120000_expense_categories_unique_name_ci` cambia el índice del nombre a `lower(btrim(name))`.
 
+## En los reportes
+
+- **Pérdidas y ganancias (#577):** «Gastos de operación» suma los gastos del período por su fecha, con una línea por categoría (también las desactivadas) y una tarjeta con barras por categoría; la ganancia neta y el margen neto los descuentan. «Ver gastos» abre esta lista con el mismo rango (y la tienda, si hay una elegida). Con una tienda elegida cuentan solo sus gastos y sale la nota «No incluye los gastos generales del negocio»; con todas, todos. El Excel trae los gastos por período y por categoría. Ver [reportes](../reportes/README.md).
+
 ## Pendiente
 
-Pérdidas y ganancias (#577) y Flujo de caja (#578).
+Flujo de caja (#578).

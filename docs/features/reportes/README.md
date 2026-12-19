@@ -71,9 +71,23 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
 
 - El periodo lo decide el largo del rango, no hay parámetro: por día hasta 8 días, por
   semana hasta 61, por mes hasta 366 y por año con 367.
-- Todavía no se registran salidas de caja ni gastos de operación: `cashOutflows` y
-  `operatingExpenses` son siempre 0 (las compras, los retiros y las devoluciones no
-  entran) y la ganancia neta es igual a la bruta.
+- Gastos de operación (#577): `operatingExpenses` de Pérdidas y ganancias es la suma de
+  los gastos no borrados del rango, por la fecha del gasto (un día de Colombia), y
+  `expensesByCategory` la reparte por categoría de gasto, también las desactivadas, de la
+  mayor a la menor. Cada fila de `data` trae sus `operatingExpenses`, y un periodo solo con
+  gastos también sale. La ganancia neta es la bruta menos los gastos, y el margen neto es
+  esa ganancia sobre lo vendido. La compra de mercancía no es un gasto de operación: su
+  costo entra como costo de ventas al vender. Con `storeId` solo cuentan los gastos de esa
+  tienda, sin los de todo el negocio, y la pantalla lo avisa con «No incluye los gastos
+  generales del negocio»; sin `storeId` cuentan todos. El periodo anterior es otro rango y
+  cuenta sus propios gastos.
+- La web muestra «Gastos de operación» con el enlace «Ver gastos» (la lista de Gastos con el
+  mismo rango y la tienda elegida), una línea por categoría en el desglose y la tarjeta «Gastos de operación
+  por categoría» con barras. El Excel agrega la columna «Gastos de operación», una fila
+  «Total» y una fila por categoría («Gastos: Arriendo»). Web, API y Excel dan las mismas
+  cifras (`financial-reports.db.test.ts`).
+- Las salidas del Flujo de caja (`cashOutflows`) siguen en 0 hasta #578: las compras, los
+  retiros y las devoluciones no entran.
 
 ## Reportes de inventario en la API
 
