@@ -232,9 +232,12 @@ test('P0 flujo de caja a 360 px: el círculo de un método con nombre largo no s
     await loginUI(page, business.owner);
     await page.goto('/dashboard/reports/financial/cash-flow', { waitUntil: 'networkidle' });
     const row = page.locator('main main span.font-medium').filter({ hasText: CATEGORIES[0] });
-    await expect(row).toBeVisible();
-    const dot = await row.locator('xpath=preceding-sibling::div[1]').boundingBox();
-    expect(dot && { width: Math.round(dot.width), height: Math.round(dot.height) }).toEqual({ width: 16, height: 16 });
+    await expect(row).toHaveCount(2);
+    for (const item of await row.all()) {
+      await expect(item).toBeVisible();
+      const dot = await item.locator('xpath=preceding-sibling::div[1]').boundingBox();
+      expect(dot && { width: Math.round(dot.width), height: Math.round(dot.height) }).toEqual({ width: 16, height: 16 });
+    }
   } finally {
     await db.paymentMethod.updateMany({ where, data: { name } });
   }
