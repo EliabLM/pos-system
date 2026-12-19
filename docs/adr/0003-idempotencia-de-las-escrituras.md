@@ -25,6 +25,7 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
   - **Invitaciones** (`POST /invitations` y `DELETE /invitations/{id}`, #356, spec #342): reinvitar reemplaza la invitación pendiente, así que un reintento deja una sola (con otro enlace), y cancelar dos veces responde 404 sin tocar nada.
   - **Subir una imagen** (#347, [ADR 0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)): un reintento crea una imagen que ningún producto usa, que quita el barrido que Ops corre a mano (#384).
   - **Cancelar una compra** (`POST /purchases/{id}/cancel`, #353): repetirlo responde 409, porque ya está cancelada, sin tocar nada. Crearla y recibirla sí llevan la clave.
+  - **Editar y borrar un gasto** (`PATCH` y `DELETE /expenses/{id}`, #574, spec #573): repetir una edición deja lo mismo y no vuelve a auditar, y repetir un borrado responde 404 sin tocar nada. Registrarlo sí lleva la clave.
   - **Borrar un movimiento de stock** (`DELETE /stock-movements/{id}`, #352): repetirlo responde 404 sin tocar nada. Aunque el anterior pase a ser el último, su id es otro.
 
 - **Excepción (spec #342, #357):** crear la organización (`POST /organizations`) no exige la clave. Las claves se guardan por organización y quien llama todavía no tiene una. Una persona solo puede crear una organización: repetir la petición responde 403 y dos a la vez se esperan en la base (la segunda recibe 409). El cliente que no recibió la respuesta pregunta `GET /me`.
