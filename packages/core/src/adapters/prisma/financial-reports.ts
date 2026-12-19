@@ -4,6 +4,7 @@ import { toBusinessDay, type BusinessPeriod } from '../../domain/business-day.js
 import { assertOwner } from '../../domain/owner-only.js';
 import {
   dailyExpensesByCategory,
+  dailyExpensesByMethod,
   dailyPaymentsByMethod,
   dailySales,
   periodOfDay,
@@ -48,6 +49,7 @@ export interface CashFlowReport {
     cashOutflows: number;
     netCashFlow: number;
     cashByMethod: Array<{ method: string; amount: number }>;
+    outflowsByMethod: Array<{ method: string; amount: number }>;
   };
   data: Array<{
     period: string;
@@ -64,30 +66,51 @@ export async function getCashFlowReport(
 ): Promise<CashFlowReport> {
   assertOwner(actor);
   const period = periodFor(filters);
-  const rows = await dailyPaymentsByMethod(db, scopeOf(actor, filters));
+  const scope = scopeOf(actor, filters);
+  const [rows, expenses] = await Promise.all([dailyPaymentsByMethod(db, scope), dailyExpensesByMethod(db, scope)]);
 
   let inflows = 0;
-  const methods = new Map<string, number>();
-  const periods = new Map<string, number>();
+  let outflows = 0;
+  const inflowMethods = new Map<string, number>();
+  const outflowMethods = new Map<string, number>();
+  const periods = new Map<string, { inflows: number; outflows: number }>();
+  const rowOf = (day: string) => {
+    const key = periodOfDay(day, period);
+    const row = periods.get(key) ?? { inflows: 0, outflows: 0 };
+    periods.set(key, row);
+    return row;
+  };
   for (const row of rows) {
     inflows += row.amount;
-    methods.set(row.method, (methods.get(row.method) ?? 0) + row.amount);
-    const key = periodOfDay(row.day, period);
-    periods.set(key, (periods.get(key) ?? 0) + row.amount);
+    inflowMethods.set(row.method, (inflowMethods.get(row.method) ?? 0) + row.amount);
+    rowOf(row.day).inflows += row.amount;
   }
+  for (const expense of expenses) {
+    outflows += expense.amount;
+    outflowMethods.set(expense.method, (outflowMethods.get(expense.method) ?? 0) + expense.amount);
+    rowOf(expense.day).outflows += expense.amount;
+  }
+  const byMethod = (methods: Map<string, number>) =>
+    [...methods.entries()]
+      .map(([method, amount]) => ({ method, amount: round2(amount) }))
+      .sort((a, b) => b.amount - a.amount || a.method.localeCompare(b.method, 'es'));
 
   return {
     summary: {
       cashInflows: round2(inflows),
-      cashOutflows: 0,
-      netCashFlow: round2(inflows),
-      cashByMethod: [...methods.entries()]
-        .map(([method, amount]) => ({ method, amount: round2(amount) }))
-        .sort((a, b) => b.amount - a.amount || a.method.localeCompare(b.method, 'es')),
+      cashOutflows: round2(outflows),
+      netCashFlow: round2(inflows - outflows),
+      cashByMethod: byMethod(inflowMethods),
+      outflowsByMethod: byMethod(outflowMethods),
     },
     data: [...periods.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, amount]) => ({ period: key, inflows: round2(amount), outflows: 0, net: round2(amount) })),
+      .map(([key, row]) => ({
+        period: key,
+        inflows: round2(row.inflows),
+        outflows: round2(row.outflows),
+        net: round2(row.inflows - row.outflows),
+      })),
   };
 }
 

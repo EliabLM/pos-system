@@ -65,7 +65,7 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
 
 | Endpoint | Qué da |
 |----------|--------|
-| `GET /api/v1/reports/financial/cash-flow` | Lo cobrado (por la fecha de cada pago, sin el medio Crédito), por medio de pago y por periodo |
+| `GET /api/v1/reports/financial/cash-flow` | Entradas (lo cobrado, por la fecha de cada pago, sin el medio Crédito), salidas (los gastos, por su fecha) y neto, por periodo y por medio de pago |
 | `GET /api/v1/reports/financial/profit-loss` | Vendido, costo de lo vendido, ganancia y márgenes, en total y por periodo |
 | `GET /api/v1/reports/financial/profitability` | Vendido, costo, ganancia y margen por producto y por categoría |
 
@@ -86,8 +86,18 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   por categoría» con barras. El Excel agrega la columna «Gastos de operación», una fila
   «Total» y una fila por categoría («Gastos: Arriendo»). Web, API y Excel dan las mismas
   cifras (`financial-reports.db.test.ts`).
-- Las salidas del Flujo de caja (`cashOutflows`) siguen en 0 hasta #578: las compras, los
-  retiros y las devoluciones no entran.
+- Salidas del Flujo de caja (#578): `cashOutflows` es la suma de los gastos no borrados del
+  rango, por la fecha del gasto (un día de Colombia), y `outflowsByMethod` la reparte por
+  medio de pago, del mayor al menor. Cada fila de `data` trae sus `outflows` y su `net`
+  (entradas menos salidas), y un periodo solo con gastos también sale. `netCashFlow` es las
+  entradas menos las salidas y puede ser negativo. Las compras, los retiros de caja y las
+  devoluciones no son salidas: el retiro no sale del negocio, la devolución ya se descuenta
+  al anular la venta y las compras entrarán con las cuentas por pagar (#570). Con `storeId`
+  solo cuentan los gastos de esa tienda, sin los de todo el negocio, y la pantalla lo avisa
+  con «No incluye los gastos generales del negocio»; sin `storeId` cuentan todos.
+- La web agrega la tarjeta «Salidas por medio de pago» (con «Ver gastos») y el Excel una fila
+  «Total» y una fila por medio de pago («Salidas: Efectivo»). Web, API y Excel dan las mismas
+  cifras (`financial-reports.db.test.ts`).
 
 ## Reportes de inventario en la API
 
