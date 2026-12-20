@@ -11,9 +11,12 @@ import {
   referencedNameIds,
   UNKNOWN_EVENT_LABEL,
 } from './audit-descriptions.js';
-import type { AuditEvent } from './audit.js';
+import { AUDIT_EVENTS, themeOf, type AuditEvent, type AuditTheme } from './audit.js';
+import { changesOf, THEME_LABELS, UUID, uuidsIn, type AuditChangeView } from './audit-values.js';
 
-export { AUDIT_EVENTS, type AuditEvent } from './audit.js';
+export { AUDIT_EVENTS, AUDIT_THEMES, type AuditEvent, type AuditTheme } from './audit.js';
+export { describeAuditEntry, EVENT_LABELS, UNKNOWN_EVENT_LABEL } from './audit-descriptions.js';
+export { THEME_LABELS, type AuditChangeView } from './audit-values.js';
 
 export type AuditChannel = EntryChannel | 'ASSISTANT';
 
@@ -22,15 +25,30 @@ export interface AuditEntryView {
   createdAt: Date;
   event: AuditEvent | null;
   eventLabel: string | null;
+  theme: AuditTheme | null;
+  themeLabel: string | null;
   description: string;
   user: { id: string; name: string } | null;
   channel: AuditChannel | null;
   assistant: { name: string; domain: string | null } | null;
 }
 
+export interface AuditLink {
+  type: 'sale' | 'product' | 'purchase';
+  id: string;
+  label: string;
+}
+
+export interface AuditEntryDetail extends AuditEntryView {
+  changes: AuditChangeView[];
+  link: AuditLink | null;
+}
+
 export interface AuditLogFilters {
   event?: AuditEvent | undefined;
+  theme?: AuditTheme | undefined;
   userId?: string | undefined;
+  channel?: AuditChannel | undefined;
   from?: string | undefined;
   to?: string | undefined;
 }
@@ -108,8 +126,6 @@ const NEWEST_FIRST = [
   { id: 'desc' },
 ] satisfies Prisma.AuditLogOrderByWithRelationInput[];
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const asObject = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
@@ -185,12 +201,15 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
     const metadata = asObject(row.metadata);
     const code = typeof metadata.event === 'string' ? metadata.event : null;
     const event = code && code in EVENT_LABELS ? (code as AuditEvent) : null;
+    const theme = row.theme ?? (event ? themeOf(event) : null);
     const [registerId] = [...referencedIds(row.newValues, 'cashRegisterId'), ...referencedIds(row.oldValues, 'cashRegisterId')];
     return {
       id: row.id,
       createdAt: row.createdAt,
       event,
       eventLabel: event ? EVENT_LABELS[event] : UNKNOWN_EVENT_LABEL,
+      theme,
+      themeLabel: theme ? THEME_LABELS[theme] : null,
       description: describeAuditEntry({
         event,
         targetName: (row.targetId && names.get(row.targetId)) || null,
@@ -208,18 +227,30 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
   });
 }
 
-const whereOf = (actor: Actor, { event, userId, from, to }: AuditLogFilters): Prisma.AuditLogWhereInput => ({
+const eventIs = (event: AuditEvent): Prisma.AuditLogWhereInput => ({ metadata: { path: ['event'], equals: event } });
+
+const themeIs = (theme: AuditTheme): Prisma.AuditLogWhereInput => ({
+  OR: [{ theme }, { theme: null, OR: AUDIT_EVENTS.filter((event) => themeOf(event) === theme).map(eventIs) }],
+});
+
+const whereOf = (actor: Actor, { event, theme, userId, channel, from, to }: AuditLogFilters): Prisma.AuditLogWhereInput => ({
   organizationId: actor.organizationId,
-  ...(event ? { metadata: { path: ['event'], equals: event } } : {}),
-  ...(userId ? { actorUserId: userId } : {}),
-  ...(from || to
-    ? {
-        createdAt: {
-          ...(from ? { gte: businessDayStart(from) } : {}),
-          ...(to ? { lt: businessDayBounds(to).lt } : {}),
-        },
-      }
-    : {}),
+  AND: [
+    ...(event ? [eventIs(event)] : []),
+    ...(theme ? [themeIs(theme)] : []),
+    ...(userId ? [{ actorUserId: userId }] : []),
+    ...(channel ? [{ metadata: { path: ['channel'], equals: channel } }] : []),
+    ...(from || to
+      ? [
+          {
+            createdAt: {
+              ...(from ? { gte: businessDayStart(from) } : {}),
+              ...(to ? { lt: businessDayBounds(to).lt } : {}),
+            },
+          },
+        ]
+      : []),
+  ],
 });
 
 export async function listAuditLogs(
@@ -254,16 +285,72 @@ export async function listAuditLogs(
   };
 }
 
-export async function findAuditLogs(
-  db: AuditReadDb,
-  actor: Actor,
-  page: { skip: number; take: number },
-): Promise<{ entries: AuditEntryView[]; total: number }> {
-  assertOwner(actor);
-  const where = whereOf(actor, {});
-  const [total, rows] = await Promise.all([
-    db.auditLog.count({ where }),
-    db.auditLog.findMany({ where, include, orderBy: NEWEST_FIRST, ...page }),
+const LINKED = ['sale', 'product', 'purchase'] as const;
+
+async function linkOf(db: AuditReadDb, actor: Actor, row: Row): Promise<AuditLink | null> {
+  const values = { ...asObject(row.oldValues), ...asObject(row.newValues) };
+  const candidates: [string, unknown][] = [
+    [row.targetType ?? '', row.targetId],
+    ['sale', values.saleId],
+    ['product', values.productId],
+    ['purchase', values.purchaseId],
+  ];
+  for (const [type, id] of candidates) {
+    if (typeof id !== 'string' || !UUID.test(id) || !LINKED.some((linked) => linked === type)) continue;
+    const where = { id, organizationId: actor.organizationId, isDeleted: false };
+    if (type === 'sale') {
+      const sale = await db.sale.findFirst({ where, select: { saleNumber: true } });
+      if (sale) return { type: 'sale', id, label: sale.saleNumber };
+    } else if (type === 'product') {
+      const product = await db.product.findFirst({ where, select: { name: true } });
+      if (product) return { type: 'product', id, label: product.name };
+    } else {
+      const purchase = await db.purchase.findFirst({ where, select: { purchaseNumber: true } });
+      if (purchase) return { type: 'purchase', id, label: purchase.purchaseNumber };
+    }
+  }
+  return null;
+}
+
+async function valueNames(db: AuditReadDb, actor: Actor, row: Row): Promise<Map<string, string>> {
+  const ids = [...new Set([...uuidsIn(row.oldValues), ...uuidsIn(row.newValues)])];
+  if (ids.length === 0) return new Map();
+  const where = { id: { in: ids }, organizationId: actor.organizationId };
+  const select = { id: true, name: true } as const;
+  const lists = await Promise.all([
+    db.product.findMany({ where, select }),
+    db.category.findMany({ where, select }),
+    db.brand.findMany({ where, select }),
+    db.unitMeasure.findMany({ where, select }),
+    db.paymentMethod.findMany({ where, select }),
+    db.seller.findMany({ where, select }),
+    db.supplier.findMany({ where, select }),
+    db.store.findMany({ where, select }),
+    db.cashRegister.findMany({ where, select }),
+    db.expenseCategory.findMany({ where, select }),
+    db.user.findMany({
+      where: { id: { in: ids }, memberships: { some: { organizationId: actor.organizationId } } },
+      select,
+    }),
+    db.customer
+      .findMany({ where, select: { id: true, firstName: true, lastName: true } })
+      .then((rows) => rows.map((customer) => ({ id: customer.id, name: `${customer.firstName} ${customer.lastName}`.trim() }))),
+    db.sale
+      .findMany({ where, select: { id: true, saleNumber: true } })
+      .then((rows) => rows.map((sale) => ({ id: sale.id, name: sale.saleNumber }))),
+    db.purchase
+      .findMany({ where, select: { id: true, purchaseNumber: true } })
+      .then((rows) => rows.map((purchase) => ({ id: purchase.id, name: purchase.purchaseNumber }))),
   ]);
-  return { entries: await toEntries(db, actor, rows), total };
+  return new Map(lists.flat().map((named) => [named.id, named.name]));
+}
+
+export async function getAuditLog(db: AuditReadDb, actor: Actor, id: string): Promise<AuditEntryDetail | null> {
+  assertOwner(actor);
+  if (!UUID.test(id)) return null;
+  const row = await db.auditLog.findFirst({ where: { id, organizationId: actor.organizationId }, include });
+  if (!row) return null;
+  const [[entry], names, link] = await Promise.all([toEntries(db, actor, [row]), valueNames(db, actor, row), linkOf(db, actor, row)]);
+  if (!entry) return null;
+  return { ...entry, changes: changesOf(row.oldValues, row.newValues, names), link };
 }

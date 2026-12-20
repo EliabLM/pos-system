@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AUDIT_EVENTS,
+  describeAuditEntry,
+  EVENT_LABELS,
+  UNKNOWN_EVENT_LABEL,
+  type AuditEvent,
+} from '@pos/core/audit-queries';
+
+const LICORES = '0194c6a0-0000-7000-8000-000000000001';
+const VINOS = '0194c6a0-0000-7000-8000-000000000002';
+const CASA = '0194c6a0-0000-7000-8000-000000000003';
+
+const describeWith = (event: AuditEvent, oldValues: object, newValues: object, names: [string, string][] = []) =>
+  describeAuditEntry({
+    event,
+    targetName: 'Ron añejo',
+    oldValues,
+    newValues,
+    names: new Map(names),
+  });
+
+describe('la Bitácora describe en español cada código (#602)', () => {
+  it('todo código que se escribe tiene su nombre en español, y ninguno se lee «Hizo un cambio»', () => {
+    for (const event of AUDIT_EVENTS) {
+      expect(EVENT_LABELS[event], event).toMatch(/\S/);
+      expect(EVENT_LABELS[event], event).not.toBe(UNKNOWN_EVENT_LABEL);
+    }
+  });
+
+  it('todo código dice algo sobre lo hecho, salvo entrar y salir, que ya lo dicen todo', () => {
+    const silent = AUDIT_EVENTS.filter((event) => describeWith(event, { name: 'B', amount: 1, notes: 'a' }, { name: 'A', amount: 2, notes: 'b' }) === '');
+
+    expect(silent).toEqual(['auth.login', 'auth.logout']);
+  });
+
+  it('un cambio de nombre dice el antes y el después, no solo que cambió', () => {
+    expect(describeWith('category.updated', { name: 'Gaseosas' }, { name: 'Bebidas' })).toBe(
+      'Ron añejo: nombre Gaseosas → Bebidas',
+    );
+  });
+
+  it('un cambio de categoría o de marca dice los nombres de hoy', () => {
+    const description = describeWith(
+      'product.updated',
+      { categoryId: LICORES, brandId: null, minStock: 2 },
+      { categoryId: VINOS, brandId: CASA, minStock: 5 },
+      [
+        [LICORES, 'Licores'],
+        [VINOS, 'Vinos'],
+        [CASA, 'Casa Sol'],
+      ],
+    );
+
+    expect(description).toBe('Ron añejo: categoría Licores → Vinos, marca — → Casa Sol, stock mínimo 2 → 5');
+  });
+
+  it('un dato personal que cambió dice qué cambió, sin valores', () => {
+    expect(describeWith('seller.updated', { name: '***' }, { name: '***' })).toBe('Ron añejo: nombre cambiado');
+  });
+
+  it('activar y desactivar se lee como tal', () => {
+    expect(describeWith('product.updated', { isActive: true }, { isActive: false })).toBe('Ron añejo: desactivado');
+  });
+});

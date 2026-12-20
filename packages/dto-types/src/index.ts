@@ -1257,8 +1257,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Quién hizo qué en la organización, de lo más reciente a lo más antiguo. Solo el propietario */
+        /** La Bitácora: quién hizo qué sobre qué, de lo más reciente a lo más antiguo, en el orden en que se escribió. Filtros por acción, tema, persona, canal y días de Colombia, que funcionan juntos. Solo el propietario */
         get: operations["listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El detalle de un registro de la Bitácora: el antes y el después de cada campo con los nombres de hoy, y el enlace a la venta, el producto o la compra afectada. 404 si no existe o es de otra organización. Solo el propietario */
+        get: operations["getAuditLog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1796,8 +1813,12 @@ export interface components {
             createdAt: string;
             /** @description Identificador de la acción, como `sale.cancelled` */
             event: string | null;
-            /** @description La acción en español, como «Venta anulada» */
+            /** @description La acción en español, como «Venta anulada»; «Hizo un cambio» si el código no se conoce */
             eventLabel: string | null;
+            /** @description Sobre qué: `SALES`, `CASH`, `INVENTORY`, `PURCHASES`, `EXPENSES`, `CATALOG`, `USERS` o `BUSINESS`. `null` si el código no se conoce */
+            theme: ("SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS") | null;
+            /** @description El tema en español, como «Ventas» o «Catálogo» */
+            themeLabel: string | null;
             /** @description Los datos clave en una línea; vacía cuando la acción lo dice todo */
             description: string;
             /** @description Quién lo hizo; `null` si ya no existe */
@@ -1813,6 +1834,54 @@ export interface components {
                 name: string;
                 /** @description Dominio de su `client_id`: de dónde viene de verdad */
                 domain: string | null;
+            } | null;
+        };
+        AuditLogDetail: {
+            id: string;
+            /** @description Fecha y hora (ISO 8601) */
+            createdAt: string;
+            /** @description Identificador de la acción, como `sale.cancelled` */
+            event: string | null;
+            /** @description La acción en español, como «Venta anulada»; «Hizo un cambio» si el código no se conoce */
+            eventLabel: string | null;
+            /** @description Sobre qué: `SALES`, `CASH`, `INVENTORY`, `PURCHASES`, `EXPENSES`, `CATALOG`, `USERS` o `BUSINESS`. `null` si el código no se conoce */
+            theme: ("SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS") | null;
+            /** @description El tema en español, como «Ventas» o «Catálogo» */
+            themeLabel: string | null;
+            /** @description Los datos clave en una línea; vacía cuando la acción lo dice todo */
+            description: string;
+            /** @description Quién lo hizo; `null` si ya no existe */
+            user: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Desde dónde: `WEB`, `APP` o `ASSISTANT` (un asistente). `null` en lo registrado antes de guardar el canal */
+            channel: ("WEB" | "APP" | "ASSISTANT") | null;
+            /** @description Solo con `channel` = `ASSISTANT` */
+            assistant: {
+                /** @description El nombre que el asistente se puso */
+                name: string;
+                /** @description Dominio de su `client_id`: de dónde viene de verdad */
+                domain: string | null;
+            } | null;
+            /** @description Cada campo que cambió con su antes y su después; de un alta o un borrado, todos sus datos. Los ids van como el nombre de hoy y un dato personal como «Dato personal» */
+            changes: {
+                /** @description El campo guardado, como `salePrice` */
+                field: string;
+                /** @description El campo en español, como «Precio de venta» */
+                label: string;
+                /** @description Cómo estaba, ya legible; `null` si el registro no lo tenía (un alta) */
+                before: string | null;
+                /** @description Cómo quedó, ya legible; `null` si ya no lo tiene (un borrado) */
+                after: string | null;
+            }[];
+            /** @description La venta, el producto o la compra afectada; `null` si el registro no tiene una o ya no existe */
+            link: {
+                /** @enum {string} */
+                type: "sale" | "product" | "purchase";
+                id: string;
+                /** @description El número de la venta o de la compra, o el nombre del producto */
+                label: string;
             } | null;
         };
         BusinessSetting: {
@@ -11363,8 +11432,12 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
                 event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
+                theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
                 userId?: string;
+                /** @description Solo lo hecho por este canal; `ASSISTANT` es lo que hizo un asistente */
+                channel?: "WEB" | "APP" | "ASSISTANT";
                 /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
                 from?: string;
                 /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -11376,7 +11449,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Una página de la auditoría */
+            /** @description Una página de la Bitácora */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11396,6 +11469,83 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAuditLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del registro */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El registro con su detalle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13385,6 +13535,7 @@ export interface operations {
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
 export type AssistantConnectionRemoved = components['schemas']['AssistantConnectionRemoved'];
+export type AuditLogDetail = components['schemas']['AuditLogDetail'];
 export type AuditLogEntry = components['schemas']['AuditLogEntry'];
 export type AuditLogPage = components['schemas']['AuditLogPage'];
 export type AuthError = components['schemas']['AuthError'];

@@ -48,8 +48,8 @@
       "description": "Cómo va el negocio, para cualquier miembro (el administrador solo con su tienda): montos en COP y días en hora de Colombia"
     },
     {
-      "name": "Auditoría",
-      "description": "Quién hizo qué en la organización, solo para el propietario"
+      "name": "Bitácora",
+      "description": "Quién hizo qué sobre qué en la organización, con el antes y el después, solo para el propietario"
     },
     {
       "name": "Estado",
@@ -9805,9 +9805,9 @@
       "get": {
         "operationId": "listAuditLogs",
         "tags": [
-          "Auditoría"
+          "Bitácora"
         ],
-        "summary": "Quién hizo qué en la organización, de lo más reciente a lo más antiguo. Solo el propietario",
+        "summary": "La Bitácora: quién hizo qué sobre qué, de lo más reciente a lo más antiguo, en el orden en que se escribió. Filtros por acción, tema, persona, canal y días de Colombia, que funcionan juntos. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -9911,6 +9911,25 @@
             }
           },
           {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "description": "Solo este tema (sobre qué), también en los registros anteriores a los temas",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALES",
+                "CASH",
+                "INVENTORY",
+                "PURCHASES",
+                "EXPENSES",
+                "CATALOG",
+                "USERS",
+                "BUSINESS"
+              ]
+            }
+          },
+          {
             "name": "userId",
             "in": "query",
             "required": false,
@@ -9919,6 +9938,20 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo hecho por este canal; `ASSISTANT` es lo que hizo un asistente",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APP",
+                "ASSISTANT"
+              ]
             }
           },
           {
@@ -9946,7 +9979,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Una página de la auditoría",
+            "description": "Una página de la Bitácora",
             "content": {
               "application/json": {
                 "schema": {
@@ -9967,6 +10000,105 @@
           },
           "403": {
             "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-logs/{id}": {
+      "get": {
+        "operationId": "getAuditLog",
+        "tags": [
+          "Bitácora"
+        ],
+        "summary": "El detalle de un registro de la Bitácora: el antes y el después de cada campo con los nombres de hoy, y el enlace a la venta, el producto o la compra afectada. 404 si no existe o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del registro",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El registro con su detalle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13226,7 +13358,35 @@
             ]
           },
           "eventLabel": {
-            "description": "La acción en español, como «Venta anulada»",
+            "description": "La acción en español, como «Venta anulada»; «Hizo un cambio» si el código no se conoce",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "SALES",
+                  "CASH",
+                  "INVENTORY",
+                  "PURCHASES",
+                  "EXPENSES",
+                  "CATALOG",
+                  "USERS",
+                  "BUSINESS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sobre qué: `SALES`, `CASH`, `INVENTORY`, `PURCHASES`, `EXPENSES`, `CATALOG`, `USERS` o `BUSINESS`. `null` si el código no se conoce"
+          },
+          "themeLabel": {
+            "description": "El tema en español, como «Ventas» o «Catálogo»",
             "type": [
               "string",
               "null"
@@ -13309,10 +13469,221 @@
           "createdAt",
           "event",
           "eventLabel",
+          "theme",
+          "themeLabel",
           "description",
           "user",
           "channel",
           "assistant"
+        ]
+      },
+      "AuditLogDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha y hora (ISO 8601)"
+          },
+          "event": {
+            "description": "Identificador de la acción, como `sale.cancelled`",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eventLabel": {
+            "description": "La acción en español, como «Venta anulada»; «Hizo un cambio» si el código no se conoce",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "SALES",
+                  "CASH",
+                  "INVENTORY",
+                  "PURCHASES",
+                  "EXPENSES",
+                  "CATALOG",
+                  "USERS",
+                  "BUSINESS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sobre qué: `SALES`, `CASH`, `INVENTORY`, `PURCHASES`, `EXPENSES`, `CATALOG`, `USERS` o `BUSINESS`. `null` si el código no se conoce"
+          },
+          "themeLabel": {
+            "description": "El tema en español, como «Ventas» o «Catálogo»",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Los datos clave en una línea; vacía cuando la acción lo dice todo"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién lo hizo; `null` si ya no existe"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WEB",
+                  "APP",
+                  "ASSISTANT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Desde dónde: `WEB`, `APP` o `ASSISTANT` (un asistente). `null` en lo registrado antes de guardar el canal"
+          },
+          "assistant": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "El nombre que el asistente se puso"
+                  },
+                  "domain": {
+                    "description": "Dominio de su `client_id`: de dónde viene de verdad",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "domain"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo con `channel` = `ASSISTANT`"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "El campo guardado, como `salePrice`"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "El campo en español, como «Precio de venta»"
+                },
+                "before": {
+                  "description": "Cómo estaba, ya legible; `null` si el registro no lo tenía (un alta)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "after": {
+                  "description": "Cómo quedó, ya legible; `null` si ya no lo tiene (un borrado)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "label",
+                "before",
+                "after"
+              ]
+            },
+            "description": "Cada campo que cambió con su antes y su después; de un alta o un borrado, todos sus datos. Los ids van como el nombre de hoy y un dato personal como «Dato personal»"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "sale",
+                      "product",
+                      "purchase"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "El número de la venta o de la compra, o el nombre del producto"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id",
+                  "label"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La venta, el producto o la compra afectada; `null` si el registro no tiene una o ya no existe"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "event",
+          "eventLabel",
+          "theme",
+          "themeLabel",
+          "description",
+          "user",
+          "channel",
+          "assistant",
+          "changes",
+          "link"
         ]
       },
       "BusinessSetting": {

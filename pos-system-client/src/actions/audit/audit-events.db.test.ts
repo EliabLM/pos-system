@@ -240,7 +240,7 @@ test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)',
   assert.deepEqual(row.oldValues, { role: 'ADMIN', storeId });
   assert.equal(row.newValues, null);
 
-  const screen = await getAuditLogs({ page: 1, limit: 50 });
+  const screen = await getAuditLogs({ limit: 100 });
   const entry = screen.data?.entries.find((item) => item.id === row.id);
   assert.equal(entry?.eventLabel, 'Usuario dado de baja');
   assert.equal(entry?.description, `${TAG} baja · Administrador`);
@@ -399,10 +399,8 @@ test('el propietario consulta solo los eventos de su organización; el administr
     data: { organizationId: foreignOrg.id, action: 'UPDATE', metadata: { event: 'sale.cancelled' } },
   });
 
-  const result = await getAuditLogs({ limit: 200 });
+  const result = await getAuditLogs({ limit: 100 });
   assert.equal(result.status, 200, result.message);
-  const own = await db.auditLog.count({ where: { organizationId } });
-  assert.equal(result.data!.total, own);
   const ids = result.data!.entries.map((entry) => entry.id);
   assert.equal(await db.auditLog.count({ where: { id: { in: ids }, organizationId: { not: organizationId } } }), 0);
 
@@ -438,7 +436,7 @@ test('un evento del asistente muestra el dominio de su clientId junto al nombre 
   const impostor = await write('https://impostor.example.net/oauth/claude.json', 'assistant.sale_created');
   const odd = await write('no-es-una-url', 'assistant.payment_added');
 
-  const result = await getAuditLogs({ limit: 200 });
+  const result = await getAuditLogs({ limit: 100 });
   assert.equal(result.status, 200, result.message);
   const entryOf = (id: string) => result.data!.entries.find((entry) => entry.id === id);
   assert.deepEqual(entryOf(impostor.id)?.assistant, { name: 'Claude', domain: 'impostor.example.net' });

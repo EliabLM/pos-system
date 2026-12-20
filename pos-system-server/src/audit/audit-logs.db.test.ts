@@ -83,6 +83,8 @@ describe('auditoría por HTTP (#358)', () => {
         createdAt: '2026-03-10T15:00:00.000Z',
         event: 'stock.adjusted',
         eventLabel: 'Ajuste de stock',
+        theme: 'INVENTORY',
+        themeLabel: 'Inventario',
         description: 'Tenis blanco: 4 → 7 · Llegó sin compra',
         user: { id: alpha.owner.id, name: alpha.owner.name },
         channel: null,
@@ -113,7 +115,13 @@ describe('auditoría por HTTP (#358)', () => {
     it('un código que no se conoce se lee «Hizo un cambio»', async () => {
       const id = await record('gift_card.redeemed', { newValues: { amount: 10 } });
 
-      expect(await entryOf(id)).toMatchObject({ event: null, eventLabel: 'Hizo un cambio', description: '' });
+      expect(await entryOf(id)).toMatchObject({
+        event: null,
+        eventLabel: 'Hizo un cambio',
+        theme: null,
+        themeLabel: null,
+        description: '',
+      });
     });
 
     it('lo escrito en el mismo instante sale en el orden real en que se escribió', async () => {
