@@ -297,7 +297,7 @@ Implementar un **page-object-model** en `e2e/pages/` y **fixtures** en `e2e/fixt
 | E118 | Sales | ADMIN | happy | productos con stock, store con `lastSaleNumber=1` | `/dashboard/sales/new`, seleccionar customer, agregar 2 items con cantidades, agregar 1 pago (Efectivo) que cubra total, submit | Toast "Venta creada exitosamente", redirect a detalle, `saleNumber` = `<prefix>-000002` (autoincrementa de `store.lastSaleNumber`), `status=PAID` | productos, store |
 | E119 | Sales | ADMIN | happy | — | Verificar stock decrementado tras E118 | DB: cada producto `currentStock` reducido; `StockMovement` `OUT` creado con `reference=saleId` y `reason=Venta <saleNumber>` | — |
 | E120 | Sales | ADMIN | happy | venta PENDING existe | Marcar PAID (add pago) | `status=PAID` | — |
-| E121 | Sales | ADMIN | happy | — | Editar estado de venta a `OVERDUE` (ADMIN `canEditSaleStatus`) | Toast, estado actualizado | — |
+| E121 | Sales | OWNER | happy | venta PENDING | Menú **Anular venta**: el diálogo ya no ofrece Pagada ni Pendiente (#665) | Solo explica la anulación; **Anular venta** deja `status=CANCELLED` | venta |
 | E122 | Sales | ADMIN | happy | venta PAID | Cancelar venta (`canCancelSale`) | SweetAlert2 confirm, `status=CANCELLED`, **stock restaurado — CONFIRMADO (código)**: `cancelSale` crea un `StockMovement` tipo `IN` por cada item (reason `Cancelación de venta <saleNumber>`, `reference=saleId`) dentro de una transacción. Assert en DB: `currentStock` repuesto + movimientos IN presentes | — |
 | E123 | Sales | ADMIN | happy | venta PAID | Eliminar venta (soft-delete, `canDeleteSale`) | SweetAlert2, `isDeleted=true`, fila desaparece | — |
 | E124 | Sales | ADMIN | validation | — | Submit venta **sin items** | Backend `validateSaleItems` lanza "La venta debe tener al menos un item", toast error | — |
@@ -312,7 +312,7 @@ Implementar un **page-object-model** en `e2e/pages/` y **fixtures** en `e2e/fixt
 | E133 | Sales | ADMIN | happy | sin cliente todavía | `/dashboard/sales/new` → `createCustomerDialog` inline: crear cliente nuevo, luego seleccionarlo | Cliente creado y enlazado. **CONFIRMADO (código)**: `createCustomer` acepta ADMIN y SELLER (`checkAdminOrSellerRole`) — funciona para ambos roles desde la venta | — |
 | E134 | Sales | SELLER | happy | logout+login seller | `/dashboard/sales` | DataTable permitida, puede ver ventas | seller |
 | E135 | Sales | SELLER | happy | seller | `/dashboard/sales/new`, crear venta válida | Éxito — sellers están explícitamente habilitados para crear ventas (`ROLE_ROUTES.SELLER` incluye `/dashboard/sales` y nested `/new`) | productos |
-| E136 | Sales | SELLER | rbac | seller | Intentar editar estado de venta (`canEditSaleStatus`) | UI oculta la acción; si se fuerza llamada server action directa, backend 403 | — |
+| E136 | Sales | SELLER | rbac | seller | Intentar anular venta con el diálogo (`canMutate`) | UI oculta la acción; si se fuerza llamada server action directa, backend 403 | — |
 | E137 | Sales | SELLER | rbac | seller | Intentar cancelar venta (`canCancelSale`) | UI oculta; action directo 403 | — |
 | E138 | Sales | SELLER | rbac | seller | Intentar eliminar venta (`canDeleteSale`) | UI oculta; action directo 403 | — |
 
@@ -608,7 +608,7 @@ Las filas afectadas de la matriz (§3) ya reflejan estas resoluciones:
 | 6 | ¿Comportamiento de `/auth/login` con sesión activa? | El middleware evalúa `isPublicRoute` **antes** de verificar el JWT → retorna `next()` y **muestra el login** (no redirige a dashboard). | E015 |
 | 7 | ¿`SystemConfig` y el flujo de onboarding? | `SystemConfig` es key-value con unique `(organizationId, key, deletedAt)`. `createOrganization` persiste `businessType` en SystemConfig y **auto-crea parametrización inicial** (categorías/marcas/unidades/métodos de pago según `liquor_store` / `shoe_store` / genérico). | E036 |
 | 8 | Segunda org para E147 | Sigue sin sembrarse — se mantiene **P2 + SKIP si no existe** (sin cambio). | E147 |
-| 9 | Validación de `dueDate` | Sin regla específica en `updateSale` (acepta `dueDate` sin validar). Se mantiene P2 exploratorio. | E153/E154 |
+| 9 | Validación de `dueDate` | `updateSale` ya no existe (#665). Se mantiene P2 exploratorio. | E153/E154 |
 
 **🐛 Hallazgo colateral (candidato a bug — escenario canario):** `generatePurchaseNumber`
 (`purchase.actions.ts`) genera `COMP-YYYYMMDD-NNNN` contando las compras del día **sin filtrar por
@@ -647,7 +647,7 @@ canario al escribir `purchases.spec.ts` y como deuda a corregir en la migración
 | `/dashboard/payment-methods` | ✅ | ❌ | `hasRouteAccess` | `checkAdminRole` |
 | `/dashboard/products` | ✅ | ❌ | `hasRouteAccess` | `checkAdminRole` |
 | `/dashboard/reports` | ✅ | ❌ | `hasRouteAccess` (ADMIN ONLY explícito) | `checkAdminRole` |
-| `/dashboard/sales` (`/new`, detalle) | ✅ | ✅ | `hasRouteAccess` | mutaciones `canEditSaleStatus`/`canCancelSale`/`canDeleteSale` ADMIN only |
+| `/dashboard/sales` (`/new`, detalle) | ✅ | ✅ | `hasRouteAccess` | mutaciones `canMutate`/`canCancelSale`/`canDeleteSale` ADMIN only |
 | `/dashboard/stores` | ✅ | ❌ | `hasRouteAccess` | `checkAdminRole` |
 | `/dashboard/suppliers` | ✅ | ❌ | `hasRouteAccess` | `checkAdminRole` |
 | `/dashboard/unit-measures` | ✅ | ❌ | `hasRouteAccess` | `checkAdminRole` |

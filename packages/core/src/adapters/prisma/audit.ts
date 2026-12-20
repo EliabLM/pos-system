@@ -95,6 +95,7 @@ export type AuditEvent = keyof typeof EVENTS;
 export const AUDIT_EVENTS = Object.keys(EVENTS) as [AuditEvent, ...AuditEvent[]];
 
 export const READ_ONLY_EVENTS = [
+  'sale.updated',
   'product.price_changed',
   'stock.adjusted',
   'user.role_changed',

@@ -10,7 +10,7 @@ Al tomar la decisión, toda la lógica de negocio vivía en las server actions d
 ## Decisión
 
 - La lógica pasa a un núcleo único, `packages/core`, con Clean Architecture: dominio, casos de uso y adaptadores (Prisma con aislamiento por organización y Better Auth).
-- Express (`pos-system-server`) y las server actions son dos entradas que llaman al mismo núcleo. Ninguna regla de negocio se escribe en una entrada ni se duplica. Dos escrituras de la web todavía no han pasado al núcleo: los clientes ([0031](./0031-los-valores-unicos-los-decide-el-indice.md)) y la edición de una venta (`updateSale`).
+- Express (`pos-system-server`) y las server actions son dos entradas que llaman al mismo núcleo. Ninguna regla de negocio se escribe en una entrada ni se duplica. Una escritura de la web todavía no ha pasado al núcleo: los clientes ([0031](./0031-los-valores-unicos-los-decide-el-indice.md)). La edición de una venta (`updateSale`) se borró (#665).
 - `pos-system-server` es la capa HTTP de la API REST (`/api/v1`) y conserva el schema, las migraciones y la imagen `migrate`.
 - Las server actions se borran al final, cuando la API esté completa, integrada con la app móvil y la web haya pasado a usarla.
 

@@ -55,10 +55,6 @@ export function canMutate(role: string): boolean {
   return role === 'OWNER';
 }
 
-export function canEditSaleStatus(role: string): boolean {
-  return role === 'OWNER';
-}
-
 export function canManageSalePayments(role: string): boolean {
   return role === 'OWNER' || role === 'ADMIN';
 }

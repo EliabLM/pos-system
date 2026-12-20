@@ -1,7 +1,7 @@
 # Las escrituras bloquean siempre en el mismo orden
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada con las ventas, los abonos y los turnos; escrita aquí en la limpieza de comentarios (#427, spec #424).
-> **Aplica a:** ventas, abonos, turnos, ventas pendientes, compras y stock en `packages/core/src/adapters/prisma/` (`sales.ts`, `sale-cancel.ts`, `sale-payments.ts`, `pending-sales.ts`, `shift-*.ts`, `purchases.ts`, `stock.ts`, `stock-movements.ts`, `removed-account.ts`, `expenses.ts`, `expense-categories.ts`), y `updateSale` en `pos-system-client/src/actions/sale/sale.actions.ts`.
+> **Aplica a:** ventas, abonos, turnos, ventas pendientes, compras y stock en `packages/core/src/adapters/prisma/` (`sales.ts`, `sale-cancel.ts`, `sale-payments.ts`, `pending-sales.ts`, `shift-*.ts`, `purchases.ts`, `stock.ts`, `stock-movements.ts`, `removed-account.ts`, `expenses.ts`, `expense-categories.ts`).
 
 Dos personas venden, abonan, anulan y cierran turnos a la vez sobre las mismas filas. Cada operación bloquea las filas que va a cambiar o de cuyo estado depende, y todas lo hacen en el mismo orden, para que se esperen en lugar de bloquearse entre sí. El precio, el vendedor y el medio de pago se leen sin bloqueo. El orden es:
 
@@ -33,7 +33,7 @@ Una compra se bloquea antes que sus productos al recibirla. Un gasto (`FOR UPDAT
 
 ## Consecuencias
 
-- Editar una venta en la web (`updateSale`) bloquea la venta antes de leer su estado y sus pagos, como un abono y una anulación: lo que comprueba es lo definitivo.
+- Un abono y una anulación bloquean la venta antes de leer su estado y sus pagos: lo que comprueban es lo definitivo. La web ya no edita el estado de una venta a mano (#665).
 - Lo que se leyó antes de un bloqueo se vuelve a leer después: pudo cambiar durante la espera. Los abonos y el borrado de un movimiento de stock lo hacen así.
 - Las reglas de la venta, el turno y los pagos se comprueban antes de la primera escritura. Un rechazo no llega después de un error de PostgreSQL, que deja la transacción inservible ([0003](./0003-idempotencia-de-las-escrituras.md)). El cierre forzado guarda el conteo antes de exigir la nota de un descuadre ([0011](./0011-el-conteo-del-cierre-es-ciego.md)); si falta, la transacción lo deshace.
 - **El stock es la excepción:** `recordStockLines` lo comprueba dentro de su bloqueo, cuando la venta, sus ítems y el contador ya están escritos. Su error (`InsufficientStockError` u otro `RuleError`) tiene que salir de la transacción y revertirla. Capturarlo dentro y seguir guardaría una venta sin descontar stock.
