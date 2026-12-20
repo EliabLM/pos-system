@@ -104,6 +104,11 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       status: 'PAID' | 'PENDING' | 'CANCELLED' = 'PAID',
     ) => {
       const total = lines.reduce((sum, [, quantity, price]) => sum + quantity * price, 0);
+      const costs = await db.product.findMany({
+        where: { id: { in: lines.map(([productId]) => productId) } },
+        select: { id: true, costPrice: true },
+      });
+      const costOf = (productId: string) => costs.find((product) => product.id === productId)?.costPrice ?? 0;
       await db.sale.create({
         data: {
           organizationId,
@@ -120,6 +125,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
               productId,
               quantity,
               unitPrice,
+              unitCost: costOf(productId),
               subtotal: quantity * unitPrice,
             })),
           },
@@ -145,6 +151,10 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       [[credit, 2_000], [cash, 500, '2026-11-12T09:00:00-05:00']],
       'PENDING',
     );
+
+    for (const [productId, costPrice] of [[ids.beer, 900], [ids.bread, 350], [ids.rum, 6_100]] as const) {
+      await db.product.update({ where: { id: productId }, data: { costPrice } });
+    }
 
     const { shiftId } = centro;
     const cancelled = await db.sale.findFirstOrThrow({ where: { organizationId, status: 'CANCELLED' } });
@@ -213,7 +223,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
         subtotal: 9_999,
         total: 9_999,
         saleDate: new Date('2026-11-02T12:00:00-05:00'),
-        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, subtotal: 9_999 }] },
+        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, unitCost: 1, subtotal: 9_999 }] },
         salePayments: {
           create: [{ paymentMethodId: betaCash.id, shiftId: betaShift, amount: 9_999, paymentDate: new Date('2026-11-02T12:00:00-05:00') }],
         },
@@ -308,7 +318,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   });
 
   describe('pérdidas y ganancias', () => {
-    it('resta a lo vendido el costo actual y los gastos del rango, sin la compra ni el gasto borrado', async () => {
+    it('resta a lo vendido el costo guardado en cada venta y los gastos del rango, sin la compra ni el gasto borrado', async () => {
       const res = await get('profit-loss', NOV_1_15);
 
       expect(res.status).toBe(200);
@@ -332,6 +342,24 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           { period: '2026-11-09', revenue: 2_000, cogs: 400, grossProfit: 1_600, operatingExpenses: 800, netProfit: 800 },
         ],
       });
+    });
+
+    it('editar el costo de un producto no cambia la ganancia de un periodo con ventas hechas', async () => {
+      const before = await get('profit-loss', NOV_1_15);
+      const profitabilityBefore = await get('profitability', NOV_1_15);
+
+      const edit = await request(app)
+        .patch(`/api/v1/products/${ids.beer}`)
+        .set({ cookie: owner })
+        .send({ costPrice: 50_000 });
+      const after = await get('profit-loss', NOV_1_15);
+      const profitabilityAfter = await get('profitability', NOV_1_15);
+      await db.product.update({ where: { id: ids.beer }, data: { costPrice: 900 } });
+
+      expect(edit.status).toBe(200);
+      expect(after.body).toEqual(before.body);
+      expect(after.body.summary).toMatchObject({ costOfGoodsSold: 5_700, grossProfit: 4_800 });
+      expect(profitabilityAfter.body).toEqual(profitabilityBefore.body);
     });
 
     it('el 1 no incluye la venta de las 00:05 del 2', async () => {

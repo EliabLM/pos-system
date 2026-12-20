@@ -301,8 +301,11 @@ export async function approvePendingSale(
       paid: payments.reduce((sum, payment) => sum.plus(payment.amount), pending.total.minus(pending.total)),
     },
     { status: pending.saleStatus === 'PAID' ? 'PAID' : 'PENDING', dueDate: pending.dueDate, notes: pending.notes },
-    async ({ id: saleId }) => {
-      entries = await recordMissingEntries(tx, actor, { storeId: pending.storeId, saleId, lines });
+    {
+      beforeStockOut: async ({ id: saleId }) => {
+        entries = await recordMissingEntries(tx, actor, { storeId: pending.storeId, saleId, lines });
+      },
+      productGone: new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE),
     },
   );
 
@@ -347,8 +350,11 @@ export async function createSaleApprovingShortages(
   if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_APPROVES_STOCK_MESSAGE);
   const checked = await checkSale(tx, actor, input);
   let entries: { productId: string; quantity: number }[] = [];
-  const sale = await recordSale(tx, actor, checked, input, async ({ id: saleId }) => {
-    entries = await recordMissingEntries(tx, actor, { storeId: checked.storeId, saleId, lines: checked.lines });
+  const sale = await recordSale(tx, actor, checked, input, {
+    beforeStockOut: async ({ id: saleId }) => {
+      entries = await recordMissingEntries(tx, actor, { storeId: checked.storeId, saleId, lines: checked.lines });
+    },
+    productGone: new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE),
   });
   if (entries.length === 0) return { ...sale, entries };
 

@@ -16781,7 +16781,7 @@
               },
               "totalCost": {
                 "type": "number",
-                "description": "Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP)"
+                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
               },
               "totalProfit": {
                 "type": "number",
@@ -16895,7 +16895,7 @@
                 },
                 "cost": {
                   "type": "number",
-                  "description": "Costo, con el costo actual del producto, en pesos colombianos (COP)"
+                  "description": "Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP)"
                 },
                 "profit": {
                   "type": "number",
@@ -17271,7 +17271,7 @@
               },
               "costOfGoodsSold": {
                 "type": "number",
-                "description": "Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP)"
+                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
               },
               "grossProfit": {
                 "type": "number",
@@ -17399,7 +17399,7 @@
                 },
                 "cost": {
                   "type": "number",
-                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
                 },
                 "profit": {
                   "type": "number",
@@ -17449,7 +17449,7 @@
                 },
                 "cost": {
                   "type": "number",
-                  "description": "Costo, con el costo actual de cada producto, en pesos colombianos (COP)"
+                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
                 },
                 "profit": {
                   "type": "number",

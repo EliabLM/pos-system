@@ -106,7 +106,7 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
           total: quantity * 9_000,
           status,
           saleDate: new Date(at),
-          saleItems: { create: [{ productId, quantity, unitPrice: 9_000, subtotal: quantity * 9_000 }] },
+          saleItems: { create: [{ productId, quantity, unitPrice: 9_000, unitCost: 1, subtotal: quantity * 9_000 }] },
         },
       });
     };
@@ -361,7 +361,7 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
               total: sold * 200,
               status: 'PAID',
               saleDate: new Date('2026-11-05T12:00:00-05:00'),
-              saleItems: { create: [{ productId, quantity: sold, unitPrice: 200, subtotal: sold * 200 }] },
+              saleItems: { create: [{ productId, quantity: sold, unitPrice: 200, unitCost: 1, subtotal: sold * 200 }] },
             },
           });
         }

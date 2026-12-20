@@ -146,10 +146,9 @@ export const dailySales = (db: RawDb, scope: SaleScope): Promise<DailySalesRow[]
       SELECT d, count(*) AS sales, sum(total) AS revenue FROM s GROUP BY d
     ),
     items AS (
-      SELECT s.d, sum(si.quantity) AS items, sum(si.quantity * p.cost_price) AS cost
+      SELECT s.d, sum(si.quantity) AS items, sum(si.quantity * si.unit_cost) AS cost
       FROM s
       JOIN sale_items si ON si.sale_id = s.id AND si.is_deleted = false
-      JOIN products p ON p.id = si.product_id
       GROUP BY s.d
     )
     SELECT to_char(per_day.d, 'YYYY-MM-DD') AS day,
@@ -360,7 +359,7 @@ export const salesByCategory = (
            c.name AS "categoryName",
            count(DISTINCT s.id)::int AS sales,
            coalesce(sum(si.subtotal), 0)::float8 AS revenue,
-           coalesce(sum(si.quantity * p.cost_price), 0)::float8 AS cost
+           coalesce(sum(si.quantity * si.unit_cost), 0)::float8 AS cost
     FROM sale_items si
     JOIN sales s ON s.id = si.sale_id
     JOIN products p ON p.id = si.product_id
@@ -397,30 +396,41 @@ export const customerPurchaseMonths = (
       AND (${storeId}::uuid IS NULL OR s.store_id = ${storeId}::uuid)
     GROUP BY 1, 2`;
 
-export async function salesPerProduct<P extends { id: string; costPrice: Prisma.Decimal }>(
+export async function salesPerProduct<P extends { id: string }>(
   db: Pick<PrismaClient, 'saleItem'>,
   itemWhere: Prisma.SaleItemWhereInput,
   loadProducts: (ids: string[]) => Promise<P[]>,
 ): Promise<Array<{ product: P; quantity: number; revenue: number; cost: number; lines: number }>> {
   const groups = await db.saleItem.groupBy({
-    by: ['productId'],
+    by: ['productId', 'unitCost'],
     where: itemWhere,
     _sum: { quantity: true, subtotal: true },
     _count: { _all: true },
   });
   if (groups.length === 0) return [];
-  const products = new Map((await loadProducts(groups.map((g) => g.productId))).map((p) => [p.id, p]));
-  return groups.flatMap((group) => {
-    const product = products.get(group.productId);
-    if (!product) return [];
+  const cents = (amount: Prisma.Decimal | null) => Math.round(Number(amount ?? 0) * 100);
+  const sold = new Map<string, { quantity: number; revenueCents: number; costCents: number; lines: number }>();
+  for (const group of groups) {
     const quantity = group._sum.quantity ?? 0;
+    const row = sold.get(group.productId) ?? { quantity: 0, revenueCents: 0, costCents: 0, lines: 0 };
+    sold.set(group.productId, {
+      quantity: row.quantity + quantity,
+      revenueCents: row.revenueCents + cents(group._sum.subtotal),
+      costCents: row.costCents + cents(group.unitCost) * quantity,
+      lines: row.lines + group._count._all,
+    });
+  }
+  const products = new Map((await loadProducts([...sold.keys()])).map((p) => [p.id, p]));
+  return [...sold.entries()].flatMap(([productId, row]) => {
+    const product = products.get(productId);
+    if (!product) return [];
     return [
       {
         product,
-        quantity,
-        revenue: Number(group._sum.subtotal ?? 0),
-        cost: Number(product.costPrice) * quantity,
-        lines: group._count._all,
+        quantity: row.quantity,
+        revenue: row.revenueCents / 100,
+        cost: row.costCents / 100,
+        lines: row.lines,
       },
     ];
   });

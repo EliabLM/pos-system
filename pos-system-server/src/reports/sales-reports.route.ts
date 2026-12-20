@@ -31,7 +31,7 @@ const salesReport = component(
     summary: z.object({
       totalSales: z.int().describe('Número de ventas (las anuladas no cuentan; las a crédito sí)'),
       totalRevenue: cop('Total vendido'),
-      totalCost: cop('Costo de lo vendido, con el costo actual de cada producto'),
+      totalCost: cop('Costo de lo vendido, con el costo que cada producto tenía al venderse'),
       totalProfit: cop('Utilidad: vendido menos costo'),
       profitMargin: pct('Utilidad sobre lo vendido'),
       averageTicket: cop('Venta promedio'),
@@ -64,7 +64,7 @@ const productRows = component(
           productName: z.string(),
           quantity: z.int().describe('Unidades vendidas'),
           revenue: cop('Total vendido'),
-          cost: cop('Costo, con el costo actual del producto'),
+          cost: cop('Costo, con el costo que el producto tenía al venderse'),
           profit: cop('Utilidad'),
           profitMargin: pct('Utilidad sobre lo vendido'),
           category: z.string().nullable(),

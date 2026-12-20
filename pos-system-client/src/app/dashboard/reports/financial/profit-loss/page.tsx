@@ -245,7 +245,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
                     <IconArrowDown className="size-4 text-red-600" />
                     <span className="text-muted-foreground">(-) Costo de Ventas</span>
                   </div>
-                  <span className="text-red-600 font-medium">
+                  <span className="text-red-600 font-medium" data-testid="profit-loss-cogs">
                     {formatCurrency(reportData.summary.costOfGoodsSold)}
                   </span>
                 </div>
@@ -254,7 +254,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
                   <span className="font-semibold text-green-900 dark:text-green-100">
                     Ganancia Bruta
                   </span>
-                  <span className="text-lg font-bold text-green-600">
+                  <span className="text-lg font-bold text-green-600" data-testid="profit-loss-gross-profit">
                     {formatCurrency(reportData.summary.grossProfit)}
                   </span>
                 </div>

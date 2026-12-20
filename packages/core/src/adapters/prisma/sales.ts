@@ -6,7 +6,7 @@ import { audit } from './audit.js';
 import { assertAccountNotRemoved } from './removed-account.js';
 import { lockOwnShift } from './shift-close.js';
 import { NOT_CLOSED, NO_ASSIGNED_STORE_MESSAGE, SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
-import { lockProducts, recordStockLines } from './stock.js';
+import { lockProducts, PRODUCT_MISSING_MESSAGE, recordStockLines } from './stock.js';
 
 export const NO_OPEN_SHIFT_MESSAGE = 'No tienes un turno abierto en esta tienda. Abre un turno para vender';
 export const OTHER_STORE_MESSAGE = 'Solo puedes registrar ventas en tu tienda asignada';
@@ -211,6 +211,11 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
   };
 }
 
+export interface RecordSaleOptions {
+  beforeStockOut?: (sale: { id: string; saleNumber: string }) => Promise<void>;
+  productGone?: RuleError;
+}
+
 export async function createSale(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -224,7 +229,7 @@ export async function recordSale(
   actor: Actor,
   checked: CheckedSale,
   input: Pick<CreateSaleInput, 'status' | 'saleDate' | 'dueDate' | 'notes'>,
-  beforeStockOut?: (sale: { id: string; saleNumber: string }) => Promise<void>,
+  { beforeStockOut, productGone = new RuleError('INVALID', PRODUCT_MISSING_MESSAGE) }: RecordSaleOptions = {},
 ): Promise<{ id: string; saleNumber: string }> {
   const orgId = actor.organizationId;
   const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = checked;
@@ -236,11 +241,17 @@ export async function recordSale(
   });
   const saleNumber = formatSaleNumber(counter.saleNumberPrefix, counter.lastSaleNumber);
 
-  await lockProducts(
+  const locked = await lockProducts(
     tx,
     orgId,
     lines.map((line) => line.productId),
   );
+  const costOf = new Map(locked.map((product) => [product.id, product.cost]));
+  const unitCostOf = (productId: string) => {
+    const cost = costOf.get(productId);
+    if (cost === undefined) throw productGone;
+    return cost;
+  };
 
   const settled = input.status === 'PAID' || (total.greaterThan(0) && paid.equals(total));
 
@@ -275,6 +286,7 @@ export async function recordSale(
       unitMeasureId: line.unitMeasureId ?? null,
       quantity: line.quantity,
       unitPrice: line.unitPrice,
+      unitCost: unitCostOf(line.productId),
       subtotal: line.subtotal,
     })),
   });

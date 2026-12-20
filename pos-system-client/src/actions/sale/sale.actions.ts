@@ -12,7 +12,7 @@ import { prisma, serializeDecimals } from '../utils';
 import { ruleErrorResponse } from '../transaction-errors';
 import { dueDateRemovalDenial, lockSale, manualStatusDenial } from '../sale-payment/sale-payment-transaction';
 import { cancelSaleForActor, createSaleForActor } from './sale-transaction';
-import { saleInclude, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
+import { saleInclude, saleItemOmit, saleProductSelect, saleSellerSelect, saleUserSelect } from './sale.include';
 import {
   idSchema,
   saleCursorSchema,
@@ -92,6 +92,7 @@ const saleIncludeForType = {
   seller: { select: saleSellerSelect },
   pendingSale: { select: { id: true } },
   saleItems: {
+    omit: saleItemOmit,
     include: {
       product: { select: saleProductSelect },
       unitMeasure: true,

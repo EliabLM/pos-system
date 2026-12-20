@@ -50,8 +50,12 @@ sus atajos piden como mucho un año.
 
 Reglas que conviene tener presentes:
 
-- El costo es el costo **actual** de cada producto por las unidades vendidas (el costo
-  promedio va aparte, en el backlog).
+- El costo de lo vendido es el **costo de ventas** (#597, [ADR 0064](../../adr/0064-el-costo-es-el-promedio-y-cada-venta-congela-el-suyo.md)):
+  cada línea de venta guarda el costo unitario que su producto tenía al quedar hecha la
+  venta (`sale_items.unit_cost`), y los reportes suman unidades × ese costo. Editar el
+  costo de un producto no cambia un periodo con ventas hechas, y una venta anulada deja de
+  contar con su costo. Las ventas anteriores al cambio tomaron una sola vez el costo que su
+  producto tenía al migrar. Valorización del inventario sigue con el costo del producto.
 - Lo cobrado por medio de pago cuenta cada pago el día en que se pagó, no el de la
   venta (#184), y no cuenta el medio Crédito, que es deuda (#177). Los demás reportes
   van por la fecha de la venta.

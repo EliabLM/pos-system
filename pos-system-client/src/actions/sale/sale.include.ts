@@ -7,6 +7,8 @@ export const saleSellerSelect = { id: true, name: true } as const satisfies Pris
 
 export const saleProductSelect = adminProductSelect;
 
+export const saleItemOmit = { unitCost: true } as const satisfies Prisma.SaleItemOmit;
+
 export const saleInclude: Prisma.SaleInclude = {
   store: true,
   customer: true,
@@ -17,6 +19,7 @@ export const saleInclude: Prisma.SaleInclude = {
     where: {
       isDeleted: false,
     },
+    omit: saleItemOmit,
     include: {
       product: { select: saleProductSelect },
       unitMeasure: true,

@@ -2762,7 +2762,7 @@ export interface components {
                 totalSales: number;
                 /** @description Total vendido, en pesos colombianos (COP) */
                 totalRevenue: number;
-                /** @description Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP) */
+                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
                 totalCost: number;
                 /** @description Utilidad: vendido menos costo, en pesos colombianos (COP) */
                 totalProfit: number;
@@ -2802,7 +2802,7 @@ export interface components {
                 quantity: number;
                 /** @description Total vendido, en pesos colombianos (COP) */
                 revenue: number;
-                /** @description Costo, con el costo actual del producto, en pesos colombianos (COP) */
+                /** @description Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP) */
                 cost: number;
                 /** @description Utilidad, en pesos colombianos (COP) */
                 profit: number;
@@ -2915,7 +2915,7 @@ export interface components {
             summary: {
                 /** @description Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP) */
                 totalRevenue: number;
-                /** @description Costo de lo vendido, con el costo actual de cada producto, en pesos colombianos (COP) */
+                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
                 costOfGoodsSold: number;
                 /** @description Ganancia bruta: vendido menos costo, en pesos colombianos (COP) */
                 grossProfit: number;
@@ -2962,7 +2962,7 @@ export interface components {
                 productName: string;
                 /** @description Total vendido, en pesos colombianos (COP) */
                 revenue: number;
-                /** @description Costo, con el costo actual de cada producto, en pesos colombianos (COP) */
+                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
                 cost: number;
                 /** @description Ganancia, en pesos colombianos (COP) */
                 profit: number;
@@ -2978,7 +2978,7 @@ export interface components {
                 categoryName: string;
                 /** @description Total vendido, en pesos colombianos (COP) */
                 revenue: number;
-                /** @description Costo, con el costo actual de cada producto, en pesos colombianos (COP) */
+                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
                 cost: number;
                 /** @description Ganancia, en pesos colombianos (COP) */
                 profit: number;

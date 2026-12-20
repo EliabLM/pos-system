@@ -43,7 +43,7 @@ const profitLossReport = component(
   z.object({
     summary: z.object({
       totalRevenue: cop('Total vendido (las ventas anuladas no cuentan; las a crédito sí)'),
-      costOfGoodsSold: cop('Costo de lo vendido, con el costo actual de cada producto'),
+      costOfGoodsSold: cop('Costo de lo vendido, con el costo que cada producto tenía al venderse'),
       grossProfit: cop('Ganancia bruta: vendido menos costo'),
       grossMargin: pct('Ganancia bruta sobre lo vendido'),
       operatingExpenses: cop(
@@ -79,7 +79,7 @@ const profitLossReport = component(
 
 const amounts = {
   revenue: cop('Total vendido'),
-  cost: cop('Costo, con el costo actual de cada producto'),
+  cost: cop('Costo, con el costo que cada producto tenía al venderse'),
   profit: cop('Ganancia'),
   margin: pct('Ganancia sobre lo vendido'),
 };
