@@ -107,7 +107,6 @@ const BETTER_AUTH_EVENTS: readonly AuditEvent[] = [
 ];
 
 const CLIENT_WRITES: Record<string, readonly AuditEvent[]> = {
-  'client:sale/sale.actions:updateSale': ['sale.updated'],
 };
 
 const INNER_WRITES: Record<string, string> = {
@@ -155,7 +154,6 @@ const WRITE_SITES: Record<string, readonly string[]> = {
   'catalog-writes:updatePaymentMethod': ['paymentMethod.update'],
   'catalog-writes:updateSeller': ['seller.update'],
   'catalog-writes:updateUnitMeasure': ['unitMeasure.update'],
-  'client:sale/sale.actions:updateSale': ['sale.update'],
   'customers:changeCustomer': ['customer.update'],
   'customers:createCustomer': ['customer.create'],
   'customers:deleteCustomer': ['customer.update'],
@@ -380,9 +378,7 @@ const READS_AND_LOCKS = new Set([
   'report-queries:scopeBounds',
   'report-queries:topProductsByRevenue',
   'report-queries:unitsSoldByProduct',
-  'sale-payments:dueDateRemovalDenial',
   'sale-payments:lockSale',
-  'sale-payments:manualStatusDenial',
   'sale-payments:overBalanceMessage',
   'sale-queries:balanceOf',
   'sale-queries:findSale',
@@ -403,7 +399,6 @@ const READS_AND_LOCKS = new Set([
   'sales-reports:getSalesBySellerReport',
   'sales:checkSale',
   'sales:holdActiveCustomer',
-  'sales:holdNewSaleCustomer',
   'sales:priceChangedMessage',
   'shift-cash:expectedCash',
   'shift-cash:lockShift',

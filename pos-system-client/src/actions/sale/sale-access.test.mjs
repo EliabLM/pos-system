@@ -172,8 +172,7 @@ const mocks = {
     export const createSale = async (tx, actor, input) => {
       globalThis.__saleTest.created.push({ actor, input });
       return { id: 'new-sale', saleNumber: 'A-000001' };
-    };
-    export const holdNewSaleCustomer = async () => {};`,
+    };`,
   '@pos/core/sale-cancel': `
     import { RuleError } from '@pos/core/errors';
     export const cancelSale = async (tx, actor, saleId) => {
@@ -191,8 +190,7 @@ const mocks = {
     export const addSalePayment = notFound;
     export const updateSalePayment = notFound;
     export const deleteSalePayment = notFound;
-    export const lockSale = async () => true;
-    export const manualStatusDenial = async () => null;`,
+    export const lockSale = async () => true;`,
   '../utils': 'export const prisma = globalThis.__salePrisma; export const serializeDecimals = (value) => value;',
 };
 
@@ -212,7 +210,6 @@ const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b' };
 
 const resourceActions = {
   'sale.getSaleById': { run: () => sale.getSaleById(ID.saleB), expectA: 404 },
-  'sale.updateSale': { run: () => sale.updateSale(ID.saleB, { notes: 'x', ...foreign }), expectA: 404, adminOnly: true },
   'sale.cancelSale': { run: () => sale.cancelSale(ID.saleB, 'x'), expectA: 404 },
   'salePayment.addSalePayment': { run: () => salePayment.addSalePayment(ID.saleB, { paymentMethodId: ID.methodA, amount: 1, ...foreign }), expectA: 404 },
   'salePayment.updateSalePayment': { run: () => salePayment.updateSalePayment(ID.paymentB, { amount: 1 }), expectA: 404 },

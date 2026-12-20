@@ -78,27 +78,6 @@ async function syncSaleStatus(
   }
 }
 
-export async function manualStatusDenial(
-  tx: Prisma.TransactionClient,
-  sale: { id: string; total: Prisma.Decimal; status: SaleStatus },
-  next: SaleStatus,
-): Promise<string | null> {
-  if (sale.status === 'CANCELLED') return 'Una venta anulada no puede cambiar de estado';
-  const settled = (await collectedAmount(tx, sale.id)).greaterThanOrEqualTo(sale.total);
-  if (next === 'PAID' && !settled) return 'La venta tiene saldo pendiente. Registra el abono y quedará pagada';
-  if (next !== 'PAID' && settled) return 'La venta ya está cobrada. Corrige o elimina el pago para dejarla pendiente';
-  return null;
-}
-
-export async function dueDateRemovalDenial(
-  tx: Prisma.TransactionClient,
-  sale: { id: string; total: Prisma.Decimal; status: SaleStatus; dueDate: Date | null },
-): Promise<string | null> {
-  if (!sale.dueDate || sale.status === 'CANCELLED') return null;
-  const settled = (await collectedAmount(tx, sale.id)).greaterThanOrEqualTo(sale.total);
-  return settled ? null : DUE_DATE_REMOVAL_MESSAGE;
-}
-
 export async function addSalePayment(
   tx: Prisma.TransactionClient,
   actor: Actor,

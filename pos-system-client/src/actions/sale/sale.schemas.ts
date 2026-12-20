@@ -69,14 +69,6 @@ export const saleCursorSchema = z
   })
   .optional();
 
-export const updateSaleInputSchema = z.object({
-  customerId: id.nullish(),
-  status: saleStatus.optional(),
-  dueDate: z.coerce.date().nullish(),
-  paidDate: z.coerce.date().nullish(),
-  notes: longText.nullish(),
-});
-
 export const updateSalePaymentInputSchema = z.object({
   amount: money.positive().optional(),
   reference: shortText.nullish(),
@@ -87,6 +79,5 @@ export const updateSalePaymentInputSchema = z.object({
 export type CreateSaleInput = z.input<typeof createSaleInputSchema>;
 export type SaleFiltersInput = z.input<typeof saleFiltersSchema>;
 export type SaleCursorInput = z.input<typeof saleCursorSchema>;
-export type UpdateSaleInput = z.input<typeof updateSaleInputSchema>;
 export type SalePaymentInput = z.input<typeof salePaymentInputSchema>;
 export type UpdateSalePaymentInput = z.input<typeof updateSalePaymentInputSchema>;

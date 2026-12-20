@@ -86,17 +86,6 @@ export async function holdActiveCustomer(
   if (!customer.isActive) throw new RuleError(kind, CUSTOMER_INACTIVE_MESSAGE);
 }
 
-export async function holdNewSaleCustomer(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  sale: { shiftId: string; customerId: string | null },
-  customerId: string | null | undefined,
-): Promise<void> {
-  if (!customerId || customerId === sale.customerId) return;
-  await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${sale.shiftId}::uuid FOR SHARE`;
-  await holdActiveCustomer(tx, organizationId, customerId);
-}
-
 async function checkPayments(tx: Prisma.TransactionClient, actor: Actor, payments: SalePaymentInput[]) {
   const methodIds = [...new Set(payments.map((payment) => payment.paymentMethodId))];
   if (methodIds.length > 0) {

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   IconDotsVertical,
   IconEye,
-  IconEdit,
   IconBan,
 } from '@tabler/icons-react';
 import { Sale } from '@pos/core/prisma/browser';
@@ -13,7 +12,7 @@ import Swal from 'sweetalert2';
 import { toast } from 'sonner';
 import { useCancelSale } from '@/hooks/useSales';
 import { useStore } from '@/store';
-import { canEditSaleStatus, canCancelSale } from '@/lib/rbac';
+import { canCancelSale, canMutate } from '@/lib/rbac';
 
 import {
   DropdownMenu,
@@ -28,7 +27,7 @@ import {
   cancelSaleErrorMessage,
   runCancelSalePreConfirm,
 } from './cancel-sale-prompt';
-import { EditSaleStatusDialog } from './edit-sale-status-dialog';
+import { CancelSaleDialog } from './cancel-sale-dialog';
 
 type SaleWithRelations = Serialized<Sale> & {
   user?: {
@@ -62,33 +61,33 @@ interface SaleActionComponentProps {
 
 export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const cancelSaleMutation = useCancelSale();
 
   const user = useStore((state) => state.user);
   const userRole = user?.role || '';
 
-  const hasEditPermission = canEditSaleStatus(userRole);
+  const cancelsInDialog = canMutate(userRole);
   const hasCancelPermission = canCancelSale(userRole);
 
   const handleViewDetail = () => {
     setDetailDialogOpen(true);
   };
 
-  const handleEdit = () => {
-    setEditDialogOpen(true);
+  const handleOpenCancelDialog = () => {
+    setCancelDialogOpen(true);
   };
 
   const handleCancelSale = async () => {
     try {
       const result = await Swal.fire({
         icon: 'warning',
-        title: '¿Cancelar venta?',
-        text: '¿Estás seguro de que deseas cancelar esta venta?',
+        title: '¿Anular venta?',
+        text: '¿Estás seguro de que deseas anular esta venta?',
         input: 'textarea',
-        inputLabel: 'Razón de cancelación (opcional)',
-        inputPlaceholder: 'Ingresa la razón de la cancelación...',
-        confirmButtonText: 'Sí, cancelar',
+        inputLabel: 'Razón de anulación (opcional)',
+        inputPlaceholder: 'Ingresa la razón de la anulación...',
+        confirmButtonText: 'Sí, anular',
         cancelButtonText: 'No, mantener',
         showCancelButton: true,
         showConfirmButton: true,
@@ -110,10 +109,10 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
       });
 
       if (result.isConfirmed) {
-        toast.success('Venta cancelada exitosamente');
+        toast.success('Venta anulada exitosamente');
       }
     } catch (error) {
-      console.error('Error cancelando la venta:', error);
+      console.error('Error anulando la venta:', error);
       toast.error(cancelSaleErrorMessage(error));
     }
   };
@@ -138,28 +137,17 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
             <span>Ver Detalle</span>
           </DropdownMenuItem>
 
-          {hasEditPermission && (
-            <DropdownMenuItem
-              onClick={handleEdit}
-              className="gap-2"
-              disabled={item.status === 'CANCELLED'}
-            >
-              <IconEdit className="size-4" aria-hidden="true" />
-              <span>Editar</span>
-            </DropdownMenuItem>
-          )}
-
-          {(hasEditPermission || hasCancelPermission) && <DropdownMenuSeparator />}
+          {hasCancelPermission && <DropdownMenuSeparator />}
 
           {hasCancelPermission && (
             <DropdownMenuItem
               variant="destructive"
-              onClick={handleCancelSale}
+              onClick={cancelsInDialog ? handleOpenCancelDialog : handleCancelSale}
               className="gap-2"
               disabled={item.status === 'CANCELLED'}
             >
               <IconBan className="size-4" aria-hidden="true" />
-              <span>Cancelar Venta</span>
+              <span>Anular venta</span>
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -171,10 +159,10 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
         saleId={item.id}
       />
 
-      {hasEditPermission && (
-        <EditSaleStatusDialog
-          open={editDialogOpen}
-          onOpenChange={setEditDialogOpen}
+      {cancelsInDialog && (
+        <CancelSaleDialog
+          open={cancelDialogOpen}
+          onOpenChange={setCancelDialogOpen}
           saleId={item.id}
         />
       )}

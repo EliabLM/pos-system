@@ -33,7 +33,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `user.restored` | El propietario restaura a una persona dada de baja (#402), por la API | rol y tienda con que vuelve |
 | `assistant_connection.deleted` | Se desconecta un asistente (#600) | el `clientId`, el acceso y cuándo se conectó |
 | `sale.created` | Se registra una venta, por la web, la app, la venta rápida, el asistente o al aprobar una sin stock (#599) | todos sus datos: número, estado, quién la vendió (`userId`), tienda, caja, turno, vendedor, cliente, fechas, nota, total, ítems (con su costo) y pagos |
-| `sale.updated` | El propietario edita una venta en la web (#599); si no cambia nada, no se registra | solo lo que cambió: cliente, estado, vencimiento, fecha de pago o nota |
+| `sale.updated` | Ya no se escribe (#665); solo se leen los registros viejos | solo lo que cambió: cliente, estado, vencimiento, fecha de pago o nota |
 | `sale.cancelled` | Se anula una venta | antes y después del estado, la fecha de anulación y la nota, y el motivo (desde #599; antes: número, total, estado anterior y motivo) |
 | `sale.discount_applied` | El propietario vende por debajo del precio de lista | antes: el precio de lista de cada línea; después: el precio aplicado y la cantidad (desde #599; antes iban juntos en `new_values`) |
 | `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | igual que el descuento |
@@ -68,7 +68,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock_movement.created`: ya quedan en `stock_movements` y en su propio registro.
 
-Desde #600 ya no se escriben `product.price_changed` (lo cubre `product.updated`), `stock.adjusted` (lo cubren `stock_movement.created` y `.deleted`) ni `user.role_changed` (lo cubre `user.updated`). Los registros viejos se siguen leyendo, y los gastos viejos con nombres en vez de ids también.
+Desde #600 ya no se escriben `product.price_changed` (lo cubre `product.updated`), `stock.adjusted` (lo cubren `stock_movement.created` y `.deleted`) ni `user.role_changed` (lo cubre `user.updated`). Desde #665 tampoco `sale.updated`: la web ya no edita una venta a mano; una venta se anula (`sale.cancelled`) o se cobra con abonos. Los registros viejos se siguen leyendo, y los gastos viejos con nombres en vez de ids también.
 
 Los eventos `assistant.sale_created`, `assistant.payment_added`, `assistant.shift_opened` y `assistant.cash_movement_recorded` (#334) ya no se escriben desde #599: lo que hace el asistente queda con el mismo código que lo de una persona y el canal `ASSISTANT`. Los registros viejos se siguen leyendo.
 

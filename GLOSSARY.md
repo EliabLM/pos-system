@@ -100,7 +100,7 @@ Pago sobre una venta a crédito. Nunca supera el saldo por cobrar y cuenta en el
 _Evitar_: cuota, pago parcial
 
 **Anular**:
-Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial.
+Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial. Es la única forma de cambiar a mano el estado de una venta: pasar a pagada solo se logra con abonos.
 _Evitar_: cancelar (la web todavía lo dice en algunos textos), borrar, eliminar
 
 ### Inventario

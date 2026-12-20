@@ -3,12 +3,11 @@ import {
   createSale,
   getSales,
   getSaleById,
-  updateSale,
   cancelSale,
 } from '@/actions/sale';
 import { useStore } from '@/store';
 import { SaleStatus } from '@pos/core/prisma/browser';
-import type { CreateSaleInput, UpdateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
 import type { StockShortage } from '@/interfaces';
 
 export class SaleStockError extends Error {
@@ -33,11 +32,6 @@ interface SaleFilters {
 }
 
 type CreateSaleParams = CreateSaleInput;
-
-interface UpdateSaleParams {
-  saleId: string;
-  updateData: UpdateSaleInput;
-}
 
 export const useSales = (filters?: SaleFilters, includeDeleted: boolean = false) => {
   const user = useStore((state) => state.user);
@@ -122,38 +116,6 @@ export const useCreateSale = () => {
       if (error instanceof SaleStockError) {
         return queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
       }
-    },
-  });
-};
-
-export const useUpdateSale = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ saleId, updateData }: UpdateSaleParams) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await updateSale(saleId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['sales', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['sale', variables.saleId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error actualizando la venta:', error);
     },
   });
 };
