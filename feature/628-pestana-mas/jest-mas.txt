@@ -1,11 +1,9 @@
-PASSED - pestaña Más reemplaza a Perfil y lista las secciones del propietario
-PASSED - pestaña Más el administrador no ve la Bitácora
+PASSED - pestaña Más reemplaza a Perfil: arriba la tarjeta de la persona y debajo Tu negocio
+PASSED - pestaña Más el administrador no ve el grupo Tu negocio
 PASSED - pestaña Más Mi perfil muestra quién eres y cierra la sesión
-PASSED - pestaña Más los asistentes conectados se abren desde Más
+PASSED - pestaña Más los asistentes conectados se abren dentro de Mi perfil
 PASSED - secciones por rol una sección marcada solo para el propietario no le aparece al administrador
 PASSED - secciones por rol el propietario ve las dos
-PASSED - secciones por rol sin rol conocido no muestra ninguna
+PASSED - secciones por rol sin rol conocido no muestra Tu negocio pero la tarjeta de la persona se ve igual
 Tests: 7 passed de 7
-Resumen de las 16 suites tocadas (more, profile, audit, products, sell, shift, customers):
-Test Suites: 16 passed, 16 total
-Tests:       216 passed, 216 total
+Y las 16 suites tocadas (more, profile, audit, products, sell, shift, customers) pasan completas.
