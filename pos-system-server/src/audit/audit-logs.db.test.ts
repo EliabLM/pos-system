@@ -143,11 +143,11 @@ describe('auditoría por HTTP (#358)', () => {
         .set({ cookie: owner })
         .send({ salePrice: 2500 });
       expect(write.status).toBe(200);
-      const prices = await read({ event: 'product.price_changed' });
+      const prices = await read({ event: 'product.updated' });
       expect(prices.body.data[0]).toMatchObject({
         channel: 'APP',
         assistant: null,
-        description: expect.stringMatching(/^Gorra: venta \$\s2\.000 → \$\s2\.500$/),
+        description: expect.stringMatching(/^Gorra: precio de venta \$\s2\.000 → \$\s2\.500$/),
       });
     });
   });

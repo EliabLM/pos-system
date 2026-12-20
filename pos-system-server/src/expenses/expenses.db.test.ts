@@ -142,9 +142,9 @@ describe('gastos por HTTP', () => {
         newValues: {
           expenseDate: today,
           amount: 80_000,
-          category: 'Arriendo',
-          paymentMethod: 'Transferencia',
-          store: alpha.store.name,
+          categoryId: alphaBooks.rent,
+          paymentMethodId: alphaBooks.transfer,
+          storeId: alpha.store.id,
           notes: null,
         },
       });
@@ -405,8 +405,8 @@ describe('gastos por HTTP', () => {
         action: 'UPDATE',
         targetType: 'expense',
         metadata: { event: 'expense.updated', channel: 'APP' },
-        oldValues: { amount: 80_000, category: 'Arriendo', store: alpha.store.name },
-        newValues: { amount: 95_000.5, category: 'Publicidad', store: null },
+        oldValues: { amount: 80_000, categoryId: alphaBooks.rent, storeId: alpha.store.id },
+        newValues: { amount: 95_000.5, categoryId: alphaBooks.ads, storeId: null },
       });
       const audit = await send('get', '/api/v1/audit-logs', owner, { query: { event: 'expense.updated' }, key: null });
       expect(audit.body.data[0]).toMatchObject({ eventLabel: 'Gasto modificado' });
@@ -556,9 +556,9 @@ describe('gastos por HTTP', () => {
         oldValues: {
           expenseDate: today,
           amount: 33_000,
-          category: 'Arriendo',
-          paymentMethod: 'Transferencia',
-          store: alpha.store.name,
+          categoryId: alphaBooks.rent,
+          paymentMethodId: alphaBooks.transfer,
+          storeId: alpha.store.id,
           notes: 'Por error',
         },
       });

@@ -68,7 +68,10 @@ describe('escrituras de productos en /api/v1', () => {
   };
 
   const priceChanges = (productId: string) =>
-    fixtures.db.auditLog.findMany({ where: { targetId: productId }, orderBy: { createdAt: 'asc' } });
+    fixtures.db.auditLog.findMany({
+      where: { targetId: productId, metadata: { path: ['event'], equals: 'product.updated' } },
+      orderBy: { sequence: 'asc' },
+    });
 
   const countNamed = (name: string) => fixtures.db.product.count({ where: { name } });
 
@@ -292,23 +295,25 @@ describe('escrituras de productos en /api/v1', () => {
           actorUserId: alpha.owner.id,
           action: 'UPDATE',
           targetType: 'product',
-          metadata: { event: 'product.price_changed', channel: 'APP' },
-          oldValues: { salePrice: 2500, costPrice: 1000 },
-          newValues: { salePrice: 3000, costPrice: 1000 },
+          metadata: { event: 'product.updated', channel: 'APP' },
+          theme: 'CATALOG',
+          oldValues: { salePrice: 2500 },
+          newValues: { salePrice: 3000 },
         }),
         expect.objectContaining({
-          oldValues: { salePrice: 3000, costPrice: 1000 },
-          newValues: { salePrice: 3000, costPrice: 1200.5 },
+          oldValues: { costPrice: 1000 },
+          newValues: { costPrice: 1200.5 },
         }),
       ]);
     });
 
-    it('sin cambio de precio no audita nada, aunque se envíe el mismo', async () => {
+    it('con el mismo precio solo queda lo que sí cambió, y sin cambios no audita nada', async () => {
       const product = await existing(alpha);
 
       await update(alpha.owner.email, product.id, { name: 'Otro nombre', salePrice: 2500, costPrice: 1000 });
+      await update(alpha.owner.email, product.id, { name: 'Otro nombre', salePrice: 2500, costPrice: 1000 });
 
-      expect(await priceChanges(product.id)).toEqual([]);
+      expect((await priceChanges(product.id)).map((row) => row.newValues)).toEqual([{ name: 'Otro nombre' }]);
     });
 
     it('no toma el SKU ni el código de barras de otro producto; los propios sí se pueden reenviar', async () => {

@@ -35,6 +35,15 @@ describe('movimientos de stock por HTTP', () => {
 
   const stockOf = async (id: string) =>
     (await db.product.findUniqueOrThrow({ where: { id }, select: { currentStock: true } })).currentStock;
+  const movementAudits = async (productIds: string[]) => {
+    const movements = await db.stockMovement.findMany({ where: { productId: { in: productIds } }, select: { id: true } });
+    return db.auditLog.findMany({
+      where: {
+        targetId: { in: movements.map((movement) => movement.id) },
+        metadata: { path: ['event'], equals: 'stock_movement.created' },
+      },
+    });
+  };
 
   const write = async (path: WritePath, body: object, { cookie = owner, key = randomUUID() } = {}) => {
     const res = await request(app).post(path).set({ cookie, 'idempotency-key': key }).send(body);
@@ -102,12 +111,16 @@ describe('movimientos de stock por HTTP', () => {
       );
       expect(res.body.movements[0]).toMatchObject({ reference: null, storeId: alpha.store.id });
       expect([await stockOf(first), await stockOf(second)]).toEqual([2, 15]);
-      const audits = await db.auditLog.findMany({ where: { targetId: { in: [first, second] } } });
-      expect(audits.map((row) => row.oldValues).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))).toEqual([
-        { stock: 0 },
-        { stock: 10 },
-      ]);
-      expect(audits.every((row) => row.actorUserId === alpha.owner.id)).toBe(true);
+      const audits = await movementAudits([first, second]);
+      expect(audits.map((row) => row.newValues)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ productId: first, type: 'IN', quantity: 2, previousStock: 0, newStock: 2 }),
+          expect.objectContaining({ productId: second, type: 'IN', quantity: 5, previousStock: 10, newStock: 15 }),
+        ]),
+      );
+      expect(audits).toHaveLength(2);
+      expect(audits.every((row) => row.actorUserId === alpha.owner.id && row.theme === 'INVENTORY')).toBe(true);
+      expect(audits.every((row) => row.oldValues === null)).toBe(true);
     });
 
     it('rechaza una cantidad de 0, una tienda o un producto de otra organización', async () => {
@@ -235,7 +248,7 @@ describe('movimientos de stock por HTTP', () => {
         ]),
       );
       expect([await stockOf(counted), await stockOf(empty)]).toEqual([12, 0]);
-      expect(await db.auditLog.count({ where: { targetId: { in: [counted, empty] } } })).toBe(2);
+      expect(await movementAudits([counted, empty])).toHaveLength(2);
     });
 
     it('rechaza un Ajuste con el mismo producto dos veces o una cantidad negativa', async () => {
@@ -410,12 +423,11 @@ describe('movimientos de stock por HTTP', () => {
       expect(await stockOf(productId)).toBe(7);
       expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
       const audit = await db.auditLog.findFirstOrThrow({
-        where: { targetId: productId },
-        orderBy: { createdAt: 'desc' },
+        where: { targetId: last.body.movements[0].id, metadata: { path: ['event'], equals: 'stock_movement.deleted' } },
       });
       expect([audit.oldValues, audit.newValues]).toEqual([
-        { stock: 1 },
-        { stock: 7, type: 'ADJUSTMENT', reason: 'Movimiento eliminado' },
+        expect.objectContaining({ productId, type: 'ADJUSTMENT', quantity: 1, previousStock: 7, newStock: 1, currentStock: 1 }),
+        { currentStock: 7 },
       ]);
     });
 

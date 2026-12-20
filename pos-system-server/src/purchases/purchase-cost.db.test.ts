@@ -53,7 +53,9 @@ describe('recibir una compra recalcula el costo promedio (#598)', { timeout: 60_
   };
 
   const receiptAudit = async (purchaseId: string) =>
-    db.auditLog.findFirstOrThrow({ where: { targetId: purchaseId }, select: { oldValues: true, newValues: true } });
+    db.auditLog.findFirstOrThrow({
+      where: { targetId: purchaseId, metadata: { path: ['event'], equals: 'purchase.received' } },
+      select: { oldValues: true, newValues: true } });
 
   beforeAll(async () => {
     contract = await readContract(app);
