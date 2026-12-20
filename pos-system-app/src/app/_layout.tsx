@@ -128,6 +128,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="audit/index"
+          options={{
+            headerShown: true,
+            title: 'Bitácora del negocio',
+            headerBackTitle: 'Perfil',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="audit/[id]"
+          options={{
+            headerShown: true,
+            title: 'Registro',
+            headerBackTitle: 'Bitácora',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="purchases/index"
           options={{
             headerShown: true,

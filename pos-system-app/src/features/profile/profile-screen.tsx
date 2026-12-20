@@ -1,5 +1,6 @@
 import { ApiClientError } from '@pos/api-client';
 import type { Me } from '@pos/dto-types';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -62,6 +63,9 @@ export function ProfileScreen() {
           <ActivityIndicator color={colors.primary} />
         )}
       </Card>
+      {me?.role === 'OWNER' && !failure && (
+        <Button title="Bitácora del negocio" variant="outline" onPress={() => router.push('/audit')} />
+      )}
       {me && !failure && <AssistantConnections />}
       <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => warnBeforeLeaving(() => void leave())} />
     </Screen>

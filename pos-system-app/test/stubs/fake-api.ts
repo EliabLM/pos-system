@@ -1,5 +1,6 @@
 import type {
   AssistantConnection,
+  AuditLogDetail,
   CancelSaleRequest,
   CashMovement,
   CreatePendingSaleRequest,
@@ -11,6 +12,7 @@ import type {
   DashboardStockAlerts,
   PaymentMethod,
   PendingSale,
+  Member,
   Product,
   ProductDetail,
   Purchase,
@@ -131,6 +133,12 @@ export function fakeApi() {
     receiveRequests: [] as { id: string; key: string | null }[],
     dropNextReceiveAnswer: false,
     assistantConnections: [] as AssistantConnection[],
+    auditLogs: [] as AuditLogDetail[],
+    auditQueries: [] as URLSearchParams[],
+    auditDetailReads: [] as string[],
+    failAudit: false,
+    members: [] as Member[],
+    memberQueries: [] as URLSearchParams[],
     disconnectRequests: [] as { id: string; key: string | null }[],
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -207,6 +215,44 @@ export function fakeApi() {
         if (left.length === api.assistantConnections.length) return problem(404, 'No encontramos esa conexión');
         api.assistantConnections = left;
         return Response.json({ id: connectionId });
+      }
+      if (pathname === '/api/v1/users' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        api.memberQueries.push(query);
+        const status = query.get('status');
+        const found = api.members.filter((item) => (status === 'deleted' ? item.status === 'DELETED' : item.status !== 'DELETED'));
+        return page<Member>(found, query, 100);
+      }
+      if (pathname === '/api/v1/audit-logs' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede ver la Bitácora');
+        const query = new URL(request.url).searchParams;
+        api.auditQueries.push(query);
+        if (api.failAudit) return problem(500, 'Error interno');
+        const [theme, userId, channel, from, to] = ['theme', 'userId', 'channel', 'from', 'to'].map((name) => query.get(name));
+        const dayOf = (item: AuditLogDetail) => new Date(Date.parse(item.createdAt) - 5 * 3_600_000).toISOString().slice(0, 10);
+        const found = api.auditLogs.filter(
+          (item) =>
+            (!theme || item.theme === theme) &&
+            (!userId || item.user?.id === userId) &&
+            (!channel || item.channel === channel) &&
+            (!from || dayOf(item) >= from) &&
+            (!to || dayOf(item) <= to),
+        );
+        return page<unknown>(
+          found.map((item) => Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'changes' && key !== 'link'))),
+          query,
+          api.pageSize,
+        );
+      }
+      const auditId = /^\/api\/v1\/audit-logs\/([^/]+)$/.exec(pathname)?.[1];
+      if (auditId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede ver la Bitácora');
+        api.auditDetailReads.push(auditId);
+        const found = api.auditLogs.find((item) => item.id === decodeURIComponent(auditId));
+        return found ? Response.json(found) : problem(404, 'Registro no encontrado');
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');
@@ -840,6 +886,34 @@ function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
 
 const problem = (status: number, detail: string, extensions: Record<string, unknown> = {}) =>
   Response.json({ type: 'about:blank', title: detail, status, detail, ...extensions }, { status });
+
+export const member = (id: string, name: string, overrides: Partial<Member> = {}): Member => ({
+  id,
+  name,
+  email: `${id}@pos.test`,
+  role: 'ADMIN',
+  status: 'ACTIVE',
+  store: null,
+  lastLoginAt: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+});
+
+export const auditLog = (id: string, overrides: Partial<AuditLogDetail> = {}): AuditLogDetail => ({
+  id,
+  createdAt: '2026-12-19T15:30:00.000Z',
+  event: 'sale.created',
+  eventLabel: 'Venta registrada',
+  theme: 'SALES',
+  themeLabel: 'Ventas',
+  description: 'SC-000001 por $ 33.000',
+  user: { id: 'u1', name: 'Ana Propietaria' },
+  channel: 'APP',
+  assistant: null,
+  changes: [],
+  link: null,
+  ...overrides,
+});
 
 export const PASSWORD = 'Clave-de-prueba-1';
 
