@@ -97,9 +97,16 @@ test('reports: un ID de filtro mal formado responde 400 sin tocar la BD', async 
   }
 });
 
-test('reports: los reportes de utilidad por producto del propietario siguen leyendo el costo', async () => {
+test('reports: la utilidad por producto y por categoría lee el costo guardado en cada línea de venta', async () => {
   const groupBy = prisma.saleItem.groupBy;
-  prisma.saleItem.groupBy = async () => [{ productId: ID.product, _sum: { quantity: 3, subtotal: 6 }, _count: { _all: 1 } }];
+  const asked = [];
+  prisma.saleItem.groupBy = async (args) => {
+    asked.push(args.by);
+    return [
+      { productId: ID.product, unitCost: 1, _sum: { quantity: 3, subtotal: 6 }, _count: { _all: 1 } },
+      { productId: ID.product, unitCost: 1.25, _sum: { quantity: 2, subtotal: 4 }, _count: { _all: 1 } },
+    ];
+  };
   try {
     for (const name of ['getSalesByProduct', 'getProfitabilityReport']) {
       reset(OWNER_B);
@@ -107,17 +114,20 @@ test('reports: los reportes de utilidad por producto del propietario siguen leye
       assert.equal(result.status, 200, name);
       const load = state.calls.find((c) => c.model === 'product' && c.method === 'findMany');
       assert.ok(load, `${name}: carga los productos vendidos`);
-      assert.ok(load.select ? load.select.costPrice === true : true, `${name}: pide costPrice`);
+      assert.notEqual(load.select?.costPrice, true, `${name}: no pide el costo actual del producto`);
     }
+    assert.ok(asked.every((by) => by.includes('unitCost')), 'agrupa por el costo de la línea');
     reset(OWNER_B);
     assert.equal((await run.getSalesByCategory()).status, 200);
     const category = state.calls.find((c) => c.model === RAW);
-    assert.match(category.sql, /si\.quantity \* p\.cost_price/, 'getSalesByCategory: el costo sale del producto');
+    assert.match(category.sql, /si\.quantity \* si\.unit_cost/, 'getSalesByCategory: el costo sale de la línea');
+    assert.doesNotMatch(category.sql, /cost_price/);
     assert.deepEqual(rawOrganizations(category), ['org-b']);
     reset(OWNER_B);
     const [row] = (await run.getSalesByProduct()).data;
-    assert.equal(row.cost, 3, 'costo = unidades × costPrice (3 × 1)');
-    assert.equal(row.profit, 3);
+    assert.equal(row.quantity, 5);
+    assert.equal(row.cost, 5.5, 'costo = 3 × 1 + 2 × 1,25');
+    assert.equal(row.profit, 4.5);
   } finally {
     prisma.saleItem.groupBy = groupBy;
   }

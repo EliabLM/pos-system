@@ -243,7 +243,7 @@ export async function getProfitabilityReport(
   const rows = await salesPerProduct(db, { isDeleted: false, sale: saleWhere(scopeOf(actor, filters)) }, (ids) =>
     db.product.findMany({
       where: { id: { in: ids }, organizationId: actor.organizationId },
-      select: { id: true, name: true, costPrice: true, categoryId: true, category: { select: { name: true } } },
+      select: { id: true, name: true, categoryId: true, category: { select: { name: true } } },
     }),
   );
 

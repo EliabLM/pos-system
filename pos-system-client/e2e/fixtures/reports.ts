@@ -151,7 +151,7 @@ export async function createReportsBusiness(db: PrismaClient): Promise<ReportsBu
         },
       });
       await db.saleItem.create({
-        data: { organizationId, saleId: sale.id, productId, quantity, unitPrice: 12_345_000, subtotal: total },
+        data: { organizationId, saleId: sale.id, productId, quantity, unitPrice: 12_345_000, unitCost: 8_250_000, subtotal: total },
       });
       await db.salePayment.create({
         data: {
@@ -206,6 +206,7 @@ export async function removeReportsBusiness(db: PrismaClient, business: ReportsB
   await db.cashRegister.deleteMany({ where });
   await db.seller.deleteMany({ where });
   await db.product.deleteMany({ where });
+  await db.unitMeasure.deleteMany({ where });
   await db.category.deleteMany({ where });
   await db.brand.deleteMany({ where });
   await db.customer.deleteMany({ where });

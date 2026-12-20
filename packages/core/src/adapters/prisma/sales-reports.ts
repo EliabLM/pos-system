@@ -144,7 +144,6 @@ export async function getSalesByProductReport(
       select: {
         id: true,
         name: true,
-        costPrice: true,
         volume: true,
         alcoholGrade: true,
         size: true,

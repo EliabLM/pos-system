@@ -91,6 +91,9 @@ after(async () => {
   await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS cc17_fail ON stock_movements');
   await db.$executeRawUnsafe('DROP FUNCTION IF EXISTS cc17_fail()');
   await db.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
+  await db.pendingSalePayment.deleteMany({ where: { pendingSale: { storeId } } });
+  await db.pendingSaleItem.deleteMany({ where: { pendingSale: { storeId } } });
+  await db.pendingSale.deleteMany({ where: { storeId } });
   await db.salePayment.deleteMany({ where: { sale: { storeId } } });
   await db.saleItem.deleteMany({ where: { sale: { storeId } } });
   await db.sale.deleteMany({ where: { storeId } });
@@ -429,6 +432,37 @@ test('vender en una tienda de otra organización falla sin dejar nada guardado',
     foreignBefore.lastSaleNumber
   );
   await intactAfter(productId, salesBefore, counterBefore);
+});
+
+test('#597: la venta de la web guarda el costo del producto de ese momento, también sin stock, y editarlo después no la cambia', async () => {
+  const withStock = await newProduct(10);
+  const withoutStock = await newProduct(0);
+  await db.product.update({ where: { id: withStock }, data: { costPrice: 321.45 } });
+  await db.product.update({ where: { id: withoutStock }, data: { costPrice: 99.99 } });
+
+  const result = await createSaleForActor(app, actor, {
+    saleData: { storeId, sellerId, status: 'PAID' },
+    saleItems: [
+      { productId: withStock, quantity: 2, unitPrice: 1000 },
+      { productId: withoutStock, quantity: 3, unitPrice: 1000 },
+    ],
+    salePayments: [{ paymentMethodId: cashId, amount: 5000 }],
+    approveWithoutStock: true,
+  });
+  assert.equal(result.status, 201, result.message);
+  const shown = (result.data as unknown as { saleItems: Record<string, unknown>[] }).saleItems;
+  assert.equal(shown.length, 2);
+  assert.ok(shown.every((line) => !('unitCost' in line)), 'el costo no sale de la venta hacia la pantalla');
+  await db.product.updateMany({ where: { id: { in: [withStock, withoutStock] } }, data: { costPrice: 777 } });
+
+  const lines = await db.saleItem.findMany({
+    where: { saleId: result.data!.id },
+    select: { productId: true, unitCost: true },
+  });
+  assert.deepEqual(
+    Object.fromEntries(lines.map((line) => [line.productId, Number(line.unitCost)])),
+    { [withStock]: 321.45, [withoutStock]: 99.99 },
+  );
 });
 
 test('la venta rápida se atribuye al vendedor propio del que registra y guarda aparte el usuario', async () => {

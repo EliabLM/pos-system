@@ -57,7 +57,7 @@ SELECT g, uuidv7() AS id,
 FROM generate_series(1, :ventas) g;
 
 CREATE TEMP TABLE perf_items ON COMMIT DROP AS
-SELECT s.id AS sale_id, s.at, p.id AS product_id, p.sale_price, 1 + (s.g + l) % 3 AS qty
+SELECT s.id AS sale_id, s.at, p.id AS product_id, p.sale_price, p.cost_price, 1 + (s.g + l) % 3 AS qty
 FROM perf_sales s
 CROSS JOIN LATERAL generate_series(1, s.lines) l
 JOIN perf_products p ON p.n = 1 + (s.g * 13 + l * 31) % :productos;
@@ -71,8 +71,8 @@ CROSS JOIN ctx c
 LEFT JOIN perf_customers pc ON pc.n = s.customer_n
 JOIN (SELECT sale_id, sum(sale_price * qty) AS total FROM perf_items GROUP BY sale_id) t ON t.sale_id = s.id;
 
-INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, subtotal, created_at, updated_at)
-SELECT sale_id, product_id, qty, sale_price, sale_price * qty, at, at FROM perf_items;
+INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, unit_cost, subtotal, created_at, updated_at)
+SELECT sale_id, product_id, qty, sale_price, cost_price, sale_price * qty, at, at FROM perf_items;
 
 INSERT INTO sale_payments (sale_id, payment_method_id, shift_id, amount, payment_date, created_at, updated_at)
 SELECT s.id,

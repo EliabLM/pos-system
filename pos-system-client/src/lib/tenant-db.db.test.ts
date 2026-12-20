@@ -117,7 +117,7 @@ test('el acceso de sistema (auth y onboarding) ve todas las organizaciones', asy
 });
 
 test('un ítem de venta que apunta a un producto de otra organización falla en la BD', async () => {
-  const data = { saleId: saleAId, productId: foreignProductId, quantity: 1, unitPrice: 2, subtotal: 2 };
+  const data = { saleId: saleAId, productId: foreignProductId, quantity: 1, unitPrice: 2, unitCost: 1, subtotal: 2 };
   await assert.rejects(owner.saleItem.create({ data }), /sale_items_org_product_fkey/);
   await runAsTenant(orgA, async () => {
     await assert.rejects(prisma.saleItem.create({ data }), /sale_items_org_product_fkey/);

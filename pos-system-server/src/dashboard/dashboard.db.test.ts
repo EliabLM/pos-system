@@ -124,6 +124,7 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
               productId,
               quantity,
               unitPrice,
+              unitCost: 1,
               subtotal: quantity * unitPrice,
             })),
           },
@@ -166,7 +167,7 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
         subtotal: 9_999,
         total: 9_999,
         saleDate: new Date('2026-11-15T12:00:00-05:00'),
-        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, subtotal: 9_999 }] },
+        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, unitCost: 1, subtotal: 9_999 }] },
       },
     });
   }, 120_000);

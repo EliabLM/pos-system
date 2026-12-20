@@ -79,7 +79,8 @@ before(async () => {
         saleNumber: `T28-${n}`, subtotal: total, total, status, saleDate,
         saleItems: {
           create: lines.map(([p, q]) => ({
-            productId: productIds[p], quantity: q, unitPrice: p === 0 ? 1000 : 500, subtotal: (p === 0 ? 1000 : 500) * q,
+            productId: productIds[p], quantity: q, unitPrice: p === 0 ? 1000 : 500, unitCost: p === 0 ? 400 : 100,
+            subtotal: (p === 0 ? 1000 : 500) * q,
           })),
         },
         salePayments: { create: [{ paymentMethodId: methodId, shiftId: shift.id, amount: total, paymentDate: saleDate }] },
@@ -193,7 +194,7 @@ test('#124: una venta Pendiente cuenta en reportes y tablero; la anulada no', as
       data: {
         organizationId, storeId, userId, sellerId, shiftId: shift.id, saleNumber: `T28-${n}`,
         subtotal: total, total, status, saleDate,
-        saleItems: { create: [{ productId: productIds[0], quantity: 1, unitPrice: total, subtotal: total }] },
+        saleItems: { create: [{ productId: productIds[0], quantity: 1, unitPrice: total, unitCost: 400, subtotal: total }] },
       },
     });
   await make(7, 'PENDING', 700);

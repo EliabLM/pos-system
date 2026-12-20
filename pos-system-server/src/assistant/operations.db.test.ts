@@ -346,6 +346,19 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(await stockOf(alphaShop.rice.id)).toBe(before.stock - 3);
     });
 
+    it('la venta guarda el costo del producto al confirmar, no el de la vista previa', async () => {
+      const client = await as(alpha.admin);
+      const { prepared } = await prepare(client, 'preparar_venta', { items: [{ product: 'Arroz', quantity: 2 }] });
+      await db().product.update({ where: { id: alphaShop.rice.id }, data: { costPrice: 1_111.11 } });
+
+      const done = await confirm(client, prepared.key);
+      await db().product.update({ where: { id: alphaShop.rice.id }, data: { costPrice: 1_000 } });
+
+      expect(done.isError).toBe(false);
+      const lines = await db().saleItem.findMany({ where: { saleId: done.data.saleId as string }, select: { unitCost: true } });
+      expect(lines.map((line) => Number(line.unitCost))).toEqual([1_111.11]);
+    });
+
     it('nombra a otro vendedor activo, varios medios de pago y un producto por SKU', async () => {
       const client = await as(alpha.admin);
       const sku = (await db().product.findUniqueOrThrow({ where: { id: alphaShop.rice.id } })).sku ?? '';

@@ -15,6 +15,7 @@ INSERT INTO expected_checks VALUES
  ('sales', 'sales_total_check'),
  ('sale_items', 'sale_items_quantity_check'),
  ('sale_items', 'sale_items_unit_price_check'),
+ ('sale_items', 'sale_items_unit_cost_check'),
  ('sale_items', 'sale_items_subtotal_check'),
  ('sale_payments', 'sale_payments_amount_check'),
  ('purchases', 'purchases_total_check'),

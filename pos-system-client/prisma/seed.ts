@@ -382,6 +382,7 @@ async function seed(prisma: Prisma.TransactionClient) {
         unitMeasureId: it.product.unitMeasureId,
         quantity: it.quantity,
         unitPrice: it.unitPrice,
+        unitCost: it.product.costPrice,
         subtotal: it.quantity * it.unitPrice,
         isDeleted: false,
       },

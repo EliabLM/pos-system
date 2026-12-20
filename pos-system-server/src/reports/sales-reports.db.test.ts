@@ -102,6 +102,11 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       status: 'PAID' | 'PENDING' | 'CANCELLED' = 'PAID',
     ) => {
       const total = lines.reduce((sum, [, quantity, price]) => sum + quantity * price, 0);
+      const costs = await db.product.findMany({
+        where: { id: { in: lines.map(([productId]) => productId) } },
+        select: { id: true, costPrice: true },
+      });
+      const costOf = (productId: string) => costs.find((product) => product.id === productId)?.costPrice ?? 0;
       await db.sale.create({
         data: {
           organizationId,
@@ -118,6 +123,7 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
               productId,
               quantity,
               unitPrice,
+              unitCost: costOf(productId),
               subtotal: quantity * unitPrice,
             })),
           },
@@ -145,6 +151,8 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       [[ids.credit, 1_000], [ids.cash, 300, '2026-11-17T09:00:00-05:00']],
       'PENDING',
     );
+    await db.product.update({ where: { id: ids.beer }, data: { costPrice: 950 } });
+    await db.product.update({ where: { id: ids.bread }, data: { costPrice: 333 } });
 
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
@@ -164,7 +172,7 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
         subtotal: 9_999,
         total: 9_999,
         saleDate: new Date('2026-11-15T12:00:00-05:00'),
-        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, subtotal: 9_999 }] },
+        saleItems: { create: [{ productId: betaProduct.id, quantity: 1, unitPrice: 9_999, unitCost: 1, subtotal: 9_999 }] },
         salePayments: {
           create: [{ paymentMethodId: betaCash.id, shiftId: betaShift, amount: 9_999, paymentDate: new Date('2026-11-15T12:00:00-05:00') }],
         },

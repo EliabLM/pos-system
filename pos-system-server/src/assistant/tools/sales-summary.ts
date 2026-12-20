@@ -104,7 +104,7 @@ export const salesSummaryTool = defineTool({
     salesCount: z.int(),
     averageTicket: z.number().describe('Venta promedio en COP'),
     itemsSold: z.int().describe('Unidades vendidas'),
-    profit: z.number().describe('Utilidad en COP: vendido menos el costo actual de los productos'),
+    profit: z.number().describe('Utilidad en COP: vendido menos el costo que cada producto tenía al venderse'),
     groupBy: groupByInput,
     groups: z.array(group).describe('El desglose, del mayor al menor'),
     groupCount: z.int().describe('Cuántas filas tiene el desglose completo'),

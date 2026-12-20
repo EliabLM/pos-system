@@ -3926,6 +3926,7 @@ export const SaleItemScalarFieldEnum = {
   unitMeasureId: 'unitMeasureId',
   quantity: 'quantity',
   unitPrice: 'unitPrice',
+  unitCost: 'unitCost',
   subtotal: 'subtotal',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',

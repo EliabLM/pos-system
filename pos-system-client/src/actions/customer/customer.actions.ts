@@ -257,6 +257,7 @@ export const getCustomerPurchaseHistory = async (
           store: { select: { id: true, name: true } },
           saleItems: {
             where: { isDeleted: false },
+            omit: { unitCost: true },
             include: { product: { select: { id: true, name: true, image: true } } },
           },
           salePayments: {
