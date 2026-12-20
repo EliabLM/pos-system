@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Prisma } from '@pos/core/prisma/client';
+import { EXCEL_REPORT_CODES, EXCEL_REPORTS } from '@pos/core/report-export';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -280,6 +281,90 @@ describe('la pantalla Bitácora por HTTP (#602)', { timeout: 30_000 }, () => {
         after: 'Recibida',
       });
       expect(((await detail(gone)).body as Detail).link).toBeNull();
+    });
+
+    describe('el turno de una venta, un abono y un movimiento de caja', () => {
+      const shiftOf = async (tenant: Tenant, name: string) => {
+        const register = await db.cashRegister.create({
+          data: { organizationId: tenant.organization.id, storeId: tenant.store.id, name },
+          select: { id: true },
+        });
+        return (
+          await db.cashShift.create({
+            data: {
+              organizationId: tenant.organization.id,
+              cashRegisterId: register.id,
+              openedById: tenant.owner.id,
+              openedAt: new Date('2026-12-18T14:30:00.000Z'),
+              base: 50_000,
+            },
+            select: { id: true },
+          })
+        ).id;
+      };
+
+      const turnoDe = async (id: string) =>
+        ((await detail(id)).body as Detail).changes.find((change) => change.field === 'shiftId');
+
+      it('se nombra con su caja y la fecha de apertura, y no «Ya no existe»', async () => {
+        const shiftId = await shiftOf(alpha, 'Caja 616');
+        const sale = await record('sale.created', { targetType: 'sale', newValues: { shiftId } });
+        const movement = await record('cash_movement.created', {
+          targetType: 'cash_movement',
+          newValues: { shiftId, amount: 1000 },
+        });
+
+        for (const id of [sale, movement]) {
+          expect(await turnoDe(id)).toMatchObject({ label: 'Turno', after: 'Caja 616 · 18/12/2026, 9:30 a. m.' });
+        }
+      });
+
+      it('de otra organización o inexistente dice «Ya no existe» sin dar su nombre', async () => {
+        const foreign = await shiftOf(beta, 'Caja secreta de beta');
+        const foreignEntry = await record('sale.created', { targetType: 'sale', newValues: { shiftId: foreign } });
+        const goneEntry = await record('sale.created', { targetType: 'sale', newValues: { shiftId: randomUUID() } });
+
+        expect(await turnoDe(foreignEntry)).toMatchObject({ after: 'Ya no existe' });
+        expect(await turnoDe(goneEntry)).toMatchObject({ after: 'Ya no existe' });
+        expect(JSON.stringify((await detail(foreignEntry)).body)).not.toContain('Caja secreta de beta');
+      });
+    });
+
+    it('el motivo de un intento fallido y el reporte exportado salen con su nombre', async () => {
+      const failed = await record(
+        'auth.login_failed',
+        { targetType: 'user', newValues: { reason: 'INVALID_CREDENTIALS' } },
+        { channel: 'WEB' },
+      );
+      const exported = await record('report.exported', {
+        targetType: 'report',
+        newValues: { report: 'financial.profit_loss', filters: {} },
+      });
+      const unknown = await record('report.exported', {
+        targetType: 'report',
+        newValues: { report: 'otro.reporte', filters: {} },
+      });
+
+      const odd = await record('auth.login_failed', { targetType: 'user', newValues: { reason: 'toString' } });
+
+      const after = async (id: string, field: string) =>
+        ((await detail(id)).body as Detail).changes.find((change) => change.field === field)?.after;
+
+      expect(await after(failed, 'reason')).toBe('Clave equivocada');
+      expect(await after(exported, 'report')).toBe('Estado de resultados');
+      expect(await after(unknown, 'report')).toBe('otro.reporte');
+      expect(await after(odd, 'reason')).toBe('toString');
+      for (const report of EXCEL_REPORT_CODES) {
+        const id = await record('report.exported', { targetType: 'report', newValues: { report, filters: {} } });
+        expect(await after(id, 'report')).toBe(EXCEL_REPORTS[report].label);
+      }
+      for (const [reason, label] of [
+        ['ACCESS_DENIED', 'Acceso negado: la cuenta, el negocio o la tienda no están activos'],
+        ['UNKNOWN_USER', 'Correo que no es de ninguna persona'],
+      ]) {
+        const id = await record('auth.login_failed', { targetType: 'user', newValues: { reason } });
+        expect(await after(id, 'reason')).toBe(label);
+      }
     });
 
     it('un código que no se conoce se lee «Hizo un cambio» y no rompe', async () => {

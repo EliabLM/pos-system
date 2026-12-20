@@ -1,4 +1,5 @@
 import { BUSINESS_TIME_ZONE } from '../../domain/business-day.js';
+import { EXCEL_REPORTS, isExcelReport } from '../../domain/report-export.js';
 import type { AuditTheme } from './audit.js';
 
 export const THEME_LABELS: Record<AuditTheme, string> = {
@@ -168,6 +169,15 @@ const ENUM_LABELS: Record<string, string> = {
   ADJUSTMENT: 'Ajuste',
 };
 
+const LOGIN_FAILURES: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Clave equivocada',
+  ACCESS_DENIED: 'Acceso negado: la cuenta, el negocio o la tienda no están activos',
+  UNKNOWN_USER: 'Correo que no es de ninguna persona',
+};
+
+export const loginFailure = (reason: string): string | undefined =>
+  Object.hasOwn(LOGIN_FAILURES, reason) ? LOGIN_FAILURES[reason] : undefined;
+
 const dateTime = new Intl.DateTimeFormat('es-CO', {
   timeZone: BUSINESS_TIME_ZONE,
   day: '2-digit',
@@ -190,6 +200,9 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
+export const shiftName = (registerName: string, openedAt: Date): string =>
+  `${registerName} · ${dateTime.format(openedAt)}`;
+
 export type Names = ReadonlyMap<string, string>;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -208,7 +221,10 @@ export function formatAuditValue(key: string, value: unknown, names: Names): str
     if (UUID.test(value)) return names.get(value) ?? MISSING_LABEL;
     if (ISO_INSTANT.test(value)) return dateTime.format(new Date(value));
     if (ISO_DAY.test(value)) return day(value);
-    return ENUM_LABELS[value] ?? value;
+    const failure = key === 'reason' ? loginFailure(value) : undefined;
+    if (failure) return failure;
+    if (key === 'report' && isExcelReport(value)) return EXCEL_REPORTS[value].label;
+    return Object.hasOwn(ENUM_LABELS, value) ? (ENUM_LABELS[value] as string) : value;
   }
   if (Array.isArray(value)) {
     return value.length === 0 ? EMPTY : value.map((item) => formatElement(item, names)).join('; ');

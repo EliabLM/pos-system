@@ -12,7 +12,7 @@ import {
   UNKNOWN_EVENT_LABEL,
 } from './audit-descriptions.js';
 import { AUDIT_EVENTS, themeOf, type AuditEvent, type AuditTheme } from './audit.js';
-import { changesOf, THEME_LABELS, UUID, uuidsIn, type AuditChangeView } from './audit-values.js';
+import { changesOf, shiftName, THEME_LABELS, UUID, uuidsIn, type AuditChangeView } from './audit-values.js';
 
 export { AUDIT_EVENTS, AUDIT_THEMES, type AuditEvent, type AuditTheme } from './audit.js';
 export { describeAuditEntry, EVENT_LABELS, UNKNOWN_EVENT_LABEL } from './audit-descriptions.js';
@@ -72,6 +72,7 @@ type AuditReadDb = Pick<
   | 'systemConfig'
   | 'purchase'
   | 'organization'
+  | 'cashShift'
 >;
 
 type Named = { id: string; name: string };
@@ -341,6 +342,9 @@ async function valueNames(db: AuditReadDb, actor: Actor, row: Row): Promise<Map<
     db.purchase
       .findMany({ where, select: { id: true, purchaseNumber: true } })
       .then((rows) => rows.map((purchase) => ({ id: purchase.id, name: purchase.purchaseNumber }))),
+    db.cashShift
+      .findMany({ where, select: { id: true, openedAt: true, cashRegister: { select: { name: true } } } })
+      .then((rows) => rows.map((shift) => ({ id: shift.id, name: shiftName(shift.cashRegister.name, shift.openedAt) }))),
   ]);
   return new Map(lists.flat().map((named) => [named.id, named.name]));
 }

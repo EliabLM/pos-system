@@ -6,6 +6,7 @@ import {
   UNKNOWN_EVENT_LABEL,
   type AuditEvent,
 } from '@pos/core/audit-queries';
+import { EXCEL_REPORT_CODES, EXCEL_REPORTS } from '@pos/core/report-export';
 
 const LICORES = '0194c6a0-0000-7000-8000-000000000001';
 const VINOS = '0194c6a0-0000-7000-8000-000000000002';
@@ -71,5 +72,23 @@ describe('la Bitácora describe en español cada código (#602)', () => {
 
   it('activar y desactivar se lee como tal', () => {
     expect(describeWith('product.updated', { isActive: true }, { isActive: false })).toBe('Ron añejo: desactivado');
+  });
+
+  it('el motivo de un intento fallido y el reporte exportado tienen nombre en español', () => {
+    const failures = {
+      INVALID_CREDENTIALS: 'Clave equivocada',
+      ACCESS_DENIED: 'Acceso negado: la cuenta, el negocio o la tienda no están activos',
+      UNKNOWN_USER: 'Correo que no es de ninguna persona',
+    };
+    for (const [reason, label] of Object.entries(failures)) {
+      expect(describeWith('auth.login_failed', {}, { reason })).toBe(label);
+    }
+    expect(describeWith('auth.login_failed', {}, { reason: 'OTRO' })).toBe('Intento fallido');
+    expect(EXCEL_REPORT_CODES).toHaveLength(15);
+    for (const report of EXCEL_REPORT_CODES) {
+      const label = EXCEL_REPORTS[report].label;
+      expect(label).not.toBe(report);
+      expect(describeWith('report.exported', {}, { report, filters: {} })).toContain(label);
+    }
   });
 });
