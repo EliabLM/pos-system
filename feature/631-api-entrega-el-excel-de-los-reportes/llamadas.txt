@@ -1,0 +1,21 @@
+GET /api/v1/reports/sales/detailed/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-detalladas-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-product/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-por-producto-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-category/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-por-categoria-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-payment-method/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-por-pago-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-seller/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-por-vendedor-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/financial/cash-flow/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="flujo-caja-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/financial/profit-loss/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="estado-resultados-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/financial/profitability/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="rentabilidad-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/inventory/rotation/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="rotacion-inventario-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/inventory/movements/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="movimientos-inventario-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/customers/top/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="mejores-clientes-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/customers/segments/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="segmentos-clientes-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/customers/retention/export?from=2026-01-01&to=2026-12-20 -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="retencion-clientes-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/inventory/stock-status/export? -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="estado-inventario-2026-12-20.xlsx"
+GET /api/v1/reports/inventory/valuation/export? -> 200 (own.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="valoracion-inventario-2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-seller/export?from=2026-01-01&to=2026-12-20 -> 403 (adm.jar) application/problem+json; charset=utf-8 
+GET /api/v1/reports/inventory/stock-status/export? -> 403 (adm.jar) application/problem+json; charset=utf-8 
+GET /api/v1/reports/sales/by-seller/export?from=2026-12-20&to=2026-01-01 -> 422 (own.jar) application/problem+json; charset=utf-8 
+GET /api/v1/reports/sales/by-seller/export? -> 422 (own.jar) application/problem+json; charset=utf-8 
+GET /api/v1/reports/sales/by-product/export?from=2026-01-01&to=2026-12-20 -> 200 (iso.jar) application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="ventas-por-producto-2026-01-01_2026-12-20.xlsx"
+GET /api/v1/reports/sales/by-seller/export sin sesión -> 401
