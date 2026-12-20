@@ -1,0 +1,47 @@
+customers_retention.xlsx  hoja «Retención de Clientes»  filas de datos: 5
+  encabezados: Segmento | Clientes | % Total | Promedio Gastado | Días Última Compra (promedio)
+  primera fila: Activos (0-30 días) | 1 | 33.33 | 33000 | 0
+customers_segments.xlsx  hoja «Segmentos de Clientes»  filas de datos: 4
+  encabezados: Segmento | Clientes | Ingresos | Promedio Gastado | % Ingresos
+  primera fila: VIP | 1 | 33000 | 33000 | 100
+customers_top.xlsx  hoja «Mejores Clientes»  filas de datos: 1
+  encabezados: Cliente | Email | Compras | Total Gastado | Ticket Promedio | Frecuencia | Última Compra
+  primera fila: Juan Pérez | juan.perez@pos.test | 1 | 33000 | 33000 | 0.08 | 20/12/2026
+financial_cash-flow.xlsx  hoja «Flujo de Caja»  filas de datos: 2
+  encabezados: Período | Entradas | Salidas | Flujo Neto
+  primera fila: 2026-12-01 | 33000 | 0 | 33000
+financial_profit-loss.xlsx  hoja «Estado de Resultados»  filas de datos: 2
+  encabezados: Período | Ingresos | Costo | Ganancia Bruta | Gastos de operación | Ganancia Neta
+  primera fila: 2026-12-01 | 33000 | 22000 | 11000 | 0 | 11000
+financial_profitability.xlsx  hoja «Rentabilidad por Producto»  filas de datos: 2
+  encabezados: Producto | Unidades | Ingresos | Costo | Ganancia | Margen
+  primera fila: Producto A | 2 | 15000 | 10000 | 5000 | 33.33
+inventory_movements.xlsx  hoja «Movimientos»  filas de datos: 2
+  encabezados: Fecha | Producto | Tipo | Cantidad | Stock anterior | Stock nuevo | Razón | Usuario
+  primera fila: 20/12/2026 18:19 | Producto B | Salida | 1 | 50 | 49 | Venta SC-000001 | Olga Propietaria
+inventory_rotation.xlsx  hoja «Rotación»  filas de datos: 5
+  encabezados: Producto | SKU | Stock actual | Vendidos | Tasa de rotación | Días en inventario | Clasificación | Categoría | Marca
+  primera fila: Producto A | SKU001 | 98 | 2 | 0.02 | 17523 | C - Lenta | Bebidas | Marca A
+inventory_stock-status.xlsx  hoja «Estado Inventario»  filas de datos: 5
+  encabezados: Producto | SKU | Unidad | Stock actual | Stock mínimo | Costo promedio | Valor en inventario | Estado | Categoría | Marca
+  primera fila: Producto A | SKU001 | u | 98 | 10 | 5000 | 490000 | Normal | Bebidas | Marca A
+inventory_valuation.xlsx  hoja «Valoración»  filas de datos: 5
+  encabezados: Producto | SKU | Stock actual | Costo promedio | Valor total | Categoría | Marca
+  primera fila: Producto E | SKU005 | 200 | 8000 | 1600000 | Bebidas | Marca A
+iso_by-product.xlsx  hoja «Ventas por Producto»  filas de datos: 0
+  encabezados: Producto | Categoría | Unidad | Marca | Cantidad | Ingresos | Ganancia | Margen
+sales_by-category.xlsx  hoja «Ventas por Categoría»  filas de datos: 1
+  encabezados: Categoría | Ventas | Ingresos | Ganancia | Margen | % Total
+  primera fila: Bebidas | 1 | 33000 | 11000 | 33.33 | 100
+sales_by-payment-method.xlsx  hoja «Ventas por Método de Pago»  filas de datos: 1
+  encabezados: Método | Tipo | Transacciones | Monto Total | Ticket Promedio | % Total
+  primera fila: Efectivo | Efectivo | 1 | 33000 | 33000 | 100
+sales_by-product.xlsx  hoja «Ventas por Producto»  filas de datos: 2
+  encabezados: Producto | Categoría | Unidad | Marca | Cantidad | Ingresos | Ganancia | Margen
+  primera fila: Producto B | Bebidas | u | Marca B | 1 | 18000 | 6000 | 33.33
+sales_by-seller.xlsx  hoja «Ventas por Vendedor»  filas de datos: 1
+  encabezados: Vendedor | Ventas | Ingresos | Ticket Promedio | Artículos
+  primera fila: Vendedor Demo | 1 | 33000 | 33000 | 3
+sales_detailed.xlsx  hoja «Ventas»  filas de datos: 1
+  encabezados: Período | Ventas | Ingresos | Costo | Ganancia | Margen
+  primera fila: 20/12/2026 | 1 | 33000 | 22000 | 11000 | 33.33
