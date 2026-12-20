@@ -10,15 +10,7 @@ export interface MoreSection {
   roles: readonly Me['role'][];
 }
 
-export const SECTIONS: readonly MoreSection[] = [
-  { key: 'profile', title: 'Mi perfil', description: 'Tus datos y cerrar sesión', href: '/profile', roles: ['OWNER', 'ADMIN'] },
-  {
-    key: 'assistants',
-    title: 'Asistentes conectados',
-    description: 'Los asistentes que pueden usar tu cuenta',
-    href: '/assistants',
-    roles: ['OWNER', 'ADMIN'],
-  },
+export const BUSINESS_SECTIONS: readonly MoreSection[] = [
   { key: 'audit', title: 'Bitácora del negocio', description: 'Lo que pasó en tu negocio', href: '/audit', roles: ['OWNER'] },
 ];
 

@@ -139,17 +139,6 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
-          name="assistants"
-          options={{
-            headerShown: true,
-            title: 'Asistentes conectados',
-            headerBackTitle: 'Más',
-            headerStyle: { backgroundColor: colors.card },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
-          }}
-        />
-        <Stack.Screen
           name="audit/index"
           options={{
             headerShown: true,

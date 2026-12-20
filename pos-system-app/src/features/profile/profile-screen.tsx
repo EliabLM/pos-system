@@ -9,12 +9,14 @@ import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { Card, Screen } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
+import { AssistantConnections, useAssistantConnections } from './assistant-connections';
 
 const ROLES: Record<Me['role'], string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
 
 export function ProfileScreen() {
   const colors = useColors();
   const { data: me, error, isFetching, refetch } = useMe();
+  const connections = useAssistantConnections();
   const [leaving, setLeaving] = useState(false);
 
   const failure =
@@ -30,7 +32,10 @@ export function ProfileScreen() {
       refreshControl={
         <RefreshControl
           refreshing={isFetching}
-          onRefresh={() => void refetch()}
+          onRefresh={() => {
+            void refetch();
+            void connections.refetch();
+          }}
         />
       }>
       <Card>
@@ -57,6 +62,7 @@ export function ProfileScreen() {
           <ActivityIndicator color={colors.primary} />
         )}
       </Card>
+      {me && !failure && <AssistantConnections />}
       <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => warnBeforeLeaving(() => void leave())} />
     </Screen>
   );
