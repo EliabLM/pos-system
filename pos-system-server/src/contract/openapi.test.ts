@@ -30,6 +30,16 @@ describe('contrato OpenAPI', () => {
     });
   });
 
+  it('llama Costo promedio al costo de Valorización y del estado del stock (#598)', async () => {
+    const contract = await readContract(app);
+    const schema = (name: string) => JSON.stringify(resolveRef(contract, `#/components/schemas/${name}`));
+
+    for (const name of ['InventoryValuationReport', 'StockStatusProduct']) {
+      expect(schema(name)).toContain('Costo promedio, en pesos colombianos (COP)');
+      expect(schema(name)).not.toContain('Costo actual');
+    }
+  });
+
   it('documenta cómo iniciar y cerrar sesión', async () => {
     const contract = await readContract(app);
 

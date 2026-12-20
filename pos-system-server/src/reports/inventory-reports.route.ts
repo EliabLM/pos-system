@@ -51,7 +51,7 @@ const stockRow = component(
   z.object({
     ...productLabels,
     minStock: z.int().describe('Stock mínimo'),
-    costPrice: cop('Costo actual'),
+    costPrice: cop('Costo promedio'),
     stockValue: cop('Stock por costo'),
     status: z.enum(['OK', 'LOW', 'OUT']).describe('`OUT`: agotado. `LOW`: en el mínimo o por debajo. `OK`: por encima'),
   }),
@@ -86,7 +86,7 @@ const valuationReport = component(
       valueByBrand: z.record(z.string(), z.number()).describe('Valor en COP por nombre de marca'),
     }),
     data: z
-      .array(z.object({ ...productLabels, costPrice: cop('Costo actual'), totalValue: cop('Stock por costo') }))
+      .array(z.object({ ...productLabels, costPrice: cop('Costo promedio'), totalValue: cop('Stock por costo') }))
       .describe('Productos activos, del de mayor valor al de menor'),
   }),
   'Valorización del inventario de hoy',

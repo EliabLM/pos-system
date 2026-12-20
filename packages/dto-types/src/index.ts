@@ -3006,7 +3006,7 @@ export interface components {
             unitMeasure: string | null;
             /** @description Stock mínimo */
             minStock: number;
-            /** @description Costo actual, en pesos colombianos (COP) */
+            /** @description Costo promedio, en pesos colombianos (COP) */
             costPrice: number;
             /** @description Stock por costo, en pesos colombianos (COP) */
             stockValue: number;
@@ -3059,7 +3059,7 @@ export interface components {
                 brand: string | null;
                 /** @description Abreviatura de la unidad de medida */
                 unitMeasure: string | null;
-                /** @description Costo actual, en pesos colombianos (COP) */
+                /** @description Costo promedio, en pesos colombianos (COP) */
                 costPrice: number;
                 /** @description Stock por costo, en pesos colombianos (COP) */
                 totalValue: number;
