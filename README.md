@@ -41,3 +41,7 @@ Ver [`docs/STATUS.md`](docs/STATUS.md) para el detalle y la deuda técnica conoc
 ## Inicialización con datos sintéticos
 
 Ver [SEED-DESDE-CERO.md](docs/features/testing/SEED-DESDE-CERO.md): PostgreSQL 17 dedicado, migraciones existentes, seed transaccional con dos tenants y verificación repetible. El seed reemplaza datos de prueba y requiere `POS_SEED_ALLOW_RESET=1`; no se ejecuta automáticamente al iniciar la aplicación.
+
+## Verificar un cambio en el worktree
+
+`pnpm verificar` levanta la web (3101) y la API (3102) con una base de prueba sembrada y `pnpm verificar apagar <PID>` las apaga. Ver [VERIFICAR.md](docs/features/testing/VERIFICAR.md).
