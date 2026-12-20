@@ -1,6 +1,6 @@
 # Toda escritura deja su registro en la Bitácora
 
-> **Fecha:** 2026-12-19 · **Estado:** Propuesta. Se implementa en #599 a #603 (spec #596). Amplía [0019](./0019-la-auditoria-va-en-la-misma-transaccion.md).
+> **Fecha:** 2026-12-19 · **Estado:** Aceptada. En marcha en el spec #596: el dinero en #599; el resto en #600 a #603. Amplía [0019](./0019-la-auditoria-va-en-la-misma-transaccion.md).
 > **Aplica a:** `@pos/core/audit`, todo caso de uso que escribe, las exportaciones a Excel y las pantallas de la Bitácora de la web y la app.
 
 La Auditoría solo registraba algunas acciones: la venta normal, los abonos, los turnos, la caja y casi todo el catálogo no dejaban rastro, y el antes y el después estaban solo en algunos eventos. Eliab pidió una bitácora como la de Alfolí: quién, cuándo, qué hizo, sobre qué y qué cambió, de todo lo que pasa en el negocio.
