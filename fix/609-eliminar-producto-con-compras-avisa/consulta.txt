@@ -1,0 +1,8 @@
+Consulta: SELECT p.name, p.sku, p.is_deleted, p.is_active, (SELECT count(*) FROM purchase_items x WHERE x.product_id=p.id) compras, (SELECT count(*) FROM sale_items s WHERE s.product_id=p.id) ventas FROM products p WHERE p.name = 'Producto A' ORDER BY p.sku
+
+    name    |  sku   | is_deleted | is_active | compras | ventas 
+------------+--------+------------+-----------+---------+--------
+ Producto A | SKU001 | f          | t         |       1 |      1
+ Producto A | SKU001 | f          | t         |       1 |      0
+(2 rows)
+
