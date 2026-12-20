@@ -1,8 +1,8 @@
-# Auditoría de eventos sensibles
+# Bitácora (antes Auditoría de eventos sensibles)
 
-Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
+Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Bitácora** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
 
-Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 el catálogo, el inventario, las compras, los gastos, los usuarios y el negocio; #601 las exportaciones a Excel, los intentos fallidos de entrar y las invitaciones sin correo. La pantalla y el nombre cambian en #602.
+Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 el catálogo, el inventario, las compras, los gastos, los usuarios y el negocio; #601 las exportaciones a Excel, los intentos fallidos de entrar y las invitaciones sin correo. La pantalla y el nombre cambian en #602 (la app, en #603).
 
 ## Formato de la Bitácora (#599)
 
@@ -100,17 +100,35 @@ Los escribe Better Auth fuera de nuestra transacción, así que van con `auditSa
 
 Los intentos que corta el límite por IP (429) no llegan a Better Auth y no se registran: no se comprobó ninguna clave.
 
+## La pantalla (#602)
+
+**Bitácora** en el menú de la web, solo del propietario (el administrador no la ve y, si entra a la ruta, vuelve al inicio). La ruta sigue siendo `/dashboard/audit`.
+
+- **Lista:** por día (Hoy, Ayer, la fecha), de lo más reciente a lo más antiguo en el orden de la secuencia. Cada fila dice la hora, quién (con «Asistente (nombre, dominio)» si lo hizo uno), qué hizo, sobre qué (el tema) y los datos clave con el nombre de hoy. Se piden 30 y «Cargar más» trae las siguientes por cursor.
+- **Filtros** (en la URL: `theme`, `who`, `from`, `to`): sobre qué (los ocho temas), quién (una persona, también una dada de baja, o el asistente) y fechas en días de Colombia (con los atajos de los reportes). Funcionan juntos y «Quitar filtros» los limpia. Un filtro sin resultados dice «No hay registros con estos filtros».
+- **Detalle:** al tocar una fila se abre un panel con quién, cuándo, sobre qué y, por cada campo, el antes y el después (de un alta o un borrado, todos sus datos). Los ids salen como el nombre de hoy («Ya no existe» si se borró), los montos en pesos, las fechas en hora de Colombia y un dato personal como «Dato personal». Si el registro tiene una venta, un producto o una compra que aún existe, un botón abre su detalle.
+- Un código que no se conoce, y un registro viejo sin código del formato nuevo, se leen «Hizo un cambio».
+
 ## Consulta por la API
 
-`GET /api/v1/audit-logs`, solo el propietario (403 al administrador). Del evento más reciente al más antiguo, por cursor (`cursor`, `limit`), con filtros opcionales:
+`GET /api/v1/audit-logs`, solo el propietario (403 al administrador). Del evento más reciente al más antiguo, en el orden de la secuencia, por cursor (`cursor`, `limit`), con filtros opcionales que se combinan:
 
 | Filtro | Qué deja |
 | --- | --- |
 | `event` | Solo esa acción, como `sale.cancelled` |
+| `theme` | Solo ese tema (`SALES`, `CASH`, `INVENTORY`, `PURCHASES`, `EXPENSES`, `CATALOG`, `USERS`, `BUSINESS`). Los registros anteriores a #599 no guardan tema: se reconocen por su código |
 | `userId` | Solo lo que hizo esa persona |
+| `channel` | Solo lo hecho por `WEB`, `APP` o `ASSISTANT` (el asistente) |
 | `from`, `to` | Entre esos días, incluidos (`AAAA-MM-DD`, hora de Colombia) |
 
-Cada entrada trae `createdAt`, `event`, `eventLabel`, `description`, `user`, `channel` y `assistant`. No salen los valores guardados ni el id del objeto afectado (el de una invitación es el secreto de su enlace).
+Cada entrada trae `createdAt`, `event`, `eventLabel`, `theme`, `themeLabel`, `description`, `user`, `channel` y `assistant`. No salen los valores guardados ni el id del objeto afectado (el de una invitación es el secreto de su enlace).
+
+`GET /api/v1/audit-logs/{id}` (solo el propietario; 404 si el registro es de otra organización) añade:
+
+- `changes`: por cada campo `{ field, label, before, after }` con el valor ya legible. `before` es `null` en un alta y `after` en un borrado.
+- `link`: `{ type: 'sale' | 'product' | 'purchase', id, label }` de la venta, el producto o la compra afectada, o `null`. Nunca apunta a algo borrado ni de otra organización, ni a una invitación.
+
+La lista de personas para el filtro «quién» es la de `GET /users`.
 
 ## Cómo se escribe
 
@@ -120,7 +138,9 @@ Cada entrada trae `createdAt`, `event`, `eventLabel`, `description`, `user`, `ch
 - En sesiones, intentos fallidos e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación. Es la única excepción (ADR 0019 y 0065).
 - Un cambio se registra con `auditChange(db, actor, evento, datos, antes, después)`: compara los dos, guarda solo lo que cambió y no escribe nada si no cambió nada. `auditValues` pasa los decimales a número y las fechas a ISO.
 
-Un código nuevo va en `EVENTS` de `audit.ts` con su acción y su tema, y su nombre y su descripción en español en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`).
+Un código nuevo va en `EVENTS` de `audit.ts` con su acción y su tema, y su nombre y su descripción en español en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`). Los nombres de los campos y cómo se escribe cada valor en el detalle están en `audit-values.ts`. `bitacora-descriptions.test.ts` falla si un código no tiene nombre o no dice nada de lo hecho (salvo entrar y salir).
+
+Las pruebas de la pantalla están en `pos-system-server/src/audit/bitacora-screen.db.test.ts` (filtros juntos, paginación por secuencia, detalle, 403 y aislamiento), `pos-system-client/src/app/dashboard/audit/features/audit-filters.test.ts` (la URL, el agrupado por día y el «quién») y `pos-system-client/e2e/audit-p0.spec.ts` (hacer una venta, filtrar por Ventas y abrir su detalle).
 
 **Prueba de cobertura** (`pos-system-server/src/audit/bitacora-coverage.test.ts`): recorre cada función que exporta un adaptador del núcleo y falla si alguna no está clasificada como escritura con sus eventos, excepción de Better Auth, paso de otra escritura o lectura. Desde #601 no quedan pendientes: fuera de la regla solo están las excepciones de Better Auth, declaradas una por una en `BETTER_AUTH` con sus eventos (`createAuth`: entrada, salida, intentos fallidos y aceptación; `createInvitation` y `cancelInvitation`: las invitaciones). Ninguno de esos eventos puede ser de dinero ni escribirlo una escritura de la regla. La reparación del vendedor propio al entrar (`ensureOwnSellers`) sí registra en su transacción: es nuestra, no de Better Auth.
 
@@ -146,4 +166,4 @@ LIMIT 100;
 
 ## Fuera de alcance
 
-Exportar la Bitácora y política de retención. No existe la edición de una compra: no hay nada que registrar.
+Exportar la Bitácora, política de retención y que el administrador la vea. No existe la edición de una compra: no hay nada que registrar.
