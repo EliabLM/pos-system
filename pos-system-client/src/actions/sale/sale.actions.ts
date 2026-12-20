@@ -1,5 +1,6 @@
 'use server';
 
+import { auditChange } from '@pos/core/audit';
 import { RuleError } from '@pos/core/errors';
 import { InvalidCursorError } from '@pos/core/pagination';
 import { Sale, Prisma, MembershipRole } from '@pos/core/prisma/client';
@@ -169,7 +170,17 @@ export const updateSale = async (
       await lockSale(tx, actor.organizationId, existingSale.id);
       const current = await tx.sale.findUniqueOrThrow({
         where: { id: existingSale.id },
-        select: { id: true, status: true, total: true, dueDate: true, shiftId: true, customerId: true },
+        select: {
+          id: true,
+          storeId: true,
+          status: true,
+          total: true,
+          dueDate: true,
+          paidDate: true,
+          notes: true,
+          shiftId: true,
+          customerId: true,
+        },
       });
       await holdNewSaleCustomer(tx, actor.organizationId, current, updateData.customerId);
       const next = updateData.status ?? current.status;
@@ -202,6 +213,20 @@ export const updateSale = async (
         },
         include: saleInclude,
       });
+      await auditChange(
+        tx,
+        actor,
+        'sale.updated',
+        { targetType: 'sale', targetId: sale.id, storeId: current.storeId },
+        current,
+        {
+          customerId: sale.customerId,
+          status: sale.status,
+          dueDate: sale.dueDate,
+          paidDate: sale.paidDate,
+          notes: sale.notes,
+        },
+      );
       return { sale };
     }, { maxWait: 10000, timeout: 30000 });
     if ('denial' in result) return invalidInput(result.denial);
