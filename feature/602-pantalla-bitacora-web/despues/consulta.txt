@@ -1,0 +1,12 @@
+Consulta: SELECT sequence, metadata->>'event' AS evento, theme, metadata->>'channel' AS canal, target_type, old_values, new_values FROM audit_logs WHERE theme IS NOT NULL OR metadata->>'event' = 'gift_card.redeemed' ORDER BY sequence DESC LIMIT 8
+
+ sequence |       evento       |  theme  |   canal   | target_type |                old_values                |                                 new_values                                 
+----------+--------------------+---------+-----------+-------------+------------------------------------------+----------------------------------------------------------------------------
+        7 | auth.login         | USERS   | WEB       | session     |                                          | 
+        6 | seller.updated     | CATALOG | WEB       | seller      | {"name": "***", "isActive": true}        | {"name": "***", "isActive": false}
+        5 | shift.opened       | CASH    | ASSISTANT | cash_shift  |                                          | {"base": 50000}
+        4 | product.updated    | CATALOG | WEB       | product     | {"salePrice": 10000, "categoryId": null} | {"salePrice": 12000, "categoryId": "01a2934d-b057-73ff-a942-235706579499"}
+        3 | sale.created       | SALES   | WEB       | sale        |                                          | {"total": 33000, "status": "PAID", "saleNumber": "SC-000001"}
+        2 | gift_card.redeemed |         |           |             |                                          | {"amount": 10}
+(6 rows)
+
