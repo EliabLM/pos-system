@@ -72,28 +72,29 @@ export const ProductActionMenu: React.FC<ProductActionMenuProps> = ({
       confirmButtonColor: '#dc2626',
       preConfirm: async () => {
         try {
-          const response = await softDeleteMutation.mutateAsync({
-            productId: product.id,
-          });
-
-          if (response.status !== 200) {
-            Swal.showValidationMessage(response.message);
-            return false;
-          }
-
-          return response;
+          await softDeleteMutation.mutateAsync({ productId: product.id });
+          return { error: null };
         } catch (error) {
           console.error('Error eliminando el producto:', error);
-          const errorMessage = error instanceof Error ? error.message : 'Ha ocurrido un error eliminando el producto';
-          Swal.showValidationMessage(errorMessage);
-          return false;
+          return {
+            error:
+              error instanceof Error ? error.message : 'Ha ocurrido un error eliminando el producto',
+          };
         }
       },
       allowOutsideClick: () => !Swal.isLoading(),
     }).then((result) => {
-      if (result.isConfirmed && result.value) {
-        toast.success('Producto eliminado exitosamente');
+      if (!result.isConfirmed || !result.value) return;
+      if (result.value.error) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'No se puede eliminar el producto',
+          text: result.value.error,
+          confirmButtonText: 'Entendido',
+        });
+        return;
       }
+      toast.success('Producto eliminado exitosamente');
     });
   };
 
