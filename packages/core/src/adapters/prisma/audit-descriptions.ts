@@ -84,7 +84,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
 };
 
 const LOGIN_FAILURES: Record<string, string> = {
-  INVALID_PASSWORD: 'Clave equivocada',
+  INVALID_CREDENTIALS: 'Clave equivocada',
   ACCESS_DENIED: 'Acceso negado: la cuenta, el negocio o la tienda no están activos',
   UNKNOWN_USER: 'Correo que no es de ninguna persona',
 };

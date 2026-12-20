@@ -22,7 +22,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | --- | --- | --- |
 | `auth.login` | Se crea una sesión (ingreso o registro) | IP y navegador |
 | `auth.logout` | El usuario cierra sesión (no cuando la sesión vence) | IP y navegador |
-| `auth.login_failed` | Un intento de entrar con correo y clave que no pasa (#601) | el motivo (`INVALID_PASSWORD`, `ACCESS_DENIED` o `UNKNOWN_USER`), IP y navegador; la persona y su negocio si el correo es de alguien. Nunca la clave ni el correo tecleado |
+| `auth.login_failed` | Un intento de entrar con correo y clave que no pasa (#601) | el motivo (`INVALID_CREDENTIALS`, `ACCESS_DENIED` o `UNKNOWN_USER`), IP y navegador; la persona y su negocio si el correo es de alguien. Nunca la clave ni el correo tecleado |
 | `report.exported` | Se exporta a Excel un reporte, por la web o la API (#601) | el reporte y sus filtros (`from`, `to`, `storeId`, `period`), con el id de la tienda |
 | `invitation.created` | El propietario invita un correo | rol y tienda (desde #601; antes, el correo) |
 | `invitation.cancelled` | El propietario revoca la invitación, o invita otra vez el mismo correo y la anterior queda cancelada (#402) | rol y tienda en `old_values` (desde #601; antes, el correo) |

@@ -237,7 +237,7 @@ describe('la Bitácora registra las exportaciones y los intentos de entrar (#601
         theme: 'USERS',
         targetType: 'user',
         targetId: alpha.admin.id,
-        newValues: { reason: 'INVALID_PASSWORD' },
+        newValues: { reason: 'INVALID_CREDENTIALS' },
         metadata: { event: 'auth.login_failed', channel: 'APP' },
       });
       const text = stored(row);

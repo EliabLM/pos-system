@@ -48,7 +48,7 @@ export interface AuthSessionInfo {
   userAgent?: string | null | undefined;
 }
 
-export type SignInFailure = 'INVALID_PASSWORD' | 'ACCESS_DENIED';
+export type SignInFailure = 'INVALID_CREDENTIALS' | 'ACCESS_DENIED';
 
 export interface FailedSignIn {
   email: string;
@@ -62,7 +62,7 @@ const SIGN_IN_PATH = '/sign-in/email';
 function failedSignIn(returned: unknown): SignInFailure | null {
   if (!isAPIError(returned)) return null;
   if (returned.body?.code === SIGN_IN_DENIED_CODE) return 'ACCESS_DENIED';
-  return returned.statusCode === 401 ? 'INVALID_PASSWORD' : null;
+  return returned.statusCode === 401 ? 'INVALID_CREDENTIALS' : null;
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
