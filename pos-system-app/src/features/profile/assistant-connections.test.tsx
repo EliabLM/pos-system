@@ -8,10 +8,11 @@ import { assistantConnection, fakeApi, ME, PASSWORD } from '../../../test/stubs/
 
 let api: ReturnType<typeof fakeApi>;
 
-async function openProfile() {
+async function openAssistants() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
-  await fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Asistentes conectados/ }));
 }
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
@@ -35,7 +36,7 @@ beforeEach(async () => {
 
 describe('asistentes conectados', () => {
   it('muestra de cada uno el asistente, su dominio, la organización, el permiso, la fecha y el último uso', async () => {
-    await openProfile();
+    await openAssistants();
 
     expect(await screen.findByRole('header', { name: 'Asistentes conectados' })).toBeTruthy();
     expect(await screen.findByText('Claude')).toBeTruthy();
@@ -48,7 +49,7 @@ describe('asistentes conectados', () => {
   });
 
   it('desconecta uno, después de confirmar', async () => {
-    await openProfile();
+    await openAssistants();
     await fireEvent.press(await screen.findByRole('button', { name: 'Desconectar Claude' }));
     expect(api.disconnectRequests).toEqual([]);
 
@@ -60,7 +61,7 @@ describe('asistentes conectados', () => {
   });
 
   it('cancelar no desconecta nada', async () => {
-    await openProfile();
+    await openAssistants();
     await fireEvent.press(await screen.findByRole('button', { name: 'Desconectar Claude' }));
     await press('Cancelar');
 
@@ -69,7 +70,7 @@ describe('asistentes conectados', () => {
   });
 
   it('sin conexión al desconectar, lo dice y el reintento usa la misma clave', async () => {
-    await openProfile();
+    await openAssistants();
     await fireEvent.press(await screen.findByRole('button', { name: 'Desconectar Claude' }));
     api.offline = true;
     await press('Sí, desconectar');
@@ -84,7 +85,7 @@ describe('asistentes conectados', () => {
   });
 
   it('si ya no existía, lo dice y la lista se pone al día', async () => {
-    await openProfile();
+    await openAssistants();
     await fireEvent.press(await screen.findByRole('button', { name: 'Desconectar Claude' }));
     api.assistantConnections = api.assistantConnections.filter((item) => item.id !== 'c-1');
     await press('Sí, desconectar');
@@ -94,16 +95,15 @@ describe('asistentes conectados', () => {
 
   it('sin asistentes lo dice', async () => {
     api.assistantConnections = [];
-    await openProfile();
+    await openAssistants();
 
     expect(await screen.findByText('No tienes asistentes conectados.')).toBeTruthy();
   });
 
-  it('si la lista no carga, ofrece reintentar sin esconder quién soy', async () => {
+  it('si la lista no carga, ofrece reintentar', async () => {
     api.offlinePaths.add('/api/v1/assistant-connections');
-    await openProfile();
+    await openAssistants();
 
-    expect(await screen.findByText(ME.user.email)).toBeTruthy();
     const retry = await screen.findByRole('button', { name: 'Reintentar' }, { timeout: 3000 });
     api.offlinePaths.clear();
     await fireEvent.press(retry);

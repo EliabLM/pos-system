@@ -1,6 +1,5 @@
 import { ApiClientError } from '@pos/api-client';
 import type { Me } from '@pos/dto-types';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -10,14 +9,12 @@ import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { Card, Screen } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
-import { AssistantConnections, useAssistantConnections } from './assistant-connections';
 
 const ROLES: Record<Me['role'], string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
 
 export function ProfileScreen() {
   const colors = useColors();
   const { data: me, error, isFetching, refetch } = useMe();
-  const connections = useAssistantConnections();
   const [leaving, setLeaving] = useState(false);
 
   const failure =
@@ -33,10 +30,7 @@ export function ProfileScreen() {
       refreshControl={
         <RefreshControl
           refreshing={isFetching}
-          onRefresh={() => {
-            void refetch();
-            void connections.refetch();
-          }}
+          onRefresh={() => void refetch()}
         />
       }>
       <Card>
@@ -63,10 +57,6 @@ export function ProfileScreen() {
           <ActivityIndicator color={colors.primary} />
         )}
       </Card>
-      {me?.role === 'OWNER' && !failure && (
-        <Button title="Bitácora del negocio" variant="outline" onPress={() => router.push('/audit')} />
-      )}
-      {me && !failure && <AssistantConnections />}
       <Button title="Cerrar sesión" variant="outline" loading={leaving} onPress={() => warnBeforeLeaving(() => void leave())} />
     </Screen>
   );

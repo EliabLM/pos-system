@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 describe('pestaña Clientes', () => {
-  it('aparece entre Productos y Perfil y lista los clientes con su documento y teléfono', async () => {
+  it('aparece entre Productos y Más y lista los clientes con su documento y teléfono', async () => {
     api.customers = [
       customer('Ana', 'Ruiz', { document: '1020304050', documentType: 'CC', phone: '3001234567' }),
       customer('Carlos', 'Gómez'),
@@ -35,7 +35,7 @@ describe('pestaña Clientes', () => {
     expect(screen.getByText('CC 1020304050')).toBeTruthy();
     expect(screen.getByText('3001234567')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Productos, tab/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Perfil, tab/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Más, tab/ })).toBeTruthy();
   });
 
   it('carga más clientes al deslizar', async () => {

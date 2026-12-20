@@ -60,10 +60,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="more"
         options={{
-          title: 'Perfil',
-          tabBarIcon: (props) => <TabIcon name={{ ios: 'person.crop.circle', android: 'account_circle' }} {...props} />,
+          title: 'Más',
+          tabBarIcon: (props) => <TabIcon name={{ ios: 'ellipsis.circle', android: 'more_horiz' }} {...props} />,
         }}
       />
     </Tabs>

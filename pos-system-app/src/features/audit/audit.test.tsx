@@ -8,15 +8,15 @@ import { auditLog, fakeApi, member, ME, PASSWORD, sale } from '../../../test/stu
 
 let api: ReturnType<typeof fakeApi>;
 
-async function openProfile() {
+async function openMore() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
-  await fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
 }
 
 async function openAudit() {
-  await openProfile();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Bitácora del negocio' }));
+  await openMore();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Bitácora del negocio/ }));
 }
 
 const row = (label: string | RegExp) => screen.findByRole('button', { name: label });
@@ -37,7 +37,7 @@ beforeEach(async () => {
 });
 
 describe('Bitácora en la app: quién la ve', () => {
-  it('el propietario la abre desde Perfil', async () => {
+  it('el propietario la abre desde Más', async () => {
     api.auditLogs = [auditLog('a1')];
 
     await openAudit();
@@ -45,13 +45,13 @@ describe('Bitácora en la app: quién la ve', () => {
     expect(await row(/^Venta registrada/)).toBeTruthy();
   });
 
-  it('el administrador no ve la entrada en Perfil', async () => {
+  it('el administrador no ve la entrada en Más', async () => {
     api.role = 'ADMIN';
 
-    await openProfile();
+    await openMore();
 
-    expect(await screen.findByText('Administrador')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Bitácora del negocio' })).toBeNull();
+    expect(await screen.findByRole('button', { name: /^Mi perfil/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Bitácora del negocio/ })).toBeNull();
   });
 
   it('el administrador que llega a la ruta no ve nada ni pide registros', async () => {
