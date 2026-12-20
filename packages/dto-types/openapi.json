@@ -9830,6 +9830,8 @@
               "enum": [
                 "auth.login",
                 "auth.logout",
+                "auth.login_failed",
+                "report.exported",
                 "invitation.created",
                 "invitation.cancelled",
                 "invitation.accepted",
@@ -12545,6 +12547,107 @@
           },
           "403": {
             "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/exports": {
+      "post": {
+        "operationId": "recordReportExport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Registrar en la Bitácora la exportación a Excel de un reporte, con sus filtros (`report.exported`). El archivo se arma y se entrega solo si esta escritura responde 201: si falla, no hay archivo. 404 con una tienda que no es de la organización; 422 con un reporte sin Excel o un rango que falta, sobra o está al revés. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La exportación quedó registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16807,6 +16910,140 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "ReportExportRequest": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales.detailed",
+              "sales.by_product",
+              "sales.by_category",
+              "sales.by_payment_method",
+              "sales.by_seller",
+              "financial.cash_flow",
+              "financial.profit_loss",
+              "financial.profitability",
+              "inventory.stock_status",
+              "inventory.valuation",
+              "inventory.rotation",
+              "inventory.movements",
+              "customers.top",
+              "customers.segments",
+              "customers.retention"
+            ],
+            "description": "El reporte que se exporta a Excel"
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "to": {
+                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "storeId": {
+                "description": "Solo esta tienda",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "period": {
+                "description": "Agrupación; solo en `sales.detailed`",
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              }
+            },
+            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
+          }
+        },
+        "required": [
+          "report",
+          "filters"
+        ]
+      },
+      "ReportExport": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales.detailed",
+              "sales.by_product",
+              "sales.by_category",
+              "sales.by_payment_method",
+              "sales.by_seller",
+              "financial.cash_flow",
+              "financial.profit_loss",
+              "financial.profitability",
+              "inventory.stock_status",
+              "inventory.valuation",
+              "inventory.rotation",
+              "inventory.movements",
+              "customers.top",
+              "customers.segments",
+              "customers.retention"
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "to": {
+                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "storeId": {
+                "description": "Solo esta tienda",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "period": {
+                "description": "Agrupación; solo en `sales.detailed`",
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              }
+            },
+            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Cuándo quedó en la Bitácora"
+          }
+        },
+        "required": [
+          "report",
+          "filters",
+          "exportedAt"
         ]
       },
       "SalesReport": {

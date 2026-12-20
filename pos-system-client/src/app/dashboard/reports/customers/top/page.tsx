@@ -97,7 +97,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
       filename: `mejores-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Mejores Clientes',
       columns: REPORT_COLUMNS.customersTop,
-    });
+    }, { report: 'customers.top', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   const isLoading = isLoadingCustomers || isLoadingSummary;

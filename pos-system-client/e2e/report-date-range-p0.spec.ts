@@ -94,6 +94,19 @@ test('P0 reportes: un rango propio cuenta las ventas de los dos extremos y no la
   const spanish = (day: string) => day.split('-').reverse().join('/');
   expect(days.map((row) => row.slice(1, 11)).sort()).toEqual([spanish(FROM), spanish(TO)].sort());
 
+  const exported = await db.auditLog.findMany({
+    where: { organizationId: business!.organizationId, metadata: { path: ['event'], equals: 'report.exported' } },
+    select: { actorUserId: true, theme: true, newValues: true, metadata: true },
+  });
+  expect(exported).toEqual([
+    {
+      actorUserId: business!.userId,
+      theme: 'BUSINESS',
+      newValues: { report: 'sales.detailed', filters: { from: FROM, to: TO, period: 'day' } },
+      metadata: { event: 'report.exported', channel: 'WEB' },
+    },
+  ]);
+
   await openReport(page, '/financial/cash-flow');
   await chooseRange(page, FROM, TO);
   await expect(card(page, 'Entradas de Efectivo')).toContainText(INSIDE);

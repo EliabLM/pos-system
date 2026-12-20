@@ -87,18 +87,24 @@ const WRITES: Record<string, readonly AuditEvent[]> = {
   'business-config:createBusinessSetting': ['business_setting.created'],
   'business-config:updateBusinessSetting': ['business_setting.updated'],
   'organizations:createOrganization': ['organization.created'],
+  'report-exports:exportReport': ['report.exported'],
+  'own-seller:ensureOwnSellers': ['seller.created'],
 };
 
-const BITACORA_ISSUES = ['#601'] as const;
-
-const PENDING: Record<string, { issue: (typeof BITACORA_ISSUES)[number]; theme: AuditTheme }> = {
-  'invitations:createInvitation': { issue: '#601', theme: 'USERS' },
-  'invitations:cancelInvitation': { issue: '#601', theme: 'USERS' },
+const BETTER_AUTH: Record<string, readonly AuditEvent[]> = {
+  'auth:createAuth': ['auth.login', 'auth.logout', 'auth.login_failed', 'invitation.accepted'],
+  'invitations:createInvitation': ['invitation.created', 'invitation.cancelled'],
+  'invitations:cancelInvitation': ['invitation.cancelled'],
 };
 
-const PENDING_BASE = 2;
-
-const BETTER_AUTH = new Set(['auth:createAuth']);
+const BETTER_AUTH_EVENTS: readonly AuditEvent[] = [
+  'auth.login',
+  'auth.logout',
+  'auth.login_failed',
+  'invitation.created',
+  'invitation.cancelled',
+  'invitation.accepted',
+];
 
 const CLIENT_WRITES: Record<string, readonly AuditEvent[]> = {
   'client:sale/sale.actions:updateSale': ['sale.updated'],
@@ -171,7 +177,7 @@ const WRITE_SITES: Record<string, readonly string[]> = {
     'unitMeasure.createMany',
   ],
   'own-seller:createOwnSeller': ['seller.create'],
-  'own-seller:ensureOwnSellers': ['seller.createMany'],
+  'own-seller:ensureOwnSellers': ['seller.createManyAndReturn'],
   'own-seller:syncOwnSellerName': ['seller.updateMany'],
   'pending-sales:approvePendingSale': ['pendingSale.update'],
   'pending-sales:cancelShiftPendingSales': ['pendingSale.updateManyAndReturn'],
@@ -189,7 +195,7 @@ const WRITE_SITES: Record<string, readonly string[]> = {
   'sale-cancel:cancelSale': ['cashMovement.create', 'sale.update'],
   'sale-payments:addSalePayment': ['salePayment.create'],
   'sale-payments:deleteSalePayment': ['salePayment.update'],
-  'sale-payments:syncSaleStatus': ['sale.update'],
+  'sale-payments:syncSaleStatus': ['sale.update', 'sale.update'],
   'sale-payments:updateSalePayment': ['salePayment.update'],
   'sales:recordSale': ['sale.create', 'saleItem.createMany', 'salePayment.createMany', 'store.update'],
   'shift-close:closeShift': ['cashShift.update'],
@@ -237,21 +243,11 @@ const scannedWriteSites = () => {
   );
 };
 
-const WRITTEN_ELSEWHERE: Record<string, readonly AuditEvent[]> = {
-  'Better Auth, fuera de nuestra transacción (ADR 0019)': [
-    'auth.login',
-    'auth.logout',
-    'invitation.created',
-    'invitation.cancelled',
-    'invitation.accepted',
-  ],
-};
 
 const STEPS: Record<string, string> = {
   'stock:recordStockLines': 'el stock de una venta, una anulación, una compra o un movimiento; lo registra quien la llama',
   'own-seller:createOwnSeller': 'el vendedor propio al crear la organización o aceptar una invitación; lo registra quien la llama',
   'own-seller:syncOwnSellerName': 'parte de user.updated',
-  'own-seller:ensureOwnSellers': 'repara el vendedor propio al entrar, dentro de Better Auth',
   'users:softDeleteMember': 'parte de user.removed',
   'assistant-connections:revokeAssistantConnections': 'parte de user.removed y user.password_changed',
   'audit:audit': 'la Bitácora misma',
@@ -444,11 +440,10 @@ const isClass = (value: unknown) => typeof value === 'function' && /^class\s/.te
 const MONEY_THEMES: readonly AuditTheme[] = ['SALES', 'CASH'];
 
 describe('toda escritura del núcleo declara su evento de la Bitácora (#599, ADR 0065)', () => {
-  it('cada función del núcleo está clasificada: escritura con su evento, pendiente de #600 o #601, o lectura', async () => {
+  it('cada función del núcleo está clasificada: escritura con su evento, excepción de Better Auth o lectura', async () => {
     const classified = [
       ...Object.keys(WRITES),
-      ...Object.keys(PENDING),
-      ...BETTER_AUTH,
+      ...Object.keys(BETTER_AUTH),
       ...Object.keys(STEPS),
       ...NOT_BUSINESS_WRITES,
       ...READS_AND_LOCKS,
@@ -481,7 +476,7 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
     const written = new Set([
       ...Object.values(WRITES).flat(),
       ...Object.values(CLIENT_WRITES).flat(),
-      ...Object.values(WRITTEN_ELSEWHERE).flat(),
+      ...Object.values(BETTER_AUTH).flat(),
     ]);
     const readOnly: readonly string[] = READ_ONLY_EVENTS;
     expect(AUDIT_EVENTS.filter((event) => !written.has(event) && !readOnly.includes(event))).toEqual([]);
@@ -494,8 +489,7 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
   it('toda función que escribe está clasificada, o es un paso de una que lo está; las acciones de la web declaran su evento', () => {
     const classified = new Set([
       ...Object.keys(WRITES),
-      ...Object.keys(PENDING),
-      ...BETTER_AUTH,
+      ...Object.keys(BETTER_AUTH),
       ...Object.keys(STEPS),
       ...NOT_BUSINESS_WRITES,
       ...Object.keys(CLIENT_WRITES),
@@ -508,10 +502,11 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
     for (const events of Object.values(CLIENT_WRITES)) for (const event of events) expect(AUDIT_EVENTS).toContain(event);
   });
 
-  it('la lista de pendientes no tiene escrituras de dinero y solo baja', () => {
-    const money = Object.entries(PENDING).filter(([, pending]) => MONEY_THEMES.includes(pending.theme));
-    expect(money).toEqual([]);
-    expect(Object.keys(PENDING).length).toBeLessThanOrEqual(PENDING_BASE);
-    for (const pending of Object.values(PENDING)) expect(BITACORA_ISSUES).toContain(pending.issue);
+  it('no quedan pendientes: fuera de la regla solo está lo que escribe Better Auth, con sus eventos declarados (#601, ADR 0019)', () => {
+    expect(Object.values(BETTER_AUTH).flat().filter((event) => !BETTER_AUTH_EVENTS.includes(event))).toEqual([]);
+    expect(BETTER_AUTH_EVENTS.filter((event) => !Object.values(BETTER_AUTH).flat().includes(event))).toEqual([]);
+    expect(BETTER_AUTH_EVENTS.map(themeOf).filter((theme) => MONEY_THEMES.includes(theme))).toEqual([]);
+    const ruled = Object.values(WRITES).flat();
+    expect(BETTER_AUTH_EVENTS.filter((event) => ruled.includes(event))).toEqual([]);
   });
 });

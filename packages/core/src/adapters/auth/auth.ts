@@ -14,6 +14,7 @@ import {
   buildAuthOptions,
   secureCookiesFromEnv,
   type AuthSessionInfo,
+  type FailedSignIn,
   type SignInDenial,
 } from './options.js';
 
@@ -42,7 +43,7 @@ function signUpMaxAttempts(): number | undefined {
 export const SUSPENDED_MEMBERSHIP_MESSAGE =
   'Su acceso a la organización fue suspendido. Por favor contacte al propietario';
 
-async function canSignIn(userId: string): Promise<SignInDenial | null> {
+async function canSignIn(channel: EntryChannel, userId: string): Promise<SignInDenial | null> {
   const user = await systemDb.user.findUnique({
     where: { id: userId },
     select: {
@@ -74,7 +75,7 @@ async function canSignIn(userId: string): Promise<SignInDenial | null> {
   if (membership?.defaultStore && !membership.defaultStore.isActive) {
     return { status: 'FORBIDDEN', message: 'Su tienda ha sido desactivada. Por favor contacte al propietario' };
   }
-  await ensureOwnSellers(systemDb, userId);
+  await ensureOwnSellers(systemDb, userId, { kind: channel });
   return null;
 }
 
@@ -98,6 +99,41 @@ async function auditSession(channel: EntryChannel, event: 'auth.login' | 'auth.l
     ipAddress: session.ipAddress || null,
     userAgent: session.userAgent || null,
   });
+}
+
+async function organizationOfAttempt(userId: string): Promise<string | null> {
+  const memberships = await systemDb.membership.findMany({
+    where: { userId, deletedAt: null },
+    orderBy: { createdAt: 'asc' },
+    select: { organizationId: true, status: true },
+  });
+  const membership = memberships.find((m) => m.status === MembershipStatus.ACTIVE) ?? memberships[0];
+  return membership?.organizationId ?? null;
+}
+
+async function recordFailedSignIn(channel: EntryChannel, attempt: FailedSignIn) {
+  try {
+    const user = await systemDb.user.findFirst({
+      where: { email: attempt.email.trim().toLowerCase() },
+      orderBy: [{ isDeleted: 'asc' }, { createdAt: 'desc' }],
+      select: { id: true },
+    });
+    const organizationId = user ? await organizationOfAttempt(user.id) : null;
+    await auditSafely(
+      systemDb,
+      { userId: user?.id ?? null, organizationId, channel: { kind: channel } },
+      'auth.login_failed',
+      {
+        targetType: 'user',
+        targetId: user?.id ?? null,
+        newValues: { reason: user ? attempt.failure : 'UNKNOWN_USER' },
+        ipAddress: attempt.ipAddress,
+        userAgent: attempt.userAgent,
+      },
+    );
+  } catch (error) {
+    console.error('Error writing audit event auth.login_failed:', error);
+  }
 }
 
 async function canAcceptInvitation({
@@ -140,20 +176,20 @@ async function recordAcceptedInvitation(
     });
     const user = await tx.user.findUniqueOrThrow({
       where: { id: membership.userId },
-      select: { name: true, email: true },
+      select: { name: true },
     });
     await createOwnSeller(tx, {
       organizationId: membership.organizationId,
       userId: membership.userId,
       name: user.name,
     });
-    return { ...membership, email: user.email };
+    return membership;
   });
   await auditSafely(systemDb, { ...accepted, channel: { kind: channel } }, 'invitation.accepted', {
     targetType: 'invitation',
     targetId: invitationId,
     storeId: accepted.defaultStoreId,
-    newValues: { email: accepted.email, role: accepted.role, invitedBy: inviterId },
+    newValues: { role: accepted.role, storeId: accepted.defaultStoreId, invitedBy: inviterId },
   });
 }
 
@@ -175,12 +211,13 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     signInMaxAttempts: signInMaxAttempts(),
     signUpMaxAttempts: signUpMaxAttempts(),
     generateId: false,
-    canSignIn,
+    canSignIn: (userId) => canSignIn(channel, userId),
     activeOrganizationFor,
     canAcceptInvitation,
     onInvitationAccepted: (invitation) => recordAcceptedInvitation(channel, invitation),
     onSessionCreated: (session) => auditSession(channel, 'auth.login', session),
     onSignOut: (session) => auditSession(channel, 'auth.logout', session),
+    onSignInFailed: (attempt) => recordFailedSignIn(channel, attempt),
   });
 
   const auth = betterAuth({

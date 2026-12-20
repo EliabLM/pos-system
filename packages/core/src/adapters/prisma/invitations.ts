@@ -68,7 +68,7 @@ async function auditReplacedInvitations(db: InvitationsDb, actor: Actor, email: 
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invitation:${organizationId}:${email}`}, 0))`;
       const cancelled = await tx.invitation.findMany({
         where: { organizationId, email, status: 'canceled', id: { notIn: cancelledBefore } },
-        select: { id: true, email: true, role: true, storeId: true },
+        select: { id: true, role: true, storeId: true },
       });
       const audited = await tx.auditLog.findMany({
         where: {
@@ -79,12 +79,12 @@ async function auditReplacedInvitations(db: InvitationsDb, actor: Actor, email: 
         select: { targetId: true },
       });
       const known = new Set(audited.map(({ targetId }) => targetId));
-      for (const { id, storeId, ...invitation } of cancelled.filter(({ id }) => !known.has(id))) {
+      for (const { id, storeId, role } of cancelled.filter(({ id }) => !known.has(id))) {
         await audit(tx, actor, 'invitation.cancelled', {
           targetType: 'invitation',
           targetId: id,
           storeId,
-          oldValues: { email: invitation.email, role: invitation.role },
+          oldValues: { role, storeId },
         });
       }
     });
@@ -143,7 +143,7 @@ export async function createInvitation(
     targetType: 'invitation',
     targetId: invitation.id,
     storeId: store.id,
-    newValues: { email: invitation.email, role: MembershipRole.ADMIN },
+    newValues: { role: MembershipRole.ADMIN, storeId: store.id },
   });
 
   return {
@@ -175,7 +175,7 @@ export async function cancelInvitation(
   assertOwner(actor);
   const invitation = await db.invitation.findFirst({
     where: { id: invitationId, organizationId: actor.organizationId, status: 'pending' },
-    select: { id: true, email: true, role: true, storeId: true },
+    select: { id: true, role: true, storeId: true },
   });
   if (!invitation) throw new RuleError('NOT_FOUND', INVITATION_NOT_FOUND_MESSAGE);
 
@@ -184,6 +184,6 @@ export async function cancelInvitation(
     targetType: 'invitation',
     targetId: invitation.id,
     storeId: invitation.storeId,
-    oldValues: { email: invitation.email, role: invitation.role },
+    oldValues: { role: invitation.role, storeId: invitation.storeId },
   });
 }

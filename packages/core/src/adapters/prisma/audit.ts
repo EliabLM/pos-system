@@ -11,6 +11,8 @@ interface EventDeclaration {
 const EVENTS = {
   'auth.login': { action: 'LOGIN', theme: 'USERS' },
   'auth.logout': { action: 'LOGOUT', theme: 'USERS' },
+  'auth.login_failed': { action: 'LOGIN_FAILED', theme: 'USERS' },
+  'report.exported': { action: 'EXPORT', theme: 'BUSINESS' },
   'invitation.created': { action: 'CREATE', theme: 'USERS' },
   'invitation.cancelled': { action: 'DELETE', theme: 'USERS' },
   'invitation.accepted': { action: 'CREATE', theme: 'USERS' },
@@ -116,7 +118,7 @@ export const AUDIT_THEMES = [
 export const themeOf = (event: AuditEvent): AuditTheme => EVENTS[event].theme;
 
 export interface AuditActor {
-  userId: string;
+  userId: string | null;
   organizationId: string | null;
   channel?: ActorChannel | undefined;
 }

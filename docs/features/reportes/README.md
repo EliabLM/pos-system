@@ -21,6 +21,18 @@ La web los llama desde sus server actions (`pos-system-client/src/actions/report
 y la API desde `pos-system-server/src/reports/`. Exportar a Excel se queda en la
 web (no hay exportación a PDF): la API responde solo JSON.
 
+## Exportar a Excel deja su registro (#601)
+
+Cada exportación a Excel de uno de los 15 reportes que la tienen queda en la
+[Bitácora](../auditoria/README.md) como `report.exported`, con el reporte y sus filtros
+(`from`, `to`, `storeId` y, en el detallado, `period`). El archivo se arma solo si el
+registro se confirma: la web llama primero a `recordReportExport` (que escribe por
+`exportReport` de `@pos/core/report-exports`, en una transacción) y solo con su 201 arma
+y descarga el Excel; si el registro falla, avisa y no hay archivo. Por la API, un cliente
+que exporte llama antes a `POST /api/v1/reports/exports` (con `Idempotency-Key`) y arma
+el archivo solo con su 201. Los códigos de los reportes están en
+`@pos/core/report-export`.
+
 ## Filtro de fechas en la web
 
 Los reportes con período comparten `reports/components/date-range-picker.tsx`: los

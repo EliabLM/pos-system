@@ -110,7 +110,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
       filename: `ventas-por-pago-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Método de Pago',
       columns: REPORT_COLUMNS.salesByPayment,
-    });
+    }, { report: 'sales.by_payment_method', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

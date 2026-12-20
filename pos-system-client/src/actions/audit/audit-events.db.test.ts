@@ -161,11 +161,11 @@ test('invitar y revocar la invitación dejan sus filas', async () => {
 
   const invited = await auditRow('invitation.created', { actorUserId: owner.id, targetId: invitationId });
   assert.equal(invited.storeId, storeId);
-  assert.deepEqual(invited.newValues, { email, role: 'ADMIN' });
+  assert.deepEqual(invited.newValues, { role: 'ADMIN', storeId });
 
   assert.equal((await cancelInvitation(invitationId)).status, 200);
   const cancelled = await auditRow('invitation.cancelled', { actorUserId: owner.id, targetId: invitationId });
-  assert.deepEqual(cancelled.oldValues, { email, role: 'ADMIN' });
+  assert.deepEqual(cancelled.oldValues, { role: 'ADMIN', storeId });
 });
 
 test('aceptar una invitación deja una fila con el invitado como actor', async () => {
@@ -180,7 +180,7 @@ test('aceptar una invitación deja una fila con el invitado como actor', async (
 
   const row = await auditRow('invitation.accepted', { actorUserId: user.id, targetId: invitationId });
   assert.equal(row.storeId, storeId);
-  assert.deepEqual(row.newValues, { email, role: 'ADMIN', invitedBy: owner.id });
+  assert.deepEqual(row.newValues, { role: 'ADMIN', storeId, invitedBy: owner.id });
 });
 
 test('cambiar el rol de un miembro suspendido también queda registrado', async () => {

@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test';
 import ExcelJS from 'exceljs';
 
 import { generateExcel } from './excel-generator';
+import { deliverAfterRecord, EXPORT_NOT_RECORDED_MESSAGE } from './recorded-export';
 import { REPORT_COLUMNS } from './report-columns';
 
 async function exportAndRead(
@@ -188,4 +189,44 @@ test('ExcelJS genera los identificadores de formato condicional', async () => {
 
   const { x14Id } = rule as unknown as { x14Id?: string };
   assert.match(x14Id ?? '', /^\{[0-9A-F-]{36}\}$/i);
+});
+
+test('el Excel se descarga solo después de que la Bitácora registra la exportación (#601)', async (t) => {
+  const order: string[] = [];
+  const record = async () => {
+    order.push('registro');
+    return { status: 201, message: 'Exportación registrada en la Bitácora' };
+  };
+  await deliverAfterRecord(record, async () => {
+    const file = await exportAndRead(t, [{ vendedor: 'Ana', ventas: 1, ingresos: '$ 1', ticketPromedio: '$ 1', articulos: 1 }], {
+      filename: 'ventas',
+      columns: REPORT_COLUMNS.salesBySeller,
+    });
+    order.push(file.filename);
+  });
+  assert.deepEqual(order, ['registro', 'ventas.xlsx']);
+});
+
+test('si el registro de la exportación falla, no hay archivo (#601)', async (t) => {
+  const created = t.mock.method(URL, 'createObjectURL', () => 'blob:test');
+  for (const failed of [
+    { status: 500, message: EXPORT_NOT_RECORDED_MESSAGE },
+    { status: 403, message: 'No autorizado' },
+    { status: 404, message: '' },
+  ]) {
+    await assert.rejects(
+      deliverAfterRecord(async () => failed, () => generateExcel([{ producto: 'Café' }], { filename: 'x', columns: { producto: 'Producto' } })),
+      new RegExp(failed.message || 'Bitácora')
+    );
+  }
+  await assert.rejects(
+    deliverAfterRecord(
+      async () => {
+        throw new Error('sin conexión');
+      },
+      () => generateExcel([{ producto: 'Café' }], { filename: 'x', columns: { producto: 'Producto' } })
+    ),
+    /sin conexión/
+  );
+  assert.equal(created.mock.callCount(), 0);
 });

@@ -95,7 +95,7 @@ export default function StockStatusReportPage(): React.ReactElement {
       sheetName: 'Estado Inventario',
       columns: REPORT_COLUMNS.inventoryStockStatus,
       includeHeaders: true,
-    });
+    }, { report: 'inventory.stock_status' });
   };
 
   return (

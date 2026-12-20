@@ -1,8 +1,11 @@
+import { EXCEL_REPORTS, isExcelReport } from '../../domain/report-export.js';
 import type { AuditEvent } from './audit.js';
 
 export const EVENT_LABELS: Record<AuditEvent, string> = {
   'auth.login': 'Inicio de sesión',
   'auth.logout': 'Cierre de sesión',
+  'auth.login_failed': 'Intento fallido de entrar',
+  'report.exported': 'Reporte exportado a Excel',
   'invitation.created': 'Invitación creada',
   'invitation.cancelled': 'Invitación revocada',
   'invitation.accepted': 'Invitación aceptada',
@@ -80,6 +83,12 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'assistant.cash_movement_recorded': 'Ingreso o retiro por el asistente',
 };
 
+const LOGIN_FAILURES: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Clave equivocada',
+  ACCESS_DENIED: 'Acceso negado: la cuenta, el negocio o la tienda no están activos',
+  UNKNOWN_USER: 'Correo que no es de ninguna persona',
+};
+
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
 
 const money = new Intl.NumberFormat('es-CO', {
@@ -134,7 +143,7 @@ const day = (value: unknown) => (typeof value === 'string' ? value.slice(0, 10) 
 export const REFERENCED_KEYS = ['productId', 'categoryId', 'paymentMethodId', 'storeId', 'supplierId'] as const;
 
 export const referencedNameIds = (values: unknown): string[] => {
-  const all = asValues(values);
+  const all = { ...asValues(asValues(values).filters), ...asValues(values) };
   return REFERENCED_KEYS.flatMap((key) => {
     const id = idOf(all[key]);
     return id ? [id] : [];
@@ -233,9 +242,22 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
   switch (entry.event) {
     case 'invitation.created':
     case 'invitation.accepted':
-      return text(after.email);
-    case 'invitation.cancelled':
-      return text(before.email);
+    case 'invitation.cancelled': {
+      const values = entry.event === 'invitation.cancelled' ? before : after;
+      if (typeof values.email === 'string') return values.email;
+      return `${role(values.role)} · ${storeName(named(values, 'storeId', 'store'))}`;
+    }
+    case 'auth.login_failed':
+      return LOGIN_FAILURES[text(after.reason)] ?? 'Intento fallido';
+    case 'report.exported': {
+      const filters = asValues(after.filters);
+      const report = text(after.report);
+      return [
+        isExcelReport(report) ? EXCEL_REPORTS[report].label : report,
+        ...(typeof filters.from === 'string' ? [`${filters.from} a ${text(filters.to)}`] : []),
+        storeName(nameIn(names, filters.storeId, null)),
+      ].join(' · ');
+    }
     case 'user.role_changed':
       return `${target}: ${role(before.role)} → ${role(after.role)}`;
     case 'user.removed':

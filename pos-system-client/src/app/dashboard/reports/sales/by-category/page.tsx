@@ -123,7 +123,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
       filename: `ventas-por-categoria-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Categoría',
       columns: REPORT_COLUMNS.salesByCategory,
-    });
+    }, { report: 'sales.by_category', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

@@ -107,7 +107,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
       filename: `retencion-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Retención de Clientes',
       columns: REPORT_COLUMNS.customersRetention,
-    });
+    }, { report: 'customers.retention', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   const isLoading = isLoadingRetention || isLoadingCohorts || isLoadingSegments;

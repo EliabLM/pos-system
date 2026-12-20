@@ -130,7 +130,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
       sheetName: 'Rotación',
       columns: REPORT_COLUMNS.inventoryRotation,
       includeHeaders: true,
-    });
+    }, { report: 'inventory.rotation', startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

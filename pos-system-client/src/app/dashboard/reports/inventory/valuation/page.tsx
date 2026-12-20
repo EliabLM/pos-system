@@ -103,7 +103,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
       sheetName: 'Valoración',
       columns: REPORT_COLUMNS.inventoryValuation,
       includeHeaders: true,
-    });
+    }, { report: 'inventory.valuation' });
   };
 
   return (

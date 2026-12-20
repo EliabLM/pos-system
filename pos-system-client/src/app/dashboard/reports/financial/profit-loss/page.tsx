@@ -81,7 +81,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
       sheetName: 'Estado de Resultados',
       columns: REPORT_COLUMNS.financialProfitLoss,
       includeHeaders: true,
-    });
+    }, { report: 'financial.profit_loss', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

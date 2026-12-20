@@ -93,7 +93,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
       sheetName: 'Movimientos',
       columns: REPORT_COLUMNS.inventoryMovements,
       includeHeaders: true,
-    });
+    }, { report: 'inventory.movements', startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

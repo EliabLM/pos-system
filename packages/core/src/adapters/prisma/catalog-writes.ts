@@ -3,6 +3,7 @@ import type { PaymentType } from '../../generated/prisma/enums.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import type { AuditEvent } from './audit.js';
+import { SELLER_PERSONAL_FIELDS } from './own-seller.js';
 import {
   auditCreated,
   auditDeleted,
@@ -60,8 +61,17 @@ const TABLE: Record<Entity, LockedTable> = {
 
 const event = (entity: Entity, verb: 'created' | 'updated' | 'deleted') => `${entity}.${verb}` as AuditEvent;
 
+const personalOf = (entity: Entity) => ({ personal: entity === 'seller' ? SELLER_PERSONAL_FIELDS : [] });
+
 async function created<Row extends { id: string }>(tx: Tx, actor: Actor, entity: Entity, row: Row): Promise<Row> {
-  await auditCreated(tx, actor, event(entity, 'created'), { targetType: entity, targetId: row.id }, rowValues(row));
+  await auditCreated(
+    tx,
+    actor,
+    event(entity, 'created'),
+    { targetType: entity, targetId: row.id },
+    rowValues(row),
+    personalOf(entity),
+  );
   return row;
 }
 
@@ -78,12 +88,20 @@ async function locked<Row>(
 }
 
 async function updated<Row extends object>(tx: Tx, actor: Actor, entity: Entity, id: string, before: object, row: Row) {
-  await auditUpdated(tx, actor, event(entity, 'updated'), { targetType: entity, targetId: id }, rowValues(before), rowValues(row));
+  await auditUpdated(
+    tx,
+    actor,
+    event(entity, 'updated'),
+    { targetType: entity, targetId: id },
+    rowValues(before),
+    rowValues(row),
+    personalOf(entity),
+  );
   return row;
 }
 
 async function deleted(tx: Tx, actor: Actor, entity: Entity, id: string, before: object): Promise<void> {
-  await auditDeleted(tx, actor, event(entity, 'deleted'), { targetType: entity, targetId: id }, rowValues(before));
+  await auditDeleted(tx, actor, event(entity, 'deleted'), { targetType: entity, targetId: id }, rowValues(before), personalOf(entity));
 }
 
 export interface TaxonomyInput {
