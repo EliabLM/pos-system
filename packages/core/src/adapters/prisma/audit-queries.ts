@@ -8,6 +8,7 @@ import {
   describeAuditEntry,
   EVENT_LABELS,
   referencedIds,
+  referencedNameIds,
   UNKNOWN_EVENT_LABEL,
 } from './audit-descriptions.js';
 import type { AuditEvent } from './audit.js';
@@ -34,7 +35,69 @@ export interface AuditLogFilters {
   to?: string | undefined;
 }
 
-type AuditReadDb = Pick<PrismaClient, 'auditLog' | 'product' | 'user' | 'sale' | 'cashRegister'>;
+type AuditReadDb = Pick<
+  PrismaClient,
+  | 'auditLog'
+  | 'product'
+  | 'user'
+  | 'sale'
+  | 'cashRegister'
+  | 'category'
+  | 'brand'
+  | 'unitMeasure'
+  | 'paymentMethod'
+  | 'seller'
+  | 'customer'
+  | 'supplier'
+  | 'store'
+  | 'expenseCategory'
+  | 'systemConfig'
+  | 'purchase'
+  | 'organization'
+>;
+
+type Named = { id: string; name: string };
+
+async function catalogNames(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Named[]> {
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) => [
+        ...(row.targetId && row.targetType !== 'user' && row.targetType !== 'invitation' && UUID.test(row.targetId)
+          ? [row.targetId]
+          : []),
+        ...referencedNameIds(row.newValues),
+        ...referencedNameIds(row.oldValues),
+      ]),
+    ),
+  ].filter((id) => UUID.test(id));
+  if (ids.length === 0) return [];
+  const where = { id: { in: ids }, organizationId: actor.organizationId };
+  const select = { id: true, name: true } as const;
+  const lists = await Promise.all([
+    db.category.findMany({ where, select }),
+    db.brand.findMany({ where, select }),
+    db.unitMeasure.findMany({ where, select }),
+    db.paymentMethod.findMany({ where, select }),
+    db.seller.findMany({ where, select }),
+    db.supplier.findMany({ where, select }),
+    db.store.findMany({ where, select }),
+    db.cashRegister.findMany({ where, select }),
+    db.expenseCategory.findMany({ where, select }),
+    db.customer
+      .findMany({ where, select: { id: true, firstName: true, lastName: true } })
+      .then((rows) => rows.map((row) => ({ id: row.id, name: `${row.firstName} ${row.lastName}`.trim() }))),
+    db.systemConfig
+      .findMany({ where, select: { id: true, key: true } })
+      .then((rows) => rows.map((row) => ({ id: row.id, name: row.key }))),
+    db.purchase
+      .findMany({ where, select: { id: true, purchaseNumber: true } })
+      .then((rows) => rows.map((row) => ({ id: row.id, name: row.purchaseNumber }))),
+    db.organization
+      .findMany({ where: { id: { in: ids.filter((id) => id === actor.organizationId) } }, select })
+      .then((rows) => rows),
+  ]);
+  return lists.flat();
+}
 
 const include = { user: { select: { id: true, name: true } } } satisfies Prisma.AuditLogInclude;
 type Row = Prisma.AuditLogGetPayload<{ include: typeof include }>;
@@ -79,10 +142,19 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
     rows.flatMap((row) => [...referencedIds(row.newValues, key), ...referencedIds(row.oldValues, key)]);
   const saleIds = [...new Set([...targetIds('sale'), ...valuesOf('saleId')])];
   const registerIds = [...new Set(valuesOf('cashRegisterId'))];
-  const [products, users, sales, registers] = await Promise.all([
+  const [products, users, sales, registers, catalog] = await Promise.all([
     db.product.findMany({
       where: {
-        id: { in: [...targetIds('product'), ...rows.flatMap((row) => costChangeProductIds(row.newValues))] },
+        id: {
+          in: [
+            ...targetIds('product'),
+            ...rows.flatMap((row) => [
+              ...costChangeProductIds(row.newValues),
+              ...referencedNameIds(row.newValues),
+              ...referencedNameIds(row.oldValues),
+            ]),
+          ].filter((id) => UUID.test(id)),
+        },
         organizationId: actor.organizationId,
       },
       select: { id: true, name: true },
@@ -103,8 +175,9 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
           where: { id: { in: registerIds }, organizationId: actor.organizationId },
           select: { id: true, name: true },
         }),
+    catalogNames(db, actor, rows),
   ]);
-  const names = new Map([...products, ...users].map((target) => [target.id, target.name]));
+  const names = new Map([...catalog, ...products, ...users].map((target) => [target.id, target.name]));
   const saleById = new Map(sales.map((sale) => [sale.id, { saleNumber: sale.saleNumber, total: sale.total.toNumber() }]));
   const registerById = new Map(registers.map((register) => [register.id, register.name]));
 
@@ -124,6 +197,7 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
         oldValues: row.oldValues,
         newValues: row.newValues,
         productNames: names,
+        names,
         sales: saleById,
         targetId: row.targetId,
         registerName: (registerId && registerById.get(registerId)) || null,

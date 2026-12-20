@@ -34,6 +34,7 @@ const tx = {
     findFirst: async ({ where }) => state.purchases.find(p => p.id === where.id && p.organizationId === where.organizationId),
   },
   purchaseItem: { createMany: async ({ data }) => ({ count: data.length }) },
+  auditLog: { create: async () => ({}) },
 };
 const prisma = {
   purchase: { count: async () => state.purchases.length },

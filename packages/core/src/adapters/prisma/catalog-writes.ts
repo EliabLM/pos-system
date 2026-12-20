@@ -1,13 +1,22 @@
-import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { PaymentType } from '../../generated/prisma/enums.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
+import type { AuditEvent } from './audit.js';
+import {
+  auditCreated,
+  auditDeleted,
+  auditUpdated,
+  inTransaction,
+  lockForChange,
+  rowValues,
+  type LockedTable,
+  type WriteDb,
+} from './bitacora.js';
 import { violatedConstraint } from './violated-constraint.js';
 
-type CatalogWriteDb = Pick<
-  PrismaClient,
-  'category' | 'brand' | 'paymentMethod' | 'seller' | 'unitMeasure' | 'product'
->;
+type CatalogWriteDb = WriteDb;
+type Tx = Prisma.TransactionClient;
 
 function assertOwner(actor: Actor): void {
   if (actor.role !== 'OWNER') throw new ActorError('FORBIDDEN');
@@ -39,6 +48,44 @@ function found<Row>(row: Row | null, message: string): Row {
   return row;
 }
 
+type Entity = 'category' | 'brand' | 'unit_measure' | 'payment_method' | 'seller';
+
+const TABLE: Record<Entity, LockedTable> = {
+  category: 'category',
+  brand: 'brand',
+  unit_measure: 'unitMeasure',
+  payment_method: 'paymentMethod',
+  seller: 'seller',
+};
+
+const event = (entity: Entity, verb: 'created' | 'updated' | 'deleted') => `${entity}.${verb}` as AuditEvent;
+
+async function created<Row extends { id: string }>(tx: Tx, actor: Actor, entity: Entity, row: Row): Promise<Row> {
+  await auditCreated(tx, actor, event(entity, 'created'), { targetType: entity, targetId: row.id }, rowValues(row));
+  return row;
+}
+
+async function locked<Row>(
+  tx: Tx,
+  actor: Actor,
+  entity: Entity,
+  id: string,
+  message: string,
+  read: () => Promise<Row | null>,
+): Promise<Row> {
+  if (!(await lockForChange(tx, TABLE[entity], actor.organizationId, id))) throw new RuleError('NOT_FOUND', message);
+  return found(await read(), message);
+}
+
+async function updated<Row extends object>(tx: Tx, actor: Actor, entity: Entity, id: string, before: object, row: Row) {
+  await auditUpdated(tx, actor, event(entity, 'updated'), { targetType: entity, targetId: id }, rowValues(before), rowValues(row));
+  return row;
+}
+
+async function deleted(tx: Tx, actor: Actor, entity: Entity, id: string, before: object): Promise<void> {
+  await auditDeleted(tx, actor, event(entity, 'deleted'), { targetType: entity, targetId: id }, rowValues(before));
+}
+
 export interface TaxonomyInput {
   name: string;
   description?: string | null | undefined;
@@ -68,26 +115,33 @@ const CATEGORY_NOT_FOUND = 'Categoría no encontrada';
 export async function createCategory(db: CatalogWriteDb, actor: Actor, input: TaxonomyInput) {
   assertOwner(actor);
   return unlessDuplicate(duplicateCategory, () =>
-    db.category.create({ data: newTaxonomy(actor, input), include: withProductCount }),
+    inTransaction(db, async (tx) =>
+      created(tx, actor, 'category', await tx.category.create({ data: newTaxonomy(actor, input), include: withProductCount })),
+    ),
   );
 }
 
-async function requireCategory(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
-  found(await db.category.findFirst({ where: live(actor, id), select: { id: true } }), CATEGORY_NOT_FOUND);
-}
+const lockedCategory = (tx: Tx, actor: Actor, id: string) =>
+  locked(tx, actor, 'category', id, CATEGORY_NOT_FOUND, () => tx.category.findFirst({ where: live(actor, id) }));
 
 export async function updateCategory(db: CatalogWriteDb, actor: Actor, id: string, changes: TaxonomyChanges) {
   assertOwner(actor);
-  await requireCategory(db, actor, id);
   return unlessDuplicate(duplicateCategory, () =>
-    db.category.update({ where: live(actor, id), data: taxonomyData(changes), include: withProductCount }),
+    inTransaction(db, async (tx) => {
+      const before = await lockedCategory(tx, actor, id);
+      const row = await tx.category.update({ where: live(actor, id), data: taxonomyData(changes), include: withProductCount });
+      return updated(tx, actor, 'category', id, before, row);
+    }),
   );
 }
 
 export async function deleteCategory(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  await requireCategory(db, actor, id);
-  await db.category.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+  await inTransaction(db, async (tx) => {
+    const before = await lockedCategory(tx, actor, id);
+    await tx.category.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+    await deleted(tx, actor, 'category', id, before);
+  });
 }
 
 const duplicateBrand = () => 'Ya existe una marca con ese nombre';
@@ -96,26 +150,33 @@ const BRAND_NOT_FOUND = 'Marca no encontrada';
 export async function createBrand(db: CatalogWriteDb, actor: Actor, input: TaxonomyInput) {
   assertOwner(actor);
   return unlessDuplicate(duplicateBrand, () =>
-    db.brand.create({ data: newTaxonomy(actor, input), include: withProductCount }),
+    inTransaction(db, async (tx) =>
+      created(tx, actor, 'brand', await tx.brand.create({ data: newTaxonomy(actor, input), include: withProductCount })),
+    ),
   );
 }
 
-async function requireBrand(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
-  found(await db.brand.findFirst({ where: live(actor, id), select: { id: true } }), BRAND_NOT_FOUND);
-}
+const lockedBrand = (tx: Tx, actor: Actor, id: string) =>
+  locked(tx, actor, 'brand', id, BRAND_NOT_FOUND, () => tx.brand.findFirst({ where: live(actor, id) }));
 
 export async function updateBrand(db: CatalogWriteDb, actor: Actor, id: string, changes: TaxonomyChanges) {
   assertOwner(actor);
-  await requireBrand(db, actor, id);
   return unlessDuplicate(duplicateBrand, () =>
-    db.brand.update({ where: live(actor, id), data: taxonomyData(changes), include: withProductCount }),
+    inTransaction(db, async (tx) => {
+      const before = await lockedBrand(tx, actor, id);
+      const row = await tx.brand.update({ where: live(actor, id), data: taxonomyData(changes), include: withProductCount });
+      return updated(tx, actor, 'brand', id, before, row);
+    }),
   );
 }
 
 export async function deleteBrand(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  await requireBrand(db, actor, id);
-  await db.brand.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+  await inTransaction(db, async (tx) => {
+    const before = await lockedBrand(tx, actor, id);
+    await tx.brand.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+    await deleted(tx, actor, 'brand', id, before);
+  });
 }
 
 export interface PaymentMethodInput {
@@ -132,20 +193,28 @@ const PAYMENT_METHOD_NOT_FOUND = 'Método de pago no encontrado';
 export async function createPaymentMethod(db: CatalogWriteDb, actor: Actor, input: PaymentMethodInput) {
   assertOwner(actor);
   return unlessDuplicate(duplicatePaymentMethod, () =>
-    db.paymentMethod.create({
-      data: {
-        name: input.name,
-        type: input.type,
-        isActive: input.isActive ?? true,
-        organizationId: actor.organizationId,
-      },
-    }),
+    inTransaction(db, async (tx) =>
+      created(
+        tx,
+        actor,
+        'payment_method',
+        await tx.paymentMethod.create({
+          data: {
+            name: input.name,
+            type: input.type,
+            isActive: input.isActive ?? true,
+            organizationId: actor.organizationId,
+          },
+        }),
+      ),
+    ),
   );
 }
 
-async function requirePaymentMethod(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
-  found(await db.paymentMethod.findFirst({ where: live(actor, id), select: { id: true } }), PAYMENT_METHOD_NOT_FOUND);
-}
+const lockedPaymentMethod = (tx: Tx, actor: Actor, id: string) =>
+  locked(tx, actor, 'payment_method', id, PAYMENT_METHOD_NOT_FOUND, () =>
+    tx.paymentMethod.findFirst({ where: live(actor, id) }),
+  );
 
 export async function updatePaymentMethod(
   db: CatalogWriteDb,
@@ -154,23 +223,29 @@ export async function updatePaymentMethod(
   { name, type, isActive }: PaymentMethodChanges,
 ) {
   assertOwner(actor);
-  await requirePaymentMethod(db, actor, id);
   return unlessDuplicate(duplicatePaymentMethod, () =>
-    db.paymentMethod.update({
-      where: live(actor, id),
-      data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(type !== undefined ? { type } : {}),
-        ...(isActive !== undefined ? { isActive } : {}),
-      },
+    inTransaction(db, async (tx) => {
+      const before = await lockedPaymentMethod(tx, actor, id);
+      const row = await tx.paymentMethod.update({
+        where: live(actor, id),
+        data: {
+          ...(name !== undefined ? { name } : {}),
+          ...(type !== undefined ? { type } : {}),
+          ...(isActive !== undefined ? { isActive } : {}),
+        },
+      });
+      return updated(tx, actor, 'payment_method', id, before, row);
     }),
   );
 }
 
 export async function deletePaymentMethod(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  await requirePaymentMethod(db, actor, id);
-  await db.paymentMethod.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+  await inTransaction(db, async (tx) => {
+    const before = await lockedPaymentMethod(tx, actor, id);
+    await tx.paymentMethod.update({ where: live(actor, id), data: { ...softDeleted(), isActive: false } });
+    await deleted(tx, actor, 'payment_method', id, before);
+  });
 }
 
 const duplicateSeller = () => 'Ya existe un vendedor con ese nombre';
@@ -180,16 +255,18 @@ export const LINKED_SELLER_MESSAGE = 'Los vendedores vinculados a una cuenta se 
 export async function createSeller(db: CatalogWriteDb, actor: Actor, input: { name: string }) {
   assertOwner(actor);
   return unlessDuplicate(duplicateSeller, () =>
-    db.seller.create({ data: { organizationId: actor.organizationId, name: input.name } }),
+    inTransaction(db, async (tx) =>
+      created(tx, actor, 'seller', await tx.seller.create({ data: { organizationId: actor.organizationId, name: input.name } })),
+    ),
   );
 }
 
-async function requireManualSeller(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
-  const seller = found(
-    await db.seller.findFirst({ where: live(actor, id), select: { id: true, userId: true } }),
-    'Vendedor no encontrado',
+async function lockedManualSeller(tx: Tx, actor: Actor, id: string) {
+  const seller = await locked(tx, actor, 'seller', id, 'Vendedor no encontrado', () =>
+    tx.seller.findFirst({ where: live(actor, id) }),
   );
   if (seller.userId) throw new RuleError('FORBIDDEN', LINKED_SELLER_MESSAGE);
+  return seller;
 }
 
 export async function updateSeller(
@@ -199,19 +276,25 @@ export async function updateSeller(
   { name, isActive }: { name?: string | undefined; isActive?: boolean | undefined },
 ) {
   assertOwner(actor);
-  await requireManualSeller(db, actor, id);
   return unlessDuplicate(duplicateSeller, () =>
-    db.seller.update({
-      where: live(actor, id),
-      data: { ...(name !== undefined ? { name } : {}), ...(isActive !== undefined ? { isActive } : {}) },
+    inTransaction(db, async (tx) => {
+      const before = await lockedManualSeller(tx, actor, id);
+      const row = await tx.seller.update({
+        where: live(actor, id),
+        data: { ...(name !== undefined ? { name } : {}), ...(isActive !== undefined ? { isActive } : {}) },
+      });
+      return updated(tx, actor, 'seller', id, before, row);
     }),
   );
 }
 
 export async function deleteSeller(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  await requireManualSeller(db, actor, id);
-  await db.seller.update({ where: live(actor, id), data: softDeleted() });
+  await inTransaction(db, async (tx) => {
+    const before = await lockedManualSeller(tx, actor, id);
+    await tx.seller.update({ where: live(actor, id), data: softDeleted() });
+    await deleted(tx, actor, 'seller', id, before);
+  });
 }
 
 export interface UnitMeasureInput {
@@ -230,16 +313,16 @@ const duplicateUnit = (constraint: string) =>
     : 'Ya existe una unidad de medida con este nombre';
 
 async function assertFreeUnit(
-  db: CatalogWriteDb,
+  tx: Tx,
   actor: Actor,
   { name, abbreviation }: UnitMeasureChanges,
   ownId?: string,
 ): Promise<void> {
   const others = { organizationId: actor.organizationId, isDeleted: false, ...(ownId ? { id: { not: ownId } } : {}) };
-  if (name && (await db.unitMeasure.findFirst({ where: { ...others, name }, select: { id: true } }))) {
+  if (name && (await tx.unitMeasure.findFirst({ where: { ...others, name }, select: { id: true } }))) {
     throw new RuleError('CONFLICT', duplicateUnit('name'));
   }
-  if (abbreviation && (await db.unitMeasure.findFirst({ where: { ...others, abbreviation }, select: { id: true } }))) {
+  if (abbreviation && (await tx.unitMeasure.findFirst({ where: { ...others, abbreviation }, select: { id: true } }))) {
     throw new RuleError('CONFLICT', duplicateUnit('abbreviation'));
   }
 }
@@ -248,52 +331,61 @@ const unitCounts = { _count: { select: { products: true, saleItems: true } } } a
 
 export async function createUnitMeasure(db: CatalogWriteDb, actor: Actor, input: UnitMeasureInput) {
   assertOwner(actor);
-  await assertFreeUnit(db, actor, input);
   return unlessDuplicate(duplicateUnit, () =>
-    db.unitMeasure.create({
-      data: {
-        name: input.name,
-        abbreviation: input.abbreviation,
-        isActive: input.isActive ?? true,
-        organizationId: actor.organizationId,
-      },
-      include: unitCounts,
+    inTransaction(db, async (tx) => {
+      await assertFreeUnit(tx, actor, input);
+      const row = await tx.unitMeasure.create({
+        data: {
+          name: input.name,
+          abbreviation: input.abbreviation,
+          isActive: input.isActive ?? true,
+          organizationId: actor.organizationId,
+        },
+        include: unitCounts,
+      });
+      return created(tx, actor, 'unit_measure', row);
     }),
   );
 }
 
-async function requireUnitMeasure(db: CatalogWriteDb, actor: Actor, id: string): Promise<void> {
-  found(await db.unitMeasure.findFirst({ where: live(actor, id), select: { id: true } }), UNIT_NOT_FOUND);
-}
+const lockedUnitMeasure = (tx: Tx, actor: Actor, id: string) =>
+  locked(tx, actor, 'unit_measure', id, UNIT_NOT_FOUND, () => tx.unitMeasure.findFirst({ where: live(actor, id) }));
 
 export async function updateUnitMeasure(db: CatalogWriteDb, actor: Actor, id: string, changes: UnitMeasureChanges) {
   assertOwner(actor);
-  await requireUnitMeasure(db, actor, id);
-  await assertFreeUnit(db, actor, changes, id);
   const { name, abbreviation, isActive } = changes;
   return unlessDuplicate(duplicateUnit, () =>
-    db.unitMeasure.update({
-      where: live(actor, id),
-      data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(abbreviation !== undefined ? { abbreviation } : {}),
-        ...(isActive !== undefined ? { isActive } : {}),
-      },
+    inTransaction(db, async (tx) => {
+      const before = await lockedUnitMeasure(tx, actor, id);
+      await assertFreeUnit(tx, actor, changes, id);
+      const row = await tx.unitMeasure.update({
+        where: live(actor, id),
+        data: {
+          ...(name !== undefined ? { name } : {}),
+          ...(abbreviation !== undefined ? { abbreviation } : {}),
+          ...(isActive !== undefined ? { isActive } : {}),
+        },
+      });
+      return updated(tx, actor, 'unit_measure', id, before, row);
     }),
   );
 }
 
 export async function deleteUnitMeasure(db: CatalogWriteDb, actor: Actor, id: string) {
   assertOwner(actor);
-  await requireUnitMeasure(db, actor, id);
-  const products = await db.product.count({
-    where: { organizationId: actor.organizationId, unitMeasureId: id, isDeleted: false },
+  return inTransaction(db, async (tx) => {
+    const before = await lockedUnitMeasure(tx, actor, id);
+    const products = await tx.product.count({
+      where: { organizationId: actor.organizationId, unitMeasureId: id, isDeleted: false },
+    });
+    if (products > 0) {
+      throw new RuleError(
+        'CONFLICT',
+        `No se puede eliminar la unidad de medida porque está siendo usada por ${products} producto(s)`,
+      );
+    }
+    const row = await tx.unitMeasure.update({ where: live(actor, id), data: softDeleted() });
+    await deleted(tx, actor, 'unit_measure', id, before);
+    return row;
   });
-  if (products > 0) {
-    throw new RuleError(
-      'CONFLICT',
-      `No se puede eliminar la unidad de medida porque está siendo usada por ${products} producto(s)`,
-    );
-  }
-  return db.unitMeasure.update({ where: live(actor, id), data: softDeleted() });
 }

@@ -8,6 +8,7 @@ import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest }
 import { validatePassword } from '../../domain/validation.js';
 import { revokeAssistantConnections } from '../auth/assistant-connections.js';
 import { audit } from './audit.js';
+import { auditUpdated } from './bitacora.js';
 import { systemDb } from './db.js';
 import { syncOwnSellerName } from './own-seller.js';
 import { NOT_CLOSED } from './shifts.js';
@@ -201,19 +202,50 @@ export interface MemberChanges {
   storeId?: string | null | undefined;
 }
 
-async function auditRoleChange(tx: Prisma.TransactionClient, actor: Actor, userId: string, role: MembershipRole) {
-  const membership = await tx.membership.findFirst({
-    where: { userId, organizationId: actor.organizationId, deletedAt: null },
-    select: { role: true },
+export const USER_PERSONAL_FIELDS = ['name', 'email', 'image'] as const;
+
+async function memberValues(tx: Prisma.TransactionClient, userId: string, organizationId: string) {
+  const user = await tx.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      name: true,
+      email: true,
+      image: true,
+      isActive: true,
+      memberships: { where: { organizationId, deletedAt: null }, select: { role: true, defaultStoreId: true }, take: 1 },
+    },
   });
-  if (!membership || membership.role === role) return;
-  await audit(tx, actor, 'user.role_changed', {
-    targetType: 'user',
-    targetId: userId,
-    oldValues: { role: membership.role },
-    newValues: { role },
-  });
+  const membership = user.memberships[0];
+  return {
+    name: user.name,
+    email: user.email,
+    image: user.image,
+    isActive: user.isActive,
+    role: membership?.role ?? null,
+    storeId: membership?.defaultStoreId ?? null,
+  };
 }
+
+async function lockMember(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+}
+
+const auditMemberChange = (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  userId: string,
+  before: Awaited<ReturnType<typeof memberValues>>,
+  after: Awaited<ReturnType<typeof memberValues>>,
+) =>
+  auditUpdated(
+    tx,
+    actor,
+    'user.updated',
+    { targetType: 'user', targetId: userId, storeId: after.storeId },
+    before,
+    after,
+    { personal: USER_PERSONAL_FIELDS },
+  );
 
 const auditLifecycle = (
   tx: Prisma.TransactionClient,
@@ -222,11 +254,12 @@ const auditLifecycle = (
   user: UserWithMemberships,
 ) => {
   const membership = user.memberships[0];
+  const values = { role: membership?.role ?? null, storeId: membership?.defaultStoreId ?? null };
   return audit(tx, actor, event, {
     targetType: 'user',
     targetId: user.id,
     storeId: membership?.defaultStoreId ?? null,
-    newValues: { role: membership?.role ?? null },
+    ...(event === 'user.removed' ? { oldValues: values } : { newValues: values }),
   });
 };
 
@@ -294,6 +327,8 @@ export async function updateMember(
 
   try {
     const updated = await db.$transaction(async (tx) => {
+      await lockMember(tx, userId);
+      const before = await memberValues(tx, userId, organizationId);
       const now = new Date();
       const userChanges: Prisma.UserUpdateInput = { updatedAt: now };
       if (changes.name !== undefined) userChanges.name = changes.name;
@@ -320,7 +355,6 @@ export async function updateMember(
       if (changes.name !== undefined) {
         await syncOwnSellerName(tx, { organizationId, userId, name: changes.name });
       }
-      if (changes.role !== undefined) await auditRoleChange(tx, actor, userId, changes.role);
       if (changes.role !== undefined || changes.storeId !== undefined) {
         await tx.membership.updateMany({
           where: { userId, organizationId, deletedAt: null },
@@ -330,6 +364,7 @@ export async function updateMember(
           },
         });
       }
+      await auditMemberChange(tx, actor, userId, before, await memberValues(tx, userId, organizationId));
       return tx.user.findUniqueOrThrow({
         where: { id: userId },
         include: { memberships: orgMembershipInclude(organizationId) },
@@ -359,10 +394,16 @@ export async function setMemberActive(
     throw new RuleError('FORBIDDEN', OTHER_OWNER_MESSAGE);
   }
   await assertOwnIdentity(userId, actor.organizationId);
-  const updated = await db.user.update({
-    where: { id: userId },
-    data: { isActive, updatedAt: new Date() },
-    include: { memberships: orgMembershipInclude(actor.organizationId) },
+  const updated = await db.$transaction(async (tx) => {
+    await lockMember(tx, userId);
+    const before = await memberValues(tx, userId, actor.organizationId);
+    const user = await tx.user.update({
+      where: { id: userId },
+      data: { isActive, updatedAt: new Date() },
+      include: { memberships: orgMembershipInclude(actor.organizationId) },
+    });
+    await auditMemberChange(tx, actor, userId, before, await memberValues(tx, userId, actor.organizationId));
+    return user;
   });
   return composeUser(updated);
 }

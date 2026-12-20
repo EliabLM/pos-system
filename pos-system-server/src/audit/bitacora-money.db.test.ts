@@ -377,6 +377,34 @@ describe('la Bitácora registra el dinero (#599)', { timeout: 30_000 }, () => {
       });
     });
 
+    it('repetir la apertura, el conteo o el cierre sin cambiar nada no deja otro registro (#600)', async () => {
+      const member = await fixtures.createUser('repite');
+      await db.membership.create({
+        data: { userId: member.id, organizationId: alpha.organization.id, role: 'ADMIN', defaultStoreId: alpha.store.id },
+      });
+      const cashRegisterId = await registerOf('repite');
+      const retry = async (path: string, body: object, key = randomUUID()) => {
+        const post = async () =>
+          request(app).post(`/api/v1${path}`).set('cookie', await as(member)).set('idempotency-key', key).send(body);
+        const first = await post();
+        const again = await post();
+        return [first, again];
+      };
+
+      const [opened, reopened] = await retry('/shifts', { cashRegisterId, base: 50_000 });
+      const shiftId = (opened!.body as { id: string }).id;
+      expect([opened!.status, reopened!.status]).toEqual([201, 201]);
+      const [counted, recounted] = await retry(`/shifts/${shiftId}/count`, { countedCash: 50_000 });
+      expect([counted!.status, recounted!.status]).toEqual([200, 200]);
+      const [closed, reclosed] = await retry(`/shifts/${shiftId}/close`, {});
+      expect([closed!.status, reclosed!.status]).toEqual([200, 200]);
+      const [, countedAgain] = await retry(`/shifts/${shiftId}/count`, { countedCash: 50_000 });
+      expect(countedAgain!.status).toBe(409);
+
+      const events = (await rowsOf({ targetId: shiftId })).map((row) => (row.metadata as { event: string }).event);
+      expect(events).toEqual(['shift.opened', 'shift.counted', 'shift.closed']);
+    });
+
     it('el cierre forzado del propietario queda a su nombre y marca el turno como forzado', async () => {
       const { shiftId } = await cashier('forzado');
 

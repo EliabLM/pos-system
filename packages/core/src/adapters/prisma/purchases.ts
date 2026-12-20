@@ -6,6 +6,7 @@ import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
+import { auditCreated, rowValues } from './bitacora.js';
 import { lockProducts, recordStockLines } from './stock.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
@@ -119,7 +120,6 @@ export async function createPurchase(
       notes: input.notes?.trim() || null,
       ...(input.purchaseDate ? { purchaseDate: input.purchaseDate } : {}),
     },
-    select: { id: true },
   });
   await tx.purchaseItem.createMany({
     data: lines.map((line) => ({
@@ -131,6 +131,21 @@ export async function createPurchase(
       subtotal: line.subtotal / 100,
     })),
   });
+  await auditCreated(
+    tx,
+    actor,
+    'purchase.created',
+    { targetType: 'purchase', targetId: purchase.id },
+    {
+      ...rowValues(purchase),
+      items: lines.map((line) => ({
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: cents(line.unitPrice) / 100,
+        subtotal: line.subtotal / 100,
+      })),
+    },
+  );
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 

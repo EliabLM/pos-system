@@ -142,9 +142,9 @@ export async function recordExpense(
     newValues: {
       expenseDate,
       amount: cents / 100,
-      category: category.name,
-      paymentMethod: method.name,
-      store: store?.name ?? null,
+      categoryId: input.categoryId,
+      paymentMethodId: input.paymentMethodId,
+      storeId,
       notes,
     },
   });
@@ -191,7 +191,6 @@ export async function updateExpense(
   const notes = changes.notes === undefined ? view.notes : changes.notes?.trim() || null;
 
   const categoryId = changes.categoryId ?? current.categoryId;
-  let categoryName = view.category.name;
   if (categoryId !== current.categoryId) {
     await lockExpenseCategory(tx, organizationId, categoryId, 'share');
     const category = await tx.expenseCategory.findFirst({
@@ -199,11 +198,9 @@ export async function updateExpense(
       select: { name: true },
     });
     if (!category) throw new RuleError('INVALID', CATEGORY_MESSAGE);
-    categoryName = category.name;
   }
 
   const paymentMethodId = changes.paymentMethodId ?? current.paymentMethodId;
-  let methodName = view.paymentMethod.name;
   if (paymentMethodId !== current.paymentMethodId) {
     const method = await tx.paymentMethod.findFirst({
       where: { id: paymentMethodId, organizationId, isDeleted: false, isActive: true },
@@ -211,44 +208,26 @@ export async function updateExpense(
     });
     if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
     if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
-    methodName = method.name;
   }
 
   const storeId = changes.storeId === undefined ? current.storeId : changes.storeId;
-  let storeName = view.store?.name ?? null;
   if (storeId !== current.storeId) {
     const store = storeId
       ? await tx.store.findFirst({ where: { id: storeId, organizationId, isDeleted: false }, select: { name: true } })
       : null;
     if (storeId && !store) throw new RuleError('INVALID', STORE_MESSAGE);
-    storeName = store?.name ?? null;
   }
 
   const before = {
     expenseDate: view.expenseDate,
     amount: view.amount,
-    category: view.category.name,
-    paymentMethod: view.paymentMethod.name,
-    store: view.store?.name ?? null,
+    categoryId: current.categoryId,
+    paymentMethodId: current.paymentMethodId,
+    storeId: current.storeId,
     notes: view.notes,
   };
-  const after = {
-    expenseDate,
-    amount: cents / 100,
-    category: categoryName,
-    paymentMethod: methodName,
-    store: storeName,
-    notes,
-  };
-  const differs: Record<keyof typeof before, boolean> = {
-    expenseDate: before.expenseDate !== after.expenseDate,
-    amount: before.amount !== after.amount,
-    category: categoryId !== current.categoryId,
-    paymentMethod: paymentMethodId !== current.paymentMethodId,
-    store: storeId !== current.storeId,
-    notes: before.notes !== after.notes,
-  };
-  const keys = (Object.keys(differs) as (keyof typeof before)[]).filter((key) => differs[key]);
+  const after = { expenseDate, amount: cents / 100, categoryId, paymentMethodId, storeId, notes };
+  const keys = (Object.keys(before) as (keyof typeof before)[]).filter((key) => before[key] !== after[key]);
   if (!keys.length) return view;
 
   const row = await tx.expense.update({
@@ -285,9 +264,9 @@ export async function deleteExpense(tx: Prisma.TransactionClient, actor: Actor, 
     oldValues: {
       expenseDate: current.expenseDate,
       amount: current.amount,
-      category: current.category.name,
-      paymentMethod: current.paymentMethod.name,
-      store: current.store?.name ?? null,
+      categoryId: current.category.id,
+      paymentMethodId: current.paymentMethod.id,
+      storeId: current.store?.id ?? null,
       notes: current.notes,
     },
   });

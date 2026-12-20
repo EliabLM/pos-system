@@ -2,7 +2,7 @@
 
 Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
 
-Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 y #601 el resto. La pantalla y el nombre cambian en #602.
+Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 el catálogo, el inventario, las compras, los gastos, los usuarios y el negocio; #601 lo que falta (exportaciones, ingresos fallidos e invitaciones). La pantalla y el nombre cambian en #602.
 
 ## Formato de la Bitácora (#599)
 
@@ -11,6 +11,7 @@ Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../
 - **Secuencia** (`sequence`): número propio de la Bitácora, que da el orden real de escritura aunque varias filas de una transacción compartan la hora. La lista sale por secuencia, de la más nueva a la más vieja. Las filas anteriores a #599 no tienen tema ni secuencia (la migración `20261220120000_audit_logs_theme_and_sequence` no las toca) y salen después, por fecha.
 - **Antes y después**: de un alta, todos los datos en `new_values`; de un borrado, todos en `old_values`; de un cambio, solo los campos que cambiaron, en los dos. Un guardado sin cambios no deja registro (`auditChange`).
 - **Ids, no nombres ni correos.** Montos en número, fechas en ISO 8601. Los nombres se buscan al leer.
+- **Datos personales**: los nombres, correos, teléfonos, direcciones y documentos de clientes, contactos de proveedores, personas y del negocio no se copian a la Bitácora (#600). Si cambian, el registro dice qué campo cambió con `***` antes y después; si no, ese campo no aparece.
 - Lo ya escrito no se reescribe. Un código que la lectura no conoce sale como «Hizo un cambio».
 
 ## Eventos
@@ -24,10 +25,11 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `invitation.created` | El propietario invita un correo | correo, rol, tienda |
 | `invitation.cancelled` | El propietario revoca la invitación, o invita otra vez el mismo correo y la anterior queda cancelada (#402) | correo, rol, tienda |
 | `invitation.accepted` | El invitado acepta | correo, rol, quién invitó |
-| `user.role_changed` | Cambia el rol de un miembro | rol anterior y nuevo |
+| `user.updated` | El propietario cambia el nombre, correo, foto, estado, rol o tienda de una persona (#600) | solo lo que cambió; nombre, correo y foto como `***` |
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones y desconecta sus asistentes) | número de sesiones cerradas y de asistentes desconectados; nunca la contraseña |
-| `user.removed` | El propietario da de baja a una persona (#402) | rol y tienda que tenía |
+| `user.removed` | El propietario da de baja a una persona (#402) | rol y tienda que tenía, en `old_values` (desde #600; antes en `new_values`) |
 | `user.restored` | El propietario restaura a una persona dada de baja (#402), por la API | rol y tienda con que vuelve |
+| `assistant_connection.deleted` | Se desconecta un asistente (#600) | el `clientId`, el acceso y cuándo se conectó |
 | `sale.created` | Se registra una venta, por la web, la app, la venta rápida, el asistente o al aprobar una sin stock (#599) | todos sus datos: número, estado, quién la vendió (`userId`), tienda, caja, turno, vendedor, cliente, fechas, nota, total, ítems (con su costo) y pagos |
 | `sale.updated` | El propietario edita una venta en la web (#599); si no cambia nada, no se registra | solo lo que cambió: cliente, estado, vencimiento, fecha de pago o nota |
 | `sale.cancelled` | Se anula una venta | antes y después del estado, la fecha de anulación y la nota, y el motivo (desde #599; antes: número, total, estado anterior y motivo) |
@@ -42,18 +44,28 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `shift.counted` | Se cuenta el efectivo del cierre, también en el cierre forzado (#599) | antes y después del estado, contado, esperado, diferencia y si es forzado |
 | `shift.closed` | Se cierra el turno (#599) | antes y después del estado, quién lo cerró, cuándo, la nota y si es forzado |
 | `cash_movement.created` | Un ingreso o un retiro de caja, o la devolución del efectivo al anular (#599) | turno, caja, tipo, monto, motivo (y la venta en una devolución) |
-| `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
+| `stock_movement.created` | Una Entrada, una Salida o un Ajuste manual (#600) | producto, tienda, tipo, cantidad, stock anterior y nuevo, motivo y referencia |
+| `stock_movement.deleted` | Se borra el último movimiento de un producto (#600) | antes: el movimiento y el stock que había; después: el stock que queda |
+| `purchase.created` | Se registra una compra (#600) | proveedor, tienda, número, estado, fechas, total, nota e ítems (producto, cantidad, precio, subtotal) |
 | `purchase.received` | Se recibe una compra (#394) | número de compra, total y, en `costChanges`, el costo promedio anterior y el nuevo de cada producto cuyo costo cambió (#598); si ninguno cambió, no lleva `costChanges`. La descripción los muestra con el nombre del producto |
 | `purchase.cancelled` | Se cancela una compra pendiente (#394) | número de compra, total, motivo |
-| `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
-| `expense.created` | El propietario registra un gasto (#579) | fecha, monto, categoría, medio de pago, tienda, nota |
+| `product.created` | Se crea un producto, por la web o la app (#600) | todos sus datos, con ids de categoría, marca y unidad |
+| `product.updated` | Se edita, activa o desactiva un producto (#600) | solo lo que cambió |
+| `product.deleted` | Se borra un producto, borrado lógico (#600) | todos sus datos |
+| `<entidad>.created`, `.updated`, `.deleted` | Altas, cambios y borrados de `category`, `brand`, `unit_measure`, `payment_method`, `seller` y `customer` (Catálogo), `supplier` (Compras) y `store` (Negocio) (#600) | alta: todos sus datos; cambio: solo lo que cambió; borrado: todos sus datos |
+| `cash_register.created`, `.updated` | Se crea o edita una caja; al crear una tienda, su Caja principal (#600) | igual que las demás entidades |
+| `business_setting.created`, `.updated` | Se agrega o cambia un valor de la configuración del negocio (#600) | clave, valor, tipo y descripción; en un cambio, solo lo que cambió |
+| `organization.created` | Se crea el negocio en el onboarding, por la web o la app (#600) | sus datos (correo como `***`), el giro y cuántos catálogos se sembraron |
+| `expense.created` | El propietario registra un gasto (#579) | fecha, monto, ids de categoría, medio de pago y tienda (desde #600; antes, sus nombres), nota |
 | `expense.updated` | El propietario corrige un gasto (#574); si no cambia nada, no se audita | solo los campos que cambiaron, con su valor anterior y el nuevo |
-| `expense_category.created` | El propietario agrega una categoría de gasto (#576) | nombre |
+| `expense_category.created` | El propietario agrega una categoría de gasto (#576) | nombre y si está activa (desde #600) |
 | `expense_category.updated` | Renombra, desactiva o activa una categoría de gasto (#576); si no cambia nada, no se audita | solo lo que cambió (nombre, activa), antes y después |
 | `expense_category.deleted` | Borra una categoría de gasto sin gastos (#576), borrado lógico | nombre y si estaba activa |
-| `expense.deleted` | El propietario borra un gasto (#574), borrado lógico | cómo estaba: fecha, monto, categoría, medio de pago, tienda, nota |
+| `expense.deleted` | El propietario borra un gasto (#574), borrado lógico | cómo estaba: fecha, monto, ids de categoría, medio de pago y tienda, nota |
 
-Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
+Las ventas, compras y anulaciones que mueven inventario no generan `stock_movement.created`: ya quedan en `stock_movements` y en su propio registro.
+
+Desde #600 ya no se escriben `product.price_changed` (lo cubre `product.updated`), `stock.adjusted` (lo cubren `stock_movement.created` y `.deleted`) ni `user.role_changed` (lo cubre `user.updated`). Los registros viejos se siguen leyendo, y los gastos viejos con nombres en vez de ids también.
 
 Los eventos `assistant.sale_created`, `assistant.payment_added`, `assistant.shift_opened` y `assistant.cash_movement_recorded` (#334) ya no se escriben desde #599: lo que hace el asistente queda con el mismo código que lo de una persona y el canal `ASSISTANT`. Los registros viejos se siguen leyendo.
 
@@ -93,7 +105,11 @@ Cada entrada trae `createdAt`, `event`, `eventLabel`, `description`, `user`, `ch
 
 Un código nuevo va en `EVENTS` de `audit.ts` con su acción y su tema, y su nombre y su descripción en español en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`).
 
-**Prueba de cobertura** (`pos-system-server/src/audit/bitacora-coverage.test.ts`): recorre cada función que exporta un adaptador del núcleo y falla si alguna no está clasificada como escritura con sus eventos, pendiente, excepción de Better Auth, paso de otra escritura o lectura. Las escrituras que aún no registran nada están en `PENDING`, con el issue que las cubre (#600 o #601) y su tema: la lista no puede crecer ni tener una escritura de dinero (Ventas o Caja). Las pruebas contra Postgres del dinero están en `pos-system-server/src/audit/bitacora-money.db.test.ts`.
+**Prueba de cobertura** (`pos-system-server/src/audit/bitacora-coverage.test.ts`): recorre cada función que exporta un adaptador del núcleo y falla si alguna no está clasificada como escritura con sus eventos, pendiente, excepción de Better Auth, paso de otra escritura o lectura. Las escrituras que aún no registran nada están en `PENDING`, con el issue que las cubre (desde #600, solo #601) y su tema: la lista no puede crecer ni tener una escritura de dinero (Ventas o Caja).
+
+Desde #600 la prueba también lee el código: `write-sites.ts` recorre con el compilador de TypeScript los adaptadores del núcleo, `pos-system-client/src/actions` y `pos-system-server/src`, y anota cada función de primer nivel que llama a `create`, `update`, `upsert`, `delete` (y sus variantes) de un modelo o escribe SQL (`INSERT`, `UPDATE`, `DELETE`). La lista exacta está en `WRITE_SITES`: una escritura nueva, aunque sea dentro de una función ya clasificada, la hace fallar hasta que se revisa. Cada sitio debe ser una escritura clasificada, una función interna que lleva a una (`INNER_WRITES`) o una escritura de la web fuera del núcleo con sus eventos (`CLIENT_WRITES`). El servidor no puede tener sitios propios: escribe por el núcleo.
+
+Las pruebas contra Postgres están en `pos-system-server/src/audit/bitacora-money.db.test.ts` (dinero) y `bitacora-catalog.db.test.ts` (#600: cada familia con alta, cambio, borrado y guardado sin cambios, y una categoría creada por la API igual a la de la web, ADR 0066).
 
 ## Consulta en la base de datos
 
@@ -111,4 +127,4 @@ LIMIT 100;
 
 ## Fuera de alcance
 
-Exportación y política de retención. Tampoco se registran los intentos de ingreso fallidos.
+Exportación y política de retención. Tampoco se registran los intentos de ingreso fallidos (#601). No existe la edición de una compra: no hay nada que registrar.

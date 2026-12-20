@@ -44,7 +44,7 @@ export const createOrganization = async (
       ...parsed.data,
       nit: parsed.data.nit ?? null,
       businessType: parsedType.data,
-    });
+    }, { kind: 'WEB' });
 
     return {
       status: 201,

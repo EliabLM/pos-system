@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { RuleError } from '@pos/core/errors';
-import { recordStockEntries, recordStockMovements } from '@pos/core/stock-movements';
+import { recordStockLines } from '@pos/core/stock';
+import { recordStockMovements } from '@pos/core/stock-movements';
 import { createStockMovementInputSchema } from './stock-movement.schemas';
 import { appDb, ownerDb } from '../../../test/db-clients';
 
@@ -24,7 +25,8 @@ before(async () => {
 });
 
 after(async () => {
-  await db.auditLog.deleteMany({ where: { targetId: { in: productIds } } });
+  const movements = await db.stockMovement.findMany({ where: { productId: { in: productIds } }, select: { id: true } });
+  await db.auditLog.deleteMany({ where: { targetId: { in: [...productIds, ...movements.map((m) => m.id)] } } });
   await db.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
   await db.product.deleteMany({ where: { id: { in: productIds } } });
   await app.$disconnect();
@@ -49,8 +51,8 @@ const move = (productId: string, type: 'IN' | 'OUT' | 'ADJUSTMENT', quantity: nu
 
 const receive = (productId: string, quantity: number) =>
   app.$transaction((tx) =>
-    recordStockEntries(tx, { organizationId, userId }, [
-      { productId, quantity, storeId: null, reason: TAG, reference: null },
+    recordStockLines(tx, { organizationId, userId }, [
+      { productId, quantity, type: 'IN', storeId: null, reason: TAG, reference: null },
     ])
   );
 

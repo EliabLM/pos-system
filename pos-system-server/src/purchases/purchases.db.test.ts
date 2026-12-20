@@ -297,7 +297,7 @@ describe('compras por HTTP', () => {
         expect(after).toBe(received.status === 200 ? 'RECEIVED' : 'CANCELLED');
         expect(await stockOf(alphaStock.rice)).toBe(before + (after === 'RECEIVED' ? 3 : 0));
         expect(await db.stockMovement.count({ where: { reference: created.body.id } })).toBe(after === 'RECEIVED' ? 2 : 0);
-        expect(await db.auditLog.count({ where: { targetId: created.body.id } })).toBe(1);
+        expect(await db.auditLog.count({ where: { targetId: created.body.id } })).toBe(2);
       }
     });
 
@@ -440,7 +440,7 @@ describe('compras por HTTP', () => {
   describe('auditoría', () => {
     const auditsOf = (targetId: string) =>
       db.auditLog.findMany({
-        where: { targetId },
+        where: { targetId, NOT: { metadata: { path: ['event'], equals: 'purchase.created' } } },
         select: { actorUserId: true, targetType: true, metadata: true, oldValues: true, newValues: true },
       });
 

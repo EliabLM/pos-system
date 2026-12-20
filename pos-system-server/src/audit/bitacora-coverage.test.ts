@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { AUDIT_EVENTS, READ_ONLY_EVENTS, themeOf, type AuditEvent, type AuditTheme } from '@pos/core/audit';
+import { writeSites } from './write-sites.js';
 
 const corePackage = JSON.parse(
   readFileSync(new URL('../../../packages/core/package.json', import.meta.url), 'utf8'),
@@ -44,60 +46,196 @@ const WRITES: Record<string, readonly AuditEvent[]> = {
   'users:changeMemberPassword': ['user.password_changed'],
   'users:removeMember': ['user.removed'],
   'users:restoreMember': ['user.restored'],
+  'users:updateMember': ['user.updated', 'user.password_changed'],
+  'users:setMemberActive': ['user.updated'],
+  'assistant-connections:disconnectAssistant': ['assistant_connection.deleted'],
+  'assistant-connections:disconnectAssistantOnce': ['assistant_connection.deleted'],
+  'product-writes:createProduct': ['product.created'],
+  'product-writes:updateProduct': ['product.updated'],
+  'product-writes:deleteProduct': ['product.deleted'],
+  'purchases:createPurchase': ['purchase.created'],
+  'stock-movements:recordStockMovements': ['stock_movement.created'],
+  'stock-movements:deleteLastStockMovement': ['stock_movement.deleted'],
+  'catalog-writes:createBrand': ['brand.created'],
+  'catalog-writes:updateBrand': ['brand.updated'],
+  'catalog-writes:deleteBrand': ['brand.deleted'],
+  'catalog-writes:createCategory': ['category.created'],
+  'catalog-writes:updateCategory': ['category.updated'],
+  'catalog-writes:deleteCategory': ['category.deleted'],
+  'catalog-writes:createPaymentMethod': ['payment_method.created'],
+  'catalog-writes:updatePaymentMethod': ['payment_method.updated'],
+  'catalog-writes:deletePaymentMethod': ['payment_method.deleted'],
+  'catalog-writes:createSeller': ['seller.created'],
+  'catalog-writes:updateSeller': ['seller.updated'],
+  'catalog-writes:deleteSeller': ['seller.deleted'],
+  'catalog-writes:createUnitMeasure': ['unit_measure.created'],
+  'catalog-writes:updateUnitMeasure': ['unit_measure.updated'],
+  'catalog-writes:deleteUnitMeasure': ['unit_measure.deleted'],
+  'customers:createCustomer': ['customer.created'],
+  'customers:updateCustomer': ['customer.updated'],
+  'customers:toggleCustomerActive': ['customer.updated'],
+  'customers:deleteCustomer': ['customer.deleted'],
+  'suppliers:createSupplier': ['supplier.created'],
+  'suppliers:updateSupplier': ['supplier.updated'],
+  'suppliers:toggleSupplierActive': ['supplier.updated'],
+  'suppliers:deleteSupplier': ['supplier.deleted'],
+  'stores:createStore': ['store.created', 'cash_register.created'],
+  'stores:updateStore': ['store.updated'],
+  'stores:deleteStore': ['store.deleted'],
+  'cash-registers:createCashRegister': ['cash_register.created'],
+  'cash-registers:updateCashRegister': ['cash_register.updated'],
+  'business-config:createBusinessSetting': ['business_setting.created'],
+  'business-config:updateBusinessSetting': ['business_setting.updated'],
+  'organizations:createOrganization': ['organization.created'],
 };
 
-const BITACORA_ISSUES = ['#600', '#601'] as const;
+const BITACORA_ISSUES = ['#601'] as const;
 
 const PENDING: Record<string, { issue: (typeof BITACORA_ISSUES)[number]; theme: AuditTheme }> = {
-  'product-writes:createProduct': { issue: '#600', theme: 'CATALOG' },
-  'product-writes:updateProduct': { issue: '#600', theme: 'CATALOG' },
-  'product-writes:deleteProduct': { issue: '#600', theme: 'CATALOG' },
-  'purchases:createPurchase': { issue: '#600', theme: 'PURCHASES' },
-  'stock-movements:recordStockMovements': { issue: '#600', theme: 'INVENTORY' },
-  'stock-movements:recordStockEntries': { issue: '#600', theme: 'INVENTORY' },
-  'stock-movements:deleteLastStockMovement': { issue: '#600', theme: 'INVENTORY' },
-  'catalog-writes:createBrand': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:updateBrand': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:deleteBrand': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:createCategory': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:updateCategory': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:deleteCategory': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:createPaymentMethod': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:updatePaymentMethod': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:deletePaymentMethod': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:createSeller': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:updateSeller': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:deleteSeller': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:createUnitMeasure': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:updateUnitMeasure': { issue: '#600', theme: 'CATALOG' },
-  'catalog-writes:deleteUnitMeasure': { issue: '#600', theme: 'CATALOG' },
-  'own-seller:createOwnSeller': { issue: '#600', theme: 'CATALOG' },
-  'own-seller:syncOwnSellerName': { issue: '#600', theme: 'CATALOG' },
-  'own-seller:ensureOwnSellers': { issue: '#600', theme: 'CATALOG' },
-  'stores:createStore': { issue: '#600', theme: 'BUSINESS' },
-  'stores:updateStore': { issue: '#600', theme: 'BUSINESS' },
-  'stores:deleteStore': { issue: '#600', theme: 'BUSINESS' },
-  'cash-registers:createCashRegister': { issue: '#600', theme: 'BUSINESS' },
-  'cash-registers:updateCashRegister': { issue: '#600', theme: 'BUSINESS' },
-  'suppliers:createSupplier': { issue: '#600', theme: 'PURCHASES' },
-  'suppliers:updateSupplier': { issue: '#600', theme: 'PURCHASES' },
-  'suppliers:deleteSupplier': { issue: '#600', theme: 'PURCHASES' },
-  'suppliers:toggleSupplierActive': { issue: '#600', theme: 'PURCHASES' },
-  'business-config:createBusinessSetting': { issue: '#600', theme: 'BUSINESS' },
-  'business-config:updateBusinessSetting': { issue: '#600', theme: 'BUSINESS' },
-  'organizations:createOrganization': { issue: '#600', theme: 'BUSINESS' },
-  'users:updateMember': { issue: '#600', theme: 'USERS' },
-  'users:setMemberActive': { issue: '#600', theme: 'USERS' },
-  'users:softDeleteMember': { issue: '#600', theme: 'USERS' },
-  'assistant-connections:disconnectAssistant': { issue: '#600', theme: 'USERS' },
-  'assistant-connections:disconnectAssistantOnce': { issue: '#600', theme: 'USERS' },
   'invitations:createInvitation': { issue: '#601', theme: 'USERS' },
   'invitations:cancelInvitation': { issue: '#601', theme: 'USERS' },
 };
 
-const PENDING_BASE = 44;
+const PENDING_BASE = 2;
 
 const BETTER_AUTH = new Set(['auth:createAuth']);
+
+const CLIENT_WRITES: Record<string, readonly AuditEvent[]> = {
+  'client:sale/sale.actions:updateSale': ['sale.updated'],
+};
+
+const INNER_WRITES: Record<string, string> = {
+  'adapters/auth/member-guard:withMembershipRules': 'auth:createAuth',
+  'auth:recordAcceptedInvitation': 'auth:createAuth',
+  'assistant-connections:removeConnections': 'assistant-connections:disconnectAssistant',
+  'customers:changeCustomer': 'customers:updateCustomer',
+  'invitations:cancelOlderInvitations': 'invitations:createInvitation',
+  'organizations:create': 'organizations:createOrganization',
+  'organizations:seed': 'organizations:createOrganization',
+  'purchases:saveCosts': 'purchases:receivePurchase',
+  'sale-payments:syncSaleStatus': 'sale-payments:addSalePayment',
+  'stock-movements:recordAdjustments': 'stock-movements:recordStockMovements',
+  'stock-movements:setStock': 'stock-movements:recordStockMovements',
+  'suppliers:changeSupplier': 'suppliers:updateSupplier',
+};
+
+const WRITE_SITES: Record<string, readonly string[]> = {
+  'adapters/auth/member-guard:withMembershipRules': ['membership.create'],
+  'assistant-connections:recordAssistantUse': ['oauthConsent.updateMany'],
+  'assistant-connections:removeConnections': [
+    'oauthAccessToken.deleteMany',
+    'oauthConsent.deleteMany',
+    'oauthRefreshToken.deleteMany',
+  ],
+  'assistant:chooseConnectionOrganization': ['session.updateMany'],
+  'audit:audit': ['auditLog.create'],
+  'auth:recordAcceptedInvitation': ['membership.update'],
+  'business-config:createBusinessSetting': ['systemConfig.create'],
+  'business-config:updateBusinessSetting': ['systemConfig.update'],
+  'cash-registers:createCashRegister': ['cashRegister.create'],
+  'cash-registers:updateCashRegister': ['cashRegister.update'],
+  'catalog-writes:createBrand': ['brand.create'],
+  'catalog-writes:createCategory': ['category.create'],
+  'catalog-writes:createPaymentMethod': ['paymentMethod.create'],
+  'catalog-writes:createSeller': ['seller.create'],
+  'catalog-writes:createUnitMeasure': ['unitMeasure.create'],
+  'catalog-writes:deleteBrand': ['brand.update'],
+  'catalog-writes:deleteCategory': ['category.update'],
+  'catalog-writes:deletePaymentMethod': ['paymentMethod.update'],
+  'catalog-writes:deleteSeller': ['seller.update'],
+  'catalog-writes:deleteUnitMeasure': ['unitMeasure.update'],
+  'catalog-writes:updateBrand': ['brand.update'],
+  'catalog-writes:updateCategory': ['category.update'],
+  'catalog-writes:updatePaymentMethod': ['paymentMethod.update'],
+  'catalog-writes:updateSeller': ['seller.update'],
+  'catalog-writes:updateUnitMeasure': ['unitMeasure.update'],
+  'client:sale/sale.actions:updateSale': ['sale.update'],
+  'customers:changeCustomer': ['customer.update'],
+  'customers:createCustomer': ['customer.create'],
+  'customers:deleteCustomer': ['customer.update'],
+  'expense-categories:createExpenseCategory': ['expenseCategory.create'],
+  'expense-categories:deleteExpenseCategory': ['expenseCategory.update'],
+  'expense-categories:updateExpenseCategory': ['expenseCategory.update'],
+  'expenses:deleteExpense': ['expense.update'],
+  'expenses:recordExpense': ['expense.create'],
+  'expenses:updateExpense': ['expense.update'],
+  'idempotency:runIdempotent': ['idempotencyKey.createMany', 'idempotencyKey.deleteMany', 'idempotencyKey.update'],
+  'invitations:cancelOlderInvitations': ['invitation.updateMany'],
+  'organizations:create': ['membership.create', 'organization.create', 'session.updateMany'],
+  'organizations:seed': [
+    'brand.createMany',
+    'category.createMany',
+    'expenseCategory.createMany',
+    'paymentMethod.createMany',
+    'systemConfig.create',
+    'unitMeasure.createMany',
+  ],
+  'own-seller:createOwnSeller': ['seller.create'],
+  'own-seller:ensureOwnSellers': ['seller.createMany'],
+  'own-seller:syncOwnSellerName': ['seller.updateMany'],
+  'pending-sales:approvePendingSale': ['pendingSale.update'],
+  'pending-sales:cancelShiftPendingSales': ['pendingSale.updateManyAndReturn'],
+  'pending-sales:createSaleApprovingShortages': ['pendingSale.create'],
+  'pending-sales:rejectPendingSale': ['pendingSale.update'],
+  'pending-sales:requestSaleApproval': ['pendingSale.create'],
+  'pending-sales:withdrawPendingSale': ['pendingSale.update'],
+  'product-writes:createProduct': ['product.create'],
+  'product-writes:deleteProduct': ['product.update'],
+  'product-writes:updateProduct': ['product.update'],
+  'purchases:cancelPurchase': ['purchase.update'],
+  'purchases:createPurchase': ['purchase.create', 'purchaseItem.createMany'],
+  'purchases:receivePurchase': ['purchase.update'],
+  'purchases:saveCosts': ['sql:UPDATE'],
+  'sale-cancel:cancelSale': ['cashMovement.create', 'sale.update'],
+  'sale-payments:addSalePayment': ['salePayment.create'],
+  'sale-payments:deleteSalePayment': ['salePayment.update'],
+  'sale-payments:syncSaleStatus': ['sale.update'],
+  'sale-payments:updateSalePayment': ['salePayment.update'],
+  'sales:recordSale': ['sale.create', 'saleItem.createMany', 'salePayment.createMany', 'store.update'],
+  'shift-close:closeShift': ['cashShift.update'],
+  'shift-close:countShift': ['cashShift.update'],
+  'shift-movements:recordShiftMovement': ['cashMovement.create'],
+  'shifts:openShift': ['cashShift.create'],
+  'stock-movements:deleteLastStockMovement': ['stockMovement.delete'],
+  'stock-movements:recordAdjustments': ['stockMovement.createManyAndReturn'],
+  'stock-movements:setStock': ['sql:UPDATE'],
+  'stock:recordStockLines': ['sql:UPDATE', 'stockMovement.createManyAndReturn'],
+  'stores:createStore': ['cashRegister.create', 'store.create'],
+  'stores:deleteStore': ['store.update'],
+  'stores:updateStore': ['store.update'],
+  'suppliers:changeSupplier': ['supplier.update'],
+  'suppliers:createSupplier': ['supplier.create'],
+  'suppliers:deleteSupplier': ['supplier.update'],
+  'users:restoreMember': ['membership.updateMany', 'seller.updateMany', 'user.update'],
+  'users:setMemberActive': ['user.update'],
+  'users:softDeleteMember': ['membership.updateMany', 'seller.updateMany', 'session.deleteMany', 'user.update'],
+  'users:updateMember': ['account.upsert', 'membership.updateMany', 'session.deleteMany', 'user.update'],
+};
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+const scannedWriteSites = () => {
+  const modules = new Map(
+    Object.entries(corePackage.exports).flatMap(([subpath, target]) => {
+      const source = /^\.\/dist\/adapters\/(.+)\.js$/.exec(target)?.[1];
+      return source ? [[source, subpath.replace(/^\.\//, '')] as const] : [];
+    }),
+  );
+  const sites = writeSites(ROOT, [
+    { path: 'packages/core/src/adapters', label: '' },
+    { path: 'pos-system-client/src/actions', label: 'client:' },
+    { path: 'pos-system-server/src', label: 'server:', skip: ['test'] },
+  ]);
+  return Object.fromEntries(
+    Object.entries(sites).map(([key, writes]) => {
+      const file = key.slice(0, key.lastIndexOf(':'));
+      const name = key.slice(key.lastIndexOf(':') + 1);
+      const module = modules.get(file);
+      if (module) return [`${module}:${name}`, writes];
+      return [/^(client|server):/.test(file) ? key : `adapters/${file}:${name}`, writes];
+    }),
+  );
+};
 
 const WRITTEN_ELSEWHERE: Record<string, readonly AuditEvent[]> = {
   'Better Auth, fuera de nuestra transacción (ADR 0019)': [
@@ -107,13 +245,14 @@ const WRITTEN_ELSEWHERE: Record<string, readonly AuditEvent[]> = {
     'invitation.cancelled',
     'invitation.accepted',
   ],
-  'escrituras pendientes que ya registran una parte': ['user.role_changed', 'product.price_changed', 'stock.adjusted'],
-  'la edición de una venta en la web (updateSale, ADR 0002)': ['sale.updated'],
 };
 
 const STEPS: Record<string, string> = {
   'stock:recordStockLines': 'el stock de una venta, una anulación, una compra o un movimiento; lo registra quien la llama',
-  'stock-movements:auditStockChange': 'escribe stock.adjusted por recordStockMovements',
+  'own-seller:createOwnSeller': 'el vendedor propio al crear la organización o aceptar una invitación; lo registra quien la llama',
+  'own-seller:syncOwnSellerName': 'parte de user.updated',
+  'own-seller:ensureOwnSellers': 'repara el vendedor propio al entrar, dentro de Better Auth',
+  'users:softDeleteMember': 'parte de user.removed',
   'assistant-connections:revokeAssistantConnections': 'parte de user.removed y user.password_changed',
   'audit:audit': 'la Bitácora misma',
   'audit:auditChange': 'la Bitácora misma',
@@ -339,9 +478,34 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
   });
 
   it('todo evento que se escribe hoy lo declara alguna escritura o Better Auth', () => {
-    const written = new Set([...Object.values(WRITES).flat(), ...Object.values(WRITTEN_ELSEWHERE).flat()]);
+    const written = new Set([
+      ...Object.values(WRITES).flat(),
+      ...Object.values(CLIENT_WRITES).flat(),
+      ...Object.values(WRITTEN_ELSEWHERE).flat(),
+    ]);
     const readOnly: readonly string[] = READ_ONLY_EVENTS;
     expect(AUDIT_EVENTS.filter((event) => !written.has(event) && !readOnly.includes(event))).toEqual([]);
+  });
+
+  it('cada escritura a la base está en su lugar: una nueva, aun dentro de una función ya clasificada, hace fallar la prueba', () => {
+    expect(scannedWriteSites()).toEqual(WRITE_SITES);
+  });
+
+  it('toda función que escribe está clasificada, o es un paso de una que lo está; las acciones de la web declaran su evento', () => {
+    const classified = new Set([
+      ...Object.keys(WRITES),
+      ...Object.keys(PENDING),
+      ...BETTER_AUTH,
+      ...Object.keys(STEPS),
+      ...NOT_BUSINESS_WRITES,
+      ...Object.keys(CLIENT_WRITES),
+    ]);
+    const unclassified = Object.keys(WRITE_SITES).filter(
+      (site) => !classified.has(site) && !classified.has(INNER_WRITES[site] ?? ''),
+    );
+    expect(unclassified).toEqual([]);
+    expect(Object.keys(WRITE_SITES).filter((site) => site.startsWith('server:'))).toEqual([]);
+    for (const events of Object.values(CLIENT_WRITES)) for (const event of events) expect(AUDIT_EVENTS).toContain(event);
   });
 
   it('la lista de pendientes no tiene escrituras de dinero y solo baja', () => {

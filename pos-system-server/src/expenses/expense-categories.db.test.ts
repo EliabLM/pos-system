@@ -261,7 +261,7 @@ describe('categorías de gasto por HTTP', () => {
 
       expect([renamed.status, recorded.status]).toEqual([200, 201]);
       const [log] = await db.auditLog.findMany({ where: { targetId: recorded.body.id } });
-      expect([row.name, name]).toContain((log?.newValues as { category: string }).category);
+      expect((log?.newValues as { categoryId: string }).categoryId).toBe(row.id);
       const page = await send('get', EXPENSES, owner, { query: { categoryId: row.id } });
       expect(page.body.data[0].category.name).toBe(name);
     });

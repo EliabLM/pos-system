@@ -159,7 +159,9 @@ export const prisma = {
   $queryRaw: async (query, ...values) => {
     const sql = Array.isArray(query) ? { text: query.join('?'), values } : query;
     state.calls.push({ model: RAW, method: 'queryRaw', sql: sql.text, values: sql.values, where: {} });
-    return state.overrides?.$queryRaw?.(sql) ?? [];
+    const override = state.overrides?.$queryRaw?.(sql);
+    if (override) return override;
+    return /FOR NO KEY UPDATE/.test(sql.text) && sql.values.includes('org-b') ? [{ id: sql.values[0] }] : [];
   },
   $executeRaw: async (query, ...values) => {
     const sql = Array.isArray(query) ? { text: query.join('?'), values } : query;

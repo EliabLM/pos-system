@@ -4,6 +4,7 @@ import { BUSINESS_TYPES, type BusinessType } from '../../domain/business-type.js
 import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
+import { auditCreated, auditUpdated, lockForChange, rowValues } from './bitacora.js';
 import { isUniqueViolation } from './unique-violation.js';
 
 export const BUSINESS_TYPE_KEY = 'business_type';
@@ -23,6 +24,9 @@ export interface BusinessSetting {
 const settingSelect = { key: true, value: true, type: true, description: true } satisfies Prisma.SystemConfigSelect;
 
 type ConfigDb = Pick<PrismaClient, 'systemConfig'>;
+type ConfigWriteDb = Pick<PrismaClient, 'systemConfig' | '$transaction'>;
+
+const settingTarget = (id: string) => ({ targetType: 'business_setting', targetId: id });
 
 const toBusinessType = (value: string | undefined): BusinessType | null =>
   BUSINESS_TYPES.find((type) => type === value) ?? null;
@@ -59,7 +63,7 @@ export async function getBusinessConfig(
 }
 
 export async function createBusinessSetting(
-  db: ConfigDb,
+  db: ConfigWriteDb,
   actor: Actor,
   { key, value, type = 'STRING', description }: { key: string; value: string; type?: string | undefined; description?: string | null | undefined },
 ): Promise<BusinessSetting> {
@@ -69,9 +73,12 @@ export async function createBusinessSetting(
   const where = { organizationId: actor.organizationId, key, isDeleted: false };
   if (await db.systemConfig.findFirst({ where, select: { id: true } })) throw duplicate();
   try {
-    return await db.systemConfig.create({
-      data: { organizationId: actor.organizationId, key, value, type, description: blankToNull(description) ?? null },
-      select: settingSelect,
+    return await db.$transaction(async (tx) => {
+      const row = await tx.systemConfig.create({
+        data: { organizationId: actor.organizationId, key, value, type, description: blankToNull(description) ?? null },
+      });
+      await auditCreated(tx, actor, 'business_setting.created', settingTarget(row.id), rowValues(row));
+      return { key: row.key, value: row.value, type: row.type, description: row.description };
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicate();
@@ -80,7 +87,7 @@ export async function createBusinessSetting(
 }
 
 export async function updateBusinessSetting(
-  db: ConfigDb,
+  db: ConfigWriteDb,
   actor: Actor,
   key: string,
   value: string,
@@ -90,9 +97,16 @@ export async function updateBusinessSetting(
   const where = { organizationId: actor.organizationId, key, isDeleted: false };
   const existing = await db.systemConfig.findFirst({ where, select: { id: true } });
   if (!existing) throw new RuleError('NOT_FOUND', SETTING_NOT_FOUND_MESSAGE);
-  return db.systemConfig.update({
-    where: { id: existing.id, organizationId: actor.organizationId },
-    data: { value, updatedAt: new Date() },
-    select: settingSelect,
+  return db.$transaction(async (tx) => {
+    const notFound = () => new RuleError('NOT_FOUND', SETTING_NOT_FOUND_MESSAGE);
+    if (!(await lockForChange(tx, 'systemConfig', actor.organizationId, existing.id))) throw notFound();
+    const before = await tx.systemConfig.findFirst({ where: { ...where, id: existing.id } });
+    if (!before) throw notFound();
+    const row = await tx.systemConfig.update({
+      where: { id: existing.id, organizationId: actor.organizationId },
+      data: { value, updatedAt: new Date() },
+    });
+    await auditUpdated(tx, actor, 'business_setting.updated', settingTarget(row.id), rowValues(before), rowValues(row));
+    return { key: row.key, value: row.value, type: row.type, description: row.description };
   });
 }

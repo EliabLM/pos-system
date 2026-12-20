@@ -206,6 +206,19 @@ describe('asistentes conectados (#336)', () => {
     expect(await mcpStatus(provider)).toBe(401);
     expect((await refresh(provider)).ok).toBe(false);
     expect(await list(cookie)).toEqual([]);
+    const rows = await fixtures.db.auditLog.findMany({
+      where: { targetId: connection!.id, metadata: { path: ['event'], equals: 'assistant_connection.deleted' } },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actorUserId: tenant.owner.id,
+      organizationId: tenant.organization.id,
+      theme: 'USERS',
+      targetType: 'assistant_connection',
+      oldValues: { clientId: expect.any(String), access: 'OPERATE', connectedAt: expect.any(String) },
+      newValues: null,
+      metadata: { event: 'assistant_connection.deleted', channel: 'APP' },
+    });
 
     const again = await connect(tenant.owner);
     expect(await mcpStatus(again)).toBe(200);
@@ -241,6 +254,11 @@ describe('asistentes conectados (#336)', () => {
 
     expect([first.status, retry.status]).toEqual([200, 200]);
     expect(retry.body).toEqual(first.body);
+    expect(
+      await fixtures.db.auditLog.count({
+        where: { targetId: connection!.id, metadata: { path: ['event'], equals: 'assistant_connection.deleted' } },
+      }),
+    ).toBe(1);
   });
 
   it('nadie desconecta la conexión de otra persona: 404 en formato RFC 9457', async () => {
