@@ -17,6 +17,9 @@ test('P0 — el propietario ve su inicio de sesión en la Bitácora', async ({ p
 
 test('P0 — el propietario vende, filtra la Bitácora por Ventas y ve el detalle con su venta', async ({ page }) => {
   const org = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const product = await db.product.create({
+    data: { organizationId: org.id, name: `Bitácora E2E ${Date.now()}`, costPrice: 1000, salePrice: 7000, currentStock: 5 },
+  });
   const startedAt = new Date();
 
   await loginUI(page, OWNER);
@@ -25,9 +28,8 @@ test('P0 — el propietario vende, filtra la Bitácora por Ventas y ve el detall
   await page.getByRole('option', { name: 'Store Central' }).click();
   await page.getByRole('combobox', { name: 'Seleccionar vendedor' }).click();
   await page.getByRole('option', { name: 'Vendedor Demo' }).click();
-  await page.getByRole('textbox', { name: 'Buscar productos' }).fill('Producto A');
-  await page.getByRole('listitem', { name: 'Agregar Producto A a la venta' }).click();
-  const product = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: 'SKU001', isDeleted: false } });
+  await page.getByRole('textbox', { name: 'Buscar productos' }).fill(product.name);
+  await page.getByRole('listitem', { name: `Agregar ${product.name} a la venta` }).click();
   await page.getByRole('textbox', { name: 'Monto para Efectivo' }).fill(String(product.salePrice.toNumber()));
   await page.getByRole('button', { name: 'Crear Factura' }).click();
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
