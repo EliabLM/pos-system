@@ -1,12 +1,12 @@
 import type { Organization, Prisma } from '../../generated/prisma/client.js';
-import type { Actor } from '../../domain/actor.js';
+import type { Actor, ActorChannel } from '../../domain/actor.js';
 import type { BusinessType } from '../../domain/business-type.js';
 import { RuleError } from '../../domain/errors.js';
 import { INITIAL_CATALOGS, INITIAL_EXPENSE_CATEGORIES, INITIAL_PAYMENT_METHODS } from '../../domain/initial-catalog.js';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '../../domain/nit.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { BUSINESS_TYPE_KEY } from './business-config.js';
-import { createBrand, createCategory, createPaymentMethod, createUnitMeasure } from './catalog-writes.js';
+import { auditCreated, rowValues } from './bitacora.js';
 import { systemDb } from './db.js';
 import { createOwnSeller } from './own-seller.js';
 import { isUniqueViolation } from './unique-violation.js';
@@ -29,9 +29,13 @@ const REMOVED_CREATOR_MESSAGE = 'Esta cuenta está dada de baja y no puede crear
 const BUSY_MESSAGE = 'Estamos atendiendo otros registros. Intenta de nuevo en unos segundos';
 const TURN_TIMEOUT = '5s';
 
-export async function createOrganization(userId: string, input: NewOrganization): Promise<Organization> {
+export async function createOrganization(
+  userId: string,
+  input: NewOrganization,
+  channel?: ActorChannel,
+): Promise<Organization> {
   try {
-    return await create(userId, input);
+    return await create(userId, input, channel);
   } catch (error) {
     if (takesNit(error)) throw new RuleError('CONFLICT', NIT_DUPLICATE_MESSAGE);
     if (isTransactionTimeout(error)) throw new RuleError('UNAVAILABLE', BUSY_MESSAGE);
@@ -45,7 +49,7 @@ const takesNit = (error: unknown) =>
 const isTransactionTimeout = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2028';
 
-function create(userId: string, input: NewOrganization): Promise<Organization> {
+function create(userId: string, input: NewOrganization, channel: ActorChannel | undefined): Promise<Organization> {
   const nit = normalizeNit(input.nit);
   return systemDb.$transaction(
     async (tx) => {
@@ -80,7 +84,16 @@ function create(userId: string, input: NewOrganization): Promise<Organization> {
       });
       await createOwnSeller(tx, { organizationId: organization.id, userId, name: creator.name });
       await tx.session.updateMany({ where: { userId }, data: { activeOrganizationId: organization.id } });
-      await seed(tx, { userId, organizationId: organization.id, role: 'OWNER', storeId: null }, input.businessType);
+      const owner: Actor = { userId, organizationId: organization.id, role: 'OWNER', storeId: null, channel };
+      const seeded = await seed(tx, owner, input.businessType);
+      await auditCreated(
+        tx,
+        owner,
+        'organization.created',
+        { targetType: 'organization', targetId: organization.id },
+        { ...rowValues(organization, ['slug', 'metadata']), businessType: input.businessType, seeded },
+        { personal: ['email'] },
+      );
       return organization;
     },
     { maxWait: 5_000, timeout: 20_000 },
@@ -103,11 +116,12 @@ const isLockTimeout = (error: unknown): boolean => {
   return meta?.driverAdapterError?.cause?.originalCode === '55P03';
 };
 
-async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: BusinessType | null): Promise<void> {
+async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: BusinessType | null) {
+  const organizationId = owner.organizationId;
   if (businessType) {
     await tx.systemConfig.create({
       data: {
-        organizationId: owner.organizationId,
+        organizationId,
         key: BUSINESS_TYPE_KEY,
         value: businessType,
         type: 'STRING',
@@ -116,11 +130,20 @@ async function seed(tx: Prisma.TransactionClient, owner: Actor, businessType: Bu
     });
   }
   const catalog = INITIAL_CATALOGS[businessType ?? 'shoe_store'];
-  for (const category of catalog.categories) await createCategory(tx, owner, category);
-  for (const method of INITIAL_PAYMENT_METHODS) await createPaymentMethod(tx, owner, method);
-  for (const brand of catalog.brands) await createBrand(tx, owner, brand);
-  for (const unit of catalog.unitMeasures) await createUnitMeasure(tx, owner, unit);
-  await tx.expenseCategory.createMany({
-    data: INITIAL_EXPENSE_CATEGORIES.map((name) => ({ organizationId: owner.organizationId, name })),
+  const many = <Row extends object>(rows: readonly Row[]) =>
+    rows.map((row) => ({ ...row, organizationId }));
+  const categories = await tx.category.createMany({ data: many(catalog.categories) });
+  const paymentMethods = await tx.paymentMethod.createMany({ data: many(INITIAL_PAYMENT_METHODS) });
+  const brands = await tx.brand.createMany({ data: many(catalog.brands) });
+  const unitMeasures = await tx.unitMeasure.createMany({ data: many(catalog.unitMeasures) });
+  const expenseCategories = await tx.expenseCategory.createMany({
+    data: INITIAL_EXPENSE_CATEGORIES.map((name) => ({ organizationId, name })),
   });
+  return {
+    categories: categories.count,
+    paymentMethods: paymentMethods.count,
+    brands: brands.count,
+    unitMeasures: unitMeasures.count,
+    expenseCategories: expenseCategories.count,
+  };
 }

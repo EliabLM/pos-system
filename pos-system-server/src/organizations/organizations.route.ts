@@ -80,7 +80,7 @@ export const createOrganizationRoute = (actors: ActorResolver) => {
     const { userId } = await actors.requireOnboardingUser(fromNodeHeaders(req.headers));
     const input = validate(createRequest, req.body);
     countCreation(userId, req.ip ?? '');
-    const created = await createOrganization(userId, input);
+    const created = await createOrganization(userId, input, { kind: 'APP' });
     const { id, name, email, nit, phone, address, city, department, taxId } = created;
     return {
       status: 201,

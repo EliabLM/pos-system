@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient, Product } from '../../generated/prisma/clien
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { isOrgProductImageKey, keyFromProductImagePath } from '../../domain/image-keys.js';
-import { audit } from './audit.js';
+import { auditCreated, auditDeleted, auditUpdated, rowValues } from './bitacora.js';
 import { productInclude } from './products.js';
 import { violatedConstraint } from './violated-constraint.js';
 
@@ -153,6 +153,12 @@ async function assertReferences(
   }
 }
 
+const productTarget = (id: string) => ({ targetType: 'product', targetId: id });
+
+async function lockProduct(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid FOR UPDATE`;
+}
+
 async function asRule<Row>(write: () => PromiseLike<Row>): Promise<Row> {
   try {
     return await write();
@@ -182,15 +188,19 @@ export async function createProduct(
   await assertUniqueCodes(db, actor, data);
   await assertReferences(db, actor, data);
   return asRule(() =>
-    db.product.create({
-      data: {
-        ...data,
-        minStock: data.minStock ?? 0,
-        currentStock: input.currentStock ?? 0,
-        isActive: data.isActive ?? true,
-        organizationId: actor.organizationId,
-      },
-      include: productInclude,
+    db.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          ...data,
+          minStock: data.minStock ?? 0,
+          currentStock: input.currentStock ?? 0,
+          isActive: data.isActive ?? true,
+          organizationId: actor.organizationId,
+        },
+        include: productInclude,
+      });
+      await auditCreated(tx, actor, 'product.created', productTarget(product.id), rowValues(product));
+      return product;
     }),
   );
 }
@@ -220,26 +230,17 @@ export async function updateProduct(
     unitMeasureId: changed('unitMeasureId'),
   });
 
-  const changesPrice = data.salePrice !== undefined || data.costPrice !== undefined;
   const updated = await asRule(() =>
     db.$transaction(async (tx) => {
-      let before: { salePrice: Prisma.Decimal; costPrice: Prisma.Decimal } | null = null;
-      if (changesPrice) {
-        await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid FOR UPDATE`;
-        before = await tx.product.findFirstOrThrow({ where, select: { salePrice: true, costPrice: true } });
-      }
+      await lockProduct(tx, actor, id);
+      const before = await tx.product.findFirst({ where });
+      if (!before) throw new RuleError('NOT_FOUND', PRODUCT_NOT_FOUND_MESSAGE);
       const product = await tx.product.update({
         where,
         data: { ...data, updatedAt: new Date() },
         include: productInclude,
       });
-      if (before) {
-        const oldValues = { salePrice: Number(before.salePrice), costPrice: Number(before.costPrice) };
-        const newValues = { salePrice: Number(product.salePrice), costPrice: Number(product.costPrice) };
-        if (oldValues.salePrice !== newValues.salePrice || oldValues.costPrice !== newValues.costPrice) {
-          await audit(tx, actor, 'product.price_changed', { targetType: 'product', targetId: id, oldValues, newValues });
-        }
-      }
+      await auditUpdated(tx, actor, 'product.updated', productTarget(id), rowValues(before), rowValues(product));
       return product;
     }),
   );
@@ -249,7 +250,7 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(
-  db: Pick<PrismaClient, 'product' | 'saleItem' | 'purchaseItem'>,
+  db: Pick<PrismaClient, 'product' | 'saleItem' | 'purchaseItem' | '$transaction'>,
   actor: Actor,
   id: string,
 ): Promise<void> {
@@ -271,6 +272,15 @@ export async function deleteProduct(
     );
   }
   await asRule(() =>
-    db.product.update({ where, data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() } }),
+    db.$transaction(async (tx) => {
+      await lockProduct(tx, actor, id);
+      const before = await tx.product.findFirst({ where });
+      if (!before) throw new RuleError('NOT_FOUND', PRODUCT_NOT_FOUND_MESSAGE);
+      await tx.product.update({
+        where,
+        data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },
+      });
+      await auditDeleted(tx, actor, 'product.deleted', productTarget(id), rowValues(before));
+    }),
   );
 }

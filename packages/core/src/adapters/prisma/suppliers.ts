@@ -4,6 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
+import { auditCreated, auditDeleted, auditUpdated, lockForChange, rowValues } from './bitacora.js';
 import { isUniqueViolation } from './unique-violation.js';
 
 export const SUPPLIER_NOT_FOUND_MESSAGE = 'Proveedor no encontrado';
@@ -170,13 +171,23 @@ async function assertUnique(
   }
 }
 
-export async function createSupplier(db: Pick<PrismaClient, 'supplier'>, actor: Actor, input: NewSupplier) {
+type SupplierWriteDb = Pick<PrismaClient, 'supplier' | '$transaction'>;
+
+export const SUPPLIER_PERSONAL_FIELDS = ['contactName', 'email', 'phone'] as const;
+const personal = { personal: SUPPLIER_PERSONAL_FIELDS };
+const supplierTarget = (id: string) => ({ targetType: 'supplier', targetId: id });
+
+export async function createSupplier(db: SupplierWriteDb, actor: Actor, input: NewSupplier) {
   assertOwner(actor);
   await assertUnique(db, actor, { email: blankToNull(input.email), taxId: blankToNull(input.taxId) });
   try {
-    return await db.supplier.create({
-      data: { ...editable(input), name: input.name, organizationId: actor.organizationId },
-      include: supplierInclude,
+    return await db.$transaction(async (tx) => {
+      const supplier = await tx.supplier.create({
+        data: { ...editable(input), name: input.name, organizationId: actor.organizationId },
+        include: supplierInclude,
+      });
+      await auditCreated(tx, actor, 'supplier.created', supplierTarget(supplier.id), rowValues(supplier), personal);
+      return supplier;
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new RuleError('CONFLICT', DUPLICATE_SUPPLIER_MESSAGE);
@@ -191,14 +202,38 @@ async function findLive(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: st
   return { where, existing };
 }
 
-export async function updateSupplier(
-  db: Pick<PrismaClient, 'supplier'>,
+async function changeSupplier(
+  db: SupplierWriteDb,
   actor: Actor,
   id: string,
-  changes: SupplierChanges,
+  data: (before: { isActive: boolean }) => Prisma.SupplierUpdateInput,
 ) {
+  const where = { id, organizationId: actor.organizationId, isDeleted: false };
+  return db.$transaction(async (tx) => {
+    if (!(await lockForChange(tx, 'supplier', actor.organizationId, id))) throw notFound();
+    const before = await tx.supplier.findFirst({ where });
+    if (!before) throw notFound();
+    const supplier = await tx.supplier.update({
+      where,
+      data: { ...data(before), updatedAt: new Date() },
+      include: supplierInclude,
+    });
+    await auditUpdated(
+      tx,
+      actor,
+      'supplier.updated',
+      supplierTarget(id),
+      rowValues(before),
+      rowValues(supplier),
+      personal,
+    );
+    return supplier;
+  });
+}
+
+export async function updateSupplier(db: SupplierWriteDb, actor: Actor, id: string, changes: SupplierChanges) {
   assertOwner(actor);
-  const { where, existing } = await findLive(db, actor, id);
+  const { existing } = await findLive(db, actor, id);
   const email = blankToNull(changes.email);
   const taxId = blankToNull(changes.taxId);
   await assertUnique(
@@ -208,28 +243,19 @@ export async function updateSupplier(
     id,
   );
   try {
-    return await db.supplier.update({
-      where,
-      data: { ...editable(changes), updatedAt: new Date() },
-      include: supplierInclude,
-    });
+    return await changeSupplier(db, actor, id, () => editable(changes));
   } catch (error) {
     if (isUniqueViolation(error)) throw new RuleError('CONFLICT', DUPLICATE_SUPPLIER_MESSAGE);
     throw error;
   }
 }
 
-export async function toggleSupplierActive(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: string) {
+export async function toggleSupplierActive(db: SupplierWriteDb, actor: Actor, id: string) {
   assertOwner(actor);
-  const { where, existing } = await findLive(db, actor, id);
-  return db.supplier.update({
-    where,
-    data: { isActive: !existing.isActive, updatedAt: new Date() },
-    include: supplierInclude,
-  });
+  return changeSupplier(db, actor, id, (before) => ({ isActive: !before.isActive }));
 }
 
-export async function deleteSupplier(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: string): Promise<void> {
+export async function deleteSupplier(db: SupplierWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
   const { where, existing } = await findLive(db, actor, id);
   const { purchases } = existing._count;
@@ -239,5 +265,11 @@ export async function deleteSupplier(db: Pick<PrismaClient, 'supplier'>, actor: 
       `No se puede eliminar el proveedor porque tiene ${purchases} compra(s) asociada(s). Desactívelo en su lugar.`,
     );
   }
-  await db.supplier.update({ where, data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() } });
+  await db.$transaction(async (tx) => {
+    if (!(await lockForChange(tx, 'supplier', actor.organizationId, id))) throw notFound();
+    const before = await tx.supplier.findFirst({ where });
+    if (!before) throw notFound();
+    await tx.supplier.update({ where, data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() } });
+    await auditDeleted(tx, actor, 'supplier.deleted', supplierTarget(id), rowValues(before), personal);
+  });
 }

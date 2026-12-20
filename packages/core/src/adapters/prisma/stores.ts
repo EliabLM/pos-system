@@ -4,6 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { saleNumberPrefixFrom } from '../../domain/sale-number-prefix.js';
+import { auditCreated, auditDeleted, auditUpdated, lockForChange, rowValues } from './bitacora.js';
 import { isUniqueViolation } from './unique-violation.js';
 
 export const DEFAULT_CASH_REGISTER_NAME = 'Caja principal';
@@ -20,6 +21,9 @@ export const findAssignableStore = (db: Pick<PrismaClient, 'store'>, storeId: st
   });
 
 const notFound = () => new RuleError('NOT_FOUND', STORE_NOT_FOUND_MESSAGE);
+
+const STORE_COUNTER = ['lastSaleNumber'] as const;
+const storeTarget = (id: string) => ({ targetType: 'store', targetId: id, storeId: id });
 const duplicateName = () => new RuleError('CONFLICT', DUPLICATE_STORE_NAME_MESSAGE);
 
 export interface StoreChanges {
@@ -77,9 +81,17 @@ export async function createStore(db: Pick<PrismaClient, 'store' | '$transaction
           organizationId,
         },
       });
-      await tx.cashRegister.create({
+      const register = await tx.cashRegister.create({
         data: { organizationId, storeId: store.id, name: DEFAULT_CASH_REGISTER_NAME },
       });
+      await auditCreated(tx, actor, 'store.created', storeTarget(store.id), rowValues(store, STORE_COUNTER));
+      await auditCreated(
+        tx,
+        actor,
+        'cash_register.created',
+        { targetType: 'cash_register', targetId: register.id, storeId: store.id },
+        rowValues(register),
+      );
       return store;
     });
   } catch (error) {
@@ -88,21 +100,44 @@ export async function createStore(db: Pick<PrismaClient, 'store' | '$transaction
   }
 }
 
-export async function updateStore(db: Pick<PrismaClient, 'store'>, actor: Actor, id: string, changes: StoreChanges) {
+export async function updateStore(
+  db: Pick<PrismaClient, 'store' | '$transaction'>,
+  actor: Actor,
+  id: string,
+  changes: StoreChanges,
+) {
   assertOwner(actor);
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
   const existing = await db.store.findFirst({ where, select: { id: true, name: true } });
   if (!existing) throw notFound();
   if (changes.name && changes.name !== existing.name) await assertNameIsFree(db, actor, changes.name, id);
   try {
-    return await db.store.update({ where, data: { ...editable(changes), updatedAt: new Date() } });
+    return await db.$transaction(async (tx) => {
+      if (!(await lockForChange(tx, 'store', actor.organizationId, id))) throw notFound();
+      const before = await tx.store.findFirst({ where });
+      if (!before) throw notFound();
+      const store = await tx.store.update({ where, data: { ...editable(changes), updatedAt: new Date() } });
+      await auditUpdated(
+        tx,
+        actor,
+        'store.updated',
+        storeTarget(id),
+        rowValues(before, STORE_COUNTER),
+        rowValues(store, STORE_COUNTER),
+      );
+      return store;
+    });
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicateName();
     throw error;
   }
 }
 
-export async function deleteStore(db: Pick<PrismaClient, 'store' | 'sale'>, actor: Actor, id: string): Promise<void> {
+export async function deleteStore(
+  db: Pick<PrismaClient, 'store' | 'sale' | '$transaction'>,
+  actor: Actor,
+  id: string,
+): Promise<void> {
   assertOwner(actor);
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
   const existing = await db.store.findFirst({ where, select: { id: true } });
@@ -111,9 +146,15 @@ export async function deleteStore(db: Pick<PrismaClient, 'store' | 'sale'>, acto
   if (sales > 0) {
     throw new RuleError('CONFLICT', `No se puede eliminar la tienda. Tiene ${sales} venta(s) asociada(s)`);
   }
-  await db.store.update({
-    where,
-    data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },
+  await db.$transaction(async (tx) => {
+    if (!(await lockForChange(tx, 'store', actor.organizationId, id))) throw notFound();
+    const before = await tx.store.findFirst({ where });
+    if (!before) throw notFound();
+    await tx.store.update({
+      where,
+      data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },
+    });
+    await auditDeleted(tx, actor, 'store.deleted', storeTarget(id), rowValues(before, STORE_COUNTER));
   });
 }
 

@@ -5,7 +5,8 @@ import { RuleError } from '../../domain/errors.js';
 import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
-import { audit, type AuditActor } from './audit.js';
+import { audit, auditValues } from './audit.js';
+import { auditCreated } from './bitacora.js';
 import { AUTOMATIC_ENTRY_REASON, LAST_MOVEMENT_FIRST, lockProducts, movementTimes, recordStockLines } from './stock.js';
 
 export type StockMovementKind = 'IN' | 'OUT' | 'ADJUSTMENT';
@@ -151,26 +152,27 @@ async function recordAdjustments(
   return created.map((row) => row.id);
 }
 
-export function auditStockChange(
-  tx: Pick<Tx, 'auditLog'>,
-  actor: AuditActor,
-  change: {
-    productId: string;
-    storeId: string | null;
-    type: StockMovementKind;
-    previousStock: number;
-    newStock: number;
-    reason: string | null;
-  },
-): Promise<void> {
-  return audit(tx, actor, 'stock.adjusted', {
-    targetType: 'product',
-    targetId: change.productId,
-    storeId: change.storeId,
-    oldValues: { stock: change.previousStock },
-    newValues: { stock: change.newStock, type: change.type, reason: change.reason },
-  });
-}
+const movementValues = (movement: {
+  productId: string;
+  storeId: string | null;
+  type: StockMovementKind;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  reason: string | null;
+  reference: string | null;
+}) => ({
+  productId: movement.productId,
+  storeId: movement.storeId,
+  type: movement.type,
+  quantity: movement.quantity,
+  previousStock: movement.previousStock,
+  newStock: movement.newStock,
+  reason: movement.reason,
+  reference: movement.reference,
+});
+
+const movementTarget = (id: string, storeId: string | null) => ({ targetType: 'stock_movement', targetId: id, storeId });
 
 async function readMovements(tx: Tx, organizationId: string, ids: string[]): Promise<StockMovementView[]> {
   return tx.stockMovement.findMany({
@@ -209,32 +211,15 @@ export async function recordStockMovements(
         );
   const recorded = await readMovements(tx, actor.organizationId, ids);
   for (const row of recorded) {
-    await auditStockChange(tx, actor, {
-      productId: row.product.id,
-      storeId: row.storeId,
-      type: row.type,
-      previousStock: row.previousStock,
-      newStock: row.newStock,
-      reason: row.reason,
-    });
+    await auditCreated(
+      tx,
+      actor,
+      'stock_movement.created',
+      movementTarget(row.id, row.storeId),
+      movementValues({ ...row, productId: row.product.id }),
+    );
   }
   return recorded;
-}
-
-export interface StockEntry {
-  productId: string;
-  quantity: number;
-  storeId: string | null;
-  reason: string | null;
-  reference: string | null;
-}
-
-export function recordStockEntries(tx: Tx, writer: Writer, entries: StockEntry[]): Promise<string[]> {
-  return recordStockLines(
-    tx,
-    writer,
-    entries.map((entry) => ({ ...entry, type: 'IN' as const })),
-  );
 }
 
 async function lockedBySource(tx: Tx, organizationId: string, reference: string | null): Promise<string | null> {
@@ -266,7 +251,17 @@ export async function deleteLastStockMovement(
 
       const movement = await tx.stockMovement.findFirst({
         where: { id: movementId, organizationId },
-        select: { id: true, productId: true, previousStock: true, storeId: true, type: true, reason: true, reference: true },
+        select: {
+          id: true,
+          productId: true,
+          storeId: true,
+          type: true,
+          quantity: true,
+          previousStock: true,
+          newStock: true,
+          reason: true,
+          reference: true,
+        },
       });
       if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
       if (movement.reason === AUTOMATIC_ENTRY_REASON) throw new RuleError('CONFLICT', AUTOMATIC_ENTRY_LOCKED_MESSAGE);
@@ -281,13 +276,10 @@ export async function deleteLastStockMovement(
 
       await setStock(tx, organizationId, new Map([[movement.productId, movement.previousStock]]));
       await tx.stockMovement.delete({ where: { id: movement.id } });
-      await auditStockChange(tx, actor, {
-        productId: movement.productId,
-        storeId: movement.storeId,
-        type: movement.type,
-        previousStock: currentStock,
-        newStock: movement.previousStock,
-        reason: 'Movimiento eliminado',
+      await audit(tx, actor, 'stock_movement.deleted', {
+        ...movementTarget(movement.id, movement.storeId),
+        oldValues: auditValues({ ...movementValues(movement), currentStock }),
+        newValues: { currentStock: movement.previousStock },
       });
       return { productId: movement.productId, currentStock: movement.previousStock };
     },

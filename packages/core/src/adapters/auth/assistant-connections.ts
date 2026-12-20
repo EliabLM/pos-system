@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { systemDb } from '../prisma/db.js';
+import { audit, auditValues } from '../prisma/audit.js';
 import { runIdempotent } from '../prisma/idempotency.js';
 
 export const CONNECTION_NOT_FOUND_MESSAGE = 'No encontramos esa conexión';
@@ -47,6 +48,7 @@ export async function listOwnAssistantConnections(actor: Actor): Promise<OwnAssi
 }
 
 type ConnectionTables = Pick<Prisma.TransactionClient, 'oauthConsent' | 'oauthRefreshToken' | 'oauthAccessToken'>;
+type DisconnectTables = ConnectionTables & Pick<Prisma.TransactionClient, 'auditLog'>;
 
 async function removeConnections(db: ConnectionTables, where: { userId: string; referenceId: string; clientId?: string }) {
   await db.oauthAccessToken.deleteMany({ where });
@@ -55,13 +57,27 @@ async function removeConnections(db: ConnectionTables, where: { userId: string; 
   return count;
 }
 
-async function disconnect(db: ConnectionTables, actor: Actor, connectionId: string): Promise<void> {
+async function disconnect(db: DisconnectTables, actor: Actor, connectionId: string): Promise<void> {
   const consent = await db.oauthConsent.findFirst({
     where: { id: connectionId, userId: actor.userId },
-    select: { clientId: true, referenceId: true },
+    select: { clientId: true, referenceId: true, scopes: true, createdAt: true },
   });
   if (!consent) throw new RuleError('NOT_FOUND', CONNECTION_NOT_FOUND_MESSAGE);
-  await removeConnections(db, { userId: actor.userId, ...consent });
+  await removeConnections(db, { userId: actor.userId, clientId: consent.clientId, referenceId: consent.referenceId });
+  await audit(
+    db,
+    { userId: actor.userId, organizationId: consent.referenceId, channel: actor.channel },
+    'assistant_connection.deleted',
+    {
+      targetType: 'assistant_connection',
+      targetId: connectionId,
+      oldValues: auditValues({
+        clientId: consent.clientId,
+        access: Array.isArray(consent.scopes) && consent.scopes.includes(WRITE_SCOPE) ? 'OPERATE' : 'READ',
+        connectedAt: consent.createdAt,
+      }),
+    },
+  );
 }
 
 export async function disconnectAssistant(actor: Actor, connectionId: string): Promise<void> {

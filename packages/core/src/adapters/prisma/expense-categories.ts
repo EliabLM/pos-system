@@ -84,7 +84,7 @@ export async function createExpenseCategory(
   await audit(tx, actor, 'expense_category.created', {
     targetType: 'expense_category',
     targetId: row.id,
-    newValues: { name },
+    newValues: { name, isActive: row.isActive },
   });
   return row;
 }

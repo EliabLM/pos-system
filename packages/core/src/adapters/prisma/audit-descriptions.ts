@@ -31,6 +31,43 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'purchase.received': 'Compra recibida',
   'purchase.cancelled': 'Compra cancelada',
   'product.price_changed': 'Cambio de precio',
+  'product.created': 'Producto creado',
+  'product.updated': 'Producto modificado',
+  'product.deleted': 'Producto borrado',
+  'category.created': 'Categoría creada',
+  'category.updated': 'Categoría modificada',
+  'category.deleted': 'Categoría borrada',
+  'brand.created': 'Marca creada',
+  'brand.updated': 'Marca modificada',
+  'brand.deleted': 'Marca borrada',
+  'unit_measure.created': 'Unidad de medida creada',
+  'unit_measure.updated': 'Unidad de medida modificada',
+  'unit_measure.deleted': 'Unidad de medida borrada',
+  'payment_method.created': 'Medio de pago creado',
+  'payment_method.updated': 'Medio de pago modificado',
+  'payment_method.deleted': 'Medio de pago borrado',
+  'seller.created': 'Vendedor creado',
+  'seller.updated': 'Vendedor modificado',
+  'seller.deleted': 'Vendedor borrado',
+  'customer.created': 'Cliente creado',
+  'customer.updated': 'Cliente modificado',
+  'customer.deleted': 'Cliente borrado',
+  'supplier.created': 'Proveedor creado',
+  'supplier.updated': 'Proveedor modificado',
+  'supplier.deleted': 'Proveedor borrado',
+  'purchase.created': 'Compra creada',
+  'stock_movement.created': 'Movimiento de stock',
+  'stock_movement.deleted': 'Movimiento de stock borrado',
+  'store.created': 'Tienda creada',
+  'store.updated': 'Tienda modificada',
+  'store.deleted': 'Tienda borrada',
+  'cash_register.created': 'Caja creada',
+  'cash_register.updated': 'Caja modificada',
+  'business_setting.created': 'Configuración creada',
+  'business_setting.updated': 'Configuración modificada',
+  'organization.created': 'Negocio creado',
+  'user.updated': 'Usuario modificado',
+  'assistant_connection.deleted': 'Asistente desconectado',
   'expense.created': 'Gasto registrado',
   'expense.updated': 'Gasto modificado',
   'expense.deleted': 'Gasto borrado',
@@ -70,6 +107,7 @@ export interface AuditFacts {
   oldValues: unknown;
   newValues: unknown;
   productNames?: ReadonlyMap<string, string>;
+  names?: ReadonlyMap<string, string>;
   sales?: ReadonlyMap<string, { saleNumber: string; total: number }>;
   targetId?: string | null;
   registerName?: string | null;
@@ -92,6 +130,69 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'anulada',
 };
 const day = (value: unknown) => (typeof value === 'string' ? value.slice(0, 10) : 'sin fecha');
+
+export const REFERENCED_KEYS = ['productId', 'categoryId', 'paymentMethodId', 'storeId', 'supplierId'] as const;
+
+export const referencedNameIds = (values: unknown): string[] => {
+  const all = asValues(values);
+  return REFERENCED_KEYS.flatMap((key) => {
+    const id = idOf(all[key]);
+    return id ? [id] : [];
+  });
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'nombre',
+  firstName: 'nombre',
+  lastName: 'apellido',
+  description: 'descripción',
+  image: 'imagen',
+  barcode: 'código de barras',
+  sku: 'SKU',
+  categoryId: 'categoría',
+  brandId: 'marca',
+  unitMeasureId: 'unidad',
+  minStock: 'stock mínimo',
+  alcoholGrade: 'grado de alcohol',
+  volume: 'volumen',
+  size: 'talla',
+  color: 'color',
+  model: 'modelo',
+  abbreviation: 'abreviación',
+  type: 'tipo',
+  email: 'correo',
+  phone: 'teléfono',
+  address: 'dirección',
+  city: 'ciudad',
+  department: 'departamento',
+  document: 'documento',
+  documentType: 'tipo de documento',
+  contactName: 'contacto',
+  taxId: 'NIT',
+  saleNumberPrefix: 'prefijo de ventas',
+  storeId: 'tienda',
+  value: 'valor',
+  role: 'rol',
+};
+
+const MONEY_FIELDS: Record<string, string> = { salePrice: 'precio de venta', costPrice: 'costo' };
+
+const changesText = (before: Values, after: Values): string =>
+  Object.keys(after)
+    .map((key) => {
+      if (key === 'isActive') return after.isActive === true ? 'activado' : 'desactivado';
+      if (MONEY_FIELDS[key]) return `${MONEY_FIELDS[key]} ${amount(before[key])} → ${amount(after[key])}`;
+      if (key === 'role') return `rol ${role(before.role)} → ${role(after.role)}`;
+      return `${FIELD_LABELS[key] ?? key} cambiado`;
+    })
+    .join(', ');
+
+const ENTITY_EVENT = /^(product|category|brand|unit_measure|payment_method|seller|customer|supplier|store|cash_register)\.(created|updated|deleted)$/;
+
+const nameIn = (names: ReadonlyMap<string, string> | undefined, value: unknown, fallback: unknown) =>
+  (typeof value === 'string' && names?.get(value)) || (typeof fallback === 'string' ? fallback : null);
+
+const STOCK_TYPES: Record<string, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
 
 export const costChangeProductIds = (newValues: unknown): string[] => {
   const changes = asValues(newValues).costChanges;
@@ -119,6 +220,15 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
   const before = asValues(entry.oldValues);
   const after = asValues(entry.newValues);
   const target = entry.targetName ?? '—';
+  const names = entry.names ?? entry.productNames;
+  const named = (values: Values, idKey: string, nameKey: string) => nameIn(names, values[idKey], values[nameKey]);
+
+  const entity = entry.event ? ENTITY_EVENT.exec(entry.event) : null;
+  if (entity) {
+    const values = entity[2] === 'deleted' ? before : after;
+    const label = entry.targetName ?? (typeof values.name === 'string' ? values.name : '—');
+    return entity[2] === 'updated' ? `${label}: ${changesText(before, after)}` : label;
+  }
 
   switch (entry.event) {
     case 'invitation.created':
@@ -130,7 +240,32 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       return `${target}: ${role(before.role)} → ${role(after.role)}`;
     case 'user.removed':
     case 'user.restored':
-      return `${target} · ${role(after.role)}`;
+      return `${target} · ${role(after.role ?? before.role)}`;
+    case 'user.updated':
+      return `${target}: ${changesText(before, after)}`;
+    case 'assistant_connection.deleted':
+      return typeof before.clientId === 'string' && URL.canParse(before.clientId)
+        ? new URL(before.clientId).host
+        : text(before.clientId);
+    case 'purchase.created':
+      return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
+    case 'stock_movement.created':
+      return [
+        `${named(after, 'productId', 'product') ?? '—'}: ${STOCK_TYPES[text(after.type)] ?? 'Movimiento'} de ${text(after.quantity)}`,
+        `stock ${text(after.previousStock)} → ${text(after.newStock)}`,
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
+    case 'stock_movement.deleted':
+      return [
+        `${named(before, 'productId', 'product') ?? '—'}: ${STOCK_TYPES[text(before.type)] ?? 'Movimiento'} de ${text(before.quantity)} borrada`,
+        `stock ${text(before.currentStock)} → ${text(after.currentStock)}`,
+      ].join(' · ');
+    case 'business_setting.created':
+      return `${target}: ${text(after.value)}`;
+    case 'business_setting.updated':
+      return `${target}: ${text(before.value)} → ${text(after.value)}`;
+    case 'organization.created':
+      return target;
     case 'user.password_changed':
       return [
         `${target} · sesiones cerradas: ${text(after.closedSessions)}`,
@@ -230,9 +365,17 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           ? [`fecha ${text(before.expenseDate)} → ${text(after.expenseDate)}`]
           : []),
         ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
-        ...('category' in after ? [`categoría ${text(before.category)} → ${text(after.category)}`] : []),
-        ...('paymentMethod' in after ? [`medio ${text(before.paymentMethod)} → ${text(after.paymentMethod)}`] : []),
-        ...('store' in after ? [`tienda ${storeName(before.store)} → ${storeName(after.store)}`] : []),
+        ...('category' in after || 'categoryId' in after
+          ? [`categoría ${text(named(before, 'categoryId', 'category'))} → ${text(named(after, 'categoryId', 'category'))}`]
+          : []),
+        ...('paymentMethod' in after || 'paymentMethodId' in after
+          ? [
+              `medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`,
+            ]
+          : []),
+        ...('store' in after || 'storeId' in after
+          ? [`tienda ${storeName(named(before, 'storeId', 'store'))} → ${storeName(named(after, 'storeId', 'store'))}`]
+          : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
       ];
       return changes.join(', ');
@@ -241,9 +384,9 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'expense.deleted': {
       const values = entry.event === 'expense.deleted' ? before : after;
       return [
-        `${text(values.category)} por ${amount(values.amount)} · ${text(values.expenseDate)}`,
-        text(values.paymentMethod),
-        storeName(values.store),
+        `${text(named(values, 'categoryId', 'category'))} por ${amount(values.amount)} · ${text(values.expenseDate)}`,
+        text(named(values, 'paymentMethodId', 'paymentMethod')),
+        storeName(named(values, 'storeId', 'store')),
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
     }

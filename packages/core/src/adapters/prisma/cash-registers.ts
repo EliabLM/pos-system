@@ -3,6 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { STORE_NOT_FOUND_MESSAGE } from './stores.js';
+import { auditCreated, auditUpdated, lockForChange, rowValues } from './bitacora.js';
 import { isUniqueViolation } from './unique-violation.js';
 
 export const CASH_REGISTER_NOT_FOUND_MESSAGE = 'Caja no encontrada';
@@ -48,8 +49,10 @@ export async function findCashRegisters(db: Pick<PrismaClient, 'cashRegister'>, 
   });
 }
 
+const registerTarget = (id: string, storeId: string) => ({ targetType: 'cash_register', targetId: id, storeId });
+
 export async function createCashRegister(
-  db: Pick<PrismaClient, 'cashRegister' | 'store'>,
+  db: Pick<PrismaClient, 'cashRegister' | 'store' | '$transaction'>,
   actor: Actor,
   { storeId, name }: { storeId: string; name: string },
 ) {
@@ -62,7 +65,11 @@ export async function createCashRegister(
   if (!store) throw new RuleError('NOT_FOUND', STORE_NOT_FOUND_MESSAGE);
   await assertNameIsFree(db, actor, store.id, name);
   try {
-    const register = await db.cashRegister.create({ data: { organizationId, storeId: store.id, name } });
+    const register = await db.$transaction(async (tx) => {
+      const row = await tx.cashRegister.create({ data: { organizationId, storeId: store.id, name } });
+      await auditCreated(tx, actor, 'cash_register.created', registerTarget(row.id, row.storeId), rowValues(row));
+      return row;
+    });
     return { ...register, store };
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicateName();
@@ -71,7 +78,7 @@ export async function createCashRegister(
 }
 
 export async function updateCashRegister(
-  db: Pick<PrismaClient, 'cashRegister'>,
+  db: Pick<PrismaClient, 'cashRegister' | '$transaction'>,
   actor: Actor,
   id: string,
   { name, isActive }: { name?: string | undefined; isActive?: boolean | undefined },
@@ -85,10 +92,24 @@ export async function updateCashRegister(
   if (!existing) throw notFound();
   if (name && name !== existing.name) await assertNameIsFree(db, actor, existing.storeId, name, id);
   try {
-    return await db.cashRegister.update({
-      where,
-      data: { ...(name === undefined ? {} : { name }), ...(isActive === undefined ? {} : { isActive }) },
-      include: withStore,
+    return await db.$transaction(async (tx) => {
+      if (!(await lockForChange(tx, 'cashRegister', actor.organizationId, id))) throw notFound();
+      const before = await tx.cashRegister.findFirst({ where });
+      if (!before) throw notFound();
+      const register = await tx.cashRegister.update({
+        where,
+        data: { ...(name === undefined ? {} : { name }), ...(isActive === undefined ? {} : { isActive }) },
+        include: withStore,
+      });
+      await auditUpdated(
+        tx,
+        actor,
+        'cash_register.updated',
+        registerTarget(id, register.storeId),
+        rowValues(before),
+        rowValues(register),
+      );
+      return register;
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicateName();
