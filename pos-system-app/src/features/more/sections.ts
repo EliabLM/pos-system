@@ -11,7 +11,7 @@ export interface MoreSection {
 }
 
 export const BUSINESS_SECTIONS: readonly MoreSection[] = [
-  { key: 'audit', title: 'Bitácora del negocio', description: 'Lo que pasó en tu negocio', href: '/audit', roles: ['OWNER'] },
+  { key: 'audit', title: 'Bitácora del negocio', description: 'Quién hizo qué y cuándo', href: '/audit', roles: ['OWNER'] },
 ];
 
 export const sectionsFor = (sections: readonly MoreSection[], role: Me['role'] | undefined) =>

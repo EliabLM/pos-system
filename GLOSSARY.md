@@ -172,7 +172,7 @@ _Evitar_: auditoría (nombre anterior de la pantalla), log, historial
 ### Más
 
 **Más**:
-La sexta pestaña de la app (reemplaza a Perfil): una lista de secciones con lo que no cabe en las otras pestañas. Cada sección se muestra solo a los roles que la ven en la web; arriba la tarjeta de la persona, que abre Mi perfil (con los asistentes conectados y cerrar sesión), y debajo el grupo Tu negocio, solo del propietario, con la Bitácora; los reportes, gastos, compras, inventario, equipo y configuración llegan como secciones nuevas sin tocar las pestañas.
+La sexta pestaña de la app (reemplaza a Perfil): una lista de secciones con lo que no cabe en las otras pestañas. Cada sección se muestra solo a los roles que la ven en la web; arriba la tarjeta de la persona, que abre Mi perfil (con los asistentes conectados), debajo el grupo Tu negocio, solo del propietario, con la Bitácora, y al pie Cerrar sesión; los reportes, gastos, compras, inventario, equipo y configuración llegan como secciones nuevas sin tocar las pestañas.
 _Evitar_: Perfil (nombre anterior de la pestaña), menú
 
 ### Asistente

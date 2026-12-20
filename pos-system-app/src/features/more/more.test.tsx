@@ -30,6 +30,7 @@ describe('pestaña Más', () => {
     expect(screen.queryByRole('button', { name: /^Perfil, tab/ })).toBeNull();
     expect(await screen.findByRole('button', { name: /^Mi perfil, .*Propietario/ })).toBeTruthy();
     expect(screen.getByText(ME.user.name)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Tu negocio' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Bitácora del negocio/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Asistentes conectados/ })).toBeNull();
@@ -45,14 +46,20 @@ describe('pestaña Más', () => {
     expect(screen.queryByRole('button', { name: /^Bitácora del negocio/ })).toBeNull();
   });
 
-  it('Mi perfil muestra quién eres y cierra la sesión', async () => {
+  it('Mi perfil muestra quién eres', async () => {
     await openMore();
     await fireEvent.press(await screen.findByRole('button', { name: /^Mi perfil/ }));
 
     expect(await screen.findByText(ME.user.email)).toBeTruthy();
     expect(screen.getByText('Propietario')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
+  });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+  it('Cerrar sesión está en Más, también para el administrador', async () => {
+    api.role = 'ADMIN';
+    await openMore();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });

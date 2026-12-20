@@ -35,7 +35,7 @@ describe('pestañas', () => {
     expect(screen.getByRole('button', { name: /^Más, tab/ })).toBeTruthy();
   });
 
-  it('Mi perfil muestra quién soy y cierra sesión', async () => {
+  it('Mi perfil muestra quién soy', async () => {
     await openApp();
 
     await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
@@ -44,10 +44,6 @@ describe('pestañas', () => {
     expect(await screen.findByText(ME.user.name)).toBeTruthy();
     expect(screen.getByText(ME.organization.name)).toBeTruthy();
     expect(screen.getByText('Propietario')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
-
-    expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });
 });
 
