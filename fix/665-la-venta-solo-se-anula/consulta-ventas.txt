@@ -1,0 +1,9 @@
+Consulta: SELECT s.sale_number AS venta, s.status AS estado, s.total, (SELECT count(*) FROM sale_payments p WHERE p.sale_id = s.id) AS abonos, s.cancelled_at IS NOT NULL AS anulada_con_fecha, (SELECT count(*) FROM audit_logs a WHERE a.target_id = s.id AND a.metadata->>'event' = 'sale.cancelled') AS registros_anulacion, (SELECT count(*) FROM stock_movements m WHERE m.reference = s.id::text AND m.type = 'IN') AS stock_devuelto FROM sales s ORDER BY s.sale_number
+
+   venta   |  estado   |  total   | abonos | anulada_con_fecha | registros_anulacion | stock_devuelto 
+-----------+-----------+----------+--------+-------------------+---------------------+----------------
+ SC-000001 | PAID      | 33000.00 |      1 | f                 |                   0 |              0
+ SC-000002 | PENDING   |  7500.00 |      0 | f                 |                   0 |              0
+ SC-000003 | CANCELLED |  7500.00 |      0 | t                 |                   1 |              1
+(3 rows)
+
