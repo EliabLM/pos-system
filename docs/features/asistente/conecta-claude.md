@@ -93,7 +93,7 @@ Lo que Claude registra aparece en la web y en la app como cualquier otra operaci
 Hágalo en POS Ágil. El acceso se corta de inmediato.
 
 - En la web: abra **Mi Perfil**, busque **Asistentes conectados**, oprima **Desconectar** y luego **Sí, desconectar**.
-- En la app: entre a la pestaña **Perfil**, busque **Asistentes conectados** y oprima **Desconectar**.
+- En la app: entre a la pestaña **Más**, abra **Mi perfil**, busque **Asistentes conectados** y oprima **Desconectar**.
 
 Ahí ve cada asistente con su permiso, la fecha en que lo conectó y la última vez que se usó. Después puede borrar POS Ágil de la lista de conectores de Claude (menú de tres puntos, **Remove**).
 

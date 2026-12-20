@@ -112,7 +112,7 @@ Los intentos que corta el límite por IP (429) no llegan a Better Auth y no se r
 
 ## La pantalla de la app (#603)
 
-**Bitácora del negocio**, solo del propietario: un botón en Perfil abre la pantalla (`/audit`). El administrador no ve el botón y, si llega a la ruta, vuelve al inicio (la API ya le responde 403). Es la misma Bitácora que la de la web ([ADR 0066](../../adr/0066-la-web-y-la-app-tienen-las-mismas-funciones.md)) sobre la misma API, con los mismos datos:
+**Bitácora del negocio**, solo del propietario: una sección de la pestaña Más abre la pantalla (`/audit`). El administrador no ve la sección y, si llega a la ruta, vuelve al inicio (la API ya le responde 403). Es la misma Bitácora que la de la web ([ADR 0066](../../adr/0066-la-web-y-la-app-tienen-las-mismas-funciones.md)) sobre la misma API, con los mismos datos:
 
 - **Lista:** por día (Hoy, Ayer, la fecha) de lo más reciente a lo más antiguo, con la hora, quién (igual que en la web: «Asistente (nombre, dominio)», «Persona eliminada», «Alguien sin sesión»), qué hizo, sobre qué y los datos clave. Se piden 30 y «Cargar más» trae las siguientes por cursor. Un registro sin código conocido se lee «Hizo un cambio».
 - **Filtros** en una hoja que se abre con «Filtros (n)»: fechas (Desde y Hasta, DD/MM/AAAA, días de Colombia), sobre qué (los ocho temas) y quién (una persona, también una dada de baja, o el asistente). Se aplican juntos con «Aplicar» y «Quitar filtros» los limpia. Las personas salen de dos lecturas de `GET /api/v1/users` (las activas y desactivadas, y `status=deleted`). Una fecha mal escrita, o un Desde posterior al Hasta, no se aplica.

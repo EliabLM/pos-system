@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 describe('pestaña Turno', () => {
-  it('aparece entre Clientes y Perfil y, sin turno, lista las cajas libres y las ocupadas por quién', async () => {
+  it('aparece entre Clientes y Más y, sin turno, lista las cajas libres y las ocupadas por quién', async () => {
     api.shiftOptions = [
       shiftOption('Caja 1'),
       shiftOption('Caja 2', {
@@ -46,7 +46,7 @@ describe('pestaña Turno', () => {
       disabled: true,
     });
     expect(screen.getByRole('button', { name: /^Clientes, tab/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Perfil, tab/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Más, tab/ })).toBeTruthy();
   });
 
   it('con turno abierto muestra la caja, la tienda, desde cuándo y la base', async () => {

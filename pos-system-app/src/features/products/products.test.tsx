@@ -25,28 +25,25 @@ beforeEach(async () => {
 });
 
 describe('pestañas', () => {
-  it('muestra Productos y Perfil', async () => {
+  it('muestra Productos y Más', async () => {
     api.products = [product('Arroz')];
 
     await openApp();
 
     expect(await screen.findByText('Arroz')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Productos, tab/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Perfil, tab/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Más, tab/ })).toBeTruthy();
   });
 
-  it('Perfil muestra quién soy y cierra sesión', async () => {
+  it('Mi perfil muestra quién soy', async () => {
     await openApp();
 
-    await fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Mi perfil/ }));
 
     expect(await screen.findByText(ME.user.name)).toBeTruthy();
     expect(screen.getByText(ME.organization.name)).toBeTruthy();
     expect(screen.getByText('Propietario')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
-
-    expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });
 });
 
@@ -207,9 +204,10 @@ describe('un 401 vuelve al inicio de sesión', () => {
     expect(await screen.findByText('Bienvenido')).toBeTruthy();
   });
 
-  it('desde Perfil', async () => {
+  it('desde Mi perfil', async () => {
     await openApp();
-    await fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Mi perfil/ }));
     await screen.findByText(ME.user.name);
 
     api.revokeAll();

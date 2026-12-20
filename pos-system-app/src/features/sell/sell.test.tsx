@@ -437,7 +437,7 @@ describe('cuando no se sabe si la venta se guardó', () => {
     const warning = watchLeaveWarning();
     await chargeWithoutAnswer();
     api.offline = false;
-    await fireEvent.press(screen.getByRole('button', { name: /^Perfil, tab/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Más, tab/ }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
 
     expect(warning.times()).toBe(1);

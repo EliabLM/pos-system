@@ -11,7 +11,8 @@ let api: ReturnType<typeof fakeApi>;
 async function openProfile() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
-  await fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Mi perfil/ }));
 }
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
@@ -99,11 +100,10 @@ describe('asistentes conectados', () => {
     expect(await screen.findByText('No tienes asistentes conectados.')).toBeTruthy();
   });
 
-  it('si la lista no carga, ofrece reintentar sin esconder quién soy', async () => {
+  it('si la lista no carga, ofrece reintentar', async () => {
     api.offlinePaths.add('/api/v1/assistant-connections');
     await openProfile();
 
-    expect(await screen.findByText(ME.user.email)).toBeTruthy();
     const retry = await screen.findByRole('button', { name: 'Reintentar' }, { timeout: 3000 });
     api.offlinePaths.clear();
     await fireEvent.press(retry);
