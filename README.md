@@ -45,3 +45,13 @@ Ver [SEED-DESDE-CERO.md](docs/features/testing/SEED-DESDE-CERO.md): PostgreSQL 1
 ## Verificar un cambio en el worktree
 
 `pnpm verificar` levanta la web (3101) y la API (3102) con una base de prueba sembrada y `pnpm verificar apagar <PID>` las apaga. Ver [VERIFICAR.md](docs/features/testing/VERIFICAR.md).
+
+```bash
+pnpm verificar                                  # levanta web y API con la semilla; imprime el PID
+pnpm verificar apagar <PID>                     # las apaga
+pnpm capturas <guion.mjs>                       # capturas de página completa (laptop 1366 px y celular 390 px) en evidencia/
+pnpm capturas <guion.mjs> <commit-base>         # lo mismo en antes/ (commit base) y despues/ (esta rama), en secuencia
+pnpm consulta "SELECT ..." --salida <archivo>   # consulta de solo lectura a la base local, guardada como texto
+```
+
+El guion de cada issue vive fuera del repo. Ver [EVIDENCIA.md](docs/features/testing/EVIDENCIA.md).

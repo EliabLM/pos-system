@@ -49,6 +49,7 @@ docs/
 | [features/testing/SEED-DESDE-CERO.md](./features/testing/SEED-DESDE-CERO.md) | Instalación limpia con migraciones, fixtures de dos tenants y verificación repetible | Implementado; validación descrita en STATUS |
 | [features/testing/RUNBOOK.md](./features/testing/RUNBOOK.md) | Cómo correr la suite E2E: docker compose + seed + specs, credenciales sembradas, troubleshooting | ✅ Listo — pendiente primera corrida contra el stack |
 | [features/testing/VERIFICAR.md](./features/testing/VERIFICAR.md) | Levantar la web y la API del worktree con una base de prueba y la semilla (`pnpm verificar`), puertos 3101 y 3102, apagarlas por PID y usuarios de prueba | ✅ Implementado (#584) |
+| [features/testing/EVIDENCIA.md](./features/testing/EVIDENCIA.md) | Capturas de página completa en laptop y celular, antes y después de un commit base (`pnpm capturas`) y consulta de solo lectura a la base local (`pnpm consulta`) | ✅ Implementado (#585) |
 | `features/loyalty-program/`, `features/discounts/`, `features/taxes/` | — | Sin documentación |
 
 ### Autenticación y autorización

@@ -13,7 +13,10 @@
     "test:lint": "node --test scripts/lint/*.test.mjs",
     "test:deployment": "node --test scripts/ci/*.test.mjs",
     "verificar": "node scripts/verificar/index.mjs",
-    "test:verificar": "node --test scripts/verificar/*.test.mjs"
+    "test:verificar": "node --test scripts/verificar/*.test.mjs",
+    "capturas": "node scripts/evidencia/capturas.mjs",
+    "consulta": "node scripts/evidencia/consulta.mjs",
+    "test:evidencia": "node --test scripts/evidencia/*.test.mjs"
   },
   "description": "Sistema POS (Point of Sale) multi-tenant en migración de monolito a 3 proyectos.",
   "repository": {

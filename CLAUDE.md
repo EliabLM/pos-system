@@ -27,6 +27,8 @@ pnpm lint:comments         # comment bases vs origin/main, as the CI does
 pnpm lint:comments:prune   # lower the bases after deleting comments
 pnpm test:lint             # tests of the comment rule
 pnpm verificar             # web (3101) and API (3102) of this worktree on a throwaway seeded PostgreSQL; `pnpm verificar apagar <PID>` stops it
+pnpm capturas <guion> [<commit-base>]   # full-page screenshots, laptop and phone; with a base commit, antes/ and despues/ one after the other
+pnpm consulta "SELECT ..." --salida <file>  # read-only query to the local database of pnpm verificar
 ```
 
 Package manager is **pnpm** everywhere (client pins 10.7.1). Node 24 LTS, fijado en

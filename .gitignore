@@ -41,3 +41,6 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Capturas y consultas de pnpm capturas y pnpm consulta
+/evidencia/
