@@ -1,0 +1,7 @@
+Consulta: SELECT a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal, a.old_values, a.new_values FROM audit_logs a JOIN organizations o ON o.id = a.organization_id WHERE o.name = 'Pos Demo Org' AND a.metadata->>'event' = 'purchase.received' ORDER BY a.created_at DESC LIMIT 1
+
+      evento       | canal |      old_values       |                                                                                            new_values                                                                                            
+-------------------+-------+-----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ purchase.received | WEB   | {"status": "PENDING"} | {"total": 686000, "status": "RECEIVED", "costChanges": [{"newCost": 13000, "productId": "01a29224-53fa-7512-82f0-5b91d79d8b5f", "previousCost": 12000}], "purchaseNumber": "COMP-20261220-0001"}
+(1 row)
+
