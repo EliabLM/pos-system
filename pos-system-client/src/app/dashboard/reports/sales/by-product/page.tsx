@@ -39,7 +39,7 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByProduct } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS } from '@pos/core/report-columns';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import type { DateRangeFilter } from '@/interfaces/reports';
 

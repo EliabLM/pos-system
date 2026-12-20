@@ -1,5 +1,5 @@
 import type { CashFlowReport } from '@pos/core/financial-reports';
-import type { ReportRow } from '@/lib/export/report-columns';
+import type { ReportRow } from '@pos/core/report-columns';
 
 type CashFlowRow = ReportRow<'financialCashFlow'>;
 

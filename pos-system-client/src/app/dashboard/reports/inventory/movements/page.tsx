@@ -29,7 +29,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useStockMovementsReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { buildMovementsChartData } from './chart-data';
 import { formatDailyAverage } from './daily-average';

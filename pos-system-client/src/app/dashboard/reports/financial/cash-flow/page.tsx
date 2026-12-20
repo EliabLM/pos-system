@@ -33,7 +33,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useCashFlowReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { cashFlowExcelRows, formatCashFlowMoney } from './cash-flow-excel';
 

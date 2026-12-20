@@ -8,7 +8,7 @@ La página ya tiene los datos del reporte, así que el archivo se arma en el nav
 ## Excel
 
 - ExcelJS se carga con `import()` al exportar, para que no entre en el paquete principal de la web.
-- Cada reporte tiene su juego de columnas en `report-columns.ts`. Una columna sin encabezado hace fallar la exportación: una clave técnica no puede llegar al archivo.
+- Cada reporte tiene su juego de columnas en `report-columns.ts` del núcleo (`@pos/core/report-columns`, #630), que comparten la web y la API. Una columna sin encabezado hace fallar la exportación: una clave técnica no puede llegar al archivo.
 - Los encabezados siguen las palabras de la tabla en pantalla; en los reportes sin tabla, las de sus listas y gráficas. No todas las columnas del archivo están en la pantalla.
 
 ## PDF

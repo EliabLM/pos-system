@@ -28,7 +28,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitLossReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatProfitLossMoney, profitLossExcelRows } from './profit-loss-excel';

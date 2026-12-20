@@ -36,7 +36,7 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useTopCustomers, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const CHART_COLOR = 'hsl(220, 90%, 56%)';

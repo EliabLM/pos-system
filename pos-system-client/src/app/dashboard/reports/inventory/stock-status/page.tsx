@@ -26,7 +26,7 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 
 export default function StockStatusReportPage(): React.ReactElement {
   const { data: reportData, isLoading, isPlaceholderData, error } = useStockStatusReport();
