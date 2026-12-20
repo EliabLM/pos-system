@@ -110,8 +110,16 @@ Pedido de mercancía a un proveedor, con sus productos, cantidades y costos. Est
 _Evitar_: orden de compra, pedido
 
 **Recepción**:
-Llegada de la mercancía de una compra pendiente: la compra queda recibida y cada producto suma su cantidad al stock como una Entrada. Se recibe completa y no cambia el costo del producto.
+Llegada de la mercancía de una compra pendiente: la compra queda recibida y cada producto suma su cantidad al stock como una Entrada y su costo pasa a ser el costo promedio. Se recibe completa.
 _Evitar_: ingreso de mercancía
+
+**Costo promedio**:
+Lo que le cuesta al negocio cada unidad de un producto. Al recibir una compra se mezcla lo que había con lo que llega, en proporción a las unidades: 10 a $1.000 y 10 a $1.400 dejan $1.200. Sin unidades, queda el costo de la compra. Solo lo cambia la Recepción o el propietario a mano; una Entrada, una Salida, un Ajuste o una anulación no lo tocan, y deshacer una compra no lo revierte.
+_Evitar_: costo actual, último costo, costo de compra (es el de una línea de la compra)
+
+**Costo de ventas**:
+En Pérdidas y ganancias, lo que costó lo vendido en el periodo: cada producto vendido cuenta con el costo promedio que tenía al venderse, así que un periodo ya pasado no cambia cuando después cambia el costo.
+_Evitar_: costo de lo vendido, costo (a secas)
 
 **Movimiento de stock**:
 Cambio en las unidades que hay de un producto en la organización; guarda cuántas había antes y cuántas quedaron. Es una **Entrada**, una **Salida** o un **Ajuste**.
@@ -150,6 +158,12 @@ _Evitar_: egresos, salidas de efectivo (una salida es también de stock)
 **Categoría de gasto**:
 Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella, sin distinguir mayúsculas. Cada negocio empieza con una lista inicial que el propietario edita: agrega, renombra (el nombre nuevo sale también en los gastos viejos), desactiva y activa. Una desactivada no se escoge al registrar, y sus gastos la conservan y siguen en la lista, el filtro y los reportes. Solo se borra la que no tiene gastos.
 _Evitar_: categoría (a secas, que es de productos), rubro, concepto
+
+### Bitácora
+
+**Bitácora**:
+Lo que pasó en el negocio: cada cosa que alguien registró, cambió o borró, quién, cuándo, sobre qué y qué cambió (el antes y el después), además de cada exportación a Excel, la entrada, la salida y los intentos fallidos de entrar. Cada acción queda junto con su registro, o no queda ninguna de las dos, y lo registrado no se reescribe. Solo la ve el propietario, en la web y en la app.
+_Evitar_: auditoría (nombre anterior de la pantalla), log, historial
 
 ### Asistente
 
