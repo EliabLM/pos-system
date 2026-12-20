@@ -262,10 +262,12 @@ export async function deleteProduct(
     db.saleItem.count({ where: { productId: id } }),
     db.purchaseItem.count({ where: { productId: id } }),
   ]);
-  if (sales + purchases > 0) {
+  const transactions = sales + purchases;
+  if (transactions > 0) {
+    const related = transactions === 1 ? '1 compra o venta asociada' : `${transactions} compras o ventas asociadas`;
     throw new RuleError(
       'CONFLICT',
-      `No se puede eliminar el producto. Tiene ${sales + purchases} transacción(es) asociada(s)`,
+      `No se puede eliminar el producto porque tiene ${related}. Puedes desactivarlo para que deje de aparecer en las ventas.`,
     );
   }
   await asRule(() =>
