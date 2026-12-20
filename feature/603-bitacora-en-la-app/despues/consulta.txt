@@ -1,0 +1,9 @@
+Consulta: SELECT sequence, metadata->>'event' AS evento, theme, target_type, old_values, new_values FROM audit_logs WHERE metadata->>'event' IN ('seller.updated','seller.created','category.deleted') ORDER BY created_at DESC
+
+ sequence |      evento      |  theme  | target_type |      old_values      |            new_values             
+----------+------------------+---------+-------------+----------------------+-----------------------------------
+        2 | seller.updated   | CATALOG | seller      | {"name": "***"}      | {"name": "***"}
+        3 | seller.created   | CATALOG | seller      |                      | {"name": "***", "isActive": true}
+        4 | category.deleted | CATALOG | category    | {"name": "Gaseosas"} | 
+(3 rows)
+
