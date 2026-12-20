@@ -14,7 +14,7 @@ export async function exportReport<File>(
   db: WriteDb,
   actor: Actor,
   input: { report: string; filters: ReportExportFilters },
-  build: () => File | Promise<File>,
+  build: (tx: Prisma.TransactionClient) => File | Promise<File>,
 ): Promise<File> {
   assertOwner(actor);
   const { report, filters } = checkReportExport(input);
@@ -33,6 +33,6 @@ export async function exportReport<File>(
       storeId: filters.storeId ?? null,
       newValues: { report, filters: { ...filters } },
     });
-    return build();
+    return build(tx);
   });
 }

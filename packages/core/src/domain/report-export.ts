@@ -31,7 +31,15 @@ export interface ReportExportFilters {
   to?: string | undefined;
   storeId?: string | undefined;
   period?: BusinessPeriod | undefined;
+  categoryId?: string | undefined;
+  brandId?: string | undefined;
+  productId?: string | undefined;
+  paymentMethodId?: string | undefined;
+  lowStock?: boolean | undefined;
+  outOfStock?: boolean | undefined;
 }
+
+const EXTRA_FILTERS = ['categoryId', 'brandId', 'productId', 'paymentMethodId', 'lowStock', 'outOfStock'] as const;
 
 export interface ReportExport {
   report: ExcelReport;
@@ -61,6 +69,7 @@ export function checkReportExport({ report, filters }: { report: unknown; filter
       ...(to !== undefined ? { to } : {}),
       ...(storeId !== undefined ? { storeId } : {}),
       ...(period !== undefined ? { period } : {}),
+      ...Object.fromEntries(EXTRA_FILTERS.flatMap((key) => (filters[key] !== undefined ? [[key, filters[key]]] : []))),
     },
   };
 }
