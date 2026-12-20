@@ -55,7 +55,7 @@ test('P0 — editar el costo de un producto no cambia Pérdidas y ganancias ni l
   await page.getByRole('row').filter({ hasText: PRODUCTS[1] }).getByRole('button').last().click();
   await page.getByRole('menuitem', { name: 'Editar producto' }).click();
   const sheet = page.getByRole('dialog');
-  await typeMoney(sheet.getByLabel('Costo *'), '1.000');
+  await typeMoney(sheet.getByLabel('Costo promedio *'), '1.000');
   await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(sheet).toHaveCount(0);
   const costOf = async () =>

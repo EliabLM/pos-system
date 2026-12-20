@@ -61,7 +61,7 @@ test('purchase.receivePurchase: el propietario de B recibe con su identidad y su
     if (query.text.includes('FROM purchases')) {
       return [{ id: ID.purchase, status: 'PENDING', purchase_number: 'COMP-20261118-0001', notes: null, total: 8 }];
     }
-    if (query.text.includes('FROM products')) return [{ id: ID.product, name: 'Producto B', current_stock: 5 }];
+    if (query.text.includes('FROM products')) return [{ id: ID.product, name: 'Producto B', current_stock: 5, cost: '3.00' }];
     return [];
   };
   const result = await purchase.receivePurchase(ID.purchase);
@@ -70,8 +70,11 @@ test('purchase.receivePurchase: el propietario de B recibe con su identidad y su
   assert.equal(movement.userId, 'admin-b');
   assert.equal(movement.organizationId, 'org-b');
   assert.deepEqual([movement.type, movement.quantity, movement.previousStock, movement.newStock], ['IN', 2, 5, 7]);
-  const stock = state.writes.find((w) => w.method === 'executeRaw');
+  const [stock, cost] = state.writes.filter((w) => w.method === 'executeRaw');
   assert.ok(stock.values.includes('org-b'));
+  assert.match(cost.sql, /SET cost_price/);
+  assert.ok(cost.values.includes('org-b'));
+  assert.deepEqual(cost.values.slice(0, 2), [[ID.product], ['3.29']]);
   const received = state.writes.find((w) => w.model === 'purchase' && w.method === 'update');
   assert.equal(received.data.status, 'RECEIVED');
   const { data: audited } = state.writes.find((w) => w.model === 'auditLog');

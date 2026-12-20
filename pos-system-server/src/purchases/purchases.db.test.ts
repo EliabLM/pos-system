@@ -231,7 +231,7 @@ describe('compras por HTTP', () => {
   });
 
   describe('POST /purchases/{id}/receive', () => {
-    it('suma el stock de cada producto como una Entrada y no cambia su costo', async () => {
+    it('suma el stock de cada producto como una Entrada y recalcula su costo promedio', async () => {
       const { body: purchase } = await create(order(alphaStock));
       const rice = await stockOf(alphaStock.rice);
       const oil = await stockOf(alphaStock.oil);
@@ -242,7 +242,7 @@ describe('compras por HTTP', () => {
       expect(res.body).toMatchObject({ id: purchase.id, status: 'RECEIVED', receivedDate: expect.any(String) });
       expect(await stockOf(alphaStock.rice)).toBe(rice + 3);
       expect(await stockOf(alphaStock.oil)).toBe(oil + 2);
-      expect(await costOf(alphaStock.rice)).toBe(1_000);
+      expect([rice, await costOf(alphaStock.rice)]).toEqual([10, 1_115.5]);
       const movements = await db.stockMovement.findMany({
         where: { reference: purchase.id },
         select: { productId: true, type: true, quantity: true, previousStock: true, newStock: true, reason: true, userId: true },
@@ -444,7 +444,7 @@ describe('compras por HTTP', () => {
         select: { actorUserId: true, targetType: true, metadata: true, oldValues: true, newValues: true },
       });
 
-    it('recibir deja quién, qué compra y su total', async () => {
+    it('recibir deja quién, qué compra, su total y los cambios de costo', async () => {
       const created = await create(order(alphaStock));
 
       await receive(created.body.id);
@@ -455,7 +455,12 @@ describe('compras por HTTP', () => {
           targetType: 'purchase',
           metadata: { event: 'purchase.received', channel: 'APP' },
           oldValues: { status: 'PENDING' },
-          newValues: { status: 'RECEIVED', purchaseNumber: created.body.purchaseNumber, total: 20_501.5 },
+          newValues: {
+            status: 'RECEIVED',
+            purchaseNumber: created.body.purchaseNumber,
+            total: 20_501.5,
+            costChanges: expect.any(Array),
+          },
         },
       ]);
     });

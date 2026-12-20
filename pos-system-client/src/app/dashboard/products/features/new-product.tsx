@@ -621,7 +621,7 @@ const NewProduct = ({
                     name="costPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Costo *</FormLabel>
+                        <FormLabel>Costo promedio *</FormLabel>
                         <FormControl>
                           <NumericFormat
                             value={moneyInputValue(field.value)}

@@ -17554,7 +17554,7 @@
           },
           "costPrice": {
             "type": "number",
-            "description": "Costo actual, en pesos colombianos (COP)"
+            "description": "Costo promedio, en pesos colombianos (COP)"
           },
           "stockValue": {
             "type": "number",
@@ -17733,7 +17733,7 @@
                 },
                 "costPrice": {
                   "type": "number",
-                  "description": "Costo actual, en pesos colombianos (COP)"
+                  "description": "Costo promedio, en pesos colombianos (COP)"
                 },
                 "totalValue": {
                   "type": "number",

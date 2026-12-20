@@ -59,7 +59,28 @@ export interface AuditFacts {
   targetName: string | null;
   oldValues: unknown;
   newValues: unknown;
+  productNames?: ReadonlyMap<string, string>;
 }
+
+export const costChangeProductIds = (newValues: unknown): string[] => {
+  const changes = asValues(newValues).costChanges;
+  return Array.isArray(changes)
+    ? changes.flatMap((change) => {
+        const { productId } = asValues(change);
+        return typeof productId === 'string' ? [productId] : [];
+      })
+    : [];
+};
+
+const costChangesText = (after: Values, names: ReadonlyMap<string, string> | undefined): string[] => {
+  const changes = Array.isArray(after.costChanges) ? after.costChanges.map(asValues) : [];
+  if (changes.length === 0) return [];
+  const lines = changes.map(
+    (change) =>
+      `${(typeof change.productId === 'string' && names?.get(change.productId)) || '—'}: ${amount(change.previousCost)} → ${amount(change.newCost)}`,
+  );
+  return [`costo promedio de ${lines.join(', ')}`];
+};
 
 export const describeAuditEntry = (entry: AuditFacts): string => {
   const before = asValues(entry.oldValues);
@@ -85,7 +106,10 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           : []),
       ].join(' · ');
     case 'purchase.received':
-      return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
+      return [
+        `${text(after.purchaseNumber)} por ${amount(after.total)}`,
+        ...costChangesText(after, entry.productNames),
+      ].join(' · ');
     case 'purchase.cancelled':
       return [
         `${text(after.purchaseNumber)} por ${amount(after.total)}`,

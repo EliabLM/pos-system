@@ -77,7 +77,7 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Field label="Precio de venta" value={price.format(product.salePrice)} />
-        {product.costPrice !== undefined && <Field label="Costo" value={price.format(product.costPrice)} />}
+        {product.costPrice !== undefined && <Field label="Costo promedio" value={price.format(product.costPrice)} />}
         <Field label="Stock" value={String(product.currentStock)}>
           {mark && (
             <Text

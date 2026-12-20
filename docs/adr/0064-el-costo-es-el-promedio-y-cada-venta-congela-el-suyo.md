@@ -1,6 +1,6 @@
 # El costo es el promedio ponderado y cada venta congela el suyo
 
-> **Fecha:** 2026-12-19 · **Estado:** Propuesta. Se implementa en #597 y #598 (spec #595).
+> **Fecha:** 2026-12-19 · **Estado:** Aceptada. Implementada en #597 y #598 (spec #595).
 > **Aplica a:** la recepción de compras y la venta en el núcleo, y toda consulta de costo de ventas o rentabilidad.
 
 Recibir una compra sumaba el stock pero no cambiaba el costo del producto, y los reportes calculaban el costo de ventas con el costo que el producto tiene hoy (cantidad × costo actual). Por eso, la ganancia salía con un costo viejo y, cada vez que alguien editaba el costo, cambiaban las cifras de meses pasados. En el grill del 19-dic con Eliab se decidió cómo se mueve el costo y cómo se guarda en la venta.

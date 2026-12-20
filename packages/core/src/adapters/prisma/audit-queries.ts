@@ -3,7 +3,7 @@ import type { Actor, EntryChannel } from '../../domain/actor.js';
 import { businessDayBounds, businessDayStart } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
-import { describeAuditEntry, EVENT_LABELS } from './audit-descriptions.js';
+import { costChangeProductIds, describeAuditEntry, EVENT_LABELS } from './audit-descriptions.js';
 import type { AuditEvent } from './audit.js';
 
 export { AUDIT_EVENTS, type AuditEvent } from './audit.js';
@@ -67,7 +67,10 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
     rows.flatMap((row) => (row.targetType === type && row.targetId ? [row.targetId] : []));
   const [products, users] = await Promise.all([
     db.product.findMany({
-      where: { id: { in: targetIds('product') }, organizationId: actor.organizationId },
+      where: {
+        id: { in: [...targetIds('product'), ...rows.flatMap((row) => costChangeProductIds(row.newValues))] },
+        organizationId: actor.organizationId,
+      },
       select: { id: true, name: true },
     }),
     db.user.findMany({
@@ -90,6 +93,7 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
         targetName: (row.targetId && names.get(row.targetId)) || null,
         oldValues: row.oldValues,
         newValues: row.newValues,
+        productNames: names,
       }),
       user: row.user,
       ...channelOf(metadata),

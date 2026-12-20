@@ -1,11 +1,12 @@
 import type { Prisma, PrismaClient, PurchaseStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
+import { averageCostChanges, type CostChange } from '../../domain/average-cost.js';
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
-import { recordStockLines } from './stock.js';
+import { lockProducts, recordStockLines } from './stock.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const SUPPLIER_MISSING_MESSAGE = 'El proveedor especificado no existe';
@@ -51,6 +52,7 @@ export interface NewPurchase {
 }
 
 const cents = (amount: number) => Math.round(amount * 100);
+const fromCents = (value: number) => value / 100;
 
 async function nextPurchaseNumber(
   tx: Prisma.TransactionClient,
@@ -176,6 +178,16 @@ function auditPurchase(
   });
 }
 
+async function saveCosts(tx: Prisma.TransactionClient, organizationId: string, changes: CostChange[]): Promise<void> {
+  if (changes.length === 0) return;
+  const ids = changes.map((change) => change.productId);
+  const costs = changes.map((change) => fromCents(change.newCents).toFixed(2));
+  await tx.$executeRaw`
+    UPDATE products AS p SET cost_price = c.cost
+    FROM unnest(${ids}::uuid[], ${costs}::numeric[]) AS c(id, cost)
+    WHERE p.id = c.id AND p.organization_id = ${organizationId}::uuid`;
+}
+
 export async function receivePurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -188,7 +200,7 @@ export async function receivePurchase(
 
   const items = await tx.purchaseItem.findMany({
     where: { purchaseId: purchase.id, isDeleted: false },
-    select: { productId: true, quantity: true },
+    select: { productId: true, quantity: true, unitPrice: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
   const deleted = await tx.product.findMany({
@@ -197,6 +209,12 @@ export async function receivePurchase(
     orderBy: { name: 'asc' },
   });
   if (deleted.length > 0) throw new RuleError('INVALID', deletedProductsMessage(deleted.map((product) => product.name)));
+  const productIds = [...new Set(items.map((item) => item.productId))].sort();
+  const onHand = await lockProducts(tx, actor.organizationId, productIds);
+  const costChanges = averageCostChanges(
+    new Map(onHand.map((row) => [row.id, { stock: row.current_stock, costCents: cents(Number(row.cost)) }])),
+    items.map((item) => ({ productId: item.productId, quantity: item.quantity, unitCostCents: cents(item.unitPrice.toNumber()) })),
+  );
   await recordStockLines(
     tx,
     actor,
@@ -209,12 +227,24 @@ export async function receivePurchase(
       reference: purchase.id,
     })),
   );
+  await saveCosts(tx, actor.organizationId, costChanges);
   const now = new Date();
   await tx.purchase.update({
     where: { id: purchase.id },
     data: { status: 'RECEIVED', receivedDate: now, updatedAt: now },
   });
-  await auditPurchase(tx, actor, 'purchase.received', purchase, { status: 'RECEIVED' });
+  await auditPurchase(tx, actor, 'purchase.received', purchase, {
+    status: 'RECEIVED',
+    ...(costChanges.length > 0
+      ? {
+          costChanges: costChanges.map((change) => ({
+            productId: change.productId,
+            previousCost: fromCents(change.previousCents),
+            newCost: fromCents(change.newCents),
+          })),
+        }
+      : {}),
+  });
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 

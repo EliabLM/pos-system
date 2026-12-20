@@ -99,7 +99,7 @@ const reportCategories: ReportCategory[] = [
       {
         id: 'inventory-valuation',
         title: 'Inventario Valorizado',
-        description: 'Valorización del inventario al costo actual',
+        description: 'Valorización del inventario al costo promedio',
         icon: IconReportMoney,
         href: '/dashboard/reports/inventory/valuation',
         category: 'inventory',

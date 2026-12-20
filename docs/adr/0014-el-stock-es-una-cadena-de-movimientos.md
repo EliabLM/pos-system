@@ -20,4 +20,4 @@ Cada movimiento guarda el stock que había y el que dejó, así que los de un pr
 - Solo un movimiento hecho a mano escribe `stock.adjusted` en la auditoría, también cuando se borra. Lo que mueve una venta o una compra lo audita su propio caso de uso.
 - Los ítems de una compra se crean con un milisegundo de diferencia. Con la misma hora quedarían ordenados por su id, que es aleatorio, y no en el orden en que se pidieron.
 - El stock es de la organización. Una compra no es de ninguna tienda y sus entradas van con `storeId` vacío.
-- Recibir una compra no cambia el costo del producto; está por decidir en #344. Una recibida no se cancela: se deshace con una Salida o un Ajuste.
+- Recibir una compra cambia el costo del producto al costo promedio ([0064](./0064-el-costo-es-el-promedio-y-cada-venta-congela-el-suyo.md)); los movimientos a mano no lo tocan. Una recibida no se cancela: se deshace con una Salida o un Ajuste, que no revierten el costo.

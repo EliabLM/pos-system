@@ -284,6 +284,28 @@ test('recibir y cancelar una compra dejan su número, y cancelar el motivo (#394
   });
 });
 
+test('recibir una compra desde la web deja el mismo costo promedio que la app y el cambio en la Auditoría (#598)', async () => {
+  const product = await db.product.create({
+    data: { organizationId, name: `${TAG}-promedio`, costPrice: 1000, salePrice: 2000, currentStock: 10 },
+  });
+  const supplier = await db.supplier.create({ data: { organizationId, name: `${TAG}-proveedor-promedio` } });
+  const created = await createPurchase({ supplierId: supplier.id }, [{ productId: product.id, quantity: 10, unitPrice: 1400 }]);
+  assert.equal(created.status, 201, created.message);
+
+  assert.equal((await receivePurchase(created.data!.id)).status, 200);
+
+  const stored = await db.product.findUniqueOrThrow({ where: { id: product.id } });
+  assert.deepEqual([stored.currentStock, stored.costPrice.toNumber()], [20, 1200]);
+  const receipt = await auditRow('purchase.received', { targetId: created.data!.id });
+  assert.deepEqual(receipt.metadata, { event: 'purchase.received', channel: 'WEB' });
+  assert.deepEqual(receipt.newValues, {
+    status: 'RECEIVED',
+    purchaseNumber: created.data!.purchaseNumber,
+    total: 14000,
+    costChanges: [{ productId: product.id, previousCost: 1000, newCost: 1200 }],
+  });
+});
+
 test('anular una venta deja el estado anterior, el total y el motivo', async () => {
   const product = await createProductRow('anulada');
   const sale = await sell(product.id);
