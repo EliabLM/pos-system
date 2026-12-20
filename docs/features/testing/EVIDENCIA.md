@@ -58,6 +58,19 @@ Corre la consulta en la base desechable de la app que levantó `pnpm verificar` 
 
 Imprime el Markdown con las imágenes y los textos para la sección Evidencia del PR. Las capturas van en el cuerpo del PR, nunca en commits.
 
+## Check de CI: evidencia-pr
+
+El workflow `evidencia-pr.yml` revisa el cuerpo de cada PR al abrirlo, editarlo, reabrirlo y al subir commits. Editar solo el cuerpo lo vuelve a correr: no hace falta un commit.
+
+- El tipo sale del prefijo del título (Conventional Commits).
+- `feat`, `fix`, `hotfix`, `refactor` y `perf` exigen las secciones `## Cómo se probó` y `## Evidencia`. Evidencia lleva al menos una imagen o una línea `Sin cambio visible: <motivo>` con el motivo escrito.
+- `chore`, `docs`, `ci`, `test` y `build` (y cualquier otro tipo, como `style`) exigen solo `## Cómo se probó`.
+- Los PR de Dependabot pasan sin revisar el cuerpo.
+- Los encabezados valen con cualquier nivel (`#` a `######`), sin importar mayúsculas, tildes ni dos puntos finales; una sección vacía cuenta como faltante, y un encabezado o una imagen dentro de un bloque de código no cuentan.
+- Si falla, el mensaje lista lo que falta, sección por sección.
+
+La regla es la función pura `checkPrEvidence` de `scripts/ci/pr-evidence.mjs`, con sus pruebas en `scripts/ci/pr-evidence.test.mjs` (`node --test scripts/ci/pr-evidence.test.mjs`; el CI las corre con las demás de `scripts/ci`). El workflow tiene permisos de solo lectura y pasa el título, el cuerpo y el autor por variables de entorno, nunca dentro de `run`.
+
 ## Prueba
 
 ```bash
