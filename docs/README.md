@@ -48,6 +48,7 @@ docs/
 | [features/testing/playwright-test-plan.md](./features/testing/playwright-test-plan.md) | Plan de pruebas E2E (Playwright): matriz de 180 escenarios, suites, seed idempotente, RBAC dual-layer (middleware + server actions) | ✅ Plan cerrado (suposiciones verificadas contra código) — faltan probar stack + specs P1/P2 |
 | [features/testing/SEED-DESDE-CERO.md](./features/testing/SEED-DESDE-CERO.md) | Instalación limpia con migraciones, fixtures de dos tenants y verificación repetible | Implementado; validación descrita en STATUS |
 | [features/testing/RUNBOOK.md](./features/testing/RUNBOOK.md) | Cómo correr la suite E2E: docker compose + seed + specs, credenciales sembradas, troubleshooting | ✅ Listo — pendiente primera corrida contra el stack |
+| [features/testing/VERIFICAR.md](./features/testing/VERIFICAR.md) | Levantar la web y la API del worktree con una base de prueba y la semilla (`pnpm verificar`), puertos 3101 y 3102, apagarlas por PID y usuarios de prueba | ✅ Implementado (#584) |
 | `features/loyalty-program/`, `features/discounts/`, `features/taxes/` | — | Sin documentación |
 
 ### Autenticación y autorización
