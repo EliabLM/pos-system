@@ -95,6 +95,8 @@ test('P0 nueva compra en el teléfono: un producto de nombre largo cabe en el bu
   const result = page.getByRole('listitem', { name: `Agregar ${LONG_PRODUCT} a la compra` });
   await expect(result).toBeVisible();
   await expectOnScreen(result, 'el resultado del buscador');
+  await expect(result).toContainText('Costo promedio:');
+  await expect(result).not.toContainText(/Costo:/);
   await result.click();
 
   await expectNoSidewaysScroll(page);

@@ -463,7 +463,7 @@ export default function NewPurchaseForm() {
                                   </span>
                                 )}
                                 <span className="mr-2">
-                                  Costo:{' '}
+                                  Costo promedio:{' '}
                                   {new Intl.NumberFormat('es-CO', {
                                     style: 'currency',
                                     currency: 'COP',

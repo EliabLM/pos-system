@@ -130,7 +130,7 @@ export default function ProductSelector({
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         {product.sku && <span>SKU: {product.sku}</span>}
                         {product.costPrice !== null && product.costPrice !== undefined && (
-                          <span>Costo: {formatCurrency(Number(product.costPrice))}</span>
+                          <span>Costo promedio: {formatCurrency(Number(product.costPrice))}</span>
                         )}
                         <span>Stock: {product.currentStock}</span>
                       </div>
