@@ -1,6 +1,6 @@
 import { EXCEL_REPORTS, isExcelReport } from '../../domain/report-export.js';
 import type { AuditEvent } from './audit.js';
-import { fieldLabel, formatAuditValue, HIDDEN_LABEL } from './audit-values.js';
+import { fieldLabel, formatAuditValue, HIDDEN_LABEL, loginFailure } from './audit-values.js';
 
 export const EVENT_LABELS: Record<AuditEvent, string> = {
   'auth.login': 'Inicio de sesión',
@@ -82,12 +82,6 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
   'assistant.cash_movement_recorded': 'Ingreso o retiro por el asistente',
-};
-
-const LOGIN_FAILURES: Record<string, string> = {
-  INVALID_CREDENTIALS: 'Clave equivocada',
-  ACCESS_DENIED: 'Acceso negado: la cuenta, el negocio o la tienda no están activos',
-  UNKNOWN_USER: 'Correo que no es de ninguna persona',
 };
 
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Propietario', ADMIN: 'Administrador' };
@@ -223,7 +217,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       return `${role(values.role)} · ${storeName(named(values, 'storeId', 'store'))}`;
     }
     case 'auth.login_failed':
-      return LOGIN_FAILURES[text(after.reason)] ?? 'Intento fallido';
+      return loginFailure(text(after.reason)) ?? 'Intento fallido';
     case 'report.exported': {
       const filters = asValues(after.filters);
       const report = text(after.report);
