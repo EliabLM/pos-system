@@ -1,0 +1,4 @@
+GET /api/v1/audit-logs?theme=CATALOG&limit=4 (propietario@pos.test)
+{"event":"category.deleted","eventLabel":"Categoría borrada","description":"Gaseosas"}
+{"event":"seller.created","eventLabel":"Vendedor creado","description":"Dato personal"}
+{"event":"seller.updated","eventLabel":"Vendedor modificado","description":"Dato personal: nombre cambiado"}
