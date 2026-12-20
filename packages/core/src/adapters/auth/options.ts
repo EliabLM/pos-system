@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import type { BetterAuthOptions } from 'better-auth';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getIP, isAPIError } from 'better-auth/api';
 import { organization } from 'better-auth/plugins/organization';
 import { createAccessControl } from 'better-auth/plugins/access';
 import { SIGN_IN_DENIED_CODE } from '../../domain/auth-messages.js';
@@ -36,6 +36,7 @@ export interface AuthOptionsInput {
     inviterId: string;
   }) => Promise<void>;
   onSessionCreated?: (session: AuthSessionInfo) => Promise<void>;
+  onSignInFailed?: (attempt: FailedSignIn) => Promise<void>;
   onSignOut?: (session: AuthSessionInfo) => Promise<void>;
 }
 
@@ -45,6 +46,23 @@ export interface AuthSessionInfo {
   activeOrganizationId?: unknown;
   ipAddress?: string | null | undefined;
   userAgent?: string | null | undefined;
+}
+
+export type SignInFailure = 'INVALID_PASSWORD' | 'ACCESS_DENIED';
+
+export interface FailedSignIn {
+  email: string;
+  failure: SignInFailure;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+const SIGN_IN_PATH = '/sign-in/email';
+
+function failedSignIn(returned: unknown): SignInFailure | null {
+  if (!isAPIError(returned)) return null;
+  if (returned.body?.code === SIGN_IN_DENIED_CODE) return 'ACCESS_DENIED';
+  return returned.statusCode === 401 ? 'INVALID_PASSWORD' : null;
 }
 
 export const SIGN_IN_WINDOW_SECONDS = 60;
@@ -141,6 +159,19 @@ export function buildAuthOptions(input: AuthOptionsInput) {
       before: createAuthMiddleware(async (ctx) => {
         checkOrganizationPath(ctx.path, Boolean(ctx.request));
         if (ctx.path === '/sign-up/email') checkSignUp(ctx.body);
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== SIGN_IN_PATH || !input.onSignInFailed) return;
+        const failure = failedSignIn(ctx.context.returned);
+        const { email } = (ctx.body ?? {}) as Record<string, unknown>;
+        if (!failure || typeof email !== 'string') return;
+        const headers = ctx.request ?? ctx.headers;
+        await input.onSignInFailed({
+          email,
+          failure,
+          ipAddress: headers ? getIP(headers, ctx.context.options) : null,
+          userAgent: ctx.headers?.get('user-agent') ?? null,
+        });
       }),
     },
     databaseHooks: {

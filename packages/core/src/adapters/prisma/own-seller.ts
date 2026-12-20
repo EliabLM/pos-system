@@ -1,7 +1,11 @@
-import type { Prisma, Seller } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient, Seller } from '../../generated/prisma/client.js';
+import type { ActorChannel } from '../../domain/actor.js';
+import { auditCreated, rowValues } from './bitacora.js';
+
+export const SELLER_PERSONAL_FIELDS = ['name'] as const;
 
 type SellerWriter = Pick<Prisma.TransactionClient, 'seller'>;
-type OwnSellerDb = Pick<Prisma.TransactionClient, 'seller' | 'user' | 'membership'>;
+type OwnSellerDb = Pick<PrismaClient, 'user' | 'membership' | '$transaction'>;
 
 export const createOwnSeller = (
   db: SellerWriter,
@@ -24,7 +28,11 @@ export const syncOwnSellerName = (
     data: { name: input.name },
   });
 
-export const ensureOwnSellers = async (db: OwnSellerDb, userId: string): Promise<void> => {
+export const ensureOwnSellers = async (
+  db: OwnSellerDb,
+  userId: string,
+  channel?: ActorChannel,
+): Promise<void> => {
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true },
@@ -42,12 +50,24 @@ export const ensureOwnSellers = async (db: OwnSellerDb, userId: string): Promise
   });
   if (memberships.length === 0) return;
 
-  await db.seller.createMany({
-    data: memberships.map((membership) => ({
-      organizationId: membership.organizationId,
-      userId,
-      name: user.name,
-    })),
-    skipDuplicates: true,
+  await db.$transaction(async (tx) => {
+    const created = await tx.seller.createManyAndReturn({
+      data: memberships.map((membership) => ({
+        organizationId: membership.organizationId,
+        userId,
+        name: user.name,
+      })),
+      skipDuplicates: true,
+    });
+    for (const seller of created) {
+      await auditCreated(
+        tx,
+        { userId, organizationId: seller.organizationId, channel },
+        'seller.created',
+        { targetType: 'seller', targetId: seller.id },
+        rowValues(seller),
+        { personal: SELLER_PERSONAL_FIELDS },
+      );
+    }
   });
 };

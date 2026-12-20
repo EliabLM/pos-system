@@ -51,6 +51,8 @@
     "./products": "./dist/adapters/prisma/products.js",
     "./purchases": "./dist/adapters/prisma/purchases.js",
     "./rate-limit": "./dist/domain/window-limiter.js",
+    "./report-export": "./dist/domain/report-export.js",
+    "./report-exports": "./dist/adapters/prisma/report-exports.js",
     "./report-queries": "./dist/adapters/prisma/report-queries.js",
     "./sale-access": "./dist/domain/sale-access.js",
     "./sale-cancel": "./dist/adapters/prisma/sale-cancel.js",
