@@ -1,0 +1,29 @@
+Consulta: SELECT a.sequence, a.metadata->>'event' AS evento, a.action, a.theme, a.new_values->>'report' AS reporte, a.new_values->'filters' AS filtros FROM audit_logs a WHERE a.organization_id = (SELECT id FROM organizations WHERE name = 'Pos Demo Org') AND a.metadata->>'event' = 'report.exported' ORDER BY a.sequence
+
+ sequence |     evento      | action |  theme   |         reporte         |                  filtros                   
+----------+-----------------+--------+----------+-------------------------+--------------------------------------------
+        5 | report.exported | EXPORT | BUSINESS | sales.detailed          | {"to": "2026-12-20", "from": "2026-01-01"}
+        6 | report.exported | EXPORT | BUSINESS | sales.by_product        | {"to": "2026-12-20", "from": "2026-01-01"}
+        7 | report.exported | EXPORT | BUSINESS | sales.by_category       | {"to": "2026-12-20", "from": "2026-01-01"}
+        8 | report.exported | EXPORT | BUSINESS | sales.by_payment_method | {"to": "2026-12-20", "from": "2026-01-01"}
+        9 | report.exported | EXPORT | BUSINESS | sales.by_seller         | {"to": "2026-12-20", "from": "2026-01-01"}
+       10 | report.exported | EXPORT | BUSINESS | financial.cash_flow     | {"to": "2026-12-20", "from": "2026-01-01"}
+       11 | report.exported | EXPORT | BUSINESS | financial.profit_loss   | {"to": "2026-12-20", "from": "2026-01-01"}
+       12 | report.exported | EXPORT | BUSINESS | financial.profitability | {"to": "2026-12-20", "from": "2026-01-01"}
+       13 | report.exported | EXPORT | BUSINESS | inventory.rotation      | {"to": "2026-12-20", "from": "2026-01-01"}
+       14 | report.exported | EXPORT | BUSINESS | inventory.movements     | {"to": "2026-12-20", "from": "2026-01-01"}
+       15 | report.exported | EXPORT | BUSINESS | customers.top           | {"to": "2026-12-20", "from": "2026-01-01"}
+       16 | report.exported | EXPORT | BUSINESS | customers.segments      | {"to": "2026-12-20", "from": "2026-01-01"}
+       17 | report.exported | EXPORT | BUSINESS | customers.retention     | {"to": "2026-12-20", "from": "2026-01-01"}
+       18 | report.exported | EXPORT | BUSINESS | inventory.stock_status  | {}
+       19 | report.exported | EXPORT | BUSINESS | inventory.valuation     | {}
+(15 rows)
+
+Consulta: SELECT o.name AS organizacion, count(*) AS exportaciones_registradas FROM audit_logs a JOIN organizations o ON o.id = a.organization_id WHERE a.metadata->>'event' = 'report.exported' AND a.organization_id IN (SELECT id FROM organizations WHERE name IN ('Pos Demo Org','Pos Isolation Org')) GROUP BY o.name ORDER BY o.name
+
+   organizacion    | exportaciones_registradas 
+-------------------+---------------------------
+ Pos Demo Org      |                        15
+ Pos Isolation Org |                         1
+(2 rows)
+
