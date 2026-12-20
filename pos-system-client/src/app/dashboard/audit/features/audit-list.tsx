@@ -1,38 +1,87 @@
 'use client';
 
-import React, { useState } from 'react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { IconLoader2 } from '@tabler/icons-react';
+import type { AuditEntry } from '@/actions/audit';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuditLogs } from '@/hooks/useAuditLogs';
-import { BUSINESS_TIME_ZONE } from '@/lib/time';
+import { BUSINESS_TIME_ZONE, businessDayKey } from '@/lib/time';
+import AuditDetailSheet from './audit-detail-sheet';
+import AuditFiltersBar from './audit-filters-bar';
+import {
+  auditApiFilters,
+  auditSearch,
+  dayHeading,
+  groupByDay,
+  hasActiveAuditFilters,
+  parseAuditFilters,
+  whoOf,
+  type AuditScreenFilters,
+} from './audit-filters';
 
-const PAGE_SIZE = 50;
+const time = new Intl.DateTimeFormat('es-CO', { timeZone: BUSINESS_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
 
-const dateTime = new Intl.DateTimeFormat('es-CO', {
-  timeZone: BUSINESS_TIME_ZONE,
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
+function Row({ entry, onOpen }: { entry: AuditEntry; onOpen: (id: string) => void }) {
+  return (
+    <li>
+      <button
+        type='button'
+        data-testid='audit-row'
+        className='grid w-full gap-x-4 gap-y-1 rounded-md px-3 py-3 text-left hover:bg-muted/50 focus-visible:bg-muted/50 md:grid-cols-[5.5rem_minmax(0,16rem)_minmax(0,1fr)]'
+        onClick={() => onOpen(entry.id)}
+      >
+        <span className='text-sm tabular-nums text-muted-foreground'>{time.format(new Date(entry.createdAt))}</span>
+        <span className='min-w-0 break-words text-sm'>{whoOf(entry)}</span>
+        <span className='min-w-0 space-y-1'>
+          <span className='flex flex-wrap items-center gap-2'>
+            <span className='break-words text-sm font-medium'>{entry.eventLabel}</span>
+            {entry.themeLabel && <Badge variant='outline'>{entry.themeLabel}</Badge>}
+          </span>
+          {entry.description && (
+            <span className='block break-words text-sm text-muted-foreground'>{entry.description}</span>
+          )}
+        </span>
+      </button>
+    </li>
+  );
+}
 
-const AuditList = () => {
-  const [page, setPage] = useState(1);
-  const logs = useAuditLogs(page, PAGE_SIZE);
-  const pages = Math.max(1, Math.ceil((logs.data?.total ?? 0) / PAGE_SIZE));
+function Loading() {
+  return (
+    <div className='space-y-3' aria-busy data-testid='audit-loading'>
+      <span className='sr-only'>Cargando...</span>
+      {Array.from({ length: 6 }, (_, index) => (
+        <Skeleton key={index} className='h-12 w-full' />
+      ))}
+    </div>
+  );
+}
+
+const AuditScreen = () => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [opened, setOpened] = useState<string | null>(null);
+  const today = businessDayKey(new Date());
+  const filters = useMemo(
+    () => parseAuditFilters(new URLSearchParams(searchParams.toString()), today),
+    [searchParams, today],
+  );
+  const filtered = hasActiveAuditFilters(filters);
+  const apply = useCallback(
+    (next: AuditScreenFilters) => {
+      const search = auditSearch(next);
+      router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
+    },
+    [router, pathname],
+  );
+  const logs = useAuditLogs(auditApiFilters(filters));
+  const entries = logs.data?.pages.flatMap((page) => page.entries) ?? [];
+  const groups = groupByDay(entries);
 
   return (
     <div className='@container/main flex flex-1 flex-col gap-2'>
@@ -40,86 +89,68 @@ const AuditList = () => {
         <div className='px-4 lg:px-6'>
           <Card className='@container/card'>
             <CardHeader>
-              <CardTitle>Auditoría</CardTitle>
+              <CardTitle>Bitácora</CardTitle>
               <CardDescription>
-                Quién hizo qué en tu organización: ingresos, invitaciones, roles,
-                anulaciones, ajustes de stock, precios y descuentos.
+                Todo lo que pasa en tu negocio: quién hizo qué, cuándo, sobre qué y qué cambió. Toca un registro para ver
+                el antes y el después.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className='space-y-4'>
+              <AuditFiltersBar
+                filters={filters}
+                active={filtered}
+                today={today}
+                onChange={apply}
+                onClear={() => apply({})}
+              />
               {logs.isError ? (
-                <p className='py-8 text-center text-sm text-destructive'>
-                  No se pudo cargar la auditoría. Recarga la página.
-                </p>
-              ) : !logs.isLoading && !logs.data?.entries.length ? (
-                <p className='py-8 text-center text-sm text-muted-foreground'>
-                  Todavía no hay eventos registrados.
+                <div className='space-y-3 py-8 text-center'>
+                  <p className='text-sm text-destructive'>No se pudo cargar la Bitácora.</p>
+                  <Button variant='outline' size='sm' onClick={() => logs.refetch()}>
+                    Reintentar
+                  </Button>
+                </div>
+              ) : logs.isLoading ? (
+                <Loading />
+              ) : entries.length === 0 ? (
+                <p className='py-8 text-center text-sm text-muted-foreground' data-testid='audit-empty'>
+                  {filtered ? 'No hay registros con estos filtros.' : 'Todavía no hay registros en la Bitácora.'}
                 </p>
               ) : (
-                <Table loading={logs.isLoading} refreshing={logs.isFetching}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Usuario</TableHead>
-                      <TableHead>Evento</TableHead>
-                      <TableHead>Detalle</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody columns={4}>
-                    {logs.data?.entries.map((entry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell>{dateTime.format(new Date(entry.createdAt))}</TableCell>
-                        <TableCell>
-                          {entry.user?.name ?? 'Usuario eliminado'}
-                          {entry.assistant && (
-                            <span className='block text-xs text-muted-foreground'>
-                              Canal: Asistente ({entry.assistant.name}
-                              {entry.assistant.domain && ` · ${entry.assistant.domain}`})
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className='font-medium'>
-                          {entry.eventLabel ?? '—'}
-                        </TableCell>
-                        <TableCell className='whitespace-normal'>
-                          {entry.description}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-              {pages > 1 && (
-                <div className='mt-4 flex items-center justify-end gap-2'>
-                  <span className='text-sm text-muted-foreground'>
-                    Página {page} de {pages}
-                  </span>
-                  <Button
-                    variant='outline'
-                    size='icon'
-                    aria-label='Página anterior'
-                    disabled={page === 1}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    <IconChevronLeft className='size-4' />
-                  </Button>
-                  <Button
-                    variant='outline'
-                    size='icon'
-                    aria-label='Página siguiente'
-                    disabled={page >= pages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    <IconChevronRight className='size-4' />
-                  </Button>
+                <div className='space-y-4' aria-busy={logs.isFetching && !logs.isFetchingNextPage}>
+                  {groups.map((group) => (
+                    <section key={group.day} className='space-y-1'>
+                      <h2 className='border-b pb-1 text-sm font-semibold capitalize'>{dayHeading(group.day, today)}</h2>
+                      <ul className='divide-y'>
+                        {group.entries.map((entry) => (
+                          <Row key={entry.id} entry={entry} onOpen={setOpened} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                  {logs.hasNextPage && (
+                    <div className='flex justify-center'>
+                      <Button variant='outline' disabled={logs.isFetchingNextPage} onClick={() => logs.fetchNextPage()}>
+                        {logs.isFetchingNextPage && <IconLoader2 className='mr-2 h-4 w-4 animate-spin' />}
+                        Cargar más
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
       </div>
+      <AuditDetailSheet id={opened} onClose={() => setOpened(null)} />
     </div>
   );
 };
+
+const AuditList = () => (
+  <Suspense fallback={null}>
+    <AuditScreen />
+  </Suspense>
+);
 
 export default AuditList;

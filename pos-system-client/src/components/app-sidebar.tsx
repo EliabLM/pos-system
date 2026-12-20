@@ -114,7 +114,7 @@ const data = {
       icon: IconUsersGroup,
     },
     {
-      title: 'Auditoría',
+      title: 'Bitácora',
       url: '/dashboard/audit',
       icon: IconHistory,
     },
