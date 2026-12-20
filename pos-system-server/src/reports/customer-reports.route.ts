@@ -21,7 +21,7 @@ const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
 const cop = (description: string) => z.number().describe(`${description}, en pesos colombianos (COP)`);
 const pct = (description: string) => z.number().describe(`${description}, en porcentaje con dos decimales`);
 
-const customerQuery = reportQuery.extend({
+export const customerQuery = reportQuery.extend({
   storeId: z.uuid().optional().describe('Solo las compras en esta tienda'),
 });
 

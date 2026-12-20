@@ -18,8 +18,10 @@ asistente dan lo mismo:
 | `@pos/core/customer-reports` | Los 6 reportes de clientes (#361), igual: casos de uso solo del propietario. |
 
 La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
-y la API desde `pos-system-server/src/reports/`. Exportar a Excel se queda en la
-web (no hay exportación a PDF): la API responde solo JSON.
+y la API desde `pos-system-server/src/reports/`. La web exporta a Excel en el navegador
+([ADR 0039](../../adr/0039-los-reportes-se-exportan-en-el-navegador.md)); la API arma el
+Excel en el servidor ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-servidor.md), #631).
+No hay exportación a PDF.
 
 ## Exportar a Excel deja su registro (#601)
 
@@ -32,6 +34,23 @@ y descarga el Excel; si el registro falla, avisa y no hay archivo. Por la API, u
 que exporte llama antes a `POST /api/v1/reports/exports` (con `Idempotency-Key`) y arma
 el archivo solo con su 201. Los códigos de los reportes están en
 `@pos/core/report-export`.
+
+## El Excel que arma la API (#631)
+
+Cada uno de los 15 reportes tiene `GET /api/v1/reports/<familia>/<reporte>/export` (por ejemplo
+`/reports/sales/by-product/export` o `/reports/inventory/stock-status/export`), con el mismo
+esquema de query que el reporte (`from`, `to`, `storeId` y los filtros propios de cada uno) y solo
+para el propietario (403 al administrador). Devuelve el `.xlsx`
+(`Content-Disposition: attachment`, `Cache-Control: no-store`) y escribe `report.exported` con el
+reporte y sus filtros en la misma transacción en que se calculan las cifras y se arma el archivo:
+si el registro falla, la respuesta es 500 y no hay archivo; si armar el archivo falla, tampoco
+queda el registro. Los datos salen de los mismos casos de uso del núcleo que el reporte en JSON;
+las columnas y los encabezados, de `@pos/core/report-columns` (una columna sin encabezado hace
+fallar la exportación). La hoja trae «Generado: …» (hora de Colombia), una fila en blanco y los
+encabezados en negrita; los importes salen como números con formato de pesos (`"$"#,##0`) y los
+porcentajes con `0.00"%"`, no como texto. Ventas por producto agrega Volumen y Alcohol (licorera)
+o Talla y Color (zapatería) según el giro, como la web. `POST /reports/exports` sigue para quien
+arma el archivo por su cuenta.
 
 ## Filtro de fechas en la web
 
