@@ -73,6 +73,7 @@ describe('recibir una compra', () => {
     await openPending();
 
     await press('Recibir');
+    expect(screen.getByText(/su costo promedio se recalcula con el costo de esta compra/)).toBeTruthy();
     expect(api.receiveRequests).toEqual([]);
     await press('Sí, recibir');
 

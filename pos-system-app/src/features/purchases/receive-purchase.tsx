@@ -18,7 +18,7 @@ export function ReceivePurchase({ id, receive }: { id: string; receive: ReturnTy
   return (
     <Card>
       <Text style={{ color: colors.text }}>
-        Cada producto suma su cantidad al stock. Confirma que llegó todo lo que dice la compra.
+        Cada producto suma su cantidad al stock y su costo promedio se recalcula con el costo de esta compra. Confirma que llegó todo lo que dice la compra.
       </Text>
       <Button title={retry ? 'Reintentar' : 'Sí, recibir'} loading={receive.isPending} onPress={() => receive.mutate(id)} />
       {!receive.isPending && <Button title="Todavía no" variant="outline" onPress={() => setAsking(false)} />}

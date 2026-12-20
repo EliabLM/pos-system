@@ -43,7 +43,7 @@ describe('detalle del producto', () => {
 
     expect(await screen.findByText('Arroz blanco de 500 g')).toBeTruthy();
     expect(screen.getByText(/2\.400/)).toBeTruthy();
-    expect(screen.getByText('Costo')).toBeTruthy();
+    expect(screen.getByText('Costo promedio')).toBeTruthy();
     expect(screen.getByText(/1\.800/)).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
@@ -59,7 +59,7 @@ describe('detalle del producto', () => {
     await openDetailOf(detail('Arroz', { salePrice: 2400 }));
 
     expect(await screen.findByText('Precio de venta')).toBeTruthy();
-    expect(screen.queryByText('Costo')).toBeNull();
+    expect(screen.queryByText(/Costo/)).toBeNull();
   });
 
   it('los datos que faltan se muestran con un guion y la imagen con un marcador', async () => {
