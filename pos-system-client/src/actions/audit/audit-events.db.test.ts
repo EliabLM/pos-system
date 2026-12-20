@@ -218,7 +218,7 @@ test('cambiar la contraseña de un miembro queda registrado sin la contraseña',
   assert.deepEqual(row.newValues, { closedSessions: 1, disconnectedAssistants: 0 });
   assert.equal(row.oldValues, null);
   const account = await db.account.findFirstOrThrow({ where: { userId: member.id } });
-  const stored = JSON.stringify(row);
+  const stored = JSON.stringify({ ...row, sequence: String(row.sequence) });
   assert.ok(!stored.includes(newPassword) && !stored.includes(account.password!));
 });
 
@@ -306,7 +306,7 @@ test('recibir una compra desde la web deja el mismo costo promedio que la app y 
   });
 });
 
-test('anular una venta deja el estado anterior, el total y el motivo', async () => {
+test('anular una venta deja el antes y el después del estado y la nota, y el motivo', async () => {
   const product = await createProductRow('anulada');
   const sale = await sell(product.id);
   const result = await cancelSale(sale.id, 'Cliente desistió');
@@ -315,25 +315,30 @@ test('anular una venta deja el estado anterior, el total y el motivo', async () 
   const row = await auditRow('sale.cancelled', { targetId: sale.id });
   assert.equal(row.actorUserId, owner.id);
   assert.equal(row.storeId, storeId);
-  assert.deepEqual(row.oldValues, { status: 'PENDING' });
-  assert.deepEqual(row.newValues, {
-    status: 'CANCELLED', saleNumber: sale.saleNumber, total: 2000, reason: 'Cliente desistió',
-  });
+  assert.equal(row.theme, 'SALES');
+  assert.deepEqual(row.oldValues, { status: 'PENDING', cancelledAt: null, notes: null });
+  const after = row.newValues as Record<string, unknown>;
+  assert.match(String(after.cancelledAt), /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual(
+    { ...after, cancelledAt: null },
+    { status: 'CANCELLED', cancelledAt: null, notes: '\nCANCELADO: Cliente desistió', reason: 'Cliente desistió' },
+  );
 });
 
 test('vender a precio de lista no registra descuento; por debajo sí, con lista y aplicado', async () => {
   const product = await createProductRow('descuento');
   const full = await sell(product.id);
-  assert.equal(await db.auditLog.count({ where: { targetId: full.id } }), 0);
+  assert.equal(
+    await db.auditLog.count({ where: { targetId: full.id, metadata: { path: ['event'], equals: 'sale.discount_applied' } } }),
+    0,
+  );
 
   const sale = await sell(product.id, 900);
   const row = await auditRow('sale.discount_applied', { targetId: sale.id });
   assert.equal(row.actorUserId, owner.id);
   assert.equal(row.storeId, storeId);
-  assert.deepEqual(row.newValues, {
-    saleNumber: sale.saleNumber,
-    items: [{ productId: product.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
-  });
+  assert.deepEqual(row.oldValues, { items: [{ productId: product.id, unitPrice: 1000 }] });
+  assert.deepEqual(row.newValues, { items: [{ productId: product.id, quantity: 2, unitPrice: 900 }] });
 });
 
 test('enviar una venta para aprobación y retirarla dejan quién la pidió y quién la retiró', async () => {
@@ -353,10 +358,12 @@ test('enviar una venta para aprobación y retirarla dejan quién la pidió y qui
     const requested = await auditRow('sale.approval_requested', { targetId: sent.data!.id });
     assert.equal(requested.actorUserId, admin.id);
     assert.equal(requested.storeId, storeId);
-    assert.deepEqual(requested.newValues, {
-      total: 3000,
-      shortages: [{ productId: product.id, requested: 3, available: 1 }],
-    });
+    const values = requested.newValues as Record<string, unknown>;
+    assert.equal(values.total, 3000);
+    assert.equal(values.status, 'PENDING');
+    assert.equal(values.storeId, storeId);
+    assert.deepEqual(values.items, [{ productId: product.id, unitMeasureId: null, quantity: 3, unitPrice: 1000, subtotal: 3000 }]);
+    assert.deepEqual(values.shortages, [{ productId: product.id, requested: 3, available: 1 }]);
 
     const withdrawn = await withdrawPendingSale(sent.data!.id);
     assert.equal(withdrawn.status, 200, withdrawn.message);
@@ -437,12 +444,8 @@ test('una venta con una línea bajo la lista y otra por encima deja un evento po
   const discount = await auditRow('sale.discount_applied', { targetId: sale.id });
   const raise = await auditRow('sale.price_raised', { targetId: sale.id });
   assert.equal(raise.actorUserId, owner.id);
-  assert.deepEqual(discount.newValues, {
-    saleNumber: sale.saleNumber,
-    items: [{ productId: cheaper.id, quantity: 2, listPrice: 1000, unitPrice: 900 }],
-  });
-  assert.deepEqual(raise.newValues, {
-    saleNumber: sale.saleNumber,
-    items: [{ productId: dearer.id, quantity: 3, listPrice: 1000, unitPrice: 1100 }],
-  });
+  assert.deepEqual(discount.oldValues, { items: [{ productId: cheaper.id, unitPrice: 1000 }] });
+  assert.deepEqual(discount.newValues, { items: [{ productId: cheaper.id, quantity: 2, unitPrice: 900 }] });
+  assert.deepEqual(raise.oldValues, { items: [{ productId: dearer.id, unitPrice: 1000 }] });
+  assert.deepEqual(raise.newValues, { items: [{ productId: dearer.id, quantity: 3, unitPrice: 1100 }] });
 });

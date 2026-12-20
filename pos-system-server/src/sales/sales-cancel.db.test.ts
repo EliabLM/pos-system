@@ -180,7 +180,9 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     });
     expect(await stockOf(alphaShop.productId)).toBe(stock - 2);
     expect(await refundsOf(sale.id)).toEqual([]);
-    const audit = await db.auditLog.findFirst({ where: { targetId: sale.id, actorUserId: member.id } });
+    const audit = await db.auditLog.findFirst({
+      where: { targetId: sale.id, actorUserId: member.id, metadata: { path: ['event'], equals: 'sale.cancelled' } },
+    });
     expect(audit?.newValues).toMatchObject({ status: 'CANCELLED', reason: 'Cobré el producto que no era' });
     expect(await expectedCashOf(member, shiftId)).toBe(102_000);
   });

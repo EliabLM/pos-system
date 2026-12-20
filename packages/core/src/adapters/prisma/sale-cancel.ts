@@ -1,7 +1,7 @@
 import { CashMovementType, CashShiftStatus, PaymentType, Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
-import { audit } from './audit.js';
+import { audit, auditChanges, auditValues } from './audit.js';
 import { assertAccountNotRemoved } from './removed-account.js';
 import { SALE_NOT_FOUND_MESSAGE, saleScope } from './sale-queries.js';
 import { NOT_CLOSED, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
@@ -82,26 +82,26 @@ export async function cancelSale(
   });
 
   const now = new Date();
+  const notes = reason ? `${sale.notes || ''}\nCANCELADO: ${reason}` : sale.notes;
   await tx.sale.update({
     where: { id: saleId },
-    data: {
-      status: 'CANCELLED',
-      cancelledAt: now,
-      updatedAt: now,
-      ...(reason ? { notes: `${sale.notes || ''}\nCANCELADO: ${reason}` } : {}),
-    },
+    data: { status: 'CANCELLED', cancelledAt: now, updatedAt: now, notes },
   });
 
+  const changes = auditChanges(
+    { status: sale.status, cancelledAt: null, notes: sale.notes },
+    { status: 'CANCELLED', cancelledAt: now, notes },
+  );
   await audit(tx, actor, 'sale.cancelled', {
     targetType: 'sale',
     targetId: saleId,
     storeId: sale.storeId,
-    oldValues: { status: sale.status },
-    newValues: { status: 'CANCELLED', saleNumber: sale.saleNumber, total: Number(sale.total), reason: reason || null },
+    oldValues: changes?.oldValues ?? {},
+    newValues: { ...changes?.newValues, reason: reason || null },
   });
 
   if (refundShiftId && refund.greaterThan(0)) {
-    await tx.cashMovement.create({
+    const movement = await tx.cashMovement.create({
       data: {
         organizationId: orgId,
         shiftId: refundShiftId,
@@ -111,6 +111,20 @@ export async function cancelSale(
         createdById: actor.userId,
         saleId,
       },
+      select: { id: true, shiftId: true, type: true, amount: true, reason: true, shift: { select: { cashRegisterId: true, cashRegister: { select: { storeId: true } } } } },
+    });
+    await audit(tx, actor, 'cash_movement.created', {
+      targetType: 'cash_movement',
+      targetId: movement.id,
+      storeId: movement.shift.cashRegister.storeId,
+      newValues: auditValues({
+        shiftId: movement.shiftId,
+        cashRegisterId: movement.shift.cashRegisterId,
+        type: movement.type,
+        amount: movement.amount,
+        reason: movement.reason,
+        saleId,
+      }),
     });
   }
 

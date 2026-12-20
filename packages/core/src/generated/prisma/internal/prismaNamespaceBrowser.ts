@@ -243,6 +243,8 @@ export const AuditLogScalarFieldEnum = {
   storeId: 'storeId',
   correlationId: 'correlationId',
   metadata: 'metadata',
+  theme: 'theme',
+  sequence: 'sequence',
   createdAt: 'createdAt'
 } as const
 

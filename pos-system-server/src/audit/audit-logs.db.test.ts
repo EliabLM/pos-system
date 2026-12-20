@@ -110,6 +110,26 @@ describe('auditoría por HTTP (#358)', () => {
       expect(await entryOf(id)).toMatchObject({ assistant: { name: 'Asistente', domain: null } });
     });
 
+    it('un código que no se conoce se lee «Hizo un cambio»', async () => {
+      const id = await record('gift_card.redeemed', { newValues: { amount: 10 } });
+
+      expect(await entryOf(id)).toMatchObject({ event: null, eventLabel: 'Hizo un cambio', description: '' });
+    });
+
+    it('lo escrito en el mismo instante sale en el orden real en que se escribió', async () => {
+      const at = new Date('2031-05-05T15:00:00.000Z');
+      const first = await record('sale.created', { createdAt: at, newValues: { saleNumber: 'A-1', total: 1 } });
+      const second = await record('sale.discount_applied', { createdAt: at });
+      const [a, b] = await Promise.all([
+        db.auditLog.findUniqueOrThrow({ where: { id: first } }),
+        db.auditLog.findUniqueOrThrow({ where: { id: second } }),
+      ]);
+      expect(Number(b.sequence)).toBeGreaterThan(Number(a.sequence));
+
+      const res = await read({ from: '2031-05-05', to: '2031-05-05' });
+      expect(res.body.data.map((entry: { id: string }) => entry.id)).toEqual([second, first]);
+    });
+
     it('lo que se hace con la sesión de la app queda con canal app', async () => {
       const res = await read({ event: 'auth.login', userId: alpha.owner.id });
       expect(res.body.data[0]).toMatchObject({ channel: 'APP', eventLabel: 'Inicio de sesión', description: '' });

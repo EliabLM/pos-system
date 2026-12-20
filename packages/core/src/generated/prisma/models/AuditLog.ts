@@ -20,8 +20,18 @@ export type AuditLogModel = runtime.Types.Result.DefaultSelection<Prisma.$AuditL
 
 export type AggregateAuditLog = {
   _count: AuditLogCountAggregateOutputType | null
+  _avg: AuditLogAvgAggregateOutputType | null
+  _sum: AuditLogSumAggregateOutputType | null
   _min: AuditLogMinAggregateOutputType | null
   _max: AuditLogMaxAggregateOutputType | null
+}
+
+export type AuditLogAvgAggregateOutputType = {
+  sequence: number | null
+}
+
+export type AuditLogSumAggregateOutputType = {
+  sequence: bigint | null
 }
 
 export type AuditLogMinAggregateOutputType = {
@@ -35,6 +45,8 @@ export type AuditLogMinAggregateOutputType = {
   organizationId: string | null
   storeId: string | null
   correlationId: string | null
+  theme: $Enums.AuditTheme | null
+  sequence: bigint | null
   createdAt: Date | null
 }
 
@@ -49,6 +61,8 @@ export type AuditLogMaxAggregateOutputType = {
   organizationId: string | null
   storeId: string | null
   correlationId: string | null
+  theme: $Enums.AuditTheme | null
+  sequence: bigint | null
   createdAt: Date | null
 }
 
@@ -66,10 +80,20 @@ export type AuditLogCountAggregateOutputType = {
   storeId: number
   correlationId: number
   metadata: number
+  theme: number
+  sequence: number
   createdAt: number
   _all: number
 }
 
+
+export type AuditLogAvgAggregateInputType = {
+  sequence?: true
+}
+
+export type AuditLogSumAggregateInputType = {
+  sequence?: true
+}
 
 export type AuditLogMinAggregateInputType = {
   id?: true
@@ -82,6 +106,8 @@ export type AuditLogMinAggregateInputType = {
   organizationId?: true
   storeId?: true
   correlationId?: true
+  theme?: true
+  sequence?: true
   createdAt?: true
 }
 
@@ -96,6 +122,8 @@ export type AuditLogMaxAggregateInputType = {
   organizationId?: true
   storeId?: true
   correlationId?: true
+  theme?: true
+  sequence?: true
   createdAt?: true
 }
 
@@ -113,6 +141,8 @@ export type AuditLogCountAggregateInputType = {
   storeId?: true
   correlationId?: true
   metadata?: true
+  theme?: true
+  sequence?: true
   createdAt?: true
   _all?: true
 }
@@ -155,6 +185,18 @@ export type AuditLogAggregateArgs<ExtArgs extends runtime.Types.Extensions.Inter
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: AuditLogAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: AuditLogSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: AuditLogMinAggregateInputType
@@ -185,6 +227,8 @@ export type AuditLogGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   _count?: AuditLogCountAggregateInputType | true
+  _avg?: AuditLogAvgAggregateInputType
+  _sum?: AuditLogSumAggregateInputType
   _min?: AuditLogMinAggregateInputType
   _max?: AuditLogMaxAggregateInputType
 }
@@ -203,8 +247,12 @@ export type AuditLogGroupByOutputType = {
   storeId: string | null
   correlationId: string | null
   metadata: runtime.JsonValue | null
+  theme: $Enums.AuditTheme | null
+  sequence: bigint | null
   createdAt: Date
   _count: AuditLogCountAggregateOutputType | null
+  _avg: AuditLogAvgAggregateOutputType | null
+  _sum: AuditLogSumAggregateOutputType | null
   _min: AuditLogMinAggregateOutputType | null
   _max: AuditLogMaxAggregateOutputType | null
 }
@@ -241,6 +289,8 @@ export type AuditLogWhereInput = {
   storeId?: Prisma.UuidNullableFilter<"AuditLog"> | string | null
   correlationId?: Prisma.StringNullableFilter<"AuditLog"> | string | null
   metadata?: Prisma.JsonNullableFilter<"AuditLog">
+  theme?: Prisma.EnumAuditThemeNullableFilter<"AuditLog"> | $Enums.AuditTheme | null
+  sequence?: Prisma.BigIntNullableFilter<"AuditLog"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"AuditLog"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
 }
@@ -259,12 +309,15 @@ export type AuditLogOrderByWithRelationInput = {
   storeId?: Prisma.SortOrderInput | Prisma.SortOrder
   correlationId?: Prisma.SortOrderInput | Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
+  theme?: Prisma.SortOrderInput | Prisma.SortOrder
+  sequence?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
 }
 
 export type AuditLogWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  sequence?: bigint | number
   AND?: Prisma.AuditLogWhereInput | Prisma.AuditLogWhereInput[]
   OR?: Prisma.AuditLogWhereInput[]
   NOT?: Prisma.AuditLogWhereInput | Prisma.AuditLogWhereInput[]
@@ -280,9 +333,10 @@ export type AuditLogWhereUniqueInput = Prisma.AtLeast<{
   storeId?: Prisma.UuidNullableFilter<"AuditLog"> | string | null
   correlationId?: Prisma.StringNullableFilter<"AuditLog"> | string | null
   metadata?: Prisma.JsonNullableFilter<"AuditLog">
+  theme?: Prisma.EnumAuditThemeNullableFilter<"AuditLog"> | $Enums.AuditTheme | null
   createdAt?: Prisma.DateTimeFilter<"AuditLog"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-}, "id">
+}, "id" | "sequence">
 
 export type AuditLogOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -298,10 +352,14 @@ export type AuditLogOrderByWithAggregationInput = {
   storeId?: Prisma.SortOrderInput | Prisma.SortOrder
   correlationId?: Prisma.SortOrderInput | Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
+  theme?: Prisma.SortOrderInput | Prisma.SortOrder
+  sequence?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.AuditLogCountOrderByAggregateInput
+  _avg?: Prisma.AuditLogAvgOrderByAggregateInput
   _max?: Prisma.AuditLogMaxOrderByAggregateInput
   _min?: Prisma.AuditLogMinOrderByAggregateInput
+  _sum?: Prisma.AuditLogSumOrderByAggregateInput
 }
 
 export type AuditLogScalarWhereWithAggregatesInput = {
@@ -321,6 +379,8 @@ export type AuditLogScalarWhereWithAggregatesInput = {
   storeId?: Prisma.UuidNullableWithAggregatesFilter<"AuditLog"> | string | null
   correlationId?: Prisma.StringNullableWithAggregatesFilter<"AuditLog"> | string | null
   metadata?: Prisma.JsonNullableWithAggregatesFilter<"AuditLog">
+  theme?: Prisma.EnumAuditThemeNullableWithAggregatesFilter<"AuditLog"> | $Enums.AuditTheme | null
+  sequence?: Prisma.BigIntNullableWithAggregatesFilter<"AuditLog"> | bigint | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AuditLog"> | Date | string
 }
 
@@ -337,6 +397,8 @@ export type AuditLogCreateInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutAuditLogsInput
 }
@@ -355,6 +417,8 @@ export type AuditLogUncheckedCreateInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
 }
 
@@ -371,6 +435,8 @@ export type AuditLogUpdateInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutAuditLogsNestedInput
 }
@@ -389,6 +455,8 @@ export type AuditLogUncheckedUpdateInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -406,6 +474,8 @@ export type AuditLogCreateManyInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
 }
 
@@ -422,6 +492,8 @@ export type AuditLogUpdateManyMutationInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -439,6 +511,8 @@ export type AuditLogUncheckedUpdateManyInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -466,7 +540,13 @@ export type AuditLogCountOrderByAggregateInput = {
   storeId?: Prisma.SortOrder
   correlationId?: Prisma.SortOrder
   metadata?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
+  sequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type AuditLogAvgOrderByAggregateInput = {
+  sequence?: Prisma.SortOrder
 }
 
 export type AuditLogMaxOrderByAggregateInput = {
@@ -480,6 +560,8 @@ export type AuditLogMaxOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   correlationId?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
+  sequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -494,7 +576,13 @@ export type AuditLogMinOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   storeId?: Prisma.SortOrder
   correlationId?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
+  sequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type AuditLogSumOrderByAggregateInput = {
+  sequence?: Prisma.SortOrder
 }
 
 export type AuditLogCreateNestedManyWithoutUserInput = {
@@ -543,6 +631,18 @@ export type EnumAuditActionFieldUpdateOperationsInput = {
   set?: $Enums.AuditAction
 }
 
+export type NullableEnumAuditThemeFieldUpdateOperationsInput = {
+  set?: $Enums.AuditTheme | null
+}
+
+export type NullableBigIntFieldUpdateOperationsInput = {
+  set?: bigint | number | null
+  increment?: bigint | number
+  decrement?: bigint | number
+  multiply?: bigint | number
+  divide?: bigint | number
+}
+
 export type AuditLogCreateWithoutUserInput = {
   id?: string
   action: $Enums.AuditAction
@@ -556,6 +656,8 @@ export type AuditLogCreateWithoutUserInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
 }
 
@@ -572,6 +674,8 @@ export type AuditLogUncheckedCreateWithoutUserInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
 }
 
@@ -618,6 +722,8 @@ export type AuditLogScalarWhereInput = {
   storeId?: Prisma.UuidNullableFilter<"AuditLog"> | string | null
   correlationId?: Prisma.StringNullableFilter<"AuditLog"> | string | null
   metadata?: Prisma.JsonNullableFilter<"AuditLog">
+  theme?: Prisma.EnumAuditThemeNullableFilter<"AuditLog"> | $Enums.AuditTheme | null
+  sequence?: Prisma.BigIntNullableFilter<"AuditLog"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"AuditLog"> | Date | string
 }
 
@@ -634,6 +740,8 @@ export type AuditLogCreateManyUserInput = {
   storeId?: string | null
   correlationId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: $Enums.AuditTheme | null
+  sequence?: bigint | number | null
   createdAt?: Date | string
 }
 
@@ -650,6 +758,8 @@ export type AuditLogUpdateWithoutUserInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -666,6 +776,8 @@ export type AuditLogUncheckedUpdateWithoutUserInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -682,6 +794,8 @@ export type AuditLogUncheckedUpdateManyWithoutUserInput = {
   storeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  theme?: Prisma.NullableEnumAuditThemeFieldUpdateOperationsInput | $Enums.AuditTheme | null
+  sequence?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -701,6 +815,8 @@ export type AuditLogSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   storeId?: boolean
   correlationId?: boolean
   metadata?: boolean
+  theme?: boolean
+  sequence?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.AuditLog$userArgs<ExtArgs>
 }, ExtArgs["result"]["auditLog"]>
@@ -719,6 +835,8 @@ export type AuditLogSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   storeId?: boolean
   correlationId?: boolean
   metadata?: boolean
+  theme?: boolean
+  sequence?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.AuditLog$userArgs<ExtArgs>
 }, ExtArgs["result"]["auditLog"]>
@@ -737,6 +855,8 @@ export type AuditLogSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   storeId?: boolean
   correlationId?: boolean
   metadata?: boolean
+  theme?: boolean
+  sequence?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.AuditLog$userArgs<ExtArgs>
 }, ExtArgs["result"]["auditLog"]>
@@ -755,10 +875,12 @@ export type AuditLogSelectScalar = {
   storeId?: boolean
   correlationId?: boolean
   metadata?: boolean
+  theme?: boolean
+  sequence?: boolean
   createdAt?: boolean
 }
 
-export type AuditLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "actorUserId" | "action" | "targetType" | "targetId" | "oldValues" | "newValues" | "ipAddress" | "userAgent" | "organizationId" | "storeId" | "correlationId" | "metadata" | "createdAt", ExtArgs["result"]["auditLog"]>
+export type AuditLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "actorUserId" | "action" | "targetType" | "targetId" | "oldValues" | "newValues" | "ipAddress" | "userAgent" | "organizationId" | "storeId" | "correlationId" | "metadata" | "theme" | "sequence" | "createdAt", ExtArgs["result"]["auditLog"]>
 export type AuditLogInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.AuditLog$userArgs<ExtArgs>
 }
@@ -788,6 +910,8 @@ export type $AuditLogPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     storeId: string | null
     correlationId: string | null
     metadata: runtime.JsonValue | null
+    theme: $Enums.AuditTheme | null
+    sequence: bigint | null
     createdAt: Date
   }, ExtArgs["result"]["auditLog"]>
   composites: {}
@@ -1226,6 +1350,8 @@ export interface AuditLogFieldRefs {
   readonly storeId: Prisma.FieldRef<"AuditLog", 'String'>
   readonly correlationId: Prisma.FieldRef<"AuditLog", 'String'>
   readonly metadata: Prisma.FieldRef<"AuditLog", 'Json'>
+  readonly theme: Prisma.FieldRef<"AuditLog", 'AuditTheme'>
+  readonly sequence: Prisma.FieldRef<"AuditLog", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"AuditLog", 'DateTime'>
 }
     

@@ -93,12 +93,68 @@ const stockOf = async (id: string) => (await db.product.findUniqueOrThrow({ wher
 
 test('updateSale no anula: responde 400 y no toca la venta, el stock ni la auditoría', async () => {
   const sale = await sell('PENDING');
+  const logged = await db.auditLog.count({ where: { targetId: sale.id } });
   const result = await updateSale(sale.id, { status: 'CANCELLED' });
   assert.equal(result.status, 400, result.message);
   assert.match(result.message, /anular/);
   assert.equal((await saleRow(sale.id)).status, 'PENDING');
   assert.equal(await stockOf(sale.productId), 18);
-  assert.equal(await db.auditLog.count({ where: { targetId: sale.id } }), 0);
+  assert.equal(await db.auditLog.count({ where: { targetId: sale.id } }), logged);
+});
+
+const logOf = (targetId: string, event: string) =>
+  db.auditLog.findMany({ where: { targetId, metadata: { path: ['event'], equals: event } } });
+
+test('la venta y el abono de la web dejan su registro igual que la app, con canal web', async () => {
+  const sale = await sell('PENDING');
+  await pay(sale.id, 500);
+
+  const [created] = await logOf(sale.id, 'sale.created');
+  assert.equal(created?.actorUserId, userId);
+  assert.equal(created?.storeId, storeId);
+  assert.equal(created?.theme, 'SALES');
+  assert.notEqual(created?.sequence, null);
+  assert.deepEqual(created?.metadata, { event: 'sale.created', channel: 'WEB' });
+  assert.deepEqual(
+    { ...(created?.newValues as Record<string, unknown>), saleDate: null, dueDate: null, cashRegisterId: null, shiftId: null },
+    {
+      saleNumber: (await saleRow(sale.id)).saleNumber,
+      status: 'PENDING',
+      userId,
+      storeId,
+      cashRegisterId: null,
+      shiftId: null,
+      sellerId,
+      customerId: null,
+      saleDate: null,
+      dueDate: null,
+      notes: null,
+      total: 2000,
+      items: [{ productId: sale.productId, unitMeasureId: null, quantity: 2, unitPrice: 1000, unitCost: 600, subtotal: 2000 }],
+      payments: [],
+    },
+  );
+
+  const payments = await db.auditLog.findMany({
+    where: { organizationId, metadata: { path: ['event'], equals: 'sale_payment.created' } },
+  });
+  const abono = payments.find((row) => (row.newValues as { saleId?: string }).saleId === sale.id);
+  assert.equal(abono?.theme, 'SALES');
+  assert.deepEqual(abono?.metadata, { event: 'sale_payment.created', channel: 'WEB' });
+  assert.equal((abono?.newValues as { amount?: number }).amount, 500);
+});
+
+test('editar una venta deja sale.updated con solo lo que cambió; guardarla igual no deja registro', async () => {
+  const sale = await sell('PENDING');
+
+  assert.equal((await updateSale(sale.id, { notes: 'Entregar el lunes' })).status, 200);
+  assert.equal((await updateSale(sale.id, { notes: 'Entregar el lunes' })).status, 200);
+
+  const rows = await logOf(sale.id, 'sale.updated');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.theme, 'SALES');
+  assert.deepEqual(rows[0]?.oldValues, { notes: null });
+  assert.deepEqual(rows[0]?.newValues, { notes: 'Entregar el lunes' });
 });
 
 test('una venta anulada no vuelve a otro estado', async () => {

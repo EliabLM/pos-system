@@ -1,6 +1,7 @@
 import { CashShiftStatus, MembershipRole, type Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
+import { auditChange } from './audit.js';
 import { ACTIVE_MEMBERSHIP_WHERE } from './membership-rules.js';
 import { cancelShiftPendingSales } from './pending-sales.js';
 import { expectedCash, lockShift } from './shift-cash.js';
@@ -21,7 +22,7 @@ export async function lockOwnShift(
   tx: Prisma.TransactionClient,
   actor: Actor,
   { storeId }: { storeId?: string } = {},
-): Promise<{ id: string; status: CashShiftStatus } | null> {
+): Promise<{ id: string; status: CashShiftStatus; cashRegisterId: string } | null> {
   const shift = await tx.cashShift.findFirst({
     where: {
       organizationId: actor.organizationId,
@@ -29,12 +30,14 @@ export async function lockOwnShift(
       status: NOT_CLOSED,
       ...(storeId ? { cashRegister: { storeId, isDeleted: false } } : {}),
     },
-    select: { id: true },
+    select: { id: true, cashRegisterId: true },
   });
   if (!shift) return null;
   const [locked] = await tx.$queryRaw<{ status: CashShiftStatus }[]>`
     SELECT "status"::text AS "status" FROM "cash_shifts" WHERE "id" = ${shift.id}::uuid FOR SHARE`;
-  return locked && locked.status !== CashShiftStatus.CLOSED ? { id: shift.id, status: locked.status } : null;
+  return locked && locked.status !== CashShiftStatus.CLOSED
+    ? { id: shift.id, status: locked.status, cashRegisterId: shift.cashRegisterId }
+    : null;
 }
 
 async function isActiveOwner(db: Pick<Prisma.TransactionClient, 'membership'>, actor: Actor): Promise<boolean> {
@@ -85,17 +88,23 @@ export async function countShift(
 
   const counted = toMoney(input.countedCash);
   const expected = await expectedCash(tx, shift);
-  return tx.cashShift.update({
-    where: { id: shift.id },
-    data: {
-      status: CashShiftStatus.CLOSING,
-      countedCash: counted,
-      expectedCash: expected,
-      difference: counted.minus(expected),
-      forced,
-    },
-    include: shiftInclude,
-  });
+  const change = {
+    status: CashShiftStatus.CLOSING,
+    countedCash: counted,
+    expectedCash: expected,
+    difference: counted.minus(expected),
+    forced,
+  };
+  const updated = await tx.cashShift.update({ where: { id: shift.id }, data: change, include: shiftInclude });
+  await auditChange(
+    tx,
+    actor,
+    'shift.counted',
+    { targetType: 'cash_shift', targetId: shift.id, storeId: updated.cashRegister.storeId },
+    shift,
+    change,
+  );
+  return updated;
 }
 
 export async function closeShift(
@@ -111,17 +120,22 @@ export async function closeShift(
   if (!shift.difference?.isZero() && !note) throw new RuleError('INVALID', NOTE_REQUIRED_MESSAGE);
 
   const cancelledPendingSales = await cancelShiftPendingSales(tx, actor, shift.id);
-  const closed = await tx.cashShift.update({
-    where: { id: shift.id },
-    data: {
-      status: CashShiftStatus.CLOSED,
-      forced: shift.forced || forced,
-      closedById: actor.userId,
-      closedAt: new Date(),
-      closingNote: note,
-    },
-    include: shiftInclude,
-  });
+  const change = {
+    status: CashShiftStatus.CLOSED,
+    forced: shift.forced || forced,
+    closedById: actor.userId,
+    closedAt: new Date(),
+    closingNote: note,
+  };
+  const closed = await tx.cashShift.update({ where: { id: shift.id }, data: change, include: shiftInclude });
+  await auditChange(
+    tx,
+    actor,
+    'shift.closed',
+    { targetType: 'cash_shift', targetId: shift.id, storeId: closed.cashRegister.storeId },
+    shift,
+    change,
+  );
   return { ...closed, cancelledPendingSales };
 }
 

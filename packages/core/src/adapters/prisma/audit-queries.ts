@@ -3,7 +3,13 @@ import type { Actor, EntryChannel } from '../../domain/actor.js';
 import { businessDayBounds, businessDayStart } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
-import { costChangeProductIds, describeAuditEntry, EVENT_LABELS } from './audit-descriptions.js';
+import {
+  costChangeProductIds,
+  describeAuditEntry,
+  EVENT_LABELS,
+  referencedIds,
+  UNKNOWN_EVENT_LABEL,
+} from './audit-descriptions.js';
 import type { AuditEvent } from './audit.js';
 
 export { AUDIT_EVENTS, type AuditEvent } from './audit.js';
@@ -28,12 +34,16 @@ export interface AuditLogFilters {
   to?: string | undefined;
 }
 
-type AuditReadDb = Pick<PrismaClient, 'auditLog' | 'product' | 'user'>;
+type AuditReadDb = Pick<PrismaClient, 'auditLog' | 'product' | 'user' | 'sale' | 'cashRegister'>;
 
 const include = { user: { select: { id: true, name: true } } } satisfies Prisma.AuditLogInclude;
 type Row = Prisma.AuditLogGetPayload<{ include: typeof include }>;
 
-const NEWEST_FIRST = [{ createdAt: 'desc' }, { id: 'desc' }] satisfies Prisma.AuditLogOrderByWithRelationInput[];
+const NEWEST_FIRST = [
+  { sequence: { sort: 'desc', nulls: 'last' } },
+  { createdAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.AuditLogOrderByWithRelationInput[];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -65,7 +75,11 @@ function channelOf(metadata: Record<string, unknown>): Pick<AuditEntryView, 'cha
 async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<AuditEntryView[]> {
   const targetIds = (type: string) =>
     rows.flatMap((row) => (row.targetType === type && row.targetId ? [row.targetId] : []));
-  const [products, users] = await Promise.all([
+  const valuesOf = (key: 'saleId' | 'cashRegisterId') =>
+    rows.flatMap((row) => [...referencedIds(row.newValues, key), ...referencedIds(row.oldValues, key)]);
+  const saleIds = [...new Set([...targetIds('sale'), ...valuesOf('saleId')])];
+  const registerIds = [...new Set(valuesOf('cashRegisterId'))];
+  const [products, users, sales, registers] = await Promise.all([
     db.product.findMany({
       where: {
         id: { in: [...targetIds('product'), ...rows.flatMap((row) => costChangeProductIds(row.newValues))] },
@@ -77,23 +91,42 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
       where: { id: { in: targetIds('user') }, memberships: { some: { organizationId: actor.organizationId } } },
       select: { id: true, name: true },
     }),
+    saleIds.length === 0
+      ? []
+      : db.sale.findMany({
+          where: { id: { in: saleIds }, organizationId: actor.organizationId },
+          select: { id: true, saleNumber: true, total: true },
+        }),
+    registerIds.length === 0
+      ? []
+      : db.cashRegister.findMany({
+          where: { id: { in: registerIds }, organizationId: actor.organizationId },
+          select: { id: true, name: true },
+        }),
   ]);
   const names = new Map([...products, ...users].map((target) => [target.id, target.name]));
+  const saleById = new Map(sales.map((sale) => [sale.id, { saleNumber: sale.saleNumber, total: sale.total.toNumber() }]));
+  const registerById = new Map(registers.map((register) => [register.id, register.name]));
 
   return rows.map((row) => {
     const metadata = asObject(row.metadata);
-    const event = typeof metadata.event === 'string' ? (metadata.event as AuditEvent) : null;
+    const code = typeof metadata.event === 'string' ? metadata.event : null;
+    const event = code && code in EVENT_LABELS ? (code as AuditEvent) : null;
+    const [registerId] = [...referencedIds(row.newValues, 'cashRegisterId'), ...referencedIds(row.oldValues, 'cashRegisterId')];
     return {
       id: row.id,
       createdAt: row.createdAt,
       event,
-      eventLabel: (event && EVENT_LABELS[event]) ?? null,
+      eventLabel: event ? EVENT_LABELS[event] : UNKNOWN_EVENT_LABEL,
       description: describeAuditEntry({
         event,
         targetName: (row.targetId && names.get(row.targetId)) || null,
         oldValues: row.oldValues,
         newValues: row.newValues,
         productNames: names,
+        sales: saleById,
+        targetId: row.targetId,
+        registerName: (registerId && registerById.get(registerId)) || null,
       }),
       user: row.user,
       ...channelOf(metadata),

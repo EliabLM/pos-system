@@ -132,7 +132,7 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
   const assistantAudit = (tenant: Tenant, event: string) =>
     db().auditLog.findMany({
       where: { organizationId: tenant.organization.id, metadata: { path: ['event'], equals: event } },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { sequence: 'asc' },
     });
 
   const newMember = async (tenant: Tenant, label: string, role: 'ADMIN' | 'OWNER' = 'ADMIN') => {
@@ -240,12 +240,16 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(again).toEqual(done);
       expect(await db().cashShift.count({ where: open })).toBe(1);
 
-      const [entry] = await assistantAudit(alpha, 'assistant.shift_opened');
+      const [entry, ...others] = await assistantAudit(alpha, 'shift.opened');
+      expect(others).toEqual([]);
+      expect(await assistantAudit(alpha, 'assistant.shift_opened')).toEqual([]);
       expect(entry).toMatchObject({
         actorUserId: alpha.admin.id,
         action: 'CREATE',
+        theme: 'CASH',
+        newValues: { base: expect.any(Number), cashRegisterId: expect.any(String) },
         metadata: {
-          event: 'assistant.shift_opened',
+          event: 'shift.opened',
           channel: 'ASSISTANT',
           assistant: { clientId: ASSISTANT_CLIENT_ID, name: ASSISTANT_NAME },
         },
@@ -323,7 +327,9 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(sale.seller.userId).toBe(alpha.admin.id);
       expect(sale.salePayments.map((payment) => payment.paymentMethodId)).toEqual([alphaShop.cash]);
 
-      const audits = await assistantAudit(alpha, 'assistant.sale_created');
+      expect(await assistantAudit(alpha, 'assistant.sale_created')).toEqual([]);
+      const audits = (await assistantAudit(alpha, 'sale.created')).filter((row) => row.targetId === sale.id);
+      expect(audits).toHaveLength(1);
       expect(audits.at(-1)).toMatchObject({
         actorUserId: alpha.admin.id,
         targetId: sale.id,
@@ -564,8 +570,10 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(done.data).toMatchObject({ kind: 'payment', saleNumber, amount: 10_000, balance: 15_000 });
       expect(await confirm(client, prepared.key)).toEqual(done);
       expect(await db().salePayment.count({ where: { saleId: created.data.saleId as string } })).toBe(1);
-      expect((await assistantAudit(alpha, 'assistant.payment_added')).at(-1)).toMatchObject({
+      expect(await assistantAudit(alpha, 'assistant.payment_added')).toEqual([]);
+      expect((await assistantAudit(alpha, 'sale_payment.created')).at(-1)).toMatchObject({
         actorUserId: alpha.admin.id,
+        newValues: { saleId: created.data.saleId, amount: 10_000 },
         metadata: { channel: 'ASSISTANT' },
       });
 
@@ -591,8 +599,10 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(done.data).toMatchObject({ kind: 'movement', type: 'DEPOSIT', amount: 50_000 });
       expect(await confirm(client, prepared.key)).toEqual(done);
       expect(await db().cashMovement.count({ where: movements })).toBe(1);
-      expect((await assistantAudit(beta, 'assistant.cash_movement_recorded')).at(-1)).toMatchObject({
+      expect(await assistantAudit(beta, 'assistant.cash_movement_recorded')).toEqual([]);
+      expect((await assistantAudit(beta, 'cash_movement.created')).at(-1)).toMatchObject({
         actorUserId: member.id,
+        newValues: { type: 'DEPOSIT', amount: 50_000, reason: 'Cambio' },
         metadata: { channel: 'ASSISTANT' },
       });
 

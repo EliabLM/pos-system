@@ -2,6 +2,17 @@
 
 Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Auditoría** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
 
+Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 y #601 el resto. La pantalla y el nombre cambian en #602.
+
+## Formato de la Bitácora (#599)
+
+- **Código** `<entidad>.<verbo>` en `metadata.event`; la entidad en `target_type` y su id en `target_id`.
+- **Tema** (`theme`): cada código declara el suyo junto al código, en `audit.ts`: `SALES` (Ventas), `CASH` (Caja), `INVENTORY` (Inventario), `PURCHASES` (Compras), `EXPENSES` (Gastos), `CATALOG` (Catálogo), `USERS` (Usuarios) o `BUSINESS` (Negocio). Se guarda en la fila al escribirla.
+- **Secuencia** (`sequence`): número propio de la Bitácora, que da el orden real de escritura aunque varias filas de una transacción compartan la hora. La lista sale por secuencia, de la más nueva a la más vieja. Las filas anteriores a #599 no tienen tema ni secuencia (la migración `20261220120000_audit_logs_theme_and_sequence` no las toca) y salen después, por fecha.
+- **Antes y después**: de un alta, todos los datos en `new_values`; de un borrado, todos en `old_values`; de un cambio, solo los campos que cambiaron, en los dos. Un guardado sin cambios no deja registro (`auditChange`).
+- **Ids, no nombres ni correos.** Montos en número, fechas en ISO 8601. Los nombres se buscan al leer.
+- Lo ya escrito no se reescribe. Un código que la lectura no conoce sale como «Hizo un cambio».
+
 ## Eventos
 
 El nombre del evento va en `metadata.event`; `action` usa el valor más cercano del enum `audit_action`.
@@ -17,9 +28,20 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones y desconecta sus asistentes) | número de sesiones cerradas y de asistentes desconectados; nunca la contraseña |
 | `user.removed` | El propietario da de baja a una persona (#402) | rol y tienda que tenía |
 | `user.restored` | El propietario restaura a una persona dada de baja (#402), por la API | rol y tienda con que vuelve |
-| `sale.cancelled` | Se anula una venta | número, total, estado anterior, motivo |
-| `sale.discount_applied` | El propietario vende por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
-| `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | precio de lista, precio aplicado, cantidad |
+| `sale.created` | Se registra una venta, por la web, la app, la venta rápida, el asistente o al aprobar una sin stock (#599) | todos sus datos: número, estado, quién la vendió (`userId`), tienda, caja, turno, vendedor, cliente, fechas, nota, total, ítems (con su costo) y pagos |
+| `sale.updated` | El propietario edita una venta en la web (#599); si no cambia nada, no se registra | solo lo que cambió: cliente, estado, vencimiento, fecha de pago o nota |
+| `sale.cancelled` | Se anula una venta | antes y después del estado, la fecha de anulación y la nota, y el motivo (desde #599; antes: número, total, estado anterior y motivo) |
+| `sale.discount_applied` | El propietario vende por debajo del precio de lista | antes: el precio de lista de cada línea; después: el precio aplicado y la cantidad (desde #599; antes iban juntos en `new_values`) |
+| `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | igual que el descuento |
+| `sale.approval_requested` | El administrador envía una venta sin stock para aprobación | todos los datos de la venta pendiente y lo que falta de stock (desde #599) |
+| `sale.approval_approved` | El propietario aprueba una venta sin stock, al decidir o al vender él mismo | antes: el stock de cada producto con Entrada automática; después: la venta y esas entradas |
+| `sale_payment.created` | Se registra un abono (#599) | venta, medio de pago, monto, referencia, nota, fecha, turno y caja |
+| `sale_payment.updated` | Se corrige un abono (#599); si no cambia nada, no se registra | solo lo que cambió |
+| `sale_payment.deleted` | Se borra un abono (#599) | todos sus datos |
+| `shift.opened` | Se abre un turno (#599) | caja, base, base propuesta y diferencia |
+| `shift.counted` | Se cuenta el efectivo del cierre, también en el cierre forzado (#599) | antes y después del estado, contado, esperado, diferencia y si es forzado |
+| `shift.closed` | Se cierra el turno (#599) | antes y después del estado, quién lo cerró, cuándo, la nota y si es forzado |
+| `cash_movement.created` | Un ingreso o un retiro de caja, o la devolución del efectivo al anular (#599) | turno, caja, tipo, monto, motivo (y la venta en una devolución) |
 | `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
 | `purchase.received` | Se recibe una compra (#394) | número de compra, total y, en `costChanges`, el costo promedio anterior y el nuevo de cada producto cuyo costo cambió (#598); si ninguno cambió, no lleva `costChanges`. La descripción los muestra con el nombre del producto |
 | `purchase.cancelled` | Se cancela una compra pendiente (#394) | número de compra, total, motivo |
@@ -32,6 +54,8 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `expense.deleted` | El propietario borra un gasto (#574), borrado lógico | cómo estaba: fecha, monto, categoría, medio de pago, tienda, nota |
 
 Las ventas, compras y anulaciones que mueven inventario no generan `stock.adjusted`: ya quedan en `stock_movements`.
+
+Los eventos `assistant.sale_created`, `assistant.payment_added`, `assistant.shift_opened` y `assistant.cash_movement_recorded` (#334) ya no se escriben desde #599: lo que hace el asistente queda con el mismo código que lo de una persona y el canal `ASSISTANT`. Los registros viejos se siguen leyendo.
 
 ## Canal
 
@@ -64,21 +88,24 @@ Cada entrada trae `createdAt`, `event`, `eventLabel`, `description`, `user`, `ch
 `audit(db, actor, evento, datos)` en `packages/core/src/adapters/prisma/audit.ts` (`@pos/core/audit`).
 
 - En los cambios propios de la app se llama con el cliente de la transacción: si la auditoría falla, el cambio no se guarda.
-- En sesiones e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación.
+- En sesiones e invitaciones, que escribe Better Auth, se usa `auditSafely`: un fallo se registra en el log y no tumba el ingreso ni la invitación. Es la única excepción (ADR 0019 y 0065).
+- Un cambio se registra con `auditChange(db, actor, evento, datos, antes, después)`: compara los dos, guarda solo lo que cambió y no escribe nada si no cambió nada. `auditValues` pasa los decimales a número y las fechas a ISO.
 
-Una acción sensible nueva debe llamar a `audit` y tener su caso en `src/actions/audit/audit-events.db.test.ts`. Su nombre y su descripción en español van en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`).
+Un código nuevo va en `EVENTS` de `audit.ts` con su acción y su tema, y su nombre y su descripción en español en `packages/core/src/adapters/prisma/audit-descriptions.ts`, que usan la web y la API (`@pos/core/audit-queries`).
+
+**Prueba de cobertura** (`pos-system-server/src/audit/bitacora-coverage.test.ts`): recorre cada función que exporta un adaptador del núcleo y falla si alguna no está clasificada como escritura con sus eventos, pendiente, excepción de Better Auth, paso de otra escritura o lectura. Las escrituras que aún no registran nada están en `PENDING`, con el issue que las cubre (#600 o #601) y su tema: la lista no puede crecer ni tener una escritura de dinero (Ventas o Caja). Las pruebas contra Postgres del dinero están en `pos-system-server/src/audit/bitacora-money.db.test.ts`.
 
 ## Consulta en la base de datos
 
 Para soporte, con el id de la organización:
 
 ```sql
-SELECT a.created_at, u.name AS usuario, a.metadata->>'event' AS evento,
+SELECT a.sequence, a.created_at, u.name AS usuario, a.metadata->>'event' AS evento, a.theme,
        a.target_type, a.target_id, a.old_values, a.new_values
 FROM audit_logs a
 LEFT JOIN users u ON u.id = a.actor_user_id
 WHERE a.organization_id = '<organization_id>'
-ORDER BY a.created_at DESC
+ORDER BY a.sequence DESC NULLS LAST, a.created_at DESC
 LIMIT 100;
 ```
 

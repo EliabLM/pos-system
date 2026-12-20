@@ -3,7 +3,6 @@ import type { Actor, AssistantChannel } from '../../domain/actor.js';
 import { businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { foldName, matchByName } from '../../domain/name-match.js';
-import { audit } from './audit.js';
 import { customerWhere } from './customers.js';
 import {
   approvePendingSale,
@@ -748,12 +747,6 @@ async function confirmSale(tx: Tx, actor: AssistantActor, operation: SaleOperati
       : { ...(await createSale(tx, actor, input)), entries: [] };
   const sale = await findSale(tx, actor, created.id);
   if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
-  await audit(tx, actor, 'assistant.sale_created', {
-    targetType: 'sale',
-    targetId: sale.id,
-    storeId: sale.storeId,
-    newValues: { saleNumber: sale.saleNumber, total: sale.total.toNumber(), status: sale.status },
-  });
   return {
     kind: 'sale',
     saleId: sale.id,
@@ -822,12 +815,6 @@ export async function confirmAssistantOperation(
       const sale = await findSale(tx, actor, operation.saleId);
       if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
       const method = sale.salePayments.find((one) => one.id === payment.id)?.paymentMethod.name ?? '';
-      await audit(tx, actor, 'assistant.payment_added', {
-        targetType: 'sale_payment',
-        targetId: payment.id,
-        storeId: sale.storeId,
-        newValues: { saleNumber: sale.saleNumber, amount: operation.amount, balance: sale.balance.toNumber() },
-      });
       return {
         kind: 'payment',
         saleId: sale.id,
@@ -839,12 +826,6 @@ export async function confirmAssistantOperation(
     }
     case 'opening': {
       const shift = await openShift(tx, actor, { cashRegisterId: operation.cashRegisterId, base: operation.base });
-      await audit(tx, actor, 'assistant.shift_opened', {
-        targetType: 'cash_shift',
-        targetId: shift.id,
-        storeId: shift.cashRegister.store.id,
-        newValues: { cashRegister: shift.cashRegister.name, base: operation.base },
-      });
       return {
         kind: 'opening',
         shiftId: shift.id,
@@ -861,13 +842,7 @@ export async function confirmAssistantOperation(
       });
       const shift = await tx.cashShift.findFirstOrThrow({
         where: { id: operation.shiftId, organizationId: actor.organizationId },
-        select: { cashRegister: { select: { name: true, storeId: true } } },
-      });
-      await audit(tx, actor, 'assistant.cash_movement_recorded', {
-        targetType: 'cash_movement',
-        targetId: movement.id,
-        storeId: shift.cashRegister.storeId,
-        newValues: { type: operation.type, amount: operation.amount, reason: operation.reason },
+        select: { cashRegister: { select: { name: true } } },
       });
       return {
         kind: 'movement',
