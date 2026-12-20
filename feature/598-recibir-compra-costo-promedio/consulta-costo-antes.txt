@@ -1,0 +1,7 @@
+Consulta: SELECT p.name, p.sku, p.current_stock, p.cost_price FROM products p JOIN organizations o ON o.id = p.organization_id WHERE o.name = 'Pos Demo Org' AND p.sku = 'SKU002'
+
+    name    |  sku   | current_stock | cost_price 
+------------+--------+---------------+------------
+ Producto B | SKU002 |            49 |   12000.00
+(1 row)
+
