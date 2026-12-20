@@ -1,0 +1,7 @@
+Consulta: SELECT s.id AS turno_existe, r.name AS caja, s.opened_at AS abierto, s.status FROM audit_logs a JOIN cash_shifts s ON s.id::text = a.new_values->>'shiftId' AND s.organization_id = a.organization_id JOIN cash_registers r ON r.id = s.cash_register_id WHERE a.metadata->>'event' = 'sale.created'
+
+             turno_existe             |  caja  |          abierto           | status 
+--------------------------------------+--------+----------------------------+--------
+ 01a293c5-c5ac-7b21-8553-3c3bef8963b3 | Caja 2 | 2026-12-20 09:05:41.675-05 | OPEN
+(1 row)
+
