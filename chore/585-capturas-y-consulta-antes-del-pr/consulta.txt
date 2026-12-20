@@ -1,0 +1,14 @@
+Consulta: SELECT sku, name, current_stock, min_stock FROM products ORDER BY sku
+
+  sku   |       name        | current_stock | min_stock 
+--------+-------------------+---------------+-----------
+ SKU001 | Producto A        |            98 |        10
+ SKU001 | Producto A        |            12 |         2
+ SKU002 | Producto B        |            49 |         5
+ SKU003 | Producto C        |             3 |         5
+ SKU004 | Producto D        |             0 |         2
+ SKU005 | Producto E        |           200 |         0
+ SKU006 | Producto Inactivo |            30 |         5
+ SKU007 | Producto Borrado  |            20 |         5
+(8 rows)
+
