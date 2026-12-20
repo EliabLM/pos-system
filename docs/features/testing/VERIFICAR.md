@@ -24,6 +24,7 @@ App de POS lista
 - Tarda de 30 s a unos minutos según el estado de `node_modules`. La web corre con `next dev`: la primera visita a cada pantalla compila, y las capturas muestran el indicador de Next abajo a la izquierda.
 - El registro de lo que pasa queda en `~/.local/state/pos-verificar/<puerto>.log` (`POS_VERIFICAR_ESTADO` cambia la carpeta).
 - Dos verificaciones a la vez no caben: el puerto es uno. Para sacar el «antes» de un commit base, apaga la primera, cambia de commit y vuelve a correr el comando.
+- Para sacar las capturas y consultar la base: [EVIDENCIA.md](./EVIDENCIA.md).
 
 ## Qué levanta
 
