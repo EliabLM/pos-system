@@ -2,7 +2,7 @@
 
 Desde #27, las acciones sensibles dejan una fila en `audit_logs` con quién la hizo, en qué organización y los datos clave. El propietario las consulta en **Bitácora** (`/dashboard/audit`) o por la API, solo las de su organización. El administrador no tiene acceso.
 
-Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 el catálogo, el inventario, las compras, los gastos, los usuarios y el negocio; #601 las exportaciones a Excel, los intentos fallidos de entrar y las invitaciones sin correo. La pantalla y el nombre cambian en #602 (la app, en #603).
+Desde #599 (spec #596) esta tabla es la base de la **Bitácora** ([ADR 0065](../../adr/0065-toda-escritura-deja-su-registro-en-la-bitacora.md)): toda escritura del núcleo deja su registro en la misma transacción, o no se hace. #599 cubre el dinero (ventas, abonos, turnos y caja); #600 el catálogo, el inventario, las compras, los gastos, los usuarios y el negocio; #601 las exportaciones a Excel, los intentos fallidos de entrar y las invitaciones sin correo. La pantalla y el nombre cambian en #602 (web) y #603 (app).
 
 ## Formato de la Bitácora (#599)
 
@@ -108,6 +108,18 @@ Los intentos que corta el límite por IP (429) no llegan a Better Auth y no se r
 - **Filtros** (en la URL: `theme`, `who`, `from`, `to`): sobre qué (los ocho temas), quién (una persona, también una dada de baja, o el asistente) y fechas en días de Colombia (con los atajos de los reportes). Funcionan juntos y «Quitar filtros» los limpia. Un filtro sin resultados dice «No hay registros con estos filtros».
 - **Detalle:** al tocar una fila se abre un panel con quién, cuándo, sobre qué y, por cada campo, el antes y el después (de un alta o un borrado, todos sus datos). Los ids salen como el nombre de hoy («Ya no existe» si se borró), los montos en pesos, las fechas en hora de Colombia y un dato personal como «Dato personal». Si el registro tiene una venta, un producto o una compra que aún existe, un botón abre su detalle.
 - Un código que no se conoce, y un registro viejo sin código del formato nuevo, se leen «Hizo un cambio».
+- Cuando no se encuentra lo afectado (un vendedor borrado, por ejemplo), la descripción de la fila dice «Dato personal» si su nombre es un `***`, y «—» si no tiene nombre; nunca los asteriscos (#603).
+
+## La pantalla de la app (#603)
+
+**Bitácora del negocio**, solo del propietario: un botón en Perfil abre la pantalla (`/audit`). El administrador no ve el botón y, si llega a la ruta, vuelve al inicio (la API ya le responde 403). Es la misma Bitácora que la de la web ([ADR 0066](../../adr/0066-la-web-y-la-app-tienen-las-mismas-funciones.md)) sobre la misma API, con los mismos datos:
+
+- **Lista:** por día (Hoy, Ayer, la fecha) de lo más reciente a lo más antiguo, con la hora, quién (igual que en la web: «Asistente (nombre, dominio)», «Persona eliminada», «Alguien sin sesión»), qué hizo, sobre qué y los datos clave. Se piden 30 y «Cargar más» trae las siguientes por cursor. Un registro sin código conocido se lee «Hizo un cambio».
+- **Filtros** en una hoja que se abre con «Filtros (n)»: fechas (Desde y Hasta, DD/MM/AAAA, días de Colombia), sobre qué (los ocho temas) y quién (una persona, también una dada de baja, o el asistente). Se aplican juntos con «Aplicar» y «Quitar filtros» los limpia. Las personas salen de dos lecturas de `GET /api/v1/users` (las activas y desactivadas, y `status=deleted`). Una fecha mal escrita, o un Desde posterior al Hasta, no se aplica.
+- **Detalle** en su pantalla (`/audit/[id]`): quién, cuándo, sobre qué, la descripción y, por cada campo, el antes y el después («—» donde no había nada); de un alta, «Datos guardados»; de un borrado, «Datos que tenía». Un dato personal sale como «Dato personal».
+- **Enlace:** un botón «Ver la venta», «Ver el producto» o «Ver la compra» abre la pantalla de la app de esa venta, ese producto o esa compra. La app tiene las tres; sin `link` no hay botón.
+
+Las pruebas están en `pos-system-app/src/features/audit/audit.test.tsx`.
 
 ## Consulta por la API
 

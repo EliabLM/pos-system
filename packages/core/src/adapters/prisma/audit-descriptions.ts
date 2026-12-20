@@ -210,7 +210,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
   const entity = entry.event ? ENTITY_EVENT.exec(entry.event) : null;
   if (entity) {
     const values = entity[2] === 'deleted' ? before : after;
-    const label = entry.targetName ?? (typeof values.name === 'string' ? values.name : '—');
+    const label = entry.targetName ?? (typeof values.name === 'string' ? formatAuditValue('name', values.name, new Map()) : '—');
     return entity[2] === 'updated' ? `${label}: ${changesText(before, after, names ?? new Map())}` : label;
   }
 

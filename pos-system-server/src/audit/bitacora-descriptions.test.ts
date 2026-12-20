@@ -59,6 +59,16 @@ describe('la Bitácora describe en español cada código (#602)', () => {
     expect(describeWith('seller.updated', { name: '***' }, { name: '***' })).toBe('Ron añejo: nombre cambiado');
   });
 
+  it('cuando no se encuentra lo afectado, un dato personal no sale como asteriscos', () => {
+    const describeMissing = (event: AuditEvent, oldValues: object, newValues: object) =>
+      describeAuditEntry({ event, targetName: null, oldValues, newValues, names: new Map() });
+
+    expect(describeMissing('seller.updated', { name: '***' }, { name: '***' })).toBe('Dato personal: nombre cambiado');
+    expect(describeMissing('seller.created', {}, { name: '***', isActive: true })).toBe('Dato personal');
+    expect(describeMissing('seller.deleted', { name: '***' }, {})).toBe('Dato personal');
+    expect(describeMissing('category.deleted', { name: 'Gaseosas' }, {})).toBe('Gaseosas');
+  });
+
   it('activar y desactivar se lee como tal', () => {
     expect(describeWith('product.updated', { isActive: true }, { isActive: false })).toBe('Ron añejo: desactivado');
   });
