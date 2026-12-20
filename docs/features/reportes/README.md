@@ -55,7 +55,9 @@ Reglas que conviene tener presentes:
   venta (`sale_items.unit_cost`), y los reportes suman unidades × ese costo. Editar el
   costo de un producto no cambia un periodo con ventas hechas, y una venta anulada deja de
   contar con su costo. Las ventas anteriores al cambio tomaron una sola vez el costo que su
-  producto tenía al migrar. Valorización del inventario sigue con el costo del producto.
+  producto tenía al migrar. Valorización del inventario y el estado del stock siguen con el
+  costo del producto, que es el **costo promedio** (#598): su columna se llama así en la
+  pantalla, el Excel y el contrato de la API.
 - Lo cobrado por medio de pago cuenta cada pago el día en que se pagó, no el de la
   venta (#184), y no cuenta el medio Crédito, que es deuda (#177). Los demás reportes
   van por la fecha de la venta.

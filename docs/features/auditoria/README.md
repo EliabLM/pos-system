@@ -21,7 +21,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `sale.discount_applied` | El propietario vende por debajo del precio de lista | precio de lista, precio aplicado, cantidad |
 | `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | precio de lista, precio aplicado, cantidad |
 | `stock.adjusted` | Ajuste manual: desde el producto, un movimiento nuevo o el borrado de uno | stock anterior y nuevo, tipo, motivo |
-| `purchase.received` | Se recibe una compra (#394) | número de compra, total |
+| `purchase.received` | Se recibe una compra (#394) | número de compra, total y, en `costChanges`, el costo promedio anterior y el nuevo de cada producto cuyo costo cambió (#598); si ninguno cambió, no lleva `costChanges`. La descripción los muestra con el nombre del producto |
 | `purchase.cancelled` | Se cancela una compra pendiente (#394) | número de compra, total, motivo |
 | `product.price_changed` | Cambia el precio de venta o el costo de un producto | precios anteriores y nuevos |
 | `expense.created` | El propietario registra un gasto (#579) | fecha, monto, categoría, medio de pago, tienda, nota |
