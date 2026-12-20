@@ -92,7 +92,7 @@ export default function CashFlowReportPage(): React.ReactElement {
       sheetName: 'Flujo de Caja',
       columns: REPORT_COLUMNS.financialCashFlow,
       includeHeaders: true,
-    });
+    }, { report: 'financial.cash_flow', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

@@ -102,7 +102,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
       sheetName: 'Rentabilidad por Producto',
       columns: REPORT_COLUMNS.financialProfitability,
       includeHeaders: true,
-    });
+    }, { report: 'financial.profitability', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

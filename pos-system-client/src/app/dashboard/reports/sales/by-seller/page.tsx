@@ -117,7 +117,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
       filename: `ventas-por-vendedor-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Vendedor',
       columns: REPORT_COLUMNS.salesBySeller,
-    });
+    }, { report: 'sales.by_seller', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

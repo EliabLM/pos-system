@@ -118,7 +118,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
       filename: `segmentos-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Segmentos de Clientes',
       columns: REPORT_COLUMNS.customersSegments,
-    });
+    }, { report: 'customers.segments', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   const isLoading = isLoadingSegments || isLoadingSummary;

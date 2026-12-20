@@ -83,7 +83,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
       sheetName: 'Ventas',
       columns: REPORT_COLUMNS.salesDetailed,
       includeHeaders: true,
-    });
+    }, { report: 'sales.detailed', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate, period: 'day' });
   };
 
   return (

@@ -154,7 +154,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
       filename: `ventas-por-producto-${format(new Date(), 'yyyy-MM-dd')}`,
       sheetName: 'Ventas por Producto',
       columns: REPORT_COLUMNS.salesByProduct,
-    });
+    }, { report: 'sales.by_product', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (
