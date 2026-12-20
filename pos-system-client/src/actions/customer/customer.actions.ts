@@ -1,11 +1,19 @@
 'use server';
 
-import { customerWhere } from '@pos/core/customers';
+import {
+  createCustomer as createCustomerRecord,
+  customerWhere,
+  deleteCustomer,
+  toggleCustomerActive,
+  updateCustomer as updateCustomerRecord,
+} from '@pos/core/customers';
+import { RuleError } from '@pos/core/errors';
 import { Customer, MembershipRole, Prisma } from '@pos/core/prisma/client';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor, type Actor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
 import { isOverdue } from '@pos/core/sale-queries';
+import { ruleErrorResponse } from '../transaction-errors';
 import { firstIssue, idSchema, internalError, invalidInput, paginationSchema, type PaginationInput } from '../common.schemas';
 import {
   createCustomerInputSchema,
@@ -42,6 +50,7 @@ const invalidCustomerId = () => invalidInput('ID de cliente es requerido');
 const handleError = (error: unknown, context: string) => {
   const denied = actorErrorResponse(error);
   if (denied) return denied;
+  if (error instanceof RuleError) return ruleErrorResponse(error);
   console.error(`Error ${context}:`, error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') {
@@ -52,24 +61,6 @@ const handleError = (error: unknown, context: string) => {
   return internalError();
 };
 
-const checkUniqueFields = async (
-  organizationId: string,
-  fields: { email?: string | null; document?: string | null },
-  excludeId?: string
-) => {
-  const who = excludeId ? 'otro cliente' : 'un cliente';
-  const scope = { organizationId, isDeleted: false, ...(excludeId ? { id: { not: excludeId } } : {}) };
-  if (fields.email) {
-    const duplicate = await prisma.customer.findFirst({ where: { ...scope, email: fields.email }, select: { id: true } });
-    if (duplicate) return { status: 409, message: `Ya existe ${who} con ese email`, data: null } as const;
-  }
-  if (fields.document) {
-    const duplicate = await prisma.customer.findFirst({ where: { ...scope, document: fields.document }, select: { id: true } });
-    if (duplicate) return { status: 409, message: `Ya existe ${who} con ese documento`, data: null } as const;
-  }
-  return null;
-};
-
 export const createCustomer = async (input: CreateCustomerInput): Promise<ActionResponse<Customer | null>> => {
   try {
     const actor = await requireActor();
@@ -77,13 +68,7 @@ export const createCustomer = async (input: CreateCustomerInput): Promise<Action
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const data = parsed.data;
 
-    const conflict = await checkUniqueFields(actor.organizationId, data);
-    if (conflict) return conflict;
-
-    const newCustomer = await prisma.customer.create({
-      data: { ...data, organizationId: actor.organizationId },
-      include: includeFor(actor),
-    });
+    const newCustomer = await createCustomerRecord(prisma, actor, data, includeFor(actor));
 
     return { status: 201, message: 'Cliente creado exitosamente', data: serializeDecimals(newCustomer) };
   } catch (error) {
@@ -145,25 +130,7 @@ export const updateCustomer = async (
     if (!parsed.success) return invalidInput(firstIssue(parsed.error));
     const data = parsed.data;
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.customer.findFirst({ where });
-    if (!existing) return customerNotFound();
-
-    const conflict = await checkUniqueFields(
-      actor.organizationId,
-      {
-        email: data.email !== existing.email ? data.email : undefined,
-        document: data.document !== existing.document ? data.document : undefined,
-      },
-      existing.id
-    );
-    if (conflict) return conflict;
-
-    const updatedCustomer = await prisma.customer.update({
-      where,
-      data: { ...data, updatedAt: new Date() },
-      include: customerInclude,
-    });
+    const updatedCustomer = await updateCustomerRecord(prisma, actor, id.data, data, customerInclude);
 
     return { status: 200, message: 'Cliente actualizado exitosamente', data: serializeDecimals(updatedCustomer) };
   } catch (error) {
@@ -177,25 +144,7 @@ export const softDeleteCustomer = async (customerId: string): Promise<ActionResp
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.customer.findFirst({
-      where,
-      include: { _count: { select: { sales: true } } },
-    });
-    if (!existing) return customerNotFound();
-
-    if (existing._count.sales > 0) {
-      return {
-        status: 400,
-        message: `No se puede eliminar el cliente porque tiene ${existing._count.sales} venta(s) asociada(s). Desactívelo en su lugar.`,
-        data: null,
-      };
-    }
-
-    await prisma.customer.update({
-      where,
-      data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() },
-    });
+    await deleteCustomer(prisma, actor, id.data);
 
     return { status: 200, message: 'Cliente eliminado exitosamente', data: null };
   } catch (error) {
@@ -209,15 +158,7 @@ export const toggleCustomerActiveStatus = async (customerId: string): Promise<Ac
     const id = idSchema.safeParse(customerId);
     if (!id.success) return invalidCustomerId();
 
-    const where = { id: id.data, organizationId: actor.organizationId, isDeleted: false };
-    const existing = await prisma.customer.findFirst({ where, select: { isActive: true } });
-    if (!existing) return customerNotFound();
-
-    const updatedCustomer = await prisma.customer.update({
-      where,
-      data: { isActive: !existing.isActive, updatedAt: new Date() },
-      include: customerInclude,
-    });
+    const updatedCustomer = await toggleCustomerActive(prisma, actor, id.data, customerInclude);
 
     return {
       status: 200,

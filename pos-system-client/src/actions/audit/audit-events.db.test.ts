@@ -63,10 +63,15 @@ async function createMember(label: string, role: 'OWNER' | 'ADMIN') {
   return { id: user.id, email };
 }
 
-async function auditRow(event: string, where: { actorUserId?: string; targetId?: string } = {}) {
-  const rows = await db.auditLog.findMany({
+async function auditRows(event: string, where: { actorUserId?: string; targetId?: string } = {}) {
+  return db.auditLog.findMany({
     where: { organizationId, metadata: { path: ['event'], equals: event }, ...where },
+    orderBy: { sequence: 'asc' },
   });
+}
+
+async function auditRow(event: string, where: { actorUserId?: string; targetId?: string } = {}) {
+  const rows = await auditRows(event, where);
   assert.equal(rows.length, 1, `se esperaba una fila de ${event}, hay ${rows.length}`);
   return rows[0];
 }
@@ -182,7 +187,7 @@ test('cambiar el rol de un miembro suspendido también queda registrado', async 
   const member = await createMember('suspendido', 'ADMIN');
   await db.membership.updateMany({ where: { userId: member.id }, data: { status: 'REVOKED' } });
   assert.equal((await updateUser(member.id, { role: 'OWNER' })).status, 200);
-  const row = await auditRow('user.role_changed', { targetId: member.id });
+  const row = await auditRow('user.updated', { targetId: member.id });
   assert.deepEqual(row.oldValues, { role: 'ADMIN' });
 });
 
@@ -191,14 +196,15 @@ test('cambiar el rol de un miembro deja el rol anterior y el nuevo', async () =>
   const result = await updateUser(member.id, { role: 'OWNER' });
   assert.equal(result.status, 200, result.message);
 
-  const row = await auditRow('user.role_changed', { targetId: member.id });
+  const row = await auditRow('user.updated', { targetId: member.id });
   assert.equal(row.actorUserId, owner.id);
-  assert.equal(row.action, 'ROLE_CHANGE');
+  assert.equal(row.action, 'UPDATE');
+  assert.equal(row.theme, 'USERS');
   assert.deepEqual(row.oldValues, { role: 'ADMIN' });
   assert.deepEqual(row.newValues, { role: 'OWNER' });
 
   await updateUser(member.id, { role: 'OWNER' });
-  await auditRow('user.role_changed', { targetId: member.id });
+  await auditRow('user.updated', { targetId: member.id });
 });
 
 test('cambiar la contraseña de un miembro queda registrado sin la contraseña', async () => {
@@ -207,7 +213,7 @@ test('cambiar la contraseña de un miembro queda registrado sin la contraseña',
   const newPassword = 'Secreta#Nueva2026';
 
   assert.equal((await updateUser(member.id, { name: `${TAG} clave` })).status, 200);
-  assert.equal(await db.auditLog.count({ where: { targetId: member.id } }), 0, 'renombrar no cambia la contraseña');
+  assert.equal(await db.auditLog.count({ where: { targetId: member.id } }), 0, 'guardar el mismo nombre no deja registro');
   const result = await updateUser(member.id, { password: newPassword });
   assert.equal(result.status, 200, result.message);
 
@@ -231,7 +237,8 @@ test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)',
   assert.equal(row.actorUserId, owner.id);
   assert.equal(row.action, 'SOFT_DELETE');
   assert.equal(row.storeId, storeId);
-  assert.deepEqual(row.newValues, { role: 'ADMIN' });
+  assert.deepEqual(row.oldValues, { role: 'ADMIN', storeId });
+  assert.equal(row.newValues, null);
 
   const screen = await getAuditLogs({ page: 1, limit: 50 });
   const entry = screen.data?.entries.find((item) => item.id === row.id);
@@ -239,26 +246,36 @@ test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)',
   assert.equal(entry?.description, `${TAG} baja · Administrador`);
 });
 
-test('cambiar el precio de un producto deja los precios anteriores y nuevos', async () => {
+test('editar un producto deja solo lo que cambió, y guardar sin cambios no deja nada (#600)', async () => {
   const product = await createProductRow('precio');
   assert.equal((await updateProduct(product.id, { name: `${TAG}-precio-2` })).status, 200);
-  assert.equal(await db.auditLog.count({ where: { targetId: product.id } }), 0, 'renombrar no es un cambio de precio');
-
   assert.equal((await updateProduct(product.id, { salePrice: 1200 })).status, 200);
-  const row = await auditRow('product.price_changed', { targetId: product.id });
-  assert.equal(row.actorUserId, owner.id);
-  assert.deepEqual(row.oldValues, { salePrice: 1000, costPrice: 600 });
-  assert.deepEqual(row.newValues, { salePrice: 1200, costPrice: 600 });
+  assert.equal((await updateProduct(product.id, { salePrice: 1200 })).status, 200);
+
+  const rows = await auditRows('product.updated', { targetId: product.id });
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((row) => row.actorUserId === owner.id && row.theme === 'CATALOG'));
+  assert.deepEqual(rows.map((row) => [row.oldValues, row.newValues]), [
+    [{ name: `${TAG}-precio` }, { name: `${TAG}-precio-2` }],
+    [{ salePrice: 1000 }, { salePrice: 1200 }],
+  ]);
+  assert.equal((await auditRows('product.price_changed', { targetId: product.id })).length, 0);
 });
 
 test('registrar un movimiento manual de stock deja su fila', async () => {
   const product = await createProductRow('movimiento');
   const created = await createStockMovement({ productId: product.id, type: 'OUT', quantity: 3, reason: 'Merma' });
   assert.equal(created.status, 201, created.message);
-  const row = await auditRow('stock.adjusted', { targetId: product.id });
+  const movement = await db.stockMovement.findFirstOrThrow({ where: { productId: product.id } });
+  const row = await auditRow('stock_movement.created', { targetId: movement.id });
   assert.equal(row.actorUserId, owner.id);
-  assert.deepEqual(row.oldValues, { stock: 20 });
-  assert.deepEqual(row.newValues, { stock: 17, type: 'OUT', reason: 'Merma' });
+  assert.equal(row.theme, 'INVENTORY');
+  assert.equal(row.targetType, 'stock_movement');
+  assert.equal(row.oldValues, null);
+  assert.deepEqual(row.newValues, {
+    productId: product.id, storeId: movement.storeId, type: 'OUT', quantity: 3,
+    previousStock: 20, newStock: 17, reason: 'Merma', reference: null,
+  });
 });
 
 test('recibir y cancelar una compra dejan su número, y cancelar el motivo (#394)', async () => {
@@ -392,9 +409,9 @@ test('el propietario consulta solo los eventos de su organización; el administr
   const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.user?.name === `${TAG} owner`);
   assert.ok(login, 'la consulta trae el nombre del actor');
   assert.equal(login.channel, 'WEB');
-  const price = result.data!.entries.find((entry) => entry.event === 'product.price_changed');
+  const price = result.data!.entries.find((entry) => entry.event === 'product.updated');
   assert.equal(price?.channel, 'WEB');
-  assert.equal(price?.eventLabel, 'Cambio de precio');
+  assert.equal(price?.eventLabel, 'Producto modificado');
   assert.ok(price?.description.startsWith(`${TAG}-precio-2: `), price?.description);
 
   const admin = await createMember('consulta', 'ADMIN');
