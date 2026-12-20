@@ -1,9 +1,10 @@
 PASSED - pestaña Más reemplaza a Perfil: arriba la tarjeta de la persona y debajo Tu negocio
 PASSED - pestaña Más el administrador no ve el grupo Tu negocio
-PASSED - pestaña Más Mi perfil muestra quién eres y cierra la sesión
+PASSED - pestaña Más Mi perfil muestra quién eres
+PASSED - pestaña Más Cerrar sesión está en Más, también para el administrador
 PASSED - pestaña Más los asistentes conectados se abren dentro de Mi perfil
 PASSED - secciones por rol una sección marcada solo para el propietario no le aparece al administrador
 PASSED - secciones por rol el propietario ve las dos
 PASSED - secciones por rol sin rol conocido no muestra Tu negocio pero la tarjeta de la persona se ve igual
-Tests: 7 passed de 7
-Y las 16 suites tocadas (more, profile, audit, products, sell, shift, customers) pasan completas.
+Tests: 8 passed de 8
+Y las 16 suites tocadas (more, profile, audit, products, sell, shift, customers) pasan completas: 217 pruebas.
