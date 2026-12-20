@@ -14,15 +14,12 @@ import {
 } from '@tabler/icons-react';
 import { subDays, format } from 'date-fns';
 import {
-  Area,
   CartesianGrid,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
   Bar,
   BarChart,
-  ComposedChart,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,6 +32,7 @@ import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatProfitLossMoney, profitLossExcelRows } from './profit-loss-excel';
+import { ProfitLossTrendChart } from './profit-loss-trend';
 
 const STORE_NOTE = 'No incluye los gastos generales del negocio';
 
@@ -151,101 +149,14 @@ export default function ProfitLossReportPage(): React.ReactElement {
               <CardTitle>Tendencia de P&L</CardTitle>
             </div>
             <CardDescription>
-              Evolución de ingresos, costos y ganancias en el período
+              Evolución de ingresos, costos, gastos de operación y ganancias en el período
             </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-[400px] w-full" />
             ) : chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={400}>
-                <ComposedChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="period"
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                  />
-                  <YAxis
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                    tickFormatter={(value: number) =>
-                      new Intl.NumberFormat('es-CO', {
-                        notation: 'compact',
-                        compactDisplay: 'short',
-                      }).format(value)
-                    }
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="rounded-lg border bg-background p-3 shadow-lg">
-                            <p className="font-semibold text-sm mb-2">
-                              {payload[0].payload.period}
-                            </p>
-                            <div className="space-y-1 text-xs">
-                              <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">Ingresos:</span>
-                                <span className="font-medium">
-                                  {formatCurrency(payload[0].payload.revenue)}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">Costo:</span>
-                                <span className="font-medium text-red-600">
-                                  {formatCurrency(payload[0].payload.cogs)}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">G. Bruta:</span>
-                                <span className="font-medium text-green-600">
-                                  {formatCurrency(payload[0].payload.grossProfit)}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">Gastos:</span>
-                                <span className="font-medium text-red-600">
-                                  {formatCurrency(payload[0].payload.operatingExpenses)}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">G. Neta:</span>
-                                <span className="font-medium text-blue-600">
-                                  {formatCurrency(payload[0].payload.netProfit)}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar
-                    dataKey="cogs"
-                    fill="hsl(0 84% 60%)"
-                    fillOpacity={0.6}
-                    name="Costo"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="hsl(220, 90%, 56%)"
-                    fill="hsl(220, 90%, 56%)"
-                    fillOpacity={0.3}
-                    strokeWidth={2}
-                    name="Ingresos"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="grossProfit"
-                    stroke="hsl(142 76% 36%)"
-                    fill="hsl(142 76% 36%)"
-                    fillOpacity={0.2}
-                    strokeWidth={2}
-                    name="Ganancia Bruta"
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
+              <ProfitLossTrendChart data={chartData} />
             ) : (
               <div className="flex h-[400px] items-center justify-center">
                 <div className="text-center">
