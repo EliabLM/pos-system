@@ -1,0 +1,16 @@
+## perdidas-y-ganancias: archivo estado-resultados-<fecha>.xlsx, hoja "Estado de Resultados"
+fila 1: Generado: <fecha>
+fila 2: 
+fila 3: Período | Ingresos | Costo | Ganancia Bruta | Gastos de operación | Ganancia Neta
+## flujo-de-caja: archivo flujo-caja-<fecha>.xlsx, hoja "Flujo de Caja"
+fila 1: Generado: <fecha>
+fila 2: 
+fila 3: Período | Entradas | Salidas | Flujo Neto
+## ventas-por-vendedor: archivo ventas-por-vendedor-<fecha>.xlsx, hoja "Ventas por Vendedor"
+fila 1: Generado: <fecha>
+fila 2: 
+fila 3: Vendedor | Ventas | Ingresos | Ticket Promedio | Artículos
+## valorizacion-inventario: archivo valoracion-inventario-<fecha>.xlsx, hoja "Valoración"
+fila 1: Generado: <fecha>
+fila 2: 
+fila 3: Producto | SKU | Stock actual | Costo promedio | Valor total | Categoría | Marca
