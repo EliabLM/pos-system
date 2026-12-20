@@ -2,6 +2,7 @@ import { CashShiftStatus, PaymentType, type Prisma, type SaleStatus } from '../.
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertPaymentStore } from '../../domain/sale-access.js';
+import { audit, auditChange, auditValues } from './audit.js';
 import { COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
@@ -141,17 +142,21 @@ export async function addSalePayment(
   const balance = sale.total.minus(collected);
   if (amount.greaterThan(balance)) throw new RuleError('INVALID', overBalanceMessage(balance));
 
-  const payment = await tx.salePayment.create({
-    data: {
-      saleId: sale.id,
-      shiftId: shift.id,
-      paymentMethodId: method.id,
-      amount,
-      reference: input.reference ?? null,
-      notes: input.notes ?? null,
-      paymentDate: input.paymentDate ?? new Date(),
-    },
-    select: { id: true },
+  const data = {
+    saleId: sale.id,
+    shiftId: shift.id,
+    paymentMethodId: method.id,
+    amount,
+    reference: input.reference ?? null,
+    notes: input.notes ?? null,
+    paymentDate: input.paymentDate ?? new Date(),
+  };
+  const payment = await tx.salePayment.create({ data, select: { id: true } });
+  await audit(tx, actor, 'sale_payment.created', {
+    targetType: 'sale_payment',
+    targetId: payment.id,
+    storeId: found.storeId,
+    newValues: auditValues({ ...data, cashRegisterId: shift.cashRegisterId }),
   });
   await syncSaleStatus(tx, sale, collected.plus(amount));
   return { id: payment.id, saleId: sale.id };
@@ -211,10 +216,19 @@ export async function updateSalePayment(
   }
   if (amount?.lessThan(payment.amount)) assertDueDateForBalance(payment.sale, others.plus(amount));
 
-  await tx.salePayment.update({
+  const updated = await tx.salePayment.update({
     where: { id: payment.id },
     data: { amount, reference: change.reference, notes: change.notes, paymentDate: change.paymentDate },
+    select: { amount: true, reference: true, notes: true, paymentDate: true },
   });
+  await auditChange(
+    tx,
+    actor,
+    'sale_payment.updated',
+    { targetType: 'sale_payment', targetId: payment.id, storeId: payment.sale.storeId },
+    { amount: payment.amount, reference: payment.reference, notes: payment.notes, paymentDate: payment.paymentDate },
+    updated,
+  );
   await syncSaleStatus(tx, payment.sale, await collectedAmount(tx, payment.sale.id));
   return { id: payment.id, saleId: payment.sale.id };
 }
@@ -227,6 +241,20 @@ export async function deleteSalePayment(
   const payment = await lockChangeablePayment(tx, actor, ref);
   assertDueDateForBalance(payment.sale, await collectedAmount(tx, payment.sale.id, payment.id));
   await tx.salePayment.update({ where: { id: payment.id }, data: { isDeleted: true, deletedAt: new Date() } });
+  await audit(tx, actor, 'sale_payment.deleted', {
+    targetType: 'sale_payment',
+    targetId: payment.id,
+    storeId: payment.sale.storeId,
+    oldValues: auditValues({
+      saleId: payment.saleId,
+      shiftId: payment.shiftId,
+      paymentMethodId: payment.paymentMethodId,
+      amount: payment.amount,
+      reference: payment.reference,
+      notes: payment.notes,
+      paymentDate: payment.paymentDate,
+    }),
+  });
   await syncSaleStatus(tx, payment.sale, await collectedAmount(tx, payment.sale.id));
   return { id: payment.id, saleId: payment.sale.id };
 }

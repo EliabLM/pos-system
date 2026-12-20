@@ -10,6 +10,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'user.password_changed': 'Cambio de contraseña',
   'user.removed': 'Usuario dado de baja',
   'user.restored': 'Usuario restaurado',
+  'sale.created': 'Venta registrada',
+  'sale.updated': 'Venta modificada',
   'sale.cancelled': 'Venta anulada',
   'sale.discount_applied': 'Descuento en venta',
   'sale.price_raised': 'Precio por encima del de lista',
@@ -18,6 +20,13 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.approval_cancelled': 'Venta pendiente cancelada por cierre de turno',
   'sale.approval_approved': 'Venta sin stock aprobada',
   'sale.approval_rejected': 'Venta pendiente rechazada',
+  'sale_payment.created': 'Abono registrado',
+  'sale_payment.updated': 'Abono corregido',
+  'sale_payment.deleted': 'Abono borrado',
+  'shift.opened': 'Turno abierto',
+  'shift.counted': 'Efectivo contado',
+  'shift.closed': 'Turno cerrado',
+  'cash_movement.created': 'Movimiento de caja',
   'stock.adjusted': 'Ajuste de stock',
   'purchase.received': 'Compra recibida',
   'purchase.cancelled': 'Compra cancelada',
@@ -53,6 +62,7 @@ const text = (value: unknown) => (typeof value === 'string' || typeof value === 
 const storeName = (value: unknown) => (typeof value === 'string' ? value : 'Todo el negocio');
 const noteText = (value: unknown) => (typeof value === 'string' ? `«${value}»` : 'sin nota');
 const role = (value: unknown) => ROLE_LABELS[text(value)] ?? text(value);
+const statusText = (value: unknown) => STATUS_LABELS[text(value)] ?? text(value);
 
 export interface AuditFacts {
   event: AuditEvent | null;
@@ -60,7 +70,28 @@ export interface AuditFacts {
   oldValues: unknown;
   newValues: unknown;
   productNames?: ReadonlyMap<string, string>;
+  sales?: ReadonlyMap<string, { saleNumber: string; total: number }>;
+  targetId?: string | null;
+  registerName?: string | null;
 }
+
+export const UNKNOWN_EVENT_LABEL = 'Hizo un cambio';
+
+const idOf = (value: unknown) => (typeof value === 'string' ? value : null);
+
+export const referencedIds = (values: unknown, key: 'saleId' | 'cashRegisterId'): string[] => {
+  const id = idOf(asValues(values)[key]);
+  return id ? [id] : [];
+};
+
+const MOVEMENT_LABELS: Record<string, string> = { DEPOSIT: 'Ingreso', WITHDRAWAL: 'Retiro', REFUND: 'Devolución' };
+const STATUS_LABELS: Record<string, string> = {
+  PAID: 'pagada',
+  PENDING: 'pendiente',
+  OVERDUE: 'vencida',
+  CANCELLED: 'anulada',
+};
+const day = (value: unknown) => (typeof value === 'string' ? value.slice(0, 10) : 'sin fecha');
 
 export const costChangeProductIds = (newValues: unknown): string[] => {
   const changes = asValues(newValues).costChanges;
@@ -81,6 +112,8 @@ const costChangesText = (after: Values, names: ReadonlyMap<string, string> | und
   );
   return [`costo promedio de ${lines.join(', ')}`];
 };
+
+const saleOf = (entry: AuditFacts, id: string | null | undefined) => (id ? entry.sales?.get(id) : undefined);
 
 export const describeAuditEntry = (entry: AuditFacts): string => {
   const before = asValues(entry.oldValues);
@@ -115,17 +148,52 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         `${text(after.purchaseNumber)} por ${amount(after.total)}`,
         ...(typeof after.reason === 'string' ? [after.reason] : []),
       ].join(' · ');
-    case 'sale.cancelled':
+    case 'sale.cancelled': {
+      const sale = saleOf(entry, entry.targetId);
       return [
-        `${text(after.saleNumber)} por ${amount(after.total)}`,
+        `${text(after.saleNumber ?? sale?.saleNumber)} por ${amount(after.total ?? sale?.total)}`,
         ...(typeof after.reason === 'string' ? [after.reason] : []),
       ].join(' · ');
+    }
     case 'sale.discount_applied':
     case 'sale.price_raised': {
       const items = Array.isArray(after.items) ? after.items.map(asValues) : [];
-      const lines = items.map((item) => `${text(item.quantity)} × ${amount(item.listPrice)} → ${amount(item.unitPrice)}`);
-      return `${text(after.saleNumber)}: ${lines.join(', ')}`;
+      const listed = Array.isArray(before.items) ? before.items.map(asValues) : [];
+      const lines = items.map(
+        (item, index) =>
+          `${text(item.quantity)} × ${amount(item.listPrice ?? listed[index]?.unitPrice)} → ${amount(item.unitPrice)}`,
+      );
+      return `${text(after.saleNumber ?? saleOf(entry, entry.targetId)?.saleNumber)}: ${lines.join(', ')}`;
     }
+    case 'sale.created':
+      return `${text(after.saleNumber)} por ${amount(after.total)}`;
+    case 'sale.updated':
+      return [
+        text(saleOf(entry, entry.targetId)?.saleNumber),
+        ...('status' in after ? [`estado ${statusText(before.status)} → ${statusText(after.status)}`] : []),
+        ...('dueDate' in after ? [`vence ${day(before.dueDate)} → ${day(after.dueDate)}`] : []),
+        ...('customerId' in after ? ['cliente cambiado'] : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ].join(' · ');
+    case 'sale_payment.created':
+    case 'sale_payment.deleted': {
+      const values = entry.event === 'sale_payment.deleted' ? before : after;
+      return `${text(saleOf(entry, idOf(values.saleId))?.saleNumber)}: ${amount(values.amount)}`;
+    }
+    case 'sale_payment.updated':
+      return 'amount' in after ? `${amount(before.amount)} → ${amount(after.amount)}` : 'Referencia, nota o fecha';
+    case 'shift.opened':
+      return `${entry.registerName ?? '—'} · base ${amount(after.base)}`;
+    case 'shift.counted':
+      return `contado ${amount(after.countedCash)} · esperado ${amount(after.expectedCash)} · diferencia ${amount(after.difference)}`;
+    case 'shift.closed':
+      return [after.forced === true ? 'Cierre forzado' : 'Cierre', noteText(after.closingNote)].join(' · ');
+    case 'cash_movement.created':
+      return [
+        `${MOVEMENT_LABELS[text(after.type)] ?? 'Movimiento'} de ${amount(after.amount)}`,
+        ...(entry.registerName ? [entry.registerName] : []),
+        ...(typeof after.reason === 'string' ? [after.reason] : []),
+      ].join(' · ');
     case 'sale.approval_requested': {
       const missing = Array.isArray(after.shortages) ? after.shortages.length : 0;
       return `${amount(after.total)} · ${missing} ${missing === 1 ? 'producto' : 'productos'} sin stock suficiente`;

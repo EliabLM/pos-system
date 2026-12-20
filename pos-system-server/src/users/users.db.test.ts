@@ -302,7 +302,10 @@ describe('usuarios y membresías por HTTP', () => {
       expect(await me(cookie)).toBe(401);
       expect(await db.session.count({ where: { userId: member.id } })).toBe(0);
       expect(await signInStatus(member.email, NEW_PASSWORD)).toBe(200);
-      const audit = await db.auditLog.findFirstOrThrow({ where: { targetId: member.id, action: 'PASSWORD_CHANGE' } });
+      const { sequence, ...audit } = await db.auditLog.findFirstOrThrow({
+        where: { targetId: member.id, action: 'PASSWORD_CHANGE' },
+      });
+      expect(sequence).not.toBeNull();
       expect(JSON.stringify(audit)).not.toContain(NEW_PASSWORD);
       expect(JSON.stringify(audit)).not.toMatch(/\$2[aby]\$/);
     });

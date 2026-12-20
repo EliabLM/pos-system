@@ -340,8 +340,11 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       );
       expect(res.status).toBe(201);
       expect(res.body.total).toBe(4_000);
-      const audit = await db.auditLog.findFirst({ where: { targetId: res.body.id, actorUserId: alpha.owner.id } });
-      expect(audit?.newValues).toMatchObject({ items: [{ productId: alphaShop.rice.id, listPrice: 2_500, unitPrice: 2_000 }] });
+      const audit = await db.auditLog.findFirst({
+        where: { targetId: res.body.id, actorUserId: alpha.owner.id, metadata: { path: ['event'], equals: 'sale.discount_applied' } },
+      });
+      expect(audit?.oldValues).toEqual({ items: [{ productId: alphaShop.rice.id, unitPrice: 2_500 }] });
+      expect(audit?.newValues).toEqual({ items: [{ productId: alphaShop.rice.id, quantity: 2, unitPrice: 2_000 }] });
     });
   });
 

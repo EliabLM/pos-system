@@ -3737,6 +3737,8 @@ export const AuditLogScalarFieldEnum = {
   storeId: 'storeId',
   correlationId: 'correlationId',
   metadata: 'metadata',
+  theme: 'theme',
+  sequence: 'sequence',
   createdAt: 'createdAt'
 } as const
 
@@ -4525,6 +4527,34 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'AuditTheme'
+ */
+export type EnumAuditThemeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditTheme'>
+    
+
+
+/**
+ * Reference to a field of type 'AuditTheme[]'
+ */
+export type ListEnumAuditThemeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditTheme[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
     
 
 

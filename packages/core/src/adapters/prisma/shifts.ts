@@ -1,6 +1,7 @@
 import { CashShiftStatus, Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
+import { audit, auditValues } from './audit.js';
 import { assertAccountNotRemoved, REMOVED_ACCOUNT_SHIFT_MESSAGE } from './removed-account.js';
 import { violatedConstraint } from './violated-constraint.js';
 
@@ -146,16 +147,16 @@ export async function openShift(
 
   const base = toMoney(input.base);
   const proposedBase = counted.get(register.id) ?? null;
+  const data = {
+    cashRegisterId: register.id,
+    base,
+    proposedBase,
+    baseDifference: proposedBase === null ? null : base.minus(proposedBase),
+  };
+  let shift: ShiftWithRelations;
   try {
-    return await tx.cashShift.create({
-      data: {
-        organizationId: actor.organizationId,
-        cashRegisterId: register.id,
-        openedById: actor.userId,
-        base,
-        proposedBase,
-        baseDifference: proposedBase === null ? null : base.minus(proposedBase),
-      },
+    shift = await tx.cashShift.create({
+      data: { organizationId: actor.organizationId, openedById: actor.userId, ...data },
       include: shiftInclude,
     });
   } catch (error) {
@@ -164,4 +165,11 @@ export async function openShift(
     }
     throw error;
   }
+  await audit(tx, actor, 'shift.opened', {
+    targetType: 'cash_shift',
+    targetId: shift.id,
+    storeId: register.storeId,
+    newValues: auditValues(data),
+  });
+  return shift;
 }

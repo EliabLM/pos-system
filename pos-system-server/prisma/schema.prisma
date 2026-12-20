@@ -290,6 +290,8 @@ model AuditLog {
   storeId        String? @map("store_id") @db.Uuid
   correlationId  String? @map("correlation_id") // distributed trace id
   metadata       Json? // Datos adicionales flexibles
+  theme          AuditTheme?
+  sequence       BigInt?     @unique @default(autoincrement())
 
   // Timestamp
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -302,6 +304,7 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([targetType, targetId])
   @@index([organizationId, createdAt])
+  @@index([organizationId, sequence])
   @@map("audit_logs")
 }
 
@@ -1046,6 +1049,17 @@ enum PurchaseStatus {
 // ============================================
 // ENUM AUDIT ACTION - ACCIONES DE AUDITORÍA
 // ============================================
+enum AuditTheme {
+  SALES
+  CASH
+  INVENTORY
+  PURCHASES
+  EXPENSES
+  CATALOG
+  USERS
+  BUSINESS
+}
+
 enum AuditAction {
   // Autenticación
   LOGIN

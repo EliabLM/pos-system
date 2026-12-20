@@ -1,6 +1,7 @@
 import { CashMovementType, CashShiftStatus, Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
+import { audit, auditValues } from './audit.js';
 import { expectedCash, lockShift } from './shift-cash.js';
 import { findCurrentShift, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
 
@@ -37,7 +38,7 @@ export async function recordShiftMovement(
   }
   const shift = await tx.cashShift.findFirstOrThrow({
     where: { id: shiftId, organizationId: actor.organizationId },
-    select: { id: true, openedById: true, status: true, base: true },
+    select: { id: true, openedById: true, status: true, base: true, cashRegister: { select: { id: true, storeId: true } } },
   });
   if (shift.openedById !== actor.userId) throw new RuleError('FORBIDDEN', NOT_RESPONSIBLE_MESSAGE);
   if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
@@ -46,17 +47,18 @@ export async function recordShiftMovement(
     throw new RuleError('INVALID', WITHDRAWAL_OVER_EXPECTED_MESSAGE);
   }
 
-  return tx.cashMovement.create({
-    data: {
-      organizationId: actor.organizationId,
-      shiftId: shift.id,
-      type: input.type,
-      amount,
-      reason: input.reason,
-      createdById: actor.userId,
-    },
+  const data = { shiftId: shift.id, type: input.type, amount, reason: input.reason };
+  const movement = await tx.cashMovement.create({
+    data: { organizationId: actor.organizationId, createdById: actor.userId, ...data },
     include: movementInclude,
   });
+  await audit(tx, actor, 'cash_movement.created', {
+    targetType: 'cash_movement',
+    targetId: movement.id,
+    storeId: shift.cashRegister.storeId,
+    newValues: auditValues({ ...data, cashRegisterId: shift.cashRegister.id }),
+  });
+  return movement;
 }
 
 export interface ShiftSummary {

@@ -2,7 +2,7 @@ import { CashShiftStatus, PaymentType, Prisma, type SaleStatus } from '../../gen
 import type { Actor } from '../../domain/actor.js';
 import { businessDayKey } from '../../domain/business-day.js';
 import { RuleError, type RuleErrorKind } from '../../domain/errors.js';
-import { audit } from './audit.js';
+import { audit, auditValues, type AuditActor } from './audit.js';
 import { assertAccountNotRemoved } from './removed-account.js';
 import { lockOwnShift } from './shift-close.js';
 import { NOT_CLOSED, NO_ASSIGNED_STORE_MESSAGE, SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
@@ -124,6 +124,7 @@ export interface CheckedSale {
   sellerId: string;
   customerId: string | null;
   shiftId: string;
+  cashRegisterId: string;
   lines: CheckedLine[];
   total: Prisma.Decimal;
   payments: (Omit<SalePaymentInput, 'amount'> & { amount: Prisma.Decimal })[];
@@ -204,6 +205,7 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
     sellerId: seller.id,
     customerId: input.customerId ?? null,
     shiftId: shift.id,
+    cashRegisterId: shift.cashRegisterId,
     lines,
     total,
     payments,
@@ -214,6 +216,7 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
 export interface RecordSaleOptions {
   beforeStockOut?: (sale: { id: string; saleNumber: string }) => Promise<void>;
   productGone?: RuleError;
+  decidedBy?: AuditActor;
 }
 
 export async function createSale(
@@ -229,10 +232,10 @@ export async function recordSale(
   actor: Actor,
   checked: CheckedSale,
   input: Pick<CreateSaleInput, 'status' | 'saleDate' | 'dueDate' | 'notes'>,
-  { beforeStockOut, productGone = new RuleError('INVALID', PRODUCT_MISSING_MESSAGE) }: RecordSaleOptions = {},
+  { beforeStockOut, productGone = new RuleError('INVALID', PRODUCT_MISSING_MESSAGE), decidedBy = actor }: RecordSaleOptions = {},
 ): Promise<{ id: string; saleNumber: string }> {
   const orgId = actor.organizationId;
-  const { storeId, sellerId, customerId, shiftId, lines, total, payments, paid } = checked;
+  const { storeId, sellerId, customerId, shiftId, cashRegisterId, lines, total, payments, paid } = checked;
 
   const counter = await tx.store.update({
     where: { id: storeId, organizationId: orgId, isDeleted: false },
@@ -246,7 +249,7 @@ export async function recordSale(
     orgId,
     lines.map((line) => line.productId),
   );
-  const costOf = new Map(locked.map((product) => [product.id, product.cost]));
+  const costOf = new Map(locked.map((product) => [product.id, new Prisma.Decimal(product.cost)]));
   const unitCostOf = (productId: string) => {
     const cost = costOf.get(productId);
     if (cost === undefined) throw productGone;
@@ -276,19 +279,43 @@ export async function recordSale(
       subtotal: total,
       total,
     },
-    select: { id: true, saleNumber: true, storeId: true },
+    select: { id: true, saleNumber: true, status: true, saleDate: true, dueDate: true, notes: true },
   });
 
-  await tx.saleItem.createMany({
-    data: lines.map((line) => ({
-      saleId: sale.id,
-      productId: line.productId,
-      unitMeasureId: line.unitMeasureId ?? null,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      unitCost: unitCostOf(line.productId),
-      subtotal: line.subtotal,
-    })),
+  const items = lines.map((line) => ({
+    productId: line.productId,
+    unitMeasureId: line.unitMeasureId ?? null,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    unitCost: unitCostOf(line.productId),
+    subtotal: line.subtotal,
+  }));
+  await tx.saleItem.createMany({ data: items.map((item) => ({ saleId: sale.id, ...item })) });
+
+  await audit(tx, decidedBy, 'sale.created', {
+    targetType: 'sale',
+    targetId: sale.id,
+    storeId,
+    newValues: auditValues({
+      saleNumber,
+      status: sale.status,
+      userId: actor.userId,
+      storeId,
+      cashRegisterId,
+      shiftId,
+      sellerId,
+      customerId,
+      saleDate: sale.saleDate,
+      dueDate: sale.dueDate,
+      notes: sale.notes,
+      total,
+      items,
+      payments: payments.map((payment) => ({
+        paymentMethodId: payment.paymentMethodId,
+        amount: payment.amount,
+        reference: payment.reference ?? null,
+      })),
+    }),
   });
 
   const repriced = [
@@ -297,19 +324,16 @@ export async function recordSale(
   ] as const;
   for (const [event, changed] of repriced) {
     if (changed.length === 0) continue;
-    await audit(tx, actor, event, {
+    await audit(tx, decidedBy, event, {
       targetType: 'sale',
       targetId: sale.id,
       storeId,
-      newValues: {
-        saleNumber,
-        items: changed.map((line) => ({
-          productId: line.productId,
-          quantity: line.quantity,
-          listPrice: Number(line.listPrice),
-          unitPrice: Number(line.unitPrice),
-        })),
-      },
+      oldValues: auditValues({
+        items: changed.map((line) => ({ productId: line.productId, unitPrice: line.listPrice })),
+      }),
+      newValues: auditValues({
+        items: changed.map((line) => ({ productId: line.productId, quantity: line.quantity, unitPrice: line.unitPrice })),
+      }),
     });
   }
 

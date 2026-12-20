@@ -2,7 +2,7 @@ import { CashShiftStatus, type PendingSaleStatus, type Prisma, type PrismaClient
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
-import { audit } from './audit.js';
+import { audit, auditValues } from './audit.js';
 import { holdAccount } from './removed-account.js';
 import { checkSale, holdActiveCustomer, recordSale, type CheckedSale, type CreateSaleInput } from './sales.js';
 import { AUTOMATIC_ENTRY_REASON, lockProducts, recordStockLines, stockShortages, type StockShortage } from './stock.js';
@@ -78,10 +78,31 @@ export async function requestSaleApproval(
     targetType: 'pending_sale',
     targetId: pending.id,
     storeId: sale.storeId,
-    newValues: {
-      total: Number(sale.total),
+    newValues: auditValues({
+      status: 'PENDING',
+      storeId: sale.storeId,
+      cashRegisterId: sale.cashRegisterId,
+      shiftId: sale.shiftId,
+      sellerId: sale.sellerId,
+      customerId: sale.customerId,
+      saleStatus: input.status,
+      dueDate: input.status === 'PENDING' ? (input.dueDate ?? null) : null,
+      notes: input.notes ?? null,
+      total: sale.total,
+      items: sale.lines.map((line) => ({
+        productId: line.productId,
+        unitMeasureId: line.unitMeasureId ?? null,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        subtotal: line.subtotal,
+      })),
+      payments: sale.payments.map((payment) => ({
+        paymentMethodId: payment.paymentMethodId,
+        amount: payment.amount,
+        reference: payment.reference ?? null,
+      })),
       shortages: shortages.map(({ productId, requested, available }) => ({ productId, requested, available })),
-    },
+    }),
   });
   return pending;
 }
@@ -259,13 +280,15 @@ export async function approvePendingSale(
   const pending = await tx.pendingSale.findFirst({ where, include: { items: true, payments: true } });
   if (!pending) throw new RuleError('NOT_FOUND', PENDING_SALE_NOT_FOUND_MESSAGE);
   const requester = await holdAccount(tx, pending.requestedById);
-  const [shift] = await tx.$queryRaw<{ status: CashShiftStatus }[]>`
-    SELECT "status"::text AS "status" FROM "cash_shifts"
+  const [shift] = await tx.$queryRaw<{ status: CashShiftStatus; cashRegisterId: string }[]>`
+    SELECT "status"::text AS "status", "cash_register_id"::text AS "cashRegisterId" FROM "cash_shifts"
     WHERE "id" = ${pending.shiftId}::uuid AND "organization_id" = ${actor.organizationId}::uuid
     FOR SHARE`;
   await lockWaiting(tx, actor, id);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_CLOSING_NO_APPROVAL_MESSAGE);
-  if (shift?.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
+  if (!shift || shift.status !== CashShiftStatus.OPEN) {
+    throw new RuleError('CONFLICT', SHIFT_CLOSED_NO_APPROVAL_MESSAGE);
+  }
 
   if (requester.isDeleted) throw new RuleError('CONFLICT', REQUESTER_REMOVED_MESSAGE);
   if (pending.customerId) await holdActiveCustomer(tx, actor.organizationId, pending.customerId, 'CONFLICT');
@@ -286,7 +309,7 @@ export async function approvePendingSale(
     reference,
     notes,
   }));
-  let entries: { productId: string; quantity: number }[] = [];
+  let entries: MissingEntry[] = [];
   const sale = await recordSale(
     tx,
     { ...actor, userId: pending.requestedById, role: 'ADMIN', storeId: pending.storeId, channel: undefined },
@@ -295,6 +318,7 @@ export async function approvePendingSale(
       sellerId: pending.sellerId,
       customerId: pending.customerId,
       shiftId: pending.shiftId,
+      cashRegisterId: shift.cashRegisterId,
       lines,
       total: pending.total,
       payments,
@@ -306,6 +330,7 @@ export async function approvePendingSale(
         entries = await recordMissingEntries(tx, actor, { storeId: pending.storeId, saleId, lines });
       },
       productGone: new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE),
+      decidedBy: actor,
     },
   );
 
@@ -313,8 +338,14 @@ export async function approvePendingSale(
     where,
     data: { status: 'APPROVED', saleId: sale.id, resolvedById: actor.userId, resolvedAt: new Date() },
   });
-  await auditApproval(tx, actor, { id, storeId: pending.storeId, total: pending.total, sale, entries });
-  return { saleId: sale.id, entries };
+  await auditApproval(tx, actor, { id, storeId: pending.storeId, total: pending.total, sale, entries, requested: true });
+  return { saleId: sale.id, entries: entries.map(({ productId, quantity }) => ({ productId, quantity })) };
+}
+
+interface MissingEntry {
+  productId: string;
+  quantity: number;
+  stock: number;
 }
 
 const auditApproval = (
@@ -325,21 +356,25 @@ const auditApproval = (
     storeId: string;
     total: Prisma.Decimal;
     sale: { id: string; saleNumber: string };
-    entries: { productId: string; quantity: number }[];
+    entries: MissingEntry[];
+    requested: boolean;
   },
 ) =>
   audit(tx, actor, 'sale.approval_approved', {
     targetType: 'pending_sale',
     targetId: approval.id,
     storeId: approval.storeId,
-    oldValues: { status: 'PENDING' },
-    newValues: {
+    oldValues: {
+      ...(approval.requested ? { status: 'PENDING' } : {}),
+      stock: approval.entries.map(({ productId, stock }) => ({ productId, stock })),
+    },
+    newValues: auditValues({
       status: 'APPROVED',
       saleId: approval.sale.id,
       saleNumber: approval.sale.saleNumber,
-      total: Number(approval.total),
-      entries: approval.entries,
-    },
+      total: approval.total,
+      entries: approval.entries.map(({ productId, quantity }) => ({ productId, quantity })),
+    }),
   });
 
 export async function createSaleApprovingShortages(
@@ -349,14 +384,15 @@ export async function createSaleApprovingShortages(
 ): Promise<{ id: string; saleNumber: string; entries: { productId: string; quantity: number }[] }> {
   if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', ONLY_OWNER_APPROVES_STOCK_MESSAGE);
   const checked = await checkSale(tx, actor, input);
-  let entries: { productId: string; quantity: number }[] = [];
+  let entries: MissingEntry[] = [];
   const sale = await recordSale(tx, actor, checked, input, {
     beforeStockOut: async ({ id: saleId }) => {
       entries = await recordMissingEntries(tx, actor, { storeId: checked.storeId, saleId, lines: checked.lines });
     },
     productGone: new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE),
   });
-  if (entries.length === 0) return { ...sale, entries };
+  const recorded = entries.map(({ productId, quantity }) => ({ productId, quantity }));
+  if (entries.length === 0) return { ...sale, entries: recorded };
 
   const { id } = await tx.pendingSale.create({
     data: {
@@ -368,15 +404,15 @@ export async function createSaleApprovingShortages(
     },
     select: { id: true },
   });
-  await auditApproval(tx, actor, { id, storeId: checked.storeId, total: checked.total, sale, entries });
-  return { ...sale, entries };
+  await auditApproval(tx, actor, { id, storeId: checked.storeId, total: checked.total, sale, entries, requested: false });
+  return { ...sale, entries: recorded };
 }
 
 async function recordMissingEntries(
   tx: Prisma.TransactionClient,
   actor: Actor,
   sale: { storeId: string; saleId: string; lines: { productId: string; quantity: number }[] },
-): Promise<{ productId: string; quantity: number }[]> {
+): Promise<MissingEntry[]> {
   const requested = new Map<string, number>();
   for (const line of sale.lines) requested.set(line.productId, (requested.get(line.productId) ?? 0) + line.quantity);
   const productIds = [...requested.keys()].sort();
@@ -384,13 +420,14 @@ async function recordMissingEntries(
   if (locked.length !== productIds.length) throw new RuleError('CONFLICT', PRODUCT_GONE_MESSAGE);
   const entries = locked.flatMap((product) => {
     const missing = (requested.get(product.id) ?? 0) - product.current_stock;
-    return missing > 0 ? [{ productId: product.id, quantity: missing }] : [];
+    return missing > 0 ? [{ productId: product.id, quantity: missing, stock: product.current_stock }] : [];
   });
   await recordStockLines(
     tx,
     actor,
-    entries.map((entry) => ({
-      ...entry,
+    entries.map(({ productId, quantity }) => ({
+      productId,
+      quantity,
       storeId: sale.storeId,
       type: 'IN' as const,
       reason: AUTOMATIC_ENTRY_REASON,

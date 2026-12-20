@@ -94,6 +94,20 @@ export const PurchaseStatus = {
 export type PurchaseStatus = (typeof PurchaseStatus)[keyof typeof PurchaseStatus]
 
 
+export const AuditTheme = {
+  SALES: 'SALES',
+  CASH: 'CASH',
+  INVENTORY: 'INVENTORY',
+  PURCHASES: 'PURCHASES',
+  EXPENSES: 'EXPENSES',
+  CATALOG: 'CATALOG',
+  USERS: 'USERS',
+  BUSINESS: 'BUSINESS'
+} as const
+
+export type AuditTheme = (typeof AuditTheme)[keyof typeof AuditTheme]
+
+
 export const AuditAction = {
   LOGIN: 'LOGIN',
   LOGOUT: 'LOGOUT',

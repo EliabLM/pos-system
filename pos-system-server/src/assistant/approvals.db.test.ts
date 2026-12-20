@@ -496,10 +496,9 @@ describe('asistente por MCP: ventas por aprobar (#335)', { timeout: 60_000 }, ()
       expect(raised[0]).toMatchObject({
         actorUserId: alpha.owner.id,
         metadata: { channel: 'ASSISTANT' },
-        newValues: {
-          saleNumber: done.data.saleNumber,
-          items: [{ productId: alphaShop.shoeId, quantity: 1, listPrice: 120_000, unitPrice: 130_000 }],
-        },
+        theme: 'SALES',
+        oldValues: { items: [{ productId: alphaShop.shoeId, unitPrice: 120_000 }] },
+        newValues: { items: [{ productId: alphaShop.shoeId, quantity: 1, unitPrice: 130_000 }] },
       });
       expect(await auditOf(saleId, 'sale.discount_applied')).toHaveLength(0);
       await setStock(alphaShop.shoeId, 1);
