@@ -141,6 +141,10 @@ _Evitar_: corrección de stock
 Aviso de que un producto está en su stock mínimo o por debajo.
 _Evitar_: faltante (es de efectivo)
 
+**Precio bajo el costo**:
+Un producto activo cuyo precio de venta es menor que su costo promedio (con costo mayor que 0): cada venta suya da pérdida. Solo lo ve el propietario; se quita solo al corregir el precio o el costo. Igual al costo no cuenta.
+_Evitar_: margen negativo, pérdida (a secas)
+
 ### Gastos
 
 **Gasto**:
