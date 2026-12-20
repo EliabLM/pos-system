@@ -43,9 +43,10 @@ export async function ejecutar() {
   const baseEnv = { PATH: `${dirname(node)}:${env.PATH ?? ''}`, NEXT_TELEMETRY_DISABLED: '1' };
   for (const key of PASSTHROUGH) if (env[key] !== undefined) baseEnv[key] = env[key];
 
+  let lectura = null;
   const publish = (estado, mensaje) => {
-    const body = JSON.stringify({ pid: process.pid, worktree: ROOT, web, api, datos, estado, mensaje });
-    writeFileSync(`${file}.tmp`, body);
+    const body = JSON.stringify({ pid: process.pid, worktree: ROOT, web, api, datos, lectura, estado, mensaje });
+    writeFileSync(`${file}.tmp`, body, { mode: 0o600 });
     renameSync(`${file}.tmp`, file);
   };
 
@@ -132,6 +133,14 @@ export async function ejecutar() {
     const migrator = connection('pos_migrator', migratorPassword);
     await run('migraciones', 'pnpm', ['--filter', '@pos/server', 'db:deploy'], { DATABASE_URL: migrator, DIRECT_URL: migrator });
     await roles();
+
+    publish('preparando', 'Creando el rol de solo lectura para las consultas');
+    const lecturaPassword = secret();
+    await run('lectura', join(pgBin, 'psql'), [connection('postgres', superPassword), '-X', '-q', '-f', join(ROOT, 'scripts', 'verificar', 'lectura.sql')], {
+      ...pgEnv,
+      POS_LECTURA_PASSWORD: lecturaPassword,
+    });
+    lectura = { puerto: pgPort, usuario: 'pos_lectura', clave: lecturaPassword, base: DATABASE };
 
     publish('preparando', 'Sembrando el negocio de pruebas');
     await run('semilla', 'pnpm', ['-C', 'pos-system-client', 'db:seed'], {
