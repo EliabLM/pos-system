@@ -284,7 +284,7 @@ const getColumns = ({
                 <div className="space-y-2">
                   <div>
                     <p className="text-muted-foreground text-xs">
-                      Precio de Costo
+                      Costo promedio
                     </p>
                     <p className="font-medium">
                       <NumericFormat

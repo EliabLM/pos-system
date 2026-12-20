@@ -29,3 +29,29 @@ for (const [name, page] of Object.entries({ StockStatus, Valuation })) {
 test('Rotation: conserva el filtro de período', () => {
   assert.match(render(Rotation), />Período</);
 });
+
+test('Valuation: muestra el costo promedio por unidad de cada producto (#598)', () => {
+  const client = new QueryClient();
+  client.setQueryData(['reports', 'inventory', 'valuation', undefined], {
+    summary: { totalInventoryValue: 24_000, totalProducts: 1, valueByCategory: { Despensa: 24_000 }, valueByBrand: {} },
+    data: [
+      {
+        productId: 'p1',
+        productName: 'Arroz',
+        sku: 'ARZ-500',
+        currentStock: 20,
+        costPrice: 1_200,
+        totalValue: 24_000,
+        category: 'Despensa',
+        brand: null,
+        unitMeasure: null,
+      },
+    ],
+  });
+  const html = renderToStaticMarkup(
+    React.createElement(QueryClientProvider, { client }, React.createElement(Valuation))
+  );
+  client.clear();
+
+  assert.match(html.replace(/\s/g, ' '), /<span class="block">Costo promedio<\/span>\$ 1\.200\/unidad/);
+});

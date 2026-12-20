@@ -556,7 +556,7 @@ export default function CreateProductDialog({
                           htmlFor="costPrice"
                           className="flex items-center gap-1"
                         >
-                          Precio de Costo
+                          Costo promedio
                           <span className="text-destructive">*</span>
                         </Label>
                         <Controller

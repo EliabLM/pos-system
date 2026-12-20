@@ -71,6 +71,29 @@ test('el Excel de ventas por vendedor lleva la fecha arriba y los encabezados de
   assert.deepEqual(data, [['Ana', 3, '$ 45.000', '$ 15.000', 7]]);
 });
 
+test('el Excel de Valorización del inventario llama Costo promedio al costo de cada producto (#598)', async (t) => {
+  const file = await exportAndRead(
+    t,
+    [
+      {
+        producto: 'Arroz',
+        sku: 'ARZ-500',
+        stock_actual: 20,
+        costo_promedio: '$ 1.200',
+        valor_total: '$ 24.000',
+        categoria: 'Despensa',
+        marca: 'La Granja',
+      },
+    ],
+    { filename: 'valoracion', columns: REPORT_COLUMNS.inventoryValuation, includeDate: false }
+  );
+
+  assert.deepEqual(file.rows, [
+    ['Producto', 'SKU', 'Stock actual', 'Costo promedio', 'Valor total', 'Categoría', 'Marca'],
+    ['Arroz', 'ARZ-500', 20, '$ 1.200', '$ 24.000', 'Despensa', 'La Granja'],
+  ]);
+});
+
 test('el Excel no se genera si una columna no tiene encabezado', async (t) => {
   t.mock.method(console, 'error', () => {});
 

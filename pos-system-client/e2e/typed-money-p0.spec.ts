@@ -116,7 +116,7 @@ test('P0 dinero compra con producto nuevo: costo y precio de venta', async ({ pa
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
-  await typeMoney(dialog.getByLabel('Precio de Costo'), '25.000');
+  await typeMoney(dialog.getByLabel('Costo promedio'), '25.000');
   await typeMoney(dialog.getByLabel('Precio de Venta'), '30.000,50');
   await dialog.getByRole('button', { name: 'Crear Producto' }).click();
   await expect(dialog).toHaveCount(0);
@@ -135,7 +135,7 @@ test('P0 dinero producto: costo «25.000» y precio de venta con decimales', asy
   await pick(page, sheet.getByRole('combobox', { name: /Categoría/ }), 'Bebidas');
   await pick(page, sheet.getByRole('combobox', { name: /Marca/ }), 'Marca A');
   await pick(page, sheet.getByRole('combobox', { name: /Unidad de Medida/ }), /unidad/);
-  await typeMoney(sheet.getByLabel('Costo *'), '25.000');
+  await typeMoney(sheet.getByLabel('Costo promedio *'), '25.000');
   await typeMoney(sheet.getByLabel('Precio de venta *'), '30.000,50');
   await sheet.getByPlaceholder('Stock mínimo').fill('0');
   await sheet.getByPlaceholder('Stock actual').fill('0');
@@ -265,7 +265,7 @@ test('P0 dinero borrado compra con producto nuevo: costo y precio de venta', asy
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar categoría' }), 'Bebidas');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar marca' }), 'Marca A');
   await pick(page, dialog.getByRole('combobox', { name: 'Seleccionar unidad de medida' }), /unidad/);
-  for (const label of ['Precio de Costo', 'Precio de Venta']) {
+  for (const label of ['Costo promedio', 'Precio de Venta']) {
     await typeMoney(dialog.getByLabel(label), '1.000');
     await eraseTwice(dialog.getByLabel(label));
   }
@@ -300,7 +300,7 @@ test('P0 dinero borrado al editar un producto: costo y precio de venta', async (
   await page.getByRole('row').filter({ hasText: product.name }).getByRole('button').last().click();
   await page.getByRole('menuitem', { name: 'Editar producto' }).click();
   const sheet = page.getByRole('dialog');
-  await eraseTwice(sheet.getByLabel('Costo *'));
+  await eraseTwice(sheet.getByLabel('Costo promedio *'));
   await eraseTwice(sheet.getByLabel('Precio de venta *'));
   await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(sheet).toHaveCount(0);

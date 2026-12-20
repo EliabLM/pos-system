@@ -263,7 +263,7 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                     <IconCurrency className="text-muted-foreground mt-0.5 size-5" />
                     <div>
                       <p className="text-muted-foreground text-sm">
-                        Precio de Costo
+                        Costo promedio
                       </p>
                       <p className="text-lg font-semibold">
                         <NumericFormat

@@ -90,7 +90,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
       producto: item.productName,
       sku: item.sku,
       stock_actual: item.currentStock,
-      costo_unitario: formatCurrency(item.costPrice),
+      costo_promedio: formatCurrency(item.costPrice),
       valor_total: formatCurrency(item.totalValue),
       categoria: item.category || 'Sin Categoría',
       marca: item.brand || 'Sin Marca',
@@ -110,7 +110,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Valoración de Inventario"
-        description="Valor del inventario por categorías y marcas. Las cifras son del stock de hoy."
+        description="Valor del inventario al costo promedio, por categorías y marcas. Las cifras son del stock de hoy."
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
         exportDisabled={!reportData || isPlaceholderData}
@@ -338,6 +338,7 @@ export default function InventoryValuationReportPage(): React.ReactElement {
                         {formatCurrency(product.totalValue)}
                       </p>
                       <p className="text-xs text-muted-foreground">
+                        <span className="block">Costo promedio</span>
                         {formatCurrency(product.costPrice)}/unidad
                       </p>
                     </div>

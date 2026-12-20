@@ -149,7 +149,8 @@ export default function ReceivePurchaseDialog({
               <IconAlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 Esta acción actualizará el inventario de todos los productos incluidos en esta compra.
-                El stock de cada producto se incrementará según la cantidad recibida.
+                El stock de cada producto se incrementará según la cantidad recibida y su costo promedio se
+                recalculará con el costo de esta compra.
               </AlertDescription>
             </Alert>
           </div>
