@@ -1658,6 +1658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar en la Bitácora la exportación a Excel de un reporte, con sus filtros (`report.exported`). El archivo se arma y se entrega solo si esta escritura responde 201: si falla, no hay archivo. 404 con una tienda que no es de la organización; 422 con un reporte sin Excel o un rango que falta, sobra o está al revés. Solo el propietario; el administrador recibe 403 */
+        post: operations["recordReportExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -2755,6 +2772,68 @@ export interface components {
                     retentionRate: number;
                 }[];
             }[];
+        };
+        ReportExportRequest: {
+            /**
+             * @description El reporte que se exporta a Excel
+             * @enum {string}
+             */
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
+            filters: {
+                /**
+                 * Format: date
+                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                from?: string;
+                /**
+                 * Format: date
+                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                to?: string;
+                /**
+                 * Format: uuid
+                 * @description Solo esta tienda
+                 */
+                storeId?: string;
+                /**
+                 * @description Agrupación; solo en `sales.detailed`
+                 * @enum {string}
+                 */
+                period?: "day" | "week" | "month" | "year";
+            };
+        };
+        ReportExport: {
+            /** @enum {string} */
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
+            filters: {
+                /**
+                 * Format: date
+                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                from?: string;
+                /**
+                 * Format: date
+                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                to?: string;
+                /**
+                 * Format: uuid
+                 * @description Solo esta tienda
+                 */
+                storeId?: string;
+                /**
+                 * @description Agrupación; solo en `sales.detailed`
+                 * @enum {string}
+                 */
+                period?: "day" | "week" | "month" | "year";
+            };
+            /**
+             * Format: date-time
+             * @description Cuándo quedó en la Bitácora
+             */
+            exportedAt: string;
         };
         SalesReport: {
             summary: {
@@ -11283,7 +11362,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo lo que hizo esta persona */
                 userId?: string;
                 /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -13011,6 +13090,87 @@ export interface operations {
             };
         };
     };
+    recordReportExport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportExportRequest"];
+            };
+        };
+        responses: {
+            /** @description La exportación quedó registrada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportExport"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listInvitations: {
         parameters: {
             query?: never;
@@ -13315,6 +13475,8 @@ export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type Ready = components['schemas']['Ready'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
+export type ReportExport = components['schemas']['ReportExport'];
+export type ReportExportRequest = components['schemas']['ReportExportRequest'];
 export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
 export type SalePaymentRequest = components['schemas']['SalePaymentRequest'];

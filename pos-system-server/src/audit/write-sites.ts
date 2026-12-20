@@ -52,6 +52,9 @@ const templateText = (node: ts.Node): string =>
       ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(' ')
       : '';
 
+const isLiteral = (node: ts.Node) =>
+  ts.isNoSubstitutionTemplateLiteral(node) || ts.isStringLiteral(node) || ts.isTemplateExpression(node);
+
 function writeOf(node: ts.Node): string | null {
   if (ts.isTaggedTemplateExpression(node) && ts.isPropertyAccessExpression(node.tag)) {
     if (!RAW_METHODS.has(node.tag.name.text)) return null;
@@ -62,6 +65,7 @@ function writeOf(node: ts.Node): string | null {
   const method = node.expression.name.text;
   if (RAW_METHODS.has(method)) {
     const [first] = node.arguments;
+    if (first && !isLiteral(first)) return 'sql:?';
     const sql = first ? templateText(first).replace(ROW_LOCK, '') : '';
     return WRITING_SQL.test(sql) ? `sql:${(WRITING_SQL.exec(sql)?.[0] ?? '').toUpperCase().replace(/\s+/g, ' ')}` : null;
   }
@@ -80,8 +84,7 @@ export function writeSites(root: string, directories: readonly { path: string; l
         const write = writeOf(node);
         if (write) {
           const key = `${label}${relative(join(root, path), file).replace(/\.ts$/, '')}:${topLevelName(node) ?? '(módulo)'}`;
-          const list = (sites[key] ??= []);
-          if (!list.includes(write)) list.push(write);
+          (sites[key] ??= []).push(write);
         }
         ts.forEachChild(node, visit);
       };

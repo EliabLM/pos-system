@@ -8,6 +8,7 @@ import { prisma } from '@pos/core/db';
 import { deleteProduct } from '@pos/core/product-writes';
 import { deleteStore } from '@pos/core/stores';
 import { deleteSupplier, toggleSupplierActive } from '@pos/core/suppliers';
+import { setMemberActive } from '@pos/core/users';
 import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import { createTenantFixtures, signIn, type Member, type Tenant } from '../test/fixtures.js';
@@ -26,6 +27,9 @@ interface Row {
   newValues: unknown;
   metadata: unknown;
 }
+
+const stored = (value: unknown) =>
+  JSON.stringify(value, (_key, item: unknown) => (typeof item === 'bigint' ? String(item) : item));
 
 describe('la Bitácora registra el catálogo, el inventario, las compras y el negocio (#600)', { timeout: 60_000 }, () => {
   const app = createApp();
@@ -213,10 +217,26 @@ describe('la Bitácora registra el catálogo, el inventario, las compras y el ne
       await ok(send('patch', `/sellers/${seller.id}`, { name: 'Vendedor de ruta' }), 200);
       await asWeb((actor) => deleteSeller(prisma, actor, seller.id));
       expect((await rowsOf(seller.id)).map((row) => [row.metadata, row.oldValues, row.newValues])).toEqual([
-        [{ event: 'seller.created', channel: 'APP' }, null, { name: 'Vendedor externo', userId: null, isActive: true }],
-        [{ event: 'seller.updated', channel: 'APP' }, { name: 'Vendedor externo' }, { name: 'Vendedor de ruta' }],
-        [{ event: 'seller.deleted', channel: 'WEB' }, { name: 'Vendedor de ruta', userId: null, isActive: true }, null],
+        [{ event: 'seller.created', channel: 'APP' }, null, { name: '***', userId: null, isActive: true }],
+        [{ event: 'seller.updated', channel: 'APP' }, { name: '***' }, { name: '***' }],
+        [{ event: 'seller.deleted', channel: 'WEB' }, { name: '***', userId: null, isActive: true }, null],
       ]);
+    });
+
+    it('el nombre de un vendedor, manual o de una persona, sale como *** y se lee con el nombre de hoy (#601)', async () => {
+      const seller = await ok(send('post', '/sellers', { name: 'Marta Ruiz' }));
+      await ok(send('patch', `/sellers/${seller.id}`, { isActive: false }), 200);
+      const rows = await rowsOf(seller.id);
+      expect(rows.map((row) => [row.oldValues, row.newValues])).toEqual([
+        [null, { name: '***', userId: null, isActive: true }],
+        [{ isActive: true }, { isActive: false }],
+      ]);
+      expect(stored(rows)).not.toContain('Marta Ruiz');
+      const read = await request(app)
+        .get('/api/v1/audit-logs')
+        .query({ event: 'seller.created', limit: 1 })
+        .set('cookie', await as(alpha.owner));
+      expect(read.body.data[0]).toMatchObject({ description: 'Marta Ruiz' });
     });
   });
 
@@ -408,7 +428,7 @@ describe('la Bitácora registra el catálogo, el inventario, las compras y el ne
           null,
         ],
       ]);
-      expect(JSON.stringify(rows.map((row) => [row.oldValues, row.newValues]))).not.toMatch(/marta|lacteos\.test|Gómez/i);
+      expect(stored(rows.map((row) => [row.oldValues, row.newValues]))).not.toMatch(/marta|lacteos\.test|Gómez/i);
 
       const customer = await asWeb((actor) =>
         createCustomer(prisma, actor, { firstName: 'Ana', lastName: 'Pérez', email: 'ana@correo.test', city: 'Bogotá' }),
@@ -455,7 +475,7 @@ describe('la Bitácora registra el catálogo, el inventario, las compras y el ne
         ],
       ]);
       expect(customerRows.every((row) => row.theme === 'CATALOG')).toBe(true);
-      expect(JSON.stringify(customerRows.map((row) => [row.oldValues, row.newValues]))).not.toMatch(/Ana|Pérez|correo\.test|3001234567/);
+      expect(stored(customerRows.map((row) => [row.oldValues, row.newValues]))).not.toMatch(/Ana|Pérez|correo\.test|3001234567/);
     });
   });
 
@@ -572,6 +592,48 @@ describe('la Bitácora registra el catálogo, el inventario, las compras y el ne
         ['USERS', { role: 'ADMIN', storeId: alpha.store.id }, { role: 'OWNER', storeId: null }],
       ]);
       expect(await rowsOf(member.id, 'user.role_changed')).toEqual([]);
+    });
+
+    it('guardar sin cambios un gasto, una categoría de gasto o el estado de una persona no deja registro (#601)', async () => {
+      const category = await ok(send('post', '/expense-categories', { name: 'Papelería' }));
+      await ok(send('patch', `/expense-categories/${category.id}`, { name: 'Papelería' }), 200);
+      await ok(send('patch', `/expense-categories/${category.id}`, { isActive: true }), 200);
+      expect(await rowsOf(category.id, 'expense_category.updated')).toEqual([]);
+
+      const cash = await db.paymentMethod.create({
+        data: { organizationId: alpha.organization.id, name: 'Efectivo sin cambios', type: 'CASH' },
+      });
+      const expense = await ok(
+        send('post', '/expenses', {
+          expenseDate: '2026-12-02',
+          categoryId: category.id,
+          amount: 12_000,
+          paymentMethodId: cash.id,
+          notes: 'Resmas',
+        }),
+      );
+      await ok(
+        send('patch', `/expenses/${expense.id}`, {
+          expenseDate: '2026-12-02',
+          amount: 12_000,
+          categoryId: category.id,
+          paymentMethodId: cash.id,
+          notes: 'Resmas',
+        }),
+        200,
+      );
+      expect(await rowsOf(expense.id, 'expense.updated')).toEqual([]);
+
+      const member = await fixtures.createUser('bitacora-catalogo-estado');
+      await db.membership.create({
+        data: { userId: member.id, organizationId: alpha.organization.id, role: 'ADMIN', defaultStoreId: alpha.store.id },
+      });
+      await asWeb((actor) => setMemberActive(prisma, actor, member.id, true));
+      expect(await rowsOf(member.id, 'user.updated')).toEqual([]);
+      await asWeb((actor) => setMemberActive(prisma, actor, member.id, false));
+      await asWeb((actor) => setMemberActive(prisma, actor, member.id, false));
+      const rows = await rowsOf(member.id, 'user.updated');
+      expect(rows.map((row) => [row.oldValues, row.newValues])).toEqual([[{ isActive: true }, { isActive: false }]]);
     });
   });
 });

@@ -203,7 +203,12 @@ describe('invitaciones por HTTP', () => {
 
       const res = await request(app).get('/api/v1/audit-logs').query({ event: 'invitation.cancelled', limit: 1 }).set('cookie', owner);
       expect(res.body.data).toMatchObject([
-        { eventLabel: 'Invitación revocada', description: email, user: { id: alpha.owner.id }, channel: 'APP' },
+        {
+          eventLabel: 'Invitación revocada',
+          description: `Administrador · ${alpha.store.name}`,
+          user: { id: alpha.owner.id },
+          channel: 'APP',
+        },
       ]);
       await expect(auditedAsCancelled(email)).resolves.toEqual([first.id]);
     });
