@@ -1,6 +1,6 @@
 # Los reportes de la web se exportan en el navegador
 
-> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #285; escrita aquí en la limpieza de comentarios (#430, spec #424).
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada para la web. Implementada en #285; escrita aquí en la limpieza de comentarios (#430, spec #424). La app y, más adelante, la web exportan desde el servidor: [0067](./0067-el-excel-se-arma-en-el-servidor.md).
 > **Aplica a:** `pos-system-client/src/lib/export/` y `pos-system-client/src/app/dashboard/reports/`.
 
 La página ya tiene los datos del reporte, así que el archivo se arma en el navegador a partir de ellos.
