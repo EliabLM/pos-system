@@ -1,0 +1,8 @@
+Consulta: SELECT s.sale_number, p.name AS producto, si.quantity, si.unit_price, si.unit_cost AS costo_guardado_en_la_venta, p.cost_price AS costo_actual_del_producto FROM sale_items si JOIN sales s ON s.id = si.sale_id JOIN products p ON p.id = si.product_id JOIN organizations o ON o.id = s.organization_id WHERE o.name = 'Pos Demo Org' ORDER BY s.sale_number, p.name
+
+ sale_number |  producto  | quantity | unit_price | costo_guardado_en_la_venta | costo_actual_del_producto 
+-------------+------------+----------+------------+----------------------------+---------------------------
+ SC-000001   | Producto A |        2 |    7500.00 |                    5000.00 |                   6000.00
+ SC-000001   | Producto B |        1 |   18000.00 |                   12000.00 |                  12000.00
+(2 rows)
+
