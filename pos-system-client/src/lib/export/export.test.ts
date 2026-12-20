@@ -8,7 +8,7 @@ import ExcelJS from 'exceljs';
 
 import { generateExcel } from './excel-generator';
 import { deliverAfterRecord, EXPORT_NOT_RECORDED_MESSAGE } from './recorded-export';
-import { REPORT_COLUMNS } from './report-columns';
+import { REPORT_COLUMNS } from '@pos/core/report-columns';
 
 async function exportAndRead(
   t: TestContext,
@@ -37,6 +37,148 @@ async function exportAndRead(
   }
   return { filename: link.download, sheet: sheet.name, rows };
 }
+
+const EXPECTED_COLUMNS: Record<string, [string, string][]> = {
+  salesDetailed: [
+    ['periodo', 'Período'],
+    ['ventas', 'Ventas'],
+    ['ingresos', 'Ingresos'],
+    ['costo', 'Costo'],
+    ['ganancia', 'Ganancia'],
+    ['margen', 'Margen'],
+  ],
+  salesByProduct: [
+    ['producto', 'Producto'],
+    ['categoria', 'Categoría'],
+    ['unidad', 'Unidad'],
+    ['marca', 'Marca'],
+    ['volumen', 'Volumen'],
+    ['graduacion', 'Alcohol'],
+    ['talla', 'Talla'],
+    ['color', 'Color'],
+    ['cantidad', 'Cantidad'],
+    ['ingresos', 'Ingresos'],
+    ['ganancia', 'Ganancia'],
+    ['margen', 'Margen'],
+  ],
+  salesByCategory: [
+    ['categoria', 'Categoría'],
+    ['ventas', 'Ventas'],
+    ['ingresos', 'Ingresos'],
+    ['ganancia', 'Ganancia'],
+    ['margen', 'Margen'],
+    ['porcentaje', '% Total'],
+  ],
+  salesByPayment: [
+    ['metodo', 'Método'],
+    ['tipo', 'Tipo'],
+    ['transacciones', 'Transacciones'],
+    ['monto', 'Monto Total'],
+    ['ticketPromedio', 'Ticket Promedio'],
+    ['porcentaje', '% Total'],
+  ],
+  salesBySeller: [
+    ['vendedor', 'Vendedor'],
+    ['ventas', 'Ventas'],
+    ['ingresos', 'Ingresos'],
+    ['ticketPromedio', 'Ticket Promedio'],
+    ['articulos', 'Artículos'],
+  ],
+  inventoryStockStatus: [
+    ['producto', 'Producto'],
+    ['sku', 'SKU'],
+    ['unidad', 'Unidad'],
+    ['stock_actual', 'Stock actual'],
+    ['stock_minimo', 'Stock mínimo'],
+    ['costo', 'Costo promedio'],
+    ['valor_stock', 'Valor en inventario'],
+    ['estado', 'Estado'],
+    ['categoria', 'Categoría'],
+    ['marca', 'Marca'],
+  ],
+  inventoryMovements: [
+    ['fecha', 'Fecha'],
+    ['producto', 'Producto'],
+    ['tipo', 'Tipo'],
+    ['cantidad', 'Cantidad'],
+    ['stock_anterior', 'Stock anterior'],
+    ['stock_nuevo', 'Stock nuevo'],
+    ['razon', 'Razón'],
+    ['usuario', 'Usuario'],
+  ],
+  inventoryRotation: [
+    ['producto', 'Producto'],
+    ['sku', 'SKU'],
+    ['stock_actual', 'Stock actual'],
+    ['total_vendido', 'Vendidos'],
+    ['tasa_rotacion', 'Tasa de rotación'],
+    ['dias_inventario', 'Días en inventario'],
+    ['clasificacion', 'Clasificación'],
+    ['categoria', 'Categoría'],
+    ['marca', 'Marca'],
+  ],
+  inventoryValuation: [
+    ['producto', 'Producto'],
+    ['sku', 'SKU'],
+    ['stock_actual', 'Stock actual'],
+    ['costo_promedio', 'Costo promedio'],
+    ['valor_total', 'Valor total'],
+    ['categoria', 'Categoría'],
+    ['marca', 'Marca'],
+  ],
+  financialProfitLoss: [
+    ['periodo', 'Período'],
+    ['ingresos', 'Ingresos'],
+    ['costo', 'Costo'],
+    ['ganancia_bruta', 'Ganancia Bruta'],
+    ['gastos_operacion', 'Gastos de operación'],
+    ['ganancia_neta', 'Ganancia Neta'],
+  ],
+  financialCashFlow: [
+    ['periodo', 'Período'],
+    ['entradas', 'Entradas'],
+    ['salidas', 'Salidas'],
+    ['flujo_neto', 'Flujo Neto'],
+  ],
+  financialProfitability: [
+    ['producto', 'Producto'],
+    ['unidades', 'Unidades'],
+    ['ingresos', 'Ingresos'],
+    ['costo', 'Costo'],
+    ['ganancia', 'Ganancia'],
+    ['margen', 'Margen'],
+  ],
+  customersTop: [
+    ['cliente', 'Cliente'],
+    ['email', 'Email'],
+    ['compras', 'Compras'],
+    ['total', 'Total Gastado'],
+    ['ticket_promedio', 'Ticket Promedio'],
+    ['frecuencia', 'Frecuencia'],
+    ['ultima_compra', 'Última Compra'],
+  ],
+  customersSegments: [
+    ['segmento', 'Segmento'],
+    ['clientes', 'Clientes'],
+    ['ingresos', 'Ingresos'],
+    ['promedio_gastado', 'Promedio Gastado'],
+    ['porcentaje', '% Ingresos'],
+  ],
+  customersRetention: [
+    ['segmento', 'Segmento'],
+    ['clientes', 'Clientes'],
+    ['porcentaje', '% Total'],
+    ['promedio_gastado', 'Promedio Gastado'],
+    ['dias_ultima_compra', 'Días Última Compra (promedio)'],
+  ],
+};
+
+test('las columnas y encabezados de los 15 reportes salen en este orden (#630)', () => {
+  assert.deepEqual(
+    Object.entries(REPORT_COLUMNS).map(([report, columns]) => [report, Object.entries(columns)]),
+    Object.entries(EXPECTED_COLUMNS)
+  );
+});
 
 test('el Excel de ventas por vendedor lleva la fecha arriba y los encabezados de la pantalla', async (t) => {
   const file = await exportAndRead(

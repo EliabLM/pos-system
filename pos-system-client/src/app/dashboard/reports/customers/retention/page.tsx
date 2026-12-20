@@ -46,7 +46,7 @@ import {
   useCustomerActivitySegments,
 } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@/lib/export/report-columns';
+import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const SEGMENT_COLORS = [
