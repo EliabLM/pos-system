@@ -66,6 +66,6 @@ test('P0 anular venta: el diálogo no deja marcarla pagada y solo la anula', asy
   await expect
     .poll(async () => (await db.sale.findUniqueOrThrow({ where: { id: temporary.saleId } })).status)
     .toBe('CANCELLED');
-  const log = await db.auditLog.findMany({ where: { targetId: temporary.saleId, event: 'sale.cancelled' } });
+  const log = await db.auditLog.findMany({ where: { targetId: temporary.saleId, metadata: { path: ['event'], equals: 'sale.cancelled' } } });
   expect(log).toHaveLength(1);
 });
