@@ -25,9 +25,9 @@ Son el objetivo. Ya están hechos Node 24 y Prisma 7.10 (#239) y el lockfile ún
 | Diseño de la app | Sigue el estilo actual de la web; no hay rediseño aprobado |
 | Orden | 7 specs en serie, que reemplazan las Fases 2 a 5. Ver [Specs](#specs-de-la-api-reemplazan-las-fases-2-a-5) |
 
-Quedan por decidir al preparar su spec: cómo se autentica la web al pasar a la
-API (cookie en `.posagil.com` o a través de su servidor), en el spec 7, y dónde
-corre el servidor MCP, en el spec 5.
+Decidido al preparar su spec: la web se autentica a través de su servidor, que
+reenvía a la API, con una sola sesión (spec 7, ADR 0068); el servidor MCP corre
+en la API (spec 5).
 
 ## Decisiones estratégicas
 
@@ -41,7 +41,7 @@ Tradeoff: un repo más grande y una sola historia git compartida. Alternativa (r
 
 ### D2 — Migración incremental tipo "strangler fig" (recomendado) vs big-bang
 
-**Decidido: incremental.** El client sigue en producción mientras la lógica pasa módulo por módulo a `packages/core`. Las server actions llaman al núcleo y se borran todas juntas al final (spec 7), no una por módulo.
+**Decidido: incremental.** El client sigue en producción mientras la lógica pasa módulo por módulo a `packages/core`. Las server actions llaman al núcleo y se borran en el spec 7 (#666): cada ticket de módulo pasa sus hooks a la API y borra sus actions en el mismo PR (cambio del grill del 20-dic; antes se iban a borrar todas juntas).
 
 Tradeoff: coexistencia temporal de server actions y API HTTP, con dos servicios que operar. Alternativa (big-bang): reescribir todo en paralelo y lanzar de golpe, con más riesgo, ventana de caída y sin vuelta atrás parcial.
 
@@ -277,4 +277,4 @@ Sin efecto: Better Auth reemplazó el JWT propio (#19).
 - [x] Spec 4: Ventas y abonos (#317; venta sin stock aprobada, #318)
 - [ ] Spec 5: MCP (#331). En `main`: conexión y turno (#332), consultas (#333), escrituras (#334) y guía (#337). Faltan: ventas por aprobar (#335), Asistentes conectados (#336) y producción (#338)
 - [ ] Spec 6: Resto de módulos
-- [ ] Spec 7: La web pasa a la API y se borran las actions
+- [ ] Spec 7: La web pasa a la API y se borran las actions (#666; ADR 0068)
