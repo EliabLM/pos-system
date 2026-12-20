@@ -1,5 +1,6 @@
 import { EXCEL_REPORTS, isExcelReport } from '../../domain/report-export.js';
 import type { AuditEvent } from './audit.js';
+import { fieldLabel, formatAuditValue, HIDDEN_LABEL } from './audit-values.js';
 
 export const EVENT_LABELS: Record<AuditEvent, string> = {
   'auth.login': 'Inicio de sesión',
@@ -140,7 +141,17 @@ const STATUS_LABELS: Record<string, string> = {
 };
 const day = (value: unknown) => (typeof value === 'string' ? value.slice(0, 10) : 'sin fecha');
 
-export const REFERENCED_KEYS = ['productId', 'categoryId', 'paymentMethodId', 'storeId', 'supplierId'] as const;
+export const REFERENCED_KEYS = [
+  'productId',
+  'categoryId',
+  'paymentMethodId',
+  'storeId',
+  'supplierId',
+  'brandId',
+  'unitMeasureId',
+  'customerId',
+  'sellerId',
+] as const;
 
 export const referencedNameIds = (values: unknown): string[] => {
   const all = { ...asValues(asValues(values).filters), ...asValues(values) };
@@ -150,49 +161,13 @@ export const referencedNameIds = (values: unknown): string[] => {
   });
 };
 
-const FIELD_LABELS: Record<string, string> = {
-  name: 'nombre',
-  firstName: 'nombre',
-  lastName: 'apellido',
-  description: 'descripción',
-  image: 'imagen',
-  barcode: 'código de barras',
-  sku: 'SKU',
-  categoryId: 'categoría',
-  brandId: 'marca',
-  unitMeasureId: 'unidad',
-  minStock: 'stock mínimo',
-  alcoholGrade: 'grado de alcohol',
-  volume: 'volumen',
-  size: 'talla',
-  color: 'color',
-  model: 'modelo',
-  abbreviation: 'abreviación',
-  type: 'tipo',
-  email: 'correo',
-  phone: 'teléfono',
-  address: 'dirección',
-  city: 'ciudad',
-  department: 'departamento',
-  document: 'documento',
-  documentType: 'tipo de documento',
-  contactName: 'contacto',
-  taxId: 'NIT',
-  saleNumberPrefix: 'prefijo de ventas',
-  storeId: 'tienda',
-  value: 'valor',
-  role: 'rol',
-};
-
-const MONEY_FIELDS: Record<string, string> = { salePrice: 'precio de venta', costPrice: 'costo' };
-
-const changesText = (before: Values, after: Values): string =>
+const changesText = (before: Values, after: Values, names: ReadonlyMap<string, string>): string =>
   Object.keys(after)
     .map((key) => {
       if (key === 'isActive') return after.isActive === true ? 'activado' : 'desactivado';
-      if (MONEY_FIELDS[key]) return `${MONEY_FIELDS[key]} ${amount(before[key])} → ${amount(after[key])}`;
-      if (key === 'role') return `rol ${role(before.role)} → ${role(after.role)}`;
-      return `${FIELD_LABELS[key] ?? key} cambiado`;
+      const label = fieldLabel(key).toLowerCase();
+      if (formatAuditValue(key, after[key], names) === HIDDEN_LABEL) return `${label} cambiado`;
+      return `${label} ${formatAuditValue(key, before[key], names)} → ${formatAuditValue(key, after[key], names)}`;
     })
     .join(', ');
 
@@ -236,7 +211,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
   if (entity) {
     const values = entity[2] === 'deleted' ? before : after;
     const label = entry.targetName ?? (typeof values.name === 'string' ? values.name : '—');
-    return entity[2] === 'updated' ? `${label}: ${changesText(before, after)}` : label;
+    return entity[2] === 'updated' ? `${label}: ${changesText(before, after, names ?? new Map())}` : label;
   }
 
   switch (entry.event) {
@@ -264,7 +239,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'user.restored':
       return `${target} · ${role(after.role ?? before.role)}`;
     case 'user.updated':
-      return `${target}: ${changesText(before, after)}`;
+      return `${target}: ${changesText(before, after, names ?? new Map())}`;
     case 'assistant_connection.deleted':
       return typeof before.clientId === 'string' && URL.canParse(before.clientId)
         ? new URL(before.clientId).host

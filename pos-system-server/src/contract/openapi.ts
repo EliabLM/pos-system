@@ -252,7 +252,7 @@ export function buildOpenApi(routes: readonly ApiRoute[]): OpenApiDocument {
         description:
           'Cómo va el negocio, para cualquier miembro (el administrador solo con su tienda): montos en COP y días en hora de Colombia',
       },
-      { name: 'Auditoría', description: 'Quién hizo qué en la organización, solo para el propietario' },
+      { name: 'Bitácora', description: 'Quién hizo qué sobre qué en la organización, con el antes y el después, solo para el propietario' },
       { name: 'Estado', description: 'Salud del servicio' },
     ],
     paths,
