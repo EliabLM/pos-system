@@ -116,7 +116,9 @@ function NewPurchase() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {create.error && (
             <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
-              No se pudo guardar la compra. {failureOf(create.error)}. Lo que escribiste sigue aquí.
+              {create.inDoubt
+                ? failureOf(create.error)
+                : `No se pudo guardar la compra. ${failureOf(create.error)}. Lo que escribiste sigue aquí.`}
             </Text>
           )}
           {(shown.supplier || shown.lines) && (

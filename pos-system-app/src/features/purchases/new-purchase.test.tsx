@@ -209,7 +209,9 @@ describe('nueva compra', () => {
 
     await press('Guardar pendiente');
 
-    expect(await screen.findByText(/El proveedor especificado no existe/)).toBeTruthy();
+    expect(
+      await screen.findByText(/No se pudo guardar la compra\. El proveedor especificado no existe\. Lo que escribiste sigue aquí/),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Cantidad de Arroz').props.value).toBe('24');
   });
 
@@ -221,6 +223,8 @@ describe('nueva compra', () => {
     await press('Guardar pendiente');
 
     expect(await screen.findByText(new RegExp(OFFLINE_MESSAGE))).toBeTruthy();
+    expect(screen.queryByText(/No se pudo guardar la compra/)).toBeNull();
+    expect(screen.getByText(/No sabemos si se guardó/)).toBeTruthy();
     expect(screen.getByLabelText('Cantidad de Arroz').props.editable).toBe(false);
     await act(async () => router.back());
     expect(warning.times()).toBe(1);
