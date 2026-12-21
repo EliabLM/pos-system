@@ -25,6 +25,20 @@ export const useStockAlerts = (storeId: string | null) =>
       (await unwrap(api.GET('/api/v1/dashboard/stock-alerts', { params: params(storeId) }))).data,
   });
 
+export const BELOW_COST_LIMIT = 100;
+
+export const useBelowCost = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...KEY, 'below-cost'],
+    enabled,
+    queryFn: async () => {
+      const page = await unwrap(
+        api.GET('/api/v1/products', { params: { query: { belowCost: 'true', limit: BELOW_COST_LIMIT } } }),
+      );
+      return { products: page.data, complete: page.pageInfo.nextCursor === null };
+    },
+  });
+
 export const useSalesByPeriod = (period: Period, storeId: string | null) =>
   useQuery({
     queryKey: [...KEY, 'sales-by-period', period, storeId],

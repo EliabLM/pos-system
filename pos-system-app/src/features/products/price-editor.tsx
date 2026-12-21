@@ -1,6 +1,6 @@
 import type { ProductDetail } from '@pos/dto-types';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { styles as form } from '@/features/sell/styles';
 import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
@@ -9,6 +9,9 @@ import { parseAmount } from '@/features/shift/format';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
+import { BelowCostWarning } from './below-cost';
+import { lossWhenTyped } from './below-cost-form';
+import { price } from './format';
 import { useChangePrice } from './use-edit-product';
 
 export function PriceEditor({ product }: { product: ProductDetail }) {
@@ -34,6 +37,9 @@ export function PriceEditor({ product }: { product: ProductDetail }) {
     change.mutate(salePrice, { onSuccess: () => setText(null) });
   }
 
+  const typedPrice = parseAmount(text);
+  const cost = product.costPrice;
+  const loss = lossWhenTyped(cost ?? null, typedPrice);
   const failure = invalid ? 'Escribe un precio mayor que cero' : change.isError ? failureOf(change.error) : null;
   const retry = change.isError && isOutcomeUnknown(change.error);
 
@@ -51,6 +57,10 @@ export function PriceEditor({ product }: { product: ProductDetail }) {
           style={[form.input, { borderColor: colors.border, color: colors.text }]}
         />
       </View>
+      {cost !== undefined && cost > 0 && (
+        <Text style={[styles.cost, { color: colors.textMuted }]}>{`Costo promedio ${price.format(cost)}`}</Text>
+      )}
+      {loss !== null && <BelowCostWarning loss={loss} />}
       {failure && (
         <Text accessibilityRole="alert" style={[form.error, { color: colors.destructive }]}>
           {failure}
@@ -61,3 +71,5 @@ export function PriceEditor({ product }: { product: ProductDetail }) {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({ cost: { fontSize: 13 } });
