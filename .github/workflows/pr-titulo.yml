@@ -1,7 +1,4 @@
 name: PR título y commits
-# Revisa que el título del PR y la primera línea de cada commit sigan
-# Conventional Commits 1.0.0 (skill `commits`). Sin acciones de terceros,
-# sin build ni Docker: solo bash y la API de GitHub.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -22,7 +19,13 @@ jobs:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Validar título y primeras líneas de commit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Validar título y líneas de commit
         run: |
           set -u
           MAX=72
@@ -36,10 +39,6 @@ jobs:
               echo "::error::${et}: no sigue «tipo(ámbito): descripción» con tipo en {${TIPOS//|/, }}: ${linea}"
               fallos=1
             fi
-            if [ "${#linea}" -gt "$MAX" ]; then
-              echo "::error::${et}: tiene ${#linea} caracteres; el máximo es ${MAX}: ${linea}"
-              fallos=1
-            fi
             if [[ "$linea" == *. ]]; then
               echo "::error::${et}: no debe terminar en punto: ${linea}"
               fallos=1
@@ -47,11 +46,17 @@ jobs:
           }
 
           revisar "Título del PR" "$PR_TITLE"
+          if [ "${#PR_TITLE}" -gt "$MAX" ]; then
+            echo "::error::Título del PR: tiene ${#PR_TITLE} caracteres; el máximo es ${MAX}: ${PR_TITLE}"
+            fallos=1
+          fi
 
-          # Primera línea de cada commit; se omiten los merges (más de un padre).
-          # Se guarda la salida antes del bucle para que un fallo de la API falle el job.
-          commits=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
-            --jq '.[] | select((.parents | length) < 2) | [.sha, (.commit.message | split("\n")[0])] | @tsv') \
+          datos="${RUNNER_TEMP}/commits.ndjson"
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | {sha, parents: (.parents | length), author: .author.login, message: .commit.message}' \
+            > "$datos" || { echo "::error::No se pudieron leer los commits del PR"; exit 1; }
+          node scripts/ci/commit-lines.mjs < "$datos" || fallos=1
+          commits=$(jq -r 'select(.parents < 2) | [.sha, (.message | split("\n")[0])] | @tsv' "$datos") \
             || { echo "::error::No se pudieron leer los commits del PR"; exit 1; }
           while IFS=$'\t' read -r sha linea; do
             [ -z "$sha" ] && continue
@@ -59,7 +64,7 @@ jobs:
           done <<< "$commits"
 
           if [ "$fallos" -ne 0 ]; then
-            echo "Formato: tipo(ámbito): descripción en minúscula, imperativo, sin punto final, hasta ${MAX} caracteres. Guía: skill commits."
+            echo "Formato: tipo(ámbito): descripción en minúscula, imperativo, sin punto final, líneas de hasta ${MAX} caracteres. Guía: docs/maintenance/commits.md."
             exit 1
           fi
           echo "Título y commits válidos."
