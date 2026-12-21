@@ -3,9 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '@/ui/theme';
 import { RangeSheet } from './range-sheet';
-import { PRESETS, readRange, type Preset, type ReportDays } from './report-range';
-
-export type Period = Preset | ReportDays;
+import { PRESETS, readRange, type Period, type ReportDays } from './report-range';
 
 interface RangeFilterProps {
   period: Period;
@@ -17,13 +15,14 @@ interface RangeFilterProps {
 export function RangeFilter({ period, days, today, onChange }: RangeFilterProps) {
   const [choosing, setChoosing] = useState(false);
   const custom = typeof period !== 'string';
+  const chosen = () => (typeof period !== 'string' && 'lastDays' in period ? `${period.lastDays} días` : readRange(days));
   return (
     <>
       <View accessibilityRole="radiogroup" accessibilityLabel="Período" style={styles.chips}>
         {PRESETS.map(({ value, label }) => (
           <Chip key={value} label={label} checked={period === value} onPress={() => onChange(value)} />
         ))}
-        <Chip label={custom ? `Rango · ${readRange(days)}` : 'Rango'} checked={custom} onPress={() => setChoosing(true)} />
+        <Chip label={custom ? `Rango · ${chosen()}` : 'Rango'} checked={custom} onPress={() => setChoosing(true)} />
       </View>
       {choosing && (
         <RangeSheet

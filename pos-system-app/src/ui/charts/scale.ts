@@ -8,7 +8,7 @@ export function niceScale(largest: number, sections: number) {
   return { max: step * sections, step };
 }
 
-export function chartScale(values: readonly number[], sections: number) {
+export function chartScale(values: readonly number[], sections: number, format: (value: number) => string = shortMoney) {
   const highest = Math.max(0, ...values);
   const lowest = Math.min(0, ...values);
   const { max, step } = niceScale(Math.max(highest, -lowest), sections);
@@ -17,7 +17,7 @@ export function chartScale(values: readonly number[], sections: number) {
     max,
     lowest: 0 - step * below,
     below,
-    labels: Array.from({ length: below + sections + 1 }, (_, index) => shortMoney(step * (index - below))),
+    labels: Array.from({ length: below + sections + 1 }, (_, index) => format(step * (index - below))),
   };
 }
 
@@ -28,4 +28,20 @@ export function shortMoney(value: number): string {
   if (value >= 1000000) return `$${oneDecimal.format(value / 1000000)} M`;
   if (value >= 1000) return `$${oneDecimal.format(value / 1000)} mil`;
   return value === 0 ? '0' : `$${oneDecimal.format(value)}`;
+}
+
+export const EDGE = 8;
+export const BAR_GAP = 3;
+
+export function groupedBars(groups: number, lines: number, plot: number) {
+  const slot = (plot - EDGE * 2) / groups;
+  const grouped = lines > 1;
+  const barWidth = Math.max(grouped ? 4 : 8, Math.min(28, (slot * (grouped ? 0.76 : 0.6)) / Math.max(1, lines)));
+  const groupWidth = barWidth * lines + BAR_GAP * (lines - 1);
+  const between = grouped ? Math.max(4, slot - groupWidth) : Math.max(4, slot * 0.4);
+  if (!grouped || EDGE * 2 + groups * (groupWidth + between) <= plot + 1) {
+    return { slot, barWidth, groupWidth, between, scrolls: false };
+  }
+  const wide = 8 * lines + BAR_GAP * (lines - 1);
+  return { slot: wide + 16, barWidth: 8, groupWidth: wide, between: 16, scrolls: true };
 }

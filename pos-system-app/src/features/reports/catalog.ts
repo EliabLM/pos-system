@@ -2,6 +2,10 @@ import type { SeriesColor } from '@/ui/theme';
 import { cashFlow } from './financial/cash-flow';
 import { profitLoss } from './financial/profit-loss';
 import { profitability } from './financial/profitability';
+import { inventoryMovements } from './inventory/movements';
+import { inventoryRotation } from './inventory/rotation';
+import { inventoryStockStatus } from './inventory/stock-status';
+import { inventoryValuation } from './inventory/valuation';
 import type { Report } from './report-definition';
 import { salesByCategory } from './sales/by-category';
 import { salesByPaymentMethod } from './sales/by-payment-method';
@@ -20,6 +24,11 @@ export const REPORT_GROUPS: readonly ReportGroup[] = [
     title: 'Ventas',
     color: 'green',
     reports: [salesDetailed, salesByProduct, salesByCategory, salesByPaymentMethod, salesBySeller],
+  },
+  {
+    title: 'Inventario',
+    color: 'blue',
+    reports: [inventoryStockStatus, inventoryMovements, inventoryValuation, inventoryRotation],
   },
   {
     title: 'Financieros',

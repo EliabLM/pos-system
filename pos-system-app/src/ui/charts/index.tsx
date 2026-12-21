@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { BarChart as GiftedBarChart, LineChart as GiftedLineChart } from 'react-native-gifted-charts';
 
 import { useColors, type SeriesColor } from '@/ui/theme';
-import { chartScale } from './scale';
+import { BAR_GAP, chartScale, EDGE, groupedBars } from './scale';
 
 export interface ChartPoint {
   label: string;
@@ -22,6 +22,7 @@ type ChartData = { points: ChartPoint[] } | { labels: string[]; series: ChartSer
 
 type ChartProps = ChartData & {
   formatValue: (value: number) => string;
+  formatAxis?: (value: number) => string;
   accessibilityLabel: string;
   emptyText?: string;
   height?: number;
@@ -39,9 +40,7 @@ const SECTIONS = 3;
 const AXIS_WIDTH = 52;
 const FALLBACK_WIDTH = 300;
 const MAX_AXIS_LABELS = 5;
-const EDGE = 8;
 const DAY_WIDTH = 56;
-const BAR_GAP = 3;
 
 function useChart(props: ChartProps) {
   const colors = useColors();
@@ -51,7 +50,7 @@ function useChart(props: ChartProps) {
     'points' in props
       ? [{ color: colors.primary, values: props.points.map((point) => point.value) }]
       : props.series.map(({ color, ...series }) => ({ ...series, color: colors.series[color] }));
-  const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS);
+  const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS, props.formatAxis);
   const every = Math.max(1, Math.ceil(labels.length / MAX_AXIS_LABELS));
   const plot = Math.max(120, width - AXIS_WIDTH - 8);
   return {
@@ -172,29 +171,28 @@ export function BarChart(props: ChartProps) {
   const colors = useColors();
   const chart = useChart(props);
   const { lines, axis, labels, plot } = chart;
-  const slot = (plot - EDGE * 2) / labels.length;
   const grouped = lines.length > 1;
-  const barWidth = Math.max(grouped ? 4 : 8, Math.min(28, (slot * (grouped ? 0.76 : 0.6)) / Math.max(1, lines.length)));
-  const groupWidth = barWidth * lines.length + BAR_GAP * (lines.length - 1);
-  const between = grouped ? Math.max(4, slot - groupWidth) : Math.max(4, slot * 0.4);
+  const { slot, barWidth, groupWidth, between, scrolls } = groupedBars(labels.length, lines.length, plot);
+  const shown = scrolls ? labels : axis;
   const bars = labels.flatMap((_, index) =>
     lines.map(({ color, values }, position) => ({
       value: values[index] ?? 0,
       frontColor: color,
-      label: position === 0 ? (axis[index] ?? '') : '',
+      label: position === 0 ? (shown[index] ?? '') : '',
       spacing: position === lines.length - 1 ? between : BAR_GAP,
-      ...(grouped && position === 0 ? { labelWidth: groupWidth - BAR_GAP } : {}),
+      ...(grouped && position === 0 ? { labelWidth: scrolls ? groupWidth + between / 2 : groupWidth - BAR_GAP } : {}),
     })),
   );
   return (
     <Frame props={props} chart={chart}>
       <GiftedBarChart
         {...chart.shared}
+        {...(scrolls ? { disableScroll: false, scrollToEnd: true, showScrollIndicator: true } : {})}
         data={bars}
         xAxisLabelTextStyle={{
           color: colors.textMuted,
           fontSize: 11,
-          width: grouped ? groupWidth : Math.max(slot, 32),
+          width: scrolls ? groupWidth + between / 2 : grouped ? groupWidth : Math.max(slot, 32),
           textAlign: 'center',
         }}
         barWidth={barWidth}
