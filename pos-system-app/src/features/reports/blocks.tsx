@@ -118,11 +118,11 @@ interface ReportListProps {
 }
 
 export function ReportList({ rows, seeAll }: ReportListProps) {
-  const [shown, setShown] = useState(seeAll ? SHOWN : rows.length);
+  const [shown, setShown] = useState(SHOWN);
   const next = Math.min(rows.length, shown + PAGE);
   return (
     <View>
-      {rows.slice(0, shown).map((row, index) => (
+      {(seeAll ? rows.slice(0, shown) : rows).map((row, index) => (
         <Row key={row.key} row={row} position={index + 1} />
       ))}
       {seeAll && rows.length > SHOWN && (
@@ -130,7 +130,7 @@ export function ReportList({ rows, seeAll }: ReportListProps) {
           <Button
             title={shown >= rows.length ? 'Ver menos' : next === rows.length ? seeAll(rows.length) : `Ver ${PAGE} más`}
             variant="outline"
-            onPress={() => setShown(shown >= rows.length ? SHOWN : next)}
+            onPress={() => setShown(shown >= rows.length ? SHOWN : shown + PAGE)}
           />
         </View>
       )}

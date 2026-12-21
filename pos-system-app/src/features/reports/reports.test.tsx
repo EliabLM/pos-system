@@ -104,6 +104,10 @@ const openReport = async (slug: string) => {
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const press = async (name: string | RegExp) => fireEvent.press(await button(name));
 const lastQuery = () => api.reportQueries.at(-1)?.query;
+const pullToRefresh = () =>
+  act(async () => {
+    screen.getByTestId('report').props.refreshControl.props.onRefresh();
+  });
 const exportButton = () => screen.getByRole('button', { name: 'Exportar' });
 
 beforeEach(async () => {
@@ -501,5 +505,33 @@ describe('reportes de ventas: las cifras que manda la API, en pesos sin centavos
     expect(
       within(screen.getByLabelText('Detalle de vendedores')).getByText(/^3 ventas · 9 artículos · Ticket \$\s30\.000$/),
     ).toBeTruthy();
+  });
+
+  it('al deslizar para actualizar sale también el vendedor nuevo', async () => {
+    const seller = (sellerName: string, totalRevenue: number): SalesBySellerReport['data'][number] => ({
+      sellerId: sellerName, sellerName, salesCount: 1, totalRevenue, averageTicket: totalRevenue, totalItems: 1,
+    });
+    const data = [seller('Sandra Ríos', 90000), seller('Julián Peña', 10000)];
+    api.salesReports.set('sales/by-seller', { data } satisfies SalesBySellerReport);
+    await openReport('sales-by-seller');
+    expect(within(await screen.findByLabelText('Detalle de vendedores')).queryByText('Marta Gil')).toBeNull();
+
+    api.salesReports.set('sales/by-seller', { data: [...data, seller('Marta Gil', 5000)] } satisfies SalesBySellerReport);
+    await pullToRefresh();
+
+    expect(await within(screen.getByLabelText('Detalle de vendedores')).findByText('Marta Gil')).toBeTruthy();
+  });
+
+  it('un detalle abierto completo sigue completo al actualizar', async () => {
+    const data = [30, 20, 15, 12, 10, 8].map((percentage, index) => category(`Categoría ${index + 1}`, percentage));
+    api.salesReports.set('sales/by-category', { data } satisfies SalesByCategoryReport);
+    await openReport('sales-by-category');
+    await press('Ver las 6 categorías');
+
+    api.salesReports.set('sales/by-category', { data: [...data, category('Categoría 7', 5)] } satisfies SalesByCategoryReport);
+    await pullToRefresh();
+
+    expect(await within(screen.getByLabelText('Detalle de categorías')).findByText('Categoría 7')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver menos' })).toBeTruthy();
   });
 });

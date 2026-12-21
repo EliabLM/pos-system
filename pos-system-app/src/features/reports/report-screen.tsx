@@ -52,6 +52,7 @@ function ReportScreen<Data>({ report }: { report: ReportDefinition<Data> }) {
         }}
       />
       <ScrollView
+        testID="report"
         style={{ backgroundColor: colors.page }}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={data !== undefined && isFetching} onRefresh={refresh} />}>
