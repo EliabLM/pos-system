@@ -9,6 +9,8 @@ import type {
   Customer,
   CustomerBalance,
   CustomerDetail,
+  CustomerPurchase,
+  CustomerStatistics,
   DashboardCashStatus,
   DashboardKpis,
   DashboardSalesByPeriod,
@@ -102,6 +104,10 @@ export function fakeApi() {
     customerRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     customerRefusal: null as { status: number; detail: string } | null,
     customersWithSales: new Map<string, number>(),
+    customerStatistics: new Map<string, CustomerStatistics>(),
+    customerPurchases: new Map<string, CustomerPurchase[]>(),
+    purchaseHistoryReads: [] as string[],
+    failPurchaseHistory: false,
     dropNextCustomerAnswer: false,
     failProducts: false,
     productChanges: [] as { id: string; body: UpdateProductRequest }[],
@@ -833,6 +839,28 @@ export function fakeApi() {
       if (balanceOf) {
         if (!valid) return problem(401, 'No autenticado');
         return Response.json(api.balances.get(decodeURIComponent(balanceOf)) ?? { balance: 0, sales: [], payments: [] });
+      }
+      const [, buyer, reading] = /^\/api\/v1\/customers\/([^/]+)\/(statistics|purchases)$/.exec(pathname) ?? [];
+      if (buyer) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        api.purchaseHistoryReads.push(reading ?? '');
+        if (api.failPurchaseHistory) return problem(500, 'Error interno');
+        const id = decodeURIComponent(buyer);
+        if (reading === 'statistics') {
+          return Response.json(
+            api.customerStatistics.get(id) ?? {
+              totalPurchases: 0,
+              totalSpent: 0,
+              averagePurchase: 0,
+              lastPurchaseDate: null,
+              favoriteProducts: [],
+            },
+          );
+        }
+        const limit = Number(new URL(request.url).searchParams.get('limit') ?? 20);
+        const found = api.customerPurchases.get(id) ?? [];
+        return Response.json({ data: found.slice(0, limit), pageInfo: { nextCursor: found.length > limit ? 'mas' : null } });
       }
       const customerWrite = /^\/api\/v1\/customers(?:\/([^/]+))?$/.exec(pathname);
       if (customerWrite && request.method !== 'GET') {
