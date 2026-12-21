@@ -358,6 +358,7 @@ const READS_AND_LOCKS = new Set([
   'pending-sales:listPendingSales',
   'prisma-client:createPrismaClient',
   'product-writes:isOrgProductImage',
+  'products:findBelowCostProducts',
   'products:findProduct',
   'products:findProducts',
   'products:getProductDetail',

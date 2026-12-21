@@ -134,6 +134,7 @@ describe('escrituras de productos en /api/v1', () => {
         barcode: '7701234000024',
         salePrice: 4200.5,
         costPrice: 3000,
+        lossPerUnit: null,
         minStock: 5,
         currentStock: 12,
         isActive: true,

@@ -497,6 +497,19 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          {
+            "name": "belowCost",
+            "in": "query",
+            "required": false,
+            "description": "Con `true`, solo los productos con Precio bajo el costo (activos, con costo mayor que 0 y precio menor que el costo), los que más pierden por unidad primero. Solo el propietario; al administrador le responde 403",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -19974,6 +19987,13 @@
             "description": "Costo, en pesos. Solo lo recibe el propietario",
             "type": "number"
           },
+          "lossPerUnit": {
+            "description": "Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "currentStock": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -20037,6 +20057,13 @@
           "costPrice": {
             "description": "Costo, en pesos. Solo lo recibe el propietario",
             "type": "number"
+          },
+          "lossPerUnit": {
+            "description": "Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "currentStock": {
             "type": "integer",

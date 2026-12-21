@@ -33,6 +33,7 @@ import { useProductById } from '@/hooks/useProducts';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProductWithIncludes } from '@/interfaces';
 import { StockAdjustmentDialog } from '@/components/products/stock-adjustment-dialog';
+import { BelowCostAlert, BelowCostBadge } from './below-cost';
 
 interface ProductDetailDialogProps {
   open: boolean;
@@ -215,9 +216,12 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                     >
                       {product.isActive ? 'Activo' : 'Inactivo'}
                     </Badge>
+                    <BelowCostBadge product={product} />
                   </div>
                 </div>
               </div>
+
+              <BelowCostAlert product={product} />
 
               <Separator />
 

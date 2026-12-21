@@ -17,6 +17,14 @@ const product = component(
     barcode: z.string().nullable(),
     salePrice: z.number().describe('Precio de venta, en pesos'),
     costPrice: z.number().optional().describe('Costo, en pesos. Solo lo recibe el propietario'),
+    lossPerUnit: z
+      .number()
+      .nullable()
+      .optional()
+      .describe(
+        'Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el ' +
+          'costo. Solo lo recibe el propietario',
+      ),
     currentStock: z.int().describe('Unidades en la organización (no por tienda)'),
     minStock: z.int().describe('Stock mínimo: en él o por debajo, el stock está bajo'),
     isActive: z.boolean(),
@@ -52,6 +60,13 @@ const productQuery = z.object({
     .describe('Qué productos traer según su estado. El administrador siempre recibe solo los activos'),
   categoryId: z.uuid().optional().describe('Solo los productos de esta categoría'),
   brandId: z.uuid().optional().describe('Solo los productos de esta marca. Con `categoryId`, los que cumplen las dos'),
+  belowCost: z
+    .enum(['true', 'false'])
+    .optional()
+    .describe(
+      'Con `true`, solo los productos con Precio bajo el costo (activos, con costo mayor que 0 y precio menor que ' +
+        'el costo), los que más pierden por unidad primero. Solo el propietario; al administrador le responde 403',
+    ),
 });
 
 const listQuery = pageQuerySchema.extend(productQuery.shape);
@@ -78,8 +93,13 @@ export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: st
     responses: { 200: { description: 'Una página de productos', schema: pageOf('ProductPage', product) } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    const { cursor, limit, ...filters } = validate(listQuery, req.query);
-    const page = await listProducts(prisma, actor, filters, { cursor, limit });
+    const { cursor, limit, belowCost, ...filters } = validate(listQuery, req.query);
+    const page = await listProducts(
+      prisma,
+      actor,
+      { ...filters, belowCost: belowCost === 'true' },
+      { cursor, limit },
+    );
     return {
       status: 200,
       body: {

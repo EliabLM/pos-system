@@ -78,6 +78,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ProductActionMenu } from './product-action-menu';
+import { BelowCostLossBadge } from './below-cost';
 import { ProductWithIncludesNumberPrice } from '@/interfaces';
 
 const getStockStatus = (stock: number, minStock: number) => {
@@ -265,8 +266,9 @@ const getColumns = ({
         const marginPercent = (margin / product.costPrice) * 100;
 
         return (
-          <TooltipProvider>
-            <Tooltip>
+          <div className="flex flex-col items-start gap-1">
+            <TooltipProvider>
+              <Tooltip>
               <TooltipTrigger asChild>
                 <div className="cursor-help">
                   <p className="text-lg font-semibold">
@@ -329,8 +331,10 @@ const getColumns = ({
                   </div>
                 </div>
               </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+              </Tooltip>
+            </TooltipProvider>
+            <BelowCostLossBadge product={product} />
+          </div>
         );
       },
     },
