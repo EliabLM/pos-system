@@ -298,7 +298,9 @@ export async function listCashRegisters(
 ): Promise<Page<CashRegisterListItem>> {
   if (!isOwner(actor) && !actor.storeId) return emptyPage();
   const storeId = isOwner(actor) ? filters.storeId : (actor.storeId ?? undefined);
-  const { isActive, ...where } = baseWhere(actor, filters);
+  const { organizationId, isDeleted, name } = baseWhere(actor, filters);
+  const where = { organizationId, isDeleted, ...(name ? { name } : {}) };
+  const isActive = ACTIVE[filters.status ?? 'active'];
   const status: Prisma.CashRegisterWhereInput =
     isActive === true
       ? { isActive: true, store: { isDeleted: false, isActive: true } }

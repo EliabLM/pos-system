@@ -5908,7 +5908,7 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Busca en el nombre, sin distinguir mayúsculas */
                 search?: string;
-                /** @description Cuáles traer según su estado. El administrador siempre recibe solo los activos */
+                /** @description Cuáles traer según su estado, también para el administrador dentro de su tienda */
                 status?: "active" | "inactive" | "all";
                 /** @description Solo las cajas de esta tienda. El administrador siempre recibe las de su tienda */
                 storeId?: string;
