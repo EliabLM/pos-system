@@ -1,0 +1,9 @@
+Consulta: SELECT action, target_type, metadata->>'event' AS evento FROM audit_logs WHERE target_type = 'customer' ORDER BY sequence
+
+ action | target_type |      evento      
+--------+-------------+------------------
+ CREATE | customer    | customer.created
+ UPDATE | customer    | customer.updated
+ UPDATE | customer    | customer.updated
+(3 rows)
+
