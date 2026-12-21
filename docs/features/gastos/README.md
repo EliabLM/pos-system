@@ -11,6 +11,17 @@ Lo que el negocio paga por operar y que no es mercancía para vender (GLOSSARY.m
 - **API:** `GET /api/v1/expenses` (filtros `from`, `to`, `categoryId` y `storeId`, que acepta `none` para los gastos sin tienda; 422 si `from` es posterior a `to`; responde `data`, `pageInfo` y `summary`), `POST /api/v1/expenses` con `Idempotency-Key`, `PATCH /api/v1/expenses/{id}` (lo que se envía; 200 con el gasto como quedó; 422 con un cuerpo vacío) y `DELETE /api/v1/expenses/{id}` (200 `{ id }`), ambos sin `Idempotency-Key` (404 si es borrado o de otra organización), y `/api/v1/expense-categories` (`GET` con `status`, y `POST`, `PATCH /{id}` y `DELETE /{id}` sin `Idempotency-Key`, #576) y las categorías en `POST`, `PATCH /{id}` y `DELETE /{id}` de `/api/v1/expense-categories`, sin `Idempotency-Key`. Solo el propietario: el administrador recibe 403.
 - **Base:** tablas `expenses` y `expense_categories`, con RLS y llaves compuestas por organización. La lista inicial de categorías (Arriendo, Servicios públicos, Nómina, Transporte, Publicidad, Mantenimiento, Otros) se crea con el negocio y, para los que ya existían, con la migración `20261219000000_expenses`.
 
+## En la app (#636, spec #623)
+
+El propietario abre «Gastos» desde «Más», en el grupo «Tu negocio»; el administrador no la ve y, si llega a la ruta, vuelve al inicio sin pedir gastos. Usa los mismos endpoints de la web, sin cambios en la API: cifras, total y reglas salen de ella ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)).
+
+- **Lista** (`/expenses`): abre en hoy, con «Total de hoy» (o «Total de lo filtrado») y la cantidad, agrupada por día, con «Cargar más». «Filtrar» abre una hoja con el período (Hoy, 7 días, Este mes, Mes pasado o un rango escrito DD/MM/AAAA), la categoría (también las desactivadas) y la tienda («Todo el negocio (sin tienda)» incluido); cada filtro activo sale como una etiqueta que se quita sola.
+- **Detalle** (`/expenses/[id]`): los datos del gasto, «Editar» y «Borrar gasto». La API no tiene `GET /expenses/{id}`: el detalle usa el gasto que trae la lista.
+- **Registrar y editar** (`/expenses/new`, `/expenses/edit/[id]`): pantalla completa. El monto se escribe a la colombiana y admite centavos ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)); la fecha, DD/MM/AAAA. Editar envía solo lo que cambió.
+- **Si no se guarda:** el aviso sale arriba y lo escrito sigue. Si no se sabe si un gasto nuevo se guardó, los campos quedan bloqueados con «Reintentar» (misma `Idempotency-Key`) y «Descartar», que vuelve a leer la lista ([ADR 0051](../../adr/0051-la-app-conserva-el-intento-mientras-no-sabe-si-se-guardo.md)).
+- **Borrar** pide confirmación. Un 404 al borrar se toma como borrado.
+- Las categorías de gasto en la app llegan con #637.
+
 ## Reglas al registrar
 
 | Regla | Mensaje |

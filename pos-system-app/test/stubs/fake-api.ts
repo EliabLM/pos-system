@@ -13,6 +13,7 @@ import type {
   DashboardSalesByPeriod,
   DashboardStockAlerts,
   DashboardTopProducts,
+  Expense,
   PaymentMethod,
   PendingSale,
   Member,
@@ -20,6 +21,7 @@ import type {
   ProductDetail,
   Purchase,
   PurchaseSummary,
+  RecordExpenseRequest,
   Sale,
   SalePaymentRequest,
   SaleSummary,
@@ -32,6 +34,7 @@ import type {
   ShiftReport,
   StockEntryRequest,
   StockMovement,
+  UpdateExpenseRequest,
   UpdateProductRequest,
 } from '@pos/dto-types';
 
@@ -55,6 +58,7 @@ export function fakeApi() {
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
   const receiveReplies = new Map<string, Purchase>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
+  const expenseReplies = new Map<string, { body: string; expense: Expense }>();
   let next = 0;
   const api = {
     requests,
@@ -120,7 +124,7 @@ export function fakeApi() {
     saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
     sales: [] as Sale[],
     saleQueries: [] as URLSearchParams[],
-    stores: [] as { id: string; name: string }[],
+    stores: [] as { id: string; name: string; isActive?: boolean }[],
     dropNextSaleAnswer: false,
     cancelRequests: [] as { key: string | null; body: CancelSaleRequest }[],
     cancellations: 0,
@@ -136,6 +140,12 @@ export function fakeApi() {
     decisionRequests: [] as { id: string; decision: string; key: string | null }[],
     approvalRefusal: null as string | null,
     purchases: [] as Purchase[],
+    expenses: [] as Expense[],
+    expenseCategories: [] as ExpenseCategory[],
+    expenseQueries: [] as URLSearchParams[],
+    expenseRequests: [] as { key: string | null; body: RecordExpenseRequest }[],
+    expenseChanges: [] as { id: string; body: UpdateExpenseRequest }[],
+    expenseRefusal: null as { status: number; detail: string } | null,
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
     dropNextStockAnswer: false,
     receiveRequests: [] as { id: string; key: string | null }[],
@@ -792,6 +802,71 @@ export function fakeApi() {
         }
         return Response.json({ movements }, { status: 201 });
       }
+      if (pathname === '/api/v1/expense-categories') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const query = new URL(request.url).searchParams;
+        const status = query.get('status') ?? 'active';
+        return page(api.expenseCategories.filter((item) => status === 'all' || item.isActive), query, 100);
+      }
+      if (pathname === '/api/v1/expenses' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const query = new URL(request.url).searchParams;
+        api.expenseQueries.push(query);
+        const [from, to, categoryId, storeId] = ['from', 'to', 'categoryId', 'storeId'].map((name) => query.get(name));
+        const found = api.expenses
+          .filter(
+            (item) =>
+              (!from || item.expenseDate >= from) &&
+              (!to || item.expenseDate <= to) &&
+              (!categoryId || item.category.id === categoryId) &&
+              (!storeId || (storeId === 'none' ? item.store === null : item.store?.id === storeId)),
+          )
+          .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate));
+        const start = Number(query.get('cursor') ?? 0);
+        const end = start + Math.min(Number(query.get('limit') ?? 20), api.pageSize);
+        return Response.json({
+          data: found.slice(start, end),
+          pageInfo: { nextCursor: end < found.length ? String(end) : null },
+          summary: { count: found.length, total: found.reduce((sum, item) => sum + item.amount, 0) },
+        });
+      }
+      if (pathname === '/api/v1/expenses' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as RecordExpenseRequest;
+        api.expenseRequests.push({ key, body });
+        if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+        const replay = expenseReplies.get(key);
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.expense, { status: 201 });
+        }
+        if (api.expenseRefusal) return problem(api.expenseRefusal.status, api.expenseRefusal.detail);
+        const saved = expense(`ex-${api.expenses.length + 1}`, expenseFields(body));
+        api.expenses.push(saved);
+        expenseReplies.set(key, { body: JSON.stringify(body), expense: saved });
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(saved, { status: 201 });
+      }
+      const expenseId = /^\/api\/v1\/expenses\/([^/]+)$/.exec(pathname)?.[1];
+      if (expenseId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const found = api.expenses.find((item) => item.id === expenseId);
+        if (!found) return problem(404, 'Gasto no encontrado');
+        if (api.expenseRefusal) return problem(api.expenseRefusal.status, api.expenseRefusal.detail);
+        if (request.method === 'DELETE') {
+          api.expenses = api.expenses.filter((item) => item.id !== expenseId);
+          return Response.json({ id: expenseId });
+        }
+        const body = (await request.json()) as UpdateExpenseRequest;
+        api.expenseChanges.push({ id: expenseId, body });
+        const saved: Expense = { ...found, ...expenseFields(body) };
+        api.expenses = api.expenses.map((item) => (item.id === expenseId ? saved : item));
+        return Response.json(saved);
+      }
       if (pathname === '/api/v1/purchases') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
@@ -886,6 +961,20 @@ export function fakeApi() {
     api.products = api.products.map((item) => (item.id === productId ? { ...item, currentStock: newStock } : item));
     return { previousStock, newStock };
   }
+  function expenseFields(body: UpdateExpenseRequest): Partial<Expense> {
+    const { expenseDate, amount, categoryId, paymentMethodId, storeId, notes } = body;
+    const category = api.expenseCategories.find((item) => item.id === categoryId);
+    const method = api.paymentMethods.find((item) => item.id === paymentMethodId);
+    const store = api.stores.find((item) => item.id === storeId);
+    return {
+      ...(expenseDate !== undefined ? { expenseDate } : {}),
+      ...(amount !== undefined ? { amount } : {}),
+      ...(category ? { category: { id: category.id, name: category.name } } : {}),
+      ...(method ? { paymentMethod: { id: method.id, name: method.name, type: method.type } } : {}),
+      ...(storeId !== undefined ? { store: store ? { id: store.id, name: store.name } : null } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+    };
+  }
   function failWrite() {
     const status = api.failNextWriteAnswer ?? 500;
     api.failNextWriteAnswer = null;
@@ -932,6 +1021,28 @@ export const auditLog = (id: string, overrides: Partial<AuditLogDetail> = {}): A
   changes: [],
   link: null,
   ...overrides,
+});
+
+type ExpenseCategory = { id: string; name: string; isActive: boolean };
+
+export const expenseCategory = (name: string, fields: Partial<ExpenseCategory> = {}): ExpenseCategory => ({
+  id: `ec-${name}`,
+  name,
+  isActive: true,
+  ...fields,
+});
+
+export const expense = (id: string, fields: Partial<Expense> = {}): Expense => ({
+  id,
+  expenseDate: '2026-12-10',
+  amount: 35000,
+  category: { id: 'ec-Transporte', name: 'Transporte' },
+  paymentMethod: { id: 'pm-Efectivo', name: 'Efectivo', type: 'CASH' },
+  store: null,
+  notes: null,
+  createdBy: { id: 'u1', name: 'Ana Propietaria' },
+  createdAt: '2026-12-10T15:00:00.000Z',
+  ...fields,
 });
 
 export const PASSWORD = 'Clave-de-prueba-1';
