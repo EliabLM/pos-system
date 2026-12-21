@@ -257,7 +257,7 @@ describe('segmentos de clientes', () => {
   it('muestra las cifras, la distribución, los ingresos y el detalle con su total', async () => {
     await openReport('customer-segments');
 
-    expect((await card('Total clientes')).getByText('98 clientes')).toBeTruthy();
+    expect((await card('Clientes con compras')).getByText('98 clientes')).toBeTruthy();
     expect((await card('Ingresos totales')).getByText(money('17.290.000'))).toBeTruthy();
     expect((await card('Valor promedio')).getByText(money('118.400'))).toBeTruthy();
     const distribution = await card('Distribución de clientes');
@@ -279,7 +279,7 @@ describe('segmentos de clientes', () => {
     await openReport('customer-segments');
 
     expect(await screen.findByText('No hay datos de clientes para el período seleccionado')).toBeTruthy();
-    expect((await card('Total clientes')).getByText('98 clientes')).toBeTruthy();
+    expect((await card('Clientes con compras')).getByText('98 clientes')).toBeTruthy();
     expect(screen.queryByLabelText('Detalle de segmentos')).toBeNull();
   });
 });
