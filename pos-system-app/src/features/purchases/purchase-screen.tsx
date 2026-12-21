@@ -12,6 +12,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { CancelPurchaseSheet } from './cancel-purchase';
+import { ReceivedBelowCost } from './below-cost-received';
 import { NewStock } from './new-stock';
 import { ReceivePurchase } from './receive-purchase';
 import { purchaseDay, STATUS_LABELS, StatusBadge } from './status';
@@ -93,6 +94,15 @@ function Detail({ purchase, notice, warning }: DetailProps) {
         {purchase.status === 'CANCELLED' && (
           <Text style={{ color: colors.textMuted }}>Esta compra se canceló. No movió el inventario.</Text>
         )}
+        {receive.isSuccess && (
+          <Card>
+            <Text style={[styles.name, { color: colors.text }]}>Compra recibida. El stock quedó así:</Text>
+            {products.map(([productId, name]) => (
+              <NewStock key={productId} productId={productId} name={name} />
+            ))}
+          </Card>
+        )}
+        {receive.isSuccess && <ReceivedBelowCost items={receive.data.belowCost} />}
         <Card>
           {purchase.items.map((item) => (
             <View key={item.id} style={styles.item}>
@@ -127,14 +137,6 @@ function Detail({ purchase, notice, warning }: DetailProps) {
               onPress={() => setCancelling(true)}
             />
           </>
-        )}
-        {receive.isSuccess && (
-          <Card>
-            <Text style={[styles.name, { color: colors.text }]}>Compra recibida. El stock quedó así:</Text>
-            {products.map(([productId, name]) => (
-              <NewStock key={productId} productId={productId} name={name} />
-            ))}
-          </Card>
         )}
       </ScrollView>
       <Notice />
