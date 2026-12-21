@@ -5,13 +5,15 @@ import { api } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
-export function useCustomers(search: string) {
+export type CustomerStatus = 'active' | 'inactive' | 'all';
+
+export function useCustomers(search: string, status: CustomerStatus) {
   return useInfiniteQuery({
-    queryKey: ['customers', search],
+    queryKey: ['customers', 'list', search, status],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/customers', {
-          params: { query: { limit: PAGE_SIZE, ...(search ? { search } : {}), ...(pageParam ? { cursor: pageParam } : {}) } },
+          params: { query: { limit: PAGE_SIZE, status, ...(search ? { search } : {}), ...(pageParam ? { cursor: pageParam } : {}) } },
         }),
       ),
     initialPageParam: null as string | null,

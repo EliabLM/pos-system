@@ -69,6 +69,7 @@ export function fakeApi() {
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
+  const customerReplies = new Map<string, CustomerDetail>();
   let next = 0;
   const api = {
     requests,
@@ -95,6 +96,10 @@ export function fakeApi() {
     customerDetails: new Map<string, CustomerDetail>(),
     customerQueries: [] as URLSearchParams[],
     failCustomers: false,
+    customerRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
+    customerRefusal: null as { status: number; detail: string } | null,
+    customersWithSales: new Map<string, number>(),
+    dropNextCustomerAnswer: false,
     failProducts: false,
     productChanges: [] as { id: string; body: UpdateProductRequest }[],
     productDeletes: [] as string[],
@@ -821,6 +826,56 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         return Response.json(api.balances.get(decodeURIComponent(balanceOf)) ?? { balance: 0, sales: [], payments: [] });
       }
+      const customerWrite = /^\/api\/v1\/customers(?:\/([^/]+))?$/.exec(pathname);
+      if (customerWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        const id = customerWrite[1] ? decodeURIComponent(customerWrite[1]) : null;
+        if (id && api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const key = request.headers.get('idempotency-key');
+        const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<CustomerDetail>);
+        api.customerRequests.push({ method: request.method, id, body, key });
+        if (api.customerRefusal) return problem(api.customerRefusal.status, api.customerRefusal.detail);
+        const save = (saved: CustomerDetail) => {
+          api.customerDetails.set(saved.id, saved);
+          const at = api.customers.findIndex((item) => item.id === saved.id);
+          if (at < 0) api.customers = [...api.customers, saved];
+          else api.customers = api.customers.map((item) => (item.id === saved.id ? saved : item));
+        };
+        if (!id) {
+          const replay = key ? customerReplies.get(key) : undefined;
+          if (replay) return Response.json(replay, { status: 201 });
+          const taken = (field: 'document' | 'email') =>
+            body?.[field] && api.customers.some((item) => item[field] === body[field]);
+          if (taken('email')) return problem(409, 'Ya existe un cliente con ese email');
+          if (taken('document')) return problem(409, 'Ya existe un cliente con ese documento');
+          const created = customerDetail(body?.firstName ?? '', body?.lastName ?? '', body ?? {});
+          save(created);
+          if (key) customerReplies.set(key, created);
+          if (api.dropNextCustomerAnswer) {
+            api.dropNextCustomerAnswer = false;
+            api.offline = true;
+            throw new TypeError('Network request failed');
+          }
+          return Response.json(created, { status: 201 });
+        }
+        const found = api.customerDetails.get(id);
+        if (!found) return problem(404, 'Cliente no encontrado');
+        if (request.method === 'DELETE') {
+          const sales = api.customersWithSales.get(id);
+          if (sales) {
+            return problem(
+              422,
+              `No se puede eliminar el cliente porque tiene ${sales} venta(s) asociada(s). Desactívelo en su lugar.`,
+            );
+          }
+          api.customerDetails.delete(id);
+          api.customers = api.customers.filter((item) => item.id !== id);
+          return Response.json({ id });
+        }
+        const changed = { ...found, ...body };
+        save(changed);
+        return Response.json(changed);
+      }
       const customerId = /^\/api\/v1\/customers\/([^/]+)$/.exec(pathname)?.[1];
       if (customerId) {
         if (!valid) return problem(401, 'No autenticado');
@@ -834,10 +889,13 @@ export function fakeApi() {
         const query = new URL(request.url).searchParams;
         api.customerQueries.push(query);
         const search = query.get('search')?.toLowerCase() ?? '';
-        const found = api.customers.filter((item) =>
-          [`${item.firstName} ${item.lastName}`, item.document, item.phone].some((field) =>
-            field?.toLowerCase().includes(search),
-          ),
+        const status = api.role === 'OWNER' ? (query.get('status') ?? 'active') : 'active';
+        const found = api.customers.filter(
+          (item) =>
+            (status === 'all' || item.isActive === (status === 'active')) &&
+            [`${item.firstName} ${item.lastName}`, item.document, item.phone].some((field) =>
+              field?.toLowerCase().includes(search),
+            ),
         );
         const start = Number(query.get('cursor') ?? 0);
         const end = start + Math.min(Number(query.get('limit') ?? 20), api.pageSize);
