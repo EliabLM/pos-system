@@ -1,0 +1,8 @@
+Consulta: SELECT name, cost_price, sale_price, cost_price - sale_price AS perdida_por_unidad FROM products WHERE organization_id = (SELECT id FROM organizations WHERE name = 'Pos Demo Org') AND is_active AND NOT is_deleted AND cost_price > 0 AND sale_price < cost_price ORDER BY perdida_por_unidad DESC, name
+
+    name    | cost_price | sale_price | perdida_por_unidad 
+------------+------------+------------+--------------------
+ Producto B |   12000.00 |   11000.00 |            1000.00
+ Producto A |    5000.00 |    4500.00 |             500.00
+(2 rows)
+
