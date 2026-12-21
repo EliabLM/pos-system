@@ -1,4 +1,7 @@
 import type { SeriesColor } from '@/ui/theme';
+import { cashFlow } from './financial/cash-flow';
+import { profitLoss } from './financial/profit-loss';
+import { profitability } from './financial/profitability';
 import type { Report } from './report-definition';
 import { salesByCategory } from './sales/by-category';
 import { salesByPaymentMethod } from './sales/by-payment-method';
@@ -17,6 +20,11 @@ export const REPORT_GROUPS: readonly ReportGroup[] = [
     title: 'Ventas',
     color: 'green',
     reports: [salesDetailed, salesByProduct, salesByCategory, salesByPaymentMethod, salesBySeller],
+  },
+  {
+    title: 'Financieros',
+    color: 'orange',
+    reports: [profitLoss, profitability, cashFlow],
   },
 ];
 

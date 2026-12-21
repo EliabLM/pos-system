@@ -226,7 +226,7 @@ El Inicio de la app muestra con estos endpoints lo mismo que el Panel de la web:
 
 Están en `pos-system-app/src/features/reports/`. «Reportes» se abre desde «Más», solo para el
 propietario; el administrador no lo ve y, si llega a la ruta, vuelve al Inicio. Hoy están los 5 de
-ventas; un grupo o un reporte que la app aún no tiene no sale en la lista.
+ventas y los 3 financieros (#633); un grupo o un reporte que la app aún no tiene no sale en la lista.
 
 Un reporte es una llamada a `defineReport()` (`report-screen.tsx`): su nombre en la ruta, título,
 descripción, cómo se lee (`read`), cómo se pide su Excel (`excel`), cuándo está vacío (`isEmpty`) y
@@ -239,11 +239,15 @@ tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la 
 - **Fechas:** `report-range.ts` cuenta los días en hora de Colombia
   ([ADR 0050](../../adr/0050-los-dias-del-negocio-son-los-de-colombia.md)). Abre en «Este mes»; la web
   abre en los últimos 30 días. El calendario no deja pasar de hoy ni de los 366 días que lee la API.
+- **Financieros (#633):** están en `financial/`. Los totales son los de la API; como en la web, la app solo
+  calcula el porcentaje de cada medio de pago en el Flujo de caja. Cada punto de la tendencia se nombra por
+  su periodo (`periodLabel`): el día, la semana recortada a las fechas escogidas, el mes o el año, con los
+  mismos cortes de la tabla de arriba. «Ver gastos» abre Gastos con el mismo rango y tienda.
 - **Cifras:** las de la API, sin recalcular. Los totales de los reportes por producto, categoría,
   método y vendedor son la suma de las filas, igual que en la web, porque la API no los manda.
 - **Gráficas:** `LineChart` y `BarChart` de `src/ui/charts/`
   ([ADR 0069](../../adr/0069-las-graficas-de-la-app-son-de-gifted-charts.md)), con `labels` y `series`
-  cuando comparan ingresos y ganancia. La comparación de categorías muestra las 5 con más ingresos.
+  cuando comparan varias series; una serie puede ir punteada (`dashed`) o sin relleno (`filled: false`). La comparación de categorías muestra las 5 con más ingresos.
 - **Exportar:** `use-excel-export.ts` baja el archivo con la sesión de la app, lo guarda en la caché
   (uno a la vez) y abre el menú de compartir. Cambiar un filtro o salir del reporte cancela la
   exportación, para no compartir un archivo que ya no es el de la pantalla.

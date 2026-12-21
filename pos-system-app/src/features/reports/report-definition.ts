@@ -13,7 +13,7 @@ export interface ReportDefinition<Data> {
   read: (query: ReportQuery) => Promise<Data>;
   excel: (query: ReportQuery, signal: AbortSignal) => Promise<{ data?: ArrayBuffer; error?: unknown; response: Response }>;
   isEmpty: (data: Data) => boolean;
-  Content: ComponentType<{ data: Data }>;
+  Content: ComponentType<{ data: Data; query: ReportQuery }>;
 }
 
 export interface Report {

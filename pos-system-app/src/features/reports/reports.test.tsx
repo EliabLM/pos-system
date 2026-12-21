@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type {
+  CashFlowReport,
+  ProfitabilityReport,
+  ProfitLossReport,
   SalesByCategoryReport,
   SalesByPaymentMethodReport,
   SalesByProductReport,
@@ -150,6 +153,12 @@ describe('quién ve Reportes', () => {
       'Ventas por vendedor',
     ]);
 
+    expect(screen.getByRole('header', { name: 'Financieros' })).toBeTruthy();
+    const financial = screen
+      .getAllByRole('button', { name: /^(Estado de resultados|Análisis de rentabilidad|Flujo de caja)/ })
+      .map((row) => row.props.accessibilityLabel.split(',')[0]);
+    expect(financial).toEqual(['Estado de resultados', 'Análisis de rentabilidad', 'Flujo de caja']);
+
     await press(/^Ventas detalladas/);
     expect(await screen.findByText('812 ventas')).toBeTruthy();
   });
@@ -164,7 +173,7 @@ describe('quién ve Reportes', () => {
     expect(screen.queryByRole('button', { name: /^Reportes/ })).toBeNull();
   });
 
-  it.each(['/reports', '/reports/sales-detailed'])('el administrador que llega a %s vuelve al Inicio y no pide nada', async (initialUrl) => {
+  it.each(['/reports', '/reports/sales-detailed', '/reports/profit-loss', '/reports/profitability', '/reports/cash-flow'])('el administrador que llega a %s vuelve al Inicio y no pide nada', async (initialUrl) => {
     api.role = 'ADMIN';
     await signIn(ME.user.email, PASSWORD);
 
@@ -533,5 +542,249 @@ describe('reportes de ventas: las cifras que manda la API, en pesos sin centavos
 
     expect(await within(screen.getByLabelText('Detalle de categorías')).findByText('Categoría 7')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver menos' })).toBeTruthy();
+  });
+});
+
+const profitLoss: ProfitLossReport = {
+  summary: {
+    totalRevenue: 28640000,
+    costOfGoodsSold: 21160000,
+    grossProfit: 7480000,
+    grossMargin: 26.12,
+    operatingExpenses: 4285000,
+    expensesByCategory: [
+      { categoryId: 'e1', categoryName: 'Arriendo', amount: 1800000 },
+      { categoryId: 'e2', categoryName: 'Nómina', amount: 1650000 },
+      { categoryId: 'e3', categoryName: 'Servicios públicos', amount: 835000 },
+    ],
+    netProfit: 3195000,
+    netMargin: 11.16,
+  },
+  data: [
+    { period: '2026-11-30', revenue: 9000000, cogs: 6700000, grossProfit: 2300000, operatingExpenses: 1600000, netProfit: 700000 },
+    { period: '2026-12-07', revenue: 9800000, cogs: 7200000, grossProfit: 2600000, operatingExpenses: 1300000, netProfit: 1300000 },
+    { period: '2026-12-14', revenue: 9840000, cogs: 7260000, grossProfit: 2580000, operatingExpenses: 1385000, netProfit: 1195000 },
+  ],
+};
+
+const lossMaking: ProfitLossReport = {
+  summary: {
+    totalRevenue: 100000,
+    costOfGoodsSold: 80000,
+    grossProfit: 20000,
+    grossMargin: 20,
+    operatingExpenses: 95000,
+    expensesByCategory: [{ categoryId: 'e1', categoryName: 'Arriendo', amount: 95000 }],
+    netProfit: -75000,
+    netMargin: -75,
+  },
+  data: [{ period: '2026-12-20', revenue: 100000, cogs: 80000, grossProfit: 20000, operatingExpenses: 95000, netProfit: -75000 }],
+};
+
+const cashFlow: CashFlowReport = {
+  summary: {
+    cashInflows: 28120000,
+    cashOutflows: 4285000,
+    netCashFlow: 23835000,
+    cashByMethod: [
+      { method: 'Efectivo', amount: 15466000 },
+      { method: 'Transferencia', amount: 12654000 },
+    ],
+    outflowsByMethod: [
+      { method: 'Transferencia', amount: 3450000 },
+      { method: 'Efectivo', amount: 835000 },
+    ],
+  },
+  data: [
+    { period: '2026-11-30', inflows: 8400000, outflows: 1500000, net: 6900000 },
+    { period: '2026-12-07', inflows: 9700000, outflows: 1300000, net: 8400000 },
+  ],
+};
+
+const profitableProduct = (
+  name: string,
+  revenue: number,
+  margin: number,
+): ProfitabilityReport['byProduct'][number] => ({
+  productId: `p-${name}`,
+  productName: name,
+  units: 10,
+  revenue,
+  cost: revenue - (revenue * margin) / 100,
+  profit: (revenue * margin) / 100,
+  margin,
+});
+
+const profitabilityReport: ProfitabilityReport = {
+  summary: { averageMargin: 26.12, topMarginProduct: 'Jabón de barra', topRevenueProduct: 'Arroz blanco' },
+  byProduct: [
+    profitableProduct('Jabón de barra', 575000, 42),
+    profitableProduct('Arroz blanco', 2240000, 22.8),
+    profitableProduct('Huevos AA', 1488000, 12),
+    profitableProduct('Sal gruesa', 100000, -8),
+  ],
+  byCategory: [
+    { categoryId: 'c1', categoryName: 'Granos', revenue: 7160000, cost: 5580000, profit: 1580000, margin: 22.1 },
+    { categoryId: null, categoryName: 'Sin Categoría', revenue: 90000, cost: 100000, profit: -10000, margin: -11.11 },
+  ],
+};
+
+const card = async (name: string) => within(await screen.findByLabelText(name));
+const money = (amount: string) => new RegExp(`^${amount.startsWith('-') ? '-' : ''}\\$\\s${amount.replace('-', '').replaceAll('.', '\\.')}$`);
+
+describe('estado de resultados', () => {
+  beforeEach(() => {
+    api.salesReports.set('financial/profit-loss', profitLoss);
+  });
+
+  it('muestra las cifras de la API y la tendencia por semanas', async () => {
+    await openReport('profit-loss');
+
+    expect((await card('Ingresos totales')).getByText(money('28.640.000'))).toBeTruthy();
+    expect((await card('Ganancia bruta')).getByText(money('7.480.000'))).toBeTruthy();
+    expect((await card('Margen bruto')).getByText('26,1 %')).toBeTruthy();
+    expect((await card('Ganancia neta')).getByText(money('3.195.000'))).toBeTruthy();
+    expect((await card('Costo de ventas')).getByText(money('21.160.000'))).toBeTruthy();
+    expect((await card('Margen neto')).getByText('11,2 %')).toBeTruthy();
+    expect((await card('Gastos de operación')).getByText(money('4.285.000'))).toBeTruthy();
+    const trend = screen.getByLabelText(/^Gráfica de la tendencia de pérdidas y ganancias/).props.accessibilityLabel;
+    expect(trend).toMatch(/1–6 dic: Ingresos \$\s9\.000\.000, Costo \$\s6\.700\.000, Ganancia bruta/);
+    expect(trend).toContain('14–20 dic');
+    const ledger = await card('Desglose del estado de resultados');
+    expect(ledger.getByText(money('-21.160.000'))).toBeTruthy();
+    expect(ledger.getByText(money('-4.285.000'))).toBeTruthy();
+    expect(ledger.getByText('Arriendo')).toBeTruthy();
+    expect((await card('Gastos de operación por categoría')).getByText(money('1.650.000'))).toBeTruthy();
+    expect(screen.queryByText(/gastos generales/)).toBeNull();
+  });
+
+  it('dibuja la pérdida: ganancia neta negativa', async () => {
+    api.salesReports.set('financial/profit-loss', lossMaking);
+    await openReport('profit-loss');
+
+    expect((await card('Ganancia neta')).getByText(money('-75.000'))).toBeTruthy();
+    expect((await card('Margen neto')).getByText('-75,0 %')).toBeTruthy();
+    expect((await card('Desglose del estado de resultados')).getByText(money('-75.000'))).toBeTruthy();
+    const trend = screen.getByLabelText(/^Gráfica de la tendencia de pérdidas y ganancias/).props.accessibilityLabel;
+    expect(trend).toMatch(/Ganancia neta -\$\s75\.000/);
+  });
+
+  it('con una tienda avisa que no incluye los gastos generales', async () => {
+    await openReport('profit-loss');
+    await press('Tienda: Todas las tiendas. Cambiar');
+    await press(STORE.name);
+
+    expect(await screen.findAllByText(/No incluye los gastos generales del negocio/)).not.toHaveLength(0);
+  });
+
+  it('Ver gastos abre Gastos con el mismo rango y tienda', async () => {
+    await openReport('profit-loss');
+    await press('Tienda: Todas las tiendas. Cambiar');
+    await press(STORE.name);
+    await waitFor(() => expect(lastQuery()).toMatchObject({ storeId: STORE.id }));
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'Ver gastos' }))[0]!);
+
+    await waitFor(() =>
+      expect(Object.fromEntries(api.expenseQueries.at(-1) ?? [])).toMatchObject({
+        from: '2026-12-01',
+        to: '2026-12-20',
+        storeId: STORE.id,
+      }),
+    );
+  });
+});
+
+describe('análisis de rentabilidad', () => {
+  beforeEach(() => {
+    api.salesReports.set('financial/profitability', profitabilityReport);
+  });
+
+  it('muestra el resumen, los de más margen e ingresos y las listas', async () => {
+    await openReport('profitability');
+
+    expect((await card('Margen promedio')).getByText('26,1 %')).toBeTruthy();
+    const margin = await card('Mayor margen');
+    expect(margin.getByText('Jabón de barra')).toBeTruthy();
+    expect(margin.getByText('42,0 %')).toBeTruthy();
+    const revenue = await card('Mayor ingreso');
+    expect(revenue.getByText('Arroz blanco')).toBeTruthy();
+    expect(revenue.getByText(money('2.240.000'))).toBeTruthy();
+    const byRevenue = await card('Los 10 productos con más ingresos');
+    expect(byRevenue.getAllByText(/Arroz|Huevos|Jabón|Sal/).map((node) => node.props.children)).toEqual([
+      'Arroz blanco',
+      'Huevos AA',
+      'Jabón de barra',
+      'Sal gruesa',
+    ]);
+    const products = await card('Rentabilidad por producto');
+    expect(products.getByText('4 productos')).toBeTruthy();
+    expect(products.getByText(/^10 uds · Ingresos \$\s575\.000 · Costo \$\s333\.500$/)).toBeTruthy();
+    expect((await card('Rentabilidad por categoría')).getByText('2 categorías')).toBeTruthy();
+  });
+
+  it('dibuja las pérdidas de productos y categorías', async () => {
+    await openReport('profitability');
+
+    expect((await card('Los 10 productos con más margen')).getByText('-8,0 %')).toBeTruthy();
+    expect((await card('Rentabilidad por producto')).getByText(money('-8.000'))).toBeTruthy();
+    expect((await card('Rentabilidad por categoría')).getByText(money('-10.000'))).toBeTruthy();
+  });
+});
+
+describe('flujo de caja', () => {
+  beforeEach(() => {
+    api.salesReports.set('financial/cash-flow', cashFlow);
+  });
+
+  it('muestra entradas, salidas, flujo neto y los medios de pago', async () => {
+    await openReport('cash-flow');
+
+    expect((await card('Entradas de efectivo')).getByText(money('28.120.000'))).toBeTruthy();
+    expect((await card('Salidas (gastos)')).getByText(money('4.285.000'))).toBeTruthy();
+    expect((await card('Flujo neto')).getByText(money('23.835.000'))).toBeTruthy();
+    const trend = screen.getByLabelText(/^Gráfica de la tendencia de flujo de caja/).props.accessibilityLabel;
+    expect(trend).toMatch(/1–6 dic: Entradas \$\s8\.400\.000, Salidas \$\s1\.500\.000, Flujo neto/);
+    const distribution = await card('Distribución por método de pago');
+    expect(distribution.getByText('55,0 %')).toBeTruthy();
+    expect(distribution.getByText(money('15.466.000'))).toBeTruthy();
+    const outflows = await card('Salidas por medio de pago');
+    expect(outflows.getByText(money('3.450.000'))).toBeTruthy();
+    expect(outflows.getByText('80,5 %')).toBeTruthy();
+    expect((await card('Resumen de flujo de caja')).getByText(money('-4.285.000'))).toBeTruthy();
+    expect(screen.getByText(/Las compras, los retiros de caja y las devoluciones no cuentan como salidas\./)).toBeTruthy();
+  });
+
+  it('con más salidas que entradas el flujo neto es negativo', async () => {
+    api.salesReports.set('financial/cash-flow', {
+      summary: {
+        cashInflows: 0,
+        cashOutflows: 50000,
+        netCashFlow: -50000,
+        cashByMethod: [],
+        outflowsByMethod: [{ method: 'Efectivo', amount: 50000 }],
+      },
+      data: [{ period: '2026-12-14', inflows: 0, outflows: 50000, net: -50000 }],
+    } satisfies CashFlowReport);
+    await openReport('cash-flow');
+
+    expect((await card('Flujo neto')).getByText(money('-50.000'))).toBeTruthy();
+    expect(screen.queryByLabelText('Distribución por método de pago')).toBeNull();
+  });
+});
+
+describe('exportar los reportes financieros', () => {
+  it.each([
+    ['profit-loss', 'financial/profit-loss', profitLoss],
+    ['profitability', 'financial/profitability', profitabilityReport],
+    ['cash-flow', 'financial/cash-flow', cashFlow],
+  ] as const)('%s pide su Excel con los filtros y lo comparte', async (slug, path, data) => {
+    api.salesReports.set(path, data);
+    await openReport(slug);
+    await waitFor(() => expect(exportButton()).toBeEnabled());
+
+    await press('Exportar');
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(api.exportQueries).toEqual([{ report: path, query: { from: '2026-12-01', to: '2026-12-20' } }]);
   });
 });

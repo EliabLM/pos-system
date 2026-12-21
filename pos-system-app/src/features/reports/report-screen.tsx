@@ -105,7 +105,7 @@ function ReportScreen<Data>({ report }: { report: ReportDefinition<Data> }) {
           </View>
         )}
 
-        {data === undefined ? !error && <Loading /> : report.isEmpty(data) ? <Empty /> : <report.Content data={data} />}
+        {data === undefined ? !error && <Loading /> : report.isEmpty(data) ? <Empty /> : <report.Content data={data} query={query} />}
       </ScrollView>
     </>
   );
