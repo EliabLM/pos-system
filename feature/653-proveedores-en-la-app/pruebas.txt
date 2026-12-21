@@ -1,0 +1,32 @@
+# App: Jest (todas las pantallas)
+Test Suites: 44 passed, 44 total
+Tests:       709 passed, 709 total
+
+# App: pantallas de proveedores
+Tests:       24 passed, 24 total
+
+# API contra PostgreSQL: proveedores
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > lista por nombre los activos de la organización, nunca los borrados
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > filtra por estado
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > busca «andi» en nombre, contacto, correo, teléfono y NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > busca «MARTA» en nombre, contacto, correo, teléfono y NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > busca «andina@» en nombre, contacto, correo, teléfono y NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > busca «3001» en nombre, contacto, correo, teléfono y NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > busca «900-1» en nombre, contacto, correo, teléfono y NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > pagina por cursor sin repetir ni saltar
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > GET /suppliers > cada organización ve los suyos y el administrador ninguno
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > POST /suppliers > crea el proveedor en la organización del propietario; lo vacío queda sin dato
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > POST /suppliers > no repite { taxId: '900-2' }
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > POST /suppliers > no repite { email: 'andina@pos.test' }
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > POST /suppliers > otra organización puede usar el mismo NIT
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > POST /suppliers > responde 422 sin nombre y 403 al administrador
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > un campo desconocido responde 422, al crear y al editar, y no guarda nada
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > PATCH /suppliers/{id} > edita, desactiva y reactiva
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > PATCH /suppliers/{id} > no toma el NIT ni el correo de otro
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > PATCH /suppliers/{id} > sin nada que cambiar responde 422
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > PATCH /suppliers/{id} > el administrador recibe 403 y otra organización 404
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > DELETE /suppliers/{id} > elimina un proveedor sin compras y lo registra en la Bitácora
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > DELETE /suppliers/{id} > con compras responde 422 con el mensaje de la web y no lo elimina
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > DELETE /suppliers/{id} > el administrador recibe 403 y otra organización 404
+ ✓ src/suppliers/suppliers.db.test.ts > proveedores por HTTP > @pos/api-client crea, edita y lista con sus tipos
+      Tests  23 passed (23)
