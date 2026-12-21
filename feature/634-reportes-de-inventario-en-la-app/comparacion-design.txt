@@ -1,0 +1,18 @@
+Comparación con las capturas del Design (634-reporte-*)
+
+Las imágenes web-* son las pantallas de la app dibujadas con react-native-web a 390 px (y 820 px en
+"tablet"), con datos inventados. La barra superior y los iconos son sustitutos y falta la barra de pestañas.
+En las 7, el ancho del documento es igual al de la pantalla: nada se desborda de lado.
+
+Coincide: título y descripción, línea "Stock de hoy" en Estado y Valoración, filtros en Movimientos y
+Rotación sin tienda, "Rango · 90 días" en Rotación, orden de las tarjetas y secciones, barras por
+categoría, marca, rotación y clase ABC, puestos en Valoración, etiquetas de estado y de tipo, y el grupo
+Inventario en la lista.
+
+Difiere:
+- Ajuste: la app muestra "12 unidades" (el stock que quedó), como la web. El Design muestra "-2".
+- Tendencia de movimientos: trae los días de la web (hasta 30) y se desliza; abre en los más recientes.
+  El Design dibuja 7 días fijos.
+- Rotación empieza el 21 sep (90 días antes de hoy, como la web); el Design dice 22 sep.
+- Las listas muestran 5 filas antes del botón "Ver"; el Design enseña menos filas de muestra.
+- La unidad de medida sale abreviada ("und"), como la manda la API.
