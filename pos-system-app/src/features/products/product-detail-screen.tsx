@@ -9,6 +9,7 @@ import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { BelowCostMark, BelowCostNotice, lossOf } from './below-cost';
 import { price } from './format';
 import { PhotoEditor } from './photo-editor';
 import { PriceEditor } from './price-editor';
@@ -49,6 +50,8 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
   const owner = useKnownRole() === 'OWNER';
   const level = stockLevel(product);
   const mark = level === 'ok' ? null : STOCK_LABELS[level];
+  const loss = lossOf(product);
+  const cost = product.costPrice;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -76,11 +79,15 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
         <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
           {product.name}
         </Text>
+        {loss !== null && <BelowCostMark />}
         {product.description && <Text style={[styles.description, { color: colors.textMuted }]}>{product.description}</Text>}
+
+        {loss !== null && cost !== undefined && <BelowCostNotice loss={loss} salePrice={product.salePrice} costPrice={cost} />}
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Field label="Precio de venta" value={price.format(product.salePrice)} />
-          {product.costPrice !== undefined && <Field label="Costo promedio" value={price.format(product.costPrice)} />}
+          {cost !== undefined && <Field label="Costo promedio" value={price.format(cost)} />}
+          {cost !== undefined && cost > 0 && <MarginField cost={cost} sale={product.salePrice} />}
           <Field label="Stock" value={String(product.currentStock)}>
             {mark && (
               <Text
@@ -112,6 +119,22 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
         {owner && <ProductStatusActions product={product} />}
       </ScrollView>
       <Notice />
+    </View>
+  );
+}
+
+const percent = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function MarginField({ cost, sale }: { cost: number; sale: number }) {
+  const colors = useColors();
+  const profit = Math.round((sale - cost) * 100) / 100;
+  const shown = `${profit < 0 ? '-' : ''}${price.format(Math.abs(profit))} (${percent.format((profit / cost) * 100)} %)`;
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.label, { color: colors.textMuted }]}>Margen por unidad</Text>
+      <Text style={[styles.valueText, { color: profit < 0 ? colors.down : profit > 0 ? colors.successText : colors.text }]}>
+        {shown}
+      </Text>
     </View>
   );
 }

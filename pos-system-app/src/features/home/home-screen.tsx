@@ -6,13 +6,14 @@ import { retryMe, useKnownMe } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { BelowCost } from './below-cost';
 import { Indicators } from './indicators';
 import { StockAlerts } from './stock-alerts';
 import { StoreSelector, type StoreChoice } from './store-selector';
 import { CashStatus } from './cash-status';
 import { SalesChart } from './sales-chart';
 import { TopProducts } from './top-products';
-import { refreshDashboard, useCashStatus, useKpis, useStockAlerts } from './use-dashboard';
+import { refreshDashboard, useBelowCost, useCashStatus, useKpis, useStockAlerts } from './use-dashboard';
 
 const timeOfDay = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
 
@@ -24,6 +25,7 @@ export function HomeScreen() {
   const kpis = useKpis(store?.id ?? null);
   const alerts = useStockAlerts(store?.id ?? null);
   const cash = useCashStatus(store?.id ?? null);
+  const belowCost = useBelowCost(owner);
 
   useFocusEffect(refreshDashboard);
 
@@ -68,6 +70,7 @@ export function HomeScreen() {
       {ready ? (
         <>
           <Indicators kpis={kpis.data} />
+          {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}
           <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
           <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />
           <CashStatus query={cash} announced={Boolean(error)} />

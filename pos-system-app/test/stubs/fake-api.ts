@@ -1341,20 +1341,31 @@ export function fakeApi() {
         const found = api.details.get(decodeURIComponent(detailId));
         if (request.method === 'DELETE') return deleteProduct(found);
         if (!found || (api.role !== 'OWNER' && !found.isActive)) return problem(404, 'No existe ese producto');
-        if (request.method !== 'PATCH') return Response.json(found);
+        if (request.method !== 'PATCH') return Response.json(api.role === 'OWNER' ? found : withoutCost(found));
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const body = (await request.json()) as UpdateProductRequest;
         api.productChanges.push({ id: found.id, body });
         const saved: ProductDetail = {
           ...found,
-          ...(body.salePrice !== undefined ? { salePrice: body.salePrice } : {}),
+          ...(body.salePrice !== undefined
+            ? {
+                salePrice: body.salePrice,
+                ...(found.costPrice !== undefined ? { lossPerUnit: lossOf(found.costPrice, body.salePrice) } : {}),
+              }
+            : {}),
           ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
           ...(body.imageKey ? { imageUrl: `https://api.pos.test/api/v1/images/${body.imageKey}` } : {}),
         };
         api.details.set(saved.id, saved);
         api.products = api.products.map((item) =>
           item.id === saved.id
-            ? { ...item, salePrice: saved.salePrice, imageUrl: saved.imageUrl, isActive: saved.isActive }
+            ? {
+                ...item,
+                salePrice: saved.salePrice,
+                lossPerUnit: saved.lossPerUnit,
+                imageUrl: saved.imageUrl,
+                isActive: saved.isActive,
+              }
             : item,
         );
         return Response.json(saved);
@@ -1377,14 +1388,18 @@ export function fakeApi() {
         const categoryId = query.get('categoryId');
         const brandId = query.get('brandId');
         const status = api.role === 'OWNER' ? (query.get('status') ?? 'active') : 'active';
+        const belowCost = query.get('belowCost') === 'true';
+        if (belowCost && api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const found = api.products.filter(
           (item) =>
+            (!belowCost || typeof item.lossPerUnit === 'number') &&
             (status === 'all' || item.isActive === (status === 'active')) &&
             [item.name, item.sku, item.barcode].some((field) => field?.toLowerCase().includes(search)) &&
             (!categoryId || api.classification[item.id]?.categoryId === categoryId) &&
             (!brandId || api.classification[item.id]?.brandId === brandId),
         );
-        return page(found, query, api.pageSize);
+        const ordered = belowCost ? found.sort((a, b) => (b.lossPerUnit ?? 0) - (a.lossPerUnit ?? 0)) : found;
+        return page(api.role === 'OWNER' ? ordered : ordered.map(withoutCost), query, api.pageSize);
       }
       if (pathname === '/api/v1/categories' || pathname === '/api/v1/brands') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1860,6 +1875,18 @@ export function memoryStorage() {
     setItemAsync: async (key: string, value: string) => void items.set(key, value),
   };
 }
+
+const withoutCost = <Item extends { costPrice?: number; lossPerUnit?: number | null }>({
+  costPrice: _cost,
+  lossPerUnit: _loss,
+  ...rest
+}: Item) => rest;
+
+export const lossOf = (costPrice: number, salePrice: number) =>
+  costPrice > 0 && salePrice < costPrice ? Math.round((costPrice - salePrice) * 100) / 100 : null;
+
+export const pricedProduct = (name: string, costPrice: number, salePrice: number, fields: Partial<Product> = {}): Product =>
+  product(name, { costPrice, salePrice, lossPerUnit: lossOf(costPrice, salePrice), ...fields });
 
 export const product = (name: string, fields: Partial<Product> = {}): Product => ({
   id: `p-${name}`,

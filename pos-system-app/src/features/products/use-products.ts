@@ -13,11 +13,12 @@ export interface ProductFilters {
   status: ProductStatus;
   categoryId?: string | undefined;
   brandId?: string | undefined;
+  belowCost?: boolean | undefined;
 }
 
-export function useProducts({ search, status, categoryId, brandId }: ProductFilters) {
+export function useProducts({ search, status, categoryId, brandId, belowCost }: ProductFilters) {
   return useInfiniteQuery({
-    queryKey: ['products', search, status, categoryId ?? null, brandId ?? null],
+    queryKey: ['products', search, status, categoryId ?? null, brandId ?? null, belowCost ?? false],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/products', {
@@ -28,6 +29,7 @@ export function useProducts({ search, status, categoryId, brandId }: ProductFilt
               ...(status !== 'active' ? { status } : {}),
               ...(categoryId ? { categoryId } : {}),
               ...(brandId ? { brandId } : {}),
+              ...(belowCost ? { belowCost: 'true' as const } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
             },
           },

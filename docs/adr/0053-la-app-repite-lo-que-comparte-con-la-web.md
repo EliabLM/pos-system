@@ -13,6 +13,7 @@ Tampoco hay un paquete de tokens de diseño: `packages/design-tokens` solo tení
 - **Configuración:** los campos, las validaciones y los avisos de los formularios (`src/features/settings/`).
 - **Nombres:** las severidades de las alertas de stock (Crítico, Urgente, Advertencia) y `Passport`, que se guarda así y se muestra como «Pasaporte».
 - **Equipo:** los mensajes del nombre y de las contraseñas que no coinciden, los avisos y las confirmaciones de Usuarios, y quién puede cambiar la contraseña, el estado o ser eliminado (`src/features/team/`). La API vuelve a comprobarlo.
+- **Precio bajo el costo:** qué productos lo están y cuánto pierden lo dice la API (`lossPerUnit`, #657); la app solo repite la comparación del precio que se escribe (`lossWhenTyped`: costo mayor que 0 y precio menor que el costo, en centavos), en el formulario de producto y en el editor del detalle, porque ese precio aún no se ha guardado (#661).
 - **Mensajes de inicio de sesión:** el de demasiados intentos y el de datos inválidos son los de la web. El genérico y el de sin conexión son propios. La app exige un correo válido y una contraseña, pero no el largo mínimo que pide la web.
 - **Colores:** la paleta sale de `pos-system-client/src/app/globals.css`, pasada de oklch a hexadecimal (el borde oscuro, translúcido en la web, aquí es sólido). Los ámbar son de Tailwind, y en claro el rojo de «menos que ayer» es `red-700`, legible en letra pequeña. El radio es el de la web en las tarjetas y 2 px menos en los controles.
 

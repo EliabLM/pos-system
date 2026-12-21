@@ -1,7 +1,7 @@
 import { ApiClientError } from '@pos/api-client';
 import type { Product } from '@pos/dto-types';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { useKnownRole } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { BelowCostMark, lossOf } from './below-cost';
 import { price } from './format';
 import { STOCK_LABELS, stockLevel } from './stock';
 import { FilterPicker, type Choice } from './filter-picker';
@@ -27,8 +28,11 @@ export function ProductsScreen() {
   const [picking, setPicking] = useState<TaxonomyKind | null>(null);
   const [status, setStatus] = useState<ProductStatus>('active');
   const [pickingStatus, setPickingStatus] = useState(false);
-  const products = useProducts({ search, status, categoryId: category?.id, brandId: brand?.id });
+  const params = useLocalSearchParams<{ belowCost?: string }>();
+  const belowCost = owner && params.belowCost === 'true';
+  const products = useProducts({ search, status, categoryId: category?.id, brandId: brand?.id, belowCost });
   const items = products.data?.pages.flatMap((page) => page.data) ?? [];
+  const setBelowCost = (on: boolean) => router.setParams({ belowCost: on ? 'true' : undefined });
 
   const failure = products.error instanceof ApiClientError ? products.error.message : OFFLINE_MESSAGE;
 
@@ -71,6 +75,25 @@ export function ProductsScreen() {
             <Text style={{ color: colors.textMuted }}>▾</Text>
           </Pressable>
         )}
+        {owner && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Filtrar por precio bajo el costo"
+            accessibilityState={{ selected: belowCost }}
+            onPress={() => setBelowCost(!belowCost)}
+            style={[
+              styles.chip,
+              {
+                borderColor: belowCost ? colors.primary : colors.border,
+                backgroundColor: belowCost ? colors.accentSoft : colors.card,
+              },
+            ]}>
+            <Text style={{ color: belowCost ? colors.successText : colors.text }}>↘</Text>
+            <Text style={[styles.chipText, { color: belowCost ? colors.successText : colors.text }, belowCost && styles.chipOn]}>
+              Bajo el costo
+            </Text>
+          </Pressable>
+        )}
         {(category || brand || status !== 'active') && (
           <Pressable
             accessibilityRole="button"
@@ -85,6 +108,23 @@ export function ProductsScreen() {
           </Pressable>
         )}
       </View>
+
+      {belowCost && (
+        <View style={styles.belowCost}>
+          <Text style={[styles.belowCostText, { color: colors.textMuted }]}>
+            {products.isSuccess && !products.hasNextPage
+              ? `${items.length === 1 ? '1 producto' : `${items.length} productos`} con precio bajo el costo · los que más pierden primero`
+              : 'Productos con precio bajo el costo · los que más pierden primero'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quitar el filtro Bajo el costo"
+            onPress={() => setBelowCost(false)}
+            style={[styles.remove, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            <Text style={[styles.clearText, { color: colors.primary }]}>Quitar</Text>
+          </Pressable>
+        </View>
+      )}
 
       {picking && (
         <FilterPicker
@@ -151,7 +191,9 @@ export function ProductsScreen() {
               <Text style={[styles.empty, { color: colors.textMuted }]}>
                 {search
                   ? 'Sin resultados para la búsqueda'
-                  : category || brand
+                  : belowCost
+                    ? 'Ningún producto tiene el precio bajo el costo'
+                    : category || brand
                     ? 'No hay productos con estos filtros'
                     : status === 'inactive'
                       ? 'No hay productos desactivados'
@@ -202,11 +244,19 @@ function ProductRow({ product }: { product: Product }) {
   const colors = useColors();
   const level = stockLevel(product);
   const mark = level === 'ok' ? null : STOCK_LABELS[level];
+  const loss = lossOf(product);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[product.name, !product.isActive && 'Desactivado', mark].filter(Boolean).join(', ')}
+      accessibilityLabel={[
+        product.name,
+        !product.isActive && 'Desactivado',
+        loss !== null && `Bajo el costo, pierde ${price.format(loss)} por unidad`,
+        mark,
+      ]
+        .filter(Boolean)
+        .join(', ')}
       onPress={() => router.push({ pathname: '/products/[id]', params: { id: product.id } })}
       style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Thumbnail product={product} />
@@ -229,6 +279,12 @@ function ProductRow({ product }: { product: Product }) {
             </Text>
           )}
         </View>
+        {loss !== null && (
+          <>
+            <BelowCostMark />
+            <Text style={[styles.loss, { color: colors.textMuted }]}>{`Pierde ${price.format(loss)} por unidad`}</Text>
+          </>
+        )}
         {!product.isActive && (
           <Text style={[styles.badge, styles.inactive, { backgroundColor: colors.track, color: colors.text }]}>
             Desactivado
@@ -276,6 +332,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   chipText: { fontSize: 14, flexShrink: 1 },
+  chipOn: { fontWeight: '600' },
+  belowCost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  belowCostText: { flex: 1, fontSize: 13 },
+  remove: { minHeight: 36, justifyContent: 'center', borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 14 },
+  loss: { fontSize: 12 },
   clear: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 },
   clearText: { fontSize: 14, fontWeight: '500' },
   list: { padding: 16, paddingTop: 8, gap: 8, flexGrow: 1 },
