@@ -1,0 +1,7 @@
+$ jest src/features/reports src/ui/charts --verbose
+Test Suites: 3 passed, 3 total
+Tests:       75 passed, 75 total
+
+$ vitest run src/features/reports
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
