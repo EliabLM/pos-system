@@ -1,0 +1,26 @@
+Comparación con las capturas del Design (632-reporte-*, 632-reportes-lista)
+Pantallas dibujadas con react-native-web a 390 px y datos inventados.
+
+COINCIDE
+- Encabezado con Exportar, título y descripción de cada reporte.
+- Filtros Hoy, 7 días, Este mes, Mes pasado y Rango, con Este mes elegido.
+- Tienda y fechas en la misma fila (1 – 20 dic 2026).
+- Tarjetas, secciones, barras de distribución, puestos y margen con color.
+- Tendencia de ventas: ingresos en azul, ganancia en verde, área y leyenda.
+- Comparación de categorías: barras por pareja, mismos colores y leyenda.
+- Hoja Escoger fechas con Desde, Hasta, calendario y botón con el rango.
+- Tema oscuro.
+
+DIFIERE
+- La escala del eje sale de src/ui/charts ($1,8 M y no $2,1 M).
+- El eje de días marca hasta 5 fechas a intervalos iguales, no la última.
+- La comparación dice que son las 5 categorías con más ingresos.
+- Los nombres largos se recortan bajo las barras (Lácte…).
+- Las listas muestran 5 filas antes del botón Ver; el Design, 4 en categorías.
+- El selector de tienda es el del Inicio, sin icono.
+- El calendario ubica bien el 1 de diciembre de 2026 en martes.
+- La lista solo trae los reportes que ya existen.
+- Los importes cortos llevan un decimal cuando hace falta.
+
+PROPIO DEL DIBUJO EN NAVEGADOR, NO DE LA APP
+- Barra superior e iconos (cuadros) son sustitutos; falta la barra de pestañas.
