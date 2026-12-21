@@ -8,9 +8,9 @@ import { StoreSelector, type StoreChoice } from '@/features/home/store-selector'
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
-import { RangeFilter, type Period } from './range-filter';
+import { RangeFilter } from './range-filter';
 import type { Report, ReportDefinition, ReportQuery } from './report-definition';
-import { presetDays, rangeLabel, todayKey } from './report-range';
+import { dayLabel, periodDays, rangeLabel, todayKey, type Period } from './report-range';
 import { useExcelExport } from './use-excel-export';
 
 export function defineReport<Data>(definition: ReportDefinition<Data>): Report {
@@ -22,10 +22,12 @@ export function defineReport<Data>(definition: ReportDefinition<Data>): Report {
 function ReportScreen<Data>({ report }: { report: ReportDefinition<Data> }) {
   const colors = useColors();
   const [today, setToday] = useState(() => todayKey());
-  const [period, setPeriod] = useState<Period>('month');
+  const initial = report.period ?? 'month';
+  const byStore = report.store ?? true;
+  const [period, setPeriod] = useState<Period>(initial || 'month');
   const [store, setStore] = useState<StoreChoice | null>(null);
 
-  const days = typeof period === 'string' ? presetDays(period, today) : period;
+  const days = periodDays(period, today);
   const query: ReportQuery = { ...days, ...(store ? { storeId: store.id } : {}) };
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['reports', report.slug, query],
@@ -62,26 +64,34 @@ function ReportScreen<Data>({ report }: { report: ReportDefinition<Data> }) {
           </Text>
           <Text style={[styles.description, { color: colors.textMuted }]}>{report.description}</Text>
         </View>
-        <RangeFilter
-          period={period}
-          days={days}
-          today={today}
-          onChange={(next) => {
-            excel.cancel();
-            setToday(todayKey());
-            setPeriod(next);
-          }}
-        />
-        <View style={styles.store}>
-          <StoreSelector
-            selected={store}
-            onSelect={(next) => {
+        {initial === false ? (
+          <Text style={[styles.days, { color: colors.textMuted }]}>{`Stock de hoy, ${dayLabel(today)} · todas las tiendas`}</Text>
+        ) : (
+          <RangeFilter
+            period={period}
+            days={days}
+            today={today}
+            onChange={(next) => {
               excel.cancel();
-              setStore(next);
+              setToday(todayKey());
+              setPeriod(next);
             }}
           />
-          <Text style={[styles.days, { color: colors.textMuted }]}>{rangeLabel(days)}</Text>
-        </View>
+        )}
+        {initial !== false && (
+          <View style={styles.store}>
+            {byStore && (
+              <StoreSelector
+                selected={store}
+                onSelect={(next) => {
+                  excel.cancel();
+                  setStore(next);
+                }}
+              />
+            )}
+            <Text style={[styles.days, { color: colors.textMuted }]}>{rangeLabel(days)}</Text>
+          </View>
+        )}
 
         {excel.failure && (
           <View style={[styles.failure, { backgroundColor: colors.card, borderColor: colors.destructive }]}>
@@ -105,7 +115,11 @@ function ReportScreen<Data>({ report }: { report: ReportDefinition<Data> }) {
           </View>
         )}
 
-        {data === undefined ? !error && <Loading /> : report.isEmpty(data) ? <Empty /> : <report.Content data={data} query={query} />}
+        {data === undefined ? !error && <Loading /> : report.isEmpty(data) ? (
+          <Empty dated={initial !== false} byStore={byStore} />
+        ) : (
+          <report.Content data={data} query={query} />
+        )}
       </ScrollView>
     </>
   );
@@ -148,13 +162,17 @@ function Loading() {
   );
 }
 
-function Empty() {
+function Empty({ dated, byStore }: { dated: boolean; byStore: boolean }) {
   const colors = useColors();
   return (
     <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <SymbolView name={{ ios: 'chart.bar', android: 'bar_chart' }} tintColor={colors.textMuted} size={36} />
-      <Text style={[styles.emptyTitle, { color: colors.text }]}>No hay datos en este período</Text>
-      <Text style={[styles.emptyText, { color: colors.textMuted }]}>Prueba con otras fechas u otra tienda.</Text>
+      <Text style={[styles.emptyTitle, { color: colors.text }]}>
+        {dated ? 'No hay datos en este período' : 'No hay datos de inventario'}
+      </Text>
+      <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+        {!dated ? 'No hay productos activos.' : byStore ? 'Prueba con otras fechas u otra tienda.' : 'Prueba con otras fechas.'}
+      </Text>
     </View>
   );
 }

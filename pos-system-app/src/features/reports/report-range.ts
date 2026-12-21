@@ -12,6 +12,8 @@ export const PRESETS: readonly { value: Preset; label: string }[] = [
   { value: 'last-month', label: 'Mes pasado' },
 ];
 
+export type Period = Preset | ReportDays | { lastDays: number };
+
 export const FIRST_MONTH = '2000-01';
 const MAX_SPAN_DAYS = 366;
 const DAY_MS = 86_400_000;
@@ -42,6 +44,11 @@ export function presetDays(preset: Preset, today: string): ReportDays {
       return { from: firstOf(to), to };
     }
   }
+}
+
+export function periodDays(period: Period, today: string): ReportDays {
+  if (typeof period === 'string') return presetDays(period, today);
+  return 'lastDays' in period ? { from: addDays(today, -period.lastDays), to: today } : period;
 }
 
 const monthName = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? '';

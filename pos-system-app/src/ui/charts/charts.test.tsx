@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { settleChartsAfterEach } from '../../../test/settle-charts';
 import { BarChart, LineChart } from './index';
-import { chartScale, niceScale, shortMoney } from './scale';
+import { chartScale, groupedBars, niceScale, shortMoney } from './scale';
 
 const points = [
   { label: 'lun 14', value: 1100000 },
@@ -45,6 +45,28 @@ describe('la escala con pérdidas', () => {
     });
     expect(chartScale([300000], 3)).toMatchObject({ lowest: 0, below: 0 });
   });
+});
+
+describe('las barras agrupadas', () => {
+  it('con pocos grupos caben todas en el ancho', () => {
+    expect(groupedBars(5, 2, 300)).toMatchObject({ scrolls: false });
+  });
+
+  it('con un mes de tres series no se aplastan ni se cortan: se deslizan', () => {
+    const { scrolls, barWidth, between } = groupedBars(30, 3, 300);
+
+    expect(scrolls).toBe(true);
+    expect(barWidth).toBeGreaterThanOrEqual(8);
+    expect(between).toBeGreaterThanOrEqual(8);
+  });
+});
+
+it('el eje puede ir en unidades en vez de pesos', async () => {
+  await render(
+    <BarChart points={points} formatValue={money} formatAxis={(value) => `${value} u`} accessibilityLabel="Unidades" />,
+  );
+
+  expect(screen.getByText('1500000 u')).toBeTruthy();
 });
 
 describe.each([

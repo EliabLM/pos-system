@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/ui/button';
 import { radius, useColors, type Colors, type SeriesColor } from '@/ui/theme';
 
-export type Tone = 'positive' | 'info' | 'warning' | 'negative';
+export type Tone = 'positive' | 'info' | 'warning' | 'negative' | 'neutral';
 
 const SHOWN = 5;
 const PAGE = 100;
@@ -13,7 +13,13 @@ const PAGE = 100;
 const textOf = (tone: Tone | undefined, colors: Colors) =>
   tone === undefined
     ? colors.text
-    : { positive: colors.successText, info: colors.blue, warning: colors.warningText, negative: colors.down }[tone];
+    : {
+        positive: colors.successText,
+        info: colors.blue,
+        warning: colors.warningText,
+        negative: colors.down,
+        neutral: colors.textMuted,
+      }[tone];
 
 export const toneOfProfit = (value: number): Tone => (value < 0 ? 'negative' : 'positive');
 
@@ -130,7 +136,7 @@ export interface ListRow {
   key: string;
   title: string;
   detail: string;
-  value: string;
+  value?: string;
   valueTone?: Tone;
   note?: string;
   badge?: { text: string; label: string; tone: Tone };
@@ -163,7 +169,7 @@ export function ReportList({ rows, seeAll, ranked = true }: ReportListProps) {
   );
 }
 
-function Row({ row, position }: { row: ListRow; position: number | undefined }) {
+function Row({ row, position }: { row: ListRow; position?: number | undefined }) {
   const colors = useColors();
   const podium = position !== undefined && position <= 3;
   return (
@@ -178,10 +184,12 @@ function Row({ row, position }: { row: ListRow; position: number | undefined }) 
         <Text style={[styles.small, styles.paragraph, { color: colors.textMuted }]}>{row.detail}</Text>
         {row.badge && <Badge {...row.badge} />}
       </View>
-      <View style={styles.rowValue}>
-        <Text style={[styles.amount, { color: textOf(row.valueTone, colors) }]}>{row.value}</Text>
-        {row.note && <Text style={[styles.note, styles.right, { color: colors.textMuted }]}>{row.note}</Text>}
-      </View>
+      {row.value !== undefined && (
+        <View style={styles.rowValue}>
+          <Text style={[styles.amount, { color: textOf(row.valueTone, colors) }]}>{row.value}</Text>
+          {row.note && <Text style={[styles.note, styles.right, { color: colors.textMuted }]}>{row.note}</Text>}
+        </View>
+      )}
     </View>
   );
 }
@@ -193,6 +201,7 @@ function Badge({ text, label, tone }: NonNullable<ListRow['badge']>) {
     info: { backgroundColor: colors.page, color: colors.blue },
     warning: { backgroundColor: colors.warning, color: colors.warningText },
     negative: { backgroundColor: colors.destructive, color: colors.destructiveText },
+    neutral: { backgroundColor: colors.page, color: colors.text },
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: look.backgroundColor }]}>
