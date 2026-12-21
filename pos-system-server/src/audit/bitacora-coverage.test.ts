@@ -267,6 +267,7 @@ const NOT_BUSINESS_WRITES = new Set([
   'assistant-operations:prepareOpening',
   'assistant-operations:prepareMovement',
   'assistant-operations:prepareDecision',
+  'assistant-operations:prepareReceipt',
   'tenant-db:scopeClient',
   'tenant-db:systemSetting',
   'tenant-db:tenantSetting',
