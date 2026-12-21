@@ -4,6 +4,7 @@ import type {
   CancelSaleRequest,
   CashMovement,
   CreatePendingSaleRequest,
+  CreatePurchaseRequest,
   CreateSaleRequest,
   Customer,
   CustomerBalance,
@@ -36,6 +37,7 @@ import type {
   StockEntryRequest,
   StockMovement,
   StockMovementDetail,
+  Supplier,
   UpdateExpenseRequest,
   UpdateProductRequest,
   UpdateSalePaymentRequest,
@@ -66,6 +68,7 @@ export function fakeApi() {
   const withdrawReplies = new Map<string, PendingSale>();
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
   const receiveReplies = new Map<string, Purchase>();
+  const purchaseReplies = new Map<string, { body: string; purchase: Purchase }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
@@ -179,6 +182,11 @@ export function fakeApi() {
     failMovements: false,
     receiveRequests: [] as { id: string; key: string | null }[],
     dropNextReceiveAnswer: false,
+    suppliers: [] as Supplier[],
+    supplierQueries: [] as URLSearchParams[],
+    purchaseRequests: [] as { key: string | null; body: CreatePurchaseRequest }[],
+    dropNextPurchaseAnswer: false,
+    cancelPurchaseRequests: [] as { id: string; body: unknown }[],
     assistantConnections: [] as AssistantConnection[],
     auditLogs: [] as AuditLogDetail[],
     auditQueries: [] as URLSearchParams[],
@@ -1068,6 +1076,35 @@ export function fakeApi() {
         api.expenses = api.expenses.map((item) => (item.id === expenseId ? saved : item));
         return Response.json(saved);
       }
+      if (pathname === '/api/v1/suppliers') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const query = new URL(request.url).searchParams;
+        api.supplierQueries.push(query);
+        const search = query.get('search')?.toLowerCase() ?? '';
+        const found = api.suppliers.filter(
+          (item) => item.isActive && [item.name, item.email, item.taxId].some((text) => text?.toLowerCase().includes(search)),
+        );
+        return page(found, query, api.pageSize);
+      }
+      if (pathname === '/api/v1/purchases' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return createPurchase(request);
+      }
+      const cancelledPurchase = /^\/api\/v1\/purchases\/([^/]+)\/cancel$/.exec(pathname)?.[1];
+      if (cancelledPurchase && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        api.cancelPurchaseRequests.push({ id: cancelledPurchase, body: await request.json() });
+        const found = api.purchases.find((item) => item.id === cancelledPurchase);
+        if (!found) return problem(404, 'Compra no encontrada');
+        if (found.status === 'CANCELLED') return problem(409, 'La compra ya está cancelada');
+        if (found.status === 'RECEIVED') return problem(409, 'No se puede cancelar una compra recibida');
+        const cancelled: Purchase = { ...found, status: 'CANCELLED' };
+        api.purchases = api.purchases.map((item) => (item.id === cancelled.id ? cancelled : item));
+        return Response.json(cancelled);
+      }
       if (pathname === '/api/v1/purchases') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
@@ -1223,6 +1260,50 @@ export function fakeApi() {
     }
     return Response.json(saved, { status: 201 });
   }
+  async function createPurchase(request: Request) {
+    const key = request.headers.get('idempotency-key');
+    const body = (await request.json()) as CreatePurchaseRequest;
+    api.purchaseRequests.push({ key, body });
+    if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+    const sent = JSON.stringify(body);
+    const replay = purchaseReplies.get(key);
+    if (replay) {
+      if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+      return Response.json(replay.purchase, { status: 201 });
+    }
+    const supplier = api.suppliers.find((item) => item.id === body.supplierId);
+    if (!supplier) return problem(422, 'El proveedor especificado no existe');
+    const number = `COMP-20261221-000${api.purchases.length + 1}`;
+    const items = body.items.map((item, index) => ({
+      id: `${number}-${index}`,
+      productId: item.productId,
+      productName: api.products.find((product) => product.id === item.productId)?.name ?? item.productId,
+      quantity: item.quantity,
+      unitCost: item.unitCost,
+      subtotal: item.quantity * item.unitCost,
+    }));
+    const saved: Purchase = {
+      id: `pu-${number}`,
+      purchaseNumber: number,
+      status: 'PENDING',
+      total: items.reduce((sum, item) => sum + item.subtotal, 0),
+      purchaseDate: body.purchaseDate ?? '2026-12-21T15:00:00.000Z',
+      receivedDate: null,
+      notes: body.notes ?? null,
+      supplier: { id: supplier.id, name: supplier.name },
+      items,
+      createdAt: '2026-12-21T15:00:00.000Z',
+    };
+    api.purchases = [saved, ...api.purchases];
+    purchaseReplies.set(key, { body: sent, purchase: saved });
+    if (api.dropNextPurchaseAnswer) {
+      api.dropNextPurchaseAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
+    return Response.json(saved, { status: 201 });
+  }
+
   function moveStock(productId: string, next: (stock: number) => number) {
     const found = api.details.get(productId);
     const previousStock = found?.currentStock ?? 0;
@@ -1668,5 +1749,19 @@ export const purchase = (
     subtotal: line.quantity * line.unitCost,
   })),
   createdAt: '2026-12-10T15:00:00.000Z',
+  ...fields,
+});
+
+export const supplier = (name: string, fields: Partial<Supplier> = {}): Supplier => ({
+  id: `su-${name}`,
+  name,
+  contactName: null,
+  email: null,
+  phone: null,
+  address: null,
+  city: null,
+  department: null,
+  taxId: null,
+  isActive: true,
   ...fields,
 });

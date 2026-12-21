@@ -18,9 +18,14 @@ async function openApp() {
   await screen.findByLabelText('Buscar productos');
 }
 
-async function openPurchases() {
+async function openMore() {
   await openApp();
-  await press('Compras pendientes');
+  await press(/^Más/);
+}
+
+async function openPurchases() {
+  await openMore();
+  await press(/^Compras, /);
 }
 
 beforeEach(async () => {
@@ -39,6 +44,74 @@ beforeEach(async () => {
       status: 'RECEIVED',
     }),
   ];
+});
+
+describe('compras en Más', () => {
+  it('el propietario las abre desde Más y filtra por estado', async () => {
+    await openPurchases();
+
+    expect(await screen.findByRole('button', { name: /Distribuidora Sur/ })).toBeTruthy();
+    await press('Recibidas');
+    expect(await screen.findByRole('button', { name: /Molinos del Valle/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Distribuidora Sur/ })).toBeNull();
+    await press('Canceladas');
+    expect(await screen.findByText('No hay compras canceladas')).toBeTruthy();
+    await press('Todas');
+    expect(await screen.findByRole('button', { name: /Distribuidora Sur/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Molinos del Valle/ })).toBeTruthy();
+  });
+
+  it('el botón de Productos abre la misma pantalla', async () => {
+    await openApp();
+    await press('Compras pendientes');
+
+    expect(await screen.findByRole('button', { name: /Distribuidora Sur/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Nueva compra' })).toBeTruthy();
+  });
+});
+
+describe('cancelar una compra', () => {
+  it('después de confirmar queda cancelada, dice que no movió el inventario y sale de las pendientes', async () => {
+    await openPending();
+
+    await press('Cancelar compra');
+    expect(screen.getByRole('header', { name: '¿Cancelar compra?' })).toBeTruthy();
+    expect(screen.getByText(/COMP-20261210-0002 de Distribuidora Sur por \$\s?28\.000/)).toBeTruthy();
+    expect(api.cancelPurchaseRequests).toEqual([]);
+    await press('Sí, cancelar');
+
+    expect(await screen.findByLabelText('Estado: Cancelada')).toBeTruthy();
+    expect(screen.getByText('Esta compra se canceló. No movió el inventario.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(Recibir|Cancelar compra)$/ })).toBeNull();
+    expect(api.cancelPurchaseRequests).toEqual([
+      { id: 'pu-COMP-20261210-0002', body: { reason: 'Cancelada por el usuario' } },
+    ]);
+    expect(api.details.get('p-Arroz')?.currentStock).toBe(3);
+
+    await act(async () => router.back());
+    expect(await screen.findByText('No hay compras pendientes')).toBeTruthy();
+  });
+
+  it('«No, mantener» no cancela', async () => {
+    await openPending();
+
+    await press('Cancelar compra');
+    await press('No, mantener');
+
+    expect(screen.queryByRole('header', { name: '¿Cancelar compra?' })).toBeNull();
+    expect(api.cancelPurchaseRequests).toEqual([]);
+  });
+
+  it('si ya no está pendiente dice por qué y muestra cómo quedó', async () => {
+    await openPending();
+    await press('Cancelar compra');
+    api.purchases = api.purchases.map((item) => ({ ...item, status: 'RECEIVED' }));
+    await press('Sí, cancelar');
+
+    expect(await screen.findByText('No se puede cancelar una compra recibida')).toBeTruthy();
+    expect(await screen.findByLabelText('Estado: Recibida')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar compra' })).toBeNull();
+  });
 });
 
 describe('compras pendientes', () => {
@@ -137,9 +210,9 @@ describe('recibir una compra', () => {
 
 describe('lista de compras', () => {
   it('sin red lo dice y reintentar la trae', async () => {
-    await openApp();
+    await openMore();
     api.offlinePaths.add('/api/v1/purchases');
-    await press('Compras pendientes');
+    await press(/^Compras, /);
 
     expect(await screen.findByText(OFFLINE_MESSAGE, {}, { timeout: 3000 })).toBeTruthy();
 
@@ -151,10 +224,20 @@ describe('lista de compras', () => {
 });
 
 describe('administrador', () => {
-  it('no ve las compras pendientes', async () => {
+  it('no ve las compras ni en Productos ni en Más, y la ruta lo devuelve al inicio', async () => {
     api.role = 'ADMIN';
     await openApp();
 
     expect(screen.queryByRole('button', { name: 'Compras pendientes' })).toBeNull();
+    await press(/^Más/);
+    await screen.findByRole('button', { name: 'Cerrar sesión' });
+    expect(screen.queryByRole('button', { name: /^Compras, / })).toBeNull();
+
+    for (const path of ['/purchases', '/purchases/new'] as const) {
+      await act(async () => router.push(path));
+      expect(screen.queryByRole('header', { name: 'Productos' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Guardar pendiente|Nueva compra/ })).toBeNull();
+    }
+    expect(api.requests.filter((request) => request.includes('/purchases'))).toEqual([]);
   });
 });

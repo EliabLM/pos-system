@@ -316,10 +316,21 @@ function SessionGate() {
         />
         <Stack.Screen
           name="purchases/index"
+          options={({ route }) => ({
+            headerShown: true,
+            title: 'Compras',
+            headerBackTitle: (route.params as { from?: string } | undefined)?.from === 'products' ? 'Productos' : 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          })}
+        />
+        <Stack.Screen
+          name="purchases/new"
           options={{
             headerShown: true,
-            title: 'Compras pendientes',
-            headerBackTitle: 'Productos',
+            title: 'Nueva compra',
+            headerBackTitle: 'Cancelar',
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerShadowVisible: false,
@@ -330,7 +341,7 @@ function SessionGate() {
           options={{
             headerShown: true,
             title: 'Compra',
-            headerBackTitle: 'Atrás',
+            headerBackTitle: 'Compras',
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerShadowVisible: false,
