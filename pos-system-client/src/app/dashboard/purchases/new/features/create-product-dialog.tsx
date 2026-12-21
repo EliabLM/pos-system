@@ -44,7 +44,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -59,6 +58,7 @@ import { useBusinessType } from '@/hooks/useSystemConfig';
 import { productNameExample } from '@/lib/product-name-example';
 import { discardUploadedProductImage } from '@/actions/product';
 import { uploadProductImageFile } from '@/lib/images/upload-client';
+import { BelowCostFormWarning } from '@/app/dashboard/products/features/below-cost';
 
 interface CreateProductDialogProps {
   open: boolean;
@@ -231,7 +231,6 @@ export default function CreateProductDialog({
 
   const costPrice = watch('costPrice');
   const salePrice = watch('salePrice');
-  const showPriceWarning = salePrice > 0 && salePrice < costPrice;
 
   const handleImageChange = (file: File | null) => {
     setImageFile(file);
@@ -638,15 +637,9 @@ export default function CreateProductDialog({
                       </div>
                     </div>
 
-                    {showPriceWarning && (
-                      <Alert variant="destructive">
-                        <IconAlertCircle className="h-4 w-4" />
-                        <AlertDescription>
-                          El precio de venta es menor que el precio de costo.
-                          Esto resultará en pérdidas.
-                        </AlertDescription>
-                      </Alert>
-                    )}
+                    <BelowCostFormWarning
+                      product={{ isActive: true, costPrice, salePrice }}
+                    />
                   </CardContent>
                 </Card>
               </div>
