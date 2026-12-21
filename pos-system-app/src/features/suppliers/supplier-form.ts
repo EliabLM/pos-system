@@ -35,6 +35,28 @@ export function checkSupplier(values: SupplierValues): SupplierErrors {
   return errors;
 }
 
+const SHORT_LIMITS: { field: SupplierField; min?: number; max: number; subject: string }[] = [
+  { field: 'name', min: 2, max: 100, subject: 'El nombre' },
+  { field: 'contactName', max: 100, subject: 'El nombre de contacto' },
+  { field: 'email', max: 100, subject: 'El email' },
+  { field: 'phone', min: 7, max: 20, subject: 'El teléfono' },
+  { field: 'taxId', min: 5, max: 20, subject: 'El NIT/ID Fiscal' },
+  { field: 'address', max: 200, subject: 'La dirección' },
+  { field: 'city', max: 50, subject: 'La ciudad' },
+  { field: 'department', max: 50, subject: 'El departamento' },
+];
+
+export function checkShortSupplier(values: SupplierValues): SupplierErrors {
+  const errors = checkSupplier(values);
+  for (const { field, min, max, subject } of SHORT_LIMITS) {
+    const length = values[field].trim().length;
+    if (length === 0 || errors[field]) continue;
+    if (min && length < min) errors[field] = `${subject} debe tener al menos ${min} caracteres`;
+    if (length > max) errors[field] = `${subject} debe tener máximo ${max} caracteres`;
+  }
+  return errors;
+}
+
 export function supplierBody(values: SupplierValues, isActive: boolean): CreateSupplierRequest {
   const optional = (field: SupplierField) => values[field].trim() || null;
   return {
