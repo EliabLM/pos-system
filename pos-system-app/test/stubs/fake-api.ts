@@ -155,6 +155,14 @@ export function fakeApi() {
     auditQueries: [] as URLSearchParams[],
     auditDetailReads: [] as string[],
     failAudit: false,
+    salesReports: new Map<string, unknown>(),
+    businessType: null as 'liquor_store' | 'shoe_store' | null,
+    reportQueries: [] as { report: string; query: Record<string, string> }[],
+    exportQueries: [] as { report: string; query: Record<string, string> }[],
+    failReports: false,
+    failExports: false,
+    holdReports: null as Promise<void> | null,
+    holdExports: null as Promise<void> | null,
     members: [] as Member[],
     memberQueries: [] as URLSearchParams[],
     disconnectRequests: [] as { id: string; key: string | null }[],
@@ -282,6 +290,30 @@ export function fakeApi() {
         api.auditDetailReads.push(auditId);
         const found = api.auditLogs.find((item) => item.id === decodeURIComponent(auditId));
         return found ? Response.json(found) : problem(404, 'Registro no encontrado');
+      }
+      const report = /^\/api\/v1\/reports\/(.+?)(\/export)?$/.exec(pathname);
+      if (report?.[1]) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede ver los reportes');
+        const query = Object.fromEntries(new URL(request.url).searchParams);
+        if (!report[2]) {
+          api.reportQueries.push({ report: report[1], query });
+          await api.holdReports;
+          return api.failReports ? problem(500, 'Error interno') : Response.json(api.salesReports.get(report[1]));
+        }
+        api.exportQueries.push({ report: report[1], query });
+        await api.holdExports;
+        if (api.failExports) return problem(500, 'Error interno');
+        return new Response(new Uint8Array([80, 75, 3, 4]), {
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'content-disposition': `attachment; filename="${report[1].replace('/', '-')}-${query.from}_${query.to}.xlsx"`,
+          },
+        });
+      }
+      if (pathname === '/api/v1/business-config') {
+        if (!valid) return problem(401, 'No autenticado');
+        return Response.json({ businessType: api.businessType, settings: [] });
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');

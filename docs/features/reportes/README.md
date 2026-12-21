@@ -222,6 +222,29 @@ Alertas de stock:
 
 El Inicio de la app muestra con estos endpoints lo mismo que el Panel de la web: indicadores, ventas por periodo, los cinco productos más vendidos, lo cobrado hoy por método de pago (el Total del día, las transacciones, el promedio y el más usado se suman de esas filas, como en la web) y las alertas de stock. Abre en «Hoy», como la web, y el selector de tienda es solo del propietario.
 
+## Los reportes en la app (#632)
+
+Están en `pos-system-app/src/features/reports/`. «Reportes» se abre desde «Más», solo para el
+propietario; el administrador no lo ve y, si llega a la ruta, vuelve al Inicio. Hoy están los 5 de
+ventas; un grupo o un reporte que la app aún no tiene no sale en la lista.
+
+Un reporte es una llamada a `defineReport()` (`report-screen.tsx`): su nombre en la ruta, título,
+descripción, cómo se lee (`read`), cómo se pide su Excel (`excel`), cuándo está vacío (`isEmpty`) y
+qué pinta con los datos (`Content`). Lo demás lo pone la plantilla: los filtros de fechas, la tienda,
+la carga, el error con «Reintentar», «No hay datos en este período», deslizar para actualizar y
+«Exportar». Para agregar uno se escribe su archivo y se lista en `catalog.ts`; las rutas
+(`/reports` y `/reports/[report]`) no cambian. `blocks.tsx` trae las piezas de `Content`:
+tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la tabla.
+
+- **Fechas:** `report-range.ts` cuenta los días en hora de Colombia
+  ([ADR 0050](../../adr/0050-los-dias-del-negocio-son-los-de-colombia.md)). Abre en «Este mes»; la web
+  abre en los últimos 30 días. El calendario no deja pasar de hoy ni de los 366 días que lee la API.
+- **Cifras:** las de la API, sin recalcular. Los totales de los reportes por producto, categoría,
+  método y vendedor son la suma de las filas, igual que en la web, porque la API no los manda.
+- **Exportar:** `use-excel-export.ts` baja el archivo con la sesión de la app, lo guarda en la caché
+  (uno a la vez) y abre el menú de compartir. Cambiar un filtro o salir del reporte cancela la
+  exportación, para no compartir un archivo que ya no es el de la pantalla.
+
 ## Cómo añadir un reporte
 
 1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:

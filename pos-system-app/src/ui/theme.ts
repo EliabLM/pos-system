@@ -22,6 +22,8 @@ const palettes = {
     success: '#dcfce7',
     successText: '#15803d',
     track: '#f4f4f5',
+    accentSoft: '#f0fdf4',
+    series: { blue: '#2563eb', green: '#00a63e', orange: '#d97706', purple: '#9333ea', pink: '#db2777', gray: '#71717b' },
   },
   dark: {
     page: '#09090b',
@@ -44,10 +46,13 @@ const palettes = {
     success: '#052e16',
     successText: '#4ade80',
     track: '#27272a',
+    accentSoft: '#052e16',
+    series: { blue: '#60a5fa', green: '#00bc7d', orange: '#fbbf24', purple: '#c084fc', pink: '#f472b6', gray: '#9f9fa9' },
   },
 };
 
 export type Colors = (typeof palettes)['light'];
+export type SeriesColor = keyof Colors['series'];
 
 export const useColors = (): Colors => palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
 

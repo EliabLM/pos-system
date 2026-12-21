@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { signOut, useKnownMe } from '@/features/session/app-session';
 import { warnBeforeLeaving } from '@/features/session/leave-warning';
 import { Button } from '@/ui/button';
+import { IconTile } from '@/ui/icon-tile';
 import { Card, Screen } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { BUSINESS_SECTIONS, sectionsFor, type MoreSection } from './sections';
@@ -72,6 +73,7 @@ export function ProfileCard({ me }: { me: Me | undefined }) {
 
 export function BusinessSections({ sections, role }: { sections: readonly MoreSection[]; role: Me['role'] | undefined }) {
   const colors = useColors();
+  const tints = { plain: colors.text, accent: colors.successText, destructive: colors.destructive };
   const visible = sectionsFor(sections, role);
   if (visible.length === 0) return null;
   return (
@@ -87,6 +89,11 @@ export function BusinessSections({ sections, role }: { sections: readonly MoreSe
             accessibilityLabel={section.description ? `${section.title}, ${section.description}` : section.title}
             onPress={() => router.push(section.href)}
             style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            <IconTile
+              name={section.icon}
+              color={tints[section.tone ?? 'plain']}
+              background={section.tone === 'accent' ? colors.accentSoft : colors.page}
+            />
             <View style={styles.text}>
               <Text style={[styles.title, { color: colors.text }]}>{section.title}</Text>
               {section.description && <Text style={{ color: colors.textMuted }}>{section.description}</Text>}
