@@ -234,6 +234,9 @@ export interface StoreListItem {
   department: string | null;
   phone: string | null;
   isActive: boolean;
+  description: string | null;
+  saleNumberPrefix: string;
+  lastSaleNumber: number;
 }
 
 const storeSelect = {
@@ -244,6 +247,9 @@ const storeSelect = {
   department: true,
   phone: true,
   isActive: true,
+  description: true,
+  saleNumberPrefix: true,
+  lastSaleNumber: true,
 } satisfies Prisma.StoreSelect;
 
 const emptyPage = <Item>(): Page<Item> => ({ data: [], nextCursor: null });

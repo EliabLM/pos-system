@@ -26,6 +26,9 @@ export const store = component(
     department: z.string().nullable(),
     phone: z.string().nullable(),
     isActive: z.boolean(),
+    description: z.string().nullable(),
+    saleNumberPrefix: z.string().describe('Prefijo de los números de venta; no cambia después de crear la tienda'),
+    lastSaleNumber: z.number().int().describe('Consecutivo de la última venta de la tienda'),
   }),
 );
 

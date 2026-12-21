@@ -3564,6 +3564,113 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteStore",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La tienda eliminada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/cash-registers/{id}": {
@@ -17166,6 +17273,22 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saleNumberPrefix": {
+            "type": "string",
+            "description": "Prefijo de los números de venta; no cambia después de crear la tienda"
+          },
+          "lastSaleNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Consecutivo de la última venta de la tienda"
           }
         },
         "required": [
@@ -17175,7 +17298,10 @@
           "city",
           "department",
           "phone",
-          "isActive"
+          "isActive",
+          "description",
+          "saleNumberPrefix",
+          "lastSaleNumber"
         ]
       },
       "CashRegister": {
@@ -24080,6 +24206,12 @@
           "saleNumberPrefix": {
             "type": "string",
             "description": "Prefijo de los números de venta; no cambia después de crear la tienda"
+          },
+          "lastSaleNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Consecutivo de la última venta de la tienda"
           }
         },
         "required": [
@@ -24091,7 +24223,19 @@
           "phone",
           "isActive",
           "description",
-          "saleNumberPrefix"
+          "saleNumberPrefix",
+          "lastSaleNumber"
+        ]
+      },
+      "StoreRemoved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "CreateStoreRequest": {
@@ -24764,7 +24908,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Store"
+              "$ref": "#/components/schemas/StoreDetail"
             }
           },
           "pageInfo": {

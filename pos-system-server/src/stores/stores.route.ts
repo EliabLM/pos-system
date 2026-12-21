@@ -2,20 +2,16 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
-import { createStore, updateStore } from '@pos/core/stores';
+import { createStore, deleteStore, updateStore } from '@pos/core/stores';
 import { store } from '../catalogs/catalogs.route.js';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
 import { validate } from '../shared/infra/http/validate.js';
 
-const storeDetail = component(
-  'StoreDetail',
-  store.extend({
-    description: z.string().nullable(),
-    saleNumberPrefix: z.string().describe('Prefijo de los números de venta; no cambia después de crear la tienda'),
-  }),
-);
+const storeDetail = component('StoreDetail', store);
+
+const storeRemoved = component('StoreRemoved', z.object({ id: z.string() }));
 
 const editableFields = {
   name: nameField,
@@ -63,6 +59,7 @@ const toStore = (row: StoreRow): z.output<typeof storeDetail> => ({
   phone: row.phone,
   saleNumberPrefix: row.saleNumberPrefix,
   isActive: row.isActive,
+  lastSaleNumber: row.lastSaleNumber,
 });
 
 const TAG = 'Catálogo';
@@ -100,5 +97,21 @@ export const createStoreRoutes = (actors: ActorResolver) => [
     const { id } = validate(storeParams, req.params);
     const changes = validate(updateRequest, req.body);
     return { status: 200, body: toStore(await updateStore(prisma, actor, id, changes)) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/stores/:id',
+    operationId: 'deleteStore',
+    tag: TAG,
+    summary: 'Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas',
+    access: 'session',
+    params: storeParams,
+    problems: [409],
+    responses: { 200: { description: 'La tienda eliminada', schema: storeRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(storeParams, req.params);
+    await deleteStore(prisma, actor, id);
+    return { status: 200, body: { id } };
   }),
 ];

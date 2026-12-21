@@ -197,4 +197,80 @@ describe('administrar tiendas por HTTP', () => {
       expect(await db.store.findUniqueOrThrow({ where: { id: alpha.store.id } })).toMatchObject({ name: alpha.store.name });
     });
   });
+
+  describe('DELETE /stores/{id}', () => {
+    const createStore = async (name: string) =>
+      (await send('post', STORES, owner, { name, address: 'Calle 1' })).body as { id: string };
+
+    it('el propietario borra una tienda sin ventas, queda en la Bitácora y deja de salir en la lista', async () => {
+      const { id } = await createStore('Para borrar');
+
+      const res = await send('delete', STORE, owner, undefined, id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id });
+      expect(await db.store.findUniqueOrThrow({ where: { id } })).toMatchObject({ isDeleted: true, isActive: false });
+      expect(await db.auditLog.count({ where: { targetId: id, metadata: { path: ['event'], equals: 'store.deleted' } } })).toBe(1);
+      const list = await send('get', STORES, owner);
+      expect((list.body.data as { id: string }[]).map((item) => item.id)).not.toContain(id);
+    });
+
+    it('una tienda con ventas responde 409 con el mismo mensaje de la web y sigue igual', async () => {
+      const { id } = await createStore('Con ventas');
+      const organizationId = alpha.organization.id;
+      const register = await db.cashRegister.findFirstOrThrow({ where: { storeId: id } });
+      const shift = await db.cashShift.create({
+        data: { organizationId, cashRegisterId: register.id, openedById: alpha.owner.id, base: 0 },
+      });
+      const seller = await db.seller.create({ data: { organizationId, name: 'Vende' } });
+      await db.sale.create({
+        data: {
+          organizationId,
+          storeId: id,
+          shiftId: shift.id,
+          userId: alpha.owner.id,
+          sellerId: seller.id,
+          saleNumber: 'T-1',
+          subtotal: 1,
+          total: 1,
+        },
+      });
+
+      const res = await send('delete', STORE, owner, undefined, id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe('No se puede eliminar la tienda. Tiene 1 venta(s) asociada(s)');
+      expect(await db.store.findUniqueOrThrow({ where: { id } })).toMatchObject({ isDeleted: false, isActive: true });
+    });
+
+    it('el administrador recibe 403 y otra organización 404, sin borrar nada', async () => {
+      const { id } = await createStore('Ajena');
+
+      expect((await send('delete', STORE, admin, undefined, id)).status).toBe(403);
+      expect((await send('delete', STORE, betaOwner, undefined, id)).status).toBe(404);
+      expect(await db.store.findUniqueOrThrow({ where: { id } })).toMatchObject({ isDeleted: false });
+    });
+  });
+
+  it('la lista trae lo que muestra la pantalla de tiendas de la web: descripción, prefijo y ventas', async () => {
+    await send('post', STORES, owner, {
+      name: 'Con detalle',
+      address: 'Calle 2',
+      description: 'Frente al parque',
+      saleNumberPrefix: 'DET',
+    });
+
+    const res = await send('get', STORES, owner);
+
+    expect(res.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Con detalle',
+          description: 'Frente al parque',
+          saleNumberPrefix: 'DET',
+          lastSaleNumber: 0,
+        }),
+      ]),
+    );
+  });
 });
