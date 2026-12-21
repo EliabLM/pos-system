@@ -1,0 +1,6 @@
+$ npx jest src/features/{inventory,products,home,purchases,more}
+Test Suites: 12 passed, 12 total
+Tests:       173 passed, 173 total
+$ npx vitest run
+Tests  29 passed (29)
+$ tsc --noEmit, eslint ., pnpm lint, pnpm lint:comments: sin errores
