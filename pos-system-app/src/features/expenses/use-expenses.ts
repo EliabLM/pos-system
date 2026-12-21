@@ -1,5 +1,5 @@
 import { ApiClientError, unwrap } from '@pos/api-client';
-import type { Expense, RecordExpenseRequest, UpdateExpenseRequest } from '@pos/dto-types';
+import type { Expense, RecordExpenseRequest, UpdateExpenseCategoryRequest, UpdateExpenseRequest } from '@pos/dto-types';
 import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient, useKnownRole } from '@/features/session/app-session';
@@ -8,6 +8,7 @@ import type { DayRange } from './format';
 
 const PAGE_SIZE = 30;
 const LIST = ['expenses', 'list'];
+const CATEGORIES = ['expenses', 'categories'];
 const detailKey = (id: string) => ['expenses', 'detail', id];
 
 export interface ExpenseQuery extends DayRange {
@@ -43,7 +44,7 @@ export const useExpenses = ({ from, to, categoryId, storeId }: ExpenseQuery, ena
 
 export const useExpenseCategories = () =>
   useQuery({
-    queryKey: ['expenses', 'categories'],
+    queryKey: CATEGORIES,
     queryFn: async () =>
       (await unwrap(api.GET('/api/v1/expense-categories', { params: { query: { status: 'all', limit: 100 } } })))
         .data,
@@ -91,4 +92,34 @@ export const useDeleteExpense = (id: string) =>
       }
     },
     onSettled: refreshExpenses,
+  });
+
+const refreshCategories = () => {
+  void queryClient.invalidateQueries({ queryKey: CATEGORIES });
+  refreshExpenses();
+};
+
+export const useCreateExpenseCategory = () =>
+  useMutation({
+    mutationFn: (name: string) => unwrap(api.POST('/api/v1/expense-categories', { body: { name } })),
+    onSettled: refreshCategories,
+  });
+
+export const useUpdateExpenseCategory = () =>
+  useMutation({
+    mutationFn: ({ id, changes }: { id: string; changes: UpdateExpenseCategoryRequest }) =>
+      unwrap(api.PATCH('/api/v1/expense-categories/{id}', { params: { path: { id } }, body: changes })),
+    onSettled: refreshCategories,
+  });
+
+export const useDeleteExpenseCategory = () =>
+  useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await unwrap(api.DELETE('/api/v1/expense-categories/{id}', { params: { path: { id } } }));
+      } catch (error) {
+        if (!(error instanceof ApiClientError) || error.status !== 404) throw error;
+      }
+    },
+    onSettled: refreshCategories,
   });

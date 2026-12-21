@@ -194,6 +194,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="expenses/categories"
+          options={{
+            headerShown: true,
+            title: 'Categorías',
+            headerBackTitle: 'Gastos',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="expenses/new"
           options={{
             headerShown: true,

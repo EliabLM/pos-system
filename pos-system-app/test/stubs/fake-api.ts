@@ -146,6 +146,7 @@ export function fakeApi() {
     expenseRequests: [] as { key: string | null; body: RecordExpenseRequest }[],
     expenseChanges: [] as { id: string; body: UpdateExpenseRequest }[],
     expenseRefusal: null as { status: number; detail: string } | null,
+    categoryRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
     dropNextStockAnswer: false,
     receiveRequests: [] as { id: string; key: string | null }[],
@@ -834,12 +835,18 @@ export function fakeApi() {
         }
         return Response.json({ movements }, { status: 201 });
       }
-      if (pathname === '/api/v1/expense-categories') {
+      if (pathname === '/api/v1/expense-categories' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const query = new URL(request.url).searchParams;
         const status = query.get('status') ?? 'active';
         return page(api.expenseCategories.filter((item) => status === 'all' || item.isActive), query, 100);
+      }
+      const categoryId = /^\/api\/v1\/expense-categories(?:\/([^/]+))?$/.exec(pathname);
+      if (categoryId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeExpenseCategory(request, categoryId[1] ?? null);
       }
       if (pathname === '/api/v1/expenses' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
@@ -992,6 +999,35 @@ export function fakeApi() {
     if (found) api.details.set(productId, { ...found, currentStock: newStock });
     api.products = api.products.map((item) => (item.id === productId ? { ...item, currentStock: newStock } : item));
     return { previousStock, newStock };
+  }
+  async function writeExpenseCategory(request: Request, id: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<ExpenseCategory>);
+    api.categoryRequests.push({ method: request.method, id, body, key: request.headers.get('idempotency-key') });
+    const found = api.expenseCategories.find((item) => item.id === id);
+    if (id && !found) return problem(404, 'La categoría de gasto no existe');
+    const name = body?.name?.trim();
+    if (name && api.expenseCategories.some((item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
+      return problem(409, 'Ya existe una categoría de gasto con ese nombre');
+    }
+    if (!found) {
+      const created = expenseCategory(name ?? '');
+      api.expenseCategories.push(created);
+      return Response.json(created, { status: 201 });
+    }
+    if (request.method === 'DELETE') {
+      const count = api.expenses.filter((item) => item.category.id === id).length;
+      if (count > 0) {
+        return problem(
+          409,
+          `La categoría ${found.name} tiene ${count} ${count === 1 ? 'gasto' : 'gastos'} y no se puede borrar. Desactívala para que deje de salir al registrar y conserva su historial`,
+        );
+      }
+      api.expenseCategories = api.expenseCategories.filter((item) => item.id !== id);
+      return Response.json({ id });
+    }
+    const saved = { ...found, ...body, ...(name ? { name } : {}) };
+    api.expenseCategories = api.expenseCategories.map((item) => (item.id === id ? saved : item));
+    return Response.json(saved);
   }
   function expenseFields(body: UpdateExpenseRequest): Partial<Expense> {
     const { expenseDate, amount, categoryId, paymentMethodId, storeId, notes } = body;

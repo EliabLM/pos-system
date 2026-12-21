@@ -20,7 +20,7 @@ El propietario abre «Gastos» desde «Más», en el grupo «Tu negocio»; el ad
 - **Registrar y editar** (`/expenses/new`, `/expenses/edit/[id]`): pantalla completa. El monto se escribe a la colombiana y admite centavos ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)); la fecha, DD/MM/AAAA. Editar envía solo lo que cambió.
 - **Si no se guarda:** el aviso sale arriba y lo escrito sigue. Si no se sabe si un gasto nuevo se guardó, los campos quedan bloqueados con «Reintentar» (misma `Idempotency-Key`) y «Descartar», que vuelve a leer la lista ([ADR 0051](../../adr/0051-la-app-conserva-el-intento-mientras-no-sabe-si-se-guardo.md)).
 - **Borrar** pide confirmación. Un 404 al borrar se toma como borrado.
-- Las categorías de gasto en la app llegan con #637.
+- **Categorías** (`/expenses/categories`, #637), con el botón «Categorías» arriba en Gastos: lista con las desactivadas marcadas, «Nueva categoría» arriba y, en «⋯» de cada una, Renombrar (en la misma fila), Desactivar o Activar y Borrar con confirmación. Usa los mismos endpoints de la web, con sus mensajes; si tiene gastos no se borra y se ofrece desactivarla. Sin `Idempotency-Key`: si no hay conexión, lo escrito sigue y la lista se vuelve a leer.
 
 ## Reglas al registrar
 
