@@ -1,5 +1,6 @@
 import type { Expense } from '@pos/dto-types';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
@@ -82,6 +83,7 @@ function ExpenseList() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <Stack.Screen options={{ headerRight: () => <CategoriesLink /> }} />
       <SectionList
         accessibilityLabel="Gastos"
         sections={byDay(expenses, today)}
@@ -178,6 +180,20 @@ function ExpenseList() {
   );
 }
 
+function CategoriesLink() {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Categorías"
+      onPress={() => router.push('/expenses/categories')}
+      style={styles.link}>
+      <SymbolView name={{ ios: 'tag', android: 'sell', web: 'sell' }} tintColor={colors.primary} size={18} />
+      <Text style={[styles.linkText, { color: colors.primary }]}>Categorías</Text>
+    </Pressable>
+  );
+}
+
 function ExpenseRow({ expense, first, last }: { expense: Expense; first: boolean; last: boolean }) {
   const colors = useColors();
   const where = `${expense.paymentMethod.name} · ${expense.store?.name ?? WHOLE_BUSINESS}`;
@@ -209,6 +225,8 @@ function ExpenseRow({ expense, first, last }: { expense: Expense; first: boolean
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  linkText: { fontSize: 15 },
   list: { padding: 16, paddingBottom: 80, width: '100%', maxWidth: 480, alignSelf: 'center' },
   header: { gap: 12 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
