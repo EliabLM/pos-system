@@ -7,13 +7,17 @@ import { useSettled } from '@/features/products/use-products';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { NewSupplierSheet } from './new-supplier-sheet';
 import { useSuppliers } from './use-purchases';
 
 export function SupplierPicker({ onPick, onClose }: { onPick: (supplier: Supplier) => void; onClose: () => void }) {
   const colors = useColors();
   const [text, setText] = useState('');
+  const [creating, setCreating] = useState(false);
   const list = useSuppliers(useSettled(text.trim()));
   const suppliers = list.data?.pages.flatMap((page) => page.data) ?? [];
+
+  if (creating) return <NewSupplierSheet onCreated={onPick} onCancel={() => setCreating(false)} />;
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -69,6 +73,7 @@ export function SupplierPicker({ onPick, onClose }: { onPick: (supplier: Supplie
             )
           }
         />
+        <Button title="Crear proveedor" variant="outline" onPress={() => setCreating(true)} />
       </SafeAreaView>
     </Modal>
   );

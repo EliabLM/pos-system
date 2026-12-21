@@ -239,3 +239,105 @@ describe('nueva compra', () => {
     expect(api.purchases).toHaveLength(1);
   });
 });
+
+describe('crear un proveedor desde la compra', () => {
+  async function openSupplierForm() {
+    await press(/^Proveedor: /);
+    await press('Crear proveedor');
+    await screen.findByRole('header', { name: 'Crear proveedor' });
+  }
+
+  async function filledPurchase() {
+    await openNewPurchase();
+    await addProduct('Arroz');
+    await type('Cantidad de Arroz', '24');
+    await type('Precio unitario de Arroz', '2.100');
+    await openSupplierForm();
+  }
+
+  const purchaseKept = () => {
+    expect(screen.getByLabelText('Cantidad de Arroz').props.value).toBe('24');
+    expect(screen.getByLabelText('Precio unitario de Arroz').props.value).toBe('2.100');
+  };
+
+  it('el selector lo ofrece, también cuando la búsqueda no encuentra nada', async () => {
+    await openNewPurchase();
+    await press(/^Proveedor: /);
+    expect(await screen.findByRole('button', { name: 'Crear proveedor' })).toBeTruthy();
+
+    await type('Buscar proveedor', 'nadie');
+
+    expect(await screen.findByText('No se encontraron proveedores')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Crear proveedor' })).toBeTruthy();
+  });
+
+  it('al guardar queda elegido y la compra conserva productos, cantidades y costos', async () => {
+    await filledPurchase();
+    await type('Nombre', 'Lácteos del Valle');
+    await type('NIT', '901555333-1');
+
+    await press('Crear proveedor');
+
+    expect(await screen.findByRole('button', { name: 'Proveedor: Lácteos del Valle' })).toBeTruthy();
+    expect(screen.getByText('Proveedor creado correctamente')).toBeTruthy();
+    purchaseKept();
+    expect(api.supplierRequests).toEqual([
+      {
+        method: 'POST',
+        id: null,
+        body: {
+          name: 'Lácteos del Valle',
+          contactName: null,
+          email: null,
+          phone: null,
+          taxId: '901555333-1',
+          address: null,
+          city: null,
+          department: null,
+          isActive: true,
+        },
+      },
+    ]);
+  });
+
+  it('cancelar vuelve al selector sin perder la compra', async () => {
+    await filledPurchase();
+    await type('Nombre', 'Lácteos del Valle');
+
+    await press('Cancelar');
+
+    expect(await screen.findByLabelText('Buscar proveedor')).toBeTruthy();
+    purchaseKept();
+    expect(api.supplierRequests).toEqual([]);
+  });
+
+  it('un NIT repetido se dice en el formulario sin borrar lo escrito', async () => {
+    await filledPurchase();
+    await type('Nombre', 'Otra Sur');
+    await type('NIT', '900111222');
+
+    await press('Crear proveedor');
+
+    expect(await screen.findByText(/Ya existe un proveedor con ese NIT\/RUC/)).toBeTruthy();
+    expect(screen.getByLabelText('Nombre').props.value).toBe('Otra Sur');
+    expect(screen.getByLabelText('NIT').props.value).toBe('900111222');
+    purchaseKept();
+  });
+
+  it('valida como la alta corta de la web y no envía nada', async () => {
+    await openNewPurchase();
+    await openSupplierForm();
+    await type('Nombre', 'A');
+    await type('Email', 'sin-arroba');
+    await type('Teléfono', '123');
+    await type('NIT', '12');
+
+    await press('Crear proveedor');
+
+    expect(screen.getByText('El nombre debe tener al menos 2 caracteres')).toBeTruthy();
+    expect(screen.getByText('Email inválido')).toBeTruthy();
+    expect(screen.getByText('El teléfono debe tener al menos 7 caracteres')).toBeTruthy();
+    expect(screen.getByText('El NIT/ID Fiscal debe tener al menos 5 caracteres')).toBeTruthy();
+    expect(api.supplierRequests).toEqual([]);
+  });
+});
