@@ -1,2 +1,63 @@
-Test Suites: 3 passed, 3 total
-Tests:       54 passed, 54 total
+jest src/features/expenses src/features/more src/features/audit
+
+src/features/expenses/expenses.test.tsx
+  passed  Gastos en la app: quién los ve el propietario los abre desde Más
+  passed  Gastos en la app: quién los ve el administrador no ve Gastos en Más
+  passed  Gastos en la app: quién los ve el administrador que llega a /expenses no ve nada ni pide gastos
+  passed  Gastos en la app: quién los ve el administrador que llega a /expenses/new no ve nada ni pide gastos
+  passed  Gastos en la app: quién los ve el administrador que llega a /expenses/ex-1 no ve nada ni pide gastos
+  passed  Gastos en la app: quién los ve el administrador que llega a /expenses/edit/ex-1 no ve nada ni pide gastos
+  passed  lista de gastos abre en hoy, con el total de la API y cada gasto agrupado por día
+  passed  lista de gastos filtra por período, categoría y tienda como la web, y se pueden quitar de a uno
+  passed  lista de gastos un rango escrito a mano usa esas fechas y rechaza uno al revés o futuro
+  passed  lista de gastos carga más gastos cuando hay otra página, sin cambiar el total
+  passed  lista de gastos sin red avisa y deja reintentar
+  passed  registrar un gasto guarda lo escrito a la colombiana, avisa y lo muestra en la lista con el total nuevo
+  passed  registrar un gasto solo ofrece categorías activas y medios que no son a crédito
+  passed  registrar un gasto marca los campos que faltan o están mal y no envía nada
+  passed  registrar un gasto si la API lo rechaza, muestra el motivo y conserva lo escrito
+  passed  registrar un gasto si no se sabe si se guardó, conserva y bloquea lo escrito, avisa al salir y reintentar usa la misma clave
+  passed  registrar un gasto descartar lee los gastos y vuelve a la lista sin volver a avisar
+  passed  detalle, editar y borrar el detalle muestra cada dato del gasto
+  passed  detalle, editar y borrar editar envía solo lo que cambió y el detalle queda como quedó
+  passed  detalle, editar y borrar un gasto con la categoría desactivada la conserva y lo dice
+  passed  detalle, editar y borrar si editar falla, avisa y conserva lo escrito
+  passed  detalle, editar y borrar borrar pide confirmación y, al confirmar, vuelve a la lista sin ese gasto
+  passed  detalle, editar y borrar también se borra desde Editar, y si falla lo dice sin cerrar
+
+src/features/audit/audit.test.tsx
+  passed  Bitácora en la app: quién la ve el propietario la abre desde Más
+  passed  Bitácora en la app: quién la ve el administrador no ve la entrada en Más
+  passed  Bitácora en la app: quién la ve el administrador que llega a la ruta no ve nada ni pide registros
+  passed  lista de la Bitácora agrupa por día, con Hoy y Ayer, y cada fila dice hora, quién, qué y sobre qué
+  passed  lista de la Bitácora dice quién cuando fue un asistente, una persona que ya no existe o alguien sin sesión
+  passed  lista de la Bitácora un registro que no se reconoce se lee «Hizo un cambio» y un dato personal sale sin asteriscos
+  passed  lista de la Bitácora «Cargar más» trae las siguientes por el cursor y desaparece al final
+  passed  lista de la Bitácora sin registros lo dice, y con filtros dice que no hay con esos filtros
+  passed  lista de la Bitácora si falla, lo dice y deja reintentar
+  passed  filtros de la Bitácora por sobre qué, con los ocho temas
+  passed  filtros de la Bitácora por quién: una persona, también una dada de baja, o el asistente
+  passed  filtros de la Bitácora por fechas en días de Colombia
+  passed  filtros de la Bitácora funcionan juntos y «Quitar filtros» los limpia
+  passed  filtros de la Bitácora una fecha mal escrita o al revés no se aplica
+  passed  detalle de un registro muestra el antes y el después de cada campo que cambió
+  passed  detalle de un registro un alta muestra los datos guardados, sin antes ni después
+  passed  detalle de un registro un borrado dice los datos que tenía
+  passed  detalle de un registro un dato personal se lee «Dato personal» y un registro sin cambios guardados lo dice
+  passed  detalle de un registro un registro desconocido se lee «Hizo un cambio» y dice que no guardó datos
+  passed  detalle de un registro el enlace abre la venta; sin enlace no hay botón
+  passed  detalle de un registro el enlace de una venta abre su pantalla
+  passed  detalle de un registro el enlace de product se llama «Ver el producto Ron añejo»
+  passed  detalle de un registro el enlace de purchase se llama «Ver la compra C-000001»
+
+src/features/more/more.test.tsx
+  passed  pestaña Más reemplaza a Perfil: arriba la tarjeta de la persona y debajo Tu negocio
+  passed  pestaña Más el administrador no ve el grupo Tu negocio
+  passed  pestaña Más Mi perfil muestra quién eres
+  passed  pestaña Más Cerrar sesión está en Más, también para el administrador
+  passed  pestaña Más los asistentes conectados se abren dentro de Mi perfil
+  passed  secciones por rol una sección marcada solo para el propietario no le aparece al administrador
+  passed  secciones por rol el propietario ve las dos
+  passed  secciones por rol sin rol conocido no muestra Tu negocio pero la tarjeta de la persona se ve igual
+
+Tests: 54 passed, 54 total
