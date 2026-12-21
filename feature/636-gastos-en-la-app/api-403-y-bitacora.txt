@@ -1,0 +1,9 @@
+vitest run src/expenses/expenses.db.test.ts, PostgreSQL desechable, rol pos_app (API sin cambios en este PR)
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > POST /expenses > queda en la Auditoría con quién, qué y cuánto
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > PATCH /expenses/{id} > queda en la Auditoría solo con lo que cambió, antes y después, en la misma transacción
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > PATCH /expenses/{id} > el administrador recibe 403 y el gasto no cambia
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > DELETE /expenses/{id} > queda en la Auditoría con lo que se borró
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > DELETE /expenses/{id} > el administrador recibe 403 y el gasto sigue
+ ✓ src/expenses/expenses.db.test.ts > gastos por HTTP > el administrador no ve, no registra ni lista categorías: 403 y nada cambia
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
