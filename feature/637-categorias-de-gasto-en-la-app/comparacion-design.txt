@@ -1,0 +1,14 @@
+Comparacion en texto con las capturas del Design (spec #623, ticket #637)
+
+637-01 Categorias, agregar y lista: igual. Boton Categorias con etiqueta arriba
+en Gastos, titulo Categorias con regreso a Gastos, tarjeta Nueva categoria con el
+ejemplo Empaques y Agregar, lista con tres puntos, Desactivada en gris y la nota
+al pie con el mismo texto.
+637-02 Acciones de una categoria: igual (Renombrar, Desactivar o Activar, Borrar
+en rojo, Cancelar). Sin la barrita superior de la hoja, como las otras hojas de
+la app.
+637-03 Renombrar: igual, en la misma fila, con Cancelar y Guardar.
+637-04 Nombre repetido: igual; el mensaje es el de la API, sin punto final.
+637-05 Con gastos no se borra: mismo aviso ambar con icono; el texto es el de la
+web y la API, y suma el boton para desactivarla, como la web.
+No esta en el Design: confirmacion antes de borrar (la web la pide).
