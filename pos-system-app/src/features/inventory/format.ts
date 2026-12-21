@@ -5,11 +5,34 @@ import { dayTitle, shortDay } from '@/features/expenses/format';
 
 export type MovementType = StockMovement['type'];
 
-export const TYPES: { value: MovementType; label: string }[] = [
-  { value: 'IN', label: 'Entrada' },
-  { value: 'OUT', label: 'Salida' },
-  { value: 'ADJUSTMENT', label: 'Ajuste' },
-];
+export const KINDS = [
+  {
+    type: 'IN',
+    label: 'Entrada',
+    caption: 'Suma',
+    help: 'Suma la cantidad al stock actual.',
+    quantityLabel: 'Unidades que entran',
+    saved: 'Entrada registrada',
+  },
+  {
+    type: 'OUT',
+    label: 'Salida',
+    caption: 'Resta',
+    help: 'Resta la cantidad del stock actual: mercancía dañada, vencida o consumida.',
+    quantityLabel: 'Unidades que salen',
+    saved: 'Salida registrada',
+  },
+  {
+    type: 'ADJUSTMENT',
+    label: 'Ajuste',
+    caption: 'Lo contado',
+    help: 'El stock queda en la cantidad que contaste.',
+    quantityLabel: 'Cantidad contada',
+    saved: 'Ajuste registrado',
+  },
+] as const satisfies readonly { type: MovementType; [text: string]: string }[];
+
+export const TYPES: { value: MovementType; label: string }[] = KINDS.map(({ type, label }) => ({ value: type, label }));
 
 export const typeLabel = (type: MovementType) => TYPES.find((option) => option.value === type)?.label ?? type;
 

@@ -260,6 +260,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="inventory/new"
+          options={{
+            headerShown: true,
+            title: 'Registrar entrada',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="inventory/[id]"
           options={{
             headerShown: true,

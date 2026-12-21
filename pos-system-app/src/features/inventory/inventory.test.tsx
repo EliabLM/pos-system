@@ -122,7 +122,7 @@ describe('lista de movimientos', () => {
     expect(screen.getByText('8 → 14')).toBeTruthy();
     expect(screen.getByText(/Beto Vendedor/)).toBeTruthy();
     expect(screen.getByText('Dos bandejas rotas')).toBeTruthy();
-    expect(screen.getByText('Ajuste')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Ajuste, Aceite/ })).toBeTruthy();
     expect(lastQuery()).toMatchObject(periodRange('week', today()));
   });
 

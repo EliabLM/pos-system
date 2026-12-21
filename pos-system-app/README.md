@@ -7,7 +7,7 @@ y tiene seis pestañas. La app abre en **Inicio**:
   cada uno frente a ayer (`GET /api/v1/dashboard/kpis`), y las **alertas de stock**
   (`/dashboard/stock-alerts`), las críticas primero y después las que se agotan antes: se ven 5 y
   «Ver las N alertas» muestra el resto. Tocar una abre el producto, donde el propietario registra
-  una Entrada o un Ajuste. El propietario elige la tienda; el administrador ve solo la suya. Se
+  una Entrada, una Salida o un Ajuste. El propietario elige la tienda; el administrador ve solo la suya. Se
   actualiza al deslizar hacia abajo y al volver a la pestaña. Sin red avisa con «Reintentar» y
   conserva lo que ya estaba en pantalla.
 - **Productos:** la lista de la organización (`GET /api/v1/products`), con búsqueda por
@@ -20,10 +20,11 @@ y tiene seis pestañas. La app abre en **Inicio**:
   **Editar** el precio de venta (`PATCH /api/v1/products/{id}`) y **Cambiar foto**, con la cámara o
   la galería: si pasa de 1600 px de lado mayor, la app la reduce (`expo-image-manipulator`, un módulo
   nativo: hace falta un development build nuevo), la sube (`POST /api/v1/images`) y solo entonces se asocia al producto. Sin red
-  avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades que llegaron
-  sin compra, `POST /api/v1/stock-movements/entries`) o un **Ajuste** (la cantidad contada, aunque
-  sea 0, `/adjustments`), con una nota opcional; el stock nuevo se ve al instante. Sin red,
-  valen las reglas de «Cuando no hay respuesta». El propietario además **Desactiva** (con
+  avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades
+  que llegaron sin compra, `POST /api/v1/stock-movements/entries`), una **Salida** (daño o consumo,
+  con su motivo, `/exits`) o un **Ajuste** (la cantidad contada, aunque sea 0, `/adjustments`), desde
+  el detalle o desde Inventario: una sola pantalla con el stock actual y el proyectado; una salida
+  que no alcanza no se guarda. Sin red, valen las reglas de «Cuando no hay respuesta». El propietario además **Desactiva** (con
   confirmación), **Reactiva** o **Elimina** el producto (`PATCH` y `DELETE /api/v1/products/{id}`,
   #639): un desactivado no sale al vender y el chip «Activos» de la lista deja ver los desactivados
   o todos; si tiene compras o ventas, eliminar muestra el mensaje de la API y ofrece desactivarlo.
@@ -103,7 +104,7 @@ y tiene seis pestañas. La app abre en **Inicio**:
 ### Cuando no hay respuesta
 
 Si una venta, una solicitud de aprobación, un abono, una anulación, un retiro o ingreso, la apertura,
-un paso del cierre, una Entrada o un Ajuste queda sin respuesta o con un error 5xx, no se sabe si se
+un paso del cierre, una Entrada, una Salida o un Ajuste queda sin respuesta o con un error 5xx, no se sabe si se
 guardó. Sus datos quedan bloqueados y hay dos salidas: «Reintentar», que repite la misma petición con
 la misma `Idempotency-Key`, o «Descartar», que vuelve a leer lo que dice si se guardó y luego deja
 escribir otra vez. Salir de la pantalla, cerrar el turno o cerrar sesión avisa antes
