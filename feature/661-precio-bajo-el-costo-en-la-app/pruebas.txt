@@ -1,0 +1,8 @@
+Test Suites: 15 passed, 15 total
+Tests:       232 passed, 232 total
+> pos-system-app@1.0.0 typecheck /home/ubuntu/orca/workspaces/pos-system/pos-661/pos-system-app
+> tsc --noEmit
+
+> pos-system-app@1.0.0 lint /home/ubuntu/orca/workspaces/pos-system/pos-661/pos-system-app
+> eslint .
+
