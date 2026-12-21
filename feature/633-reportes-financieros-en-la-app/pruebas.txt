@@ -1,0 +1,17 @@
+$ npx jest src/features/reports src/ui src/features/expenses src/features/more src/features/home
+
+Test Suites: 6 passed, 6 total
+Tests:       123 passed, 123 total
+Snapshots:   0 total
+Time:        37.451 s, estimated 40 s
+Ran all test suites matching src/features/reports|src/ui|src/features/expenses|src/features/more|src/features/home.
+
+$ npx jest src/features/reports --verbose
+Tests:       46 passed, 46 total
+
+$ npx vitest run src/features/reports
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  23:19:02
+   Duration  411ms (import 52%, tests 19%, transform 17%, worker 11%)
+
