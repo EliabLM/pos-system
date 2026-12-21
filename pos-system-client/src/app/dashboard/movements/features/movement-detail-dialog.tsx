@@ -131,7 +131,7 @@ export function MovementDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-        <DialogHeader className="p-3 sm:p-6 pb-3 sm:pb-4 shrink-0">
+        <DialogHeader className="p-3 pr-12 sm:p-6 sm:pr-12 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
               <DialogTitle className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-2xl">
@@ -139,7 +139,7 @@ export function MovementDetailDialog({
                   className="size-5 sm:size-6 shrink-0"
                   aria-hidden="true"
                 />
-                <span className="truncate">Movimiento de Inventario</span>
+                <span>Movimiento de Inventario</span>
               </DialogTitle>
               <DialogDescription className="text-sm sm:text-base">
                 Registro de auditoría del movimiento de stock
