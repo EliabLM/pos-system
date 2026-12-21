@@ -1,0 +1,14 @@
+Consulta: SELECT p.name, p.cost_price, p.sale_price, p.cost_price - p.sale_price AS perdida, p.is_active FROM products p JOIN memberships m ON m.organization_id = p.organization_id JOIN users u ON u.id = m.user_id WHERE u.email = 'propietario@pos.test' AND p.is_deleted = false AND p.is_active AND p.cost_price > 0 AND p.sale_price <= p.cost_price ORDER BY perdida DESC, p.name
+
+        name        | cost_price | sale_price | perdida | is_active 
+--------------------+------------+------------+---------+-----------
+ Atún en lata 170 g |    6200.00 |    5700.00 |  500.00 | t
+ Huevos AA x30      |   16450.00 |   16000.00 |  450.00 | t
+ Leche entera 1 L   |    4300.00 |    3900.00 |  400.00 | t
+ Aceite vegetal 1 L |    9120.00 |    8750.00 |  370.00 | t
+ Azúcar 1 kg        |    4950.00 |    4600.00 |  350.00 | t
+ Arroz 500 g        |    2400.00 |    2200.00 |  200.00 | t
+ Sal 1 kg           |    1500.00 |    1400.00 |  100.00 | t
+ Café molido 250 g  |    9000.00 |    9000.00 |    0.00 | t
+(8 rows)
+
