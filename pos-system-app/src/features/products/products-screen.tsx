@@ -36,7 +36,7 @@ export function ProductsScreen() {
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
       {owner && (
         <View style={styles.purchases}>
-          <Button title="Compras pendientes" variant="outline" onPress={() => router.push('/purchases')} />
+          <Button title="Compras pendientes" variant="outline" onPress={() => router.push({ pathname: '/purchases', params: { from: 'products' } })} />
         </View>
       )}
 

@@ -1,5 +1,5 @@
 import type { Product } from '@pos/dto-types';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,7 +8,28 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 
-export function ProductPicker({ onPick, onClose }: { onPick: (product: Product) => void; onClose: () => void }) {
+const stockFacts = (product: Product) =>
+  [product.sku, `${product.currentStock} en stock`].filter(Boolean).join(' · ');
+
+interface ProductPickerProps {
+  onPick: (product: Product) => void;
+  onClose: () => void;
+  title?: string;
+  facts?: (product: Product) => string;
+  added?: ReadonlySet<string>;
+  footnote?: string;
+  action?: ReactNode;
+}
+
+export function ProductPicker({
+  onPick,
+  onClose,
+  title = 'Producto',
+  facts: factsOf = stockFacts,
+  added,
+  footnote = 'Busca por nombre, SKU o código de barras. Los desactivados no salen.',
+  action,
+}: ProductPickerProps) {
   const colors = useColors();
   const [text, setText] = useState('');
   const search = useSettled(text.trim());
@@ -20,7 +41,7 @@ export function ProductPicker({ onPick, onClose }: { onPick: (product: Product) 
       <Pressable accessibilityLabel="Cerrar" style={styles.backdrop} onPress={onClose} />
       <SafeAreaView edges={['bottom']} style={[styles.sheet, { backgroundColor: colors.card }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Producto
+          {title}
         </Text>
         <TextInput
           accessibilityLabel="Buscar producto"
@@ -48,11 +69,14 @@ export function ProductPicker({ onPick, onClose }: { onPick: (product: Product) 
             if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
           }}
           renderItem={({ item }) => {
-            const facts = [item.sku, `${item.currentStock} en stock`].filter(Boolean).join(' · ');
+            const facts = factsOf(item);
+            const already = added?.has(item.id) ?? false;
             return (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Elegir ${item.name}, ${facts}`}
+                accessibilityLabel={`Elegir ${item.name}, ${facts}${already ? ', Agregado' : ''}`}
+                accessibilityState={{ disabled: already }}
+                disabled={already}
                 onPress={() => onPick(item)}
                 style={[styles.option, { borderTopColor: colors.border }]}>
                 <Text style={[styles.initial, { color: colors.textMuted, backgroundColor: colors.page }]}>
@@ -62,6 +86,9 @@ export function ProductPicker({ onPick, onClose }: { onPick: (product: Product) 
                   <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
                   <Text style={[styles.facts, { color: colors.textMuted }]}>{facts}</Text>
                 </View>
+                {already && (
+                  <Text style={[styles.added, { color: colors.textMuted, backgroundColor: colors.page }]}>Agregado</Text>
+                )}
               </Pressable>
             );
           }}
@@ -73,9 +100,8 @@ export function ProductPicker({ onPick, onClose }: { onPick: (product: Product) 
             )
           }
         />
-        <Text style={[styles.facts, { color: colors.textMuted }]}>
-          Busca por nombre, SKU o código de barras. Los desactivados no salen.
-        </Text>
+        {footnote !== '' && <Text style={[styles.facts, { color: colors.textMuted }]}>{footnote}</Text>}
+        {action}
       </SafeAreaView>
     </Modal>
   );
@@ -99,6 +125,7 @@ const styles = StyleSheet.create({
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, paddingVertical: 10 },
   initial: { width: 40, height: 40, lineHeight: 40, textAlign: 'center', borderRadius: radius.control, overflow: 'hidden', fontWeight: '600' },
   grow: { flex: 1 },
+  added: { fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.control, overflow: 'hidden' },
   name: { fontSize: 15 },
   facts: { fontSize: 13 },
 });

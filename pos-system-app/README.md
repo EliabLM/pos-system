@@ -29,11 +29,13 @@ y tiene seis pestañas. La app abre en **Inicio**:
   #639): un desactivado no sale al vender y el chip «Activos» de la lista deja ver los desactivados
   o todos; si tiene compras o ventas, eliminar muestra el mensaje de la API y ofrece desactivarlo.
   El administrador no ve estas opciones.
-- **Compras pendientes** (propietario, botón en Productos): las compras por recibir
-  (`GET /api/v1/purchases?status=PENDING`). El detalle muestra proveedor, productos y total
-  (`GET /api/v1/purchases/{id}`) y **Recibir**, después de confirmar
-  (`POST /api/v1/purchases/{id}/receive`), dice el stock nuevo de cada producto. Sin red,
-  «Reintentar» envía la misma `Idempotency-Key`.
+- **Compras** (propietario, en «Más»; el botón «Compras pendientes» de Productos abre la misma
+  pantalla): las compras por estado (`GET /api/v1/purchases`), abiertas en Pendientes. **Nueva**
+  pide fecha, proveedor, productos con cantidad y precio, y notas, y la deja pendiente
+  (`POST /api/v1/purchases`) o además la recibe. El detalle (`GET /api/v1/purchases/{id}`) deja
+  **Recibir**, que dice el stock nuevo de cada producto (`POST /api/v1/purchases/{id}/receive`), o
+  **Cancelar compra** (`POST /api/v1/purchases/{id}/cancel`), ambas solo si está pendiente y
+  después de confirmar. Sin red, «Reintentar» envía la misma `Idempotency-Key`.
 - **Vender:** el carrito de una venta en tu turno abierto. Buscas productos por nombre, SKU o
   código, ajustas cantidades (nunca más que el stock; un producto agotado dice «Sin stock» y no
   se agrega) y ves el total. Eliges el vendedor y, si quieres, el cliente, y cobras con uno o

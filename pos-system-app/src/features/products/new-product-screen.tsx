@@ -1,5 +1,5 @@
 import type { ProductRequest } from '@pos/dto-types';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,6 +19,7 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { SelectField, type SelectOption } from '@/ui/select';
 import { radius, useColors } from '@/ui/theme';
+import { announce } from '@/features/expenses/notice';
 import { typedAmount } from '@/features/expenses/format';
 import { MarginSummary } from './margin-summary';
 import { PhotoField } from './photo-field';
@@ -58,6 +59,7 @@ function NewProductForm() {
   const scroll = useRef<ScrollViewInstance>(null);
   const catalogs = useProductFormCatalogs();
   const create = useCreateProduct();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [values, setValues] = useState<ProductValues>(EMPTY_PRODUCT);
   const [photo, setPhoto] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -73,8 +75,11 @@ function NewProductForm() {
   );
 
   useEffect(() => {
-    if (create.data) router.replace({ pathname: '/products/[id]', params: { id: create.data.id } });
-  }, [create.data]);
+    if (!create.data) return;
+    if (from !== 'purchase') return router.replace({ pathname: '/products/[id]', params: { id: create.data.id } });
+    announce('Producto creado. Ya está disponible en el buscador.');
+    router.back();
+  }, [create.data, from]);
 
   const checked = businessType === undefined ? null : checkProduct(values, businessType);
   const duplicate = duplicateOf(create.error);

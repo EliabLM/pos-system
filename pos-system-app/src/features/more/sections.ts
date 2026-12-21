@@ -32,6 +32,15 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'purchases',
+    title: 'Compras',
+    description: 'Pedidos a proveedores y su recepción',
+    icon: { ios: 'truck.box', android: 'local_shipping' },
+    tone: 'accent',
+    href: '/purchases',
+    roles: ['OWNER'],
+  },
+  {
     key: 'expenses',
     title: 'Gastos',
     description: 'Lo que pagas por operar el negocio',
