@@ -6,6 +6,7 @@ import {
   getTopProducts,
   getStockAlerts,
   getCashStatus,
+  getBelowCost,
 } from '@/actions/dashboard';
 import { liveQuery } from '@/lib/refresh';
 
@@ -88,6 +89,21 @@ export function useStockAlerts(organizationId?: string, storeId?: string | null)
       return response.data;
     },
     enabled: !!organizationId,
+    ...liveQuery('dashboard'),
+  });
+}
+
+export function useBelowCost(organizationId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['dashboard', 'below-cost', organizationId],
+    queryFn: async () => {
+      const response = await getBelowCost();
+      if (response.status !== 200) {
+        throw new Error(response.message);
+      }
+      return response.data;
+    },
+    enabled: enabled && !!organizationId,
     ...liveQuery('dashboard'),
   });
 }

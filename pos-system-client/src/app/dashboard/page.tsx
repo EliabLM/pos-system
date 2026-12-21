@@ -7,6 +7,7 @@ import { DashboardSalesChart } from './features/dashboard-sales-chart';
 import { DashboardStockAlerts } from './features/dashboard-stock-alerts';
 import { DashboardTopProducts } from './features/dashboard-top-products';
 import { DashboardCashStatus } from './features/dashboard-cash-status';
+import { DashboardBelowCost } from './features/dashboard-below-cost';
 import { useInvalidateDashboard } from '@/hooks/useDashboard';
 
 export default function DashboardPage() {
@@ -27,8 +28,9 @@ export default function DashboardPage() {
         <div className="lg:col-span-2">
           <DashboardSalesChart selectedStoreId={selectedStoreId} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 flex flex-col gap-4 sm:gap-6">
           <DashboardStockAlerts selectedStoreId={selectedStoreId} />
+          <DashboardBelowCost />
         </div>
       </div>
 

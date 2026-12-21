@@ -90,7 +90,8 @@ const records = {
 
 const PARENT = { purchaseItem: 'purchase', saleItem: 'sale', salePayment: 'sale' };
 
-const scopeOf = (model, where = {}) => (PARENT[model] ? where[PARENT[model]]?.organizationId : where.organizationId);
+const scopeOf = (model, where = {}) =>
+  PARENT[model] ? where[PARENT[model]]?.organizationId : (where.organizationId ?? where.AND?.[0]?.organizationId);
 
 export const SCOPED_MODELS = new Set(Object.keys(records));
 
@@ -170,7 +171,7 @@ export const prisma = {
     return 1;
   },
 };
-prisma.product.fields = { minStock: 'minStock' };
+prisma.product.fields = { minStock: 'minStock', costPrice: 'costPrice' };
 const purchaseItemCount = prisma.purchaseItem.count;
 prisma.purchaseItem.count = (args = {}) => (args.where?.productId ? read('purchaseItem', 'count', () => 0)(args) : purchaseItemCount(args));
 prisma.saleItem.count = read('saleItemUsage', 'count', () => 0);

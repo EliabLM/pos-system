@@ -7,7 +7,7 @@ import { lossPerUnit, type PricedProduct } from '@pos/core/below-cost';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 
-const Money = ({ value }: { value: PricedProduct['salePrice'] }) => (
+export const Money = ({ value }: { value: PricedProduct['salePrice'] }) => (
   <NumericFormat
     value={Number(value)}
     prefix="$"

@@ -1,3 +1,5 @@
+import type { BelowCostProduct } from '@pos/core/products';
+
 export interface DashboardKPIs {
   totalSales: number;
   totalTransactions: number;
@@ -100,4 +102,9 @@ export interface DateRange {
   from: Date;
   to: Date;
   preset?: PeriodPreset;
+}
+
+export interface BelowCostSummary {
+  total: number;
+  products: BelowCostProduct[];
 }
