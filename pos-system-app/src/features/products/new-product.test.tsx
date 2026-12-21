@@ -6,6 +6,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { fakeApi, ME, PASSWORD, product, detail, taxon, unitTaxon, openShift } from '../../../test/stubs/fake-api';
 
@@ -210,6 +211,59 @@ describe('sin saber si se guardó', () => {
 
     expect(await screen.findByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
     expect(api.productRequests).toHaveLength(1);
+  });
+
+  it('el aviso y la confirmación al salir siguen aunque edites, hasta que la API responda', async () => {
+    const warning = watchLeaveWarning();
+    await openForm();
+    await fillRequired();
+    api.offline = true;
+    await save();
+    await screen.findByText(/No sabemos si se guardó/);
+
+    await type('Nombre del producto', 'Lentejas 1 kg');
+    await type('SKU', 'LEN-1000');
+
+    expect(screen.getByText(/podría quedar repetido/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    await act(async () => router.back());
+    expect(warning.times()).toBe(1);
+    await warning.choose('Quedarme');
+    expect(screen.getByDisplayValue('Lentejas 1 kg')).toBeTruthy();
+  });
+
+  it.each([403, 429])('un %i al reintentar no aclara si el primer envío se guardó', async (status) => {
+    await openForm();
+    await fillRequired();
+    api.offline = true;
+    await save();
+    await screen.findByText(/No sabemos si se guardó/);
+
+    api.offline = false;
+    api.refuseNextProduct = status;
+    await press('Reintentar');
+
+    expect(await screen.findByText(/No se pudo crear el producto/)).toBeTruthy();
+    expect(screen.getByText(/No sabemos si se guardó/)).toBeTruthy();
+  });
+
+  it('un rechazo de la API aclara la duda y ya se puede salir', async () => {
+    const warning = watchLeaveWarning();
+    api.details.set('p-viejo', detail('Viejo', { id: 'p-viejo', sku: 'REPETIDO' }));
+    await openForm();
+    await fillRequired();
+    await type('SKU', 'REPETIDO');
+    api.offline = true;
+    await save();
+    await screen.findByText(/No sabemos si se guardó/);
+
+    api.offline = false;
+    await press('Reintentar');
+    await screen.findByText('Ya existe un producto con ese SKU en la organización');
+
+    expect(screen.queryByText(/No sabemos si se guardó/)).toBeNull();
+    await act(async () => router.back());
+    expect(warning.times()).toBe(0);
   });
 
   it('si el intento sí se había guardado, el código repetido lo explica', async () => {

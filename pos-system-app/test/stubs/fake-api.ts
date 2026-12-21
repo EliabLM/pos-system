@@ -101,6 +101,7 @@ export function fakeApi() {
     unitMeasures: [] as UnitTaxon[],
     productRequests: [] as { key: string | null; body: ProductRequest }[],
     dropNextProductAnswer: false,
+    refuseNextProduct: null as number | null,
     classification: {} as Record<string, { categoryId?: string; brandId?: string }>,
     taxonQueries: [] as URLSearchParams[],
     pageSize: 20,
@@ -1014,6 +1015,11 @@ export function fakeApi() {
   async function createProduct(request: Request) {
     const body = (await request.json()) as ProductRequest;
     api.productRequests.push({ key: request.headers.get('idempotency-key'), body });
+    if (api.refuseNextProduct) {
+      const status = api.refuseNextProduct;
+      api.refuseNextProduct = null;
+      return problem(status, 'No se puede ahora');
+    }
     const taken = (code: 'sku' | 'barcode') => body[code] && [...api.details.values()].some((item) => item[code] === body[code]);
     if (taken('barcode')) return problem(409, 'Ya existe un producto con ese código de barras en la organización');
     if (taken('sku')) return problem(409, 'Ya existe un producto con ese SKU en la organización');

@@ -3,7 +3,7 @@ import type { ProductRequest } from '@pos/dto-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
+import { isOutcomeUnknown, leavesDoubtOpen } from '@/features/session/idempotent-mutation';
 import { showSaved, useUploadedPhoto } from './use-edit-product';
 
 const PAGE = 100;
@@ -56,6 +56,9 @@ export class PhotoNotUploaded extends Error {
 }
 
 export const isSaveUnknown = (error: Error) => !(error instanceof PhotoNotUploaded) && isOutcomeUnknown(error);
+
+export const saysNothingOfEarlierSave = (error: Error) =>
+  error instanceof PhotoNotUploaded || isOutcomeUnknown(error) || leavesDoubtOpen(error);
 
 export function useCreateProduct() {
   const uploaded = useUploadedPhoto();

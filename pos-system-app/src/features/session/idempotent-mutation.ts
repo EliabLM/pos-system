@@ -6,7 +6,7 @@ export const isOutcomeUnknown = (error: Error) => !(error instanceof ApiClientEr
 
 const REFUSED_WITHOUT_CHECKING_KEY = [401, 403, 429];
 
-const leavesDoubtOpen = (error: Error) =>
+export const leavesDoubtOpen = (error: Error) =>
   error instanceof ApiClientError && REFUSED_WITHOUT_CHECKING_KEY.includes(error.status);
 
 export function useIdempotentMutation<Input, Data>(

@@ -1,3 +1,4 @@
+import type { ProductRequest } from '@pos/dto-types';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -30,7 +31,13 @@ import {
   type ProductField,
   type ProductValues,
 } from './product-form';
-import { isSaveUnknown, PhotoNotUploaded, useCreateProduct, useProductFormCatalogs } from './use-create-product';
+import {
+  isSaveUnknown,
+  PhotoNotUploaded,
+  saysNothingOfEarlierSave,
+  useCreateProduct,
+  useProductFormCatalogs,
+} from './use-create-product';
 
 export function NewProductScreen() {
   return (
@@ -55,11 +62,15 @@ function NewProductForm() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [unanswered, setUnanswered] = useState<ProductRequest[]>([]);
   const [doubted, setDoubted] = useState(false);
 
   const businessType = catalogs.businessType.data;
-  const unknown = create.error !== null && isSaveUnknown(create.error);
-  useLeaveWarning(unknown);
+  const unknown = unanswered.length > 0;
+  useLeaveWarning(unknown && !create.data);
+  const collides = unanswered.every((sent) =>
+    (['sku', 'barcode'] as const).some((code) => sent[code] && sent[code] === values[code].trim()),
+  );
 
   useEffect(() => {
     if (create.data) router.replace({ pathname: '/products/[id]', params: { id: create.data.id } });
@@ -85,11 +96,16 @@ function NewProductForm() {
   function save() {
     setSubmitted(true);
     if (!checked?.body) return scroll.current?.scrollTo({ y: 0 });
+    const { body } = checked;
     create.mutate(
-      { photo, body: checked.body },
+      { photo, body },
       {
+        onSuccess: () => setUnanswered([]),
         onError: (error) => {
-          if (isSaveUnknown(error)) setDoubted(true);
+          if (isSaveUnknown(error)) {
+            setUnanswered((sent) => [...sent, body]);
+            setDoubted(true);
+          } else if (!saysNothingOfEarlierSave(error)) setUnanswered([]);
           scroll.current?.scrollTo({ y: 0 });
         },
       },
@@ -181,7 +197,7 @@ function NewProductForm() {
           )}
           {unknown && (
             <Text style={{ color: colors.textMuted }}>
-              {values.sku.trim() || values.barcode.trim()
+              {collides
                 ? 'No sabemos si se guardó. Reintenta: si ya quedó, te avisaremos que el código existe.'
                 : 'No sabemos si se guardó. Revisa en Productos antes de reintentar: sin SKU ni código de barras podría quedar repetido.'}
             </Text>
