@@ -294,6 +294,42 @@ describe('escrituras de los catálogos por HTTP', () => {
     });
   });
 
+  describe.each([
+    { path: `${V1}/categories`, label: 'una categoría', event: 'category.deleted', input: { name: 'Para borrar' }, notFound: 'Categoría no encontrada' },
+    { path: `${V1}/brands`, label: 'una marca', event: 'brand.deleted', input: { name: 'Para borrar' }, notFound: 'Marca no encontrada' },
+    {
+      path: `${V1}/payment-methods`,
+      label: 'un medio de pago', event: 'payment_method.deleted',
+      input: { name: 'Para borrar', type: 'OTHER' },
+      notFound: 'Método de pago no encontrado',
+    },
+  ])('eliminar $label', ({ path, input, notFound, event }) => {
+    const item = `${path}/{id}`;
+
+    it('el propietario elimina, sale de la lista y su nombre queda libre', async () => {
+      const { id } = (await call('post', path, alpha.owner.email, input)).body;
+
+      const res = await call('delete', item, alpha.owner.email, undefined, id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id });
+      const logs = await db.auditLog.findMany({ where: { targetId: id }, select: { metadata: true } });
+      expect(logs.map(({ metadata }) => metadata)).toContainEqual(expect.objectContaining({ event }));
+      expect(await namesOf(path, alpha.owner.email)).not.toContain('Para borrar');
+      const again = await call('delete', item, alpha.owner.email, undefined, id);
+      expect(again.status).toBe(404);
+      expect(again.body).toMatchObject({ detail: notFound });
+    });
+
+    it('ni el administrador ni otra organización lo eliminan', async () => {
+      const { id } = (await call('post', path, alpha.owner.email, { ...input, name: 'Se queda' })).body;
+
+      expect((await call('delete', item, alpha.admin.email, undefined, id)).status).toBe(403);
+      expect((await call('delete', item, beta.owner.email, undefined, id)).status).toBe(404);
+      expect(await namesOf(path, alpha.owner.email)).toContain('Se queda');
+    });
+  });
+
   describe('unidades de medida', () => {
     const path = `${V1}/unit-measures`;
     const item = `${path}/{id}`;
@@ -340,7 +376,9 @@ describe('escrituras de los catálogos por HTTP', () => {
         .query({ limit: 1 })
         .set('cookie', await as(alpha.admin.email));
 
-      expect(owner.body.data).toEqual([{ id: expect.any(String), name: 'Arroba', abbreviation: '@', isActive: false }]);
+      expect(owner.body.data).toEqual([
+        { id: expect.any(String), name: 'Arroba', abbreviation: '@', isActive: false, productCount: 0 },
+      ]);
       expect(admin.body.data).toEqual([]);
       expect(first.body.data).toHaveLength(1);
       expect(first.body.pageInfo.nextCursor).toEqual(expect.any(String));
@@ -356,6 +394,17 @@ describe('escrituras de los catálogos por HTTP', () => {
       expect(await namesOf(path, alpha.owner.email)).not.toContain('Metro');
       expect((await call('delete', item, alpha.owner.email, undefined, id)).status).toBe(404);
       await create('Metro', 'm');
+    });
+
+    it('la lista dice cuántos productos usan cada una, sin contar los borrados', async () => {
+      const id = await create('Bulto', 'blt');
+      const product = { organizationId: alpha.organization.id, unitMeasureId: id, salePrice: 1, costPrice: 1 };
+      await db.product.create({ data: { ...product, name: 'Panela' } });
+      await db.product.create({ data: { ...product, name: 'Sal', isDeleted: true } });
+
+      const res = await call('get', path, alpha.owner.email);
+
+      expect(res.body.data).toContainEqual({ id, name: 'Bulto', abbreviation: 'blt', isActive: true, productCount: 1 });
     });
 
     it('una unidad usada por productos no se elimina: 409', async () => {

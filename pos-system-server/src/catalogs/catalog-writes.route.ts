@@ -8,6 +8,9 @@ import {
   createPaymentMethod,
   createSeller,
   createUnitMeasure,
+  deleteBrand,
+  deleteCategory,
+  deletePaymentMethod,
   deleteSeller,
   deleteUnitMeasure,
   updateBrand,
@@ -59,6 +62,9 @@ const unitMeasureChange = changes('UpdateUnitMeasureRequest', {
   isActive,
 });
 
+const categoryRemoved = component('CategoryRemoved', z.object({ id: z.string() }));
+const brandRemoved = component('BrandRemoved', z.object({ id: z.string() }));
+const paymentMethodRemoved = component('PaymentMethodRemoved', z.object({ id: z.string() }));
 const sellerRemoved = component('SellerRemoved', z.object({ id: z.string() }));
 const unitMeasureRemoved = component('UnitMeasureRemoved', z.object({ id: z.string() }));
 
@@ -136,6 +142,21 @@ export const createCatalogWriteRoutes = (actors: ActorResolver) => {
       return { status: 200, body: toTaxonomy(await updateCategory(prisma, actor, id, input)) };
     }),
     defineRoute({
+      tag: TAG,
+      access: 'session',
+      method: 'delete',
+      path: '/categories/:id',
+      operationId: 'deleteCategory',
+      summary: 'Eliminar una categoría. Solo el propietario; los productos que la usan la conservan',
+      params: categoryParams,
+      responses: { 200: { description: 'La categoría eliminada', schema: categoryRemoved } },
+    }).handle(async (req) => {
+      const actor = await requireOwner(req);
+      const { id } = validate(categoryParams, req.params);
+      await deleteCategory(prisma, actor, id);
+      return { status: 200, body: { id } };
+    }),
+    defineRoute({
       ...write,
       method: 'post',
       path: '/brands',
@@ -164,6 +185,21 @@ export const createCatalogWriteRoutes = (actors: ActorResolver) => {
       return { status: 200, body: toTaxonomy(await updateBrand(prisma, actor, id, input)) };
     }),
     defineRoute({
+      tag: TAG,
+      access: 'session',
+      method: 'delete',
+      path: '/brands/:id',
+      operationId: 'deleteBrand',
+      summary: 'Eliminar una marca. Solo el propietario; los productos que la usan la conservan',
+      params: brandParams,
+      responses: { 200: { description: 'La marca eliminada', schema: brandRemoved } },
+    }).handle(async (req) => {
+      const actor = await requireOwner(req);
+      const { id } = validate(brandParams, req.params);
+      await deleteBrand(prisma, actor, id);
+      return { status: 200, body: { id } };
+    }),
+    defineRoute({
       ...write,
       method: 'post',
       path: '/payment-methods',
@@ -190,6 +226,21 @@ export const createCatalogWriteRoutes = (actors: ActorResolver) => {
       const { id } = validate(paymentMethodParams, req.params);
       const input = validate(paymentMethodChange, req.body);
       return { status: 200, body: toPaymentMethod(await updatePaymentMethod(prisma, actor, id, input)) };
+    }),
+    defineRoute({
+      tag: TAG,
+      access: 'session',
+      method: 'delete',
+      path: '/payment-methods/:id',
+      operationId: 'deletePaymentMethod',
+      summary: 'Eliminar un método de pago. Solo el propietario; las ventas que lo usan lo conservan',
+      params: paymentMethodParams,
+      responses: { 200: { description: 'El método de pago eliminado', schema: paymentMethodRemoved } },
+    }).handle(async (req) => {
+      const actor = await requireOwner(req);
+      const { id } = validate(paymentMethodParams, req.params);
+      await deletePaymentMethod(prisma, actor, id);
+      return { status: 200, body: { id } };
     }),
     defineRoute({
       ...write,
