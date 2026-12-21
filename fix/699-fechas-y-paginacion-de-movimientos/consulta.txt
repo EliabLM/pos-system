@@ -1,0 +1,7 @@
+Consulta: SELECT count(*) AS total_organizacion, count(*) FILTER (WHERE (m.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date) AS total_hoy_colombia FROM stock_movements m JOIN organizations o ON o.id = m.organization_id WHERE o.name = 'Pos Demo Org'
+
+ total_organizacion | total_hoy_colombia 
+--------------------+--------------------
+                 62 |                 62
+(1 row)
+
