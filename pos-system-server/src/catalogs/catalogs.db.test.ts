@@ -198,6 +198,9 @@ describe('catálogos de venta por HTTP', () => {
         department: null,
         phone: null,
         isActive: true,
+        description: null,
+        saleNumberPrefix: expect.any(String),
+        lastSaleNumber: 0,
       });
     });
 

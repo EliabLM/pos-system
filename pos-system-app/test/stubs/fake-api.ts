@@ -36,6 +36,7 @@ import type {
   ShiftMovementRequest,
   ShiftOption,
   ShiftReport,
+  Store,
   StockEntryRequest,
   StockMovement,
   StockMovementDetail,
@@ -157,7 +158,9 @@ export function fakeApi() {
     saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
     sales: [] as Sale[],
     saleQueries: [] as URLSearchParams[],
-    stores: [] as { id: string; name: string; isActive?: boolean }[],
+    stores: [] as ({ id: string; name: string } & Partial<Store>)[],
+    storeRequests: [] as { method: string; id: string | null; body: unknown }[],
+    storesWithSales: new Map<string, number>(),
     dropNextSaleAnswer: false,
     cancelRequests: [] as { key: string | null; body: CancelSaleRequest }[],
     cancellations: 0,
@@ -457,6 +460,12 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         const query = new URL(request.url).searchParams;
         return page<Seller | PaymentMethod>(pathname === '/api/v1/sellers' ? api.sellers : api.paymentMethods, query, 100);
+      }
+      const storeWrite = /^\/api\/v1\/stores(?:\/([^/]+))?$/.exec(pathname);
+      if (storeWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeStore(request, storeWrite[1] ? decodeURIComponent(storeWrite[1]) : null);
       }
       if (pathname === '/api/v1/stores') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1406,6 +1415,30 @@ export function fakeApi() {
     return Response.json(found);
   }
 
+  async function writeStore(request: Request, id: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<Store>);
+    api.storeRequests.push({ method: request.method, id, body });
+    const found = api.stores.find((item) => item.id === id);
+    if (id && !found) return problem(404, 'Tienda no encontrada');
+    const name = body?.name?.trim();
+    if (name && api.stores.some((item) => item.id !== id && item.name === name)) {
+      return problem(409, 'Ya existe una tienda con ese nombre en la organización');
+    }
+    if (!found) {
+      const created = shop(name ?? '', { ...body, name: name ?? '' });
+      api.stores.unshift(created);
+      return Response.json(created, { status: 201 });
+    }
+    if (request.method === 'DELETE') {
+      const sales = api.storesWithSales.get(found.id);
+      if (sales) return problem(409, `No se puede eliminar la tienda. Tiene ${sales} venta(s) asociada(s)`);
+      api.stores = api.stores.filter((item) => item.id !== id);
+      return Response.json({ id });
+    }
+    api.stores = api.stores.map((item) => (item.id === id ? { ...item, ...body } : item));
+    return Response.json(api.stores.find((item) => item.id === id));
+  }
+
   async function writeExpenseCategory(request: Request, id: string | null) {
     const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<ExpenseCategory>);
     api.categoryRequests.push({ method: request.method, id, body, key: request.headers.get('idempotency-key') });
@@ -1667,6 +1700,20 @@ export const customerDetail = (
   lastName: string,
   fields: Partial<CustomerDetail> = {},
 ): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
+
+export const shop = (name: string, fields: Partial<Store> = {}): Store => ({
+  id: `s-${name}`,
+  name,
+  address: 'Calle 1',
+  city: null,
+  department: null,
+  phone: null,
+  isActive: true,
+  description: null,
+  saleNumberPrefix: 'T',
+  lastSaleNumber: 0,
+  ...fields,
+});
 
 export const seller = (name: string, overrides: Partial<Seller> = {}): Seller => ({
   id: `se-${name}`,

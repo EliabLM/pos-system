@@ -400,7 +400,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas */
+        delete: operations["deleteStore"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar una tienda. Solo el propietario */
@@ -2340,6 +2341,11 @@ export interface components {
             department: string | null;
             phone: string | null;
             isActive: boolean;
+            description: string | null;
+            /** @description Prefijo de los números de venta; no cambia después de crear la tienda */
+            saleNumberPrefix: string;
+            /** @description Consecutivo de la última venta de la tienda */
+            lastSaleNumber: number;
         };
         CashRegister: {
             id: string;
@@ -4267,6 +4273,11 @@ export interface components {
             description: string | null;
             /** @description Prefijo de los números de venta; no cambia después de crear la tienda */
             saleNumberPrefix: string;
+            /** @description Consecutivo de la última venta de la tienda */
+            lastSaleNumber: number;
+        };
+        StoreRemoved: {
+            id: string;
         };
         CreateStoreRequest: {
             name: string;
@@ -4425,7 +4436,7 @@ export interface components {
             pageInfo: components["schemas"]["PageInfo"];
         };
         StorePage: {
-            data: components["schemas"]["Store"][];
+            data: components["schemas"]["StoreDetail"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CashRegisterPage: {
@@ -7037,6 +7048,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnitMeasure"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la tienda */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La tienda eliminada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreRemoved"];
                 };
             };
             /** @description No autenticado */
@@ -16202,6 +16299,7 @@ export type StockStatusReport = components['schemas']['StockStatusReport'];
 export type Store = components['schemas']['Store'];
 export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
+export type StoreRemoved = components['schemas']['StoreRemoved'];
 export type Supplier = components['schemas']['Supplier'];
 export type SupplierPage = components['schemas']['SupplierPage'];
 export type SupplierPurchase = components['schemas']['SupplierPurchase'];
