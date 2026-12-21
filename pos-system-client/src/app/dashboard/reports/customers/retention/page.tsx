@@ -46,6 +46,8 @@ import {
   useCustomerActivitySegments,
 } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
+import { chartCohort, cohortColumns } from '@/lib/cohorts';
+import { toBusinessDayKey } from '@/lib/time';
 import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
@@ -79,6 +81,11 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     storeId,
     dateRange,
   });
+
+  const thisMonth = toBusinessDayKey(new Date()).slice(0, 7);
+  const charted = chartCohort(cohorts ?? [], thisMonth);
+  const cohortLabel = (cohortMonth: string): string =>
+    format(parseISO(`${cohortMonth}-01`), 'MMM yyyy', { locale: es });
 
   const { exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
 
@@ -298,14 +305,18 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                 <IconChartLine className="size-5 text-primary" />
                 <CardTitle>Retención por Cohorte</CardTitle>
               </div>
-              <CardDescription>Porcentaje de retención en el tiempo</CardDescription>
+              <CardDescription>
+                {charted
+                  ? `Cohorte de ${cohortLabel(charted.cohortMonth)}: porcentaje de retención en el tiempo`
+                  : 'Porcentaje de retención en el tiempo'}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (
                 <Skeleton className="h-[400px] w-full" />
-              ) : cohorts && cohorts.length > 0 ? (
+              ) : charted ? (
                 <ResponsiveContainer width="100%" height={400}>
-                  <LineChart data={cohorts[0]?.retentionByMonth.slice(0, 6) || []}>
+                  <LineChart data={charted.months}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis
                       dataKey="monthLabel"
@@ -451,11 +462,18 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
                   {cohorts?.slice(0, 6).map((cohort) => (
                     <TableRow key={cohort.cohortMonth}>
                       <TableCell className="font-medium sticky left-0 bg-background">
-                        {format(parseISO(`${cohort.cohortMonth}-01`), 'MMM yyyy', { locale: es })}
+                        {cohortLabel(cohort.cohortMonth)}
                       </TableCell>
                       <TableCell className="text-right">{cohort.cohortSize}</TableCell>
-                      {cohort.retentionByMonth.slice(0, 6).map((month) => {
+                      {cohortColumns(cohort, thisMonth).map((month) => {
                         const rate = month.retentionRate;
+                        if (rate === null) {
+                          return (
+                            <TableCell key={month.month} className="p-1 text-center text-muted-foreground">
+                              —
+                            </TableCell>
+                          );
+                        }
                         const bgColor =
                           rate >= 75
                             ? 'bg-green-100 dark:bg-green-950 text-green-900 dark:text-green-100'
