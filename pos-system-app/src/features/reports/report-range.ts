@@ -12,7 +12,7 @@ export const PRESETS: readonly { value: Preset; label: string }[] = [
   { value: 'last-month', label: 'Mes pasado' },
 ];
 
-export type Period = Preset | ReportDays | { lastDays: number };
+export type Period = Preset | ReportDays | { lastDays: number } | { lastMonths: number };
 
 export const FIRST_MONTH = '2000-01';
 const MAX_SPAN_DAYS = 366;
@@ -46,12 +46,21 @@ export function presetDays(preset: Preset, today: string): ReportDays {
   }
 }
 
+function monthsBefore(day: string, months: number): string {
+  const date = new Date(utc(day));
+  date.setUTCMonth(date.getUTCMonth() - months);
+  if (date.getUTCDate() !== Number(day.slice(8, 10))) date.setUTCDate(0);
+  return toKey(date.getTime());
+}
+
 export function periodDays(period: Period, today: string): ReportDays {
   if (typeof period === 'string') return presetDays(period, today);
-  return 'lastDays' in period ? { from: addDays(today, -period.lastDays), to: today } : period;
+  if ('lastDays' in period) return { from: addDays(today, -period.lastDays), to: today };
+  return 'lastMonths' in period ? { from: monthsBefore(today, period.lastMonths), to: today } : period;
 }
 
 const monthName = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? '';
+export const monthLabel = (month: string) => `${monthName(month).slice(0, 3)} ${month.slice(0, 4)}`;
 const dayOfMonth = (day: string) => String(Number(day.slice(8, 10)));
 
 export const shortDay = (day: string) => `${dayOfMonth(day)} ${monthName(day).slice(0, 3)}`;

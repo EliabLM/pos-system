@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayLabel, monthGrid, periodLabel, presetDays, rangeLabel, rangeProblem, readRange, todayKey } from './report-range';
+import { dayLabel, monthGrid, monthLabel, periodDays, periodLabel, presetDays, rangeLabel, rangeProblem, readRange, todayKey } from './report-range';
 
 const label = (from: string, to: string) => rangeLabel({ from, to });
 
@@ -23,6 +23,17 @@ describe('filtros rápidos', () => {
     expect(presetDays('week', '2027-01-03')).toEqual({ from: '2026-12-28', to: '2027-01-03' });
     expect(presetDays('last-month', '2027-01-15')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
     expect(presetDays('last-month', '2028-03-01')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+  });
+});
+
+describe('los 12 meses de Retención', () => {
+  it('empiezan el mismo día del año pasado, como en la web', () => {
+    expect(periodDays({ lastMonths: 12 }, '2026-12-20')).toEqual({ from: '2025-12-20', to: '2026-12-20' });
+    expect(periodDays({ lastMonths: 12 }, '2028-02-29')).toEqual({ from: '2027-02-28', to: '2028-02-29' });
+  });
+
+  it('un mes de cohorte se escribe corto y con su año', () => {
+    expect(monthLabel('2026-07')).toBe('jul 2026');
   });
 });
 

@@ -15,7 +15,11 @@ interface RangeFilterProps {
 export function RangeFilter({ period, days, today, onChange }: RangeFilterProps) {
   const [choosing, setChoosing] = useState(false);
   const custom = typeof period !== 'string';
-  const chosen = () => (typeof period !== 'string' && 'lastDays' in period ? `${period.lastDays} días` : readRange(days));
+  const chosen = () => {
+    if (typeof period === 'string') return readRange(days);
+    if ('lastDays' in period) return `${period.lastDays} días`;
+    return 'lastMonths' in period ? `${period.lastMonths} meses` : readRange(days);
+  };
   return (
     <>
       <View accessibilityRole="radiogroup" accessibilityLabel="Período" style={styles.chips}>

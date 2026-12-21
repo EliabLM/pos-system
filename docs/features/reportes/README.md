@@ -226,7 +226,7 @@ El Inicio de la app muestra con estos endpoints lo mismo que el Panel de la web:
 
 Están en `pos-system-app/src/features/reports/`. «Reportes» se abre desde «Más», solo para el
 propietario; el administrador no lo ve y, si llega a la ruta, vuelve al Inicio. Hoy están los 5 de
-ventas, los 4 de inventario y los 3 financieros (#633); un grupo o un reporte que la app aún no tiene no sale en la lista.
+ventas, los 4 de inventario, los 3 financieros (#633) y los 3 de clientes (#635); un grupo o un reporte que la app aún no tiene no sale en la lista.
 
 Un reporte es una llamada a `defineReport()` (`report-screen.tsx`): su nombre en la ruta, título,
 descripción, cómo se lee (`read`), cómo se pide su Excel (`excel`), cuándo está vacío (`isEmpty`) y
@@ -234,7 +234,7 @@ qué pinta con los datos (`Content`). Lo demás lo pone la plantilla: los filtro
 la carga, el error con «Reintentar», «No hay datos en este período», deslizar para actualizar y
 «Exportar». Para agregar uno se escribe su archivo y se lista en `catalog.ts`; las rutas
 (`/reports` y `/reports/[report]`) no cambian. `period` cambia el período con que abre (por defecto
-Este mes) y con `period: false` no hay filtro de fechas ni de tienda (el stock de hoy);
+Este mes; `{ lastDays }` o `{ lastMonths }` cuentan hacia atrás desde hoy) y con `period: false` no hay filtro de fechas ni de tienda (el stock de hoy);
 `store: false` quita solo la tienda. `blocks.tsx` trae las piezas de `Content`:
 tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la tabla.
 
@@ -247,6 +247,12 @@ tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la 
   calcula el porcentaje de cada medio de pago en el Flujo de caja. Cada punto de la tendencia se nombra por
   su periodo (`periodLabel`): el día, la semana recortada a las fechas escogidas, el mes o el año, con los
   mismos cortes de la tabla de arriba. «Ver gastos» abre Gastos con el mismo rango y tienda.
+- **Clientes (#635):** están en `customers/`: Mejores clientes, Segmentos y Retención. Mejores y Segmentos
+  leen además el resumen de clientes; Retención lee la retención, los grupos por actividad y las cohortes
+  (que no reciben fechas). Retención abre en los últimos 12 meses, como la web (`period` de
+  `defineReport()`). En Segmentos la app suma las filas para los ingresos y la fila «Total», como la web.
+  La gráfica de cohortes sigue la más antigua de las 6 que se listan (la web grafica la más reciente, que
+  casi no tiene meses) y ninguna cohorte muestra meses que no han llegado.
 - **Cifras:** las de la API, sin recalcular. Los totales de los reportes por producto, categoría,
   método y vendedor son la suma de las filas, igual que en la web, porque la API no los manda.
 - **Gráficas:** `LineChart` y `BarChart` de `src/ui/charts/`
