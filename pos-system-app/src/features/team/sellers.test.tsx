@@ -14,6 +14,7 @@ async function openTeam() {
   await renderRouter('./src/app');
   await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
   await fireEvent.press(await screen.findByRole('button', { name: /^Equipo,/ }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Vendedores' }));
 }
 
 async function openSeller(name: string) {
