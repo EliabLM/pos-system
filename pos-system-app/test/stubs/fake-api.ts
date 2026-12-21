@@ -8,8 +8,11 @@ import type {
   Customer,
   CustomerBalance,
   CustomerDetail,
+  DashboardCashStatus,
   DashboardKpis,
+  DashboardSalesByPeriod,
   DashboardStockAlerts,
+  DashboardTopProducts,
   PaymentMethod,
   PendingSale,
   Member,
@@ -66,6 +69,11 @@ export function fakeApi() {
     stockAlerts: [] as StockAlert[],
     stockAlertsByStore: new Map<string, StockAlert[]>(),
     failDashboard: false,
+    failedDashboardPaths: new Set<string>(),
+    salesByPeriod: new Map<string, SalesPoint[]>(),
+    topProducts: new Map<string, TopProduct[]>(),
+    cashStatus: [] as CashRow[],
+    dashboardQueries: [] as URLSearchParams[],
     unclosedShifts: [] as Shift[],
     products: [] as Product[],
     details: new Map<string, ProductDetail>(),
@@ -194,10 +202,21 @@ export function fakeApi() {
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
         return Response.json({ ...ME, role: api.role, store: api.store });
       }
-      if (pathname === '/api/v1/dashboard/kpis' || pathname === '/api/v1/dashboard/stock-alerts') {
+      if (pathname.startsWith('/api/v1/dashboard/')) {
         if (!valid) return problem(401, 'No autenticado');
-        if (api.failDashboard) return problem(500, 'Error interno');
-        const storeId = new URL(request.url).searchParams.get('storeId');
+        if (api.failDashboard || api.failedDashboardPaths.has(pathname)) return problem(500, 'Error interno');
+        const query = new URL(request.url).searchParams;
+        const storeId = query.get('storeId');
+        api.dashboardQueries.push(new URLSearchParams([['path', pathname], ...query]));
+        if (pathname === '/api/v1/dashboard/sales-by-period') {
+          return Response.json({ data: api.salesByPeriod.get(query.get('period') ?? 'week') ?? [] });
+        }
+        if (pathname === '/api/v1/dashboard/top-products') {
+          return Response.json({ data: api.topProducts.get(query.get('period') ?? 'week') ?? [] });
+        }
+        if (pathname === '/api/v1/dashboard/cash-status') {
+          return Response.json({ date: '2026-12-11', data: api.cashStatus });
+        }
         if (pathname === '/api/v1/dashboard/kpis') {
           return Response.json((storeId && api.kpisByStore.get(storeId)) || api.kpis);
         }
@@ -925,6 +944,42 @@ export const ME = {
 };
 
 export type StockAlert = DashboardStockAlerts['data'][number];
+export type SalesPoint = DashboardSalesByPeriod['data'][number];
+export type TopProduct = DashboardTopProducts['data'][number];
+export type CashRow = DashboardCashStatus['data'][number];
+
+export const salesPoint = (period: string, revenue: number, fields: Partial<SalesPoint> = {}): SalesPoint => ({
+  period,
+  revenue,
+  salesCount: 1,
+  averageTicket: revenue,
+  ...fields,
+});
+
+export const topProduct = (productName: string, quantitySold: number, totalRevenue: number, fields: Partial<TopProduct> = {}): TopProduct => ({
+  productId: `p-${productName}`,
+  productName,
+  productImage: null,
+  quantitySold,
+  totalRevenue,
+  numberOfSales: 1,
+  percentageOfTotal: 10,
+  categoryName: null,
+  brandName: null,
+  currentStock: 5,
+  ...fields,
+});
+
+export const cashRow = (paymentMethodName: string, totalAmount: number, transactionCount: number, percentageOfTotal: number, fields: Partial<CashRow> = {}): CashRow => ({
+  paymentMethodId: `m-${paymentMethodName}`,
+  paymentMethodName,
+  paymentType: 'CASH',
+  totalAmount,
+  transactionCount,
+  percentageOfTotal,
+  averageTransactionAmount: transactionCount ? Math.round(totalAmount / transactionCount) : 0,
+  ...fields,
+});
 
 type Day = DashboardKpis['today'];
 

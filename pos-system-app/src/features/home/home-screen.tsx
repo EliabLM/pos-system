@@ -9,7 +9,10 @@ import { radius, useColors } from '@/ui/theme';
 import { Indicators } from './indicators';
 import { StockAlerts } from './stock-alerts';
 import { StoreSelector, type StoreChoice } from './store-selector';
-import { refreshDashboard, useKpis, useStockAlerts } from './use-dashboard';
+import { CashStatus } from './cash-status';
+import { SalesChart } from './sales-chart';
+import { TopProducts } from './top-products';
+import { refreshDashboard, useCashStatus, useKpis, useStockAlerts } from './use-dashboard';
 
 const timeOfDay = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
 
@@ -20,10 +23,11 @@ export function HomeScreen() {
   const [store, setStore] = useState<StoreChoice | null>(null);
   const kpis = useKpis(store?.id ?? null);
   const alerts = useStockAlerts(store?.id ?? null);
+  const cash = useCashStatus(store?.id ?? null);
 
   useFocusEffect(refreshDashboard);
 
-  const fetching = kpis.isFetching || alerts.isFetching;
+  const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
   const error = kpis.error ?? alerts.error;
   const ready = kpis.data !== undefined && alerts.data !== undefined;
   const updatedAt = Math.min(kpis.dataUpdatedAt, alerts.dataUpdatedAt);
@@ -64,6 +68,9 @@ export function HomeScreen() {
       {ready ? (
         <>
           <Indicators kpis={kpis.data} />
+          <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
+          <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />
+          <CashStatus query={cash} announced={Boolean(error)} />
           <StockAlerts key={store?.id ?? 'all'} alerts={alerts.data} />
         </>
       ) : (
@@ -83,7 +90,7 @@ function Loading() {
         <View style={[block(96), styles.half]} />
         <View style={[block(96), styles.half]} />
       </View>
-      <View style={block(320)} />
+      <View style={block(260)} />
     </View>
   );
 }
