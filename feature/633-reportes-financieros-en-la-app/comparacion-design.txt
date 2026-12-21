@@ -1,0 +1,22 @@
+Comparación con el Design del spec #622 (pantallas de #633), a 390 px, con datos inventados.
+
+Estado de resultados
+- Coincide: título, descripción, filtros, 4 tarjetas, Tendencia de P&G con 5 series (gastos punteados,
+  solo Ingresos con relleno), periodos 1–6, 7–13 y 14–20 dic, Costo de ventas, Margen neto, Gastos de
+  operación con «Ver gastos», desglose y barras por categoría.
+- Difiere: el desglose lista todas las categorías de gasto, como la web, sin la fila «Otras N categorías».
+
+Análisis de rentabilidad
+- Coincide: tarjetas, los 10 con más margen y con más ingresos, listas por producto y por categoría,
+  botón «Ver los N productos», color del margen y nota al pie.
+- Difiere: los márgenes llevan un decimal (42,0 %); un margen negativo sale en rojo, y la nota lo dice.
+
+Flujo de caja
+- Coincide: tarjetas, Tendencia de flujo de caja, distribución, salidas por medio de pago, resumen y
+  nota al pie.
+- Difiere: cada barra de la distribución dice además el monto (la web lo trae en otra tarjeta) y la
+  tarjeta de salidas trae «Ver gastos», como la web.
+
+En los tres: los iconos (cuadros) y la barra superior son sustitutos y falta la barra de pestañas.
+A 320 px la herramienta web corta «$ 28.640.000» en una tarjeta; en el teléfono la cifra se encoge
+(adjustsFontSizeToFit), algo que react-native-web no hace.
