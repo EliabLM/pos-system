@@ -52,6 +52,10 @@ const catalogQuery = z.object({
 });
 
 const cashRegisterQuery = catalogQuery.extend({
+  status: z
+    .enum(['active', 'inactive', 'all'])
+    .default('active')
+    .describe('Cuáles traer según su estado, también para el administrador dentro de su tienda'),
   storeId: z
     .uuid()
     .optional()

@@ -47,6 +47,7 @@ import type {
   UpdateMemberRequest,
   UpdateProductRequest,
   UpdateSalePaymentRequest,
+  CashRegister,
 } from '@pos/dto-types';
 
 export interface Taxon {
@@ -178,6 +179,8 @@ export function fakeApi() {
     stores: [] as ({ id: string; name: string } & Partial<Store>)[],
     storeRequests: [] as { method: string; id: string | null; body: unknown }[],
     storesWithSales: new Map<string, number>(),
+    cashRegisters: [] as CashRegister[],
+    cashRegisterRequests: [] as { method: string; id: string | null; body: unknown }[],
     dropNextSaleAnswer: false,
     cancelRequests: [] as { key: string | null; body: CancelSaleRequest }[],
     cancellations: 0,
@@ -519,6 +522,23 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         return writeStore(request, storeWrite[1] ? decodeURIComponent(storeWrite[1]) : null);
+      }
+      const registerWrite = /^\/api\/v1\/cash-registers(?:\/([^/]+))?$/.exec(pathname);
+      if (registerWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeCashRegister(request, registerWrite[1] ? decodeURIComponent(registerWrite[1]) : null);
+      }
+      if (registerWrite) {
+        if (!valid) return problem(401, 'No autenticado');
+        const query = new URL(request.url).searchParams;
+        const status = query.get('status') ?? 'active';
+        const found = api.cashRegisters.filter(
+          (item) =>
+            (api.role === 'OWNER' || item.storeId === api.store?.id) &&
+            (status === 'all' || item.isActive === (status === 'active')),
+        );
+        return page(found, query, 100);
       }
       if (pathname === '/api/v1/stores') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1524,6 +1544,25 @@ export function fakeApi() {
     return Response.json(updated);
   }
 
+  async function writeCashRegister(request: Request, id: string | null) {
+    const body = (await request.json()) as Partial<CashRegister>;
+    api.cashRegisterRequests.push({ method: request.method, id, body });
+    const found = api.cashRegisters.find((item) => item.id === id);
+    if (id && !found) return problem(404, 'Caja no encontrada');
+    const storeId = found?.storeId ?? body.storeId ?? '';
+    const name = body.name?.trim();
+    if (name && api.cashRegisters.some((item) => item.id !== id && item.storeId === storeId && item.name === name)) {
+      return problem(409, 'Ya existe una caja con ese nombre en esta tienda');
+    }
+    const saved: CashRegister = found
+      ? { ...found, ...body, ...(name ? { name } : {}) }
+      : cashRegister(name ?? '', { id: storeId, name: api.stores.find((item) => item.id === storeId)?.name ?? '' });
+    api.cashRegisters = found
+      ? api.cashRegisters.map((item) => (item.id === id ? saved : item))
+      : [...api.cashRegisters, saved];
+    return Response.json(saved, { status: found ? 200 : 201 });
+  }
+
   async function writeExpenseCategory(request: Request, id: string | null) {
     const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<ExpenseCategory>);
     api.categoryRequests.push({ method: request.method, id, body, key: request.headers.get('idempotency-key') });
@@ -1586,6 +1625,19 @@ function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
 
 const problem = (status: number, detail: string, extensions: Record<string, unknown> = {}) =>
   Response.json({ type: 'about:blank', title: detail, status, detail, ...extensions }, { status });
+
+export const cashRegister = (
+  name: string,
+  store: { id: string; name: string },
+  fields: Partial<CashRegister> = {},
+): CashRegister => ({
+  id: `r-${store.name}-${name}`,
+  name,
+  storeId: store.id,
+  storeName: store.name,
+  isActive: true,
+  ...fields,
+});
 
 export const invitation = (
   email: string,

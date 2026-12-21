@@ -414,6 +414,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="settings/cash-registers"
+          options={{
+            headerShown: true,
+            title: 'Cajas',
+            headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="settings/[section]/index"
           options={{
             headerShown: true,

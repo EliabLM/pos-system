@@ -1848,7 +1848,7 @@
             "name": "status",
             "in": "query",
             "required": false,
-            "description": "Cuáles traer según su estado. El administrador siempre recibe solo los activos",
+            "description": "Cuáles traer según su estado, también para el administrador dentro de su tienda",
             "schema": {
               "default": "active",
               "type": "string",

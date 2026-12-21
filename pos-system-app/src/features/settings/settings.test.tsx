@@ -67,15 +67,16 @@ describe('Configuración en Más', () => {
     expect(await screen.findByRole('button', { name: 'Tiendas, Locales, dirección y prefijo, 3' })).toBeTruthy();
   });
 
-  it('el administrador no la ve ni entra por la ruta', async () => {
+  it('el administrador no ve Tiendas en Configuración', async () => {
     api.role = 'ADMIN';
     await openMore();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Configuración,/ }));
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Configuración/ })).toBeNull();
+    expect(await screen.findByRole('button', { name: /^Cajas,/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Tiendas/ })).toBeNull();
   });
 
-  it.each(['/settings', '/settings/stores', '/settings/stores/new', '/settings/stores/s-Tienda%20Centro'])(
+  it.each(['/settings/stores', '/settings/stores/new', '/settings/stores/s-Tienda%20Centro'])(
     'el administrador que llega a %s vuelve a Inicio',
     async (initialUrl) => {
       api.role = 'ADMIN';

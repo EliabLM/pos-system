@@ -7,7 +7,7 @@ Un administrador lee los productos sin el costo, sin compras y sin movimientos d
 
 ## Qué más ve
 
-- En los catálogos, solo lo activo, pida el estado que pida. De las tiendas y las cajas, solo su tienda y las cajas de ella; sin tienda asignada, ninguna. En la web, `getStore` con otra tienda responde que no existe.
+- En los catálogos, solo lo activo, pida el estado que pida; la excepción son las cajas: por la API puede pedir también las inactivas de su tienda (`status`), como las ve en la pantalla de Cajas de la web (#652). De las tiendas y las cajas, solo su tienda y las cajas de ella; sin tienda asignada, ninguna. En la web, `getStore` con otra tienda responde que no existe.
 - En la lista de cajas (`listCashRegisters`), una caja cuenta como activa solo si su tienda también lo está. Las de una tienda borrada no salen para nadie.
 - De los turnos, el historial y el reporte solo de los que abrió.
 - De la configuración del negocio, solo el giro: las ventas y los productos dependen de él.

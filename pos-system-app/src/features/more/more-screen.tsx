@@ -79,7 +79,7 @@ export function BusinessSections({ sections, role }: { sections: readonly MoreSe
   return (
     <View style={styles.group}>
       <Text accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>
-        Tu negocio
+        {role === 'ADMIN' ? 'Tu tienda' : 'Tu negocio'}
       </Text>
       <Card>
         {visible.map((section, index) => (

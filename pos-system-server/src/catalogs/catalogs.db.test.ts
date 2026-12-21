@@ -265,15 +265,23 @@ describe('catálogos de venta por HTTP', () => {
       await db.store.update({ where: { id: zeta.store.id }, data: { isActive: false } });
 
       expect(names(await list(CASH_REGISTERS, zeta.owner.email))).toEqual([]);
-      expect(names(await list(CASH_REGISTERS, zeta.admin.email, { status: 'all' }))).toEqual([]);
+      expect(names(await list(CASH_REGISTERS, zeta.admin.email))).toEqual([]);
       expect(names(await list(CASH_REGISTERS, zeta.owner.email, { status: 'inactive' }))).toEqual(['Caja zeta']);
       expect(names(await list(CASH_REGISTERS, zeta.owner.email, { status: 'all' }))).toEqual(['Caja zeta']);
     });
 
-    it('el administrador recibe solo las cajas activas de su tienda', async () => {
-      const res = await list(CASH_REGISTERS, alpha.admin.email, { status: 'all' });
+    it('el administrador recibe las cajas activas de su tienda si no pide estado', async () => {
+      const res = await list(CASH_REGISTERS, alpha.admin.email);
 
       expect(names(res)).toEqual(['Caja principal']);
+    });
+
+    it('el administrador puede pedir también las inactivas de su tienda, como en la web', async () => {
+      expect(names(await list(CASH_REGISTERS, alpha.admin.email, { status: 'all' }))).toEqual([
+        'Caja principal',
+        'Caja vieja',
+      ]);
+      expect(names(await list(CASH_REGISTERS, alpha.admin.email, { status: 'inactive' }))).toEqual(['Caja vieja']);
     });
 
     it('el filtro de estado del propietario trae las inactivas, nunca las borradas', async () => {
