@@ -8,10 +8,15 @@ export function niceScale(largest: number, sections: number) {
   return { max: step * sections, step };
 }
 
-export function chartScale(values: readonly number[], sections: number, format: (value: number) => string = shortMoney) {
+export function chartScale(
+  values: readonly number[],
+  sections: number,
+  format: (value: number) => string = shortMoney,
+  top?: number,
+) {
   const highest = Math.max(0, ...values);
   const lowest = Math.min(0, ...values);
-  const { max, step } = niceScale(Math.max(highest, -lowest), sections);
+  const { max, step } = top ? { max: top, step: top / sections } : niceScale(Math.max(highest, -lowest), sections);
   const below = Math.ceil(Math.abs(lowest) / step);
   return {
     max,

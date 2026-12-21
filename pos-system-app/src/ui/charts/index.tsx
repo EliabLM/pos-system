@@ -23,6 +23,7 @@ type ChartData = { points: ChartPoint[] } | { labels: string[]; series: ChartSer
 type ChartProps = ChartData & {
   formatValue: (value: number) => string;
   formatAxis?: (value: number) => string;
+  axisMax?: number;
   accessibilityLabel: string;
   emptyText?: string;
   height?: number;
@@ -50,7 +51,7 @@ function useChart(props: ChartProps) {
     'points' in props
       ? [{ color: colors.primary, values: props.points.map((point) => point.value) }]
       : props.series.map(({ color, ...series }) => ({ ...series, color: colors.series[color] }));
-  const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS, props.formatAxis);
+  const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS, props.formatAxis, props.axisMax);
   const every = Math.max(1, Math.ceil(labels.length / MAX_AXIS_LABELS));
   const plot = Math.max(120, width - AXIS_WIDTH - 8);
   return {
