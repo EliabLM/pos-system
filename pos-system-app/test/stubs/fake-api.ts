@@ -151,6 +151,7 @@ export function fakeApi() {
     forceCloseRequests: [] as { id: string; key: string | null; body: unknown }[],
     dropNextCloseAnswer: false,
     sellers: [] as Seller[],
+    sellerRequests: [] as { method: string; id: string | null; body: unknown }[],
     paymentMethods: [] as PaymentMethod[],
     saleRequests: [] as { key: string | null; body: CreateSaleRequest }[],
     sales: [] as Sale[],
@@ -409,6 +410,12 @@ export function fakeApi() {
         }
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(movement, { status: 201 });
+      }
+      const sellerWrite = /^\/api\/v1\/sellers(?:\/([^/]+))?$/.exec(pathname);
+      if (sellerWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeSeller(request, sellerWrite[1] ? decodeURIComponent(sellerWrite[1]) : null);
       }
       if (pathname === '/api/v1/sellers' || pathname === '/api/v1/payment-methods') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1340,6 +1347,29 @@ export function fakeApi() {
     api.products = api.products.map((item) => (item.id === productId ? { ...item, currentStock: newStock } : item));
     return { previousStock, newStock };
   }
+  async function writeSeller(request: Request, id: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<Seller>);
+    api.sellerRequests.push({ method: request.method, id, body });
+    const found = api.sellers.find((item) => item.id === id);
+    if (id && !found) return problem(404, 'Vendedor no encontrado');
+    if (found?.hasAccount) return problem(403, 'Los vendedores vinculados a una cuenta se administran desde Usuarios');
+    const name = body?.name?.trim();
+    if (name && api.sellers.some((item) => item.id !== id && item.name === name)) {
+      return problem(409, 'Ya existe un vendedor con ese nombre');
+    }
+    if (!found) {
+      const created: Seller = { id: `se-${name}`, name: name ?? '', isActive: true, hasAccount: false };
+      api.sellers.push(created);
+      return Response.json(created, { status: 201 });
+    }
+    if (request.method === 'DELETE') {
+      api.sellers = api.sellers.filter((item) => item.id !== id);
+      return Response.json({ id });
+    }
+    Object.assign(found, body, name === undefined ? {} : { name });
+    return Response.json(found);
+  }
+
   async function writeExpenseCategory(request: Request, id: string | null) {
     const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<ExpenseCategory>);
     api.categoryRequests.push({ method: request.method, id, body, key: request.headers.get('idempotency-key') });
@@ -1601,7 +1631,13 @@ export const customerDetail = (
   fields: Partial<CustomerDetail> = {},
 ): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
 
-export const seller = (name: string): Seller => ({ id: `se-${name}`, name, isActive: true });
+export const seller = (name: string, overrides: Partial<Seller> = {}): Seller => ({
+  id: `se-${name}`,
+  name,
+  isActive: true,
+  hasAccount: false,
+  ...overrides,
+});
 
 export const paymentMethod = (name: string, type: PaymentMethod['type']): PaymentMethod => ({
   id: `pm-${name}`,

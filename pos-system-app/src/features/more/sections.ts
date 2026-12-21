@@ -50,6 +50,14 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'team',
+    title: 'Equipo',
+    description: 'Vendedores de tu negocio',
+    icon: { ios: 'person.2', android: 'group' },
+    href: '/team',
+    roles: ['OWNER'],
+  },
+  {
     key: 'audit',
     title: 'Bitácora del negocio',
     description: 'Quién hizo qué y cuándo',
