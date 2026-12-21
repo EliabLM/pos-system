@@ -133,6 +133,57 @@ describe('crear un producto', () => {
   });
 });
 
+describe('precio bajo el costo', () => {
+  const warning = () => screen.queryByText(/Precio bajo el costo\./);
+
+  it('avisa la pérdida por unidad si el precio es menor que el costo y deja crear', async () => {
+    await openForm();
+    await fillRequired();
+    await type('Costo promedio', '9.120');
+    await type('Precio de venta', '8.750');
+
+    expect(warning()).toBeTruthy();
+    expect(screen.getByText(/Esto resultará en pérdidas: \$\s?370 por unidad/)).toBeTruthy();
+    expect(screen.getByText(/Puedes guardarlo así si lo haces a propósito \(liquidar, promoción\)/)).toBeTruthy();
+
+    await save();
+    await screen.findByRole('button', { name: 'Cambiar foto' });
+    expect(api.productRequests[0]?.body).toMatchObject({ costPrice: 9120, salePrice: 8750 });
+  });
+
+  it('avisa también si se escribe a mano un costo mayor que el precio, y se va al corregir', async () => {
+    await openForm();
+    await type('Precio de venta', '4.200');
+    expect(warning()).toBeNull();
+
+    await type('Costo promedio', '5.000');
+    expect(warning()).toBeTruthy();
+    expect(screen.getByText(/\$\s?800 por unidad/)).toBeTruthy();
+
+    await type('Costo promedio', '4.000');
+    expect(warning()).toBeNull();
+  });
+
+  it('no avisa con el precio igual al costo ni con el costo en 0', async () => {
+    await openForm();
+    await type('Costo promedio', '4.200');
+    await type('Precio de venta', '4.200');
+    expect(warning()).toBeNull();
+
+    await type('Costo promedio', '0');
+    await type('Precio de venta', '100');
+    expect(warning()).toBeNull();
+  });
+
+  it('el administrador no llega al formulario y no ve el aviso', async () => {
+    api.role = 'ADMIN';
+    await openApp('/products/new');
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Crear producto' })).toBeNull());
+    expect(warning()).toBeNull();
+  });
+});
+
 describe('validaciones', () => {
   it('marca todos los campos obligatorios y no envía nada', async () => {
     await openForm();
