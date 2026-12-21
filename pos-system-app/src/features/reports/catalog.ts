@@ -1,4 +1,7 @@
 import type { SeriesColor } from '@/ui/theme';
+import { customerRetention } from './customers/retention';
+import { customerSegments } from './customers/segments';
+import { topCustomers } from './customers/top';
 import { cashFlow } from './financial/cash-flow';
 import { profitLoss } from './financial/profit-loss';
 import { profitability } from './financial/profitability';
@@ -34,6 +37,11 @@ export const REPORT_GROUPS: readonly ReportGroup[] = [
     title: 'Financieros',
     color: 'orange',
     reports: [profitLoss, profitability, cashFlow],
+  },
+  {
+    title: 'Clientes',
+    color: 'purple',
+    reports: [topCustomers, customerSegments, customerRetention],
   },
 ];
 

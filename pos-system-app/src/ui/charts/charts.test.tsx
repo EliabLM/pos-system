@@ -61,6 +61,15 @@ describe('las barras agrupadas', () => {
   });
 });
 
+it('el eje puede tener un tope fijo, para repartir porcentajes hasta 100', () => {
+  expect(chartScale([48, 100], 3, (value) => `${Math.round(value)} %`, 100)).toEqual({
+    max: 100,
+    lowest: 0,
+    below: 0,
+    labels: ['0 %', '33 %', '67 %', '100 %'],
+  });
+});
+
 it('el eje puede ir en unidades en vez de pesos', async () => {
   await render(
     <BarChart points={points} formatValue={money} formatAxis={(value) => `${value} u`} accessibilityLabel="Unidades" />,
