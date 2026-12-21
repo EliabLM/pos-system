@@ -20,14 +20,18 @@ import { ProductWithIncludesNumberPrice } from '@/interfaces';
 import NewProduct from './new-product';
 import { ProductsFilters } from './products-filters';
 
-const ProductsList = () => {
+const ProductsList = ({
+  initialBelowCostOnly = false,
+}: {
+  initialBelowCostOnly?: boolean;
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [brandFilter, setBrandFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
-  const [belowCostOnly, setBelowCostOnly] = useState(false);
+  const [belowCostOnly, setBelowCostOnly] = useState(initialBelowCostOnly);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [itemSelected, setItemSelected] =

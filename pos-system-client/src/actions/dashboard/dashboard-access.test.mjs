@@ -11,6 +11,12 @@ const actions = {
   getTopProducts: { run: () => dashboard.getTopProducts('month'), expectA: 200, empty: emptyList },
   getCashStatus: { run: () => dashboard.getCashStatus(), expectA: 200, empty: emptyList },
   getStockAlerts: { run: () => dashboard.getStockAlerts(), expectA: 200, empty: emptyList },
+  getBelowCost: {
+    run: () => dashboard.getBelowCost(),
+    expectA: 200,
+    adminOnly: true,
+    empty: (data) => assert.deepEqual(data, { total: 0, products: [] }),
+  },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `dashboard.${name}`, spec);
 

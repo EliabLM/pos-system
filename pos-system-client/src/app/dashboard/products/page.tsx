@@ -1,12 +1,18 @@
 import React from 'react';
 import ProductsList from './features/products-list';
 
-const StoresPage = () => {
+const ProductsPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ belowCost?: string }>;
+}) => {
+  const belowCost = (await searchParams).belowCost === 'true';
+
   return (
     <div className="flex flex-1 flex-col">
-      <ProductsList />
+      <ProductsList key={String(belowCost)} initialBelowCostOnly={belowCost} />
     </div>
   );
 };
 
-export default StoresPage;
+export default ProductsPage;

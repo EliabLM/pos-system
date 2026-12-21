@@ -237,7 +237,7 @@ export function DashboardStockAlerts({
   const hiddenAlertsCount = sortedAlerts.length - INITIAL_ALERTS_COUNT;
 
   return (
-    <Card className="h-full">
+    <Card className="flex-1">
       <CardHeader className="pb-3 sm:pb-6">
         <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
           <IconAlertTriangle
