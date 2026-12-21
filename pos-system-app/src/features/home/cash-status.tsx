@@ -37,7 +37,7 @@ export function CashStatus({ rows }: { rows: Row[] | undefined }) {
       {rows !== undefined && rows.length > 0 && (
         <>
           <View style={[styles.total, { backgroundColor: colors.success, borderColor: colors.primary }]}>
-            <Text style={[styles.totalLabel, { color: colors.successText }]}>Total del día</Text>
+            <Text style={[styles.totalLabel, { color: colors.textMuted }]}>Total del día</Text>
             <Text style={[styles.totalValue, { color: colors.successText }]}>{price.format(total)}</Text>
           </View>
           <Text style={[styles.section, { color: colors.textMuted }]}>DESGLOSE POR MÉTODO DE PAGO</Text>
