@@ -59,3 +59,20 @@ export const BelowCostAlert = ({ product }: { product: PricedProduct }) => {
     </Alert>
   );
 };
+
+export const BelowCostFormWarning = ({ product }: { product: PricedProduct }) => {
+  const loss = lossPerUnit(product);
+  return loss === null ? null : (
+    <Alert variant="destructive" className="border-destructive">
+      <IconTrendingDown />
+      <AlertDescription>
+        <p>
+          <strong>Precio bajo el costo.</strong> El precio de venta es menor que
+          el costo. Esto resultará en pérdidas: <Money value={loss} /> por
+          unidad. Puedes guardar igual si lo haces a propósito (liquidar,
+          promoción).
+        </p>
+      </AlertDescription>
+    </Alert>
+  );
+};

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   BelowCostAlert,
   BelowCostBadge,
+  BelowCostFormWarning,
   BelowCostLossBadge,
 } from './below-cost';
 
@@ -46,9 +47,30 @@ test('el detalle explica la pérdida con el costo promedio y el precio', () => {
   );
 });
 
+test('el formulario advierte la pérdida por unidad y deja guardar', () => {
+  assert.match(
+    text(React.createElement(BelowCostFormWarning, { product })),
+    /Precio bajo el costo\. El precio de venta es menor que el costo\. Esto resultará en pérdidas: \$500 por unidad\. Puedes guardar igual si lo haces a propósito \(liquidar, promoción\)\./,
+  );
+});
+
+test('el formulario a medio llenar no advierte', () => {
+  for (const other of [
+    { isActive: true, costPrice: Number.NaN, salePrice: 5700 },
+    { isActive: true, costPrice: 6200, salePrice: Number.NaN },
+  ]) {
+    assert.equal(text(React.createElement(BelowCostFormWarning, { product: other })), '');
+  }
+});
+
 test('sin Precio bajo el costo no hay marca ni aviso', () => {
   for (const other of healthy) {
-    for (const Piece of [BelowCostBadge, BelowCostLossBadge, BelowCostAlert]) {
+    for (const Piece of [
+      BelowCostBadge,
+      BelowCostLossBadge,
+      BelowCostAlert,
+      BelowCostFormWarning,
+    ]) {
       assert.equal(text(React.createElement(Piece, { product: other })), '');
     }
   }

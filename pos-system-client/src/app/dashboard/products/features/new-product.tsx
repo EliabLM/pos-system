@@ -37,7 +37,6 @@ import {
   IconPercentage,
   IconCurrencyDollar,
   IconTrendingUp,
-  IconAlertTriangle,
 } from '@tabler/icons-react';
 
 import { useCreateProduct, useUpdateProduct } from '@/hooks/useProducts';
@@ -58,6 +57,7 @@ import { useBusinessType } from '@/hooks/useSystemConfig';
 import { productNameExample } from '@/lib/product-name-example';
 import { ProductFieldsLiquor } from './product-fields-liquor';
 import { ProductFieldsFootwear } from './product-fields-footwear';
+import { BelowCostFormWarning } from './below-cost';
 
 const baseSchema = {
   name: yup
@@ -240,6 +240,7 @@ const NewProduct = ({
 
   const costPrice = form.watch('costPrice');
   const salePrice = form.watch('salePrice');
+  const isActive = form.watch('active');
 
   const margin = (salePrice || 0) - (costPrice || 0);
   const marginPercentage =
@@ -698,16 +699,6 @@ const NewProduct = ({
                       </div>
                     </div>
 
-                    {hasNegativeMargin && (
-                      <Alert variant="destructive">
-                        <IconAlertTriangle className="h-4 w-4" />
-                        <AlertDescription>
-                          El precio de venta es menor que el costo. Esto
-                          resultará en pérdidas.
-                        </AlertDescription>
-                      </Alert>
-                    )}
-
                     {hasLowMargin && (
                       <Alert>
                         <IconInfoCircle className="h-4 w-4" />
@@ -719,6 +710,10 @@ const NewProduct = ({
                     )}
                   </div>
                 )}
+
+                <BelowCostFormWarning
+                  product={{ isActive, costPrice, salePrice }}
+                />
               </CardContent>
             </Card>
 
