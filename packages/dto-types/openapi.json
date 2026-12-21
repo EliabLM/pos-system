@@ -16805,6 +16805,12 @@
                     "null"
                   ]
                 },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "paymentDate": {
                   "type": "string",
                   "description": "ISO 8601"
@@ -16812,6 +16818,22 @@
                 "shiftId": {
                   "type": "string",
                   "description": "Turno donde entró el dinero"
+                },
+                "shiftStatus": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "CLOSING",
+                    "CLOSED"
+                  ],
+                  "description": "Estado de ese turno"
+                },
+                "lockReason": {
+                  "description": "Por qué quien pregunta no puede corregir ni borrar el abono, por su turno o su rol; `null` si puede. Una venta anulada no deja cambiar ninguno",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "paymentMethod": {
                   "type": "object",
@@ -16845,8 +16867,11 @@
                 "id",
                 "amount",
                 "reference",
+                "notes",
                 "paymentDate",
                 "shiftId",
+                "shiftStatus",
+                "lockReason",
                 "paymentMethod"
               ]
             }

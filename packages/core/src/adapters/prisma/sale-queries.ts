@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient, SaleStatus } from '../../generated/prisma/cl
 import type { Actor } from '../../domain/actor.js';
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
+import { paymentLockReason } from '../../domain/sale-access.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 
 type SaleDb = Pick<PrismaClient, 'sale'>;
@@ -244,15 +245,16 @@ export const saleDetailInclude = {
   },
   salePayments: {
     where: { isDeleted: false },
-    include: { paymentMethod: { select: { id: true, name: true, type: true } }, shift: { select: { status: true } } },
+    include: { paymentMethod: { select: { id: true, name: true, type: true } }, shift: { select: { status: true, openedById: true } } },
     orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.SaleInclude;
 
 export type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleDetailInclude }>;
 
-export type SaleDetail = SaleWithRelations &
+export type SaleDetail = Omit<SaleWithRelations, 'salePayments'> &
   SaleBalance & {
+    salePayments: (SaleWithRelations['salePayments'][number] & { lockReason: string | null })[];
     cashInClosedShifts: Prisma.Decimal;
   };
 
@@ -266,5 +268,9 @@ export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<Sa
     )
     .reduce((sum, payment) => sum.plus(payment.amount), sale.total.minus(sale.total));
   const collected = sale.salePayments.filter((payment) => payment.paymentMethod.type !== 'CREDIT');
-  return { ...sale, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts };
+  const salePayments = sale.salePayments.map((payment) => ({
+    ...payment,
+    lockReason: paymentLockReason(actor, payment.shift),
+  }));
+  return { ...sale, salePayments, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts };
 }
