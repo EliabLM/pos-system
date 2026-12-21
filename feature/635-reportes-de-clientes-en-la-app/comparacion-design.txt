@@ -1,0 +1,12 @@
+Comparación con el Design (pantallas de clientes del spec #622).
+
+Igual: título y descripción, filtros, tienda y rango, tarjetas, barras de los 10 mejores, distribución por
+segmento y por actividad, gráfica de ingresos por segmento, gráfica de cohorte y listas en vez de tablas.
+
+Distinto, a propósito:
+- Frecuencia con dos decimales y retención/abandono con hasta dos, como la web (el Design usa uno).
+- Retención tiene además la lista de segmentos de actividad (promedio gastado y días), que la web muestra.
+- Las cohortes muestran Mes 0 a Mes 5 transcurridos, sin las etiquetas de color del Design.
+- Segmentos pone el Total como última fila de la lista, no en el encabezado.
+- Retención empieza el 20 dic 2025, como la web (el Design dice 21 dic).
+- El Total clientes de Segmentos son los clientes que compraron, como en la web (el Design muestra 146).
