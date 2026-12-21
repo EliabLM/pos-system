@@ -62,6 +62,20 @@ describe('lista de usuarios', () => {
     expect(api.memberQueries.at(-1)?.get('status')).toBe('active');
   });
 
+  it('abre en Usuarios; Nuevo vendedor solo está en la pestaña Vendedores', async () => {
+    await openTeam();
+    await screen.findByRole('button', { name: 'Lucía Vargas' });
+    expect(screen.getByRole('tab', { name: 'Usuarios' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Nuevo vendedor' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Vendedores' }));
+    expect(await screen.findByRole('button', { name: 'Nuevo vendedor' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Usuarios' }));
+    expect(await screen.findByRole('button', { name: 'Lucía Vargas' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Nuevo vendedor' })).toBeNull());
+  });
+
   it('filtra por inactivos y todos', async () => {
     await openTeam();
     await screen.findByRole('button', { name: 'Lucía Vargas' });
