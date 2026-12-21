@@ -74,9 +74,10 @@ export interface SellerListItem {
   id: string;
   name: string;
   isActive: boolean;
+  hasAccount: boolean;
 }
 
-const sellerSelect = { id: true, name: true, isActive: true } satisfies Prisma.SellerSelect;
+const sellerSelect = { id: true, name: true, isActive: true, userId: true } satisfies Prisma.SellerSelect;
 
 export function findActiveSellers(db: CatalogDb, actor: Actor) {
   return db.seller.findMany({
@@ -120,7 +121,7 @@ export async function listSellers(
     orderBy: [...byName],
     take: page.limit + 1,
   });
-  return toPage(rows, page, nameKey, (row) => row);
+  return toPage(rows, page, nameKey, ({ userId, ...row }) => ({ ...row, hasAccount: userId !== null }));
 }
 
 export interface TaxonomyListItem {

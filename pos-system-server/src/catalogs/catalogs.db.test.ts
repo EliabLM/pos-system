@@ -182,7 +182,7 @@ describe('catálogos de venta por HTTP', () => {
   it('un vendedor trae su nombre', async () => {
     const res = await list(SELLERS, alpha.admin.email, { search: 'ana' });
 
-    expect(res.body.data).toEqual([{ id: expect.any(String), name: 'Ana', isActive: true }]);
+    expect(res.body.data).toEqual([{ id: expect.any(String), name: 'Ana', isActive: true, hasAccount: false }]);
   });
 
   describe('tiendas', () => {

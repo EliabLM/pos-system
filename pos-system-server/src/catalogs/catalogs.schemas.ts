@@ -8,7 +8,15 @@ export const paymentMethod = component(
   z.object({ id: z.string(), name: z.string(), type: paymentType, isActive: z.boolean() }),
 );
 
-export const seller = component('Seller', z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }));
+export const seller = component(
+  'Seller',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    isActive: z.boolean(),
+    hasAccount: z.boolean().describe('Es el vendedor propio de una cuenta: se administra desde Usuarios'),
+  }),
+);
 
 const taxonomy = () =>
   z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), isActive: z.boolean() });
