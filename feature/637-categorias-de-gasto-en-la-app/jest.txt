@@ -1,0 +1,22 @@
+$ jest src/features/expenses src/features/more (con tsc --noEmit y eslint . sin errores)
+Test Suites: 3 passed, 3 total
+Tests:       45 passed, 45 total
+Snapshots:   0 total
+Time:        21.645 s, estimated 60 s
+Ran all test suites matching src/features/expenses|src/features/more.
+
+Casos nuevos (expense-categories.test.tsx):
+- lista todas, marca las desactivadas y explica la regla
+- el administrador que llega a la ruta no ve nada ni pide categorías
+- agrega una sin clave de idempotencia, limpia el campo y avisa
+- no envía un nombre vacío
+- un nombre repetido muestra el mensaje de la web y conserva lo escrito
+- sin red avisa y conserva lo escrito
+- renombra en la misma lista
+- renombrar a un nombre repetido lo dice sin cerrar, y se puede cancelar
+- desactiva y activa
+- una desactivada ya no sale al registrar un gasto
+- borrar pide confirmación y quita la categoría sin gastos
+- con gastos no se borra: dice el motivo de la web y ofrece desactivarla
+- sin categorías lo dice
+- si no cargan, lo dice y deja reintentar
