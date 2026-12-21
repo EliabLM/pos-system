@@ -1,0 +1,15 @@
+Consulta: SELECT p.name, p.current_stock AS stock, m.quantity, m.previous_stock, m.new_stock, m.reason FROM stock_movements m JOIN products p ON p.id=m.product_id WHERE p.name='Producto B' ORDER BY m.created_at
+
+    name    | stock | quantity | previous_stock | new_stock |     reason      
+------------+-------+----------+----------------+-----------+-----------------
+ Producto B |    49 |        1 |             50 |        49 | Venta SC-000001
+(1 row)
+
+Consulta: SELECT metadata->>'event' AS evento, action, old_values->>'newStock' AS stock_borrado, old_values->>'currentStock' AS antes, new_values->>'currentStock' AS despues FROM audit_logs WHERE metadata->>'event'='stock_movement.deleted' ORDER BY sequence
+
+         evento         | action | stock_borrado | antes | despues 
+------------------------+--------+---------------+-------+---------
+ stock_movement.deleted | DELETE | 55            | 55    | 49
+ stock_movement.deleted | DELETE | 55            | 55    | 49
+(2 rows)
+
