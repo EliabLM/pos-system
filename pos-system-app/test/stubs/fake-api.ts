@@ -19,6 +19,7 @@ import type {
   Member,
   Product,
   ProductDetail,
+  ProductRequest,
   Purchase,
   PurchaseSummary,
   RecordExpenseRequest,
@@ -43,6 +44,12 @@ export interface Taxon {
   name: string;
   isActive: boolean;
 }
+
+export interface UnitTaxon extends Taxon {
+  abbreviation: string;
+}
+
+export const unitTaxon = (name: string, abbreviation: string): UnitTaxon => ({ ...taxon(name), abbreviation });
 
 export const taxon = (name: string): Taxon => ({ id: `t-${name}`, name, isActive: true });
 
@@ -91,6 +98,10 @@ export function fakeApi() {
     rejectUploads: null as { status: number; detail: string } | null,
     categories: [] as Taxon[],
     brands: [] as Taxon[],
+    unitMeasures: [] as UnitTaxon[],
+    productRequests: [] as { key: string | null; body: ProductRequest }[],
+    dropNextProductAnswer: false,
+    refuseNextProduct: null as number | null,
     classification: {} as Record<string, { categoryId?: string; brandId?: string }>,
     taxonQueries: [] as URLSearchParams[],
     pageSize: 20,
@@ -965,6 +976,15 @@ export function fakeApi() {
         );
         return Response.json(saved);
       }
+      if (pathname === '/api/v1/products' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return createProduct(request);
+      }
+      if (pathname === '/api/v1/unit-measures') {
+        if (!valid) return problem(401, 'No autenticado');
+        return page(api.unitMeasures, new URL(request.url).searchParams, api.taxonPageSize);
+      }
       if (pathname === '/api/v1/products') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.failProducts) return problem(500, 'Error interno');
@@ -992,6 +1012,49 @@ export function fakeApi() {
       return problem(404, 'La ruta no existe');
     },
   };
+  async function createProduct(request: Request) {
+    const body = (await request.json()) as ProductRequest;
+    api.productRequests.push({ key: request.headers.get('idempotency-key'), body });
+    if (api.refuseNextProduct) {
+      const status = api.refuseNextProduct;
+      api.refuseNextProduct = null;
+      return problem(status, 'No se puede ahora');
+    }
+    const taken = (code: 'sku' | 'barcode') => body[code] && [...api.details.values()].some((item) => item[code] === body[code]);
+    if (taken('barcode')) return problem(409, 'Ya existe un producto con ese código de barras en la organización');
+    if (taken('sku')) return problem(409, 'Ya existe un producto con ese SKU en la organización');
+    const pick = <Item extends { id: string }>(items: Item[], id: string | null | undefined) =>
+      items.find((item) => item.id === id) ?? null;
+    const saved: ProductDetail = {
+      id: `p-nuevo-${++next}`,
+      name: body.name,
+      description: body.description ?? null,
+      sku: body.sku ?? null,
+      barcode: body.barcode ?? null,
+      salePrice: body.salePrice,
+      costPrice: body.costPrice,
+      currentStock: body.currentStock ?? 0,
+      minStock: body.minStock ?? 0,
+      isActive: true,
+      imageUrl: body.imageKey ? `https://api.pos.test/api/v1/images/${body.imageKey}` : null,
+      category: pick(api.categories, body.categoryId),
+      brand: pick(api.brands, body.brandId),
+      unitMeasure: pick(api.unitMeasures, body.unitMeasureId),
+      alcoholGrade: body.alcoholGrade ?? null,
+      volume: body.volume ?? null,
+      size: body.size ?? null,
+      color: body.color ?? null,
+      model: body.model ?? null,
+    };
+    api.details.set(saved.id, saved);
+    api.products = [...api.products, saved];
+    if (api.dropNextProductAnswer) {
+      api.dropNextProductAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
+    return Response.json(saved, { status: 201 });
+  }
   function moveStock(productId: string, next: (stock: number) => number) {
     const found = api.details.get(productId);
     const previousStock = found?.currentStock ?? 0;

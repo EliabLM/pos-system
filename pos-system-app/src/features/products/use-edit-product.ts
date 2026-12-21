@@ -10,7 +10,7 @@ import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 const patchProduct = (id: string, body: UpdateProductRequest) =>
   unwrap(api.PATCH('/api/v1/products/{id}', { params: { path: { id } }, body }));
 
-function showSaved(product: ProductDetail) {
+export function showSaved(product: ProductDetail) {
   queryClient.setQueryData(['product', product.id], product);
   void queryClient.invalidateQueries({ queryKey: ['products'] });
 }
@@ -18,22 +18,33 @@ function showSaved(product: ProductDetail) {
 export const useChangePrice = (id: string) =>
   useMutation({ mutationFn: (salePrice: number) => patchProduct(id, { salePrice }), onSuccess: showSaved });
 
-export function useChangePhoto(id: string) {
+export function useUploadedPhoto() {
   const uploaded = useRef<{ uri: string; key: string } | null>(null);
-  return useMutation({
-    mutationFn: async (uri: string) => {
+  return {
+    async keyOf(uri: string) {
       if (uploaded.current?.uri !== uri) {
         const { key } = await uploadImage(api, new File(uri));
         uploaded.current = { uri, key };
       }
-      return patchProduct(id, { imageKey: uploaded.current.key });
+      return uploaded.current.key;
     },
-    onSuccess: (product) => {
+    forget() {
       uploaded.current = null;
-      showSaved(product);
     },
-    onError: (error) => {
+    forgetIfRefused(error: Error) {
       if (error instanceof ApiClientError && !isOutcomeUnknown(error)) uploaded.current = null;
     },
+  };
+}
+
+export function useChangePhoto(id: string) {
+  const uploaded = useUploadedPhoto();
+  return useMutation({
+    mutationFn: async (uri: string) => patchProduct(id, { imageKey: await uploaded.keyOf(uri) }),
+    onSuccess: (product) => {
+      uploaded.forget();
+      showSaved(product);
+    },
+    onError: uploaded.forgetIfRefused,
   });
 }

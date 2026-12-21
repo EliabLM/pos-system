@@ -17,6 +17,7 @@ export function SelectField({
   footnote,
   disabled = false,
   invalid = false,
+  required = false,
   onChange,
 }: {
   label: string;
@@ -26,6 +27,7 @@ export function SelectField({
   footnote?: string;
   disabled?: boolean;
   invalid?: boolean;
+  required?: boolean;
   onChange: (value: string) => void;
 }) {
   const colors = useColors();
@@ -35,7 +37,10 @@ export function SelectField({
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.text }]}>
+        {label}
+        {required && <Text style={{ color: colors.destructive }}> *</Text>}
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown}`}
