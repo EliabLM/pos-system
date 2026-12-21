@@ -77,6 +77,7 @@ docs/
 
 | Documento | Descripción |
 |-----------|-------------|
+| [commits.md](./maintenance/commits.md) | Formato de commits y título del PR, líneas de 72 caracteres, excepciones y cómo arreglar el check en rojo (#654) |
 | [dependencias.md](./maintenance/dependencias.md) | Cuándo y cómo se suben las dependencias (sin Dependabot): análisis del CTO al cerrar cada spec grande |
 | [comentarios.md](./maintenance/comentarios.md) | Regla de lint que prohíbe los comentarios, directivas permitidas y cómo se baja su base (#425) |
 | [DEPENDENCIES_UPDATE.md](./maintenance/DEPENDENCIES_UPDATE.md) | Histórico: cambio de dependencias de Clerk a la autenticación propia |
