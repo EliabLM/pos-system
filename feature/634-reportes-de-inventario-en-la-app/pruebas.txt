@@ -1,12 +1,9 @@
-$ jest src/features/reports/inventory-reports src/ui/charts --verbose
-Test Suites: 2 passed, 2 total
-Tests:       33 passed, 33 total
-Snapshots:   0 total
-Time:        18.541 s
-Ran all test suites matching src/features/reports/inventory-reports|src/ui/charts.
-
 $ jest src/features/reports src/ui src/features/home src/features/more src/features/audit
 Test Suites: 7 passed, 7 total
-Tests:       132 passed, 132 total
+Tests:       146 passed, 146 total
+
+$ vitest run src/features/reports
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
 
 typecheck, lint y lint:comments: sin avisos
