@@ -14,10 +14,10 @@ import { lossWhenTyped } from './below-cost-form';
 import { price } from './format';
 import { useChangePrice } from './use-edit-product';
 
-export function PriceEditor({ product }: { product: ProductDetail }) {
+export function PriceEditor({ product, startOpen = false }: { product: ProductDetail; startOpen?: boolean }) {
   const colors = useColors();
   const change = useChangePrice(product.id);
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<string | null>(startOpen ? String(product.salePrice).replace('.', ',') : null);
   const [invalid, setInvalid] = useState(false);
 
   if (text === null) {

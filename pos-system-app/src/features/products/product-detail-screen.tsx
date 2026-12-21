@@ -21,7 +21,7 @@ const EMPTY = '—';
 
 export function ProductDetailScreen() {
   const colors = useColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, editPrice } = useLocalSearchParams<{ id: string; editPrice?: string }>();
   const product = useProduct(id);
 
   if (product.isPending) {
@@ -42,10 +42,10 @@ export function ProductDetailScreen() {
   if (!product.data) {
     return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  return <Detail product={product.data} notice={failure} />;
+  return <Detail product={product.data} notice={failure} editPrice={editPrice === '1'} />;
 }
 
-function Detail({ product, notice }: { product: ProductDetail; notice: React.ReactNode }) {
+function Detail({ product, notice, editPrice }: { product: ProductDetail; notice: React.ReactNode; editPrice: boolean }) {
   const colors = useColors();
   const owner = useKnownRole() === 'OWNER';
   const level = stockLevel(product);
@@ -104,7 +104,7 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
           <Field label="Stock mínimo" value={String(product.minStock)} />
         </View>
         {owner && <RegisterShortcuts productId={product.id} />}
-        {owner && <PriceEditor product={product} />}
+        {owner && <PriceEditor product={product} startOpen={editPrice} />}
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Field label="Categoría" value={product.category?.name ?? EMPTY} />

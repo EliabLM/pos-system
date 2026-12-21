@@ -26,6 +26,7 @@ import type {
   ProductDetail,
   ProductRequest,
   Purchase,
+  PurchaseBelowCostProduct,
   PurchaseSummary,
   RecordExpenseRequest,
   Sale,
@@ -89,7 +90,7 @@ export function fakeApi() {
   const pendingReplies = new Map<string, { body: string; pending: PendingSale }>();
   const withdrawReplies = new Map<string, PendingSale>();
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
-  const receiveReplies = new Map<string, Purchase>();
+  const receiveReplies = new Map<string, Purchase & { belowCost: PurchaseBelowCostProduct[] }>();
   const purchaseReplies = new Map<string, { body: string; purchase: Purchase }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
@@ -215,6 +216,7 @@ export function fakeApi() {
     failMovements: false,
     receiveRequests: [] as { id: string; key: string | null }[],
     dropNextReceiveAnswer: false,
+    receiveBelowCost: [] as PurchaseBelowCostProduct[],
     suppliers: [] as Supplier[],
     supplierQueries: [] as URLSearchParams[],
     supplierRequests: [] as { method: string; id: string | null; body: Partial<Supplier> | null }[],
@@ -1316,8 +1318,9 @@ export function fakeApi() {
         const found = api.purchases.find((item) => item.id === receiveId);
         if (!found) return problem(404, 'Compra no encontrada');
         if (found.status !== 'PENDING') return problem(409, 'Solo se pueden recibir compras pendientes');
-        const received: Purchase = { ...found, status: 'RECEIVED', receivedDate: '2026-12-11T15:00:00.000Z' };
-        api.purchases = api.purchases.map((item) => (item.id === received.id ? received : item));
+        const stored: Purchase = { ...found, status: 'RECEIVED', receivedDate: '2026-12-11T15:00:00.000Z' };
+        const received = { ...stored, belowCost: api.receiveBelowCost };
+        api.purchases = api.purchases.map((item) => (item.id === stored.id ? stored : item));
         for (const item of received.items) moveStock(item.productId, (stock) => stock + item.quantity);
         receiveReplies.set(key, received);
         if (api.dropNextReceiveAnswer) {
