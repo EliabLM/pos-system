@@ -34,6 +34,7 @@ describe('pestaña Más', () => {
     expect(screen.getByRole('header', { name: 'Tu negocio' })).toBeTruthy();
     const rows = screen.getAllByRole('button', { name: /^(Reportes|Gastos|Bitácora del negocio),/ });
     expect(rows.map((row) => row.props.accessibilityLabel.split(',')[0])).toEqual(['Reportes', 'Gastos', 'Bitácora del negocio']);
+    expect(screen.getByText('Ventas, inventario, financieros y clientes')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Asistentes conectados/ })).toBeNull();
   });
 
