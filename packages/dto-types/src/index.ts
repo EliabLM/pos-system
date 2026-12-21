@@ -364,7 +364,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar un vendedor. Solo el propietario; 403 si es el vendedor de una cuenta */
+        delete: operations["deleteSeller"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar un vendedor. Solo el propietario; 403 si es el vendedor de una cuenta, 409 si el nombre ya existe */
@@ -2246,6 +2247,8 @@ export interface components {
             id: string;
             name: string;
             isActive: boolean;
+            /** @description Es el vendedor propio de una cuenta: se administra desde Usuarios */
+            hasAccount: boolean;
         };
         Category: {
             id: string;
@@ -2322,6 +2325,9 @@ export interface components {
             abbreviation?: string;
             /** @description `false` lo desactiva y `true` lo reactiva */
             isActive?: boolean;
+        };
+        SellerRemoved: {
+            id: string;
         };
         UnitMeasureRemoved: {
             id: string;
@@ -6717,6 +6723,83 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del vendedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El vendedor eliminado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16090,6 +16173,7 @@ export type SalesBySellerReport = components['schemas']['SalesBySellerReport'];
 export type SalesReport = components['schemas']['SalesReport'];
 export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
+export type SellerRemoved = components['schemas']['SellerRemoved'];
 export type SellerRequest = components['schemas']['SellerRequest'];
 export type Shift = components['schemas']['Shift'];
 export type ShiftCloseResult = components['schemas']['ShiftCloseResult'];

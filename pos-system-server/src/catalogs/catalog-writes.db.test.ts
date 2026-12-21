@@ -81,7 +81,7 @@ describe('escrituras de los catálogos por HTTP', () => {
       path: `${V1}/sellers`,
       label: 'vendedores',
       input: { name: 'Marta' },
-      created: { name: 'Marta', isActive: true },
+      created: { name: 'Marta', isActive: true, hasAccount: false },
       duplicate: 'Ya existe un vendedor con ese nombre',
       notFound: 'Vendedor no encontrado',
     },
@@ -207,6 +207,63 @@ describe('escrituras de los catálogos por HTTP', () => {
 
   describe('vendedores', () => {
     const item = `${V1}/sellers/{id}`;
+
+    const create = async (name: string): Promise<string> =>
+      (await call('post', `${V1}/sellers`, alpha.owner.email, { name })).body.id;
+
+    it('el propietario elimina un vendedor sin cuenta y su nombre queda libre', async () => {
+      const id = await create('Fabio');
+
+      const res = await call('delete', item, alpha.owner.email, undefined, id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id });
+      expect(await namesOf(`${V1}/sellers`, alpha.owner.email)).not.toContain('Fabio');
+      expect((await call('delete', item, alpha.owner.email, undefined, id)).status).toBe(404);
+      expect(await db.seller.findUniqueOrThrow({ where: { id } })).toMatchObject({ isDeleted: true });
+      expect(await db.auditLog.findFirst({ where: { targetType: 'seller', targetId: id }, orderBy: { sequence: 'desc' } })).toMatchObject({
+        actorUserId: alpha.owner.id,
+        metadata: { event: 'seller.deleted', channel: 'APP' },
+      });
+      await create('Fabio');
+    });
+
+    it('ni el administrador ni otra organización lo eliminan', async () => {
+      const id = await create('Yolanda');
+
+      expect((await call('delete', item, alpha.admin.email, undefined, id)).status).toBe(403);
+      expect((await call('delete', item, beta.owner.email, undefined, id)).status).toBe(404);
+      expect(await namesOf(`${V1}/sellers`, alpha.owner.email)).toContain('Yolanda');
+    });
+
+    it('el vendedor de una cuenta no se elimina: 403', async () => {
+      const own = await db.seller.findFirstOrThrow({
+        where: { organizationId: alpha.organization.id, userId: alpha.admin.id },
+      });
+
+      const res = await call('delete', item, alpha.owner.email, undefined, own.id);
+
+      expect(res.status).toBe(403);
+      expect(res.body).toMatchObject({ detail: 'Los vendedores vinculados a una cuenta se administran desde Usuarios' });
+    });
+
+    it('la lista dice cuáles tienen cuenta', async () => {
+      const id = await create('Sin cuenta');
+      const own = await db.seller.findFirstOrThrow({
+        where: { organizationId: alpha.organization.id, userId: alpha.admin.id },
+      });
+
+      const res = await request(app)
+        .get(`${V1}/sellers`)
+        .query({ status: 'all', limit: 100 })
+        .set('cookie', await as(alpha.owner.email));
+
+      const accounts = new Map(
+        (res.body.data as { id: string; hasAccount: boolean }[]).map((row) => [row.id, row.hasAccount]),
+      );
+      expect(accounts.get(id)).toBe(false);
+      expect(accounts.get(own.id)).toBe(true);
+    });
 
     it('el vendedor de una cuenta no se edita aquí: 403', async () => {
       const own = await db.seller.findFirstOrThrow({
@@ -345,10 +402,12 @@ describe('escrituras de los catálogos por HTTP', () => {
         await unwrap(api.PATCH(`${V1}/unit-measures/{id}`, byId(unit.id))),
       ];
       const removed = await unwrap(api.DELETE(`${V1}/unit-measures/{id}`, { params: { path: { id: unit.id } } }));
+      const sold = await unwrap(api.DELETE(`${V1}/sellers/{id}`, { params: { path: { id: seller.id } } }));
       const units = await unwrap(api.GET(`${V1}/unit-measures`, { params: { query: { status: 'all' } } }));
 
       expect(edited.map((item) => item.isActive)).toEqual([false, false, false, false, false]);
       expect(removed).toEqual({ id: unit.id });
+      expect(sold).toEqual({ id: seller.id });
       expect(units.data.map((item) => item.name)).not.toContain('Del cliente');
     } finally {
       await server.close();

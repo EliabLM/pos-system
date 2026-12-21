@@ -8,6 +8,7 @@ import {
   createPaymentMethod,
   createSeller,
   createUnitMeasure,
+  deleteSeller,
   deleteUnitMeasure,
   updateBrand,
   updateCategory,
@@ -58,6 +59,7 @@ const unitMeasureChange = changes('UpdateUnitMeasureRequest', {
   isActive,
 });
 
+const sellerRemoved = component('SellerRemoved', z.object({ id: z.string() }));
 const unitMeasureRemoved = component('UnitMeasureRemoved', z.object({ id: z.string() }));
 
 const idParams = (what: string) => z.object({ id: z.uuid().describe(`Identificador ${what}`) });
@@ -79,7 +81,12 @@ const toPaymentMethod = (row: z.output<typeof paymentMethod>) => ({
   isActive: row.isActive,
 });
 
-const toSeller = ({ id, name, isActive }: z.output<typeof seller>) => ({ id, name, isActive });
+const toSeller = ({ id, name, isActive, userId }: { id: string; name: string; isActive: boolean; userId: string | null }) => ({
+  id,
+  name,
+  isActive,
+  hasAccount: userId !== null,
+});
 
 const toUnitMeasure = ({ id, name, abbreviation, isActive }: z.output<typeof unitMeasure>) => ({
   id,
@@ -212,6 +219,21 @@ export const createCatalogWriteRoutes = (actors: ActorResolver) => {
       const { id } = validate(sellerParams, req.params);
       const input = validate(sellerChange, req.body);
       return { status: 200, body: toSeller(await updateSeller(prisma, actor, id, input)) };
+    }),
+    defineRoute({
+      tag: TAG,
+      access: 'session',
+      method: 'delete',
+      path: '/sellers/:id',
+      operationId: 'deleteSeller',
+      summary: 'Eliminar un vendedor. Solo el propietario; 403 si es el vendedor de una cuenta',
+      params: sellerParams,
+      responses: { 200: { description: 'El vendedor eliminado', schema: sellerRemoved } },
+    }).handle(async (req) => {
+      const actor = await requireOwner(req);
+      const { id } = validate(sellerParams, req.params);
+      await deleteSeller(prisma, actor, id);
+      return { status: 200, body: { id } };
     }),
     defineRoute({
       ...write,
