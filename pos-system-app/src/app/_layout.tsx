@@ -380,6 +380,17 @@ function SessionGate() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="team/[id]"
+          options={{
+            headerShown: true,
+            title: 'Editar usuario',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

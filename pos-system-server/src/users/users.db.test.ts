@@ -147,6 +147,7 @@ describe('usuarios y membresías por HTTP', () => {
         email: alpha.admin.email,
         role: 'ADMIN',
         status: 'ACTIVE',
+        emailVerified: expect.any(Boolean),
         store: { id: alpha.store.id, name: alpha.store.name },
         lastLoginAt: expect.any(String),
         createdAt: expect.any(String),
@@ -275,6 +276,17 @@ describe('usuarios y membresías por HTTP', () => {
       const user = await db.user.findUniqueOrThrow({ where: { id: shared.id } });
       expect(user).toMatchObject({ name: shared.name, email: shared.email, isActive: true });
       expect((await send('patch', USER, owner, shared.id, { storeId: alpha.store.id })).status).toBe(200);
+    });
+
+    it('quien queda desactivado pierde la sesión abierta y no vuelve a entrar', async () => {
+      const { member, cookie } = await newAdmin('desactivada');
+      expect(await me(cookie)).toBe(200);
+
+      const res = await send('patch', USER, owner, member.id, { isActive: false });
+
+      expect(res.body).toMatchObject({ status: 'INACTIVE' });
+      expect([401, 403]).toContain(await me(cookie));
+      expect(await signInStatus(member.email, PASSWORD)).not.toBe(200);
     });
 
     it('rechaza un correo que ya usa otra persona', async () => {

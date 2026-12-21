@@ -105,7 +105,7 @@ function SellerDetail() {
 function AccountSeller({ seller }: { seller: Seller }) {
   const colors = useColors();
   return (
-    <SellerForm title="Vendedor" error={null}>
+    <SellerForm title="Vendedor" linked error={null}>
       <View style={styles.banner}>
         <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.text} size={18} />
         <Text style={[styles.grow, { color: colors.text }]}>
@@ -221,11 +221,13 @@ function EditSeller({ seller }: { seller: Seller }) {
 
 function SellerForm({
   title,
+  linked = false,
   error,
   footer,
   children,
 }: {
   title?: string;
+  linked?: boolean;
   error: Error | null;
   footer?: ReactNode;
   children: ReactNode;
@@ -236,9 +238,11 @@ function SellerForm({
       {title && <Stack.Screen options={{ title }} />}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.small, { color: colors.textMuted }]}>
-            El vendedor es solo un nombre: no tiene cuenta ni entra a POS.
-          </Text>
+          {!linked && (
+            <Text style={[styles.small, { color: colors.textMuted }]}>
+              El vendedor es solo un nombre: no tiene cuenta ni entra a POS.
+            </Text>
+          )}
           {error && !isDuplicate(error) && (
             <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
               {failureOf(error)}

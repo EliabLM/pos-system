@@ -52,7 +52,7 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
   {
     key: 'team',
     title: 'Equipo',
-    description: 'Vendedores de tu negocio',
+    description: 'Usuarios y vendedores',
     icon: { ios: 'person.2', android: 'group' },
     href: '/team',
     roles: ['OWNER'],

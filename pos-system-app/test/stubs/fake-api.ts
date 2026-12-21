@@ -41,6 +41,7 @@ import type {
   StockMovementDetail,
   Supplier,
   UpdateExpenseRequest,
+  UpdateMemberRequest,
   UpdateProductRequest,
   UpdateSalePaymentRequest,
 } from '@pos/dto-types';
@@ -209,6 +210,11 @@ export function fakeApi() {
     holdExports: null as Promise<void> | null,
     members: [] as Member[],
     memberQueries: [] as URLSearchParams[],
+    memberRequests: [] as { method: string; id: string; body?: unknown }[],
+    memberRefusal: null as { method: string; status: number; detail: string } | null,
+    passwordRefusal: null as string | null,
+    failMemberReads: false,
+    dropMemberAnswer: null as string | null,
     disconnectRequests: [] as { id: string; key: string | null }[],
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -302,8 +308,38 @@ export function fakeApi() {
         const query = new URL(request.url).searchParams;
         api.memberQueries.push(query);
         const status = query.get('status');
-        const found = api.members.filter((item) => (status === 'deleted' ? item.status === 'DELETED' : item.status !== 'DELETED'));
+        const wanted = status === 'active' ? 'ACTIVE' : status === 'inactive' ? 'INACTIVE' : status === 'deleted' ? 'DELETED' : null;
+        const found = api.members.filter((item) => (wanted ? item.status === wanted : item.status !== 'DELETED'));
         return page<Member>(found, query, 100);
+      }
+      const memberRoute = /^\/api\/v1\/users\/([^/]+?)(\/password)?$/.exec(pathname);
+      if (memberRoute) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const [, memberId = '', password] = memberRoute;
+        const found = api.members.find((item) => item.id === memberId && item.status !== 'DELETED');
+        if (!found) return problem(404, 'Usuario no encontrado');
+        if (request.method === 'GET') return api.failMemberReads ? problem(500, 'No pudimos leer el usuario') : Response.json(found);
+        const body = request.method === 'DELETE' ? undefined : ((await request.json()) as UpdateMemberRequest);
+        api.memberRequests.push({ method: password ? 'PASSWORD' : request.method, id: memberId, ...(body ? { body } : {}) });
+        if (api.dropMemberAnswer === request.method) throw new TypeError('Network request failed');
+        const refusal = api.memberRefusal;
+        if (refusal?.method === request.method) return problem(refusal.status, refusal.detail);
+        if (password) {
+          if (!api.passwordRefusal) return new Response(null, { status: 204 });
+          return problem(422, 'Datos inválidos', { errors: [{ field: 'password', message: api.passwordRefusal }] });
+        }
+        const { isActive, storeId, name } = body ?? {};
+        const store = api.stores.find((item) => item.id === storeId);
+        const saved: Member = {
+          ...found,
+          ...(name !== undefined ? { name } : {}),
+          ...(storeId !== undefined ? { store: store ? { id: store.id, name: store.name } : null } : {}),
+          ...(isActive !== undefined ? { status: isActive ? 'ACTIVE' : 'INACTIVE' } : {}),
+          ...(request.method === 'DELETE' ? { status: 'DELETED' as const } : {}),
+        };
+        api.members = api.members.map((item) => (item.id === memberId ? saved : item));
+        return Response.json(saved);
       }
       if (pathname === '/api/v1/audit-logs' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1439,6 +1475,7 @@ export const member = (id: string, name: string, overrides: Partial<Member> = {}
   email: `${id}@pos.test`,
   role: 'ADMIN',
   status: 'ACTIVE',
+  emailVerified: true,
   store: null,
   lastLoginAt: null,
   createdAt: '2026-01-01T00:00:00.000Z',

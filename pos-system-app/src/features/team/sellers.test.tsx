@@ -9,11 +9,14 @@ import { fakeApi, ME, PASSWORD, seller } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
+const ONLY_A_NAME = 'El vendedor es solo un nombre: no tiene cuenta ni entra a POS.';
+
 async function openTeam() {
   await signIn(ME.user.email, PASSWORD);
   await renderRouter('./src/app');
   await fireEvent.press(await screen.findByRole('button', { name: /^Más, tab/ }));
   await fireEvent.press(await screen.findByRole('button', { name: /^Equipo,/ }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Vendedores' }));
 }
 
 async function openSeller(name: string) {
@@ -98,6 +101,7 @@ describe('lista de vendedores', () => {
 describe('nuevo vendedor', () => {
   it('lo crea, vuelve a la lista y avisa', async () => {
     await openNew();
+    expect(screen.getByText(ONLY_A_NAME)).toBeTruthy();
 
     await type('  Mateo Quintero  ');
     await press('Crear vendedor');
@@ -184,5 +188,11 @@ describe('editar vendedor', () => {
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Eliminar vendedor' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
+    expect(screen.queryByText(ONLY_A_NAME)).toBeNull();
+  });
+
+  it('crear y editar uno sin cuenta dicen que es solo un nombre', async () => {
+    await openSeller('Don Fabio');
+    expect(screen.getByText(ONLY_A_NAME)).toBeTruthy();
   });
 });
