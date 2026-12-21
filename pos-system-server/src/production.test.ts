@@ -9,11 +9,12 @@ const through = (ip: string, sentByClient?: string) => ({
 });
 
 const API_LIMIT = 300;
+const LIGHT_PATH = '/api/v1/no-existe';
 
 async function fillApiLimit(app: ReturnType<typeof createApp>, ip: string): Promise<void> {
   for (let sent = 0; sent < API_LIMIT; sent += 50) {
     await Promise.all(
-      Array.from({ length: 50 }, () => request(app).get('/api/v1/openapi.json').set(through(ip))),
+      Array.from({ length: 50 }, () => request(app).get(LIGHT_PATH).set(through(ip))),
     );
   }
 }
