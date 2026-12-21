@@ -1,0 +1,8 @@
+Consulta: SELECT s.sale_number, s.status, s.notes, a.new_values->>'reason' AS motivo_bitacora, a.metadata->>'event' AS evento FROM sales s JOIN audit_logs a ON a.target_id = s.id AND a.metadata->>'event' = 'sale.cancelled' WHERE s.sale_number = 'SC-000001'
+
+ sale_number |  status   |                   notes                    |         motivo_bitacora         |     evento     
+-------------+-----------+--------------------------------------------+---------------------------------+----------------
+ SC-000001   | CANCELLED | Venta histórica sembrada                  +| El cliente devolvió los zapatos | sale.cancelled
+             |           | CANCELADO: El cliente devolvió los zapatos |                                 | 
+(1 row)
+
