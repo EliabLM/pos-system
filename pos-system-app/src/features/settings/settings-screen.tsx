@@ -37,8 +37,8 @@ function CatalogRow({ catalog, first }: { catalog: Catalog; first: boolean }) {
       style={[styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
       <IconTile
         name={icon}
-        color={tone ? colors.successText : colors.text}
-        background={tone ? colors.accentSoft : colors.page}
+        color={tone === 'accent' ? colors.successText : tone === 'destructive' ? colors.destructive : colors.text}
+        background={tone === 'accent' ? colors.accentSoft : colors.page}
       />
       <View style={styles.text}>
         <Text style={[styles.title, { color: colors.text }]}>{catalog.title}</Text>

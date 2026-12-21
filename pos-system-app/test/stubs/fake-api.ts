@@ -53,15 +53,28 @@ export interface Taxon {
   id: string;
   name: string;
   isActive: boolean;
+  description?: string | null;
 }
 
 export interface UnitTaxon extends Taxon {
   abbreviation: string;
+  productCount?: number;
 }
 
 export const unitTaxon = (name: string, abbreviation: string): UnitTaxon => ({ ...taxon(name), abbreviation });
 
 export const taxon = (name: string): Taxon => ({ id: `t-${name}`, name, isActive: true });
+
+type ListRow = { id: string; name: string; isActive: boolean; abbreviation?: string; type?: string };
+
+const LIST_KEYS = {
+  categories: 'categories',
+  brands: 'brands',
+  'unit-measures': 'unitMeasures',
+  'payment-methods': 'paymentMethods',
+} as const;
+
+type ListName = keyof typeof LIST_KEYS;
 
 export function fakeApi() {
   const sessions = new Set<string>();
@@ -121,6 +134,8 @@ export function fakeApi() {
     uploads: [] as string[],
     rejectUploads: null as { status: number; detail: string } | null,
     categories: [] as Taxon[],
+    catalogRequests: [] as { method: string; path: string; body: unknown }[],
+    unitsInUse: new Map<string, number>(),
     brands: [] as Taxon[],
     unitMeasures: [] as UnitTaxon[],
     productRequests: [] as { key: string | null; body: ProductRequest }[],
@@ -487,6 +502,12 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         return writeSeller(request, sellerWrite[1] ? decodeURIComponent(sellerWrite[1]) : null);
+      }
+      const listWrite = /^\/api\/v1\/(categories|brands|unit-measures|payment-methods)(?:\/([^/]+))?$/.exec(pathname);
+      if (listWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeList(request, listWrite[1] as ListName, listWrite[2] ? decodeURIComponent(listWrite[2]) : null);
       }
       if (pathname === '/api/v1/sellers' || pathname === '/api/v1/payment-methods') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1469,6 +1490,38 @@ export function fakeApi() {
     }
     api.stores = api.stores.map((item) => (item.id === id ? { ...item, ...body } : item));
     return Response.json(api.stores.find((item) => item.id === id));
+  }
+
+  async function writeList(request: Request, list: ListName, id: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as ListRow);
+    api.catalogRequests.push({ method: request.method, path: new URL(request.url).pathname, body });
+    const key = LIST_KEYS[list];
+    const rows: ListRow[] = api[key];
+    const found = rows.find((row) => row.id === id);
+    if (id && !found) return problem(404, 'No encontrado');
+    if (body?.name && rows.some((row) => row.id !== id && row.name === body.name)) {
+      return problem(409, 'Ya existe un registro con ese nombre');
+    }
+    if (body?.abbreviation && rows.some((row) => row.id !== id && row.abbreviation === body.abbreviation)) {
+      return problem(409, 'Ya existe una unidad de medida con esta abreviación');
+    }
+    const save = (next: ListRow[]) => Object.assign(api, { [key]: next });
+    if (!found) {
+      const created = { isActive: true, ...body, id: `n-${body?.name}` } as ListRow;
+      save([created, ...rows]);
+      return Response.json(created, { status: 201 });
+    }
+    if (request.method === 'DELETE') {
+      const uses = api.unitsInUse.get(found.id);
+      if (uses) {
+        return problem(409, `No se puede eliminar la unidad de medida porque está siendo usada por ${uses} producto(s)`);
+      }
+      save(rows.filter((row) => row.id !== id));
+      return Response.json({ id });
+    }
+    const updated = { ...found, ...body };
+    save(rows.map((row) => (row.id === id ? updated : row)));
+    return Response.json(updated);
   }
 
   async function writeExpenseCategory(request: Request, id: string | null) {

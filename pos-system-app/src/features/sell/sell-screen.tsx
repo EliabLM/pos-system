@@ -140,7 +140,10 @@ function SaleForm() {
   if (create.isSuccess) return <SaleDone sale={create.data} onNext={startOver} />;
 
   const defaultMethod = methods.data?.find((method) => method.type === 'CASH') ?? methods.data?.[0];
-  const methodOf = (row: PaymentRow) => row.paymentMethodId ?? defaultMethod?.id ?? null;
+  const methodOf = (row: PaymentRow) => {
+    if (row.paymentMethodId === null) return defaultMethod?.id ?? null;
+    return methods.data?.some((method) => method.id === row.paymentMethodId) ? row.paymentMethodId : null;
+  };
   const total = totalOf(cart);
   const shortages = !invalid && create.error instanceof ApiClientError ? (create.error.problem.shortages ?? []) : [];
   const leftOf = new Map(shortages.map((shortage) => [shortage.productId, shortage.available]));

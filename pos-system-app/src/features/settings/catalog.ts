@@ -14,6 +14,11 @@ export interface CatalogField {
   required?: boolean;
   multiline?: boolean;
   keyboard?: 'phone-pad';
+  placeholder?: string;
+  hint?: string;
+  maxLength?: number;
+  options?: { value: string; label: string }[];
+  claimsConflict?: (message: string) => boolean;
   validate?: (value: string) => string | undefined;
 }
 
@@ -22,7 +27,9 @@ export interface Catalog<Item extends CatalogItem = CatalogItem> {
   title: string;
   intro: string;
   note?: string;
-  menu: { description: string; icon: SymbolViewProps['name']; tone?: 'accent' };
+  activeHint?: string;
+  deleteNote?: string;
+  menu: { description: string; icon: SymbolViewProps['name']; tone?: 'accent' | 'destructive' };
   queryKey: readonly string[];
   affects: readonly (readonly string[])[];
   list(cursor: string | null): Promise<{ data: Item[]; pageInfo: { nextCursor: string | null } }>;

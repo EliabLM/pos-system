@@ -165,6 +165,21 @@ describe('cobrar', () => {
     expect(api.saleRequests[0]?.body.payments).toEqual([{ paymentMethodId: 'pm-Efectivo', amount: 2500 }]);
   });
 
+  it('si el medio elegido se desactiva en Configuración, pide elegir otro y no envía la venta', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Pedro');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Transferencia, pago 1' }));
+
+    api.paymentMethods = api.paymentMethods.filter((method) => method.name !== 'Transferencia');
+    await queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Transferencia, pago 1' })).toBeNull());
+    await press('Cobrar');
+
+    expect(screen.getByText('Elige el medio de cada pago')).toBeTruthy();
+    expect(api.saleRequests).toEqual([]);
+  });
+
   it('no ofrece el medio de pago «Crédito»: la venta a crédito se elige aparte', async () => {
     await openSell();
     await add('arr', 'Arroz');

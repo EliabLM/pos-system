@@ -20,6 +20,7 @@ import { announce } from '@/features/expenses/notice';
 import { Sheet } from '@/features/products/sheet';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
+import { SelectField } from '@/ui/select';
 import { radius, useColors } from '@/ui/theme';
 import type { Catalog, CatalogField, CatalogItem, CatalogValues } from './catalog';
 import { CatalogRoute } from './catalog-route';
@@ -154,7 +155,7 @@ function EditItem({ catalog, item }: { catalog: Catalog; item: CatalogItem }) {
       {confirming && (
         <Sheet title={inUse ? 'No se puede eliminar' : catalog.texts.deleteTitle} onClose={close}>
           <Text style={{ color: colors.text }}>
-            {inUse ? remove.error?.message : `¿Estás seguro de eliminar «${item.name}»? Deja de aparecer en las listas.`}
+            {inUse ? remove.error?.message : confirmation(catalog, item.name)}
           </Text>
           {!inUse && remove.error && <Failure error={remove.error} />}
           {deactivate.error && <Failure error={deactivate.error} />}
@@ -176,6 +177,9 @@ function EditItem({ catalog, item }: { catalog: Catalog; item: CatalogItem }) {
     </Form>
   );
 }
+
+const confirmation = (catalog: Catalog, name: string) =>
+  `¿Estás seguro de eliminar «${name}»? Deja de aparecer en las listas${catalog.deleteNote ? `; ${catalog.deleteNote}` : ''}.`;
 
 interface Write {
   isPending: boolean;
@@ -212,6 +216,8 @@ function Fields({ catalog, form, write }: { catalog: Catalog; form: ReturnType<t
   const colors = useColors();
   const duplicate = statusOf(write.error) === 409;
   const { values, isActive } = form.draft;
+  const conflict = duplicate ? write.error?.message : undefined;
+  const claimant = conflict ? (catalog.fields.find((field) => field.claimsConflict?.(conflict))?.name ?? 'name') : null;
 
   return (
     <>
@@ -222,45 +228,62 @@ function Fields({ catalog, form, write }: { catalog: Catalog; form: ReturnType<t
       )}
       {write.error && !duplicate && <Failure error={write.error} />}
       {catalog.fields.map((field) => {
-        const problem = form.problem(field) ?? (field.name === 'name' && duplicate ? write.error?.message : undefined);
+        const problem = form.problem(field) ?? (field.name === claimant ? conflict : undefined);
+        const change = (next: string) => form.change({ values: { ...values, [field.name]: next } });
         return (
           <View key={field.name} style={styles.field}>
-            <Text style={[styles.label, { color: colors.text }]}>
-              {field.label}
-              {field.required && <Text style={{ color: colors.destructive }}> *</Text>}
-            </Text>
-            <TextInput
-              accessibilityLabel={field.label}
-              placeholder={field.label}
-              placeholderTextColor={colors.textMuted}
-              maxLength={MAX_LENGTH}
-              multiline={field.multiline}
-              keyboardType={field.keyboard}
-              editable={!write.isPending}
-              value={values[field.name] ?? ''}
-              onChangeText={(next) => form.change({ values: { ...values, [field.name]: next } })}
-              style={[
-                styles.input,
-                field.multiline && styles.multiline,
-                {
-                  borderColor: problem ? colors.destructive : colors.border,
-                  backgroundColor: colors.card,
-                  color: colors.text,
-                },
-              ]}
-            />
+            {field.options ? (
+              <SelectField
+                label={field.label}
+                placeholder={field.placeholder}
+                options={field.options}
+                value={values[field.name] ?? ''}
+                disabled={write.isPending}
+                invalid={Boolean(problem)}
+                required={field.required}
+                onChange={change}
+              />
+            ) : (
+              <>
+                <Text style={[styles.label, { color: colors.text }]}>
+                  {field.label}
+                  {field.required && <Text style={{ color: colors.destructive }}> *</Text>}
+                </Text>
+                <TextInput
+                  accessibilityLabel={field.label}
+                  placeholder={field.placeholder ?? field.label}
+                  placeholderTextColor={colors.textMuted}
+                  maxLength={field.maxLength ?? MAX_LENGTH}
+                  multiline={field.multiline}
+                  keyboardType={field.keyboard}
+                  editable={!write.isPending}
+                  value={values[field.name] ?? ''}
+                  onChangeText={change}
+                  style={[
+                    styles.input,
+                    field.multiline && styles.multiline,
+                    {
+                      borderColor: problem ? colors.destructive : colors.border,
+                      backgroundColor: colors.card,
+                      color: colors.text,
+                    },
+                  ]}
+                />
+              </>
+            )}
             {problem && (
               <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>
                 {problem}
               </Text>
             )}
+            {field.hint && <Text style={[styles.small, { color: colors.textMuted }]}>{field.hint}</Text>}
           </View>
         );
       })}
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.grow}>
           <Text style={[styles.strong, { color: colors.text }]}>Activo</Text>
-          <Text style={[styles.small, { color: colors.textMuted }]}>Disponible para usar</Text>
+          <Text style={[styles.small, { color: colors.textMuted }]}>{catalog.activeHint ?? 'Disponible para usar'}</Text>
         </View>
         <Switch
           accessibilityRole="switch"
