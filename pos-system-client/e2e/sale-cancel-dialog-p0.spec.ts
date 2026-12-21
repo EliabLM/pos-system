@@ -60,7 +60,17 @@ test('P0 anular venta: el diálogo no deja marcarla pagada y solo la anula', asy
 
   await row.getByRole('button', { name: 'Abrir menú de acciones' }).click();
   await page.getByRole('menuitem', { name: 'Anular venta' }).click();
-  await page.getByRole('dialog', { name: 'Anular venta' }).getByRole('button', { name: 'Anular venta' }).click();
+  const confirm = dialog.getByRole('button', { name: 'Anular venta' });
+  const reason = dialog.getByRole('textbox', { name: 'Motivo' });
+  await confirm.click();
+  await expect(dialog.getByText('Escribe el motivo')).toBeVisible();
+  await reason.fill('   ');
+  await confirm.click();
+  await expect(dialog.getByText('Escribe el motivo')).toBeVisible();
+  expect((await db.sale.findUniqueOrThrow({ where: { id: temporary.saleId } })).status).toBe('PENDING');
+
+  await reason.fill('  El cliente desistió  ');
+  await confirm.click();
   await expect(page.getByText('Venta anulada exitosamente').first()).toBeVisible();
 
   await expect
@@ -68,4 +78,7 @@ test('P0 anular venta: el diálogo no deja marcarla pagada y solo la anula', asy
     .toBe('CANCELLED');
   const log = await db.auditLog.findMany({ where: { targetId: temporary.saleId, metadata: { path: ['event'], equals: 'sale.cancelled' } } });
   expect(log).toHaveLength(1);
+  expect(log[0].newValues).toMatchObject({ reason: 'El cliente desistió' });
+  const { notes } = await db.sale.findUniqueOrThrow({ where: { id: temporary.saleId } });
+  expect(notes).toBe('\nCANCELADO: El cliente desistió');
 });

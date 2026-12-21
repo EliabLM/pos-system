@@ -5,6 +5,11 @@ import { businessDayKey, businessDayStart } from '@pos/core/business-day';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
 import { runIdempotent } from '@pos/core/idempotency';
+import {
+  CANCEL_REASON_MAX_LENGTH,
+  CANCEL_REASON_REQUIRED_MESSAGE,
+  CANCEL_REASON_TOO_LONG_MESSAGE,
+} from '@pos/core/cancel-reason';
 import { cancelSale } from '@pos/core/sale-cancel';
 import { createSaleApprovingShortages } from '@pos/core/pending-sales';
 import { findSale, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
@@ -196,10 +201,10 @@ const cancelRequest = component(
   'CancelSaleRequest',
   z.strictObject({
     reason: z
-      .string('Escribe el motivo')
+      .string(CANCEL_REASON_REQUIRED_MESSAGE)
       .trim()
-      .min(1, 'Escribe el motivo')
-      .max(500, 'No puede superar 500 caracteres')
+      .min(1, CANCEL_REASON_REQUIRED_MESSAGE)
+      .max(CANCEL_REASON_MAX_LENGTH, CANCEL_REASON_TOO_LONG_MESSAGE)
       .describe('Por qué se anula; queda en las notas de la venta y en la auditoría'),
   }),
 );

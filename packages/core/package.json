@@ -21,6 +21,7 @@
     "./auth/options": "./dist/adapters/auth/options.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",
+    "./cancel-reason": "./dist/domain/cancel-reason.js",
     "./cash-registers": "./dist/adapters/prisma/cash-registers.js",
     "./catalog-writes": "./dist/adapters/prisma/catalog-writes.js",
     "./catalogs": "./dist/adapters/prisma/catalogs.js",

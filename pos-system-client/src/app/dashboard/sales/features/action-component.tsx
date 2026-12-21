@@ -9,6 +9,7 @@ import {
 import { Sale } from '@pos/core/prisma/browser';
 import type { Serialized } from '@/interfaces';
 import Swal from 'sweetalert2';
+import { CANCEL_REASON_MAX_LENGTH } from '@pos/core/cancel-reason';
 import { toast } from 'sonner';
 import { useCancelSale } from '@/hooks/useSales';
 import { useStore } from '@/store';
@@ -85,8 +86,9 @@ export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {
         title: '¿Anular venta?',
         text: '¿Estás seguro de que deseas anular esta venta?',
         input: 'textarea',
-        inputLabel: 'Razón de anulación (opcional)',
-        inputPlaceholder: 'Ingresa la razón de la anulación...',
+        inputLabel: 'Motivo',
+        inputPlaceholder: 'Por qué se anula',
+        inputAttributes: { maxlength: String(CANCEL_REASON_MAX_LENGTH) },
         confirmButtonText: 'Sí, anular',
         cancelButtonText: 'No, mantener',
         showCancelButton: true,

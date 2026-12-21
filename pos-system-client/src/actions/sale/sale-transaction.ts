@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient, Sale } from '@pos/core/prisma/client';
 import { ActionResponse, CreateSaleResponse } from '@/interfaces';
 import type { Actor } from '@/lib/auth/actor';
+import { cancelReasonError } from '@pos/core/cancel-reason';
 import { RuleError } from '@pos/core/errors';
 import { createSaleApprovingShortages } from '@pos/core/pending-sales';
 import { cancelSale } from '@pos/core/sale-cancel';
@@ -64,16 +65,15 @@ export const cancelSaleForActor = async (
   db: PrismaClient,
   actor: Actor,
   saleId: string,
-  reason?: string
+  reason: string
 ): Promise<ActionResponse<Sale | null>> => {
   const id = idSchema.safeParse(saleId);
   if (!id.success) return invalidInput('ID de venta es requerido');
-  if (reason !== undefined && (typeof reason !== 'string' || reason.length > 1000)) {
-    return invalidInput('Motivo de cancelación inválido');
-  }
+  const reasonError = cancelReasonError(reason);
+  if (reasonError) return invalidInput(reasonError);
   try {
     const cancelledSale = await db.$transaction(async (tx) => {
-      await cancelSale(tx, actor, id.data, { reason });
+      await cancelSale(tx, actor, id.data, { reason: reason.trim() });
       return tx.sale.findUnique({ where: { id: id.data }, include: saleInclude });
     }, TRANSACTION_OPTIONS);
     return { status: 200, message: 'Venta cancelada exitosamente', data: cancelledSale };

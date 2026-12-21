@@ -125,7 +125,7 @@ export const useCancelSale = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ saleId, reason }: { saleId: string; reason?: string }) => {
+    mutationFn: async ({ saleId, reason }: { saleId: string; reason: string }) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
