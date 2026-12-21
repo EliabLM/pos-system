@@ -359,6 +359,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="team/invite"
+          options={{
+            headerShown: true,
+            title: 'Invitar',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="team/sellers/new"
           options={{
             headerShown: true,
