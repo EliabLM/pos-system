@@ -25,7 +25,7 @@ function Content({ data: { summary, segments } }: { data: SegmentsData }) {
   return (
     <>
       <Stats>
-        <Stat wide label="Total clientes" value={customers(summary.activeCustomers)} />
+        <Stat wide label="Clientes con compras" value={customers(summary.activeCustomers)} />
         <Stat label="Ingresos totales" value={price.format(revenue)} />
         <Stat label="Valor promedio" value={price.format(summary.averagePurchaseValue)} />
       </Stats>

@@ -158,7 +158,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
         ) : summary ? (
           <div className="grid gap-4 @min-[50rem]:grid-cols-3">
             <KpiCard
-              title="Total Clientes"
+              title="Clientes con compras"
               value={summary.activeCustomers}
               icon={<IconUsers className="size-5" />}
               suffix=" clientes"

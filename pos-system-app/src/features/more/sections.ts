@@ -17,7 +17,7 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
   {
     key: 'reports',
     title: 'Reportes',
-    description: 'Ventas por producto, categoría, método de pago y vendedor',
+    description: 'Ventas, inventario, financieros y clientes',
     icon: { ios: 'chart.bar', android: 'bar_chart' },
     tone: 'accent',
     href: '/reports',
