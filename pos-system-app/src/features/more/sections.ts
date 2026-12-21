@@ -11,6 +11,7 @@ export interface MoreSection {
 }
 
 export const BUSINESS_SECTIONS: readonly MoreSection[] = [
+  { key: 'expenses', title: 'Gastos', description: 'Lo que pagas por operar el negocio', href: '/expenses', roles: ['OWNER'] },
   { key: 'audit', title: 'Bitácora del negocio', description: 'Quién hizo qué y cuándo', href: '/audit', roles: ['OWNER'] },
 ];
 

@@ -6,14 +6,19 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   loading?: boolean;
-  variant?: 'primary' | 'outline';
+  variant?: 'primary' | 'outline' | 'destructive' | 'danger';
   accessibilityLabel?: string;
 }
 
 export function Button({ title, onPress, loading = false, variant = 'primary', accessibilityLabel }: ButtonProps) {
   const colors = useColors();
-  const outline = variant === 'outline';
-  const color = outline ? colors.text : colors.primaryText;
+  const looks = {
+    primary: { color: colors.primaryText, box: { backgroundColor: colors.primary } },
+    outline: { color: colors.text, box: { borderWidth: 1, borderColor: colors.border } },
+    destructive: { color: colors.destructiveText, box: { backgroundColor: colors.destructive } },
+    danger: { color: colors.destructive, box: { borderWidth: 1, borderColor: colors.destructive } },
+  };
+  const { color, box } = looks[variant];
 
   return (
     <Pressable
@@ -24,7 +29,7 @@ export function Button({ title, onPress, loading = false, variant = 'primary', a
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        outline ? { borderWidth: 1, borderColor: colors.border } : { backgroundColor: colors.primary },
+        box,
         (pressed || loading) && styles.dimmed,
       ]}>
       {loading && <ActivityIndicator color={color} />}

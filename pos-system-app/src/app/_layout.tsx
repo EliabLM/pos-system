@@ -161,6 +161,50 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="expenses/index"
+          options={{
+            headerShown: true,
+            title: 'Gastos',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="expenses/new"
+          options={{
+            headerShown: true,
+            title: 'Registrar gasto',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="expenses/[id]"
+          options={{
+            headerShown: true,
+            title: 'Gasto',
+            headerBackTitle: 'Gastos',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="expenses/edit/[id]"
+          options={{
+            headerShown: true,
+            title: 'Editar gasto',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="purchases/index"
           options={{
             headerShown: true,
