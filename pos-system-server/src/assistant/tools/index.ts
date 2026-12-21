@@ -6,6 +6,7 @@ import {
   prepareDepositTool,
   prepareOpeningTool,
   preparePaymentTool,
+  prepareReceiptTool,
   prepareSaleTool,
   prepareWithdrawalTool,
 } from './operations.js';
@@ -34,5 +35,6 @@ export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
   prepareDepositTool as unknown as AnyAssistantTool,
   prepareWithdrawalTool as unknown as AnyAssistantTool,
   prepareDecisionTool as unknown as AnyAssistantTool,
+  prepareReceiptTool as unknown as AnyAssistantTool,
   confirmTool as unknown as AnyAssistantTool,
 ];

@@ -185,7 +185,7 @@ estructurados, en COP y hora de Bogotá. Las reglas son las del núcleo, las mis
 | `ventas_de_hoy` | `store` (nombre, opcional); `limit` (20, máx. 50), `cursor` | Total del día sin anuladas, lo cobrado por medio de pago, lo que quedó a crédito y la lista de ventas. El administrador, solo su tienda; el propietario, todas o la que nombre. |
 | `resumen_ventas` | `from`, `to` (AAAA-MM-DD; sin ellas, este mes hasta hoy; máx. 366 días), `groupBy` (`product`, por defecto; `seller`; `payment_method`), `store`; `limit` (10, máx. 50) | Solo el propietario (#364): total, número de ventas, venta promedio, unidades, utilidad y el desglose. Las cifras de `/api/v1/reports/sales`; por medio de pago cuenta lo cobrado en el periodo, abonos incluidos. |
 | `alertas_stock` | `store`; `limit` (20, máx. 50) | Las alertas de `/api/v1/dashboard/stock-alerts` (#364): severidad, ventas por día y días hasta agotarse. El stock es de la organización; el ritmo de venta, de la tienda del administrador (o la que nombre el propietario). |
-| `compras_pendientes` | `limit` (10, máx. 20), `cursor` | Solo el propietario (#364): compras sin recibir, de la más reciente a la más antigua, con proveedor, productos y total. |
+| `compras_pendientes` | `limit` (10, máx. 20), `cursor` | Solo el propietario (#364): compras sin recibir, de la más reciente a la más antigua, con proveedor, productos, total e id (para `preparar_recepcion`, #727). |
 | `ventas_por_aprobar` | `status` (opcional: `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `ALL`), `store`; `limit` (10, máx. 20), `cursor` | Ventas sin stock enviadas a aprobación (#335), con productos, pagos propuestos y lo que falta. El propietario, por defecto las pendientes de todas las tiendas; el administrador, en qué quedaron las que envió desde su tienda. |
 
 ### Herramientas que escriben (#334)
@@ -200,6 +200,7 @@ escriben (anotadas de solo lectura) y devuelven el resumen y una clave; solo `co
 | `preparar_apertura` | `cashRegister` (opcional: la única libre), `base` | Apertura con el último cierre de la caja como referencia. |
 | `preparar_ingreso`, `preparar_retiro` | `amount`, `reason` | Movimiento de caja del turno abierto. |
 | `preparar_aprobacion` | `pendingSale` (id de `ventas_por_aprobar`), `decision` (`APPROVE` o `REJECT`) | Solo el propietario (#335): aprobar (con la Entrada automática por producto) o rechazar una venta pendiente. |
+| `preparar_recepcion` | `purchase` (id de `compras_pendientes`) | Solo el propietario (#727): recibir una compra pendiente. La vista previa valida con `receivePurchase` en una transacción que se revierte y no cambia compra, stock ni costo. Al confirmar, `confirmar` responde `kind: received` con lo que entró y `belowCost`: los productos de la compra con Precio bajo el costo (costo promedio nuevo, precio, pérdida por unidad y si ya lo estaban), los mismos de `@pos/core` que devuelve `POST /purchases/{id}/receive`; sin ninguno, no los menciona. La Bitácora guarda `purchase.received` con el canal `ASSISTANT`. |
 | `confirmar` | `key` | Registra lo preparado; misma clave, mismo resultado sin escribir de nuevo. |
 
 - **Credencial:** la cookie de sesión que emite la propia API (`pos-api.session_token`), que
