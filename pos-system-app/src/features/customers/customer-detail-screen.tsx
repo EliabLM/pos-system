@@ -1,13 +1,16 @@
 import type { CustomerDetail } from '@pos/dto-types';
-import { useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
+import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { CustomerActions, InactiveBanner } from './customer-actions';
 import { CustomerBalanceSection } from './customer-balance';
-import { documentTypeLabel, fullName } from './format';
+import { documentTypeLabel, fullName, initials } from './format';
 import { useCustomer } from './use-customer';
 
 const EMPTY = '—';
@@ -38,31 +41,60 @@ export function CustomerDetailScreen() {
   return <Detail customer={customer.data} notice={failure} />;
 }
 
+function EditButton({ id }: { id: string }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Editar"
+      onPress={() => router.push({ pathname: '/customers/edit/[id]', params: { id } })}
+      style={styles.edit}>
+      <Text style={[styles.editText, { color: colors.primary }]}>Editar</Text>
+    </Pressable>
+  );
+}
+
 function Detail({ customer, notice }: { customer: CustomerDetail; notice: ReactNode }) {
   const colors = useColors();
+  const owner = useKnownRole() === 'OWNER';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.content}>
-      {notice}
-      <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
-        {fullName(customer)}
-      </Text>
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <Stack.Screen options={{ headerRight: owner ? () => <EditButton id={customer.id} /> : undefined }} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {notice}
+        <View style={styles.person}>
+          <View style={[styles.avatar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.initials, { color: colors.text }]}>{initials(customer)}</Text>
+          </View>
+          <View style={styles.who}>
+            <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+              {fullName(customer)}
+            </Text>
+            {!customer.isActive && <Text style={[styles.inactive, { color: colors.textMuted }]}>Inactivo</Text>}
+          </View>
+        </View>
+        {!customer.isActive && <InactiveBanner />}
 
-      <CustomerBalanceSection customerId={customer.id} />
+        <CustomerBalanceSection customerId={customer.id} />
 
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Field label="Tipo de documento" value={documentTypeLabel(customer.documentType) ?? EMPTY} />
-        <Field label="Documento" value={customer.document ?? EMPTY} />
-      </View>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Field label="Tipo de documento" value={documentTypeLabel(customer.documentType) ?? EMPTY} />
+          <Field label="Documento" value={customer.document ?? EMPTY} />
+        </View>
 
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Field label="Teléfono" value={customer.phone ?? EMPTY} />
-        <Field label="Correo" value={customer.email ?? EMPTY} />
-        <Field label="Dirección" value={customer.address ?? EMPTY} />
-        <Field label="Ciudad" value={customer.city ?? EMPTY} />
-        <Field label="Departamento" value={customer.department ?? EMPTY} />
-      </View>
-    </ScrollView>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Field label="Teléfono" value={customer.phone ?? EMPTY} />
+          <Field label="Correo" value={customer.email ?? EMPTY} />
+          <Field label="Dirección" value={customer.address ?? EMPTY} />
+          <Field label="Ciudad" value={customer.city ?? EMPTY} />
+          <Field label="Departamento" value={customer.department ?? EMPTY} />
+        </View>
+
+        {owner && <CustomerActions customer={customer} />}
+      </ScrollView>
+      <Notice />
+    </View>
   );
 }
 
@@ -82,7 +114,14 @@ const styles = StyleSheet.create({
   message: { padding: 24, gap: 16 },
   messageText: { fontSize: 14 },
   content: { padding: 16, gap: 12 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontSize: 18, fontWeight: '600' },
+  who: { flex: 1, gap: 2 },
   name: { fontSize: 20, fontWeight: '600' },
+  inactive: { fontSize: 13 },
+  edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  editText: { fontSize: 16, fontWeight: '500' },
   card: { borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 12, paddingVertical: 4 },
   field: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 8 },
   label: { fontSize: 14 },

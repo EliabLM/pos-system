@@ -10,13 +10,13 @@ function TabIcon({ name, color, size }: { name: SymbolViewProps['name']; color: 
   return <SymbolView name={name} tintColor={color} size={size} />;
 }
 
-function NewProductButton() {
+function NewButton({ label, href }: { label: string; href: '/products/new' | '/customers/new' }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Nuevo producto"
-      onPress={() => router.push('/products/new')}
+      accessibilityLabel={label}
+      onPress={() => router.push(href)}
       style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
       <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '500' }}>+ Nuevo</Text>
     </Pressable>
@@ -48,7 +48,7 @@ export default function TabsLayout() {
         name="products"
         options={{
           title: 'Productos',
-          headerRight: owner ? () => <NewProductButton /> : undefined,
+          headerRight: owner ? () => <NewButton label="Nuevo producto" href="/products/new" /> : undefined,
           tabBarIcon: (props) => <TabIcon name={{ ios: 'shippingbox', android: 'inventory_2' }} {...props} />,
         }}
       />
@@ -64,6 +64,7 @@ export default function TabsLayout() {
         name="customers"
         options={{
           title: 'Clientes',
+          headerRight: () => <NewButton label="Nuevo cliente" href="/customers/new" />,
           tabBarIcon: (props) => <TabIcon name={{ ios: 'person.2', android: 'group' }} {...props} />,
         }}
       />

@@ -73,6 +73,28 @@ function SessionGate() {
           })}
         />
         <Stack.Screen
+          name="customers/new"
+          options={{
+            headerShown: true,
+            title: 'Nuevo cliente',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="customers/edit/[id]"
+          options={{
+            headerShown: true,
+            title: 'Editar cliente',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="customers/[id]"
           options={{
             headerShown: true,

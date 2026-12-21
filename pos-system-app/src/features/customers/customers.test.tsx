@@ -32,8 +32,8 @@ describe('pestaña Clientes', () => {
 
     expect(await screen.findByText('Ana Ruiz')).toBeTruthy();
     expect(screen.getByText('Carlos Gómez')).toBeTruthy();
-    expect(screen.getByText('CC 1020304050')).toBeTruthy();
-    expect(screen.getByText('3001234567')).toBeTruthy();
+    expect(screen.getByText('CC 1020304050 · 3001234567')).toBeTruthy();
+    expect(screen.getByText('AR')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Productos, tab/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Más, tab/ })).toBeTruthy();
   });

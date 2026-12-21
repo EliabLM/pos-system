@@ -1,8 +1,10 @@
 import type { Customer, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
+import { blankToNull } from '../../domain/optional-text.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { auditCreated, auditDeleted, auditUpdated, lockForChange, rowValues } from './bitacora.js';
+import { auditCreated, auditDeleted, auditUpdated, inTransaction, lockForChange, rowValues } from './bitacora.js';
+import { isUniqueViolation } from './unique-violation.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 
 type CustomerDb = Pick<PrismaClient, 'customer'>;
@@ -142,6 +144,26 @@ export type NewCustomer = CustomerChanges & { firstName: string; lastName: strin
 
 type CustomerWriteDb = Pick<PrismaClient, 'customer' | '$transaction'>;
 
+const OPTIONAL = ['email', 'phone', 'address', 'city', 'department', 'document', 'documentType'] as const;
+const DUPLICATE_CUSTOMER_MESSAGE = 'Ya existe un cliente con esos datos únicos';
+
+function withoutBlanks<Input extends CustomerChanges>(input: Input): Input {
+  const data = { ...input };
+  for (const field of OPTIONAL) {
+    if (data[field] !== undefined) data[field] = blankToNull(data[field]);
+  }
+  return data;
+}
+
+async function unlessDuplicate<Row>(write: () => Promise<Row>): Promise<Row> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new RuleError('CONFLICT', DUPLICATE_CUSTOMER_MESSAGE);
+    throw error;
+  }
+}
+
 const personal = { personal: CUSTOMER_PERSONAL_FIELDS };
 const customerTarget = (id: string) => ({ targetType: 'customer', targetId: id });
 const notFound = () => new RuleError('NOT_FOUND', CUSTOMER_NOT_FOUND_MESSAGE);
@@ -166,17 +188,23 @@ async function assertUniqueCustomer(
 }
 
 export async function createCustomer(
-  db: CustomerWriteDb,
+  db: CustomerWriteDb | Prisma.TransactionClient,
   actor: Actor,
   input: NewCustomer,
   include?: Prisma.CustomerInclude,
 ): Promise<Customer> {
-  await assertUniqueCustomer(db, actor, input);
-  return db.$transaction(async (tx) => {
-    const customer: Customer = await tx.customer.create({ data: { ...input, organizationId: actor.organizationId }, include });
-    await auditCreated(tx, actor, 'customer.created', customerTarget(customer.id), rowValues(customer), personal);
-    return customer;
-  });
+  const fields = withoutBlanks(input);
+  await assertUniqueCustomer(db, actor, fields);
+  return unlessDuplicate(() =>
+    inTransaction(db, async (tx) => {
+      const customer: Customer = await tx.customer.create({
+        data: { ...fields, organizationId: actor.organizationId },
+        include,
+      });
+      await auditCreated(tx, actor, 'customer.created', customerTarget(customer.id), rowValues(customer), personal);
+      return customer;
+    }),
+  );
 }
 
 async function changeCustomer(
@@ -213,6 +241,7 @@ export async function updateCustomer(
   include?: Prisma.CustomerInclude,
 ): Promise<Customer> {
   assertOwner(actor);
+  const fields = withoutBlanks(changes);
   const existing = await db.customer.findFirst({
     where: { id, organizationId: actor.organizationId, isDeleted: false },
     select: { email: true, document: true },
@@ -222,12 +251,12 @@ export async function updateCustomer(
     db,
     actor,
     {
-      email: changes.email !== existing.email ? changes.email : undefined,
-      document: changes.document !== existing.document ? changes.document : undefined,
+      email: fields.email !== existing.email ? fields.email : undefined,
+      document: fields.document !== existing.document ? fields.document : undefined,
     },
     id,
   );
-  return changeCustomer(db, actor, id, () => changes, include);
+  return unlessDuplicate(() => changeCustomer(db, actor, id, () => fields, include));
 }
 
 export async function toggleCustomerActive(

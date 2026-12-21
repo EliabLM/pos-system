@@ -2,12 +2,22 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { getCustomerBalance, type CustomerBalance } from '@pos/core/customer-balance';
-import { getCustomerDetail, listCustomers } from '@pos/core/customers';
+import {
+  createCustomer,
+  deleteCustomer,
+  getCustomerDetail,
+  listCustomers,
+  updateCustomer,
+  type CustomerDetail,
+} from '@pos/core/customers';
 import { prisma } from '@pos/core/db';
+import { runIdempotent } from '@pos/core/idempotency';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { saleSummary, toSummary } from '../sales/sales.route.js';
 import { NotFoundError } from '../shared/domain/errors.js';
+import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
 const customer = component(
@@ -67,6 +77,55 @@ const toBalance = ({ balance, sales, payments }: CustomerBalance): z.output<type
     paymentDate: payment.paymentDate.toISOString(),
   })),
 });
+
+const firstName = nameField;
+const lastName = z
+  .string()
+  .trim()
+  .min(1, 'El apellido es requerido')
+  .max(255, 'No puede superar 255 caracteres');
+
+const editableFields = {
+  firstName,
+  lastName,
+  email: optionalField,
+  phone: optionalField,
+  address: optionalField,
+  city: optionalField,
+  department: optionalField,
+  document: optionalField,
+  documentType: optionalField,
+};
+
+const createRequest = component('CreateCustomerRequest', z.strictObject(editableFields), 'Un cliente nuevo queda activo');
+
+const updateRequest = component(
+  'UpdateCustomerRequest',
+  z
+    .strictObject({ ...editableFields, isActive: z.boolean().describe('`false` lo desactiva, `true` lo reactiva') })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un cliente; lo que no se envía se queda como está',
+);
+
+const customerRemoved = component('CustomerRemoved', z.object({ id: z.string() }));
+
+const toCustomer = (row: CustomerDetail): z.output<typeof customerDetail> => ({
+  id: row.id,
+  firstName: row.firstName,
+  lastName: row.lastName,
+  email: row.email,
+  phone: row.phone,
+  document: row.document,
+  documentType: row.documentType,
+  isActive: row.isActive,
+  address: row.address,
+  city: row.city,
+  department: row.department,
+});
+
+const TAG = 'Clientes';
+const OWNER = { roles: ['OWNER'] } as const;
 
 const customerParams = z.object({ id: z.uuid().describe('Identificador del cliente') });
 
@@ -133,5 +192,59 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     const { id } = validate(customerParams, req.params);
     if (!(await getCustomerDetail(prisma, actor, id))) throw new NotFoundError('No existe ese cliente');
     return { status: 200, body: toBalance(await getCustomerBalance(prisma, actor, id)) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/customers',
+    operationId: 'createCustomer',
+    tag: TAG,
+    summary:
+      'Crear un cliente, el propietario o el administrador (como en la web). Queda activo. 409 si otro cliente tiene ese documento o ese email',
+    access: 'session',
+    body: createRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'El cliente creado', schema: customerDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const input = validate(createRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'createCustomer', payload: input }, async (tx) => ({
+      status: 201 as const,
+      body: toCustomer(await createCustomer(tx, actor, input)),
+    }));
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/customers/:id',
+    operationId: 'updateCustomer',
+    tag: TAG,
+    summary:
+      'Editar, desactivar o reactivar un cliente. A un desactivado no se le vende. Sin Idempotency-Key: repetirlo deja lo mismo. Solo el propietario',
+    access: 'session',
+    params: customerParams,
+    body: updateRequest,
+    problems: [409],
+    responses: { 200: { description: 'El cliente como quedó', schema: customerDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(customerParams, req.params);
+    const changes = validate(updateRequest, req.body);
+    return { status: 200, body: toCustomer(await updateCustomer(prisma, actor, id, changes)) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/customers/:id',
+    operationId: 'deleteCustomer',
+    tag: TAG,
+    summary: 'Eliminar un cliente sin ventas; con ventas responde 422 y se desactiva en su lugar. Solo el propietario',
+    access: 'session',
+    params: customerParams,
+    responses: { 200: { description: 'El cliente eliminado', schema: customerRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(customerParams, req.params);
+    await deleteCustomer(prisma, actor, id);
+    return { status: 200, body: { id } };
   }),
 ];
