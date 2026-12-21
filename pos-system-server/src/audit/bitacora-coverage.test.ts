@@ -416,6 +416,7 @@ const READS_AND_LOCKS = new Set([
   'stock-movements:findStockMovement',
   'stock-movements:findStockMovements',
   'stock-movements:listStockMovements',
+  'stock-movements:readStockMovement',
   'stock:lockProducts',
   'stock:movementTimes',
   'stock:stockShortages',

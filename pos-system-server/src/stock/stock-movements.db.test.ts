@@ -63,6 +63,53 @@ describe('movimientos de stock por HTTP', () => {
     await fixtures.cleanUp();
   });
 
+  const sellTwo = async (productId: string) => {
+    const organizationId = alpha.organization.id;
+    const post = async (path: string, body: object) => {
+      const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+      if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+      return res.body as { id: string };
+    };
+    const caja = await db.cashRegister.create({
+      data: { organizationId, storeId: alpha.store.id, name: `Caja ${randomUUID()}` },
+    });
+    const seller = await db.seller.create({ data: { organizationId, name: `Vendedora ${randomUUID().slice(0, 6)}` } });
+    const customer = await db.customer.create({ data: { organizationId, firstName: 'Cliente', lastName: 'Prueba' } });
+    const current = await request(app).get('/api/v1/shifts/current').set('cookie', owner);
+    if (!current.body.shift) await post('/api/v1/shifts', { cashRegisterId: caja.id, base: 0 });
+    const sale = await post('/api/v1/sales', {
+      sellerId: seller.id,
+      customerId: customer.id,
+      status: 'CREDIT',
+      dueDate: '2027-01-15',
+      items: [{ productId, quantity: 2 }],
+      payments: [],
+    });
+    return { id: sale.id, cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
+  };
+
+  const lastMovementOf = async (productId: string) => {
+    const page = await request(app).get(MOVEMENTS).query({ productId, limit: 1 }).set('cookie', owner);
+    return page.body.data[0] as { id: string };
+  };
+
+  const receivePurchase = async (productId: string) => {
+    const supplier = await db.supplier.create({
+      data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID()}` },
+    });
+    const post = async (path: string, body?: object) => {
+      const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
+      if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
+      return res.body as { id: string; purchaseNumber: string };
+    };
+    const purchase = await post('/api/v1/purchases', {
+      supplierId: supplier.id,
+      items: [{ productId, quantity: 2, unitCost: 1000 }],
+    });
+    await post(`/api/v1/purchases/${purchase.id}/receive`);
+    return purchase;
+  };
+
   describe('POST /stock-movements/entries', () => {
     it('una Entrada suma al stock y guarda el stock anterior y el nuevo', async () => {
       const productId = await newProduct(4);
@@ -481,36 +528,6 @@ describe('movimientos de stock por HTTP', () => {
       expect(await db.stockMovement.count({ where: { productId } })).toBe(1);
     });
 
-    const sellTwo = async (productId: string) => {
-      const organizationId = alpha.organization.id;
-      const post = async (path: string, body: object) => {
-        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
-        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
-        return res.body as { id: string };
-      };
-      const caja = await db.cashRegister.create({
-        data: { organizationId, storeId: alpha.store.id, name: `Caja ${randomUUID()}` },
-      });
-      const seller = await db.seller.create({ data: { organizationId, name: `Vendedora ${randomUUID().slice(0, 6)}` } });
-      const customer = await db.customer.create({ data: { organizationId, firstName: 'Cliente', lastName: 'Prueba' } });
-      const current = await request(app).get('/api/v1/shifts/current').set('cookie', owner);
-      if (!current.body.shift) await post('/api/v1/shifts', { cashRegisterId: caja.id, base: 0 });
-      const sale = await post('/api/v1/sales', {
-        sellerId: seller.id,
-        customerId: customer.id,
-        status: 'CREDIT',
-        dueDate: '2027-01-15',
-        items: [{ productId, quantity: 2 }],
-        payments: [],
-      });
-      return { id: sale.id, cancel: () => post(`/api/v1/sales/${sale.id}/cancel`, { reason: 'Error al cobrar' }) };
-    };
-
-    const lastMovementOf = async (productId: string) => {
-      const page = await request(app).get(MOVEMENTS).query({ productId, limit: 1 }).set('cookie', owner);
-      return page.body.data[0] as { id: string };
-    };
-
     it('rechaza con 409 borrar la Salida de una venta y la Entrada de su anulación, sin mover el stock', async () => {
       const productId = await newProduct(5);
       const sale = await sellTwo(productId);
@@ -546,19 +563,7 @@ describe('movimientos de stock por HTTP', () => {
 
     it('rechaza con 409 borrar la Entrada de la recepción de una compra, sin mover el stock', async () => {
       const productId = await newProduct(3);
-      const supplier = await db.supplier.create({
-        data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID()}` },
-      });
-      const post = async (path: string, body?: object) => {
-        const res = await request(app).post(path).set({ cookie: owner, 'idempotency-key': randomUUID() }).send(body);
-        if (res.status >= 300) throw new Error(`${path} ${res.status}: ${res.text}`);
-        return res.body as { id: string };
-      };
-      const purchase = await post('/api/v1/purchases', {
-        supplierId: supplier.id,
-        items: [{ productId, quantity: 2, unitCost: 1000 }],
-      });
-      await post(`/api/v1/purchases/${purchase.id}/receive`);
+      await receivePurchase(productId);
 
       const res = await remove((await lastMovementOf(productId)).id);
 
@@ -655,6 +660,101 @@ describe('movimientos de stock por HTTP', () => {
 
       expect(res.body.data.map((row: { quantity: number }) => row.quantity)).toEqual([3, 2]);
       expect((await list({ from: '1-12-2026' })).status).toBe(422);
+    });
+
+    it('filtra por quien lo registró y busca en el motivo, la referencia y el producto, con el total de lo filtrado', async () => {
+      const name = `Panela ${randomUUID().slice(0, 6)}`;
+      const productId = await newProduct(0, alpha, name);
+      await write(ENTRIES, { items: [{ productId, quantity: 5 }], reason: 'Llegó sin compra' });
+      await write(EXITS, { items: [{ productId, quantity: 1 }], reason: 'Bolsa rota', reference: 'ACTA-7' });
+      await db.stockMovement.create({
+        data: { organizationId: alpha.organization.id, productId, type: 'IN', quantity: 1, previousStock: 4, newStock: 5 },
+      });
+      const quantities = (res: { body: { data: { quantity: number }[] } }) => res.body.data.map((row) => row.quantity);
+
+      const mine = await list({ productId, userId: alpha.owner.id, limit: 1 });
+
+      expect(mine.body.summary).toEqual({ count: 2 });
+      expect(quantities(await list({ productId, search: 'BOLSA' }))).toEqual([1]);
+      expect(quantities(await list({ productId, search: 'acta-7' }))).toEqual([1]);
+      expect((await list({ search: name.toUpperCase() })).body.summary).toEqual({ count: 3 });
+      expect((await list({ productId, userId: alpha.admin.id })).body.summary).toEqual({ count: 0 });
+      expect((await list({ userId: 'no-es-un-uuid' })).status).toBe(422);
+    });
+  });
+
+  describe('GET /stock-movements/{id}', () => {
+    const detail = async (id: string, cookie = owner) => {
+      const res = await request(app).get(MOVEMENT.replace('{id}', id)).set('cookie', cookie);
+      assertMatchesContract(contract, res, 'get', MOVEMENT);
+      return res;
+    };
+    it('el último movimiento hecho a mano se puede eliminar; uno anterior no, y dice por qué', async () => {
+      const productId = await newProduct(0);
+      const first = await write(ENTRIES, { items: [{ productId, quantity: 5 }], reference: 'ACTA-1' });
+      const last = await write(EXITS, { items: [{ productId, quantity: 1 }] });
+
+      const newest = await detail(last.body.movements[0].id);
+      const oldest = await detail(first.body.movements[0].id);
+
+      expect(newest.status).toBe(200);
+      expect(newest.body).toEqual({ ...last.body.movements[0], source: null, deletion: { allowed: true, reason: null } });
+      expect(oldest.body).toMatchObject({
+        source: null,
+        deletion: {
+          allowed: false,
+          reason:
+            'Solo se puede eliminar el último movimiento de stock del producto. Para corregir uno anterior, registra un Ajuste',
+        },
+      });
+    });
+
+    it('el de una venta o una compra trae su número y no se puede eliminar', async () => {
+      const soldId = await newProduct(5);
+      const boughtId = await newProduct(0);
+      const sale = await sellTwo(soldId);
+      const purchase = await receivePurchase(boughtId);
+      const { saleNumber } = await db.sale.findUniqueOrThrow({ where: { id: sale.id }, select: { saleNumber: true } });
+
+      expect((await detail((await lastMovementOf(soldId)).id)).body).toMatchObject({
+        source: { type: 'sale', id: sale.id, number: saleNumber },
+        deletion: { allowed: false, reason: expect.stringContaining('viene de una venta') },
+      });
+      expect((await detail((await lastMovementOf(boughtId)).id)).body).toMatchObject({
+        source: { type: 'purchase', id: purchase.id, number: purchase.purchaseNumber },
+        deletion: { allowed: false, reason: expect.stringContaining('viene de una compra') },
+      });
+    });
+
+    it('la Entrada automática no se puede eliminar aunque sea la última', async () => {
+      const productId = await newProduct(0);
+      const automatic = await db.stockMovement.create({
+        data: {
+          organizationId: alpha.organization.id,
+          productId,
+          type: 'IN',
+          quantity: 1,
+          previousStock: 0,
+          newStock: 1,
+          reason: 'Entrada automática por venta sin stock',
+        },
+      });
+
+      expect((await detail(automatic.id)).body.deletion).toEqual({
+        allowed: false,
+        reason: 'La Entrada automática por venta sin stock no se puede eliminar',
+      });
+    });
+
+    it('403 al administrador, 404 si es de otra organización o no existe y 401 sin sesión', async () => {
+      const productId = await newProduct(1);
+      const mine = await write(ENTRIES, { items: [{ productId, quantity: 1 }] });
+      const id = mine.body.movements[0].id;
+
+      expect((await detail(id, admin)).status).toBe(403);
+      expect((await detail(id, betaOwner)).status).toBe(404);
+      expect((await detail(randomUUID())).status).toBe(404);
+      expect((await detail(id, '')).status).toBe(401);
     });
   });
 

@@ -222,12 +222,59 @@ export async function recordStockMovements(
   return recorded;
 }
 
-async function lockedBySource(tx: Tx, organizationId: string, reference: string | null): Promise<string | null> {
+export interface StockMovementSource {
+  type: 'sale' | 'purchase';
+  id: string;
+  number: string;
+}
+
+async function sourceOf(tx: Tx, organizationId: string, reference: string | null): Promise<StockMovementSource | null> {
   if (!reference || !UUID.test(reference)) return null;
-  const sale = await tx.sale.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
-  if (sale) return SALE_MOVEMENT_LOCKED_MESSAGE;
-  const purchase = await tx.purchase.findFirst({ where: { id: reference, organizationId }, select: { id: true } });
-  return purchase ? PURCHASE_MOVEMENT_LOCKED_MESSAGE : null;
+  const sale = await tx.sale.findFirst({ where: { id: reference, organizationId }, select: { id: true, saleNumber: true } });
+  if (sale) return { type: 'sale', id: sale.id, number: sale.saleNumber };
+  const purchase = await tx.purchase.findFirst({
+    where: { id: reference, organizationId },
+    select: { id: true, purchaseNumber: true },
+  });
+  return purchase ? { type: 'purchase', id: purchase.id, number: purchase.purchaseNumber } : null;
+}
+
+async function deletionBlock(
+  tx: Tx,
+  organizationId: string,
+  movement: { id: string; productId: string; reason: string | null },
+  source: StockMovementSource | null,
+): Promise<string | null> {
+  if (movement.reason === AUTOMATIC_ENTRY_REASON) return AUTOMATIC_ENTRY_LOCKED_MESSAGE;
+  if (source) return source.type === 'sale' ? SALE_MOVEMENT_LOCKED_MESSAGE : PURCHASE_MOVEMENT_LOCKED_MESSAGE;
+  const last = await tx.stockMovement.findFirst({
+    where: { organizationId, productId: movement.productId },
+    orderBy: [...LAST_MOVEMENT_FIRST],
+    select: { id: true },
+  });
+  return last?.id === movement.id ? null : NOT_LAST_MOVEMENT_MESSAGE;
+}
+
+export interface StockMovementDetail extends StockMovementView {
+  source: StockMovementSource | null;
+  deletion: { allowed: boolean; reason: string | null };
+}
+
+export async function readStockMovement(db: PrismaClient, actor: Actor, id: string): Promise<StockMovementDetail> {
+  assertOwner(actor);
+  const { organizationId } = actor;
+  return db.$transaction(async (tx) => {
+    const movement = await tx.stockMovement.findFirst({ where: { id, organizationId }, select: stockMovementSelect });
+    if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
+    const source = await sourceOf(tx, organizationId, movement.reference);
+    const reason = await deletionBlock(
+      tx,
+      organizationId,
+      { id, productId: movement.product.id, reason: movement.reason },
+      source,
+    );
+    return { ...movement, source, deletion: { allowed: reason === null, reason } };
+  });
 }
 
 export async function deleteLastStockMovement(
@@ -264,15 +311,9 @@ export async function deleteLastStockMovement(
         },
       });
       if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
-      if (movement.reason === AUTOMATIC_ENTRY_REASON) throw new RuleError('CONFLICT', AUTOMATIC_ENTRY_LOCKED_MESSAGE);
-      const sourceMessage = await lockedBySource(tx, organizationId, movement.reference);
-      if (sourceMessage) throw new RuleError('CONFLICT', sourceMessage);
-      const last = await tx.stockMovement.findFirst({
-        where: { organizationId, productId: movement.productId },
-        orderBy: [...LAST_MOVEMENT_FIRST],
-        select: { id: true },
-      });
-      if (last?.id !== movement.id) throw new RuleError('CONFLICT', NOT_LAST_MOVEMENT_MESSAGE);
+      const source = await sourceOf(tx, organizationId, movement.reference);
+      const blocked = await deletionBlock(tx, organizationId, movement, source);
+      if (blocked) throw new RuleError('CONFLICT', blocked);
 
       await setStock(tx, organizationId, new Map([[movement.productId, movement.previousStock]]));
       await tx.stockMovement.delete({ where: { id: movement.id } });
@@ -290,9 +331,17 @@ export async function deleteLastStockMovement(
 export interface StockMovementFilters {
   productId?: string | undefined;
   type?: StockMovementKind | undefined;
+  userId?: string | undefined;
+  search?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
 }
+
+const searchWhere = (search: string | undefined): Prisma.StockMovementWhereInput => {
+  if (!search) return {};
+  const contains = { contains: search, mode: 'insensitive' as const };
+  return { OR: [{ reason: contains }, { reference: contains }, { product: { name: contains } }] };
+};
 
 const dateWhere = ({ from, to }: StockMovementFilters): Prisma.StockMovementWhereInput =>
   from || to
@@ -309,7 +358,7 @@ export async function listStockMovements(
   actor: Actor,
   filters: StockMovementFilters,
   page: PageRequest,
-): Promise<Page<StockMovementView>> {
+): Promise<Page<StockMovementView> & { total: number }> {
   assertOwner(actor);
   const scope = { organizationId: actor.organizationId };
   let after: string | undefined;
@@ -321,22 +370,28 @@ export async function listStockMovements(
     if (!anchor) throw new InvalidCursorError();
     after = anchor.id;
   }
-  const rows = await db.stockMovement.findMany({
-    where: {
-      ...scope,
-      ...(filters.productId ? { productId: filters.productId } : {}),
-      ...(filters.type ? { type: filters.type } : {}),
-      ...dateWhere(filters),
-    },
-    select: stockMovementSelect,
-    orderBy: [...LAST_MOVEMENT_FIRST],
-    take: page.limit + (after ? 2 : 1),
-    ...(after ? { cursor: { id: after } } : {}),
-  });
+  const where: Prisma.StockMovementWhereInput = {
+    ...scope,
+    ...(filters.productId ? { productId: filters.productId } : {}),
+    ...(filters.type ? { type: filters.type } : {}),
+    ...(filters.userId ? { userId: filters.userId } : {}),
+    ...searchWhere(filters.search),
+    ...dateWhere(filters),
+  };
+  const [total, rows] = await Promise.all([
+    db.stockMovement.count({ where }),
+    db.stockMovement.findMany({
+      where,
+      select: stockMovementSelect,
+      orderBy: [...LAST_MOVEMENT_FIRST],
+      take: page.limit + (after ? 2 : 1),
+      ...(after ? { cursor: { id: after } } : {}),
+    }),
+  ]);
   const next = rows[0]?.id === after ? rows.slice(1) : rows;
   const data = next.slice(0, page.limit);
   const last = data.at(-1);
-  return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null };
+  return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null, total };
 }
 
 export interface StockMovementSearch {
@@ -367,10 +422,7 @@ export async function findStockMovements(
       ...(filters.dateTo ? { lte: filters.dateTo } : {}),
     };
   }
-  if (filters.search) {
-    const contains = { contains: filters.search, mode: 'insensitive' as const };
-    where.OR = [{ reason: contains }, { reference: contains }, { product: { name: contains } }];
-  }
+  Object.assign(where, searchWhere(filters.search));
   const [total, movements] = await Promise.all([
     db.stockMovement.count({ where }),
     db.stockMovement.findMany({

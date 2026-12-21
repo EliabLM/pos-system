@@ -35,6 +35,7 @@ import type {
   ShiftReport,
   StockEntryRequest,
   StockMovement,
+  StockMovementDetail,
   UpdateExpenseRequest,
   UpdateProductRequest,
 } from '@pos/dto-types';
@@ -160,6 +161,11 @@ export function fakeApi() {
     categoryRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
     dropNextStockAnswer: false,
+    movementLog: [] as StockMovementDetail[],
+    movementQueries: [] as URLSearchParams[],
+    movementDeletes: [] as string[],
+    movementRefusal: null as { status: number; detail: string } | null,
+    failMovements: false,
     receiveRequests: [] as { id: string; key: string | null }[],
     dropNextReceiveAnswer: false,
     assistantConnections: [] as AssistantConnection[],
@@ -813,6 +819,47 @@ export function fakeApi() {
         const key = `o1/products/foto-${api.uploads.length}.webp`;
         return Response.json({ key, url: `https://api.pos.test/api/v1/images/${key}` }, { status: 201 });
       }
+      const movementPath = /^\/api\/v1\/stock-movements(?:\/([0-9a-z-]+))?$/.exec(pathname);
+      if (movementPath && (request.method === 'GET' || request.method === 'DELETE')) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const [, movementId] = movementPath;
+        const found = api.movementLog.find((item) => item.id === movementId);
+        if (request.method === 'DELETE') {
+          api.movementDeletes.push(movementId ?? '');
+          if (api.movementRefusal) return problem(api.movementRefusal.status, api.movementRefusal.detail);
+          if (!found) return problem(404, 'Movimiento de stock no encontrado');
+          api.movementLog = api.movementLog.filter((item) => item.id !== found.id);
+          return Response.json({ productId: found.product.id, currentStock: found.previousStock });
+        }
+        if (movementId) return found ? Response.json(found) : problem(404, 'Movimiento de stock no encontrado');
+        const query = new URL(request.url).searchParams;
+        api.movementQueries.push(query);
+        if (api.failMovements) return problem(500, 'Error interno');
+        const [type, productId, userId, from, to] = ['type', 'productId', 'userId', 'from', 'to'].map((name) => query.get(name));
+        const search = query.get('search')?.toLowerCase() ?? '';
+        const dayOf = (item: StockMovement) => new Date(Date.parse(item.createdAt) - 5 * 3_600_000).toISOString().slice(0, 10);
+        const matching = api.movementLog
+          .filter(
+            (item) =>
+              (!type || item.type === type) &&
+              (!productId || item.product.id === productId) &&
+              (!userId || item.user?.id === userId) &&
+              (!from || dayOf(item) >= from) &&
+              (!to || dayOf(item) <= to) &&
+              [item.reason, item.reference, item.product.name].some((field) => field?.toLowerCase().includes(search)),
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const start = Number(query.get('cursor') ?? 0);
+        const end = start + api.pageSize;
+        return Response.json({
+          data: matching
+            .slice(start, end)
+            .map((item) => Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'source' && key !== 'deletion'))),
+          pageInfo: { nextCursor: end < matching.length ? String(end) : null },
+          summary: { count: matching.length },
+        });
+      }
       const stockType = /^\/api\/v1\/stock-movements\/(entries|adjustments)$/.exec(pathname)?.[1];
       if (stockType && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1272,6 +1319,23 @@ export const product = (name: string, fields: Partial<Product> = {}): Product =>
   minStock: 2,
   isActive: true,
   imageUrl: null,
+  ...fields,
+});
+
+export const stockMovement = (id: string, fields: Partial<StockMovementDetail> = {}): StockMovementDetail => ({
+  id,
+  type: 'IN',
+  quantity: 6,
+  previousStock: 8,
+  newStock: 14,
+  reason: null,
+  reference: null,
+  storeId: null,
+  createdAt: new Date().toISOString(),
+  product: { id: 'p-Aceite', name: 'Aceite' },
+  user: { id: 'u1', name: 'Ana Propietaria' },
+  source: null,
+  deletion: { allowed: true, reason: null },
   ...fields,
 });
 

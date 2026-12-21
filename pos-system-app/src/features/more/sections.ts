@@ -24,6 +24,14 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'inventory',
+    title: 'Inventario',
+    description: 'Entradas, salidas y ajustes de stock',
+    icon: { ios: 'shippingbox', android: 'inventory_2' },
+    href: '/inventory',
+    roles: ['OWNER'],
+  },
+  {
     key: 'expenses',
     title: 'Gastos',
     description: 'Lo que pagas por operar el negocio',

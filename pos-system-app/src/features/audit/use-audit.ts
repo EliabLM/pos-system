@@ -57,7 +57,7 @@ export const useAuditLog = (id: string) =>
     enabled: useKnownRole() === 'OWNER',
   });
 
-async function allMembers(status?: 'deleted'): Promise<Member[]> {
+export async function allMembers(status?: 'deleted'): Promise<Member[]> {
   const members: Member[] = [];
   let cursor: string | null = null;
   do {
