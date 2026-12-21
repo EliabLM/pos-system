@@ -176,7 +176,7 @@ La primera pestaña de la app, el equivalente del Panel de la web: los indicador
 _Evitar_: Portada, dashboard de la app
 
 **Más**:
-La sexta pestaña de la app (reemplaza a Perfil): una lista de secciones con lo que no cabe en las otras pestañas. Cada sección se muestra solo a los roles que la ven en la web; arriba la tarjeta de la persona, que abre Mi perfil (con los asistentes conectados), debajo el grupo Tu negocio, solo del propietario, con Gastos y la Bitácora, y al pie Cerrar sesión; los reportes, compras, inventario, equipo y configuración llegan como secciones nuevas sin tocar las pestañas.
+La sexta pestaña de la app (reemplaza a Perfil): una lista de secciones con lo que no cabe en las otras pestañas. Cada sección se muestra solo a los roles que la ven en la web; arriba la tarjeta de la persona, que abre Mi perfil (con los asistentes conectados), debajo el grupo Tu negocio, solo del propietario, con los Reportes, Gastos y la Bitácora, y al pie Cerrar sesión; compras, inventario, equipo y configuración llegan como secciones nuevas sin tocar las pestañas.
 _Evitar_: Perfil (nombre anterior de la pestaña), menú
 
 ### Asistente

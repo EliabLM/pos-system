@@ -32,7 +32,8 @@ describe('pestaña Más', () => {
     expect(screen.getByText(ME.user.name)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Tu negocio' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Bitácora del negocio/ })).toBeTruthy();
+    const rows = screen.getAllByRole('button', { name: /^(Reportes|Gastos|Bitácora del negocio),/ });
+    expect(rows.map((row) => row.props.accessibilityLabel.split(',')[0])).toEqual(['Reportes', 'Gastos', 'Bitácora del negocio']);
     expect(screen.queryByRole('button', { name: /^Asistentes conectados/ })).toBeNull();
   });
 
@@ -77,8 +78,8 @@ describe('pestaña Más', () => {
 
 describe('secciones por rol', () => {
   const sections: MoreSection[] = [
-    { key: 'comun', title: 'Sección común', href: '/profile', roles: ['OWNER', 'ADMIN'] },
-    { key: 'dueno', title: 'Solo del propietario', href: '/profile', roles: ['OWNER'] },
+    { key: 'comun', title: 'Sección común', icon: 'star', href: '/profile', roles: ['OWNER', 'ADMIN'] },
+    { key: 'dueno', title: 'Solo del propietario', icon: 'star', href: '/profile', roles: ['OWNER'] },
   ];
 
   it('una sección marcada solo para el propietario no le aparece al administrador', async () => {

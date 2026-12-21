@@ -6,11 +6,12 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   loading?: boolean;
+  disabled?: boolean;
   variant?: 'primary' | 'outline' | 'destructive' | 'danger';
   accessibilityLabel?: string;
 }
 
-export function Button({ title, onPress, loading = false, variant = 'primary', accessibilityLabel }: ButtonProps) {
+export function Button({ title, onPress, loading = false, disabled = false, variant = 'primary', accessibilityLabel }: ButtonProps) {
   const colors = useColors();
   const looks = {
     primary: { color: colors.primaryText, box: { backgroundColor: colors.primary } },
@@ -19,18 +20,19 @@ export function Button({ title, onPress, loading = false, variant = 'primary', a
     danger: { color: colors.destructive, box: { borderWidth: 1, borderColor: colors.destructive } },
   };
   const { color, box } = looks[variant];
+  const blocked = loading || disabled;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: loading, busy: loading }}
-      disabled={loading}
+      accessibilityState={{ disabled: blocked, busy: loading }}
+      disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         box,
-        (pressed || loading) && styles.dimmed,
+        (pressed || blocked) && styles.dimmed,
       ]}>
       {loading && <ActivityIndicator color={color} />}
       <Text style={[styles.title, { color }]}>{title}</Text>

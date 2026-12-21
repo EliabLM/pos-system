@@ -43,7 +43,8 @@
           "photosPermission": "POS Ágil usa tus fotos para ponerle imagen a un producto.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -161,6 +161,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="reports/index"
+          options={{
+            headerShown: true,
+            title: 'Reportes',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="reports/[report]"
+          options={{
+            headerShown: true,
+            title: '',
+            headerBackTitle: 'Reportes',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="expenses/index"
           options={{
             headerShown: true,

@@ -1,6 +1,6 @@
 # El Excel de los reportes se arma en el servidor
 
-> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill de #605. Implementada en el servidor con #631 (`GET /reports/<familia>/<reporte>/export`); la app la consume en #635; la web sigue con [0039](./0039-los-reportes-se-exportan-en-el-navegador.md) hasta que pase a la API en el spec #666, que la cambia a este endpoint.
+> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill de #605. Implementada en el servidor con #631 (`GET /reports/<familia>/<reporte>/export`); la app la consume desde #632, con los reportes de ventas; la web sigue con [0039](./0039-los-reportes-se-exportan-en-el-navegador.md) hasta que pase a la API en el spec #666, que la cambia a este endpoint.
 > **Aplica a:** `reports/` de la API, la exportación de la app y, más adelante, `pos-system-client/src/lib/export/`.
 
 La app necesita exportar los mismos reportes que la web ([0066](./0066-la-web-y-la-app-tienen-las-mismas-funciones.md)). Hoy la web arma el Excel en el navegador con ExcelJS, y `POST /reports/exports` de la API solo registra la exportación en la Bitácora: no devuelve el archivo.

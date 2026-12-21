@@ -9,6 +9,7 @@ Tampoco hay un paquete de tokens de diseño: `packages/design-tokens` solo tení
 
 - **Pesos** sin centavos, como el dashboard de la web. El reporte de cierre es la excepción: muestra los centavos cuando la cifra los tiene, para que un descuadre no desaparezca al redondear. El resto de la app redondea, también el paso 2 del cierre.
 - **Fechas y horas** en `America/Bogota` ([0050](./0050-los-dias-del-negocio-son-los-de-colombia.md)).
+- **Reportes:** los títulos, las descripciones, los nombres de los tipos de pago y qué totales se suman de las filas (`src/features/reports/`).
 - **Nombres:** las severidades de las alertas de stock (Crítico, Urgente, Advertencia) y `Passport`, que se guarda así y se muestra como «Pasaporte».
 - **Mensajes de inicio de sesión:** el de demasiados intentos y el de datos inválidos son los de la web. El genérico y el de sin conexión son propios. La app exige un correo válido y una contraseña, pero no el largo mínimo que pide la web.
 - **Colores:** la paleta sale de `pos-system-client/src/app/globals.css`, pasada de oklch a hexadecimal (el borde oscuro, translúcido en la web, aquí es sólido). Los ámbar son de Tailwind, y en claro el rojo de «menos que ayer» es `red-700`, legible en letra pequeña. El radio es el de la web en las tarjetas y 2 px menos en los controles.
