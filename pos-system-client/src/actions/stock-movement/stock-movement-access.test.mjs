@@ -30,6 +30,7 @@ const actions = {
     empty: (data) => assert.deepEqual(data, { movements: [], total: 0 }),
   },
   getStockMovementById: { run: () => stock.getStockMovementById(ID.stockMovement), expectA: 404, adminOnly: true },
+  deleteStockMovement: { run: () => stock.deleteStockMovement(ID.stockMovement), expectA: 404, adminOnly: true },
 };
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `stockMovement.${name}`, spec);
 
@@ -51,6 +52,7 @@ test('createStockMovement: organización y usuario salen del actor, no del clien
 
 test('control positivo: el admin de B sí ve su movimiento', async () => {
   reset(OWNER_B);
+  state.overrides.stockMovement = { product: { id: ID.product }, reason: null, reference: null };
   const result = await stock.getStockMovementById(ID.stockMovement);
   assert.equal(result.status, 200);
   assert.equal(result.data.id, ID.stockMovement);

@@ -1,9 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createStockMovement,
+  deleteStockMovement,
   getStockMovements,
   getStockMovementById,
 } from '@/actions/stock-movement';
+import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
 import { StockMovementType } from '@pos/core/prisma/browser';
@@ -60,7 +62,7 @@ export const useStockMovements = (
   });
 };
 
-export const useStockMovementById = (movementId: string) => {
+export const useStockMovementById = (movementId: string, { enabled = true } = {}) => {
   return useQuery({
     queryKey: ['stockMovement', movementId],
     queryFn: async () => {
@@ -76,8 +78,8 @@ export const useStockMovementById = (movementId: string) => {
 
       return response.data;
     },
-    enabled: !!movementId,
-    staleTime: 3 * 60 * 1000,
+    enabled: enabled && !!movementId,
+    staleTime: 0,
     gcTime: 5 * 60 * 1000,
   });
 };
@@ -116,6 +118,33 @@ export const useCreateStockMovement = () => {
     },
     onError: (error) => {
       console.error('Error creando el movimiento de stock:', error);
+    },
+  });
+};
+
+export const useDeleteStockMovement = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useMutation({
+    mutationFn: async (movementId: string) => {
+      const response = await deleteStockMovement(movementId);
+
+      if (response.status !== 200 || !response.data) {
+        throw new Error(response.message);
+      }
+
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success('Movimiento borrado');
+      queryClient.invalidateQueries({ queryKey: ['stockMovements', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['products', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
+    },
+    onError: (_error, movementId) => {
+      queryClient.invalidateQueries({ queryKey: ['stockMovement', movementId] });
+      queryClient.invalidateQueries({ queryKey: ['stockMovements', user?.organizationId] });
     },
   });
 };
