@@ -1,0 +1,7 @@
+Consulta: SELECT c.first_name, count(s.id) AS compras, sum(s.total) AS total, round(avg(s.total),2) AS promedio FROM customers c JOIN sales s ON s.customer_id = c.id AND s.is_deleted = false AND s.status <> 'CANCELLED' GROUP BY c.first_name
+
+ first_name | compras |  total   | promedio 
+------------+---------+----------+----------
+ Juan       |       1 | 33000.00 | 33000.00
+(1 row)
+
