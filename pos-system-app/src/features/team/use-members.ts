@@ -3,6 +3,7 @@ import type { Member, UpdateMemberRequest } from '@pos/dto-types';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
+import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 
 export const PAGE_SIZE = 20;
 
@@ -56,8 +57,11 @@ async function saveMember(id: string, { password, changes }: MemberSave) {
     await unwrap(api.PATCH('/api/v1/users/{id}', { params, body: changes }));
   } catch (error) {
     if (!password) throw error;
-    const reason = error instanceof ApiClientError ? error.message : 'no hubo respuesta del servidor';
-    throw new PartialSaveError(`La contraseña se cambió, pero no se guardó lo demás: ${reason}`);
+    throw new PartialSaveError(
+      error instanceof Error && !isOutcomeUnknown(error)
+        ? `La contraseña se cambió, pero no se guardó lo demás: ${error.message}`
+        : 'La contraseña se cambió, pero no sabemos si se guardó lo demás. Revisa los datos e inténtalo de nuevo',
+    );
   }
 }
 

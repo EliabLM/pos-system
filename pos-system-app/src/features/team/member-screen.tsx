@@ -225,7 +225,7 @@ function MemberForm({
   );
 
   const note = mine
-    ? 'Es tu usuario: no puedes desactivarlo ni eliminarlo. Tu contraseña se cambia desde Mi perfil.'
+    ? 'Es tu usuario: no puedes desactivarlo ni eliminarlo. Tu contraseña no se cambia desde Usuarios.'
     : otherOwner
       ? 'No puedes cambiar el rol, desactivar ni eliminar a otro propietario. Su contraseña no se cambia desde Usuarios.'
       : null;

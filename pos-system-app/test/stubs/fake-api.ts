@@ -214,6 +214,7 @@ export function fakeApi() {
     memberRefusal: null as { method: string; status: number; detail: string } | null,
     passwordRefusal: null as string | null,
     failMemberReads: false,
+    dropMemberAnswer: null as string | null,
     disconnectRequests: [] as { id: string; key: string | null }[],
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -321,6 +322,7 @@ export function fakeApi() {
         if (request.method === 'GET') return api.failMemberReads ? problem(500, 'No pudimos leer el usuario') : Response.json(found);
         const body = request.method === 'DELETE' ? undefined : ((await request.json()) as UpdateMemberRequest);
         api.memberRequests.push({ method: password ? 'PASSWORD' : request.method, id: memberId, ...(body ? { body } : {}) });
+        if (api.dropMemberAnswer === request.method) throw new TypeError('Network request failed');
         const refusal = api.memberRefusal;
         if (refusal?.method === request.method) return problem(refusal.status, refusal.detail);
         if (password) {

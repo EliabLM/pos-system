@@ -203,6 +203,27 @@ describe('editar un usuario', () => {
     await waitFor(() => expect(screen.queryByText('No pudimos leer el usuario')).toBeNull());
   });
 
+  it.each([
+    ['sin respuesta', () => (api.dropMemberAnswer = 'PATCH')],
+    ['con un 500', () => (api.memberRefusal = { method: 'PATCH', status: 500, detail: 'Error interno' })],
+  ])('con la contraseña guardada y lo demás %s, no afirma que no se guardó', async (_case, fail) => {
+    fail();
+    await openMember('Lucía Vargas');
+    await type('Nombre', 'Lucía V');
+    await type('Nueva contraseña (opcional)', 'Inventada#2026');
+    await type('Confirmar nueva contraseña', 'Inventada#2026');
+
+    await save();
+
+    expect(
+      await screen.findByText(
+        'La contraseña se cambió, pero no sabemos si se guardó lo demás. Revisa los datos e inténtalo de nuevo',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/no se guardó lo demás/)).toBeNull();
+    expect(screen.getByLabelText('Nueva contraseña (opcional)').props.value).toBe('');
+  });
+
   it('deja ver la contraseña escrita', async () => {
     await openMember('Lucía Vargas');
     expect(screen.getByLabelText('Nueva contraseña (opcional)').props.secureTextEntry).toBe(true);
@@ -280,7 +301,9 @@ describe('editar un usuario', () => {
   it('en tu propio usuario no hay contraseña, estado ni eliminar', async () => {
     await openMember(ME.user.name);
 
-    expect(screen.getByText(/Es tu usuario: no puedes desactivarlo ni eliminarlo/)).toBeTruthy();
+    expect(
+      screen.getByText('Es tu usuario: no puedes desactivarlo ni eliminarlo. Tu contraseña no se cambia desde Usuarios.'),
+    ).toBeTruthy();
     expect(screen.queryByLabelText('Nueva contraseña (opcional)')).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Eliminar usuario' })).toBeNull();
