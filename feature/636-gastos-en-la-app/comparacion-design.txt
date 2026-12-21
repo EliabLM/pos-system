@@ -1,0 +1,13 @@
+Comparación en texto con las capturas del Design (636-*.png). La app nativa no se captura.
+
+01 Más: coincide la fila Gastos ("Lo que pagas por operar el negocio"), solo propietario, antes de la Bitácora. Difiere: sin icono (las filas de Más aún no tienen; llegan con #632).
+02 Lista de hoy: coinciden intro, Registrar gasto, Filtrar con la fecha, Total de hoy con la cantidad, día y filas (categoría, monto, medio y tienda, nota). Difiere: sin botón Categorías (es #637) y sin iconos en los botones.
+03 Filtros: coinciden título, período (Hoy, 7 días, Este mes, Mes pasado, Rango), Categoría, Tienda, Quitar filtros y Ver N gastos. Difiere: sin botón X; se cierra tocando fuera o con atrás.
+04 y 05 Filtrado y sin resultados: coinciden las etiquetas que se quitan, Total de lo filtrado, el texto vacío y Quitar filtros. Difiere: el contador va en el botón como "Filtrar (2)" y el vacío no tiene icono.
+06 a 09 Registrar: coinciden textos, campos, ayudas, mensajes por campo y "Lo que escribiste sigue aquí". Difiere: la fecha se escribe DD/MM/AAAA (sin calendario), la ayuda del monto admite centavos, y si no se sabe si se guardó salen Reintentar y Descartar (ADR 0051) con los campos bloqueados.
+07 Escoger categoría: coincide la hoja con las activas, la marca de la elegida y el pie.
+10 y 15 Avisos: "Gasto registrado" y "Gasto borrado" abajo. Difiere: sin icono.
+11 Detalle: coinciden tarjeta del monto, "No sale de la caja", filas, Editar y Borrar gasto. Difiere: sin icono en los botones; como las demás pantallas de detalle de la app, no muestra la barra de pestañas.
+12 y 13 Editar: coinciden el intro, el aviso de categoría desactivada y Guardar cambios con la papelera. Difiere: el encabezado usa el atrás nativo con el texto Cancelar.
+14 Borrar: coinciden título, resumen, texto y Sí, borrar / Cancelar.
+otros-01 a 05: cargando es un indicador (no esqueletos); sin red muestra el motivo y Reintentar; hoy sin gastos coincide sin icono; guardando dice "Guardando..."; oscuro usa la paleta de la app.
