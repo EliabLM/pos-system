@@ -863,7 +863,7 @@ export function fakeApi() {
           summary: { count: matching.length },
         });
       }
-      const stockType = /^\/api\/v1\/stock-movements\/(entries|adjustments)$/.exec(pathname)?.[1];
+      const stockType = /^\/api\/v1\/stock-movements\/(entries|exits|adjustments)$/.exec(pathname)?.[1];
       if (stockType && request.method === 'POST') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
@@ -876,18 +876,26 @@ export function fakeApi() {
           if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
           return Response.json({ movements: replay.movements }, { status: 201 });
         }
+        const short = body.items.find(({ productId, quantity }) => quantity > (api.details.get(productId)?.currentStock ?? 0));
+        if (stockType === 'exits' && short) {
+          const found = api.details.get(short.productId);
+          return problem(409, `Stock insuficiente para ${found?.name}. Disponible: ${found?.currentStock}, Requerido: ${short.quantity}`);
+        }
+        const nextStock = (quantity: number) => (stock: number) =>
+          stockType === 'entries' ? stock + quantity : stockType === 'exits' ? stock - quantity : quantity;
         const movements = body.items.map(({ productId, quantity }): StockMovement => ({
           id: `sm-${++next}`,
-          type: stockType === 'entries' ? 'IN' : 'ADJUSTMENT',
+          type: stockType === 'entries' ? 'IN' : stockType === 'exits' ? 'OUT' : 'ADJUSTMENT',
           quantity,
-          ...moveStock(productId, (stock) => (stockType === 'entries' ? stock + quantity : quantity)),
+          ...moveStock(productId, nextStock(quantity)),
           reason: body.reason ?? null,
-          reference: null,
+          reference: body.reference ?? null,
           storeId: null,
-          createdAt: '2026-12-10T15:00:00.000Z',
+          createdAt: new Date().toISOString(),
           product: { id: productId, name: api.details.get(productId)?.name ?? '' },
           user: { id: ME.user.id, name: ME.user.name },
         }));
+        api.movementLog.push(...movements.map((movement) => ({ ...movement, source: null, deletion: { allowed: true, reason: null } })));
         stockReplies.set(key, { body: JSON.stringify(body), movements });
         if (api.dropNextStockAnswer) {
           api.dropNextStockAnswer = false;

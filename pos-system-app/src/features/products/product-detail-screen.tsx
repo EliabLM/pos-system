@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
+import { RegisterShortcuts } from '@/features/inventory/register-shortcuts';
 import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -12,7 +14,6 @@ import { PhotoEditor } from './photo-editor';
 import { PriceEditor } from './price-editor';
 import { InactiveBanner, ProductStatusActions } from './product-status';
 import { STOCK_LABELS, stockLevel } from './stock';
-import { StockEditor } from './stock-editor';
 import { useProduct } from './use-product';
 
 const EMPTY = '—';
@@ -50,66 +51,68 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
   const mark = level === 'ok' ? null : STOCK_LABELS[level];
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.page }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
-      {notice}
-      {!product.isActive && <InactiveBanner />}
-      {product.imageUrl ? (
-        <Image
-          accessibilityLabel={`Foto de ${product.name}`}
-          source={{ uri: product.imageUrl }}
-          contentFit="cover"
-          style={[styles.image, { backgroundColor: colors.card }]}
-        />
-      ) : (
-        <View
-          accessibilityLabel={`${product.name} sin foto`}
-          style={[styles.image, styles.placeholder, { backgroundColor: colors.card }]}>
-          <Text style={[styles.initial, { color: colors.textMuted }]}>{product.name.charAt(0).toUpperCase()}</Text>
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled">
+        {notice}
+        {!product.isActive && <InactiveBanner />}
+        {product.imageUrl ? (
+          <Image
+            accessibilityLabel={`Foto de ${product.name}`}
+            source={{ uri: product.imageUrl }}
+            contentFit="cover"
+            style={[styles.image, { backgroundColor: colors.card }]}
+          />
+        ) : (
+          <View
+            accessibilityLabel={`${product.name} sin foto`}
+            style={[styles.image, styles.placeholder, { backgroundColor: colors.card }]}>
+            <Text style={[styles.initial, { color: colors.textMuted }]}>{product.name.charAt(0).toUpperCase()}</Text>
+          </View>
+        )}
+        {owner && <PhotoEditor product={product} />}
+
+        <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+          {product.name}
+        </Text>
+        {product.description && <Text style={[styles.description, { color: colors.textMuted }]}>{product.description}</Text>}
+
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Field label="Precio de venta" value={price.format(product.salePrice)} />
+          {product.costPrice !== undefined && <Field label="Costo promedio" value={price.format(product.costPrice)} />}
+          <Field label="Stock" value={String(product.currentStock)}>
+            {mark && (
+              <Text
+                style={[
+                  styles.badge,
+                  level === 'out'
+                    ? { backgroundColor: colors.destructive, color: colors.destructiveText }
+                    : { backgroundColor: colors.warning, color: colors.warningText },
+                ]}>
+                {mark}
+              </Text>
+            )}
+          </Field>
+          <Field label="Stock mínimo" value={String(product.minStock)} />
         </View>
-      )}
-      {owner && <PhotoEditor product={product} />}
+        {owner && <RegisterShortcuts productId={product.id} />}
+        {owner && <PriceEditor product={product} />}
 
-      <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
-        {product.name}
-      </Text>
-      {product.description && <Text style={[styles.description, { color: colors.textMuted }]}>{product.description}</Text>}
-
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Field label="Precio de venta" value={price.format(product.salePrice)} />
-        {product.costPrice !== undefined && <Field label="Costo promedio" value={price.format(product.costPrice)} />}
-        <Field label="Stock" value={String(product.currentStock)}>
-          {mark && (
-            <Text
-              style={[
-                styles.badge,
-                level === 'out'
-                  ? { backgroundColor: colors.destructive, color: colors.destructiveText }
-                  : { backgroundColor: colors.warning, color: colors.warningText },
-              ]}>
-              {mark}
-            </Text>
-          )}
-        </Field>
-        <Field label="Stock mínimo" value={String(product.minStock)} />
-      </View>
-      {owner && <StockEditor product={product} />}
-      {owner && <PriceEditor product={product} />}
-
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Field label="Categoría" value={product.category?.name ?? EMPTY} />
-        <Field label="Marca" value={product.brand?.name ?? EMPTY} />
-        <Field
-          label="Unidad"
-          value={product.unitMeasure ? `${product.unitMeasure.name} (${product.unitMeasure.abbreviation})` : EMPTY}
-        />
-        <Field label="SKU" value={product.sku ?? EMPTY} />
-        <Field label="Código de barras" value={product.barcode ?? EMPTY} />
-      </View>
-      {owner && <ProductStatusActions product={product} />}
-    </ScrollView>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Field label="Categoría" value={product.category?.name ?? EMPTY} />
+          <Field label="Marca" value={product.brand?.name ?? EMPTY} />
+          <Field
+            label="Unidad"
+            value={product.unitMeasure ? `${product.unitMeasure.name} (${product.unitMeasure.abbreviation})` : EMPTY}
+          />
+          <Field label="SKU" value={product.sku ?? EMPTY} />
+          <Field label="Código de barras" value={product.barcode ?? EMPTY} />
+        </View>
+        {owner && <ProductStatusActions product={product} />}
+      </ScrollView>
+      <Notice />
+    </View>
   );
 }
 

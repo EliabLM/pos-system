@@ -114,7 +114,7 @@ describe('alertas de stock', () => {
     expect(screen.queryByRole('button', { name: /Ver las/ })).toBeNull();
   });
 
-  it('tocar una abre el producto, donde el propietario registra Entrada o Ajuste', async () => {
+  it('tocar una abre el producto, donde el propietario registra Entrada, Salida o Ajuste', async () => {
     const arroz = detail('Arroz', { sku: 'ARZ-500', costPrice: 1800 });
     api.details.set(arroz.id, arroz);
     api.stockAlerts = [stockAlert('Arroz', { productId: arroz.id })];
@@ -124,6 +124,7 @@ describe('alertas de stock', () => {
 
     expect(await screen.findByText('ARZ-500')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Entrada' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salida' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ajuste' })).toBeTruthy();
   });
 });
@@ -167,7 +168,7 @@ describe('la tienda', () => {
     expect(api.requests).not.toContain('GET /api/v1/stores');
   });
 
-  it('el administrador abre el producto sin Entrada ni Ajuste', async () => {
+  it('el administrador abre el producto sin Entrada, Salida ni Ajuste', async () => {
     api.role = 'ADMIN';
     api.store = CENTRO;
     const arroz = detail('Arroz', { sku: 'ARZ-500' });
@@ -179,6 +180,7 @@ describe('la tienda', () => {
 
     expect(await screen.findByText('ARZ-500')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Entrada' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salida' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ajuste' })).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { byDay, changeOf, signed, timeOf, typeLabel, units } from './format';
+import { RegisterShortcuts } from './register-shortcuts';
 import { MovementFiltersSheet, NO_FILTERS, queryOf, type MovementFilters } from './movement-filters';
 import { TypeBadge, useChangeColor } from './type-badge';
 import { useMovements } from './use-movements';
@@ -79,6 +80,7 @@ function MovementList() {
             <Text style={{ color: colors.textMuted }}>
               Movimientos de stock: lo que entra, sale o se ajusta. El stock es de todo el negocio.
             </Text>
+            <RegisterShortcuts captions />
             <View style={styles.line}>
               <Button
                 title={filtered ? `Filtrar (${chips.length})` : 'Filtrar'}
