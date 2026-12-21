@@ -10,11 +10,16 @@ import {
   updateCustomer,
   type CustomerDetail,
 } from '@pos/core/customers';
+import {
+  getCustomerStatistics,
+  listCustomerPurchases,
+  type CustomerPurchase,
+} from '@pos/core/customer-purchases';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
-import { saleSummary, toSummary } from '../sales/sales.route.js';
+import { saleSummary, toSummary, toSummaryStatus } from '../sales/sales.route.js';
 import { NotFoundError } from '../shared/domain/errors.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
@@ -76,6 +81,49 @@ const toBalance = ({ balance, sales, payments }: CustomerBalance): z.output<type
     amount: payment.amount.toNumber(),
     paymentDate: payment.paymentDate.toISOString(),
   })),
+});
+
+const customerStatistics = component(
+  'CustomerStatistics',
+  z.object({
+    totalPurchases: z.int().describe('Cuántas ventas tiene, sin las anuladas'),
+    totalSpent: z.number().describe('Suma del total de esas ventas'),
+    averagePurchase: z.number().describe('Promedio por venta'),
+    lastPurchaseDate: z.string().nullable().describe('ISO 8601'),
+    favoriteProducts: z
+      .array(
+        z.object({
+          productId: z.string(),
+          productName: z.string(),
+          totalQuantity: z.int(),
+          totalSpent: z.number(),
+        }),
+      )
+      .describe('Los cinco productos que más unidades ha comprado'),
+  }),
+  'Lo que ha comprado un cliente',
+);
+
+const customerPurchase = component(
+  'CustomerPurchase',
+  z.object({
+    id: z.string(),
+    saleNumber: z.string(),
+    status: saleSummary.shape.status,
+    overdue: z.boolean().describe('A crédito y con el vencimiento pasado'),
+    saleDate: z.string().describe('ISO 8601'),
+    total: z.number(),
+  }),
+  'Una venta del historial de un cliente',
+);
+
+const toPurchase = (sale: CustomerPurchase): z.output<typeof customerPurchase> => ({
+  id: sale.id,
+  saleNumber: sale.saleNumber,
+  status: toSummaryStatus(sale.status),
+  overdue: sale.overdue,
+  saleDate: sale.saleDate.toISOString(),
+  total: sale.total.toNumber(),
 });
 
 const firstName = nameField;
@@ -192,6 +240,43 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     const { id } = validate(customerParams, req.params);
     if (!(await getCustomerDetail(prisma, actor, id))) throw new NotFoundError('No existe ese cliente');
     return { status: 200, body: toBalance(await getCustomerBalance(prisma, actor, id)) };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/customers/:id/statistics',
+    operationId: 'getCustomerStatistics',
+    tag: TAG,
+    summary: 'Estadísticas de compras de un cliente, como en la web. Solo el propietario',
+    access: 'session',
+    params: customerParams,
+    responses: { 200: { description: 'Sus cifras', schema: customerStatistics } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(customerParams, req.params);
+    const statistics = await getCustomerStatistics(prisma, actor, id);
+    return {
+      status: 200,
+      body: { ...statistics, lastPurchaseDate: statistics.lastPurchaseDate?.toISOString() ?? null },
+    };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/customers/:id/purchases',
+    operationId: 'listCustomerPurchases',
+    tag: TAG,
+    summary: 'Historial de compras de un cliente, de la más reciente a la más antigua. Solo el propietario',
+    access: 'session',
+    paginated: true,
+    params: customerParams,
+    responses: {
+      200: { description: 'Una página de ventas', schema: pageOf('CustomerPurchasePage', customerPurchase) },
+    },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(customerParams, req.params);
+    const { cursor, limit } = validate(pageQuerySchema, req.query);
+    const page = await listCustomerPurchases(prisma, actor, id, { cursor, limit });
+    return { status: 200, body: { data: page.data.map(toPurchase), pageInfo: { nextCursor: page.nextCursor } } };
   }),
   defineRoute({
     method: 'post',

@@ -9,7 +9,9 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { CustomerActions, InactiveBanner } from './customer-actions';
-import { CustomerBalanceSection } from './customer-balance';
+import { CustomerBalanceSection, CustomerPaymentsSection } from './customer-balance';
+import { RecentPurchasesSection } from './customer-purchases';
+import { CustomerStatisticsSection } from './customer-statistics';
 import { documentTypeLabel, fullName, initials } from './format';
 import { useCustomer } from './use-customer';
 
@@ -76,19 +78,18 @@ function Detail({ customer, notice }: { customer: CustomerDetail; notice: ReactN
         </View>
         {!customer.isActive && <InactiveBanner />}
 
+        {owner && <CustomerStatisticsSection customerId={customer.id} />}
         <CustomerBalanceSection customerId={customer.id} />
+        {owner && <RecentPurchasesSection customerId={customer.id} />}
+        <CustomerPaymentsSection customerId={customer.id} />
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Field label="Tipo de documento" value={documentTypeLabel(customer.documentType) ?? EMPTY} />
           <Field label="Documento" value={customer.document ?? EMPTY} />
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Field label="Teléfono" value={customer.phone ?? EMPTY} />
           <Field label="Correo" value={customer.email ?? EMPTY} />
           <Field label="Dirección" value={customer.address ?? EMPTY} />
-          <Field label="Ciudad" value={customer.city ?? EMPTY} />
-          <Field label="Departamento" value={customer.department ?? EMPTY} />
+          <Field label="Ciudad" value={[customer.city, customer.department].filter(Boolean).join(' · ') || EMPTY} />
         </View>
 
         {owner && <CustomerActions customer={customer} />}

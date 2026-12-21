@@ -458,6 +458,40 @@ export interface paths {
         patch: operations["updateSupplier"];
         trace?: never;
     };
+    "/api/v1/suppliers/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estadísticas de compras a un proveedor, como en la web. Solo el propietario */
+        get: operations["getSupplierStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de compras a un proveedor, de la más reciente a la más antigua. Solo el propietario */
+        get: operations["listSupplierPurchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock-movements": {
         parameters: {
             query?: never;
@@ -782,6 +816,40 @@ export interface paths {
         };
         /** Saldo por cobrar de un cliente, con sus ventas a crédito (las vencidas marcadas) y sus abonos: el propietario ve las de todas las tiendas; el administrador, las de la suya */
         get: operations["getCustomerBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estadísticas de compras de un cliente, como en la web. Solo el propietario */
+        get: operations["getCustomerStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de compras de un cliente, de la más reciente a la más antigua. Solo el propietario */
+        get: operations["listCustomerPurchases"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2479,6 +2547,37 @@ export interface components {
                     saleNumber: string;
                 };
             }[];
+        };
+        CustomerStatistics: {
+            /** @description Cuántas ventas tiene, sin las anuladas */
+            totalPurchases: number;
+            /** @description Suma del total de esas ventas */
+            totalSpent: number;
+            /** @description Promedio por venta */
+            averagePurchase: number;
+            /** @description ISO 8601 */
+            lastPurchaseDate: string | null;
+            /** @description Los cinco productos que más unidades ha comprado */
+            favoriteProducts: {
+                productId: string;
+                productName: string;
+                totalQuantity: number;
+                totalSpent: number;
+            }[];
+        };
+        CustomerPurchase: {
+            id: string;
+            saleNumber: string;
+            /**
+             * @description `PAID` pagada, `CREDIT` a crédito (con saldo por cobrar o ya saldada por abonos), `CANCELLED` anulada
+             * @enum {string}
+             */
+            status: "PAID" | "CREDIT" | "CANCELLED";
+            /** @description A crédito y con el vencimiento pasado */
+            overdue: boolean;
+            /** @description ISO 8601 */
+            saleDate: string;
+            total: number;
         };
         CreateCustomerRequest: {
             firstName: string;
@@ -4244,6 +4343,25 @@ export interface components {
             /** @description `false` lo desactiva, `true` lo reactiva */
             isActive?: boolean;
         };
+        SupplierStatistics: {
+            /** @description Cuántas compras tiene, sin las canceladas */
+            totalPurchases: number;
+            /** @description Suma del total de esas compras */
+            totalSpent: number;
+            /** @description Promedio por compra */
+            averagePurchase: number;
+            /** @description ISO 8601 */
+            lastPurchaseDate: string | null;
+        };
+        SupplierPurchase: {
+            id: string;
+            purchaseNumber: string;
+            /** @enum {string} */
+            status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /** @description ISO 8601 */
+            purchaseDate: string;
+            total: number;
+        };
         Member: {
             id: string;
             name: string;
@@ -4322,6 +4440,10 @@ export interface components {
             data: components["schemas"]["Supplier"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
+        SupplierPurchasePage: {
+            data: components["schemas"]["SupplierPurchase"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
         PurchasePage: {
             data: components["schemas"]["PurchaseSummary"][];
             pageInfo: components["schemas"]["PageInfo"];
@@ -4332,6 +4454,10 @@ export interface components {
         };
         CustomerPage: {
             data: components["schemas"]["Customer"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        CustomerPurchasePage: {
+            data: components["schemas"]["CustomerPurchase"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         ShiftPage: {
@@ -7315,6 +7441,165 @@ export interface operations {
             };
         };
     };
+    getSupplierStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sus cifras */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierStatistics"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSupplierPurchases: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de compras */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPurchasePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listStockMovements: {
         parameters: {
             query?: {
@@ -9476,6 +9761,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sus cifras */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerStatistics"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listCustomerPurchases: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de ventas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPurchasePage"];
                 };
             };
             /** @description No autenticado */
@@ -15578,9 +16022,12 @@ export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type CustomerPurchase = components['schemas']['CustomerPurchase'];
+export type CustomerPurchasePage = components['schemas']['CustomerPurchasePage'];
 export type CustomerRemoved = components['schemas']['CustomerRemoved'];
 export type CustomerRetentionReport = components['schemas']['CustomerRetentionReport'];
 export type CustomerSegmentsReport = components['schemas']['CustomerSegmentsReport'];
+export type CustomerStatistics = components['schemas']['CustomerStatistics'];
 export type CustomerSummaryReport = components['schemas']['CustomerSummaryReport'];
 export type DashboardCashStatus = components['schemas']['DashboardCashStatus'];
 export type DashboardDayIndicators = components['schemas']['DashboardDayIndicators'];
@@ -15671,6 +16118,9 @@ export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
 export type Supplier = components['schemas']['Supplier'];
 export type SupplierPage = components['schemas']['SupplierPage'];
+export type SupplierPurchase = components['schemas']['SupplierPurchase'];
+export type SupplierPurchasePage = components['schemas']['SupplierPurchasePage'];
+export type SupplierStatistics = components['schemas']['SupplierStatistics'];
 export type TopCustomersReport = components['schemas']['TopCustomersReport'];
 export type Unavailable = components['schemas']['Unavailable'];
 export type UnclosedShiftList = components['schemas']['UnclosedShiftList'];

@@ -107,7 +107,7 @@ const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
 
 const NEWEST_FIRST: Prisma.SaleOrderByWithRelationInput[] = [{ saleDate: 'desc' }, { id: 'desc' }];
 
-async function salesAfterCursor<Row extends { id: string }>(
+export async function salesAfterCursor<Row extends { id: string }>(
   db: SaleDb,
   scope: Prisma.SaleWhereInput,
   page: PageRequest,

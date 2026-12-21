@@ -171,8 +171,7 @@ describe('detalle del cliente', () => {
     expect(screen.getByText('1020304050')).toBeTruthy();
     expect(screen.getByText('3001234567')).toBeTruthy();
     expect(screen.getByText('ana@correo.test')).toBeTruthy();
-    expect(screen.getByText('Cali')).toBeTruthy();
-    expect(screen.getByText('Valle')).toBeTruthy();
+    expect(screen.getByText('Cali · Valle')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Ana Ruiz' })).toBeTruthy();
   });
 
