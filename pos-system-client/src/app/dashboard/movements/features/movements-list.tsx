@@ -18,6 +18,8 @@ import { useStockMovements } from '@/hooks/useStockMovement';
 import { StockMovementType } from '@pos/core/prisma/browser';
 import { MovementFormSheet } from './movement-form-sheet';
 import { MovementsFilters } from './movements-filters';
+import { movementDateFilters } from './movement-date-filters';
+import { useLastPageClamp, useStickyPagination } from '@/hooks/useStickyPagination';
 
 const MovementsList = () => {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -69,17 +71,7 @@ const MovementsList = () => {
       filters.userId = userFilter;
     }
 
-    if (dateFromFilter) {
-      const fromDate = new Date(dateFromFilter);
-      fromDate.setHours(0, 0, 0, 0);
-      filters.dateFrom = fromDate;
-    }
-
-    if (dateToFilter) {
-      const toDate = new Date(dateToFilter);
-      toDate.setHours(23, 59, 59, 999);
-      filters.dateTo = toDate;
-    }
+    Object.assign(filters, movementDateFilters(dateFromFilter, dateToFilter));
 
     return filters;
   }, [
@@ -91,7 +83,15 @@ const MovementsList = () => {
     dateToFilter,
   ]);
 
-  const movements = useStockMovements(apiFilters);
+  const [pagination, setPagination] = useStickyPagination(
+    JSON.stringify(apiFilters)
+  );
+  const movements = useStockMovements(apiFilters, {
+    page: pagination.pageIndex + 1,
+    limit: pagination.pageSize,
+  });
+  const total = movements.data?.total;
+  useLastPageClamp(total ?? 0, pagination, setPagination);
 
   const handleClearFilters = () => {
     setSearchTerm('');
@@ -181,7 +181,9 @@ const MovementsList = () => {
                 refreshing={movements.isFetching}
                 data={movements.data?.movements ?? []}
                 showFilters={showFilters}
-                filtersKey={JSON.stringify(apiFilters)}
+                total={total}
+                pagination={pagination}
+                onPaginationChange={setPagination}
                 filtered={hasActiveFilters}
               />
             </CardContent>
