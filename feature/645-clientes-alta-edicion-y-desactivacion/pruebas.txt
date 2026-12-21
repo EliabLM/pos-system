@@ -1,0 +1,9 @@
+Rojo antes del código:
+  pos-system-server src/customers/customer-writes.db.test.ts: 14 de 14 fallaban (el contrato no documentaba POST, PATCH ni DELETE)
+  pos-system-app Jest: 11 fallaban
+
+Verde, con la rama rebasada sobre la principal:
+  pos-system-app: Jest 543 pasan, vitest 29 pasan; tsc y eslint sin errores
+  pos-system-server: customers, audit, contract y sale-payments contra PostgreSQL, 203 pasan; unitarias 87 pasan; tsc y eslint sin errores
+  pos-system-client: node --test 440 y 214 pasan
+  pnpm lint y pnpm lint:comments de la raíz sin errores
