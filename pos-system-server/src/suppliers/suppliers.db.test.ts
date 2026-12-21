@@ -79,6 +79,8 @@ describe('proveedores por HTTP', () => {
         department: null,
         taxId: '900-1',
         isActive: true,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
     });
 
@@ -186,6 +188,47 @@ describe('proveedores por HTTP', () => {
       expect((await send('patch', SUPPLIER, admin, { name: 'x' }, id)).status).toBe(403);
       expect((await send('patch', SUPPLIER, betaOwner, { name: 'x' }, id)).status).toBe(404);
       expect(await db.supplier.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: 'Ajeno' });
+    });
+  });
+
+  describe('DELETE /suppliers/{id}', () => {
+    const remove = (id: string, cookie = owner) => send('delete', SUPPLIER, cookie, undefined, id);
+
+    it('elimina un proveedor sin compras y lo registra en la Bitácora', async () => {
+      const id = (await create({ name: 'Para borrar' })).body.id as string;
+
+      const res = await remove(id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id });
+      expect(names(await list(owner, { status: 'all' }))).not.toContain('Para borrar');
+      expect(await db.auditLog.count({ where: { action: 'SOFT_DELETE', targetId: id } })).toBe(1);
+      expect((await remove(id)).status).toBe(404);
+    });
+
+    it('con compras responde 422 con el mensaje de la web y no lo elimina', async () => {
+      const id = (await create({ name: 'Con compras' })).body.id as string;
+      const org = { organizationId: alpha.organization.id };
+      await db.purchase.create({
+        data: { ...org, supplierId: id, purchaseNumber: 'C-DEL-1', total: 1000, purchaseDate: new Date() },
+      });
+
+      const res = await remove(id);
+
+      expect(res.status).toBe(422);
+      expect(res.body.detail).toBe(
+        'No se puede eliminar el proveedor porque tiene 1 compra(s) asociada(s). Desactívelo en su lugar.',
+      );
+      expect(names(await list(owner))).toContain('Con compras');
+      await db.purchase.deleteMany({ where: { supplierId: id } });
+    });
+
+    it('el administrador recibe 403 y otra organización 404', async () => {
+      const id = (await create({ name: 'Ajeno' })).body.id as string;
+
+      expect((await remove(id, admin)).status).toBe(403);
+      expect((await remove(id, betaOwner)).status).toBe(404);
+      expect(names(await list(owner))).toContain('Ajeno');
     });
   });
 

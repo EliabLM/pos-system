@@ -456,7 +456,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar un proveedor. Solo el propietario; 422 si tiene compras */
+        delete: operations["deleteSupplier"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar un proveedor. Solo el propietario */
@@ -4337,6 +4338,13 @@ export interface components {
             /** @description NIT o RUC */
             taxId: string | null;
             isActive: boolean;
+            /** @description ISO 8601 */
+            createdAt: string;
+            /** @description ISO 8601 */
+            updatedAt: string;
+        };
+        SupplierRemoved: {
+            id: string;
         };
         CreateSupplierRequest: {
             name: string;
@@ -7744,6 +7752,83 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El proveedor eliminado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16554,6 +16639,7 @@ export type Supplier = components['schemas']['Supplier'];
 export type SupplierPage = components['schemas']['SupplierPage'];
 export type SupplierPurchase = components['schemas']['SupplierPurchase'];
 export type SupplierPurchasePage = components['schemas']['SupplierPurchasePage'];
+export type SupplierRemoved = components['schemas']['SupplierRemoved'];
 export type SupplierStatistics = components['schemas']['SupplierStatistics'];
 export type TopCustomersReport = components['schemas']['TopCustomersReport'];
 export type Unavailable = components['schemas']['Unavailable'];

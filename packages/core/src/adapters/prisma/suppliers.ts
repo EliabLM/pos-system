@@ -55,6 +55,8 @@ export interface SupplierListItem {
   department: string | null;
   taxId: string | null;
   isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const listSelect = {
@@ -68,6 +70,8 @@ const listSelect = {
   department: true,
   taxId: true,
   isActive: true,
+  createdAt: true,
+  updatedAt: true,
 } satisfies Prisma.SupplierSelect;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

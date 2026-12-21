@@ -7,7 +7,13 @@ import {
   listSupplierPurchases,
   type SupplierPurchase,
 } from '@pos/core/supplier-purchases';
-import { createSupplier, listSuppliers, updateSupplier, type SupplierListItem } from '@pos/core/suppliers';
+import {
+  createSupplier,
+  deleteSupplier,
+  listSuppliers,
+  updateSupplier,
+  type SupplierListItem,
+} from '@pos/core/suppliers';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
@@ -26,8 +32,12 @@ const supplier = component(
     department: z.string().nullable(),
     taxId: z.string().nullable().describe('NIT o RUC'),
     isActive: z.boolean(),
+    createdAt: z.string().describe('ISO 8601'),
+    updatedAt: z.string().describe('ISO 8601'),
   }),
 );
+
+const supplierRemoved = component('SupplierRemoved', z.object({ id: z.string() }), 'El proveedor eliminado');
 
 const editableFields = {
   name: nameField,
@@ -77,6 +87,8 @@ const toSupplier = (row: SupplierListItem): z.output<typeof supplier> => ({
   department: row.department,
   taxId: row.taxId,
   isActive: row.isActive,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
 });
 
 const supplierStatistics = component(
@@ -128,7 +140,7 @@ export const createSupplierRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(supplierQuery.shape), req.query);
     const page = await listSuppliers(prisma, actor, filters, { cursor, limit });
-    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+    return { status: 200, body: { data: page.data.map(toSupplier), pageInfo: { nextCursor: page.nextCursor } } };
   }),
   defineRoute({
     method: 'post',
@@ -161,6 +173,22 @@ export const createSupplierRoutes = (actors: ActorResolver) => [
     const { id } = validate(supplierParams, req.params);
     const changes = validate(updateRequest, req.body);
     return { status: 200, body: toSupplier(await updateSupplier(prisma, actor, id, changes)) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/suppliers/:id',
+    operationId: 'deleteSupplier',
+    tag: TAG,
+    summary: 'Eliminar un proveedor. Solo el propietario; 422 si tiene compras',
+    access: 'session',
+    params: supplierParams,
+    problems: [422],
+    responses: { 200: { description: 'El proveedor eliminado', schema: supplierRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(supplierParams, req.params);
+    await deleteSupplier(prisma, actor, id);
+    return { status: 200, body: { id } };
   }),
   defineRoute({
     method: 'get',
