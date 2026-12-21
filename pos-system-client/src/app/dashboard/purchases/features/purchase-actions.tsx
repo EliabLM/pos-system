@@ -15,7 +15,6 @@ import { Purchase } from "@pos/core/prisma/browser"
 import type { Serialized } from "@/interfaces"
 import { useCancelPurchase } from "@/hooks/usePurchases"
 import PurchaseDetailDialog from "./purchase-detail-dialog"
-import ReceivePurchaseDialog from "./receive-purchase-dialog"
 
 type PurchaseWithRelations = Serialized<Purchase> & {
   supplier?: {
@@ -33,11 +32,11 @@ type PurchaseWithRelations = Serialized<Purchase> & {
 
 interface PurchaseActionsProps {
   purchase: PurchaseWithRelations
+  onReceive: (purchaseId: string) => void
 }
 
-export default function PurchaseActions({ purchase }: PurchaseActionsProps) {
+export default function PurchaseActions({ purchase, onReceive }: PurchaseActionsProps) {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
-  const [receiveDialogOpen, setReceiveDialogOpen] = useState(false)
   const cancelMutation = useCancelPurchase()
 
   const handleCancel = async () => {
@@ -83,7 +82,7 @@ export default function PurchaseActions({ purchase }: PurchaseActionsProps) {
           </DropdownMenuItem>
           {purchase.status === "PENDING" && (
             <>
-              <DropdownMenuItem onClick={() => setReceiveDialogOpen(true)}>
+              <DropdownMenuItem onClick={() => onReceive(purchase.id)}>
                 <IconCheck className="mr-2 h-4 w-4" />
                 Recibir Compra
               </DropdownMenuItem>
@@ -104,14 +103,6 @@ export default function PurchaseActions({ purchase }: PurchaseActionsProps) {
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
       />
-
-      {purchase.status === "PENDING" && (
-        <ReceivePurchaseDialog
-          purchaseId={purchase.id}
-          open={receiveDialogOpen}
-          onOpenChange={setReceiveDialogOpen}
-        />
-      )}
     </>
   )
 }

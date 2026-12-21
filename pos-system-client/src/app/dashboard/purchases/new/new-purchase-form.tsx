@@ -43,6 +43,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useStore } from '@/store';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useCreatePurchase, useReceivePurchase } from '@/hooks/usePurchases';
+import type { ReceivedBelowCostProduct } from '@pos/core/purchases';
+import { ReceivedPurchaseDialog } from '../features/below-cost-received';
 import type { Product } from '@pos/core/prisma/browser';
 import { hasProductDetail, type Serialized } from '@/interfaces';
 
@@ -91,6 +93,7 @@ export default function NewPurchaseForm() {
   const organizationId = user?.organizationId || '';
   const createPurchaseMutation = useCreatePurchase();
   const receivePurchaseMutation = useReceivePurchase();
+  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([]);
 
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
@@ -233,12 +236,16 @@ export default function NewPurchaseForm() {
       });
 
       if (shouldReceive && purchase) {
-        await receivePurchaseMutation.mutateAsync({
+        const received = await receivePurchaseMutation.mutateAsync({
           purchaseId: purchase.id,
         });
         toast.success(
           'Compra creada y recibida correctamente. Inventario actualizado.'
         );
+        if (received && received.belowCost.length > 0) {
+          setBelowCost(received.belowCost);
+          return;
+        }
       } else {
         toast.success('Compra creada exitosamente');
       }
@@ -782,6 +789,12 @@ export default function NewPurchaseForm() {
           }}
         />
       </form>
+      {belowCost.length > 0 && (
+        <ReceivedPurchaseDialog
+          belowCost={belowCost}
+          onClose={() => router.push('/dashboard/purchases')}
+        />
+      )}
     </Form>
   );
 }
