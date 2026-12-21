@@ -27,5 +27,11 @@ export const brand = component('Brand', taxonomy());
 
 export const unitMeasure = component(
   'UnitMeasure',
-  z.object({ id: z.string(), name: z.string(), abbreviation: z.string(), isActive: z.boolean() }),
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    abbreviation: z.string(),
+    isActive: z.boolean(),
+    productCount: z.number().int().optional().describe('Productos sin borrar que la usan; solo viene en la lista'),
+  }),
 );

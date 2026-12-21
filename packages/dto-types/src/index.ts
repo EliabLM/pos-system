@@ -313,7 +313,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar una categoría. Solo el propietario; los productos que la usan la conservan */
+        delete: operations["deleteCategory"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar una categoría. Solo el propietario; 409 si el nombre ya existe */
@@ -330,7 +331,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar una marca. Solo el propietario; los productos que la usan la conservan */
+        delete: operations["deleteBrand"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar una marca. Solo el propietario; 409 si el nombre ya existe */
@@ -347,7 +349,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar un método de pago. Solo el propietario; las ventas que lo usan lo conservan */
+        delete: operations["deletePaymentMethod"];
         options?: never;
         head?: never;
         /** Editar, desactivar o reactivar un método de pago. Solo el propietario; 409 si el nombre ya existe */
@@ -2268,6 +2271,8 @@ export interface components {
             name: string;
             abbreviation: string;
             isActive: boolean;
+            /** @description Productos sin borrar que la usan; solo viene en la lista */
+            productCount?: number;
         };
         CategoryRequest: {
             name: string;
@@ -2326,6 +2331,15 @@ export interface components {
             abbreviation?: string;
             /** @description `false` lo desactiva y `true` lo reactiva */
             isActive?: boolean;
+        };
+        CategoryRemoved: {
+            id: string;
+        };
+        BrandRemoved: {
+            id: string;
+        };
+        PaymentMethodRemoved: {
+            id: string;
         };
         SellerRemoved: {
             id: string;
@@ -6504,6 +6518,83 @@ export interface operations {
             };
         };
     };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la categoría */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La categoría eliminada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     updateCategory: {
         parameters: {
             query?: never;
@@ -6594,6 +6685,83 @@ export interface operations {
             };
         };
     };
+    deleteBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la marca */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La marca eliminada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     updateBrand: {
         parameters: {
             query?: never;
@@ -6648,6 +6816,83 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deletePaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del método de pago */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El método de pago eliminado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16171,6 +16416,7 @@ export type AuditLogPage = components['schemas']['AuditLogPage'];
 export type AuthError = components['schemas']['AuthError'];
 export type Brand = components['schemas']['Brand'];
 export type BrandPage = components['schemas']['BrandPage'];
+export type BrandRemoved = components['schemas']['BrandRemoved'];
 export type BrandRequest = components['schemas']['BrandRequest'];
 export type BusinessConfig = components['schemas']['BusinessConfig'];
 export type BusinessSetting = components['schemas']['BusinessSetting'];
@@ -16182,6 +16428,7 @@ export type CashRegister = components['schemas']['CashRegister'];
 export type CashRegisterPage = components['schemas']['CashRegisterPage'];
 export type Category = components['schemas']['Category'];
 export type CategoryPage = components['schemas']['CategoryPage'];
+export type CategoryRemoved = components['schemas']['CategoryRemoved'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type ChangeMemberPasswordRequest = components['schemas']['ChangeMemberPasswordRequest'];
 export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
@@ -16242,6 +16489,7 @@ export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
+export type PaymentMethodRemoved = components['schemas']['PaymentMethodRemoved'];
 export type PaymentMethodRequest = components['schemas']['PaymentMethodRequest'];
 export type PendingSale = components['schemas']['PendingSale'];
 export type PendingSaleCount = components['schemas']['PendingSaleCount'];

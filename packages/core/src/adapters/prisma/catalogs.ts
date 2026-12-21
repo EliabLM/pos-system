@@ -193,6 +193,7 @@ export interface UnitMeasureListItem {
   name: string;
   abbreviation: string;
   isActive: boolean;
+  productCount: number;
 }
 
 const unitMeasureSelect = {
@@ -200,6 +201,7 @@ const unitMeasureSelect = {
   name: true,
   abbreviation: true,
   isActive: true,
+  _count: { select: { products: { where: { isDeleted: false } } } },
 } satisfies Prisma.UnitMeasureSelect;
 
 export function findUnitMeasures(db: CatalogDb, actor: Actor, filters: Pick<CatalogFilters, 'status'> = {}) {
@@ -223,7 +225,7 @@ export async function listUnitMeasures(
     orderBy: [...byName],
     take: page.limit + 1,
   });
-  return toPage(rows, page, nameKey, (row) => row);
+  return toPage(rows, page, nameKey, ({ _count, ...row }) => ({ ...row, productCount: _count.products }));
 }
 
 export interface StoreListItem {

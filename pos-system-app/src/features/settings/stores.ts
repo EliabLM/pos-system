@@ -2,6 +2,7 @@ import { unwrap } from '@pos/api-client';
 import type { Store } from '@pos/dto-types';
 
 import { api } from '@/features/session/app-session';
+import { byId } from './by-id';
 import type { Catalog, CatalogValues } from './catalog';
 
 const body = ({ name = '', description = '', address = '', city = '', department = '', phone = '' }: CatalogValues) => ({
@@ -12,8 +13,6 @@ const body = ({ name = '', description = '', address = '', city = '', department
   department,
   phone,
 });
-
-const byId = (id: string) => ({ params: { path: { id } } });
 
 export const stores: Catalog<Store> = {
   slug: 'stores',
