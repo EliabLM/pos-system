@@ -65,8 +65,22 @@ export function readRange({ from, to }: ReportDays, separator = ' – '): string
 export const rangeLabel = (days: ReportDays): string =>
   days.from.slice(0, 4) === days.to.slice(0, 4) ? `${readRange(days)} ${days.to.slice(0, 4)}` : readRange(days);
 
+const spanOf = ({ from, to }: ReportDays) => (utc(to) - utc(from)) / DAY_MS;
+
+export function periodLabel(period: string, days: ReportDays): string {
+  const span = spanOf(days);
+  if (span <= 7) return shortDay(period);
+  if (span <= 60) {
+    const end = addDays(period, 6);
+    return readRange({ from: period < days.from ? days.from : period, to: end > days.to ? days.to : end }, '–');
+  }
+  if (span > 365) return period.slice(0, 4);
+  const month = monthName(period).slice(0, 3);
+  return days.from.slice(0, 4) === days.to.slice(0, 4) ? month : `${month} ${period.slice(0, 4)}`;
+}
+
 export const rangeProblem = ({ from, to }: ReportDays): string | null =>
-  (utc(to) - utc(from)) / DAY_MS > MAX_SPAN_DAYS
+  spanOf({ from, to }) > MAX_SPAN_DAYS
     ? `Un reporte lee como máximo ${MAX_SPAN_DAYS} días. Escoge un rango más corto.`
     : null;
 

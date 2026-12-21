@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayLabel, monthGrid, presetDays, rangeLabel, rangeProblem, readRange, todayKey } from './report-range';
+import { dayLabel, monthGrid, periodLabel, presetDays, rangeLabel, rangeProblem, readRange, todayKey } from './report-range';
 
 const label = (from: string, to: string) => rangeLabel({ from, to });
 
@@ -55,5 +55,28 @@ describe('rango escogido a mano', () => {
     expect(december.at(-1)).toBe('2027-01-03');
     expect(december.length % 7).toBe(0);
     expect(monthGrid('2027-02')).toHaveLength(28);
+  });
+});
+
+describe('la etiqueta de cada periodo de una tendencia', () => {
+  const month = { from: '2026-12-01', to: '2026-12-20' };
+
+  it('por día hasta 8 días', () => {
+    expect(periodLabel('2026-12-15', { from: '2026-12-13', to: '2026-12-20' })).toBe('15 dic');
+  });
+
+  it('por semana recortada a las fechas escogidas hasta 61 días', () => {
+    expect(periodLabel('2026-11-30', month)).toBe('1–6 dic');
+    expect(periodLabel('2026-12-14', month)).toBe('14–20 dic');
+    expect(periodLabel('2026-11-30', { from: '2026-11-01', to: '2026-12-20' })).toBe('30 nov–6 dic');
+  });
+
+  it('por mes hasta 366 días, con el año si el rango cambia de año', () => {
+    expect(periodLabel('2026-10-01', { from: '2026-09-01', to: '2026-12-20' })).toBe('oct');
+    expect(periodLabel('2026-01-01', { from: '2025-12-01', to: '2026-03-01' })).toBe('ene 2026');
+  });
+
+  it('por año con 367 días', () => {
+    expect(periodLabel('2026-01-01', { from: '2025-12-20', to: '2026-12-21' })).toBe('2026');
   });
 });

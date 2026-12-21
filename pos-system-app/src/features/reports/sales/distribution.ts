@@ -8,7 +8,7 @@ interface Share {
   percentage: number;
 }
 
-const COLORS: readonly SeriesColor[] = ['green', 'blue', 'orange', 'purple', 'pink'];
+export const COLORS: readonly SeriesColor[] = ['green', 'blue', 'orange', 'purple', 'pink'];
 
 const barOf = ({ key, label, percentage }: Share, color: SeriesColor): BarRow => ({
   key,

@@ -1,5 +1,5 @@
 import type { Expense } from '@pos/dto-types';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -34,7 +34,12 @@ function byDay(expenses: Expense[], today: string) {
 
 function ExpenseList() {
   const colors = useColors();
-  const [filters, setFilters] = useState<ExpenseFilters>(NO_FILTERS);
+  const asked = useLocalSearchParams<{ from?: string; to?: string; storeId?: string }>();
+  const [filters, setFilters] = useState<ExpenseFilters>(() =>
+    asked.from && asked.to
+      ? { ...NO_FILTERS, period: 'custom', from: asked.from, to: asked.to, storeId: asked.storeId ?? null }
+      : NO_FILTERS,
+  );
   const [editing, setEditing] = useState(false);
   const today = dayKey(new Date());
   const range = queryOf(filters, today);

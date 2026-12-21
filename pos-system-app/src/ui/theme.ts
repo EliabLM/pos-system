@@ -23,7 +23,7 @@ const palettes = {
     successText: '#15803d',
     track: '#f4f4f5',
     accentSoft: '#f0fdf4',
-    series: { blue: '#2563eb', green: '#00a63e', orange: '#d97706', purple: '#9333ea', pink: '#db2777', gray: '#71717b' },
+    series: { blue: '#2563eb', green: '#00a63e', orange: '#d97706', purple: '#9333ea', pink: '#db2777', gray: '#71717b', red: '#c10007', ink: '#09090b' },
   },
   dark: {
     page: '#09090b',
@@ -47,7 +47,7 @@ const palettes = {
     successText: '#4ade80',
     track: '#27272a',
     accentSoft: '#052e16',
-    series: { blue: '#60a5fa', green: '#00bc7d', orange: '#fbbf24', purple: '#c084fc', pink: '#f472b6', gray: '#9f9fa9' },
+    series: { blue: '#60a5fa', green: '#00bc7d', orange: '#fbbf24', purple: '#c084fc', pink: '#f472b6', gray: '#9f9fa9', red: '#ff6467', ink: '#fafafa' },
   },
 };
 
