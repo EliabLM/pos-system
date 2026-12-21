@@ -1,3 +1,6 @@
+import { shortDay } from '../expenses/format';
+import { todayKey } from '../reports/report-range';
+
 const UNITS = [
   { size: 365 * 24 * 60, one: 'año', many: 'años' },
   { size: 30 * 24 * 60, one: 'mes', many: 'meses' },
@@ -25,3 +28,5 @@ export const initialsOf = (name: string) =>
     .join('');
 
 export const ROLE_LABELS = { OWNER: 'Propietario', ADMIN: 'Administrador' } as const;
+
+export const expiryOf = (expiresAt: string) => `vence el ${shortDay(todayKey(new Date(expiresAt)))}`;

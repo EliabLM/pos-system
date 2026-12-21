@@ -19232,6 +19232,10 @@
           "expiresAt": {
             "type": "string",
             "description": "Hasta cuándo se puede aceptar (ISO 8601)"
+          },
+          "url": {
+            "type": "string",
+            "description": "Enlace de invitación en la web, el que se comparte con la persona invitada"
           }
         },
         "required": [
@@ -19239,7 +19243,8 @@
           "email",
           "role",
           "store",
-          "expiresAt"
+          "expiresAt",
+          "url"
         ]
       },
       "InvitationList": {

@@ -14,6 +14,7 @@ Quien crea el negocio queda como propietario ([0028](./0028-las-organizaciones-s
 No hay servicio de correo. El propietario copia un enlace que lleva el id de la invitación, un UUID v4 que genera la base, y quien lo abre debe entrar con el correo invitado, que no se verifica. Por eso:
 
 - la lista de pendientes no se pagina: un cursor pondría el id en una URL, que queda en el registro. El plugin no deja pasar de 100 pendientes;
+- la API entrega el enlace armado (`url`, con `WEB_URL`) solo al propietario, y la app lo copia o lo comparte sin abrirlo ni registrarlo (#648);
 - la auditoría no entrega `targetId` ni los valores crudos a quien la lee;
 - los registros de la API lo ocultan ([0008](./0008-los-registros-de-la-api-no-guardan-secretos.md)).
 

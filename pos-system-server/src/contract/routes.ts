@@ -90,7 +90,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createInventoryReportRoutes(deps.actors),
   ...createCustomerReportRoutes(deps.actors),
   ...createReportExportRoutes(deps.actors),
-  ...createInvitationRoutes(deps.actors, deps.auth),
+  ...createInvitationRoutes(deps.actors, deps.auth, deps.webUrl),
   ...createReportExcelRoutes(deps.actors),
   ];
 };

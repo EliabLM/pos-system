@@ -1,6 +1,7 @@
 import { ApiClientError } from '@pos/api-client';
 import type { Member } from '@pos/dto-types';
 import { router, Stack } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +11,8 @@ import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { initialsOf, lastAccessOf, ROLE_LABELS } from './format';
+import { PendingInvitations } from './pending-invitations';
+import { useInvitations } from './use-invitations';
 import { PAGE_SIZE, useMembers, type MemberStatusFilter } from './use-members';
 
 const STATUSES: { value: MemberStatusFilter; label: string }[] = [
@@ -23,13 +26,14 @@ export function UsersTab() {
   const myId = useKnownMe()?.user.id;
   const [status, setStatus] = useState<MemberStatusFilter>('active');
   const members = useMembers(status);
+  const invitations = useInvitations();
   const items = members.data?.pages.flatMap((page) => page.data) ?? [];
   const failure = members.error instanceof ApiClientError ? members.error.message : OFFLINE_MESSAGE;
   const retry = () => void (members.isFetchNextPageError ? members.fetchNextPage() : members.refetch());
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
-      <Stack.Screen options={{ headerRight: () => null }} />
+      <Stack.Screen options={{ headerRight: () => <InviteLink /> }} />
       <View style={styles.statuses}>
         {STATUSES.map(({ value, label }) => {
           const selected = status === value;
@@ -71,13 +75,17 @@ export function UsersTab() {
             <MemberRow member={item} mine={item.id === myId} first={index === 0} last={index === items.length - 1} />
           )}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={<PendingInvitations />}
           initialNumToRender={PAGE_SIZE}
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (members.hasNextPage && !members.isFetchingNextPage && !members.isError) void members.fetchNextPage();
           }}
           refreshing={members.isRefetching && !members.isFetchingNextPage}
-          onRefresh={() => void members.refetch()}
+          onRefresh={() => {
+            void members.refetch();
+            void invitations.refetch();
+          }}
           ListEmptyComponent={
             members.isPending ? (
               <ActivityIndicator color={colors.primary} style={styles.loading} />
@@ -92,6 +100,20 @@ export function UsersTab() {
       )}
       <Notice />
     </View>
+  );
+}
+
+function InviteLink() {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Invitar"
+      onPress={() => router.push('/team/invite')}
+      style={styles.invite}>
+      <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor={colors.successText} size={18} />
+      <Text style={[styles.inviteText, { color: colors.successText }]}>Invitar</Text>
+    </Pressable>
   );
 }
 
@@ -151,6 +173,8 @@ const styles = StyleSheet.create({
   statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16, paddingBottom: 8 },
   chip: { minHeight: 40, justifyContent: 'center', borderWidth: 1, borderRadius: 20, paddingHorizontal: 14 },
   chipText: { fontSize: 14, fontWeight: '500' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  inviteText: { fontSize: 16 },
   banner: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   failure: { fontSize: 14 },
   list: { padding: 16, paddingTop: 4, flexGrow: 1 },

@@ -20,6 +20,8 @@ import type {
   PaymentMethod,
   PendingSale,
   Member,
+  CreateInvitationRequest,
+  Invitation,
   Product,
   ProductDetail,
   ProductRequest,
@@ -218,6 +220,10 @@ export function fakeApi() {
     passwordRefusal: null as string | null,
     failMemberReads: false,
     dropMemberAnswer: null as string | null,
+    invitations: [] as Invitation[],
+    invitationRequests: [] as { method: string; id?: string; body?: unknown }[],
+    invitationRefusal: null as { method: string; status: number; detail: string } | null,
+    failInvitationReads: false,
     disconnectRequests: [] as { id: string; key: string | null }[],
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
@@ -305,6 +311,32 @@ export function fakeApi() {
         if (left.length === api.assistantConnections.length) return problem(404, 'No encontramos esa conexión');
         api.assistantConnections = left;
         return Response.json({ id: connectionId });
+      }
+      if (pathname === '/api/v1/invitations') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        if (request.method === 'GET') {
+          return api.failInvitationReads
+            ? problem(500, 'No pudimos leer las invitaciones')
+            : Response.json({ data: api.invitations });
+        }
+        const body = (await request.json()) as CreateInvitationRequest;
+        api.invitationRequests.push({ method: 'POST', body });
+        const refusal = api.invitationRefusal;
+        if (refusal?.method === 'POST') return problem(refusal.status, refusal.detail);
+        const store = api.stores.find((item) => item.id === body.storeId) ?? null;
+        const created = invitation(body.email, store && { id: store.id, name: store.name });
+        api.invitations = [created, ...api.invitations.filter((item) => item.email !== body.email)];
+        return Response.json(created, { status: 201 });
+      }
+      const invitationId = /^\/api\/v1\/invitations\/([^/]+)$/.exec(pathname)?.[1];
+      if (invitationId && request.method === 'DELETE') {
+        if (!valid) return problem(401, 'No autenticado');
+        api.invitationRequests.push({ method: 'DELETE', id: invitationId });
+        const refusal = api.invitationRefusal;
+        if (refusal?.method === 'DELETE') return problem(refusal.status, refusal.detail);
+        api.invitations = api.invitations.filter((item) => item.id !== invitationId);
+        return new Response(null, { status: 204 });
       }
       if (pathname === '/api/v1/users' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
@@ -1501,6 +1533,23 @@ function page<Item>(items: Item[], query: URLSearchParams, pageSize: number) {
 
 const problem = (status: number, detail: string, extensions: Record<string, unknown> = {}) =>
   Response.json({ type: 'about:blank', title: detail, status, detail, ...extensions }, { status });
+
+export const invitation = (
+  email: string,
+  store: Invitation['store'],
+  overrides: Partial<Invitation> = {},
+): Invitation => {
+  const id = `7f3c-invitacion-inventada-${email.split('@')[0]}-a91`;
+  return {
+    id,
+    email,
+    role: 'ADMIN',
+    store,
+    expiresAt: '2026-12-26T15:00:00.000Z',
+    url: `https://pos.ejemplo.co/invitacion/${id}`,
+    ...overrides,
+  };
+};
 
 export const member = (id: string, name: string, overrides: Partial<Member> = {}): Member => ({
   id,
