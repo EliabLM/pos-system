@@ -1,0 +1,21 @@
+$ npx jest src/features/purchases src/features/suppliers --verbose
+Test Suites: 3 passed, 3 total
+Tests:       52 passed, 52 total
+Snapshots:   0 total
+Time:        68.021 s
+Ran all test suites matching src/features/purchases|src/features/suppliers.
+$ pnpm typecheck && pnpm lint
+
+> pos-system-app@1.0.0 typecheck ./pos-system-app
+> tsc --noEmit
+
+
+> pos-system-app@1.0.0 lint ./pos-system-app
+> eslint .
+
+ WARN  Unsupported engine: wanted: {"node":"^24.0.0"} (current: {"node":"v22.23.5","pnpm":"10.7.1"})
+
+> pos-system@1.0.0 lint:comments .
+> node scripts/lint/comments.mjs check
+
+Base de comentarios: 0 comentarios (antes 0).
