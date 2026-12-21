@@ -136,7 +136,7 @@ export const getSaleById = async (
 
 export const cancelSale = async (
   saleId: string,
-  reason?: string
+  reason: string
 ): Promise<ActionResponse<Serialized<Sale> | null>> => {
   try {
     const actor = await requireActor();

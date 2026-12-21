@@ -27,7 +27,7 @@ const OWNER_A = { userId: 'admin-a', organizationId: 'org-a', role: 'OWNER', sto
 const ADMIN_A = { userId: 'seller-a', organizationId: 'org-a', role: 'ADMIN', storeId: ID.storeA };
 const OWNER_B = { userId: 'admin-b', organizationId: 'org-b', role: 'OWNER', storeId: null };
 
-const state = { actor: null, calls: [], writes: [], stock: [], created: [], abonos: [] };
+const state = { actor: null, calls: [], writes: [], stock: [], created: [], abonos: [], cancelled: [] };
 globalThis.__saleTest = state;
 
 const saleB = () => ({
@@ -175,7 +175,8 @@ const mocks = {
     };`,
   '@pos/core/sale-cancel': `
     import { RuleError } from '@pos/core/errors';
-    export const cancelSale = async (tx, actor, saleId) => {
+    export const cancelSale = async (tx, actor, saleId, options) => {
+      globalThis.__saleTest.cancelled.push({ saleId, options });
       const sale = await tx.sale.findFirst({ where: { id: saleId, organizationId: actor.organizationId, isDeleted: false } });
       if (!sale) throw new RuleError('NOT_FOUND', 'Venta no encontrada');
     };`,
@@ -204,6 +205,7 @@ function reset(actor) {
   state.stock = [];
   state.created = [];
   state.abonos = [];
+  state.cancelled = [];
 }
 
 const foreign = { organizationId: 'org-b', userId: 'admin-b', orgId: 'org-b' };
@@ -285,6 +287,31 @@ test('createSale: pasa al núcleo el actor de la sesión y solo los campos de la
     assert.equal(field in input, false, `${field} no llega al núcleo`);
   }
 });
+test('cancelSale: sin motivo o con solo espacios es 400 «Escribe el motivo» y no anula', async () => {
+  reset(OWNER_B);
+  for (const reason of [undefined, '', '   \n ', 42]) {
+    const result = await sale.cancelSale(ID.saleB, reason);
+    assert.equal(result.status, 400);
+    assert.equal(result.message, 'Escribe el motivo');
+  }
+  assert.deepEqual(state.cancelled, []);
+});
+
+test('cancelSale: el motivo de más de 500 caracteres es 400 y no anula', async () => {
+  reset(OWNER_B);
+  const result = await sale.cancelSale(ID.saleB, 'x'.repeat(501));
+  assert.equal(result.status, 400);
+  assert.equal(result.message, 'No puede superar 500 caracteres');
+  assert.deepEqual(state.cancelled, []);
+});
+
+test('cancelSale: pasa al núcleo el motivo escrito, sin espacios a los lados', async () => {
+  reset(OWNER_B);
+  const result = await sale.cancelSale(ID.saleB, '  Cliente desistió  ');
+  assert.equal(result.status, 200, result.message);
+  assert.deepEqual(state.cancelled, [{ saleId: ID.saleB, options: { reason: 'Cliente desistió' } }]);
+});
+
 test('getSales: el administrador sin tienda asignada recibe 403 y no lee ventas', async () => {
   reset({ ...ADMIN_A, storeId: null });
   const result = await sale.getSales({ storeId: ID.storeA });

@@ -1,3 +1,5 @@
+import { cancelReasonError } from '@pos/core/cancel-reason';
+
 export const CANCEL_SALE_FALLBACK_MESSAGE =
   'Ha ocurrido un error al cancelar la venta';
 
@@ -8,7 +10,7 @@ export function cancelSaleErrorMessage(error: unknown): string {
 }
 
 interface PreConfirmArgs {
-  cancel: (reason?: string) => Promise<unknown>;
+  cancel: (reason: string) => Promise<unknown>;
   showValidationMessage: (message: string) => void;
   reason: string;
 }
@@ -18,8 +20,13 @@ export async function runCancelSalePreConfirm({
   showValidationMessage,
   reason,
 }: PreConfirmArgs): Promise<boolean> {
+  const reasonError = cancelReasonError(reason);
+  if (reasonError) {
+    showValidationMessage(reasonError);
+    return false;
+  }
   try {
-    await cancel(reason || undefined);
+    await cancel(reason.trim());
     return true;
   } catch (error) {
     showValidationMessage(cancelSaleErrorMessage(error));

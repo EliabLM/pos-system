@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { IconAlertCircleFilled, IconBan } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { NumericFormat } from 'react-number-format';
+import { CANCEL_REASON_MAX_LENGTH, cancelReasonError } from '@pos/core/cancel-reason';
 
 import {
   Dialog,
@@ -14,8 +16,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { useCancelSale, useSaleById } from '@/hooks/useSales';
 import { shownSaleStatus } from './sale-status';
 
@@ -41,6 +45,16 @@ export function CancelSaleDialog({
 }: CancelSaleDialogProps) {
   const { data: sale, isLoading, error } = useSaleById(open ? saleId : null);
   const cancelSaleMutation = useCancelSale();
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+
+  const changeOpen = (next: boolean) => {
+    if (!next) {
+      setReason('');
+      setReasonError(null);
+    }
+    onOpenChange(next);
+  };
 
   const title = (
     <DialogTitle className="flex items-center gap-2">
@@ -103,13 +117,16 @@ export function CancelSaleDialog({
   const isCancelled = sale.status === 'CANCELLED';
 
   const handleSubmit = async () => {
+    const invalid = cancelReasonError(reason);
+    setReasonError(invalid);
+    if (invalid) return;
     try {
       await cancelSaleMutation.mutateAsync({
         saleId,
-        reason: `Venta anulada ${saleId}`,
+        reason: reason.trim(),
       });
       toast.success('Venta anulada exitosamente');
-      onOpenChange(false);
+      changeOpen(false);
       onSuccess?.();
     } catch (error) {
       console.error('Error anulando la venta:', error);
@@ -122,7 +139,7 @@ export function CancelSaleDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           {title}
@@ -168,13 +185,37 @@ export function CancelSaleDialog({
               ? 'Esta venta ya está anulada.'
               : 'Al anular la venta se devuelve el stock y el dinero cobrado. No se puede deshacer. Para cobrar una venta registra sus abonos.'}
           </p>
+
+          {!isCancelled && (
+            <div className="space-y-2">
+              <Label htmlFor="cancel-reason">Motivo</Label>
+              <Textarea
+                id="cancel-reason"
+                placeholder="Por qué se anula"
+                maxLength={CANCEL_REASON_MAX_LENGTH}
+                value={reason}
+                disabled={cancelSaleMutation.isPending}
+                aria-invalid={!!reasonError}
+                aria-describedby={reasonError ? 'cancel-reason-error' : undefined}
+                onChange={(event) => {
+                  setReason(event.target.value);
+                  setReasonError(null);
+                }}
+              />
+              {reasonError && (
+                <p id="cancel-reason-error" role="alert" className="text-sm text-destructive">
+                  {reasonError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <Separator />
         <DialogFooter className="gap-2">
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => changeOpen(false)}
             disabled={cancelSaleMutation.isPending}
           >
             Volver
