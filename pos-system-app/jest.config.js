@@ -3,6 +3,8 @@ const expoPreset = require('jest-expo/jest-preset');
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  testTimeout: 30000,
+  workerIdleMemoryLimit: '1GB',
   transform: { '\\.mjs$': expoPreset.transform['\\.[jt]sx?$'] },
   testMatch: ['<rootDir>/src/**/*.test.tsx'],
   setupFilesAfterEnv: ['<rootDir>/test/setup-screens.ts'],

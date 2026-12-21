@@ -218,6 +218,10 @@ Alertas de stock:
 - El stock es de la organización, no de cada tienda: con `storeId` (y para el
   administrador) solo la media cuenta las ventas de la tienda.
 
+### En la app (#629)
+
+El Inicio de la app muestra con estos endpoints lo mismo que el Panel de la web: indicadores, ventas por periodo, los cinco productos más vendidos, lo cobrado hoy por método de pago (el Total del día, las transacciones, el promedio y el más usado se suman de esas filas, como en la web) y las alertas de stock. Abre en «Hoy», como la web, y el selector de tienda es solo del propietario.
+
 ## Cómo añadir un reporte
 
 1. La consulta, si la comparten varios, en `packages/core/src/adapters/prisma/report-queries.ts`:
