@@ -28,7 +28,7 @@ export function HomeScreen() {
   useFocusEffect(refreshDashboard);
 
   const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
-  const error = kpis.error ?? alerts.error ?? cash.error;
+  const error = kpis.error ?? alerts.error;
   const ready = kpis.data !== undefined && alerts.data !== undefined;
   const updatedAt = Math.min(kpis.dataUpdatedAt, alerts.dataUpdatedAt);
 
@@ -68,9 +68,9 @@ export function HomeScreen() {
       {ready ? (
         <>
           <Indicators kpis={kpis.data} />
-          <SalesChart storeId={store?.id ?? null} />
-          <TopProducts storeId={store?.id ?? null} />
-          <CashStatus rows={cash.data} />
+          <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
+          <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />
+          <CashStatus query={cash} announced={Boolean(error)} />
           <StockAlerts key={store?.id ?? 'all'} alerts={alerts.data} />
         </>
       ) : (

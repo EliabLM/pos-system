@@ -27,6 +27,12 @@ describe('la escala', () => {
     expect(shortMoney(2400000)).toBe('$2,4 M');
     expect(shortMoney(1500000)).toBe('$1,5 M');
   });
+
+  it('con ventas bajas no inventa cifras: pesos completos y hasta un decimal en miles', () => {
+    expect([0, 200, 400, 600].map(shortMoney)).toEqual(['0', '$200', '$400', '$600']);
+    expect([2500, 5000, 7500].map(shortMoney)).toEqual(['$2,5 mil', '$5 mil', '$7,5 mil']);
+    expect(shortMoney(1500)).toBe('$1,5 mil');
+  });
 });
 
 describe.each([

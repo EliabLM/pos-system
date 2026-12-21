@@ -4,11 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { price } from '@/features/products/format';
 import { LineChart } from '@/ui/charts';
 import { radius, useColors } from '@/ui/theme';
+import { CardFailure } from './card-failure';
 import { PeriodTabs } from './period-tabs';
 import { SALES_CHART_NAME, SALES_DESCRIPTION, type Period } from './periods';
 import { useSalesByPeriod } from './use-dashboard';
 
-export function SalesChart({ storeId }: { storeId: string | null }) {
+export function SalesChart({ storeId, announced }: { storeId: string | null; announced: boolean }) {
   const colors = useColors();
   const [period, setPeriod] = useState<Period>('day');
   const sales = useSalesByPeriod(period, storeId);
@@ -24,8 +25,11 @@ export function SalesChart({ storeId }: { storeId: string | null }) {
         <Text style={[styles.description, { color: colors.textMuted }]}>{SALES_DESCRIPTION[period]}</Text>
       </View>
       <PeriodTabs label="Periodo de la gráfica de ventas" value={period} onChange={setPeriod} />
+      <CardFailure query={sales} announced={announced} />
       {points === undefined ? (
-        <View accessibilityLabel="Cargando la gráfica de ventas" style={[styles.loading, { backgroundColor: colors.border }]} />
+        !sales.error && (
+          <View accessibilityLabel="Cargando la gráfica de ventas" style={[styles.loading, { backgroundColor: colors.border }]} />
+        )
       ) : empty ? (
         <Text style={[styles.empty, { color: colors.textMuted }]}>Aún no hay ventas en este periodo.</Text>
       ) : (

@@ -3,11 +3,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { price } from '@/features/products/format';
 import { radius, useColors } from '@/ui/theme';
+import { CardFailure } from './card-failure';
 import { PeriodTabs } from './period-tabs';
 import { TOP_DESCRIPTION, type Period } from './periods';
 import { useTopProducts } from './use-dashboard';
 
-export function TopProducts({ storeId }: { storeId: string | null }) {
+export function TopProducts({ storeId, announced }: { storeId: string | null; announced: boolean }) {
   const colors = useColors();
   const [period, setPeriod] = useState<Period>('day');
   const top = useTopProducts(period, storeId);
@@ -21,7 +22,8 @@ export function TopProducts({ storeId }: { storeId: string | null }) {
         <Text style={[styles.description, { color: colors.textMuted }]}>{TOP_DESCRIPTION[period]}</Text>
       </View>
       <PeriodTabs label="Periodo de los productos más vendidos" value={period} onChange={setPeriod} />
-      {top.data === undefined && (
+      <CardFailure query={top} announced={announced} />
+      {top.data === undefined && !top.error && (
         <View accessibilityLabel="Cargando los productos más vendidos" style={[styles.loading, { backgroundColor: colors.border }]} />
       )}
       {top.data?.length === 0 && (

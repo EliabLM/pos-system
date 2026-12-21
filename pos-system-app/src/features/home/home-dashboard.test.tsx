@@ -189,3 +189,45 @@ describe('cargando y error', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 });
+
+const RECOVERED: Record<string, string> = {
+  'sales-by-period': 'Ventas de hoy por hora',
+  'top-products': 'Arroz blanco 500 g',
+  'cash-status': 'Total del día',
+};
+
+describe('si falla solo una tarjeta', () => {
+  it.each([
+    ['sales-by-period'],
+    ['top-products'],
+    ['cash-status'],
+  ])('%s: la tarjeta lo dice y «Reintentar» la recupera', async (path) => {
+    api.failedDashboardPaths.add(`/api/v1/dashboard/${path}`);
+
+    await openApp();
+
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Cargando/)).toBeNull();
+
+    api.failedDashboardPaths.clear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    await waitFor(() => expect(screen.queryByText('Error interno')).toBeNull());
+    expect(await screen.findByText(RECOVERED[path] ?? '')).toBeTruthy();
+  });
+
+  it.each([
+    ['sales-by-period', 'Periodo de la gráfica de ventas'],
+    ['top-products', 'Periodo de los productos más vendidos'],
+  ])('%s: también al cambiar de periodo', async (path, tabs) => {
+    await openApp();
+    await screen.findByText('Arroz blanco 500 g');
+
+    api.failedDashboardPaths.add(`/api/v1/dashboard/${path}`);
+    await fireEvent.press(within(screen.getByLabelText(tabs)).getByRole('tab', { name: 'Semana' }));
+
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByLabelText(/^Cargando/)).toBeNull();
+  });
+});

@@ -69,6 +69,7 @@ export function fakeApi() {
     stockAlerts: [] as StockAlert[],
     stockAlertsByStore: new Map<string, StockAlert[]>(),
     failDashboard: false,
+    failedDashboardPaths: new Set<string>(),
     salesByPeriod: new Map<string, SalesPoint[]>(),
     topProducts: new Map<string, TopProduct[]>(),
     cashStatus: [] as CashRow[],
@@ -203,7 +204,7 @@ export function fakeApi() {
       }
       if (pathname.startsWith('/api/v1/dashboard/')) {
         if (!valid) return problem(401, 'No autenticado');
-        if (api.failDashboard) return problem(500, 'Error interno');
+        if (api.failDashboard || api.failedDashboardPaths.has(pathname)) return problem(500, 'Error interno');
         const query = new URL(request.url).searchParams;
         const storeId = query.get('storeId');
         api.dashboardQueries.push(new URLSearchParams([['path', pathname], ...query]));

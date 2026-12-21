@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { price } from '@/features/products/format';
 import { radius, useColors, type Colors } from '@/ui/theme';
+import { CardFailure } from './card-failure';
+import type { useCashStatus } from './use-dashboard';
 
 type Row = DashboardCashStatus['data'][number];
 
@@ -13,8 +15,9 @@ const barColor = (type: Row['paymentType'], colors: Colors) =>
 
 const count = (n: number) => (n === 1 ? '1 transacción' : `${n} transacciones`);
 
-export function CashStatus({ rows }: { rows: Row[] | undefined }) {
+export function CashStatus({ query, announced }: { query: ReturnType<typeof useCashStatus>; announced: boolean }) {
   const colors = useColors();
+  const rows = query.data;
   const total = rows?.reduce((sum, row) => sum + row.totalAmount, 0) ?? 0;
   const transactions = rows?.reduce((sum, row) => sum + row.transactionCount, 0) ?? 0;
   const mostUsed = rows?.reduce<Row | null>((best, row) => (!best || row.transactionCount > best.transactionCount ? row : best), null);
@@ -32,7 +35,8 @@ export function CashStatus({ rows }: { rows: Row[] | undefined }) {
           <Text style={[styles.chipText, { color: colors.text }]}>Hoy</Text>
         </View>
       </View>
-      {rows === undefined && <View accessibilityLabel="Cargando los cobros del día" style={[styles.loading, { backgroundColor: colors.border }]} />}
+      <CardFailure query={query} announced={announced} />
+      {rows === undefined && !query.error && <View accessibilityLabel="Cargando los cobros del día" style={[styles.loading, { backgroundColor: colors.border }]} />}
       {rows?.length === 0 && <Text style={[styles.empty, { color: colors.textMuted }]}>Aún no hay cobros hoy.</Text>}
       {rows !== undefined && rows.length > 0 && (
         <>

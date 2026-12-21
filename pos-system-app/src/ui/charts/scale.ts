@@ -8,10 +8,10 @@ export function niceScale(largest: number, sections: number) {
   return { max: step * sections, step };
 }
 
-const millions = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+const oneDecimal = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
 export function shortMoney(value: number) {
-  if (value === 0) return '0';
-  if (value >= 1000000) return `$${millions.format(value / 1000000)} M`;
-  return `$${Math.round(value / 1000)} mil`;
+  if (value >= 1000000) return `$${oneDecimal.format(value / 1000000)} M`;
+  if (value >= 1000) return `$${oneDecimal.format(value / 1000)} mil`;
+  return value === 0 ? '0' : `$${oneDecimal.format(value)}`;
 }
