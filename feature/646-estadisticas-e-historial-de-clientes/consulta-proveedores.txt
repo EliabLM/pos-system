@@ -1,0 +1,7 @@
+Consulta: SELECT sp.name, count(p.id) AS compras, sum(p.total) AS total, round(avg(p.total),2) AS promedio FROM suppliers sp JOIN purchases p ON p.supplier_id = sp.id AND p.is_deleted = false AND p.status <> 'CANCELLED' JOIN organizations o ON o.id = sp.organization_id WHERE sp.name = 'Distrib SA' AND o.name = 'Pos Demo Org' GROUP BY sp.name
+
+    name    | compras |  total   | promedio 
+------------+---------+----------+----------
+ Distrib SA |       1 | 50000.00 | 50000.00
+(1 row)
+
