@@ -746,7 +746,8 @@ export interface paths {
         /** Clientes de la organización, por nombre */
         get: operations["listCustomers"];
         put?: never;
-        post?: never;
+        /** Crear un cliente, el propietario o el administrador (como en la web). Queda activo. 409 si otro cliente tiene ese documento o ese email */
+        post: operations["createCustomer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -764,10 +765,12 @@ export interface paths {
         get: operations["getCustomer"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Eliminar un cliente sin ventas; con ventas responde 422 y se desactiva en su lugar. Solo el propietario */
+        delete: operations["deleteCustomer"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Editar, desactivar o reactivar un cliente. A un desactivado no se le vende. Sin Idempotency-Key: repetirlo deja lo mismo. Solo el propietario */
+        patch: operations["updateCustomer"];
         trace?: never;
     };
     "/api/v1/customers/{id}/balance": {
@@ -2476,6 +2479,47 @@ export interface components {
                     saleNumber: string;
                 };
             }[];
+        };
+        CreateCustomerRequest: {
+            firstName: string;
+            lastName: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            email?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            address?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            document?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            documentType?: string | null;
+        };
+        UpdateCustomerRequest: {
+            firstName?: string;
+            lastName?: string;
+            /** @description Opcional; vacío o `null` lo borra */
+            email?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            phone?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            address?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            city?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            department?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            document?: string | null;
+            /** @description Opcional; vacío o `null` lo borra */
+            documentType?: string | null;
+            /** @description `false` lo desactiva, `true` lo reactiva */
+            isActive?: boolean;
+        };
+        CustomerRemoved: {
+            id: string;
         };
         DashboardDayIndicators: {
             /** @description Total vendido, en pesos colombianos (COP) */
@@ -9088,6 +9132,87 @@ export interface operations {
             };
         };
     };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description El cliente creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCustomer: {
         parameters: {
             query?: never;
@@ -9129,6 +9254,173 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El cliente eliminado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description El cliente como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15269,6 +15561,7 @@ export type ClosedShift = components['schemas']['ClosedShift'];
 export type CountShiftRequest = components['schemas']['CountShiftRequest'];
 export type CreateBusinessSettingRequest = components['schemas']['CreateBusinessSettingRequest'];
 export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];
+export type CreateCustomerRequest = components['schemas']['CreateCustomerRequest'];
 export type CreateInvitationRequest = components['schemas']['CreateInvitationRequest'];
 export type CreateOrganizationRequest = components['schemas']['CreateOrganizationRequest'];
 export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
@@ -15285,6 +15578,7 @@ export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type CustomerRemoved = components['schemas']['CustomerRemoved'];
 export type CustomerRetentionReport = components['schemas']['CustomerRetentionReport'];
 export type CustomerSegmentsReport = components['schemas']['CustomerSegmentsReport'];
 export type CustomerSummaryReport = components['schemas']['CustomerSummaryReport'];
@@ -15388,6 +15682,7 @@ export type UpdateBrandRequest = components['schemas']['UpdateBrandRequest'];
 export type UpdateBusinessSettingRequest = components['schemas']['UpdateBusinessSettingRequest'];
 export type UpdateCashRegisterRequest = components['schemas']['UpdateCashRegisterRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
+export type UpdateCustomerRequest = components['schemas']['UpdateCustomerRequest'];
 export type UpdateExpenseCategoryRequest = components['schemas']['UpdateExpenseCategoryRequest'];
 export type UpdateExpenseRequest = components['schemas']['UpdateExpenseRequest'];
 export type UpdateMemberRequest = components['schemas']['UpdateMemberRequest'];
