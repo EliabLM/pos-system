@@ -139,6 +139,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="sales/abono/[paymentId]"
+          options={{
+            headerShown: true,
+            title: 'Editar abono',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="profile"
           options={{
             headerShown: true,

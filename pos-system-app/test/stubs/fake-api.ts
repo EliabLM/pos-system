@@ -38,6 +38,7 @@ import type {
   StockMovementDetail,
   UpdateExpenseRequest,
   UpdateProductRequest,
+  UpdateSalePaymentRequest,
 } from '@pos/dto-types';
 
 export interface Taxon {
@@ -65,6 +66,7 @@ export function fakeApi() {
   const withdrawReplies = new Map<string, PendingSale>();
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
   const receiveReplies = new Map<string, Purchase>();
+  const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
   let next = 0;
@@ -148,6 +150,7 @@ export function fakeApi() {
     abonoRequests: [] as { saleId: string; key: string | null; body: SalePaymentRequest }[],
     rejectAbonos: null as string | null,
     dropNextAbonoAnswer: false,
+    paymentChanges: [] as { method: string; paymentId: string; key: string | null; body: UpdateSalePaymentRequest | null }[],
     balances: new Map<string, CustomerBalance>(),
     pendingSales: [] as PendingSale[],
     pendingRequests: [] as { key: string | null; body: CreatePendingSaleRequest }[],
@@ -474,8 +477,11 @@ export function fakeApi() {
               id: `ab-${found.payments.length + 1}`,
               amount: body.amount,
               reference: body.reference ?? null,
+              notes: body.notes ?? null,
               paymentDate: '2026-12-10T15:00:00.000Z',
               shiftId: shift.id,
+              shiftStatus: shift.status,
+              lockReason: null,
               paymentMethod: { id: method.id, name: method.name, type: method.type },
             },
           ],
@@ -489,6 +495,32 @@ export function fakeApi() {
         }
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(saved, { status: 201 });
+      }
+      const [, changedSale, changedPayment] = /^\/api\/v1\/sales\/([^/]+)\/payments\/([^/]+)$/.exec(pathname) ?? [];
+      if (changedSale && changedPayment && (request.method === 'PATCH' || request.method === 'DELETE')) {
+        if (!valid) return problem(401, 'No autenticado');
+        const key = request.headers.get('idempotency-key');
+        const body = request.method === 'PATCH' ? ((await request.json()) as UpdateSalePaymentRequest) : null;
+        api.paymentChanges.push({ method: request.method, paymentId: changedPayment, key, body });
+        const sent = JSON.stringify({ changedPayment, body });
+        const replay = key ? paymentReplies.get(key) : undefined;
+        if (replay) {
+          if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.sale);
+        }
+        const found = api.sales.find((item) => item.id === changedSale);
+        const payment = found?.payments.find((item) => item.id === changedPayment);
+        if (!found || !payment) return problem(404, 'Abono no encontrado');
+        const payments = body
+          ? found.payments.map((item) => (item.id === payment.id ? { ...item, ...body } : item))
+          : found.payments.filter((item) => item.id !== payment.id);
+        const paid = payments.reduce((sum, item) => sum + item.amount, 0);
+        const balance = found.total - paid;
+        const saved: Sale = { ...found, payments, paid, balance, status: balance === 0 ? 'PAID' : 'CREDIT' };
+        api.sales = api.sales.map((item) => (item.id === saved.id ? saved : item));
+        if (key) paymentReplies.set(key, { body: sent, sale: saved });
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(saved);
       }
       if (pathname === '/api/v1/pending-sales' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
@@ -661,8 +693,11 @@ export function fakeApi() {
             id: `pg-${index}`,
             amount: payment.amount,
             reference: null,
+            notes: null,
             paymentDate: '2026-12-09T15:00:00.000Z',
             shiftId: shift.id,
+            shiftStatus: shift.status,
+            lockReason: null,
             paymentMethod: methodOf(payment.paymentMethodId),
           })),
           createdAt: '2026-12-09T15:00:00.000Z',
@@ -1499,8 +1534,11 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
       id: 'pg1',
       amount: 5000,
       reference: null,
+      notes: null,
       paymentDate: '2026-12-09T15:00:00.000Z',
       shiftId: 't1',
+      shiftStatus: 'OPEN',
+      lockReason: null,
       paymentMethod: { id: 'm1', name: 'Efectivo', type: 'CASH' },
     },
   ],
