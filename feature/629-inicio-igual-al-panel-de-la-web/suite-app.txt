@@ -1,0 +1,10 @@
+Test Suites: 25 passed, 25 total
+Tests:       324 passed, 324 total
+Time:        261.692 s
+(jest completo de la app, un worker)
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  19:54:39
+   Duration  436ms (tests 51%, import 35%, transform 12%, worker 3%)
+
+tsc --noEmit y eslint: sin errores
