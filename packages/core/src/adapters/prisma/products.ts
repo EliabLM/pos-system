@@ -103,13 +103,14 @@ export async function findBelowCostProducts(
   db: ProductDb,
   actor: Actor,
   filters: ProductFilters = {},
-  options: { includeDeleted?: boolean } = {},
+  options: { includeDeleted?: boolean; ids?: readonly string[] } = {},
 ): Promise<BelowCostProduct[]> {
   assertOwner(actor);
   const rows = await db.product.findMany({
     where: {
       AND: [
         productWhere(db, actor, filters, options),
+        options.ids ? { id: { in: [...options.ids] } } : {},
         { isActive: true, costPrice: { gt: 0 }, salePrice: { lt: db.product.fields.costPrice } },
       ],
     },

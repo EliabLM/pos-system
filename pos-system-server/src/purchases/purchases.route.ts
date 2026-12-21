@@ -13,6 +13,7 @@ import {
   receivePurchase,
   type PurchaseListItem,
   type PurchaseWithRelations,
+  type ReceivedPurchase,
 } from '@pos/core/purchases';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
@@ -69,6 +70,29 @@ const purchaseSummary = component(
     createdAt: z.iso.datetime(),
   }),
   'Compra de una lista',
+);
+
+const belowCostItem = component(
+  'PurchaseBelowCostProduct',
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    previousCost: z.number().describe('Costo promedio antes de esta recepción'),
+    costPrice: z.number().describe('Costo promedio después de esta recepción'),
+    salePrice: z.number(),
+    lossPerUnit: z.number().describe('Costo promedio menos precio de venta'),
+    alreadyBelowCost: z.boolean().describe('Ya tenía Precio bajo el costo antes de esta recepción'),
+  }),
+);
+
+const receivedPurchaseSchema = component(
+  'ReceivedPurchase',
+  purchaseSchema.extend({
+    belowCost: z
+      .array(belowCostItem)
+      .describe('Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero'),
+  }),
+  'Compra recibida y sus productos con Precio bajo el costo',
 );
 
 const createRequest = component(
@@ -134,6 +158,11 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
     subtotal: item.subtotal.toNumber(),
   })),
   createdAt: purchase.createdAt.toISOString(),
+});
+
+const toReceived = (purchase: ReceivedPurchase): z.output<typeof receivedPurchaseSchema> => ({
+  ...toPurchase(purchase),
+  belowCost: purchase.belowCost,
 });
 
 const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary> => ({
@@ -215,19 +244,19 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     operationId: 'receivePurchase',
     tag: TAG,
     summary:
-      'Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. No cambia el costo del producto. 409 si no está pendiente. Solo el propietario',
+      'Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario',
     access: 'session',
     params: purchaseParams,
     idempotent: true,
     problems: [409],
-    responses: { 200: { description: 'La compra recibida', schema: purchaseSchema } },
+    responses: { 200: { description: 'La compra recibida', schema: receivedPurchaseSchema } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const key = idempotencyKeyOf(req);
     const { id } = validate(purchaseParams, req.params);
     return runIdempotent(prisma, actor, { key, operation: 'receivePurchase', payload: { id } }, async (tx) => ({
       status: 200 as const,
-      body: toPurchase(await receivePurchase(tx, actor, id)),
+      body: toReceived(await receivePurchase(tx, actor, id)),
     }));
   }),
   defineRoute({

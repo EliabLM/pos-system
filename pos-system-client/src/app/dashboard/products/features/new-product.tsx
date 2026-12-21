@@ -174,12 +174,14 @@ const NewProduct = ({
   setSheetOpen,
   itemSelected,
   setItemSelected,
+  onSaved,
 }: {
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setItemSelected: React.Dispatch<
     React.SetStateAction<ProductWithIncludesNumberPrice | null>
   >;
   itemSelected: ProductWithIncludesNumberPrice | null;
+  onSaved?: (saved: { costPrice: number; salePrice: number; isActive: boolean }) => void;
 }) => {
   const createMutation = useCreateProduct();
   const updateMutation = useUpdateProduct();
@@ -288,6 +290,7 @@ const NewProduct = ({
           updateData,
         });
 
+        onSaved?.(updateData);
         toast.success('Producto actualizado exitosamente');
       } else {
         const productData = {

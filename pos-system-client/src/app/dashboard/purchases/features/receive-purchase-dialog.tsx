@@ -22,12 +22,14 @@ import {
 } from "@/components/ui/table"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { IconAlertTriangle } from "@tabler/icons-react"
+import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import { usePurchaseById, useReceivePurchase } from "@/hooks/usePurchases"
 
 interface ReceivePurchaseDialogProps {
   purchaseId: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  onReceived: (belowCost: ReceivedBelowCostProduct[]) => void
 }
 
 const formatCurrency = (value: number) => {
@@ -78,6 +80,7 @@ export default function ReceivePurchaseDialog({
   purchaseId,
   open,
   onOpenChange,
+  onReceived,
 }: ReceivePurchaseDialogProps) {
   const { data: purchase, isLoading, isFetching } = usePurchaseById(open ? purchaseId : null)
   const receiveMutation = useReceivePurchase()
@@ -86,9 +89,13 @@ export default function ReceivePurchaseDialog({
     receiveMutation.mutate(
       { purchaseId },
       {
-        onSuccess: () => {
-          toast.success("Compra recibida correctamente. El inventario ha sido actualizado.")
+        onSuccess: (received) => {
+          const belowCost = received?.belowCost ?? []
+          if (belowCost.length === 0) {
+            toast.success("Compra recibida correctamente. El inventario ha sido actualizado.")
+          }
           onOpenChange(false)
+          onReceived(belowCost)
         },
         onError: () => {
           toast.error("Error al recibir la compra")

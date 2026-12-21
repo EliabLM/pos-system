@@ -569,6 +569,62 @@ describe('compras por HTTP', () => {
     });
   });
 
+  describe('Precio bajo el costo al recibir', () => {
+    const priced = async (name: string, costPrice: number, salePrice: number, isActive = true) =>
+      (
+        await db.product.create({
+          data: { organizationId: alpha.organization.id, name, costPrice, salePrice, currentStock: 10, isActive },
+          select: { id: true },
+        })
+      ).id;
+
+    const buy = async (items: { productId: string; unitCost: number }[]) => {
+      const created = await create({
+        supplierId: alphaStock.supplierId,
+        items: items.map((item) => ({ ...item, quantity: 10 })),
+      });
+      expect(created.status).toBe(201);
+      return created.body.id as string;
+    };
+
+    it('trae los productos de esa compra que quedaron bajo el costo, también los que ya lo estaban', async () => {
+      const soap = await priced('Jabón', 1_000, 1_200);
+      const coffee = await priced('Café', 3_000, 2_500);
+      const salt = await priced('Sal', 1_000, 1_500);
+      const sugar = await priced('Azúcar', 1_000, 2_000);
+      const off = await priced('Vinagre', 1_000, 1_100);
+      await priced('Fuera de la compra', 5_000, 100);
+      const id = await buy([
+        { productId: soap, unitCost: 2_000 },
+        { productId: coffee, unitCost: 3_200 },
+        { productId: salt, unitCost: 2_000 },
+        { productId: sugar, unitCost: 1_100 },
+        { productId: off, unitCost: 3_000 },
+      ]);
+      await db.product.update({ where: { id: off }, data: { isActive: false } });
+      const key = randomUUID();
+
+      const res = await receive(id, owner, key);
+
+      expect(res.status).toBe(200);
+      expect(res.body.belowCost).toEqual([
+        { id: coffee, name: 'Café', previousCost: 3_000, costPrice: 3_100, salePrice: 2_500, lossPerUnit: 600, alreadyBelowCost: true },
+        { id: soap, name: 'Jabón', previousCost: 1_000, costPrice: 1_500, salePrice: 1_200, lossPerUnit: 300, alreadyBelowCost: false },
+      ]);
+      expect((await receive(id, owner, key)).body.belowCost).toEqual(res.body.belowCost);
+      expect(await stockOf(soap)).toBe(20);
+    });
+
+    it('sin productos bajo el costo la lista llega vacía', async () => {
+      const tea = await priced('Té', 1_000, 2_000);
+
+      const res = await receive(await buy([{ productId: tea, unitCost: 1_200 }]));
+
+      expect(res.status).toBe(200);
+      expect(res.body.belowCost).toEqual([]);
+    });
+  });
+
   it('@pos/api-client crea, recibe y lee una compra', async () => {
     const server = await listen(app);
     try {

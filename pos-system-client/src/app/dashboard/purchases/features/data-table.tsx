@@ -53,6 +53,7 @@ interface DataTableProps {
   data: PurchaseWithRelations[]
   loading: boolean
   refreshing: boolean
+  onReceive: (purchaseId: string) => void
 }
 
 const getStatusBadge = (status: PurchaseStatus) => {
@@ -77,7 +78,7 @@ const formatCurrency = (value: number) => {
   }).format(value)
 }
 
-export default function DataTable({ data, loading, refreshing }: DataTableProps) {
+export default function DataTable({ data, loading, refreshing, onReceive }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
@@ -152,7 +153,7 @@ export default function DataTable({ data, loading, refreshing }: DataTableProps)
     },
     {
       id: "actions",
-      cell: ({ row }) => <PurchaseActions purchase={row.original} />,
+      cell: ({ row }) => <PurchaseActions purchase={row.original} onReceive={onReceive} />,
       enableHiding: false,
     },
   ]

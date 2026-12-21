@@ -1,11 +1,15 @@
 "use client"
 
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { IconPlus } from "@tabler/icons-react"
 import { usePurchases } from "@/hooks/usePurchases"
+import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import DataTable from "./data-table"
+import ReceivePurchaseDialog from "./receive-purchase-dialog"
+import { ReceivedPurchaseDialog } from "./below-cost-received"
 
 export default function PurchasesList() {
   const router = useRouter()
@@ -13,6 +17,8 @@ export default function PurchasesList() {
   const { data: purchasesData, isLoading, isFetching } = usePurchases()
 
   const purchases = purchasesData?.purchases || []
+  const [receivingId, setReceivingId] = useState<string | null>(null)
+  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
 
   return (
     <div className="space-y-4 p-8 pt-6">
@@ -32,9 +38,25 @@ export default function PurchasesList() {
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable data={purchases} loading={isLoading} refreshing={isFetching} />
+          <DataTable
+            data={purchases}
+            loading={isLoading}
+            refreshing={isFetching}
+            onReceive={setReceivingId}
+          />
         </CardContent>
       </Card>
+      {receivingId && (
+        <ReceivePurchaseDialog
+          purchaseId={receivingId}
+          open
+          onOpenChange={(open) => !open && setReceivingId(null)}
+          onReceived={setBelowCost}
+        />
+      )}
+      {belowCost.length > 0 && (
+        <ReceivedPurchaseDialog belowCost={belowCost} onClose={() => setBelowCost([])} />
+      )}
     </div>
   )
 }

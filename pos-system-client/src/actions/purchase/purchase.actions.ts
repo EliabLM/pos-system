@@ -9,6 +9,7 @@ import {
   PURCHASE_NOT_FOUND_MESSAGE,
   receivePurchase as receivePurchaseRecord,
   type PurchaseWithRelations,
+  type ReceivedBelowCostProduct,
 } from '@pos/core/purchases';
 import { ActionResponse, Serialized } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
@@ -125,7 +126,9 @@ export const getPurchaseById = async (
   }
 };
 
-export const receivePurchase = async (purchaseId: string): Promise<ActionResponse<Serialized<Purchase> | null>> => {
+export const receivePurchase = async (
+  purchaseId: string
+): Promise<ActionResponse<(Serialized<Purchase> & { belowCost: ReceivedBelowCostProduct[] }) | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(purchaseId);
