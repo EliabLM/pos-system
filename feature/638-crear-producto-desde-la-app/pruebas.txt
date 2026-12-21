@@ -1,0 +1,13 @@
+$ npx jest src/features/products src/features/expenses
+Test Suites: 8 passed, 8 total
+Tests:       118 passed, 118 total
+
+$ npx tsc --noEmit && npx eslint .
+sin errores
+
+$ npx jest src/features/products/new-product.test.tsx --verbose
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        9.064 s, estimated 11 s
+Ran all test suites matching src/features/products/new-product.test.tsx.
