@@ -1,5 +1,5 @@
 Test Suites: 3 passed, 3 total
-Tests:       37 passed, 37 total
+Tests:       43 passed, 43 total
 Snapshots:   0 total
-Time:        62.925 s
+Time:        26.629 s
 Ran all test suites matching src/features/home|src/ui/charts.
