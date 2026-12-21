@@ -1,0 +1,12 @@
+propietario: GET /customers/{id}/statistics -> 200
+{"totalPurchases":1,"totalSpent":33000,"averagePurchase":33000,"lastPurchaseDate":"2026-12-21T12:54:56.200Z","favoriteProducts":[{"productId":"{id}","productName":"Producto A","totalQuantity":2,"totalSpent":15000},{"productId":"{id}","productName":"Producto B","totalQuantity":1,"totalSpent":18000}]}
+propietario: GET /customers/{id}/purchases?limit=5 -> 200
+{"data":[{"id":"{id}","saleNumber":"SC-000001","status":"PAID","overdue":false,"saleDate":"2026-12-21T12:54:56.200Z","total":33000}],"pageInfo":{"nextCursor":null}}
+administrador: GET /customers/{id}/statistics -> 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+propietario: GET /suppliers/{id}/statistics -> 200
+{"totalPurchases":1,"totalSpent":50000,"averagePurchase":50000,"lastPurchaseDate":"2026-12-21T12:54:56.269Z"}
+propietario: GET /suppliers/{id}/purchases?limit=5 -> 200
+{"data":[{"id":"{id}","purchaseNumber":"COMP-000001","status":"PENDING","purchaseDate":"2026-12-21T12:54:56.269Z","total":50000}],"pageInfo":{"nextCursor":null}}
+administrador: GET /suppliers/{id}/statistics -> 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
