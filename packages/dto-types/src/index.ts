@@ -2400,10 +2400,18 @@ export interface components {
                 id: string;
                 amount: number;
                 reference: string | null;
+                notes: string | null;
                 /** @description ISO 8601 */
                 paymentDate: string;
                 /** @description Turno donde entró el dinero */
                 shiftId: string;
+                /**
+                 * @description Estado de ese turno
+                 * @enum {string}
+                 */
+                shiftStatus: "OPEN" | "CLOSING" | "CLOSED";
+                /** @description Por qué quien pregunta no puede corregir ni borrar el abono, por su turno o su rol; `null` si puede. Una venta anulada no deja cambiar ninguno */
+                lockReason: string | null;
                 paymentMethod: {
                     id: string;
                     name: string;

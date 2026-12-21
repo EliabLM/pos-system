@@ -489,6 +489,36 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       expect(await saleOf(cashier, saleId)).toMatchObject({ paid: 4_000 });
     });
 
+    it('la venta dice las notas de cada abono, el estado de su turno y por qué no se puede tocar', async () => {
+      const { cashier, shiftId, saleId, paymentId } = await saleWithAbono('alfa-bloqueo');
+      const other = await cashierWithShift(alpha, 'alfa-bloqueo-otro');
+      await edit(cashier, saleId, paymentId, { notes: 'en dos billetes' });
+
+      const own = (await saleOf(cashier, saleId)).payments[0];
+      expect(own).toMatchObject({ notes: 'en dos billetes', shiftStatus: 'OPEN', lockReason: null });
+      expect((await saleOf(other.cashier, saleId)).payments[0].lockReason).toBe(
+        'Solo puedes modificar los abonos de tu propio turno abierto.',
+      );
+      expect((await saleOf(alpha.owner, saleId)).payments[0].lockReason).toBeNull();
+
+      await expectedCashOf(cashier, shiftId);
+      expect((await saleOf(alpha.owner, saleId)).payments[0]).toMatchObject({
+        shiftStatus: 'CLOSING',
+        lockReason: 'Este turno está en cierre: sus abonos ya no se pueden modificar.',
+      });
+
+      await request(app)
+        .post(`/api/v1/shifts/${shiftId}/close`)
+        .set('cookie', await as(cashier))
+        .set('idempotency-key', randomUUID())
+        .send({ note: 'descuadre de prueba' });
+      expect((await saleOf(cashier, saleId)).payments[0]).toMatchObject({
+        shiftStatus: 'CLOSED',
+        lockReason:
+          'Este abono es de un turno cerrado y no se puede modificar. Registra la corrección en tu turno abierto.',
+      });
+    });
+
     it('el administrador solo toca los de su propio turno; el propietario, los de cualquier turno abierto', async () => {
       const { saleId, paymentId } = await saleWithAbono('alfa-turno-propio');
       const other = await cashierWithShift(alpha, 'alfa-turno-ajeno');

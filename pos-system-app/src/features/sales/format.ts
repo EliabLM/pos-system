@@ -10,3 +10,5 @@ export const statusLabel = (sale: Pick<SaleSummary, 'status' | 'overdue'>) =>
   sale.overdue ? 'Vencida' : STATUS_LABEL[sale.status];
 
 export const day = (iso: string) => iso.split('-').reverse().join('/');
+
+export const paymentDay = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'America/Bogota' });

@@ -123,8 +123,16 @@ export const saleSchema = component(
         id: z.string(),
         amount: z.number(),
         reference: z.string().nullable(),
+        notes: z.string().nullable(),
         paymentDate: z.string().describe('ISO 8601'),
         shiftId: z.string().describe('Turno donde entró el dinero'),
+        shiftStatus: z.enum(['OPEN', 'CLOSING', 'CLOSED']).describe('Estado de ese turno'),
+        lockReason: z
+          .string()
+          .nullable()
+          .describe(
+            'Por qué quien pregunta no puede corregir ni borrar el abono, por su turno o su rol; `null` si puede. Una venta anulada no deja cambiar ninguno',
+          ),
         paymentMethod: z.object({
           id: z.string(),
           name: z.string(),
@@ -176,8 +184,11 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     id: payment.id,
     amount: payment.amount.toNumber(),
     reference: payment.reference,
+    notes: payment.notes,
     paymentDate: payment.paymentDate.toISOString(),
     shiftId: payment.shiftId,
+    shiftStatus: payment.shift.status,
+    lockReason: payment.lockReason,
     paymentMethod: payment.paymentMethod,
   })),
   createdAt: sale.createdAt.toISOString(),
