@@ -14,6 +14,8 @@ export interface ChartSeries {
   name: string;
   color: SeriesColor;
   values: number[];
+  dashed?: boolean;
+  filled?: boolean;
 }
 
 type ChartData = { points: ChartPoint[] } | { labels: string[]; series: ChartSeries[] };
@@ -29,6 +31,8 @@ interface Line {
   name?: string;
   color: string;
   values: number[];
+  dashed?: boolean;
+  filled?: boolean;
 }
 
 const SECTIONS = 3;
@@ -46,7 +50,7 @@ function useChart(props: ChartProps) {
   const lines: Line[] =
     'points' in props
       ? [{ color: colors.primary, values: props.points.map((point) => point.value) }]
-      : props.series.map(({ name, color, values }) => ({ name, color: colors.series[color], values }));
+      : props.series.map(({ color, ...series }) => ({ ...series, color: colors.series[color] }));
   const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS);
   const every = Math.max(1, Math.ceil(labels.length / MAX_AXIS_LABELS));
   const plot = Math.max(120, width - AXIS_WIDTH - 8);
@@ -133,7 +137,7 @@ export function LineChart(props: ChartProps) {
   const { axis, plot } = chart;
   const count = chart.labels.length;
   const spacing = count > 1 ? (plot - EDGE * 2) / (count - 1) : 0;
-  const look = ({ color, values }: Line) => ({
+  const look = ({ color, values, dashed = false, filled = true }: Line) => ({
     data: values.map((value, index) => ({
       value,
       labelComponent: () =>
@@ -145,8 +149,9 @@ export function LineChart(props: ChartProps) {
     dataPointsColor: color,
     startFillColor: color,
     endFillColor: color,
-    startOpacity: 0.18,
-    endOpacity: 0.04,
+    startOpacity: filled ? 0.18 : 0,
+    endOpacity: filled ? 0.04 : 0,
+    ...(dashed ? { strokeDashArray: [6, 4] } : {}),
   });
   return (
     <Frame props={props} chart={chart}>
