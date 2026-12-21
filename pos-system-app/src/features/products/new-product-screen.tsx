@@ -21,6 +21,7 @@ import { SelectField, type SelectOption } from '@/ui/select';
 import { radius, useColors } from '@/ui/theme';
 import { announce } from '@/features/expenses/notice';
 import { typedAmount } from '@/features/expenses/format';
+import { BelowCostFormWarning, lossWhenTyped } from './below-cost-form';
 import { MarginSummary } from './margin-summary';
 import { PhotoField } from './photo-field';
 import {
@@ -186,6 +187,7 @@ function NewProductForm() {
 
   const cost = moneyValue(values.costPrice);
   const sale = moneyValue(values.salePrice);
+  const loss = lossWhenTyped(cost, sale);
   const money = { keyboardType: 'decimal-pad', placeholder: '$ 0', required: true } as const;
   const stock = { keyboardType: 'number-pad', placeholder: '0', required: true } as const;
 
@@ -254,6 +256,7 @@ function NewProductForm() {
             <View style={styles.grow}>{input('salePrice', 'Precio de venta', { ...money, onBlur: formatMoney('salePrice') })}</View>
           </View>
           {cost !== null && sale !== null && <MarginSummary cost={cost} sale={sale} />}
+          {loss !== null && <BelowCostFormWarning loss={loss} />}
 
           {section('Inventario')}
           <View style={styles.pair}>
