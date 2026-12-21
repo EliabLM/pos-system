@@ -6,6 +6,7 @@ import { runIdempotent } from '@pos/core/idempotency';
 import {
   deleteLastStockMovement,
   listStockMovements,
+  readStockMovement,
   MAX_MOVEMENT_ITEMS,
   MAX_MOVEMENT_QUANTITY,
   recordStockMovements,
@@ -13,7 +14,7 @@ import {
   type StockMovementView,
 } from '@pos/core/stock-movements';
 import { defineRoute } from '../contract/route.js';
-import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { component, pageInfoSchema, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
@@ -86,11 +87,47 @@ const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 const movementQuery = z.object({
   productId: z.uuid().optional().describe('Solo los de este producto'),
   type: movementType.optional().describe('Solo los de este tipo'),
+  userId: z.uuid().optional().describe('Solo los que registró esta persona'),
+  search: z
+    .string()
+    .trim()
+    .max(100, 'No puede superar 100 caracteres')
+    .optional()
+    .describe('Texto en el motivo, la referencia o el nombre del producto, sin distinguir mayúsculas'),
   from: businessDay.optional().describe('Desde este día, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)'),
 });
 
 const movementParams = z.object({ id: z.uuid().describe('Identificador del movimiento') });
+
+const movementPage = component(
+  'StockMovementPage',
+  z.object({
+    data: z.array(stockMovement),
+    pageInfo: pageInfoSchema,
+    summary: z
+      .object({ count: z.int().describe('Cuántos movimientos cumplen los filtros, en todas las páginas') })
+      .describe('Totales de lo filtrado, no solo de esta página'),
+  }),
+  'Una página de movimientos con cuántos cumplen los filtros',
+);
+
+const movementDetail = component(
+  'StockMovementDetail',
+  stockMovement.extend({
+    source: z
+      .object({ type: z.enum(['sale', 'purchase']), id: z.string(), number: z.string() })
+      .nullable()
+      .describe('La venta o la compra que lo generó; `null` si se registró a mano'),
+    deletion: z
+      .object({
+        allowed: z.boolean(),
+        reason: z.string().nullable().describe('Por qué no se puede eliminar; `null` si se puede'),
+      })
+      .describe('Si `DELETE` lo aceptaría'),
+  }),
+  'Un movimiento de stock con su origen y si se puede eliminar',
+);
 
 const deletedMovement = component(
   'DeletedStockMovement',
@@ -144,12 +181,35 @@ export const createStockMovementRoutes = (actors: ActorResolver) => [
     access: 'session',
     paginated: true,
     query: movementQuery,
-    responses: { 200: { description: 'Una página de movimientos', schema: pageOf('StockMovementPage', stockMovement) } },
+    responses: { 200: { description: 'Una página de movimientos', schema: movementPage } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(movementQuery.shape), req.query);
     const page = await listStockMovements(prisma, actor, filters, { cursor, limit });
-    return { status: 200, body: { data: page.data.map(toMovement), pageInfo: { nextCursor: page.nextCursor } } };
+    return {
+      status: 200,
+      body: {
+        data: page.data.map(toMovement),
+        pageInfo: { nextCursor: page.nextCursor },
+        summary: { count: page.total },
+      },
+    };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/stock-movements/:id',
+    operationId: 'getStockMovement',
+    tag: TAG,
+    summary:
+      'Un movimiento de stock, con la venta o la compra que lo generó y si se puede eliminar. Solo el propietario',
+    access: 'session',
+    params: movementParams,
+    responses: { 200: { description: 'El movimiento', schema: movementDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(movementParams, req.params);
+    const movement = await readStockMovement(prisma, actor, id);
+    return { status: 200, body: { ...toMovement(movement), source: movement.source, deletion: movement.deletion } };
   }),
   writeRoute(actors, 'IN', {
     path: '/stock-movements/entries',

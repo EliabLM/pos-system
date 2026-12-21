@@ -249,6 +249,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="inventory/index"
+          options={{
+            headerShown: true,
+            title: 'Inventario',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="inventory/[id]"
+          options={{
+            headerShown: true,
+            title: 'Movimiento',
+            headerBackTitle: 'Inventario',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="purchases/index"
           options={{
             headerShown: true,

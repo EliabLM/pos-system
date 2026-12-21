@@ -41,6 +41,7 @@ export const useRecordStock = (productId: string, write: StockWrite) =>
         if (error && isOutcomeUnknown(error)) return;
         void queryClient.invalidateQueries({ queryKey: ['product', productId] });
         void queryClient.invalidateQueries({ queryKey: ['products'] });
+        void queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
       },
     },
   );

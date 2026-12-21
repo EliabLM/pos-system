@@ -474,6 +474,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-movements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un movimiento de stock, con la venta o la compra que lo generó y si se puede eliminar. Solo el propietario */
+        get: operations["getStockMovement"];
+        put?: never;
+        post?: never;
+        /** Eliminar el último movimiento de un producto y devolverle el stock que tenía antes. 409 si no es el último o si no se registró a mano (viene de una venta, de su anulación, de una compra o es una Entrada automática por venta sin stock). Solo el propietario */
+        delete: operations["deleteStockMovement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock-movements/entries": {
         parameters: {
             query?: never;
@@ -520,23 +538,6 @@ export interface paths {
         /** Registrar un Ajuste: el stock de cada producto queda en la cantidad contada, aunque sea 0. Solo el propietario */
         post: operations["recordStockAdjustment"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock-movements/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Eliminar el último movimiento de un producto y devolverle el stock que tenía antes. 409 si no es el último o si no se registró a mano (viene de una venta, de su anulación, de una compra o es una Entrada automática por venta sin stock). Solo el propietario */
-        delete: operations["deleteStockMovement"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4039,6 +4040,59 @@ export interface components {
             /** @description Tienda donde ocurre, opcional: el stock es de la organización */
             storeId?: string | null;
         };
+        StockMovementPage: {
+            data: components["schemas"]["StockMovement"][];
+            pageInfo: components["schemas"]["PageInfo"];
+            /** @description Totales de lo filtrado, no solo de esta página */
+            summary: {
+                /** @description Cuántos movimientos cumplen los filtros, en todas las páginas */
+                count: number;
+            };
+        };
+        StockMovementDetail: {
+            id: string;
+            /**
+             * @description `IN` Entrada, `OUT` Salida, `ADJUSTMENT` Ajuste. En la interfaz se dice Entrada, Salida y Ajuste
+             * @enum {string}
+             */
+            type: "IN" | "OUT" | "ADJUSTMENT";
+            /** @description Unidades que entraron o salieron; en un Ajuste, las contadas */
+            quantity: number;
+            /** @description Stock del producto antes del movimiento */
+            previousStock: number;
+            /** @description Stock del producto después del movimiento */
+            newStock: number;
+            /** @description Motivo */
+            reason: string | null;
+            /** @description Referencia, como el número de una venta o de una compra */
+            reference: string | null;
+            /** @description Tienda donde ocurrió, si se indicó */
+            storeId: string | null;
+            /** @description Fecha y hora del registro (ISO 8601) */
+            createdAt: string;
+            product: {
+                id: string;
+                name: string;
+            };
+            /** @description Quién lo registró */
+            user: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description La venta o la compra que lo generó; `null` si se registró a mano */
+            source: {
+                /** @enum {string} */
+                type: "sale" | "purchase";
+                id: string;
+                number: string;
+            } | null;
+            /** @description Si `DELETE` lo aceptaría */
+            deletion: {
+                allowed: boolean;
+                /** @description Por qué no se puede eliminar; `null` si se puede */
+                reason: string | null;
+            };
+        };
         DeletedStockMovement: {
             productId: string;
             /** @description Stock del producto tras revertir el movimiento */
@@ -4213,10 +4267,6 @@ export interface components {
         };
         SupplierPage: {
             data: components["schemas"]["Supplier"][];
-            pageInfo: components["schemas"]["PageInfo"];
-        };
-        StockMovementPage: {
-            data: components["schemas"]["StockMovement"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         PurchasePage: {
@@ -7139,6 +7189,10 @@ export interface operations {
                 productId?: string;
                 /** @description Solo los de este tipo */
                 type?: "IN" | "OUT" | "ADJUSTMENT";
+                /** @description Solo los que registró esta persona */
+                userId?: string;
+                /** @description Texto en el motivo, la referencia o el nombre del producto, sin distinguir mayúsculas */
+                search?: string;
                 /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
                 from?: string;
                 /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -7170,6 +7224,169 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getStockMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del movimiento */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El movimiento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementDetail"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteStockMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del movimiento */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El stock del producto como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedStockMovement"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7404,92 +7621,6 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflicto */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Datos inválidos */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Demasiadas peticiones */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Error interno */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    deleteStockMovement: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identificador del movimiento */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description El stock del producto como quedó */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeletedStockMovement"];
-                };
-            };
-            /** @description No autenticado */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acción no autorizada */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No encontrado */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15142,6 +15273,7 @@ export type StockAdjustmentRequest = components['schemas']['StockAdjustmentReque
 export type StockEntryRequest = components['schemas']['StockEntryRequest'];
 export type StockExitRequest = components['schemas']['StockExitRequest'];
 export type StockMovement = components['schemas']['StockMovement'];
+export type StockMovementDetail = components['schemas']['StockMovementDetail'];
 export type StockMovementPage = components['schemas']['StockMovementPage'];
 export type StockMovementsReport = components['schemas']['StockMovementsReport'];
 export type StockShortage = components['schemas']['StockShortage'];
