@@ -2,9 +2,12 @@
 
 import { MembershipRole, StockMovement } from '@pos/core/prisma/client';
 import {
+  deleteLastStockMovement,
   findStockMovement,
   findStockMovements,
+  readStockMovement,
   recordStockMovements,
+  type StockMovementDetail,
   type StockMovementWithRelations,
 } from '@pos/core/stock-movements';
 import { ActionResponse, Serialized } from '@/interfaces';
@@ -30,6 +33,8 @@ import {
   type CreateStockMovementInput,
   type StockMovementFiltersInput,
 } from './stock-movement.schemas';
+
+type StockMovementDialogData = StockMovementWithRelations & Pick<StockMovementDetail, 'source' | 'deletion'>;
 
 const OWNER_ONLY = { roles: [MembershipRole.OWNER] } as const;
 
@@ -92,15 +97,35 @@ export const getStockMovements = async (
 
 export const getStockMovementById = async (
   movementId: string
-): Promise<ActionResponse<Serialized<StockMovementWithRelations> | null>> => {
+): Promise<ActionResponse<Serialized<StockMovementDialogData> | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(movementId);
     if (!id.success) return invalidMovementId();
 
+    const { source, deletion } = await readStockMovement(prisma, actor, id.data);
     const movement = await findStockMovement(prisma, actor, id.data);
-    return { status: 200, message: 'Movimiento de stock obtenido exitosamente', data: serializeDecimals(movement) };
+    return {
+      status: 200,
+      message: 'Movimiento de stock obtenido exitosamente',
+      data: movement && serializeDecimals({ ...movement, source, deletion }),
+    };
   } catch (error) {
     return handleError(error, 'fetching stock movement');
+  }
+};
+
+export const deleteStockMovement = async (
+  movementId: string
+): Promise<ActionResponse<{ productId: string; currentStock: number } | null>> => {
+  try {
+    const actor = await requireActor(OWNER_ONLY);
+    const id = idSchema.safeParse(movementId);
+    if (!id.success) return invalidMovementId();
+
+    const data = await deleteLastStockMovement(prisma, actor, id.data);
+    return { status: 200, message: 'Movimiento borrado', data };
+  } catch (error) {
+    return handleError(error, 'deleting stock movement');
   }
 };

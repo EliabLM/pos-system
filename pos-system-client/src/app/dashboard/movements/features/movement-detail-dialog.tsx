@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -24,7 +25,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useStockMovementById } from '@/hooks/useStockMovement';
+import { useDeleteStockMovement, useStockMovementById } from '@/hooks/useStockMovement';
+import { MovementDeletion } from './movement-deletion';
 import { MovementTypeBadge } from './movement-type-badge';
 import { StockChangeIndicator } from './stock-change-indicator';
 
@@ -43,7 +45,7 @@ export function MovementDetailDialog({
     data: movement,
     isLoading,
     error,
-  } = useStockMovementById(movementId || '');
+  } = useStockMovementById(movementId || '', { enabled: open });
 
   if (isLoading) {
     return (
@@ -293,6 +295,9 @@ export function MovementDetailDialog({
         </ScrollArea>
 
         <Separator className="shrink-0" />
+        <div className="px-3 sm:px-6 pt-3 sm:pt-4 shrink-0">
+          <DeletionSection movement={movement} moment={formattedDate} onDeleted={() => onOpenChange(false)} />
+        </div>
         <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
           <DialogClose asChild>
             <Button variant="outline" className="w-full sm:w-auto">
@@ -302,5 +307,38 @@ export function MovementDetailDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DeletionSection({
+  movement,
+  moment,
+  onDeleted,
+}: {
+  movement: NonNullable<ReturnType<typeof useStockMovementById>['data']>;
+  moment: string;
+  onDeleted: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const remove = useDeleteStockMovement();
+
+  const handleConfirm = () => {
+    remove.mutate(movement.id, { onSuccess: onDeleted });
+  };
+
+  return (
+    <MovementDeletion
+      movement={movement}
+      moment={moment}
+      confirming={confirming}
+      pending={remove.isPending}
+      error={remove.error?.message ?? null}
+      onAsk={() => setConfirming(true)}
+      onCancel={() => {
+        setConfirming(false);
+        remove.reset();
+      }}
+      onConfirm={handleConfirm}
+    />
   );
 }
