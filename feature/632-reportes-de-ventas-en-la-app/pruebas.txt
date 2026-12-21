@@ -1,0 +1,15 @@
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+Test Suites: 6 passed, 6 total
+Tests:       107 passed, 107 total
+Snapshots:   0 total
+Time:        93.297 s
+Ran all test suites matching src/ui|src/features/reports|src/features/more|src/features/home|src/features/audit.
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/pos-system/pos-632/pos-system-app
+
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  21:38:52
+   Duration  402ms (import 56%, tests 18%, transform 15%, worker 11%)
+
