@@ -423,6 +423,77 @@ describe('escrituras de productos en /api/v1', () => {
     });
   });
 
+  describe('eliminar', () => {
+    const remove = async (email: string | null, id: string) => {
+      const req = request(app).delete(`${PATH}/${id}`);
+      if (email) req.set('cookie', await as(email));
+      const res = await req.send();
+      assertMatchesContract(contract, res, 'delete', ONE);
+      return res;
+    };
+
+    const deletions = (productId: string) =>
+      fixtures.db.auditLog.findMany({
+        where: { targetId: productId, metadata: { path: ['event'], equals: 'product.deleted' } },
+      });
+
+    it('elimina un producto sin compras ni ventas y lo deja en la Bitácora', async () => {
+      const product = await existing(alpha);
+
+      expect((await remove(alpha.owner.email, product.id)).status).toBe(204);
+
+      const after = await request(app)
+        .get(`${PATH}/${product.id}`)
+        .set('cookie', await as(alpha.owner.email));
+      expect(after.status).toBe(404);
+      expect(await deletions(product.id)).toMatchObject([{ metadata: { event: 'product.deleted', channel: 'APP' } }]);
+    });
+
+    it('409 con el motivo de la web si tiene compras, y el producto sigue', async () => {
+      const product = await existing(alpha);
+      await fixtures.db.purchase.create({
+        data: {
+          organizationId: alpha.organization.id,
+          supplierId: (
+            await fixtures.db.supplier.create({
+              data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID().slice(0, 8)}` },
+            })
+          ).id,
+          purchaseNumber: `C-${randomUUID().slice(0, 8)}`,
+          total: 1000,
+          status: 'PENDING',
+          purchaseDate: new Date(),
+          purchaseItems: {
+            create: { productId: product.id, quantity: 1, unitPrice: 1000, subtotal: 1000 },
+          },
+        },
+      });
+
+      const res = await remove(alpha.owner.email, product.id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.detail).toBe(
+        'No se puede eliminar el producto porque tiene 1 compra o venta asociada. Puedes desactivarlo para que deje de aparecer en las ventas.',
+      );
+      expect(await deletions(product.id)).toEqual([]);
+      expect(await fixtures.db.product.count({ where: { id: product.id, isDeleted: false } })).toBe(1);
+    });
+
+    it('el administrador recibe 403 y sin sesión 401; 404 si es de otra organización o no existe', async () => {
+      const product = await existing(alpha);
+      const foreign = await existing(beta);
+
+      expect((await remove(alpha.admin.email, product.id)).status).toBe(403);
+      expect((await remove(null, product.id)).status).toBe(401);
+      for (const id of [foreign.id, randomUUID()]) {
+        const res = await remove(alpha.owner.email, id);
+        expect(res.status).toBe(404);
+        expect(res.body.detail).toBe('Producto no encontrado');
+      }
+      expect(await fixtures.db.product.count({ where: { id: { in: [product.id, foreign.id] }, isDeleted: false } })).toBe(2);
+    });
+  });
+
   it('@pos/api-client crea, edita y desactiva, y entrega el rechazo como ApiClientError', async () => {
     const server = await listen(app);
     try {

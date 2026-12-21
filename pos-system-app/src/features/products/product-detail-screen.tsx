@@ -10,6 +10,7 @@ import { radius, useColors } from '@/ui/theme';
 import { price } from './format';
 import { PhotoEditor } from './photo-editor';
 import { PriceEditor } from './price-editor';
+import { InactiveBanner, ProductStatusActions } from './product-status';
 import { STOCK_LABELS, stockLevel } from './stock';
 import { StockEditor } from './stock-editor';
 import { useProduct } from './use-product';
@@ -54,6 +55,7 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled">
       {notice}
+      {!product.isActive && <InactiveBanner />}
       {product.imageUrl ? (
         <Image
           accessibilityLabel={`Foto de ${product.name}`}
@@ -106,6 +108,7 @@ function Detail({ product, notice }: { product: ProductDetail; notice: React.Rea
         <Field label="SKU" value={product.sku ?? EMPTY} />
         <Field label="Código de barras" value={product.barcode ?? EMPTY} />
       </View>
+      {owner && <ProductStatusActions product={product} />}
     </ScrollView>
   );
 }

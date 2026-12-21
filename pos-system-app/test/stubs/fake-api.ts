@@ -95,6 +95,9 @@ export function fakeApi() {
     failCustomers: false,
     failProducts: false,
     productChanges: [] as { id: string; body: UpdateProductRequest }[],
+    productDeletes: [] as string[],
+    productDeleteRefusal: null as string | null,
+    dropNextDeleteAnswer: false,
     uploads: [] as string[],
     rejectUploads: null as { status: number; detail: string } | null,
     categories: [] as Taxon[],
@@ -1007,7 +1010,8 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.failProducts) return problem(500, 'Error interno');
         const found = api.details.get(decodeURIComponent(detailId));
-        if (!found) return problem(404, 'No existe ese producto');
+        if (request.method === 'DELETE') return deleteProduct(found);
+        if (!found || (api.role !== 'OWNER' && !found.isActive)) return problem(404, 'No existe ese producto');
         if (request.method !== 'PATCH') return Response.json(found);
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const body = (await request.json()) as UpdateProductRequest;
@@ -1015,11 +1019,14 @@ export function fakeApi() {
         const saved: ProductDetail = {
           ...found,
           ...(body.salePrice !== undefined ? { salePrice: body.salePrice } : {}),
+          ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
           ...(body.imageKey ? { imageUrl: `https://api.pos.test/api/v1/images/${body.imageKey}` } : {}),
         };
         api.details.set(saved.id, saved);
         api.products = api.products.map((item) =>
-          item.id === saved.id ? { ...item, salePrice: saved.salePrice, imageUrl: saved.imageUrl } : item,
+          item.id === saved.id
+            ? { ...item, salePrice: saved.salePrice, imageUrl: saved.imageUrl, isActive: saved.isActive }
+            : item,
         );
         return Response.json(saved);
       }
@@ -1040,8 +1047,10 @@ export function fakeApi() {
         const search = query.get('search')?.toLowerCase() ?? '';
         const categoryId = query.get('categoryId');
         const brandId = query.get('brandId');
+        const status = api.role === 'OWNER' ? (query.get('status') ?? 'active') : 'active';
         const found = api.products.filter(
           (item) =>
+            (status === 'all' || item.isActive === (status === 'active')) &&
             [item.name, item.sku, item.barcode].some((field) => field?.toLowerCase().includes(search)) &&
             (!categoryId || api.classification[item.id]?.categoryId === categoryId) &&
             (!brandId || api.classification[item.id]?.brandId === brandId),
@@ -1059,6 +1068,17 @@ export function fakeApi() {
       return problem(404, 'La ruta no existe');
     },
   };
+  function deleteProduct(found: ProductDetail | undefined) {
+    if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+    if (!found) return problem(404, 'Producto no encontrado');
+    if (api.productDeleteRefusal) return problem(409, api.productDeleteRefusal);
+    api.productDeletes.push(found.id);
+    api.details.delete(found.id);
+    api.products = api.products.filter((item) => item.id !== found.id);
+    if (!api.dropNextDeleteAnswer) return new Response(null, { status: 204 });
+    api.dropNextDeleteAnswer = false;
+    throw new TypeError('Network request failed');
+  }
   async function createProduct(request: Request) {
     const body = (await request.json()) as ProductRequest;
     api.productRequests.push({ key: request.headers.get('idempotency-key'), body });

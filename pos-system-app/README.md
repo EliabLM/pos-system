@@ -23,7 +23,11 @@ y tiene seis pestañas. La app abre en **Inicio**:
   avisa y «Reintentar» envía lo que faltó. También registra una **Entrada** (unidades que llegaron
   sin compra, `POST /api/v1/stock-movements/entries`) o un **Ajuste** (la cantidad contada, aunque
   sea 0, `/adjustments`), con una nota opcional; el stock nuevo se ve al instante. Sin red,
-  valen las reglas de «Cuando no hay respuesta». El administrador no ve estas opciones.
+  valen las reglas de «Cuando no hay respuesta». El propietario además **Desactiva** (con
+  confirmación), **Reactiva** o **Elimina** el producto (`PATCH` y `DELETE /api/v1/products/{id}`,
+  #639): un desactivado no sale al vender y el chip «Activos» de la lista deja ver los desactivados
+  o todos; si tiene compras o ventas, eliminar muestra el mensaje de la API y ofrece desactivarlo.
+  El administrador no ve estas opciones.
 - **Compras pendientes** (propietario, botón en Productos): las compras por recibir
   (`GET /api/v1/purchases?status=PENDING`). El detalle muestra proveedor, productos y total
   (`GET /api/v1/purchases/{id}`) y **Recibir**, después de confirmar
