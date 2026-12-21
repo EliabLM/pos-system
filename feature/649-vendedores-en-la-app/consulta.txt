@@ -1,0 +1,8 @@
+Consulta: SELECT s.name, s.is_active, s.is_deleted, a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal FROM sellers s JOIN audit_logs a ON a.target_id = s.id WHERE s.name = 'Don Fabio' ORDER BY a.sequence
+
+   name    | is_active | is_deleted |     evento     | canal 
+-----------+-----------+------------+----------------+-------
+ Don Fabio | t         | t          | seller.created | WEB
+ Don Fabio | t         | t          | seller.deleted | WEB
+(2 rows)
+
