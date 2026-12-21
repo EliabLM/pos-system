@@ -14,6 +14,7 @@ import {
   requestSaleApproval,
   type PendingSaleRecord,
 } from './pending-sales.js';
+import { findPurchase, receivePurchase, PURCHASE_NOT_FOUND_MESSAGE } from './purchases.js';
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { findSalesStore, storeLabels } from './sales-day.js';
@@ -30,6 +31,7 @@ export const NO_OWN_SELLER_MESSAGE = 'No tienes un vendedor propio activo. Dime 
 export const NO_CASH_METHOD_MESSAGE = 'No hay un medio de pago en efectivo activo. Dime con qué pagó el cliente';
 export const NO_FREE_REGISTER_MESSAGE = 'No hay cajas libres donde abrir un turno';
 export const OTHER_STORE_NAMED_MESSAGE = 'Solo puedes nombrar tu tienda asignada';
+export const RECEIVE_OWNER_ONLY_MESSAGE = 'Las compras a proveedores son solo para el propietario';
 export const PREPARE_AGAIN = 'Prepara la operación de nuevo para ver el resumen actualizado';
 export const PREVIEW_BUSY_MESSAGE =
   'No pude preparar la vista previa porque hay otra operación en curso sobre esos datos. Intenta de nuevo en unos segundos';
@@ -89,12 +91,18 @@ export interface DecisionOperation {
   missing: { productId: string; units: number }[];
 }
 
+export interface ReceiptOperation {
+  kind: 'receipt';
+  purchaseId: string;
+}
+
 export type AssistantOperation =
   | SaleOperation
   | PaymentOperation
   | OpeningOperation
   | MovementOperation
-  | DecisionOperation;
+  | DecisionOperation
+  | ReceiptOperation;
 
 export type SaleOutcome = 'SALE' | 'APPROVAL' | 'APPROVE_SHORTAGE';
 
@@ -155,6 +163,14 @@ export interface DecisionPreview {
   shortages: SalePreview['shortages'];
 }
 
+export interface ReceiptPreview {
+  purchaseId: string;
+  purchaseNumber: string;
+  supplier: string;
+  total: number;
+  items: { product: string; quantity: number; unitCost: number; subtotal: number }[];
+}
+
 export interface Prepared<Operation extends AssistantOperation, Preview> {
   operation: Operation;
   preview: Preview;
@@ -191,7 +207,24 @@ export type ConfirmedOperation =
       dueDate: string | null;
       entries: { product: string; units: number }[];
     }
-  | { kind: 'rejected'; pendingSaleId: string; store: string; requestedBy: string; total: number };
+  | { kind: 'rejected'; pendingSaleId: string; store: string; requestedBy: string; total: number }
+  | {
+      kind: 'received';
+      purchaseId: string;
+      purchaseNumber: string;
+      supplier: string;
+      total: number;
+      items: { product: string; quantity: number }[];
+      belowCost: {
+        productId: string;
+        product: string;
+        previousCost: number;
+        costPrice: number;
+        salePrice: number;
+        lossPerUnit: number;
+        alreadyBelowCost: boolean;
+      }[];
+    };
 
 const DRY_RUN_LOCK_TIMEOUT = '2s';
 const DRY_RUN_LIMITS = { maxWait: 2_000, timeout: 4_000 };
@@ -673,6 +706,65 @@ export async function prepareDecision(
   });
 }
 
+export interface AssistantReceiptRequest {
+  purchase: string;
+}
+
+async function requireReceivable(db: Tx, actor: Actor, id: string) {
+  if (actor.role !== 'OWNER') throw new RuleError('FORBIDDEN', RECEIVE_OWNER_ONLY_MESSAGE);
+  const purchase = UUID.test(id) ? await findPurchase(db, actor, id) : null;
+  if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+  return purchase;
+}
+
+export async function prepareReceipt(
+  db: Db,
+  actor: Actor,
+  { purchase: id }: AssistantReceiptRequest,
+): Promise<Prepared<ReceiptOperation, ReceiptPreview>> {
+  return dryRun(db, async (tx) => {
+    const purchase = await requireReceivable(tx, actor, id.trim());
+    await receivePurchase(tx, actor, purchase.id);
+    return {
+      operation: { kind: 'receipt', purchaseId: purchase.id },
+      preview: {
+        purchaseId: purchase.id,
+        purchaseNumber: purchase.purchaseNumber,
+        supplier: purchase.supplier.name,
+        total: purchase.total.toNumber(),
+        items: purchase.purchaseItems.map((item) => ({
+          product: item.product.name,
+          quantity: item.quantity,
+          unitCost: item.unitPrice.toNumber(),
+          subtotal: item.subtotal.toNumber(),
+        })),
+      },
+    };
+  });
+}
+
+async function confirmReceipt(tx: Tx, actor: AssistantActor, operation: ReceiptOperation): Promise<ConfirmedOperation> {
+  await requireReceivable(tx, actor, operation.purchaseId);
+  const received = await receivePurchase(tx, actor, operation.purchaseId);
+  return {
+    kind: 'received',
+    purchaseId: received.id,
+    purchaseNumber: received.purchaseNumber,
+    supplier: received.supplier.name,
+    total: received.total.toNumber(),
+    items: received.purchaseItems.map((item) => ({ product: item.product.name, quantity: item.quantity })),
+    belowCost: received.belowCost.map((item) => ({
+      productId: item.id,
+      product: item.name,
+      previousCost: item.previousCost,
+      costPrice: item.costPrice,
+      salePrice: item.salePrice,
+      lossPerUnit: item.lossPerUnit,
+      alreadyBelowCost: item.alreadyBelowCost,
+    })),
+  };
+}
+
 export type AssistantActor = Actor & { channel: AssistantChannel };
 
 async function assertSaleUnchanged(tx: Tx, actor: Actor, operation: SaleOperation): Promise<void> {
@@ -806,6 +898,8 @@ export async function confirmAssistantOperation(
       return confirmSale(tx, actor, operation);
     case 'decision':
       return confirmDecision(tx, actor, operation);
+    case 'receipt':
+      return confirmReceipt(tx, actor, operation);
     case 'payment': {
       const payment = await addSalePayment(tx, actor, operation.saleId, {
         paymentMethodId: operation.paymentMethodId,

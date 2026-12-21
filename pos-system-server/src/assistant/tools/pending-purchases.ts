@@ -12,7 +12,7 @@ const OWNER_ONLY = 'Las compras a proveedores son solo para el propietario.';
 const ITEMS_IN_TEXT = 10;
 
 const purchase = z.object({
-  id: z.string(),
+  id: z.string().describe('Id de la compra, para `preparar_recepcion`'),
   purchaseNumber: z.string(),
   date: z.string().describe('Fecha de la compra, hora de Bogotá (ISO 8601 con -05:00)'),
   supplier: z.string().describe('Proveedor'),
@@ -42,12 +42,12 @@ const toPurchase = (found: PurchaseWithRelations): z.output<typeof purchase> => 
 });
 
 function lineOf(found: PurchaseWithRelations): string {
-  const { supplier, total, purchaseNumber, items } = toPurchase(found);
+  const { id, supplier, total, purchaseNumber, items } = toPurchase(found);
   const named = items.slice(0, ITEMS_IN_TEXT).map((item) => `${item.quantity} × ${item.product}`);
   const rest = items.length - named.length;
   return (
     `- ${supplier}: ${cop(total)} (${purchaseNumber}, del ${bogotaDay(found.purchaseDate)}). ` +
-    `${named.join(', ')}${rest > 0 ? ` y ${rest} productos más` : ''}.`
+    `${named.join(', ')}${rest > 0 ? ` y ${rest} productos más` : ''}. Id: ${id}`
   );
 }
 
@@ -62,8 +62,8 @@ export const pendingPurchasesTool = defineTool({
   title: 'Compras pendientes',
   description:
     'Compras a proveedores que todavía no se han recibido, de la más reciente a la más antigua, con proveedor, ' +
-    'productos y total. Úsala cuando pregunten qué falta por llegar o qué compras tienen por recibir. Recibir una ' +
-    'compra se hace en la web o en la app. Solo para el propietario.',
+    'productos y total. Úsala cuando pregunten qué falta por llegar o qué compras tienen por recibir. Para ' +
+    'recibir una, toma su id y úsala con `preparar_recepcion`. Solo para el propietario.',
   access: 'read',
   input: z.object({ ...pageInput({ defaultSize: 10, maxSize: 20 }) }),
   output: z.object({ purchases: z.array(purchase), nextCursor }),

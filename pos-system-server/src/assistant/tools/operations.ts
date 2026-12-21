@@ -6,10 +6,12 @@ import {
   prepareMovement,
   prepareOpening,
   preparePayment,
+  prepareReceipt,
   prepareSale,
   type AssistantOperation,
   type ConfirmedOperation,
   type DecisionPreview,
+  type ReceiptPreview,
   type SalePreview,
 } from '@pos/core/assistant-operations';
 import { prisma } from '@pos/core/db';
@@ -370,12 +372,50 @@ export const prepareDecisionTool = defineTool({
   },
 });
 
+function receiptText(preview: ReceiptPreview, footer: string): string {
+  return [
+    `Vista previa de la recepción de la compra ${preview.purchaseNumber} a ${preview.supplier} por ${cop(preview.total)}:`,
+    ...preview.items.map((item) => `- ${item.quantity} × ${item.product} a ${cop(item.unitCost)} = ${cop(item.subtotal)}`),
+    'Al confirmar, la mercancía entra al inventario y el costo promedio de cada producto se recalcula. La compra no se puede deshacer.',
+    footer,
+  ].join('\n');
+}
+
+export const prepareReceiptTool = defineTool({
+  name: 'preparar_recepcion',
+  title: 'Preparar recepción de compra',
+  description:
+    'Solo para el propietario: prepara la recepción de una compra pendiente, sin recibirla todavía. Toma el id de ' +
+    '`compras_pendientes`. Devuelve el resumen (número, proveedor, productos con cantidad y costo, total) y una clave ' +
+    'para `confirmar`, que mete la mercancía al inventario, recalcula el costo promedio y cuenta qué productos quedaron ' +
+    'con Precio bajo el costo. Recibir es de la persona: nunca recibas una compra sin que te lo pida.',
+  access: 'prepare',
+  input: z.object({
+    purchase: text(100).min(1, 'Dime cuál compra').describe('Id de la compra pendiente, de `compras_pendientes`'),
+  }),
+  output: prepared(
+    z.object({
+      purchaseId: z.string(),
+      purchaseNumber: z.string(),
+      supplier: z.string(),
+      total: z.number().describe('COP'),
+      items: z.array(z.object({ product: z.string(), quantity: z.int(), unitCost: z.number(), subtotal: z.number() })),
+    }),
+  ),
+  run: async (context, input) => {
+    const { operation, preview } = await prepareReceipt(prisma, context.actor, input);
+    const { key, expiresAt, footer } = sign(context, operation);
+    return { text: receiptText(preview, footer), data: { key, expiresAt, summary: preview } };
+  },
+});
+
 const confirmedSchema = z.object({
   kind: z
-    .enum(['sale', 'approval', 'payment', 'opening', 'movement', 'approved', 'rejected'])
+    .enum(['sale', 'approval', 'payment', 'opening', 'movement', 'approved', 'rejected', 'received'])
     .describe(
       '`sale` venta, `approval` venta pendiente de aprobación, `payment` abono, `opening` apertura, ' +
-        '`movement` ingreso o retiro, `approved` venta pendiente aprobada y registrada, `rejected` venta pendiente rechazada',
+        '`movement` ingreso o retiro, `approved` venta pendiente aprobada y registrada, `rejected` venta pendiente rechazada, ' +
+        '`received` compra recibida',
     ),
   requestedBy: z.string().optional().describe('Quién pidió la venta que se aprobó o rechazó'),
   saleId: z.string().optional(),
@@ -397,6 +437,24 @@ const confirmedSchema = z.object({
   reason: z.string().optional(),
   entries: z.array(z.object({ product: z.string(), units: z.int() })).optional().describe('Entrada automática por venta sin stock'),
   shortages: z.array(z.object({ product: z.string(), missing: z.int() })).optional(),
+  purchaseId: z.string().optional(),
+  purchaseNumber: z.string().optional(),
+  supplier: z.string().optional(),
+  items: z.array(z.object({ product: z.string(), quantity: z.int() })).optional().describe('Productos que entraron al inventario'),
+  belowCost: z
+    .array(
+      z.object({
+        productId: z.string(),
+        product: z.string(),
+        previousCost: z.number().describe('Costo promedio antes de la recepción, COP'),
+        costPrice: z.number().describe('Costo promedio nuevo, COP'),
+        salePrice: z.number().describe('Precio de venta, COP'),
+        lossPerUnit: z.number().describe('Costo menos precio, COP'),
+        alreadyBelowCost: z.boolean().describe('Ya estaba bajo el costo antes de esta compra'),
+      }),
+    )
+    .optional()
+    .describe('Productos de la compra que quedaron con Precio bajo el costo, la mayor pérdida por unidad primero'),
 });
 
 function confirmedText(done: ConfirmedOperation): string {
@@ -439,6 +497,23 @@ function confirmedText(done: ConfirmedOperation): string {
         `Venta pendiente de ${cop(done.total)} rechazada: la había pedido ${done.requestedBy} en ${done.store}. ` +
         'No se registró ni se cobró nada.'
       );
+    case 'received': {
+      const lines = [
+        `Compra ${done.purchaseNumber} de ${done.supplier} recibida por ${cop(done.total)}: ` +
+          `${done.items.map((item) => `${item.quantity} × ${item.product}`).join(', ')} entraron al inventario.`,
+      ];
+      if (done.belowCost.length > 0) {
+        lines.push(
+          'Quedaron con Precio bajo el costo (se vende con pérdida hasta subir el precio):',
+          ...done.belowCost.map(
+            (item) =>
+              `- ${item.product}: costo promedio ${cop(item.costPrice)}, precio ${cop(item.salePrice)}, ` +
+              `pierde ${cop(item.lossPerUnit)} por unidad${item.alreadyBelowCost ? ' (ya lo estaba antes de esta compra)' : ''}.`,
+          ),
+        );
+      }
+      return lines.join('\n');
+    }
     case 'movement':
       return `${done.type === 'DEPOSIT' ? 'Ingreso' : 'Retiro'} de ${cop(done.amount)} registrado en ${done.cashRegister}. Motivo: ${done.reason}.`;
   }
@@ -451,7 +526,7 @@ export const confirmTool = defineTool({
   title: 'Confirmar',
   description:
     'Registra una operación preparada con `preparar_venta`, `preparar_abono`, `preparar_apertura`, ' +
-    '`preparar_ingreso`, `preparar_retiro` o `preparar_aprobacion`, solo después de mostrar el resumen y de que la persona lo acepte. ' +
+    '`preparar_ingreso`, `preparar_retiro`, `preparar_aprobacion` o `preparar_recepcion`, solo después de mostrar el resumen y de que la persona lo acepte. ' +
     'Recibe únicamente la clave de la vista previa (vence a los 10 minutos). Si el precio o el stock cambiaron, no ' +
     'registra y pide preparar de nuevo. Reintentar con la misma clave no duplica nada: devuelve lo ya registrado.',
   access: 'write',

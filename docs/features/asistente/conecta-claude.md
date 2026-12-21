@@ -35,7 +35,7 @@ Claude le abre una página de POS Ágil. Si no se abre sola, oprima **Connect**.
 
 **Consultar:** Claude solo mira. Le responde sobre productos y stock, clientes y lo que le deben, las ventas de hoy, las alertas de stock, los turnos y las ventas por aprobar. Si usted es propietario, también le resume las ventas de cualquier periodo y le dice qué compras tiene por recibir. No puede registrar nada.
 
-**Operar:** además de consultar, Claude puede registrar ventas, abonos, la apertura de su turno e ingresos y retiros de caja. Si usted es propietario, también puede aprobar o rechazar ventas sin stock.
+**Operar:** además de consultar, Claude puede registrar ventas, abonos, la apertura de su turno e ingresos y retiros de caja. Si usted es propietario, también puede aprobar o rechazar ventas sin stock y recibir compras pendientes.
 
 Con cualquiera de los dos, Claude puede lo mismo que usted y nada más. Si usted es administrador, solo ve y opera su tienda, y no ve los costos, el resumen de ventas ni las compras. Con ningún permiso puede anular ventas ni cerrar turnos: eso se hace en la web o en la app.
 
@@ -70,6 +70,7 @@ Cosas que puede pedir con el permiso Operar:
 - Registre un abono de $50.000 a la venta A-000123.
 - Saque $20.000 de la caja para el domicilio.
 - Si es propietario: apruebe la venta pendiente de las camisetas.
+- Si es propietario: reciba la compra de Distribuidora Sol.
 
 ## Nada se registra sin su visto bueno
 
@@ -82,6 +83,7 @@ Tenga presente:
 - Para vender, abonar o mover plata de la caja necesita tener el turno abierto. Si no lo tiene, pídale a Claude que lo abra.
 - Si dos tiendas tienen una caja con el mismo nombre, o una venta con el mismo número, Claude le pregunta de cuál tienda es. También puede decírsela desde el principio.
 - Si no dice cómo pagó el cliente, la venta queda en efectivo. Una venta a crédito necesita fecha de pago.
+- Al recibir una compra, la mercancía entra al inventario y el costo promedio de cada producto se recalcula. Claude le cuenta qué productos quedaron con Precio bajo el costo (con su costo promedio nuevo, su precio y cuánto pierde por unidad), también los que ya lo estaban. Para subir el precio, edite el producto en la web o en la app. La compra se recibe aunque algún producto quede bajo el costo, y una compra recibida no se puede deshacer.
 - El resumen sirve por 10 minutos. Si pasa más tiempo, o cambian el precio o el stock, Claude le muestra uno nuevo.
 - Si usted es administrador y no hay stock suficiente, la venta queda esperando la aprobación del propietario. No cobre ni entregue hasta que la apruebe.
 - Si usted es propietario y no hay stock suficiente, el resumen le dice cuántas unidades faltan. Al aceptar, POS Ágil registra la entrada de esas unidades y la venta.
