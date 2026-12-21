@@ -1,0 +1,7 @@
+Test Suites: 14 passed, 14 total
+Tests:       194 passed, 194 total
+
+API en PostgreSQL desechable (local):
+  ventas (lectura, alta, anulación y abonos): 134 en verde
+  Bitácora de dinero (incluye sale_payment.updated y sale_payment.deleted): 14 en verde
+  contrato OpenAPI y bitacora-coverage: 36 en verde
