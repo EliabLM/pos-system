@@ -147,10 +147,13 @@ export const saleSchema = component(
 
 type SaleBody = z.output<typeof saleSchema>;
 
+export const toSummaryStatus = (status: SaleListItem['status']) =>
+  status === 'PAID' || status === 'CANCELLED' ? status : 'CREDIT';
+
 export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof saleSummary> => ({
   id: sale.id,
   saleNumber: sale.saleNumber,
-  status: sale.status === 'PAID' || sale.status === 'CANCELLED' ? sale.status : 'CREDIT',
+  status: toSummaryStatus(sale.status),
   overdue: sale.overdue,
   saleDate: sale.saleDate.toISOString(),
   dueDate: sale.dueDate && businessDayKey(sale.dueDate),

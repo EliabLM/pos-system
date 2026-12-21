@@ -10,6 +10,7 @@ import {
   updateSupplier as updateSupplierRecord,
   SUPPLIER_NOT_FOUND_MESSAGE,
 } from '@pos/core/suppliers';
+import { findSupplierPurchases, getSupplierStatistics as readSupplierStatistics } from '@pos/core/supplier-purchases';
 import { ActionResponse } from '@/interfaces';
 import { actorErrorResponse, requireActor } from '@/lib/auth/actor';
 import { prisma, serializeDecimals } from '../utils';
@@ -135,9 +136,6 @@ export const toggleSupplierActiveStatus = async (supplierId: string): Promise<Ac
   }
 };
 
-const findOrgSupplier = (organizationId: string, supplierId: string) =>
-  prisma.supplier.findFirst({ where: { id: supplierId, organizationId, isDeleted: false }, select: { id: true } });
-
 export const getSupplierPurchaseHistory = async (
   supplierId: string,
   pagination?: PaginationInput
@@ -149,27 +147,10 @@ export const getSupplierPurchaseHistory = async (
     const parsedPagination = paginationSchema.safeParse(pagination);
     if (!parsedPagination.success) return invalidInput();
 
-    if (!(await findOrgSupplier(actor.organizationId, id.data))) return supplierNotFound();
-
-    const page = parsedPagination.data?.page ?? 1;
-    const limit = parsedPagination.data?.limit ?? 20;
-    const where = { supplierId: id.data, organizationId: actor.organizationId, isDeleted: false };
-
-    const [total, purchases] = await Promise.all([
-      prisma.purchase.count({ where }),
-      prisma.purchase.findMany({
-        where,
-        include: {
-          purchaseItems: {
-            where: { isDeleted: false },
-            include: { product: { select: { id: true, name: true, image: true } } },
-          },
-        },
-        orderBy: [{ purchaseDate: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
+    const { purchases, total } = await findSupplierPurchases(prisma, actor, id.data, {
+      page: parsedPagination.data?.page ?? 1,
+      limit: parsedPagination.data?.limit ?? 20,
+    });
 
     return {
       status: 200,
@@ -183,48 +164,15 @@ export const getSupplierPurchaseHistory = async (
 
 export const getSupplierStatistics = async (
   supplierId: string
-): Promise<
-  ActionResponse<{
-    totalPurchases: number;
-    totalSpent: number;
-    averagePurchase: number;
-    lastPurchaseDate: Date | null;
-  } | null>
-> => {
+): Promise<ActionResponse<Awaited<ReturnType<typeof readSupplierStatistics>> | null>> => {
   try {
     const actor = await requireActor(OWNER_ONLY);
     const id = idSchema.safeParse(supplierId);
     if (!id.success) return invalidSupplierId();
 
-    if (!(await findOrgSupplier(actor.organizationId, id.data))) return supplierNotFound();
+    const statistics = await readSupplierStatistics(prisma, actor, id.data);
 
-    const where = {
-      supplierId: id.data,
-      organizationId: actor.organizationId,
-      isDeleted: false,
-      status: { not: 'CANCELLED' as const },
-    };
-
-    const [purchaseStats, lastPurchase] = await Promise.all([
-      prisma.purchase.aggregate({
-        where,
-        _count: { id: true },
-        _sum: { total: true },
-        _avg: { total: true },
-      }),
-      prisma.purchase.findFirst({ where, orderBy: { purchaseDate: 'desc' }, select: { purchaseDate: true } }),
-    ]);
-
-    return {
-      status: 200,
-      message: 'Estadísticas del proveedor obtenidas exitosamente',
-      data: {
-        totalPurchases: purchaseStats._count.id,
-        totalSpent: Number(purchaseStats._sum.total ?? 0),
-        averagePurchase: Number(purchaseStats._avg.total ?? 0),
-        lastPurchaseDate: lastPurchase?.purchaseDate || null,
-      },
-    };
+    return { status: 200, message: 'Estadísticas del proveedor obtenidas exitosamente', data: statistics };
   } catch (error) {
     return handleError(error, 'fetching supplier statistics');
   }
