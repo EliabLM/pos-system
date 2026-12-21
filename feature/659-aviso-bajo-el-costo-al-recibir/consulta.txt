@@ -1,0 +1,7 @@
+Consulta: SELECT p.name, p.cost_price AS costo, p.sale_price AS precio, p.cost_price - p.sale_price AS perdida FROM products p JOIN organizations o ON o.id = p.organization_id WHERE o.name = 'Pos Demo Org' AND p.is_deleted = false AND p.is_active AND p.cost_price > 0 AND p.sale_price < p.cost_price ORDER BY perdida DESC, p.name
+
+    name    |  costo   |  precio  | perdida 
+------------+----------+----------+---------
+ Producto B | 19247.71 | 18000.00 | 1247.71
+(1 row)
+
