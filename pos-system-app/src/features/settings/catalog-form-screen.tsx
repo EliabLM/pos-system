@@ -1,29 +1,17 @@
 import { ApiClientError } from '@pos/api-client';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ReadFailure } from '@/features/customers/read-failure';
 import { announce } from '@/features/expenses/notice';
 import { Sheet } from '@/features/products/sheet';
-import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { SelectField } from '@/ui/select';
 import { radius, useColors } from '@/ui/theme';
 import type { Catalog, CatalogField, CatalogItem, CatalogValues } from './catalog';
 import { CatalogRoute } from './catalog-route';
+import { ActionButton, ActiveSwitch, Failure, Form } from './form-parts';
 import { useCatalogItems, useCreateItem, useDeactivateItem, useDeleteItem, useUpdateItem, type Draft } from './use-catalog';
 
 const MAX_LENGTH = 255;
@@ -138,19 +126,17 @@ function EditItem({ catalog, item }: { catalog: Catalog; item: CatalogItem }) {
       title={catalog.texts.editTitle}
       footer={<Button title="Guardar cambios" loading={update.isPending} disabled={busy} onPress={save} />}>
       <Fields catalog={catalog} form={form} write={update} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={catalog.texts.deleteButton}
+      <ActionButton
+        title={catalog.texts.deleteButton}
+        icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+        danger
         disabled={busy}
         onPress={() => {
           remove.reset();
           deactivate.reset();
           setConfirming(true);
         }}
-        style={[styles.delete, { borderColor: colors.destructive }]}>
-        <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.destructive} size={18} />
-        <Text style={[styles.strong, { color: colors.destructive }]}>{catalog.texts.deleteButton}</Text>
-      </Pressable>
+      />
 
       {confirming && (
         <Sheet title={inUse ? 'No se puede eliminar' : catalog.texts.deleteTitle} onClose={close}>
@@ -280,71 +266,23 @@ function Fields({ catalog, form, write }: { catalog: Catalog; form: ReturnType<t
           </View>
         );
       })}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={styles.grow}>
-          <Text style={[styles.strong, { color: colors.text }]}>Activo</Text>
-          <Text style={[styles.small, { color: colors.textMuted }]}>{catalog.activeHint ?? 'Disponible para usar'}</Text>
-        </View>
-        <Switch
-          accessibilityRole="switch"
-          accessibilityLabel="Activo"
-          value={isActive}
-          disabled={write.isPending}
-          onValueChange={(next) => form.change({ isActive: next })}
-          trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor="#ffffff"
-        />
-      </View>
+      <ActiveSwitch
+        hint={catalog.activeHint ?? 'Disponible para usar'}
+        value={isActive}
+        disabled={write.isPending}
+        onChange={(next) => form.change({ isActive: next })}
+      />
     </>
-  );
-}
-
-function Failure({ error }: { error: Error }) {
-  const colors = useColors();
-  return (
-    <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
-      {failureOf(error)}
-    </Text>
-  );
-}
-
-function Form({ title, footer, children }: { title: string; footer: ReactNode; children: ReactNode }) {
-  const colors = useColors();
-  return (
-    <SafeAreaView edges={['bottom']} style={[styles.fill, { backgroundColor: colors.page }]}>
-      <Stack.Screen options={{ title }} />
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-        <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
-          <View style={styles.column}>{footer}</View>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: 16, gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  grow: { flex: 1 },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '500' },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
   multiline: { minHeight: 64, paddingVertical: 12, textAlignVertical: 'top' },
   small: { fontSize: 13 },
   strong: { fontSize: 15, fontWeight: '500' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radius.card, padding: 14 },
-  delete: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: radius.control,
-  },
-  footer: { borderTopWidth: 1, padding: 16 },
-  column: { width: '100%', maxWidth: 448, alignSelf: 'center' },
 });

@@ -425,6 +425,50 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="settings/suppliers/index"
+          options={{
+            headerShown: true,
+            title: 'Proveedores',
+            headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/suppliers/new"
+          options={{
+            headerShown: true,
+            title: 'Nuevo proveedor',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/suppliers/[id]/index"
+          options={{
+            headerShown: true,
+            title: 'Proveedor',
+            headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/suppliers/[id]/edit"
+          options={{
+            headerShown: true,
+            title: 'Editar proveedor',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="settings/[section]/index"
           options={{
             headerShown: true,
