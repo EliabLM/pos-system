@@ -5705,7 +5705,7 @@
         "tags": [
           "Compras"
         ],
-        "summary": "Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. No cambia el costo del producto. 409 si no está pendiente. Solo el propietario",
+        "summary": "Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -5733,7 +5733,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Purchase"
+                  "$ref": "#/components/schemas/ReceivedPurchase"
                 }
               }
             }
@@ -20780,6 +20780,128 @@
           "supplier",
           "itemCount",
           "createdAt"
+        ]
+      },
+      "PurchaseBelowCostProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousCost": {
+            "type": "number",
+            "description": "Costo promedio antes de esta recepción"
+          },
+          "costPrice": {
+            "type": "number",
+            "description": "Costo promedio después de esta recepción"
+          },
+          "salePrice": {
+            "type": "number"
+          },
+          "lossPerUnit": {
+            "type": "number",
+            "description": "Costo promedio menos precio de venta"
+          },
+          "alreadyBelowCost": {
+            "type": "boolean",
+            "description": "Ya tenía Precio bajo el costo antes de esta recepción"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "previousCost",
+          "costPrice",
+          "salePrice",
+          "lossPerUnit",
+          "alreadyBelowCost"
+        ]
+      },
+      "ReceivedPurchase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string",
+            "description": "`COMP-AAAAMMDD-0001`, por día de Colombia"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECEIVED",
+              "CANCELLED"
+            ],
+            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
+          },
+          "total": {
+            "type": "number",
+            "description": "Suma de los subtotales, calculada por el servidor"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "description": "Al cancelarla, termina con `CANCELADO: <motivo>`",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PurchaseSupplier"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseItem"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "belowCost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseBelowCostProduct"
+            },
+            "description": "Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "status",
+          "total",
+          "purchaseDate",
+          "receivedDate",
+          "notes",
+          "supplier",
+          "items",
+          "createdAt",
+          "belowCost"
         ]
       },
       "CreatePurchaseRequest": {

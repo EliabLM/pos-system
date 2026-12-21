@@ -628,7 +628,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. No cambia el costo del producto. 409 si no está pendiente. Solo el propietario */
+        /** Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario */
         post: operations["receivePurchase"];
         delete?: never;
         options?: never;
@@ -3156,6 +3156,42 @@ export interface components {
             itemCount: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        PurchaseBelowCostProduct: {
+            id: string;
+            name: string;
+            /** @description Costo promedio antes de esta recepción */
+            previousCost: number;
+            /** @description Costo promedio después de esta recepción */
+            costPrice: number;
+            salePrice: number;
+            /** @description Costo promedio menos precio de venta */
+            lossPerUnit: number;
+            /** @description Ya tenía Precio bajo el costo antes de esta recepción */
+            alreadyBelowCost: boolean;
+        };
+        ReceivedPurchase: {
+            id: string;
+            /** @description `COMP-AAAAMMDD-0001`, por día de Colombia */
+            purchaseNumber: string;
+            /**
+             * @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada
+             * @enum {string}
+             */
+            status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /** @description Suma de los subtotales, calculada por el servidor */
+            total: number;
+            /** Format: date-time */
+            purchaseDate: string;
+            receivedDate: string | null;
+            /** @description Al cancelarla, termina con `CANCELADO: <motivo>` */
+            notes: string | null;
+            supplier: components["schemas"]["PurchaseSupplier"];
+            items: components["schemas"]["PurchaseItem"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero */
+            belowCost: components["schemas"]["PurchaseBelowCostProduct"][];
         };
         CreatePurchaseRequest: {
             /**
@@ -8856,7 +8892,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Purchase"];
+                    "application/json": components["schemas"]["ReceivedPurchase"];
                 };
             };
             /** @description No autenticado */
@@ -16593,11 +16629,13 @@ export type ProductRequest = components['schemas']['ProductRequest'];
 export type ProfitLossReport = components['schemas']['ProfitLossReport'];
 export type ProfitabilityReport = components['schemas']['ProfitabilityReport'];
 export type Purchase = components['schemas']['Purchase'];
+export type PurchaseBelowCostProduct = components['schemas']['PurchaseBelowCostProduct'];
 export type PurchaseItem = components['schemas']['PurchaseItem'];
 export type PurchasePage = components['schemas']['PurchasePage'];
 export type PurchaseSummary = components['schemas']['PurchaseSummary'];
 export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type Ready = components['schemas']['Ready'];
+export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type ReportExport = components['schemas']['ReportExport'];

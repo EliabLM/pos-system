@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, PurchaseStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
+import { lossPerUnit } from '../../domain/below-cost.js';
 import { averageCostChanges, type CostChange } from '../../domain/average-cost.js';
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
@@ -7,6 +8,7 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
 import { auditCreated, rowValues } from './bitacora.js';
+import { findBelowCostProducts, type BelowCostProduct } from './products.js';
 import { lockProducts, recordStockLines } from './stock.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
@@ -38,6 +40,13 @@ export const purchaseInclude = {
 } satisfies Prisma.PurchaseInclude;
 
 export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
+
+export interface ReceivedBelowCostProduct extends BelowCostProduct {
+  previousCost: number;
+  alreadyBelowCost: boolean;
+}
+
+export type ReceivedPurchase = PurchaseWithRelations & { belowCost: ReceivedBelowCostProduct[] };
 
 export interface PurchaseItemInput {
   productId: string;
@@ -207,7 +216,7 @@ export async function receivePurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
   id: string,
-): Promise<PurchaseWithRelations> {
+): Promise<ReceivedPurchase> {
   assertOwner(actor);
   const purchase = await lockPurchase(tx, actor, id);
   if (purchase.status === 'RECEIVED') throw new RuleError('CONFLICT', ALREADY_RECEIVED_MESSAGE);
@@ -260,7 +269,17 @@ export async function receivePurchase(
         }
       : {}),
   });
-  return findPurchaseOrThrow(tx, actor, purchase.id);
+  const previousCosts = new Map(onHand.map((row) => [row.id, Number(row.cost)]));
+  const belowCost = (await findBelowCostProducts(tx, actor, {}, { ids: productIds })).map((product) => {
+    const previousCost = previousCosts.get(product.id) ?? product.costPrice;
+    const { salePrice } = product;
+    return {
+      ...product,
+      previousCost,
+      alreadyBelowCost: lossPerUnit({ isActive: true, costPrice: previousCost, salePrice }) !== null,
+    };
+  });
+  return { ...(await findPurchaseOrThrow(tx, actor, purchase.id)), belowCost };
 }
 
 export async function cancelPurchase(
