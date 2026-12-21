@@ -24,14 +24,14 @@ const productFilters = {
 };
 const flag = (description: string) => z.enum(['true', 'false']).optional().describe(description);
 
-const stockQuery = z.object({
+export const stockQuery = z.object({
   ...productFilters,
   lowStock: flag('`true`: solo los productos con stock bajo o agotados'),
   outOfStock: flag('`true`: solo los agotados'),
 });
-const valuationQuery = z.object(productFilters);
-const rotationQuery = reportQuery.pick({ from: true, to: true }).extend(productFilters);
-const movementsQuery = reportQuery.extend({
+export const valuationQuery = z.object(productFilters);
+export const rotationQuery = reportQuery.pick({ from: true, to: true }).extend(productFilters);
+export const movementsQuery = reportQuery.extend({
   storeId: z.uuid().optional().describe('Solo los movimientos de esta tienda'),
   productId: productFilters.productId,
 });

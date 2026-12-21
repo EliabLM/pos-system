@@ -13072,6 +13072,1932 @@
           }
         }
       }
+    },
+    "/api/v1/reports/sales/detailed/export": {
+      "get": {
+        "operationId": "exportSalesDetailedReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de ventas detalladas, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Cómo agrupar las filas: por día (por defecto), semana (de lunes a domingo), mes o año",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de ventas detalladas",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/sales/by-product/export": {
+      "get": {
+        "operationId": "exportSalesByProductReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de ventas por producto, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de ventas por producto",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/sales/by-category/export": {
+      "get": {
+        "operationId": "exportSalesByCategoryReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de ventas por categoría, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de ventas por categoría",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/sales/by-payment-method/export": {
+      "get": {
+        "operationId": "exportSalesByPaymentMethodReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de ventas por método de pago, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "paymentMethodId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este medio de pago",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de ventas por método de pago",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/sales/by-seller/export": {
+      "get": {
+        "operationId": "exportSalesBySellerReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de ventas por vendedor, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de ventas por vendedor",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/cash-flow/export": {
+      "get": {
+        "operationId": "exportCashFlowReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de flujo de caja, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de flujo de caja",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profit-loss/export": {
+      "get": {
+        "operationId": "exportProfitLossReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de estado de resultados, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de estado de resultados",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profitability/export": {
+      "get": {
+        "operationId": "exportProfitabilityReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de rentabilidad, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las ventas de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de rentabilidad",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/stock-status/export": {
+      "get": {
+        "operationId": "exportStockStatusReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de estado del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "lowStock",
+            "in": "query",
+            "required": false,
+            "description": "`true`: solo los productos con stock bajo o agotados",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "outOfStock",
+            "in": "query",
+            "required": false,
+            "description": "`true`: solo los agotados",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de estado del inventario",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/valuation/export": {
+      "get": {
+        "operationId": "exportInventoryValuationReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de valorización del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de valorización del inventario",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/rotation/export": {
+      "get": {
+        "operationId": "exportInventoryRotationReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de rotación del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta categoría",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los productos de esta marca",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de rotación del inventario",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory/movements/export": {
+      "get": {
+        "operationId": "exportStockMovementsReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de movimientos de inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo los movimientos de esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "description": "Solo este producto",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de movimientos de inventario",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/customers/top/export": {
+      "get": {
+        "operationId": "exportTopCustomersReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de mejores clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las compras en esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de mejores clientes",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/customers/segments/export": {
+      "get": {
+        "operationId": "exportCustomerSegmentsReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de segmentos de clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las compras en esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de segmentos de clientes",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/customers/retention/export": {
+      "get": {
+        "operationId": "exportCustomerRetentionReport",
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "El Excel de retención de clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las compras en esta tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de retención de clientes",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17283,883 +19209,6 @@
           "data"
         ]
       },
-      "ReportExportRequest": {
-        "type": "object",
-        "properties": {
-          "report": {
-            "type": "string",
-            "enum": [
-              "sales.detailed",
-              "sales.by_product",
-              "sales.by_category",
-              "sales.by_payment_method",
-              "sales.by_seller",
-              "financial.cash_flow",
-              "financial.profit_loss",
-              "financial.profitability",
-              "inventory.stock_status",
-              "inventory.valuation",
-              "inventory.rotation",
-              "inventory.movements",
-              "customers.top",
-              "customers.segments",
-              "customers.retention"
-            ],
-            "description": "El reporte que se exporta a Excel"
-          },
-          "filters": {
-            "type": "object",
-            "properties": {
-              "from": {
-                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "to": {
-                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "storeId": {
-                "description": "Solo esta tienda",
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "period": {
-                "description": "Agrupación; solo en `sales.detailed`",
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
-              }
-            },
-            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
-          }
-        },
-        "required": [
-          "report",
-          "filters"
-        ]
-      },
-      "ReportExport": {
-        "type": "object",
-        "properties": {
-          "report": {
-            "type": "string",
-            "enum": [
-              "sales.detailed",
-              "sales.by_product",
-              "sales.by_category",
-              "sales.by_payment_method",
-              "sales.by_seller",
-              "financial.cash_flow",
-              "financial.profit_loss",
-              "financial.profitability",
-              "inventory.stock_status",
-              "inventory.valuation",
-              "inventory.rotation",
-              "inventory.movements",
-              "customers.top",
-              "customers.segments",
-              "customers.retention"
-            ]
-          },
-          "filters": {
-            "type": "object",
-            "properties": {
-              "from": {
-                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "to": {
-                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "storeId": {
-                "description": "Solo esta tienda",
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "period": {
-                "description": "Agrupación; solo en `sales.detailed`",
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
-              }
-            },
-            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
-          },
-          "exportedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "Cuándo quedó en la Bitácora"
-          }
-        },
-        "required": [
-          "report",
-          "filters",
-          "exportedAt"
-        ]
-      },
-      "SalesReport": {
-        "type": "object",
-        "properties": {
-          "summary": {
-            "type": "object",
-            "properties": {
-              "totalSales": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "Número de ventas (las anuladas no cuentan; las a crédito sí)"
-              },
-              "totalRevenue": {
-                "type": "number",
-                "description": "Total vendido, en pesos colombianos (COP)"
-              },
-              "totalCost": {
-                "type": "number",
-                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
-              },
-              "totalProfit": {
-                "type": "number",
-                "description": "Utilidad: vendido menos costo, en pesos colombianos (COP)"
-              },
-              "profitMargin": {
-                "type": "number",
-                "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
-              },
-              "averageTicket": {
-                "type": "number",
-                "description": "Venta promedio, en pesos colombianos (COP)"
-              },
-              "totalItems": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "Unidades vendidas"
-              }
-            },
-            "required": [
-              "totalSales",
-              "totalRevenue",
-              "totalCost",
-              "totalProfit",
-              "profitMargin",
-              "averageTicket",
-              "totalItems"
-            ]
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "period": {
-                  "type": "string",
-                  "format": "date",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
-                },
-                "salesCount": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cost": {
-                  "type": "number",
-                  "description": "Costo, en pesos colombianos (COP)"
-                },
-                "profit": {
-                  "type": "number",
-                  "description": "Utilidad, en pesos colombianos (COP)"
-                },
-                "profitMargin": {
-                  "type": "number",
-                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
-                },
-                "itemsSold": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Unidades vendidas"
-                }
-              },
-              "required": [
-                "period",
-                "salesCount",
-                "revenue",
-                "cost",
-                "profit",
-                "profitMargin",
-                "itemsSold"
-              ]
-            },
-            "description": "Una fila por periodo con ventas, del más antiguo al más reciente"
-          }
-        },
-        "required": [
-          "summary",
-          "data"
-        ]
-      },
-      "SalesByProductReport": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "productId": {
-                  "type": "string"
-                },
-                "productName": {
-                  "type": "string"
-                },
-                "quantity": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Unidades vendidas"
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cost": {
-                  "type": "number",
-                  "description": "Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP)"
-                },
-                "profit": {
-                  "type": "number",
-                  "description": "Utilidad, en pesos colombianos (COP)"
-                },
-                "profitMargin": {
-                  "type": "number",
-                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
-                },
-                "category": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "brand": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "unitMeasure": {
-                  "description": "Abreviatura de la unidad de medida",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "volume": {
-                  "description": "Volumen en ml (licorera)",
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "alcoholGrade": {
-                  "description": "Grado de alcohol en % (licorera)",
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "size": {
-                  "description": "Talla (zapatería)",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "color": {
-                  "description": "Color (zapatería)",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "productId",
-                "productName",
-                "quantity",
-                "revenue",
-                "cost",
-                "profit",
-                "profitMargin",
-                "category",
-                "brand",
-                "unitMeasure",
-                "volume",
-                "alcoholGrade",
-                "size",
-                "color"
-              ]
-            },
-            "description": "Productos vendidos, del que más vendió al que menos"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "SalesByCategoryReport": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "categoryId": {
-                  "description": "`null`: los productos sin categoría",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "categoryName": {
-                  "type": "string"
-                },
-                "salesCount": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Ventas con al menos un producto de la categoría"
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cost": {
-                  "type": "number",
-                  "description": "Costo, en pesos colombianos (COP)"
-                },
-                "profit": {
-                  "type": "number",
-                  "description": "Utilidad, en pesos colombianos (COP)"
-                },
-                "profitMargin": {
-                  "type": "number",
-                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
-                },
-                "percentage": {
-                  "type": "number",
-                  "description": "Parte del total vendido de todas las categorías, en porcentaje con dos decimales"
-                }
-              },
-              "required": [
-                "categoryId",
-                "categoryName",
-                "salesCount",
-                "revenue",
-                "cost",
-                "profit",
-                "profitMargin",
-                "percentage"
-              ]
-            },
-            "description": "Categorías, de la que más vendió a la que menos"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "SalesByPaymentMethodReport": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "paymentMethodId": {
-                  "type": "string"
-                },
-                "paymentMethodName": {
-                  "type": "string"
-                },
-                "paymentType": {
-                  "type": "string",
-                  "enum": [
-                    "CASH",
-                    "CARD",
-                    "TRANSFER",
-                    "CREDIT",
-                    "CHECK",
-                    "OTHER"
-                  ]
-                },
-                "transactionCount": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Pagos recibidos con el medio, abonos incluidos"
-                },
-                "totalAmount": {
-                  "type": "number",
-                  "description": "Lo cobrado, en pesos colombianos (COP)"
-                },
-                "averageTicket": {
-                  "type": "number",
-                  "description": "Pago promedio, en pesos colombianos (COP)"
-                },
-                "percentage": {
-                  "type": "number",
-                  "description": "Parte de todo lo cobrado, en porcentaje con dos decimales"
-                }
-              },
-              "required": [
-                "paymentMethodId",
-                "paymentMethodName",
-                "paymentType",
-                "transactionCount",
-                "totalAmount",
-                "averageTicket",
-                "percentage"
-              ]
-            },
-            "description": "Lo cobrado por medio de pago, del mayor al menor. Cada pago cuenta el día en que se pagó, no el de la venta, y el medio Crédito no cuenta: es deuda, no dinero"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "SalesBySellerReport": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "sellerId": {
-                  "type": "string"
-                },
-                "sellerName": {
-                  "type": "string"
-                },
-                "salesCount": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "totalRevenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "averageTicket": {
-                  "type": "number",
-                  "description": "Venta promedio, en pesos colombianos (COP)"
-                },
-                "totalItems": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Unidades vendidas"
-                }
-              },
-              "required": [
-                "sellerId",
-                "sellerName",
-                "salesCount",
-                "totalRevenue",
-                "averageTicket",
-                "totalItems"
-              ]
-            },
-            "description": "Vendedores, del que más vendió al que menos"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "CashFlowReport": {
-        "type": "object",
-        "properties": {
-          "summary": {
-            "type": "object",
-            "properties": {
-              "cashInflows": {
-                "type": "number",
-                "description": "Lo cobrado, en pesos colombianos (COP)"
-              },
-              "cashOutflows": {
-                "type": "number",
-                "description": "Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP)"
-              },
-              "netCashFlow": {
-                "type": "number",
-                "description": "Entradas menos salidas, en pesos colombianos (COP)"
-              },
-              "cashByMethod": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "method": {
-                      "type": "string",
-                      "description": "Nombre del medio de pago"
-                    },
-                    "amount": {
-                      "type": "number",
-                      "description": "Lo cobrado, en pesos colombianos (COP)"
-                    }
-                  },
-                  "required": [
-                    "method",
-                    "amount"
-                  ]
-                },
-                "description": "Lo cobrado con cada medio de pago, del mayor al menor"
-              },
-              "outflowsByMethod": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "method": {
-                      "type": "string",
-                      "description": "Nombre del medio de pago"
-                    },
-                    "amount": {
-                      "type": "number",
-                      "description": "Lo gastado, en pesos colombianos (COP)"
-                    }
-                  },
-                  "required": [
-                    "method",
-                    "amount"
-                  ]
-                },
-                "description": "Lo gastado con cada medio de pago, del mayor al menor"
-              }
-            },
-            "required": [
-              "cashInflows",
-              "cashOutflows",
-              "netCashFlow",
-              "cashByMethod",
-              "outflowsByMethod"
-            ]
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "period": {
-                  "type": "string",
-                  "format": "date",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
-                },
-                "inflows": {
-                  "type": "number",
-                  "description": "Entradas, en pesos colombianos (COP)"
-                },
-                "outflows": {
-                  "type": "number",
-                  "description": "Salidas, en pesos colombianos (COP)"
-                },
-                "net": {
-                  "type": "number",
-                  "description": "Neto, en pesos colombianos (COP)"
-                }
-              },
-              "required": [
-                "period",
-                "inflows",
-                "outflows",
-                "net"
-              ]
-            },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente"
-          }
-        },
-        "required": [
-          "summary",
-          "data"
-        ]
-      },
-      "ProfitLossReport": {
-        "type": "object",
-        "properties": {
-          "summary": {
-            "type": "object",
-            "properties": {
-              "totalRevenue": {
-                "type": "number",
-                "description": "Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP)"
-              },
-              "costOfGoodsSold": {
-                "type": "number",
-                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
-              },
-              "grossProfit": {
-                "type": "number",
-                "description": "Ganancia bruta: vendido menos costo, en pesos colombianos (COP)"
-              },
-              "grossMargin": {
-                "type": "number",
-                "description": "Ganancia bruta sobre lo vendido, en porcentaje con dos decimales"
-              },
-              "operatingExpenses": {
-                "type": "number",
-                "description": "Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP)"
-              },
-              "expensesByCategory": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "categoryId": {
-                      "type": "string",
-                      "description": "Categoría de gasto, también si está desactivada"
-                    },
-                    "categoryName": {
-                      "type": "string"
-                    },
-                    "amount": {
-                      "type": "number",
-                      "description": "Gastado en la categoría, en pesos colombianos (COP)"
-                    }
-                  },
-                  "required": [
-                    "categoryId",
-                    "categoryName",
-                    "amount"
-                  ]
-                },
-                "description": "Los gastos de operación por categoría, de la mayor a la menor"
-              },
-              "netProfit": {
-                "type": "number",
-                "description": "Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP)"
-              },
-              "netMargin": {
-                "type": "number",
-                "description": "Ganancia neta sobre lo vendido, en porcentaje con dos decimales"
-              }
-            },
-            "required": [
-              "totalRevenue",
-              "costOfGoodsSold",
-              "grossProfit",
-              "grossMargin",
-              "operatingExpenses",
-              "expensesByCategory",
-              "netProfit",
-              "netMargin"
-            ]
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "period": {
-                  "type": "string",
-                  "format": "date",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cogs": {
-                  "type": "number",
-                  "description": "Costo de lo vendido, en pesos colombianos (COP)"
-                },
-                "grossProfit": {
-                  "type": "number",
-                  "description": "Ganancia bruta, en pesos colombianos (COP)"
-                },
-                "operatingExpenses": {
-                  "type": "number",
-                  "description": "Gastos de operación, en pesos colombianos (COP)"
-                },
-                "netProfit": {
-                  "type": "number",
-                  "description": "Ganancia neta, en pesos colombianos (COP)"
-                }
-              },
-              "required": [
-                "period",
-                "revenue",
-                "cogs",
-                "grossProfit",
-                "operatingExpenses",
-                "netProfit"
-              ]
-            },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente"
-          }
-        },
-        "required": [
-          "summary",
-          "data"
-        ]
-      },
-      "ProfitabilityReport": {
-        "type": "object",
-        "properties": {
-          "byProduct": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "productId": {
-                  "type": "string"
-                },
-                "productName": {
-                  "type": "string"
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cost": {
-                  "type": "number",
-                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
-                },
-                "profit": {
-                  "type": "number",
-                  "description": "Ganancia, en pesos colombianos (COP)"
-                },
-                "margin": {
-                  "type": "number",
-                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
-                },
-                "units": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991,
-                  "description": "Unidades vendidas"
-                }
-              },
-              "required": [
-                "productId",
-                "productName",
-                "revenue",
-                "cost",
-                "profit",
-                "margin",
-                "units"
-              ]
-            },
-            "description": "Productos vendidos, del de mayor margen al de menor"
-          },
-          "byCategory": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "categoryId": {
-                  "description": "`null`: los productos sin categoría",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "categoryName": {
-                  "type": "string"
-                },
-                "revenue": {
-                  "type": "number",
-                  "description": "Total vendido, en pesos colombianos (COP)"
-                },
-                "cost": {
-                  "type": "number",
-                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
-                },
-                "profit": {
-                  "type": "number",
-                  "description": "Ganancia, en pesos colombianos (COP)"
-                },
-                "margin": {
-                  "type": "number",
-                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
-                }
-              },
-              "required": [
-                "categoryId",
-                "categoryName",
-                "revenue",
-                "cost",
-                "profit",
-                "margin"
-              ]
-            },
-            "description": "Categorías, de la que más vendió a la que menos"
-          },
-          "summary": {
-            "type": "object",
-            "properties": {
-              "averageMargin": {
-                "type": "number",
-                "description": "Promedio de los márgenes de los productos, en porcentaje con dos decimales"
-              },
-              "topMarginProduct": {
-                "description": "El de mayor margen; `null` si no hubo ventas",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "topRevenueProduct": {
-                "description": "El que más vendió; `null` si no hubo ventas",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "averageMargin",
-              "topMarginProduct",
-              "topRevenueProduct"
-            ]
-          }
-        },
-        "required": [
-          "byProduct",
-          "byCategory",
-          "summary"
-        ]
-      },
       "StockStatusProduct": {
         "type": "object",
         "properties": {
@@ -18651,6 +19700,883 @@
         "required": [
           "summary",
           "data"
+        ]
+      },
+      "SalesReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalSales": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Número de ventas (las anuladas no cuentan; las a crédito sí)"
+              },
+              "totalRevenue": {
+                "type": "number",
+                "description": "Total vendido, en pesos colombianos (COP)"
+              },
+              "totalCost": {
+                "type": "number",
+                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
+              },
+              "totalProfit": {
+                "type": "number",
+                "description": "Utilidad: vendido menos costo, en pesos colombianos (COP)"
+              },
+              "profitMargin": {
+                "type": "number",
+                "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
+              },
+              "averageTicket": {
+                "type": "number",
+                "description": "Venta promedio, en pesos colombianos (COP)"
+              },
+              "totalItems": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unidades vendidas"
+              }
+            },
+            "required": [
+              "totalSales",
+              "totalRevenue",
+              "totalCost",
+              "totalProfit",
+              "profitMargin",
+              "averageTicket",
+              "totalItems"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "salesCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Utilidad, en pesos colombianos (COP)"
+                },
+                "profitMargin": {
+                  "type": "number",
+                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "itemsSold": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                }
+              },
+              "required": [
+                "period",
+                "salesCount",
+                "revenue",
+                "cost",
+                "profit",
+                "profitMargin",
+                "itemsSold"
+              ]
+            },
+            "description": "Una fila por periodo con ventas, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "SalesByProductReport": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Utilidad, en pesos colombianos (COP)"
+                },
+                "profitMargin": {
+                  "type": "number",
+                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brand": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unitMeasure": {
+                  "description": "Abreviatura de la unidad de medida",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "volume": {
+                  "description": "Volumen en ml (licorera)",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "alcoholGrade": {
+                  "description": "Grado de alcohol en % (licorera)",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "size": {
+                  "description": "Talla (zapatería)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "color": {
+                  "description": "Color (zapatería)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "quantity",
+                "revenue",
+                "cost",
+                "profit",
+                "profitMargin",
+                "category",
+                "brand",
+                "unitMeasure",
+                "volume",
+                "alcoholGrade",
+                "size",
+                "color"
+              ]
+            },
+            "description": "Productos vendidos, del que más vendió al que menos"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SalesByCategoryReport": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "description": "`null`: los productos sin categoría",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "categoryName": {
+                  "type": "string"
+                },
+                "salesCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Ventas con al menos un producto de la categoría"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Utilidad, en pesos colombianos (COP)"
+                },
+                "profitMargin": {
+                  "type": "number",
+                  "description": "Utilidad sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "percentage": {
+                  "type": "number",
+                  "description": "Parte del total vendido de todas las categorías, en porcentaje con dos decimales"
+                }
+              },
+              "required": [
+                "categoryId",
+                "categoryName",
+                "salesCount",
+                "revenue",
+                "cost",
+                "profit",
+                "profitMargin",
+                "percentage"
+              ]
+            },
+            "description": "Categorías, de la que más vendió a la que menos"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SalesByPaymentMethodReport": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paymentMethodId": {
+                  "type": "string"
+                },
+                "paymentMethodName": {
+                  "type": "string"
+                },
+                "paymentType": {
+                  "type": "string",
+                  "enum": [
+                    "CASH",
+                    "CARD",
+                    "TRANSFER",
+                    "CREDIT",
+                    "CHECK",
+                    "OTHER"
+                  ]
+                },
+                "transactionCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Pagos recibidos con el medio, abonos incluidos"
+                },
+                "totalAmount": {
+                  "type": "number",
+                  "description": "Lo cobrado, en pesos colombianos (COP)"
+                },
+                "averageTicket": {
+                  "type": "number",
+                  "description": "Pago promedio, en pesos colombianos (COP)"
+                },
+                "percentage": {
+                  "type": "number",
+                  "description": "Parte de todo lo cobrado, en porcentaje con dos decimales"
+                }
+              },
+              "required": [
+                "paymentMethodId",
+                "paymentMethodName",
+                "paymentType",
+                "transactionCount",
+                "totalAmount",
+                "averageTicket",
+                "percentage"
+              ]
+            },
+            "description": "Lo cobrado por medio de pago, del mayor al menor. Cada pago cuenta el día en que se pagó, no el de la venta, y el medio Crédito no cuenta: es deuda, no dinero"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SalesBySellerReport": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sellerId": {
+                  "type": "string"
+                },
+                "sellerName": {
+                  "type": "string"
+                },
+                "salesCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "totalRevenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "averageTicket": {
+                  "type": "number",
+                  "description": "Venta promedio, en pesos colombianos (COP)"
+                },
+                "totalItems": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                }
+              },
+              "required": [
+                "sellerId",
+                "sellerName",
+                "salesCount",
+                "totalRevenue",
+                "averageTicket",
+                "totalItems"
+              ]
+            },
+            "description": "Vendedores, del que más vendió al que menos"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ReportExportRequest": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales.detailed",
+              "sales.by_product",
+              "sales.by_category",
+              "sales.by_payment_method",
+              "sales.by_seller",
+              "financial.cash_flow",
+              "financial.profit_loss",
+              "financial.profitability",
+              "inventory.stock_status",
+              "inventory.valuation",
+              "inventory.rotation",
+              "inventory.movements",
+              "customers.top",
+              "customers.segments",
+              "customers.retention"
+            ],
+            "description": "El reporte que se exporta a Excel"
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "to": {
+                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "storeId": {
+                "description": "Solo esta tienda",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "period": {
+                "description": "Agrupación; solo en `sales.detailed`",
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              }
+            },
+            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
+          }
+        },
+        "required": [
+          "report",
+          "filters"
+        ]
+      },
+      "ReportExport": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales.detailed",
+              "sales.by_product",
+              "sales.by_category",
+              "sales.by_payment_method",
+              "sales.by_seller",
+              "financial.cash_flow",
+              "financial.profit_loss",
+              "financial.profitability",
+              "inventory.stock_status",
+              "inventory.valuation",
+              "inventory.rotation",
+              "inventory.movements",
+              "customers.top",
+              "customers.segments",
+              "customers.retention"
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "description": "Desde este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "to": {
+                "description": "Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)",
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "storeId": {
+                "description": "Solo esta tienda",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "period": {
+                "description": "Agrupación; solo en `sales.detailed`",
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              }
+            },
+            "description": "Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Cuándo quedó en la Bitácora"
+          }
+        },
+        "required": [
+          "report",
+          "filters",
+          "exportedAt"
+        ]
+      },
+      "CashFlowReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "cashInflows": {
+                "type": "number",
+                "description": "Lo cobrado, en pesos colombianos (COP)"
+              },
+              "cashOutflows": {
+                "type": "number",
+                "description": "Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP)"
+              },
+              "netCashFlow": {
+                "type": "number",
+                "description": "Entradas menos salidas, en pesos colombianos (COP)"
+              },
+              "cashByMethod": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "description": "Nombre del medio de pago"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo cobrado, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "amount"
+                  ]
+                },
+                "description": "Lo cobrado con cada medio de pago, del mayor al menor"
+              },
+              "outflowsByMethod": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "description": "Nombre del medio de pago"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo gastado, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "amount"
+                  ]
+                },
+                "description": "Lo gastado con cada medio de pago, del mayor al menor"
+              }
+            },
+            "required": [
+              "cashInflows",
+              "cashOutflows",
+              "netCashFlow",
+              "cashByMethod",
+              "outflowsByMethod"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "inflows": {
+                  "type": "number",
+                  "description": "Entradas, en pesos colombianos (COP)"
+                },
+                "outflows": {
+                  "type": "number",
+                  "description": "Salidas, en pesos colombianos (COP)"
+                },
+                "net": {
+                  "type": "number",
+                  "description": "Neto, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "inflows",
+                "outflows",
+                "net"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitLossReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalRevenue": {
+                "type": "number",
+                "description": "Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP)"
+              },
+              "costOfGoodsSold": {
+                "type": "number",
+                "description": "Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
+              },
+              "grossProfit": {
+                "type": "number",
+                "description": "Ganancia bruta: vendido menos costo, en pesos colombianos (COP)"
+              },
+              "grossMargin": {
+                "type": "number",
+                "description": "Ganancia bruta sobre lo vendido, en porcentaje con dos decimales"
+              },
+              "operatingExpenses": {
+                "type": "number",
+                "description": "Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP)"
+              },
+              "expensesByCategory": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "categoryId": {
+                      "type": "string",
+                      "description": "Categoría de gasto, también si está desactivada"
+                    },
+                    "categoryName": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Gastado en la categoría, en pesos colombianos (COP)"
+                    }
+                  },
+                  "required": [
+                    "categoryId",
+                    "categoryName",
+                    "amount"
+                  ]
+                },
+                "description": "Los gastos de operación por categoría, de la mayor a la menor"
+              },
+              "netProfit": {
+                "type": "number",
+                "description": "Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP)"
+              },
+              "netMargin": {
+                "type": "number",
+                "description": "Ganancia neta sobre lo vendido, en porcentaje con dos decimales"
+              }
+            },
+            "required": [
+              "totalRevenue",
+              "costOfGoodsSold",
+              "grossProfit",
+              "grossMargin",
+              "operatingExpenses",
+              "expensesByCategory",
+              "netProfit",
+              "netMargin"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Primer día del periodo (AAAA-MM-DD, hora de Colombia)"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cogs": {
+                  "type": "number",
+                  "description": "Costo de lo vendido, en pesos colombianos (COP)"
+                },
+                "grossProfit": {
+                  "type": "number",
+                  "description": "Ganancia bruta, en pesos colombianos (COP)"
+                },
+                "operatingExpenses": {
+                  "type": "number",
+                  "description": "Gastos de operación, en pesos colombianos (COP)"
+                },
+                "netProfit": {
+                  "type": "number",
+                  "description": "Ganancia neta, en pesos colombianos (COP)"
+                }
+              },
+              "required": [
+                "period",
+                "revenue",
+                "cogs",
+                "grossProfit",
+                "operatingExpenses",
+                "netProfit"
+              ]
+            },
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente"
+          }
+        },
+        "required": [
+          "summary",
+          "data"
+        ]
+      },
+      "ProfitabilityReport": {
+        "type": "object",
+        "properties": {
+          "byProduct": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                },
+                "units": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Unidades vendidas"
+                }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin",
+                "units"
+              ]
+            },
+            "description": "Productos vendidos, del de mayor margen al de menor"
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "description": "`null`: los productos sin categoría",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "categoryName": {
+                  "type": "string"
+                },
+                "revenue": {
+                  "type": "number",
+                  "description": "Total vendido, en pesos colombianos (COP)"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP)"
+                },
+                "profit": {
+                  "type": "number",
+                  "description": "Ganancia, en pesos colombianos (COP)"
+                },
+                "margin": {
+                  "type": "number",
+                  "description": "Ganancia sobre lo vendido, en porcentaje con dos decimales"
+                }
+              },
+              "required": [
+                "categoryId",
+                "categoryName",
+                "revenue",
+                "cost",
+                "profit",
+                "margin"
+              ]
+            },
+            "description": "Categorías, de la que más vendió a la que menos"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "averageMargin": {
+                "type": "number",
+                "description": "Promedio de los márgenes de los productos, en porcentaje con dos decimales"
+              },
+              "topMarginProduct": {
+                "description": "El de mayor margen; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "topRevenueProduct": {
+                "description": "El que más vendió; `null` si no hubo ventas",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "averageMargin",
+              "topMarginProduct",
+              "topRevenueProduct"
+            ]
+          }
+        },
+        "required": [
+          "byProduct",
+          "byCategory",
+          "summary"
         ]
       },
       "CreatePendingSaleRequest": {

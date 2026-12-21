@@ -1727,6 +1727,261 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/sales/detailed/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de ventas detalladas, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportSalesDetailedReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-product/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de ventas por producto, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportSalesByProductReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-category/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de ventas por categoría, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportSalesByCategoryReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-payment-method/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de ventas por método de pago, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportSalesByPaymentMethodReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales/by-seller/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de ventas por vendedor, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportSalesBySellerReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/cash-flow/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de flujo de caja, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportCashFlowReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/profit-loss/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de estado de resultados, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportProfitLossReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/profitability/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de rentabilidad, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportProfitabilityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/stock-status/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de estado del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportStockStatusReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/valuation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de valorización del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportInventoryValuationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/rotation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de rotación del inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportInventoryRotationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory/movements/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de movimientos de inventario, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportStockMovementsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/top/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de mejores clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportTopCustomersReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/segments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de segmentos de clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportCustomerSegmentsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/customers/retention/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de retención de clientes, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportCustomerRetentionReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2842,306 +3097,6 @@ export interface components {
                 }[];
             }[];
         };
-        ReportExportRequest: {
-            /**
-             * @description El reporte que se exporta a Excel
-             * @enum {string}
-             */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
-            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
-            filters: {
-                /**
-                 * Format: date
-                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
-                 */
-                from?: string;
-                /**
-                 * Format: date
-                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
-                 */
-                to?: string;
-                /**
-                 * Format: uuid
-                 * @description Solo esta tienda
-                 */
-                storeId?: string;
-                /**
-                 * @description Agrupación; solo en `sales.detailed`
-                 * @enum {string}
-                 */
-                period?: "day" | "week" | "month" | "year";
-            };
-        };
-        ReportExport: {
-            /** @enum {string} */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
-            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
-            filters: {
-                /**
-                 * Format: date
-                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
-                 */
-                from?: string;
-                /**
-                 * Format: date
-                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
-                 */
-                to?: string;
-                /**
-                 * Format: uuid
-                 * @description Solo esta tienda
-                 */
-                storeId?: string;
-                /**
-                 * @description Agrupación; solo en `sales.detailed`
-                 * @enum {string}
-                 */
-                period?: "day" | "week" | "month" | "year";
-            };
-            /**
-             * Format: date-time
-             * @description Cuándo quedó en la Bitácora
-             */
-            exportedAt: string;
-        };
-        SalesReport: {
-            summary: {
-                /** @description Número de ventas (las anuladas no cuentan; las a crédito sí) */
-                totalSales: number;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                totalRevenue: number;
-                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
-                totalCost: number;
-                /** @description Utilidad: vendido menos costo, en pesos colombianos (COP) */
-                totalProfit: number;
-                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
-                profitMargin: number;
-                /** @description Venta promedio, en pesos colombianos (COP) */
-                averageTicket: number;
-                /** @description Unidades vendidas */
-                totalItems: number;
-            };
-            /** @description Una fila por periodo con ventas, del más antiguo al más reciente */
-            data: {
-                /**
-                 * Format: date
-                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
-                 */
-                period: string;
-                salesCount: number;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo, en pesos colombianos (COP) */
-                cost: number;
-                /** @description Utilidad, en pesos colombianos (COP) */
-                profit: number;
-                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
-                profitMargin: number;
-                /** @description Unidades vendidas */
-                itemsSold: number;
-            }[];
-        };
-        SalesByProductReport: {
-            /** @description Productos vendidos, del que más vendió al que menos */
-            data: {
-                productId: string;
-                productName: string;
-                /** @description Unidades vendidas */
-                quantity: number;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP) */
-                cost: number;
-                /** @description Utilidad, en pesos colombianos (COP) */
-                profit: number;
-                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
-                profitMargin: number;
-                category: string | null;
-                brand: string | null;
-                /** @description Abreviatura de la unidad de medida */
-                unitMeasure: string | null;
-                /** @description Volumen en ml (licorera) */
-                volume: number | null;
-                /** @description Grado de alcohol en % (licorera) */
-                alcoholGrade: number | null;
-                /** @description Talla (zapatería) */
-                size: string | null;
-                /** @description Color (zapatería) */
-                color: string | null;
-            }[];
-        };
-        SalesByCategoryReport: {
-            /** @description Categorías, de la que más vendió a la que menos */
-            data: {
-                /** @description `null`: los productos sin categoría */
-                categoryId: string | null;
-                categoryName: string;
-                /** @description Ventas con al menos un producto de la categoría */
-                salesCount: number;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo, en pesos colombianos (COP) */
-                cost: number;
-                /** @description Utilidad, en pesos colombianos (COP) */
-                profit: number;
-                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
-                profitMargin: number;
-                /** @description Parte del total vendido de todas las categorías, en porcentaje con dos decimales */
-                percentage: number;
-            }[];
-        };
-        SalesByPaymentMethodReport: {
-            /** @description Lo cobrado por medio de pago, del mayor al menor. Cada pago cuenta el día en que se pagó, no el de la venta, y el medio Crédito no cuenta: es deuda, no dinero */
-            data: {
-                paymentMethodId: string;
-                paymentMethodName: string;
-                /** @enum {string} */
-                paymentType: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
-                /** @description Pagos recibidos con el medio, abonos incluidos */
-                transactionCount: number;
-                /** @description Lo cobrado, en pesos colombianos (COP) */
-                totalAmount: number;
-                /** @description Pago promedio, en pesos colombianos (COP) */
-                averageTicket: number;
-                /** @description Parte de todo lo cobrado, en porcentaje con dos decimales */
-                percentage: number;
-            }[];
-        };
-        SalesBySellerReport: {
-            /** @description Vendedores, del que más vendió al que menos */
-            data: {
-                sellerId: string;
-                sellerName: string;
-                salesCount: number;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                totalRevenue: number;
-                /** @description Venta promedio, en pesos colombianos (COP) */
-                averageTicket: number;
-                /** @description Unidades vendidas */
-                totalItems: number;
-            }[];
-        };
-        CashFlowReport: {
-            summary: {
-                /** @description Lo cobrado, en pesos colombianos (COP) */
-                cashInflows: number;
-                /** @description Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP) */
-                cashOutflows: number;
-                /** @description Entradas menos salidas, en pesos colombianos (COP) */
-                netCashFlow: number;
-                /** @description Lo cobrado con cada medio de pago, del mayor al menor */
-                cashByMethod: {
-                    /** @description Nombre del medio de pago */
-                    method: string;
-                    /** @description Lo cobrado, en pesos colombianos (COP) */
-                    amount: number;
-                }[];
-                /** @description Lo gastado con cada medio de pago, del mayor al menor */
-                outflowsByMethod: {
-                    /** @description Nombre del medio de pago */
-                    method: string;
-                    /** @description Lo gastado, en pesos colombianos (COP) */
-                    amount: number;
-                }[];
-            };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente */
-            data: {
-                /**
-                 * Format: date
-                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
-                 */
-                period: string;
-                /** @description Entradas, en pesos colombianos (COP) */
-                inflows: number;
-                /** @description Salidas, en pesos colombianos (COP) */
-                outflows: number;
-                /** @description Neto, en pesos colombianos (COP) */
-                net: number;
-            }[];
-        };
-        ProfitLossReport: {
-            summary: {
-                /** @description Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP) */
-                totalRevenue: number;
-                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
-                costOfGoodsSold: number;
-                /** @description Ganancia bruta: vendido menos costo, en pesos colombianos (COP) */
-                grossProfit: number;
-                /** @description Ganancia bruta sobre lo vendido, en porcentaje con dos decimales */
-                grossMargin: number;
-                /** @description Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP) */
-                operatingExpenses: number;
-                /** @description Los gastos de operación por categoría, de la mayor a la menor */
-                expensesByCategory: {
-                    /** @description Categoría de gasto, también si está desactivada */
-                    categoryId: string;
-                    categoryName: string;
-                    /** @description Gastado en la categoría, en pesos colombianos (COP) */
-                    amount: number;
-                }[];
-                /** @description Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP) */
-                netProfit: number;
-                /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
-                netMargin: number;
-            };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente */
-            data: {
-                /**
-                 * Format: date
-                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
-                 */
-                period: string;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo de lo vendido, en pesos colombianos (COP) */
-                cogs: number;
-                /** @description Ganancia bruta, en pesos colombianos (COP) */
-                grossProfit: number;
-                /** @description Gastos de operación, en pesos colombianos (COP) */
-                operatingExpenses: number;
-                /** @description Ganancia neta, en pesos colombianos (COP) */
-                netProfit: number;
-            }[];
-        };
-        ProfitabilityReport: {
-            /** @description Productos vendidos, del de mayor margen al de menor */
-            byProduct: {
-                productId: string;
-                productName: string;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
-                cost: number;
-                /** @description Ganancia, en pesos colombianos (COP) */
-                profit: number;
-                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
-                margin: number;
-                /** @description Unidades vendidas */
-                units: number;
-            }[];
-            /** @description Categorías, de la que más vendió a la que menos */
-            byCategory: {
-                /** @description `null`: los productos sin categoría */
-                categoryId: string | null;
-                categoryName: string;
-                /** @description Total vendido, en pesos colombianos (COP) */
-                revenue: number;
-                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
-                cost: number;
-                /** @description Ganancia, en pesos colombianos (COP) */
-                profit: number;
-                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
-                margin: number;
-            }[];
-            summary: {
-                /** @description Promedio de los márgenes de los productos, en porcentaje con dos decimales */
-                averageMargin: number;
-                /** @description El de mayor margen; `null` si no hubo ventas */
-                topMarginProduct: string | null;
-                /** @description El que más vendió; `null` si no hubo ventas */
-                topRevenueProduct: string | null;
-            };
-        };
         StockStatusProduct: {
             productId: string;
             productName: string;
@@ -3283,6 +3238,306 @@ export interface components {
                 /** @description Quién lo hizo; `Sistema` si no quedó nadie */
                 userName: string;
             }[];
+        };
+        SalesReport: {
+            summary: {
+                /** @description Número de ventas (las anuladas no cuentan; las a crédito sí) */
+                totalSales: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
+                totalCost: number;
+                /** @description Utilidad: vendido menos costo, en pesos colombianos (COP) */
+                totalProfit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Venta promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Unidades vendidas */
+                totalItems: number;
+            };
+            /** @description Una fila por periodo con ventas, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Unidades vendidas */
+                itemsSold: number;
+            }[];
+        };
+        SalesByProductReport: {
+            /** @description Productos vendidos, del que más vendió al que menos */
+            data: {
+                productId: string;
+                productName: string;
+                /** @description Unidades vendidas */
+                quantity: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo que el producto tenía al venderse, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                category: string | null;
+                brand: string | null;
+                /** @description Abreviatura de la unidad de medida */
+                unitMeasure: string | null;
+                /** @description Volumen en ml (licorera) */
+                volume: number | null;
+                /** @description Grado de alcohol en % (licorera) */
+                alcoholGrade: number | null;
+                /** @description Talla (zapatería) */
+                size: string | null;
+                /** @description Color (zapatería) */
+                color: string | null;
+            }[];
+        };
+        SalesByCategoryReport: {
+            /** @description Categorías, de la que más vendió a la que menos */
+            data: {
+                /** @description `null`: los productos sin categoría */
+                categoryId: string | null;
+                categoryName: string;
+                /** @description Ventas con al menos un producto de la categoría */
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Utilidad, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Utilidad sobre lo vendido, en porcentaje con dos decimales */
+                profitMargin: number;
+                /** @description Parte del total vendido de todas las categorías, en porcentaje con dos decimales */
+                percentage: number;
+            }[];
+        };
+        SalesByPaymentMethodReport: {
+            /** @description Lo cobrado por medio de pago, del mayor al menor. Cada pago cuenta el día en que se pagó, no el de la venta, y el medio Crédito no cuenta: es deuda, no dinero */
+            data: {
+                paymentMethodId: string;
+                paymentMethodName: string;
+                /** @enum {string} */
+                paymentType: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                /** @description Pagos recibidos con el medio, abonos incluidos */
+                transactionCount: number;
+                /** @description Lo cobrado, en pesos colombianos (COP) */
+                totalAmount: number;
+                /** @description Pago promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Parte de todo lo cobrado, en porcentaje con dos decimales */
+                percentage: number;
+            }[];
+        };
+        SalesBySellerReport: {
+            /** @description Vendedores, del que más vendió al que menos */
+            data: {
+                sellerId: string;
+                sellerName: string;
+                salesCount: number;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Venta promedio, en pesos colombianos (COP) */
+                averageTicket: number;
+                /** @description Unidades vendidas */
+                totalItems: number;
+            }[];
+        };
+        ReportExportRequest: {
+            /**
+             * @description El reporte que se exporta a Excel
+             * @enum {string}
+             */
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
+            filters: {
+                /**
+                 * Format: date
+                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                from?: string;
+                /**
+                 * Format: date
+                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                to?: string;
+                /**
+                 * Format: uuid
+                 * @description Solo esta tienda
+                 */
+                storeId?: string;
+                /**
+                 * @description Agrupación; solo en `sales.detailed`
+                 * @enum {string}
+                 */
+                period?: "day" | "week" | "month" | "year";
+            };
+        };
+        ReportExport: {
+            /** @enum {string} */
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
+            filters: {
+                /**
+                 * Format: date
+                 * @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                from?: string;
+                /**
+                 * Format: date
+                 * @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia)
+                 */
+                to?: string;
+                /**
+                 * Format: uuid
+                 * @description Solo esta tienda
+                 */
+                storeId?: string;
+                /**
+                 * @description Agrupación; solo en `sales.detailed`
+                 * @enum {string}
+                 */
+                period?: "day" | "week" | "month" | "year";
+            };
+            /**
+             * Format: date-time
+             * @description Cuándo quedó en la Bitácora
+             */
+            exportedAt: string;
+        };
+        CashFlowReport: {
+            summary: {
+                /** @description Lo cobrado, en pesos colombianos (COP) */
+                cashInflows: number;
+                /** @description Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP) */
+                cashOutflows: number;
+                /** @description Entradas menos salidas, en pesos colombianos (COP) */
+                netCashFlow: number;
+                /** @description Lo cobrado con cada medio de pago, del mayor al menor */
+                cashByMethod: {
+                    /** @description Nombre del medio de pago */
+                    method: string;
+                    /** @description Lo cobrado, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
+                /** @description Lo gastado con cada medio de pago, del mayor al menor */
+                outflowsByMethod: {
+                    /** @description Nombre del medio de pago */
+                    method: string;
+                    /** @description Lo gastado, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
+            };
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                /** @description Entradas, en pesos colombianos (COP) */
+                inflows: number;
+                /** @description Salidas, en pesos colombianos (COP) */
+                outflows: number;
+                /** @description Neto, en pesos colombianos (COP) */
+                net: number;
+            }[];
+        };
+        ProfitLossReport: {
+            summary: {
+                /** @description Total vendido (las ventas anuladas no cuentan; las a crédito sí), en pesos colombianos (COP) */
+                totalRevenue: number;
+                /** @description Costo de lo vendido, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
+                costOfGoodsSold: number;
+                /** @description Ganancia bruta: vendido menos costo, en pesos colombianos (COP) */
+                grossProfit: number;
+                /** @description Ganancia bruta sobre lo vendido, en porcentaje con dos decimales */
+                grossMargin: number;
+                /** @description Gastos de operación: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras de mercancía no cuentan, en pesos colombianos (COP) */
+                operatingExpenses: number;
+                /** @description Los gastos de operación por categoría, de la mayor a la menor */
+                expensesByCategory: {
+                    /** @description Categoría de gasto, también si está desactivada */
+                    categoryId: string;
+                    categoryName: string;
+                    /** @description Gastado en la categoría, en pesos colombianos (COP) */
+                    amount: number;
+                }[];
+                /** @description Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP) */
+                netProfit: number;
+                /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
+                netMargin: number;
+            };
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente */
+            data: {
+                /**
+                 * Format: date
+                 * @description Primer día del periodo (AAAA-MM-DD, hora de Colombia)
+                 */
+                period: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo de lo vendido, en pesos colombianos (COP) */
+                cogs: number;
+                /** @description Ganancia bruta, en pesos colombianos (COP) */
+                grossProfit: number;
+                /** @description Gastos de operación, en pesos colombianos (COP) */
+                operatingExpenses: number;
+                /** @description Ganancia neta, en pesos colombianos (COP) */
+                netProfit: number;
+            }[];
+        };
+        ProfitabilityReport: {
+            /** @description Productos vendidos, del de mayor margen al de menor */
+            byProduct: {
+                productId: string;
+                productName: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Ganancia, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
+                margin: number;
+                /** @description Unidades vendidas */
+                units: number;
+            }[];
+            /** @description Categorías, de la que más vendió a la que menos */
+            byCategory: {
+                /** @description `null`: los productos sin categoría */
+                categoryId: string | null;
+                categoryName: string;
+                /** @description Total vendido, en pesos colombianos (COP) */
+                revenue: number;
+                /** @description Costo, con el costo que cada producto tenía al venderse, en pesos colombianos (COP) */
+                cost: number;
+                /** @description Ganancia, en pesos colombianos (COP) */
+                profit: number;
+                /** @description Ganancia sobre lo vendido, en porcentaje con dos decimales */
+                margin: number;
+            }[];
+            summary: {
+                /** @description Promedio de los márgenes de los productos, en porcentaje con dos decimales */
+                averageMargin: number;
+                /** @description El de mayor margen; `null` si no hubo ventas */
+                topMarginProduct: string | null;
+                /** @description El que más vendió; `null` si no hubo ventas */
+                topRevenueProduct: string | null;
+            };
         };
         CreatePendingSaleRequest: {
             /**
@@ -13473,6 +13728,1237 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesDetailedReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Cómo agrupar las filas: por día (por defecto), semana (de lunes a domingo), mes o año */
+                period?: "day" | "week" | "month" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de ventas detalladas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesByProductReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de ventas por producto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesByCategoryReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Solo esta categoría */
+                categoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de ventas por categoría */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesByPaymentMethodReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+                /** @description Solo este medio de pago */
+                paymentMethodId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de ventas por método de pago */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesBySellerReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de ventas por vendedor */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportCashFlowReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de flujo de caja */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportProfitLossReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de estado de resultados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportProfitabilityReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las ventas de esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de rentabilidad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportStockStatusReport: {
+        parameters: {
+            query?: {
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+                /** @description `true`: solo los productos con stock bajo o agotados */
+                lowStock?: "true" | "false";
+                /** @description `true`: solo los agotados */
+                outOfStock?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de estado del inventario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportInventoryValuationReport: {
+        parameters: {
+            query?: {
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de valorización del inventario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportInventoryRotationReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo los productos de esta categoría */
+                categoryId?: string;
+                /** @description Solo los productos de esta marca */
+                brandId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de rotación del inventario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportStockMovementsReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo los movimientos de esta tienda */
+                storeId?: string;
+                /** @description Solo este producto */
+                productId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de movimientos de inventario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportTopCustomersReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de mejores clientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportCustomerSegmentsReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de segmentos de clientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportCustomerRetentionReport: {
+        parameters: {
+            query: {
+                /** @description Desde este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                from: string;
+                /** @description Hasta este día, incluido (AAAA-MM-DD, hora de Colombia) */
+                to: string;
+                /** @description Solo las compras en esta tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de retención de clientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
             };
             /** @description No autenticado */
             401: {

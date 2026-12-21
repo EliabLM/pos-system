@@ -18,7 +18,7 @@ const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
 const cop = (description: string) => z.number().describe(`${description}, en pesos colombianos (COP)`);
 const pct = (description: string) => z.number().describe(`${description}, en porcentaje con dos decimales`);
 
-const detailedQuery = reportQuery.extend({
+export const detailedQuery = reportQuery.extend({
   period: z
     .enum(['day', 'week', 'month', 'year'])
     .optional()
@@ -81,7 +81,7 @@ const productRows = component(
   'Ventas por producto',
 );
 
-const categoryQuery = reportQuery.extend({
+export const categoryQuery = reportQuery.extend({
   categoryId: z.uuid().optional().describe('Solo esta categoría'),
 });
 
@@ -106,7 +106,7 @@ const categoryRows = component(
   'Ventas por categoría',
 );
 
-const paymentQuery = reportQuery.extend({
+export const paymentQuery = reportQuery.extend({
   paymentMethodId: z.uuid().optional().describe('Solo este medio de pago'),
 });
 
