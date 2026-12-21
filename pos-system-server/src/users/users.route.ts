@@ -31,6 +31,7 @@ const member = component(
     status: z
       .enum(['ACTIVE', 'INACTIVE', 'DELETED'])
       .describe('`ACTIVE` con acceso, `INACTIVE` desactivada, `DELETED` dada de baja'),
+    emailVerified: z.boolean().describe('Si la persona confirmó su correo'),
     store: z
       .object({ id: z.string(), name: z.string() })
       .nullable()
@@ -93,6 +94,7 @@ const toMember = (user: UserWithTenancy): z.output<typeof member> => {
     email: user.email,
     role: user.role,
     status: memberStatusOf(user),
+    emailVerified: user.emailVerified,
     store: user.store ? { id: user.store.id, name: user.store.name } : null,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),

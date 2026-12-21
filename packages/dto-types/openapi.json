@@ -24599,6 +24599,10 @@
             ],
             "description": "`ACTIVE` con acceso, `INACTIVE` desactivada, `DELETED` dada de baja"
           },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Si la persona confirmó su correo"
+          },
           "store": {
             "anyOf": [
               {
@@ -24640,6 +24644,7 @@
           "email",
           "role",
           "status",
+          "emailVerified",
           "store",
           "lastLoginAt",
           "createdAt"

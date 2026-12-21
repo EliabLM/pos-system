@@ -4382,6 +4382,8 @@ export interface components {
              * @enum {string}
              */
             status: "ACTIVE" | "INACTIVE" | "DELETED";
+            /** @description Si la persona confirmó su correo */
+            emailVerified: boolean;
             /** @description Tienda asignada; `null` para el propietario o sin tienda */
             store: {
                 id: string;
