@@ -60,10 +60,18 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
   {
     key: 'settings',
     title: 'Configuración',
-    description: 'Tiendas, catálogos y métodos de pago',
+    description: 'Tiendas, cajas, catálogos y métodos de pago',
     icon: { ios: 'ruler', android: 'straighten' },
     href: '/settings',
     roles: ['OWNER'],
+  },
+  {
+    key: 'store-settings',
+    title: 'Configuración',
+    description: 'Cajas de tu tienda',
+    icon: { ios: 'ruler', android: 'straighten' },
+    href: '/settings',
+    roles: ['ADMIN'],
   },
   {
     key: 'audit',

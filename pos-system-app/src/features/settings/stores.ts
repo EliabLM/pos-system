@@ -25,7 +25,7 @@ export const stores: Catalog<Store> = {
     tone: 'accent',
   },
   queryKey: ['stores', 'settings'],
-  affects: [['stores'], ['expenses', 'stores'], ['members'], ['shift'], ['dashboard']],
+  affects: [['stores'], ['cash-registers'], ['expenses', 'stores'], ['members'], ['shift'], ['dashboard']],
   list: (cursor) =>
     unwrap(api.GET('/api/v1/stores', { params: { query: { status: 'all', limit: 100, ...(cursor ? { cursor } : {}) } } })),
   create: (values, isActive) => unwrap(api.POST('/api/v1/stores', { body: { ...body(values), isActive } })),
