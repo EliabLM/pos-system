@@ -37,6 +37,7 @@ export const productFiltersSchema = z
     categoryId: idSchema.optional(),
     brandId: idSchema.optional(),
     lowStock: z.boolean().optional(),
+    belowCost: z.boolean().optional(),
     search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
   })
   .optional();

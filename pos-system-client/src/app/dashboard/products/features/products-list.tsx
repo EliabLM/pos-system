@@ -27,6 +27,7 @@ const ProductsList = () => {
   const [brandFilter, setBrandFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
+  const [belowCostOnly, setBelowCostOnly] = useState(false);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [itemSelected, setItemSelected] =
@@ -48,6 +49,7 @@ const ProductsList = () => {
       categoryId?: string;
       brandId?: string;
       isActive?: boolean;
+      belowCost?: boolean;
     } = {};
 
     if (debouncedSearchTerm) {
@@ -68,8 +70,12 @@ const ProductsList = () => {
       filters.isActive = false;
     }
 
+    if (belowCostOnly) {
+      filters.belowCost = true;
+    }
+
     return filters;
-  }, [debouncedSearchTerm, categoryFilter, brandFilter, statusFilter]);
+  }, [debouncedSearchTerm, categoryFilter, brandFilter, statusFilter, belowCostOnly]);
 
   const products = useProducts(apiFilters, false, { keepPrevious: true });
 
@@ -96,6 +102,7 @@ const ProductsList = () => {
   }, [products.data, stockFilter]);
 
   const hasActiveFilters =
+    belowCostOnly ||
     searchTerm !== '' ||
     [categoryFilter, brandFilter, statusFilter, stockFilter].some(
       (filter) => filter !== 'all'
@@ -108,6 +115,7 @@ const ProductsList = () => {
     setBrandFilter('all');
     setStatusFilter('all');
     setStockFilter('all');
+    setBelowCostOnly(false);
   };
 
   return (
@@ -153,6 +161,9 @@ const ProductsList = () => {
                 onStatusChange={setStatusFilter}
                 stockFilter={stockFilter}
                 onStockChange={setStockFilter}
+                belowCostOnly={belowCostOnly}
+                onBelowCostChange={setBelowCostOnly}
+                resultCount={products.isFetching ? undefined : filteredProducts.length}
                 onClearFilters={handleClearFilters}
               />
 

@@ -16,6 +16,7 @@ interface ProductFilters {
   categoryId?: string;
   brandId?: string;
   lowStock?: boolean;
+  belowCost?: boolean;
   search?: string;
 }
 

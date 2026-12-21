@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { IconSearch, IconX, IconFilter } from '@tabler/icons-react';
+import { IconSearch, IconX, IconFilter, IconTrendingDown } from '@tabler/icons-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +28,9 @@ interface ProductsFiltersProps {
   onStatusChange: (value: string) => void;
   stockFilter: string;
   onStockChange: (value: string) => void;
+  belowCostOnly: boolean;
+  onBelowCostChange: (value: boolean) => void;
+  resultCount?: number;
   onClearFilters: () => void;
 }
 
@@ -42,6 +45,9 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
   onStatusChange,
   stockFilter,
   onStockChange,
+  belowCostOnly,
+  onBelowCostChange,
+  resultCount,
   onClearFilters,
 }) => {
   const { data: categories, isLoading: categoriesLoading } = useActiveCategories();
@@ -53,6 +59,7 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
     brandFilter !== 'all',
     statusFilter !== 'all',
     stockFilter !== 'all',
+    belowCostOnly,
   ].filter(Boolean).length;
 
   const hasActiveFilters = activeFiltersCount > 0;
@@ -196,6 +203,21 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
         </div>
       </div>
 
+      <Button
+        type="button"
+        variant="outline"
+        aria-pressed={belowCostOnly}
+        onClick={() => onBelowCostChange(!belowCostOnly)}
+        className={
+          belowCostOnly
+            ? 'border-destructive bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive'
+            : undefined
+        }
+      >
+        <IconTrendingDown className="size-4" />
+        Precio bajo el costo
+      </Button>
+
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -269,6 +291,23 @@ export const ProductsFilters: React.FC<ProductsFiltersProps> = ({
                 <IconX className="size-3" />
               </button>
             </Badge>
+          )}
+
+          {belowCostOnly && (
+            <>
+              <Badge variant="outline" className="border-transparent bg-destructive/10 font-semibold text-destructive">
+                Precio bajo el costo
+              </Badge>
+              {resultCount !== undefined && (
+                <span className="text-muted-foreground text-sm">
+                  {resultCount} {resultCount === 1 ? 'producto' : 'productos'} · los que más pierden primero
+                </span>
+              )}
+              <Button type="button" variant="ghost" size="sm" onClick={() => onBelowCostChange(false)}>
+                <IconX className="size-4" />
+                Quitar
+              </Button>
+            </>
           )}
         </div>
       )}
