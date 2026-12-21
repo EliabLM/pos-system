@@ -1,6 +1,6 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { Pressable, Text, type ColorValue } from 'react-native';
 
 import { useSalesToApproveCount } from '@/features/pending-sales/use-pending-sales';
 import { useKnownRole } from '@/features/session/app-session';
@@ -10,9 +10,23 @@ function TabIcon({ name, color, size }: { name: SymbolViewProps['name']; color: 
   return <SymbolView name={name} tintColor={color} size={size} />;
 }
 
+function NewProductButton() {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Nuevo producto"
+      onPress={() => router.push('/products/new')}
+      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
+      <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '500' }}>+ Nuevo</Text>
+    </Pressable>
+  );
+}
+
 export default function TabsLayout() {
   const colors = useColors();
-  const toApprove = useSalesToApproveCount(useKnownRole() === 'OWNER').data;
+  const owner = useKnownRole() === 'OWNER';
+  const toApprove = useSalesToApproveCount(owner).data;
   return (
     <Tabs
       screenOptions={{
@@ -34,6 +48,7 @@ export default function TabsLayout() {
         name="products"
         options={{
           title: 'Productos',
+          headerRight: owner ? () => <NewProductButton /> : undefined,
           tabBarIcon: (props) => <TabIcon name={{ ios: 'shippingbox', android: 'inventory_2' }} {...props} />,
         }}
       />

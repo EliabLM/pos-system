@@ -27,7 +27,7 @@ La duda se acaba con una respuesta de la API que no sea 5xx, con una excepción:
 
 Un rechazo (4xx) deja corregir los datos, y un envío con datos distintos lleva otra clave.
 
-**No se bloquean** las escrituras sin datos que corregir: recibir una compra, retirar, aprobar o rechazar una venta pendiente y desconectar un asistente. Repetirlas con otra clave no guarda dos veces, porque la API rechaza la segunda. El precio y la foto de un producto no llevan clave ([0003](./0003-idempotencia-de-las-escrituras.md)).
+**No se bloquean** las escrituras sin datos que corregir: recibir una compra, retirar, aprobar o rechazar una venta pendiente y desconectar un asistente. Repetirlas con otra clave no guarda dos veces, porque la API rechaza la segunda. El precio y la foto de un producto no llevan clave ([0003](./0003-idempotencia-de-las-escrituras.md)). El alta de un producto (#638) tampoco: sin respuesta conserva lo escrito, ofrece «Reintentar», avisa que sin SKU ni código de barras puede quedar repetido y pide confirmar antes de salir.
 
 ## Salir avisa
 
