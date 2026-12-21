@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
 import { useKnownRole } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
@@ -12,7 +13,8 @@ import { radius, useColors } from '@/ui/theme';
 import { price } from './format';
 import { STOCK_LABELS, stockLevel } from './stock';
 import { FilterPicker, type Choice } from './filter-picker';
-import { PAGE_SIZE, useProducts, useSettled } from './use-products';
+import { STATUS_LABELS, StatusPicker } from './status-picker';
+import { PAGE_SIZE, useProducts, useSettled, type ProductStatus } from './use-products';
 import type { TaxonomyKind } from './use-taxonomy';
 
 export function ProductsScreen() {
@@ -23,7 +25,9 @@ export function ProductsScreen() {
   const [category, setCategory] = useState<Choice | null>(null);
   const [brand, setBrand] = useState<Choice | null>(null);
   const [picking, setPicking] = useState<TaxonomyKind | null>(null);
-  const products = useProducts({ search, categoryId: category?.id, brandId: brand?.id });
+  const [status, setStatus] = useState<ProductStatus>('active');
+  const [pickingStatus, setPickingStatus] = useState(false);
+  const products = useProducts({ search, status, categoryId: category?.id, brandId: brand?.id });
   const items = products.data?.pages.flatMap((page) => page.data) ?? [];
 
   const failure = products.error instanceof ApiClientError ? products.error.message : OFFLINE_MESSAGE;
@@ -54,13 +58,27 @@ export function ProductsScreen() {
       <View style={styles.filters}>
         <FilterChip label="Categoría" noun="categoría" choice={category} onPress={() => setPicking('category')} />
         <FilterChip label="Marca" noun="marca" choice={brand} onPress={() => setPicking('brand')} />
-        {(category || brand) && (
+        {owner && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Filtrar por estado: ${STATUS_LABELS[status]}`}
+            onPress={() => setPickingStatus(true)}
+            style={[
+              styles.chip,
+              { borderColor: status === 'active' ? colors.border : colors.primary, backgroundColor: colors.card },
+            ]}>
+            <Text style={[styles.chipText, { color: colors.text }]}>{STATUS_LABELS[status]}</Text>
+            <Text style={{ color: colors.textMuted }}>▾</Text>
+          </Pressable>
+        )}
+        {(category || brand || status !== 'active') && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Quitar filtros"
             onPress={() => {
               setCategory(null);
               setBrand(null);
+              setStatus('active');
             }}
             style={styles.clear}>
             <Text style={[styles.clearText, { color: colors.primary }]}>Quitar filtros</Text>
@@ -77,6 +95,17 @@ export function ProductsScreen() {
             setPicking(null);
           }}
           onClose={() => setPicking(null)}
+        />
+      )}
+
+      {pickingStatus && (
+        <StatusPicker
+          selected={status}
+          onSelect={(next) => {
+            setStatus(next);
+            setPickingStatus(false);
+          }}
+          onClose={() => setPickingStatus(false)}
         />
       )}
 
@@ -124,7 +153,9 @@ export function ProductsScreen() {
                   ? 'Sin resultados para la búsqueda'
                   : category || brand
                     ? 'No hay productos con estos filtros'
-                    : 'No hay productos'}
+                    : status === 'inactive'
+                      ? 'No hay productos desactivados'
+                      : 'No hay productos'}
               </Text>
             )
           }
@@ -133,6 +164,7 @@ export function ProductsScreen() {
           }
         />
       )}
+      <Notice />
     </View>
   );
 }
@@ -174,12 +206,12 @@ function ProductRow({ product }: { product: Product }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={mark ? `${product.name}, ${mark}` : product.name}
+      accessibilityLabel={[product.name, !product.isActive && 'Desactivado', mark].filter(Boolean).join(', ')}
       onPress={() => router.push({ pathname: '/products/[id]', params: { id: product.id } })}
       style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Thumbnail product={product} />
       <View style={styles.details}>
-        <Text numberOfLines={2} style={[styles.name, { color: colors.text }]}>
+        <Text numberOfLines={2} style={[styles.name, { color: product.isActive ? colors.text : colors.textMuted }]}>
           {product.name}
         </Text>
         {product.sku && <Text numberOfLines={1} style={[styles.code, { color: colors.textMuted }]}>{product.sku}</Text>}
@@ -197,8 +229,13 @@ function ProductRow({ product }: { product: Product }) {
             </Text>
           )}
         </View>
+        {!product.isActive && (
+          <Text style={[styles.badge, styles.inactive, { backgroundColor: colors.track, color: colors.text }]}>
+            Desactivado
+          </Text>
+        )}
       </View>
-      <Text style={[styles.price, { color: colors.text }]}>{price.format(product.salePrice)}</Text>
+      <Text style={[styles.price, { color: product.isActive ? colors.text : colors.textMuted }]}>{price.format(product.salePrice)}</Text>
     </Pressable>
   );
 }
@@ -252,6 +289,7 @@ const styles = StyleSheet.create({
   stockLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   stock: { fontSize: 13 },
   badge: { fontSize: 12, fontWeight: '500', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  inactive: { alignSelf: 'flex-start' },
   price: { fontSize: 15, fontWeight: '600' },
   loading: { padding: 24 },
   empty: { textAlign: 'center', padding: 24, fontSize: 14 },

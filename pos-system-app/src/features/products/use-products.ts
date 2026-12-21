@@ -6,15 +6,18 @@ import { api } from '@/features/session/app-session';
 
 export const PAGE_SIZE = 20;
 
+export type ProductStatus = 'active' | 'inactive' | 'all';
+
 export interface ProductFilters {
   search: string;
+  status: ProductStatus;
   categoryId?: string | undefined;
   brandId?: string | undefined;
 }
 
-export function useProducts({ search, categoryId, brandId }: ProductFilters) {
+export function useProducts({ search, status, categoryId, brandId }: ProductFilters) {
   return useInfiniteQuery({
-    queryKey: ['products', search, categoryId ?? null, brandId ?? null],
+    queryKey: ['products', search, status, categoryId ?? null, brandId ?? null],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/products', {
@@ -22,6 +25,7 @@ export function useProducts({ search, categoryId, brandId }: ProductFilters) {
             query: {
               limit: PAGE_SIZE,
               ...(search ? { search } : {}),
+              ...(status !== 'active' ? { status } : {}),
               ...(categoryId ? { categoryId } : {}),
               ...(brandId ? { brandId } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),

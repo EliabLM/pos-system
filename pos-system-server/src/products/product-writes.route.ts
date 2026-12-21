@@ -5,7 +5,7 @@ import type { Actor } from '@pos/core/actor-error';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
 import { PRODUCT_IMAGE_PATH, type ImageStorage } from '@pos/core/images';
-import { createProduct, updateProduct } from '@pos/core/product-writes';
+import { createProduct, deleteProduct, updateProduct } from '@pos/core/product-writes';
 import { getProductDetail } from '@pos/core/products';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
@@ -126,6 +126,22 @@ export const createProductWriteRoutes = (actors: ActorResolver, options: Product
       const input = validate(productChange, req.body);
       await updateProduct(prisma, actor, id, toInput(input), options.storage);
       return { status: 200, body: await detail(actor, id) };
+    }),
+    defineRoute({
+      method: 'delete',
+      path: '/products/:id',
+      operationId: 'deleteProduct',
+      tag: TAG,
+      summary: 'Eliminar (borrado suave) un producto. Solo el propietario; 409 si tiene compras o ventas',
+      access: 'session',
+      params: productParams,
+      problems: [409],
+      responses: { 204: { description: 'Producto eliminado', empty: true } },
+    }).handle(async (req) => {
+      const actor = await requireOwner(req);
+      const { id } = validate(productParams, req.params);
+      await deleteProduct(prisma, actor, id);
+      return { status: 204, body: undefined };
     }),
   ];
 };
