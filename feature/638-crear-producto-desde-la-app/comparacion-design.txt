@@ -1,0 +1,16 @@
+Comparación de la pantalla dibujada con react-native-web y las pantallas 638 del Design.
+
+Coincide: botón «+ Nuevo» en Productos (solo propietario); secciones Información básica, Precios e
+Inventario en ese orden; tarjeta de la foto; campos obligatorios con asterisco; costo y precio,
+y stock actual y mínimo, en dos columnas; margen y ganancia por unidad; aviso ámbar por debajo del
+20 %; botón «Crear producto» fijo abajo; textos de error bajo cada campo, también el código repetido.
+
+Difiere:
+- La barra superior es la nativa de la app; en el dibujo es un sustituto, igual que los iconos.
+- El signo «$» aparece cuando el campo tiene un valor; vacío muestra «$ 0» como el Design.
+- Los montos ganan el punto de miles al salir del campo.
+- Licorera y zapatería agregan sus campos al final (el Design no los dibuja; la web sí los tiene).
+- Sin conexión aparece un aviso y el botón dice «Reintentar» (el Design no lo dibuja).
+- Con el margen negativo no hay aviso: es el spec #655.
+
+No se desborda a 320, 390 ni 834 px de ancho.
