@@ -9,13 +9,13 @@ const showSaved = (customer: CustomerDetail) => {
   queryClient.setQueryData(['customer', customer.id], customer);
 };
 
-export const rereadCustomers = () => queryClient.invalidateQueries({ queryKey: ['customers'] });
+const refreshCustomers = () => void queryClient.invalidateQueries({ queryKey: ['customers'] });
 
 export const useCreateCustomer = () =>
   useIdempotentMutation(
     (body: CreateCustomerRequest, key) =>
       unwrap(api.POST('/api/v1/customers', { params: { header: { 'Idempotency-Key': key } }, body })),
-    { onSuccess: showSaved, onSettled: () => void rereadCustomers() },
+    { onSuccess: showSaved, onSettled: refreshCustomers },
   );
 
 export const useUpdateCustomer = (id: string) =>
@@ -23,7 +23,7 @@ export const useUpdateCustomer = (id: string) =>
     mutationFn: (body: UpdateCustomerRequest) =>
       unwrap(api.PATCH('/api/v1/customers/{id}', { params: { path: { id } }, body })),
     onSuccess: showSaved,
-    onSettled: () => void rereadCustomers(),
+    onSettled: refreshCustomers,
   });
 
 export const useDeleteCustomer = (id: string) =>
@@ -37,6 +37,6 @@ export const useDeleteCustomer = (id: string) =>
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['customer', id], refetchType: 'none' });
-      void rereadCustomers();
+      refreshCustomers();
     },
   });

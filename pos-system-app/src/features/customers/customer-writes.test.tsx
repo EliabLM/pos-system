@@ -132,6 +132,37 @@ describe('alta de clientes', () => {
     expect(second?.key).toBe(first?.key);
     expect(api.customers).toHaveLength(1);
   });
+
+  async function sendWithoutAnswer() {
+    api.dropNextCustomerAnswer = true;
+    await openForm();
+    await type('Nombre', 'Camila');
+    await type('Apellido', 'Vélez');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear cliente' }));
+    await screen.findByText(/No sabemos si se guardó/);
+  }
+
+  it('descartar sin red no desbloquea el formulario', async () => {
+    await sendWithoutAnswer();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(await screen.findByText(/todavía no se puede descartar/, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByLabelText('Nombre').props.editable).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Crear cliente' })).toBeNull();
+  });
+
+  it('descartar con red desbloquea y el siguiente envío lleva otra clave', async () => {
+    await sendWithoutAnswer();
+    api.offline = false;
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Crear cliente' }));
+
+    await waitFor(() => expect(api.customerRequests).toHaveLength(2));
+    const [first, second] = api.customerRequests;
+    expect(second?.key).not.toBe(first?.key);
+  });
 });
 
 describe('edición y estado de un cliente', () => {

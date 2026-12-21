@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { announce } from '@/features/expenses/notice';
+import { reread } from '@/features/session/app-session';
 import { InDoubt } from '@/features/session/in-doubt';
 import { useLeaveWarning } from '@/features/session/leave-warning';
 import { failureOf } from '@/features/shift/failure';
@@ -31,7 +32,7 @@ import {
   type CustomerValues,
 } from './customer-form';
 import { useCustomer } from './use-customer';
-import { rereadCustomers, useCreateCustomer, useUpdateCustomer } from './use-customer-writes';
+import { useCreateCustomer, useUpdateCustomer } from './use-customer-writes';
 
 export function NewCustomerScreen() {
   const create = useCreateCustomer();
@@ -52,7 +53,7 @@ export function NewCustomerScreen() {
           <InDoubt
             write={create}
             review="Clientes"
-            reread={rereadCustomers}
+            reread={() => reread(['customers'])}
             onRetry={() => create.retry({ onSuccess: (customer) => opened(customer.id) })}
             onDiscarded={() => undefined}
           />
