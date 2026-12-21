@@ -391,6 +391,50 @@ function SessionGate() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="settings/index"
+          options={{
+            headerShown: true,
+            title: 'Configuración',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/[section]/index"
+          options={{
+            headerShown: true,
+            title: '',
+            headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/[section]/new"
+          options={{
+            headerShown: true,
+            title: '',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="settings/[section]/[id]"
+          options={{
+            headerShown: true,
+            title: '',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

@@ -10,6 +10,7 @@ Tampoco hay un paquete de tokens de diseño: `packages/design-tokens` solo tení
 - **Pesos** sin centavos, como el dashboard de la web. El reporte de cierre es la excepción: muestra los centavos cuando la cifra los tiene, para que un descuadre no desaparezca al redondear. El resto de la app redondea, también el paso 2 del cierre.
 - **Fechas y horas** en `America/Bogota` ([0050](./0050-los-dias-del-negocio-son-los-de-colombia.md)).
 - **Reportes:** los títulos, las descripciones, los nombres de los tipos de pago y qué totales se suman de las filas (`src/features/reports/`).
+- **Configuración:** los campos, las validaciones y los avisos de los formularios (`src/features/settings/`).
 - **Nombres:** las severidades de las alertas de stock (Crítico, Urgente, Advertencia) y `Passport`, que se guarda así y se muestra como «Pasaporte».
 - **Equipo:** los mensajes del nombre y de las contraseñas que no coinciden, los avisos y las confirmaciones de Usuarios, y quién puede cambiar la contraseña, el estado o ser eliminado (`src/features/team/`). La API vuelve a comprobarlo.
 - **Mensajes de inicio de sesión:** el de demasiados intentos y el de datos inválidos son los de la web. El genérico y el de sin conexión son propios. La app exige un correo válido y una contraseña, pero no el largo mínimo que pide la web.
