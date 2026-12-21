@@ -1,0 +1,19 @@
+Comparación con las capturas del Design (spec #622, pantalla Inicio). La app
+nativa no se puede capturar en el VPS: la comparación es del código y de las
+pruebas de pantalla contra las capturas.
+
+Coincide
+- Orden: indicadores, Ventas, Productos más vendidos, Cobros del día, Alertas.
+- Ventas y Productos con sus pestañas Hoy, Semana, Mes y Año y su descripción.
+- Gráfica de línea con área, tres líneas de guía y ejes en pesos cortos.
+- Cinco productos con puesto (1 a 3 en dorado), categoría, unidades y total.
+- Total del día, desglose con barra por método, transacciones, parte y el pie
+  Transacciones, Promedio y Más usado.
+- Colores claro y oscuro de la paleta; cargando y error como en el Design.
+
+Difiere
+- El botón Hoy de Cobros del día es un rótulo sin calendario: la API permite
+  otra fecha, pero el ticket no pide cambiarla.
+- El selector de tienda y las alertas quedan como estaban (sin icono de tienda).
+- La gráfica es la de la librería: la posición exacta de las etiquetas del eje
+  puede variar; no se vio en un teléfono.
