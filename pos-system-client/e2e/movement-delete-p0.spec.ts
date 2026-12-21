@@ -71,3 +71,26 @@ test('P0 movimientos: si dejó de ser el último mientras se miraba, sale la reg
   expect(await stockOf(product.id)).toBe(9);
   expect(await db.stockMovement.count({ where: { productId: product.id } })).toBe(2);
 });
+
+for (const [screen, viewport] of [
+  ['celular', { width: 390, height: 844 }],
+  ['laptop', { width: 1366, height: 768 }],
+] as const) {
+  test(`P0 movimientos: en ${screen} la X del detalle no toca la insignia del tipo`, async ({ page }) => {
+    const { product } = await productWithEntry(`Café del detalle ${screen}`);
+    const { dialog } = await openDetail(page, product.name);
+    await page.setViewportSize(viewport);
+    await expect(dialog.getByText('Cambio de Stock')).toBeVisible();
+
+    const gap = () =>
+      dialog.evaluate((node) => {
+        const badge = node.querySelector('[data-slot="dialog-header"] [data-slot="badge"]');
+        const close = node.querySelector(':scope > [data-slot="dialog-close"]');
+        if (!badge || !close) return null;
+        const a = badge.getBoundingClientRect();
+        const b = close.getBoundingClientRect();
+        return Math.max(b.left - a.right, a.left - b.right, a.top - b.bottom, b.top - a.bottom);
+      });
+    await expect.poll(gap).toBeGreaterThanOrEqual(8);
+  });
+}

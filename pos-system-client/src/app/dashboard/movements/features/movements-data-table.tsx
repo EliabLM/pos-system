@@ -31,13 +31,13 @@ import {
 } from '@tabler/icons-react';
 import {
   ColumnFiltersState,
+  PaginationState,
   flexRender,
   SortingState,
   useTable,
   ColumnVisibilityState,
 } from '@tanstack/react-table';
 import { features, type AppRow } from '@/lib/table-features';
-import { useStickyPagination } from '@/hooks/useStickyPagination';
 
 import { Button } from '@/components/ui/button';
 
@@ -98,7 +98,9 @@ export interface MovementsDataTableProps {
   refreshing: boolean;
   showFilters: boolean;
   filtered?: boolean;
-  filtersKey: string;
+  total: number | undefined;
+  pagination: PaginationState;
+  onPaginationChange: React.Dispatch<React.SetStateAction<PaginationState>>;
 }
 
 export function MovementsDataTable({
@@ -108,7 +110,9 @@ export function MovementsDataTable({
   refreshing,
   filtered = false,
   showFilters,
-  filtersKey,
+  total,
+  pagination,
+  onPaginationChange,
 }: MovementsDataTableProps) {
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
@@ -123,7 +127,6 @@ export function MovementsDataTable({
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: 'createdAt', desc: true },
   ]);
-  const [pagination, setPagination] = useStickyPagination(filtersKey, data.length);
   const sortableId = React.useId();
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -155,7 +158,9 @@ export function MovementsDataTable({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
+    onPaginationChange,
+    manualPagination: true,
+    rowCount: total ?? 0,
     autoResetPageIndex: false,
   });
 
@@ -300,9 +305,9 @@ export function MovementsDataTable({
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
-          <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-            {table.getFilteredSelectedRowModel().rows.length} de{' '}
-            {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
+          <div className="text-muted-foreground flex-1 text-sm">
+            {total !== undefined &&
+              `${total} ${total === 1 ? 'movimiento' : 'movimientos'}`}
           </div>
           <div className="flex w-full sm:w-auto items-center gap-4 lg:gap-8">
             <div className="hidden items-center gap-2 lg:flex">
@@ -315,7 +320,10 @@ export function MovementsDataTable({
               <Select
                 value={`${table.state.pagination.pageSize}`}
                 onValueChange={(value) => {
-                  table.setPageSize(Number(value));
+                  onPaginationChange({
+                    pageIndex: 0,
+                    pageSize: Number(value),
+                  });
                 }}
               >
                 <SelectTrigger size="sm" className="w-20" id="rows-per-page">
