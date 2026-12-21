@@ -19,6 +19,7 @@
     "./auth/env": "./dist/adapters/auth/env.js",
     "./auth/messages": "./dist/domain/auth-messages.js",
     "./auth/options": "./dist/adapters/auth/options.js",
+    "./below-cost": "./dist/domain/below-cost.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",
     "./cancel-reason": "./dist/domain/cancel-reason.js",

@@ -1,5 +1,7 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
+import { lossPerUnit } from '../../domain/below-cost.js';
+import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 
 type ProductDb = Pick<PrismaClient, 'product'>;
@@ -12,6 +14,7 @@ export interface ProductFilters {
   categoryId?: string | undefined;
   brandId?: string | undefined;
   lowStock?: boolean | undefined;
+  belowCost?: boolean | undefined;
 }
 
 const isOwner = (actor: Actor) => actor.role === 'OWNER';
@@ -83,6 +86,50 @@ export const productInclude: Prisma.ProductInclude = {
   _count: { select: { saleItems: true, purchaseItems: true, stockMovements: true } },
 };
 
+export interface BelowCostProduct {
+  id: string;
+  name: string;
+  costPrice: number;
+  salePrice: number;
+  lossPerUnit: number;
+}
+
+type LossKey = Pick<BelowCostProduct, 'lossPerUnit' | 'name' | 'id'>;
+
+const byLoss = (a: LossKey, b: LossKey) =>
+  b.lossPerUnit - a.lossPerUnit || a.name.localeCompare(b.name, 'es') || a.id.localeCompare(b.id);
+
+export async function findBelowCostProducts(
+  db: ProductDb,
+  actor: Actor,
+  filters: ProductFilters = {},
+  options: { includeDeleted?: boolean } = {},
+): Promise<BelowCostProduct[]> {
+  assertOwner(actor);
+  const rows = await db.product.findMany({
+    where: {
+      AND: [
+        productWhere(db, actor, filters, options),
+        { isActive: true, costPrice: { gt: 0 }, salePrice: { lt: db.product.fields.costPrice } },
+      ],
+    },
+    select: { id: true, name: true, isActive: true, costPrice: true, salePrice: true },
+  });
+  return rows
+    .flatMap(({ isActive, costPrice, salePrice, ...row }) => {
+      const loss = lossPerUnit({ isActive, costPrice, salePrice });
+      return loss === null
+        ? []
+        : [{ ...row, costPrice: Number(costPrice), salePrice: Number(salePrice), lossPerUnit: loss }];
+    })
+    .sort(byLoss);
+}
+
+function inOrderOf<Row extends { id: string }>(ordered: readonly { id: string }[], rows: Row[]): Row[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ordered.flatMap(({ id }) => byId.get(id) ?? []);
+}
+
 export async function findProducts(
   db: ProductDb,
   actor: Actor,
@@ -91,6 +138,14 @@ export async function findProducts(
 ): Promise<unknown[]> {
   const where = productWhere(db, actor, filters, options);
   const orderBy = { createdAt: 'desc' } as const;
+  if (filters.belowCost) {
+    const ordered = await findBelowCostProducts(db, actor, filters, options);
+    const rows = await db.product.findMany({
+      where: { ...where, id: { in: ordered.map(({ id }) => id) } },
+      include: productInclude,
+    });
+    return inOrderOf(ordered, rows);
+  }
   return isOwner(actor)
     ? db.product.findMany({ where, include: productInclude, orderBy })
     : db.product.findMany({ where, select: adminProductSelect, orderBy });
@@ -107,6 +162,7 @@ export interface ProductListItem {
   currentStock: number;
   minStock: number;
   isActive: boolean;
+  lossPerUnit?: number | null;
 }
 
 const listSelect = {
@@ -130,12 +186,55 @@ function afterCursor(cursor: string | undefined): Prisma.ProductWhereInput {
   return { OR: [{ name: { gt: name } }, { name, id: { gt: id } }] };
 }
 
+function priced<Row extends { isActive: boolean; salePrice: Prisma.Decimal; costPrice?: Prisma.Decimal }>(
+  owner: boolean,
+  { salePrice, costPrice, ...row }: Row,
+) {
+  return {
+    ...row,
+    salePrice: Number(salePrice),
+    ...(owner && costPrice !== undefined
+      ? { costPrice: Number(costPrice), lossPerUnit: lossPerUnit({ isActive: row.isActive, costPrice, salePrice }) }
+      : {}),
+  };
+}
+
+async function listBelowCost(
+  db: ProductDb,
+  actor: Actor,
+  filters: ProductFilters,
+  page: PageRequest,
+): Promise<Page<ProductListItem>> {
+  const after = lossCursor(page.cursor);
+  const ordered = (await findBelowCostProducts(db, actor, filters))
+    .filter((row) => !after || byLoss(row, after) > 0)
+    .slice(0, page.limit + 1);
+  const rows = await db.product.findMany({
+    where: { organizationId: actor.organizationId, id: { in: ordered.map(({ id }) => id) } },
+    select: { ...listSelect, costPrice: true },
+  });
+  return toPage(
+    inOrderOf(ordered, rows).map((row) => priced(true, row)),
+    page,
+    (row) => [String(row.lossPerUnit), row.name, row.id],
+    (row) => row,
+  );
+}
+
+function lossCursor(cursor: string | undefined): LossKey | null {
+  if (!cursor) return null;
+  const [loss = '', name = '', id = ''] = decodeCursor(cursor, 3);
+  if (!Number.isFinite(Number(loss)) || !UUID.test(id)) throw new InvalidCursorError();
+  return { lossPerUnit: Number(loss), name, id };
+}
+
 export async function listProducts(
   db: ProductDb,
   actor: Actor,
   filters: ProductFilters,
   page: PageRequest,
 ): Promise<Page<ProductListItem>> {
+  if (filters.belowCost) return listBelowCost(db, actor, filters, page);
   const owner = isOwner(actor);
   const rows = await db.product.findMany({
     where: { AND: [productWhere(db, actor, filters), afterCursor(page.cursor)] },
@@ -147,11 +246,7 @@ export async function listProducts(
     rows,
     page,
     (row) => [row.name, row.id],
-    ({ salePrice, costPrice, ...row }) => ({
-      ...row,
-      salePrice: Number(salePrice),
-      ...(owner && costPrice !== undefined ? { costPrice: Number(costPrice) } : {}),
-    }),
+    (row) => priced(owner, row),
   );
 }
 
@@ -198,10 +293,5 @@ export async function getProductDetail(db: ProductDb, actor: Actor, id: string):
     select: { ...detailSelect, costPrice: owner },
   });
   if (!row) return null;
-  const { salePrice, costPrice, ...rest } = row;
-  return {
-    ...rest,
-    salePrice: Number(salePrice),
-    ...(owner && costPrice !== undefined ? { costPrice: Number(costPrice) } : {}),
-  };
+  return priced(owner, row);
 }

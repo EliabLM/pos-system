@@ -2982,6 +2982,8 @@ export interface components {
             salePrice: number;
             /** @description Costo, en pesos. Solo lo recibe el propietario */
             costPrice?: number;
+            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
+            lossPerUnit?: number | null;
             /** @description Unidades en la organización (no por tienda) */
             currentStock: number;
             /** @description Stock mínimo: en él o por debajo, el stock está bajo */
@@ -2999,6 +3001,8 @@ export interface components {
             salePrice: number;
             /** @description Costo, en pesos. Solo lo recibe el propietario */
             costPrice?: number;
+            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
+            lossPerUnit?: number | null;
             /** @description Unidades en la organización (no por tienda) */
             currentStock: number;
             /** @description Stock mínimo: en él o por debajo, el stock está bajo */
@@ -4864,6 +4868,8 @@ export interface operations {
                 categoryId?: string;
                 /** @description Solo los productos de esta marca. Con `categoryId`, los que cumplen las dos */
                 brandId?: string;
+                /** @description Con `true`, solo los productos con Precio bajo el costo (activos, con costo mayor que 0 y precio menor que el costo), los que más pierden por unidad primero. Solo el propietario; al administrador le responde 403 */
+                belowCost?: "true" | "false";
             };
             header?: never;
             path?: never;
