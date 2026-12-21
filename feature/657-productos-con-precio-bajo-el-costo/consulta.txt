@@ -1,0 +1,10 @@
+Consulta: SELECT name, sku, cost_price, sale_price, cost_price - sale_price AS perdida_por_unidad FROM products WHERE organization_id = (SELECT organization_id FROM products WHERE sku = 'ATU-170') AND is_active AND NOT is_deleted AND cost_price > 0 AND sale_price < cost_price ORDER BY perdida_por_unidad DESC, name
+
+           name           |   sku   | cost_price | sale_price | perdida_por_unidad 
+--------------------------+---------+------------+------------+--------------------
+ Atún en lata 170 g       | ATU-170 |    6200.00 |    5700.00 |             500.00
+ Huevos AA x30            | HUE-030 |   16450.00 |   16000.00 |             450.00
+ Leche entera 1 L         | LEC-100 |    4300.00 |    3900.00 |             400.00
+ Chocolate en pasta 250 g | CHO-250 |    7100.00 |    6990.00 |             110.00
+(4 rows)
+
