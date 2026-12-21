@@ -43,6 +43,8 @@ import type {
   StockMovement,
   StockMovementDetail,
   Supplier,
+  SupplierPurchase,
+  SupplierStatistics,
   UpdateExpenseRequest,
   UpdateMemberRequest,
   UpdateProductRequest,
@@ -215,6 +217,12 @@ export function fakeApi() {
     dropNextReceiveAnswer: false,
     suppliers: [] as Supplier[],
     supplierQueries: [] as URLSearchParams[],
+    supplierRequests: [] as { method: string; id: string | null; body: Partial<Supplier> | null }[],
+    supplierStatistics: new Map<string, SupplierStatistics>(),
+    supplierPurchases: new Map<string, SupplierPurchase[]>(),
+    supplierReads: [] as string[],
+    failSupplierHistory: false,
+    suppliersWithPurchases: new Map<string, number>(),
     purchaseRequests: [] as { key: string | null; body: CreatePurchaseRequest }[],
     dropNextPurchaseAnswer: false,
     cancelPurchaseRequests: [] as { id: string; body: unknown }[],
@@ -1229,14 +1237,44 @@ export function fakeApi() {
         api.expenses = api.expenses.map((item) => (item.id === expenseId ? saved : item));
         return Response.json(saved);
       }
+      const [, supplierOf, supplierReading] = /^\/api\/v1\/suppliers\/([^/]+)\/(statistics|purchases)$/.exec(pathname) ?? [];
+      if (supplierOf) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        api.supplierReads.push(supplierReading ?? '');
+        if (api.failSupplierHistory) return problem(500, 'Error interno');
+        const id = decodeURIComponent(supplierOf);
+        if (supplierReading === 'statistics') {
+          return Response.json(
+            api.supplierStatistics.get(id) ?? {
+              totalPurchases: 0,
+              totalSpent: 0,
+              averagePurchase: 0,
+              lastPurchaseDate: null,
+            },
+          );
+        }
+        const limit = Number(new URL(request.url).searchParams.get('limit') ?? 20);
+        const found = api.supplierPurchases.get(id) ?? [];
+        return Response.json({ data: found.slice(0, limit), pageInfo: { nextCursor: found.length > limit ? 'mas' : null } });
+      }
+      const supplierWrite = /^\/api\/v1\/suppliers(?:\/([^/]+))?$/.exec(pathname);
+      if (supplierWrite && request.method !== 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeSupplier(request, supplierWrite[1] ? decodeURIComponent(supplierWrite[1]) : null);
+      }
       if (pathname === '/api/v1/suppliers') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const query = new URL(request.url).searchParams;
         api.supplierQueries.push(query);
         const search = query.get('search')?.toLowerCase() ?? '';
+        const status = query.get('status') ?? 'active';
         const found = api.suppliers.filter(
-          (item) => item.isActive && [item.name, item.email, item.taxId].some((text) => text?.toLowerCase().includes(search)),
+          (item) =>
+            (status === 'all' || item.isActive === (status === 'active')) &&
+            [item.name, item.email, item.taxId].some((text) => text?.toLowerCase().includes(search)),
         );
         return page(found, query, api.pageSize);
       }
@@ -1486,6 +1524,36 @@ export function fakeApi() {
     }
     Object.assign(found, body, name === undefined ? {} : { name });
     return Response.json(found);
+  }
+
+  async function writeSupplier(request: Request, id: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Partial<Supplier>);
+    api.supplierRequests.push({ method: request.method, id, body });
+    const found = api.suppliers.find((item) => item.id === id);
+    if (id && !found) return problem(404, 'Proveedor no encontrado');
+    const taken = (field: 'email' | 'taxId') =>
+      body?.[field] && api.suppliers.some((item) => item.id !== id && item[field] === body[field]);
+    const who = id ? 'otro proveedor' : 'un proveedor';
+    if (taken('email')) return problem(409, `Ya existe ${who} con ese email`);
+    if (taken('taxId')) return problem(409, `Ya existe ${who} con ese NIT/RUC`);
+    if (!found) {
+      const created = supplier(body?.name ?? '', body ?? {});
+      api.suppliers = [...api.suppliers, created];
+      return Response.json(created, { status: 201 });
+    }
+    if (request.method === 'DELETE') {
+      const purchases = api.suppliersWithPurchases.get(found.id);
+      if (purchases) {
+        return problem(
+          422,
+          `No se puede eliminar el proveedor porque tiene ${purchases} compra(s) asociada(s). Desactívelo en su lugar.`,
+        );
+      }
+      api.suppliers = api.suppliers.filter((item) => item.id !== id);
+      return Response.json({ id });
+    }
+    api.suppliers = api.suppliers.map((item) => (item.id === id ? { ...item, ...body } : item));
+    return Response.json(api.suppliers.find((item) => item.id === id));
   }
 
   async function writeStore(request: Request, id: string | null) {
@@ -2065,5 +2133,7 @@ export const supplier = (name: string, fields: Partial<Supplier> = {}): Supplier
   department: null,
   taxId: null,
   isActive: true,
+  createdAt: '2026-04-10T15:00:00.000Z',
+  updatedAt: '2026-11-10T15:00:00.000Z',
   ...fields,
 });

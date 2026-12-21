@@ -3,6 +3,7 @@ import type { SymbolViewProps } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useKnownRole } from '@/features/session/app-session';
+import { useSuppliers } from '@/features/suppliers/use-suppliers';
 import { IconTile } from '@/ui/icon-tile';
 import { radius, useColors } from '@/ui/theme';
 import type { Catalog } from './catalog';
@@ -21,6 +22,7 @@ export function SettingsScreen() {
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         {stores && <CatalogRow catalog={stores} first />}
         <CashRegistersRow first={!owner} owner={owner} />
+        {owner && <SuppliersRow />}
         {others.map((catalog) => (
           <CatalogRow key={catalog.slug} catalog={catalog} first={false} />
         ))}
@@ -62,6 +64,24 @@ function CashRegistersRow({ first, owner }: { first: boolean; owner: boolean }) 
       background={colors.page}
       first={first}
       onPress={() => router.push('/settings/cash-registers')}
+    />
+  );
+}
+
+function SuppliersRow() {
+  const colors = useColors();
+  const suppliers = useSuppliers();
+
+  return (
+    <SectionRow
+      title="Proveedores"
+      description="A quién le compras"
+      count={suppliers.data?.length}
+      icon={{ ios: 'truck.box', android: 'local_shipping', web: 'local_shipping' }}
+      color={colors.text}
+      background={colors.page}
+      first={false}
+      onPress={() => router.push('/settings/suppliers')}
     />
   );
 }
