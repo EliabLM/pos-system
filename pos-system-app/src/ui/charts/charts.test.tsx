@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { settleChartsAfterEach } from '../../../test/settle-charts';
 import { BarChart, LineChart } from './index';
-import { niceScale, shortMoney } from './scale';
+import { chartScale, niceScale, shortMoney } from './scale';
 
 const points = [
   { label: 'lun 14', value: 1100000 },
@@ -35,6 +35,18 @@ describe('la escala', () => {
   });
 });
 
+describe('la escala con pérdidas', () => {
+  it('baja de cero solo lo necesario y rotula los dos lados', () => {
+    expect(chartScale([300000, -80000], 3)).toEqual({
+      max: 300000,
+      lowest: -100000,
+      below: 1,
+      labels: ['-$100 mil', '0', '$100 mil', '$200 mil', '$300 mil'],
+    });
+    expect(chartScale([300000], 3)).toMatchObject({ lowest: 0, below: 0 });
+  });
+});
+
 describe.each([
   ['la gráfica de líneas', LineChart],
   ['la gráfica de barras', BarChart],
@@ -53,5 +65,27 @@ describe.each([
 
     expect(screen.getByText('Aún no hay ventas.')).toBeTruthy();
     expect(screen.queryByLabelText(/^Ventas/)).toBeNull();
+  });
+
+  it('con dos series dice las dos en cada punto y pone la leyenda', async () => {
+    await render(
+      <Chart
+        labels={['1 dic', '2 dic']}
+        series={[
+          { name: 'Ingresos', color: 'blue', values: [300, 200] },
+          { name: 'Ganancia', color: 'green', values: [90, -40] },
+        ]}
+        formatValue={money}
+        accessibilityLabel="Tendencia"
+      />,
+    );
+
+    expect(screen.getByLabelText(/^Tendencia/).props.accessibilityLabel).toBe(
+      'Tendencia. 1 dic: Ingresos $300, Ganancia $90; 2 dic: Ingresos $200, Ganancia $-40',
+    );
+    expect(screen.getByText('Ingresos')).toBeTruthy();
+    expect(screen.getByText('Ganancia')).toBeTruthy();
+    expect(screen.getAllByText('1 dic')).toHaveLength(1);
+    expect(screen.getByText('-$100')).toBeTruthy();
   });
 });

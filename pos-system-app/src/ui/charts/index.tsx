@@ -2,92 +2,162 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { BarChart as GiftedBarChart, LineChart as GiftedLineChart } from 'react-native-gifted-charts';
 
-import { useColors } from '@/ui/theme';
-import { niceScale, shortMoney } from './scale';
+import { useColors, type SeriesColor } from '@/ui/theme';
+import { chartScale } from './scale';
 
 export interface ChartPoint {
   label: string;
   value: number;
 }
 
-interface ChartProps {
-  points: ChartPoint[];
+export interface ChartSeries {
+  name: string;
+  color: SeriesColor;
+  values: number[];
+}
+
+type ChartData = { points: ChartPoint[] } | { labels: string[]; series: ChartSeries[] };
+
+type ChartProps = ChartData & {
   formatValue: (value: number) => string;
   accessibilityLabel: string;
   emptyText?: string;
   height?: number;
+};
+
+interface Line {
+  name?: string;
+  color: string;
+  values: number[];
 }
 
 const SECTIONS = 3;
 const AXIS_WIDTH = 52;
 const FALLBACK_WIDTH = 300;
+const MAX_AXIS_LABELS = 5;
+const EDGE = 8;
+const DAY_WIDTH = 56;
+const BAR_GAP = 3;
 
-function useGeometry(points: ChartPoint[]) {
+function useChart(props: ChartProps) {
+  const colors = useColors();
   const [width, setWidth] = useState(FALLBACK_WIDTH);
-  const { max, step } = niceScale(Math.max(0, ...points.map((point) => point.value)), SECTIONS);
+  const labels = 'points' in props ? props.points.map((point) => point.label) : props.labels;
+  const lines: Line[] =
+    'points' in props
+      ? [{ color: colors.primary, values: props.points.map((point) => point.value) }]
+      : props.series.map(({ name, color, values }) => ({ name, color: colors.series[color], values }));
+  const scale = chartScale(lines.flatMap((line) => line.values), SECTIONS);
+  const every = Math.max(1, Math.ceil(labels.length / MAX_AXIS_LABELS));
+  const plot = Math.max(120, width - AXIS_WIDTH - 8);
   return {
-    max,
-    labels: Array.from({ length: SECTIONS + 1 }, (_, index) => shortMoney(step * index)),
-    plot: Math.max(120, width - AXIS_WIDTH - 8),
+    labels,
+    axis: labels.map((label, index) => (index % every === 0 ? label : '')),
+    lines,
+    plot,
     onLayout: (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width)),
+    shared: {
+      height: props.height ?? 140,
+      width: plot,
+      maxValue: scale.max,
+      mostNegativeValue: scale.lowest,
+      noOfSections: SECTIONS,
+      noOfSectionsBelowXAxis: scale.below,
+      xAxisLabelsAtBottom: scale.below > 0,
+      yAxisLabelTexts: scale.labels,
+      yAxisLabelWidth: AXIS_WIDTH,
+      yAxisTextStyle: { color: colors.textMuted, fontSize: 11 },
+      yAxisThickness: 0,
+      xAxisColor: colors.border,
+      rulesColor: colors.border,
+      initialSpacing: EDGE,
+      endSpacing: EDGE,
+      disableScroll: true,
+      animationDuration: 0,
+    },
   };
 }
 
-const MAX_AXIS_LABELS = 5;
+type Chart = ReturnType<typeof useChart>;
 
-function axisLabels(points: ChartPoint[]) {
-  const every = Math.max(1, Math.ceil(points.length / MAX_AXIS_LABELS));
-  return points.map((point, index) => ({ value: point.value, label: index % every === 0 ? point.label : '' }));
-}
+const spoken = ({ labels, lines }: Chart, { formatValue, accessibilityLabel }: ChartProps) =>
+  `${accessibilityLabel}. ${labels
+    .map((label, index) => {
+      const values = lines.map(({ name, values: all }) => `${name ? `${name} ` : ''}${formatValue(all[index] ?? 0)}`);
+      return `${label}: ${values.join(', ')}`;
+    })
+    .join(lines.length > 1 ? '; ' : ', ')}`;
 
-const spoken = ({ points, formatValue, accessibilityLabel }: ChartProps) =>
-  `${accessibilityLabel}. ${points.map((point) => `${point.label}: ${formatValue(point.value)}`).join(', ')}`;
-
-function Frame({ props, children, onLayout }: { props: ChartProps; children: React.ReactNode; onLayout: (event: LayoutChangeEvent) => void }) {
+function Frame({ props, chart, children }: { props: ChartProps; chart: Chart; children: React.ReactNode }) {
   const colors = useColors();
-  if (props.points.length === 0) {
+  if (chart.labels.length === 0) {
     return props.emptyText ? <Text style={[styles.empty, { color: colors.textMuted }]}>{props.emptyText}</Text> : null;
   }
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={spoken(props)} onLayout={onLayout} style={styles.frame}>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={spoken(chart, props)}
+      onLayout={chart.onLayout}
+      style={styles.frame}>
       {children}
+      {chart.lines.length > 1 && (
+        <View style={styles.legend}>
+          {chart.lines.map(({ name, color }) => (
+            <View key={name} style={styles.legendItem}>
+              <View style={[styles.swatch, { backgroundColor: color }]} />
+              <Text style={[styles.legendText, { color: colors.textMuted }]}>{name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function DayLabel({ label, center, spacing, plot }: { label: string; center: number; spacing: number; plot: number }) {
+  const colors = useColors();
+  const start = Math.min(Math.max(center - DAY_WIDTH / 2, 0), plot - DAY_WIDTH);
+  const textAlign = center < DAY_WIDTH / 2 ? 'left' : center > plot - DAY_WIDTH / 2 ? 'right' : 'center';
+  return (
+    <View style={[styles.day, { left: start - center + spacing / 2 }]}>
+      <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 11, textAlign }}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 export function LineChart(props: ChartProps) {
-  const colors = useColors();
-  const { max, labels, plot, onLayout } = useGeometry(props.points);
-  const count = props.points.length;
+  const chart = useChart(props);
+  const { axis, plot } = chart;
+  const count = chart.labels.length;
+  const spacing = count > 1 ? (plot - EDGE * 2) / (count - 1) : 0;
+  const look = ({ color, values }: Line) => ({
+    data: values.map((value, index) => ({
+      value,
+      labelComponent: () =>
+        axis[index] ? (
+          <DayLabel label={axis[index]} center={EDGE + spacing * index} spacing={spacing} plot={plot} />
+        ) : null,
+    })),
+    color,
+    dataPointsColor: color,
+    startFillColor: color,
+    endFillColor: color,
+    startOpacity: 0.18,
+    endOpacity: 0.04,
+  });
   return (
-    <Frame props={props} onLayout={onLayout}>
+    <Frame props={props} chart={chart}>
       <GiftedLineChart
-        data={axisLabels(props.points)}
-        height={props.height ?? 140}
-        width={plot}
-        maxValue={max}
-        noOfSections={SECTIONS}
-        yAxisLabelTexts={labels}
-        yAxisLabelWidth={AXIS_WIDTH}
-        yAxisTextStyle={{ color: colors.textMuted, fontSize: 11 }}
-        xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 11, width: 56, textAlign: 'center' }}
-        yAxisThickness={0}
-        xAxisColor={colors.border}
-        rulesColor={colors.border}
-        initialSpacing={8}
-        endSpacing={8}
-        spacing={count > 1 ? (plot - 16) / (count - 1) : 0}
-        disableScroll
-        hideDataPoints
+        {...chart.shared}
+        {...(chart.lines.length > 1 ? { dataSet: chart.lines.map(look) } : chart.lines[0] && look(chart.lines[0]))}
+        spacing={spacing}
+        hideDataPoints={count > 1}
         animateTogether
-        animationDuration={0}
         areaChart
-        color={colors.primary}
         thickness={2}
-        startFillColor={colors.primary}
-        endFillColor={colors.primary}
-        startOpacity={0.18}
-        endOpacity={0.04}
       />
     </Frame>
   );
@@ -95,33 +165,37 @@ export function LineChart(props: ChartProps) {
 
 export function BarChart(props: ChartProps) {
   const colors = useColors();
-  const { max, labels, plot, onLayout } = useGeometry(props.points);
-  const count = props.points.length;
-  const slot = (plot - 16) / count;
+  const chart = useChart(props);
+  const { lines, axis, labels, plot } = chart;
+  const slot = (plot - EDGE * 2) / labels.length;
+  const grouped = lines.length > 1;
+  const barWidth = Math.max(grouped ? 4 : 8, Math.min(28, (slot * (grouped ? 0.76 : 0.6)) / Math.max(1, lines.length)));
+  const groupWidth = barWidth * lines.length + BAR_GAP * (lines.length - 1);
+  const between = grouped ? Math.max(4, slot - groupWidth) : Math.max(4, slot * 0.4);
+  const bars = labels.flatMap((_, index) =>
+    lines.map(({ color, values }, position) => ({
+      value: values[index] ?? 0,
+      frontColor: color,
+      label: position === 0 ? (axis[index] ?? '') : '',
+      spacing: position === lines.length - 1 ? between : BAR_GAP,
+      ...(grouped && position === 0 ? { labelWidth: groupWidth - BAR_GAP } : {}),
+    })),
+  );
   return (
-    <Frame props={props} onLayout={onLayout}>
+    <Frame props={props} chart={chart}>
       <GiftedBarChart
-        data={axisLabels(props.points)}
-        height={props.height ?? 140}
-        width={plot}
-        maxValue={max}
-        noOfSections={SECTIONS}
-        yAxisLabelTexts={labels}
-        yAxisLabelWidth={AXIS_WIDTH}
-        yAxisTextStyle={{ color: colors.textMuted, fontSize: 11 }}
-        xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 11, width: Math.max(slot, 32), textAlign: 'center' }}
-        yAxisThickness={0}
-        xAxisColor={colors.border}
-        rulesColor={colors.border}
-        initialSpacing={8}
-        endSpacing={8}
-        barWidth={Math.max(8, Math.min(28, slot * 0.6))}
-        spacing={Math.max(4, slot * 0.4)}
+        {...chart.shared}
+        data={bars}
+        xAxisLabelTextStyle={{
+          color: colors.textMuted,
+          fontSize: 11,
+          width: grouped ? groupWidth : Math.max(slot, 32),
+          textAlign: 'center',
+        }}
+        barWidth={barWidth}
+        spacing={between}
         barBorderTopLeftRadius={4}
         barBorderTopRightRadius={4}
-        frontColor={colors.primary}
-        disableScroll
-        animationDuration={0}
       />
     </Frame>
   );
@@ -129,5 +203,10 @@ export function BarChart(props: ChartProps) {
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden' },
+  day: { position: 'absolute', width: DAY_WIDTH },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  swatch: { width: 10, height: 10, borderRadius: 3 },
+  legendText: { fontSize: 12 },
   empty: { fontSize: 14, paddingVertical: 24, textAlign: 'center' },
 });

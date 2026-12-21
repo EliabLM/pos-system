@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { price } from '@/features/products/format';
 import { api } from '@/features/session/app-session';
+import { shortMoney } from '@/ui/charts/scale';
 import { Bars, ReportList, Section, Stat, Stats, toneOfProfit } from '../blocks';
-import { compactPrice, count, percent, sumOf } from '../format';
+import { count, percent, sumOf } from '../format';
 import { defineReport } from '../report-screen';
 import { marginBadge } from './margin-badge';
 
@@ -60,7 +61,7 @@ function Content({ data: { data } }: { data: SalesByProductReport }) {
             key: product.productId,
             label: product.productName,
             size: product.revenue,
-            value: compactPrice(product.revenue),
+            value: shortMoney(product.revenue),
           }))}
         />
       </Section>

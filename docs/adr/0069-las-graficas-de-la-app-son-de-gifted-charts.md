@@ -5,7 +5,7 @@
 
 El Inicio y los reportes de la app (#632 a #635) necesitan gráficas de barras y de líneas. La app usa `react-native-gifted-charts`, que dibuja con `react-native-svg` (módulo nativo del SDK de Expo, instalado con `npx expo install`) y pide `expo-linear-gradient` para sus degradados.
 
-Las pantallas no importan la librería: usan `LineChart` y `BarChart` de `src/ui/charts/`, que reciben puntos `{ label, value }`, dicen cada punto en su etiqueta de accesibilidad y ponen los ejes en pesos cortos. Cambiar de librería toca solo esa carpeta.
+Las pantallas no importan la librería: usan `LineChart` y `BarChart` de `src/ui/charts/`, que reciben puntos `{ label, value }` o, para comparar varias series con su leyenda, `labels` y `series` (#632); las pérdidas se dibujan bajo el eje. Dicen cada punto en su etiqueta de accesibilidad y ponen los ejes en pesos cortos. Cambiar de librería toca solo esa carpeta.
 
 ## Opciones consideradas
 

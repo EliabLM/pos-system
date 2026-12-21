@@ -400,6 +400,8 @@ describe('reportes de ventas: las cifras que manda la API, en pesos sin centavos
     ] as const) {
       expect(within(await screen.findByLabelText(name)).getByText(value)).toBeTruthy();
     }
+    const trend = screen.getByLabelText(/^Gráfica de la tendencia de ventas/).props.accessibilityLabel;
+    expect(trend).toMatch(/1 dic: Ingresos \$\s14\.000\.000, Ganancia \$\s4\.000\.000; 2 dic: Ingresos \$\s14\.640\.000/);
   });
 
   it('ventas por producto: totales, los 3 primeros, los 10 primeros y el detalle completo', async () => {
@@ -460,6 +462,10 @@ describe('reportes de ventas: las cifras que manda la API, en pesos sin centavos
     expect(distribution.getByText('13,0 %')).toBeTruthy();
     expect(within(screen.getByLabelText('Categorías')).getByText('7 categorías')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver las 7 categorías' })).toBeTruthy();
+    const comparison = screen.getByLabelText(/^Gráfica de la comparación de categorías/).props.accessibilityLabel;
+    expect(comparison).toMatch(/Categoría 1: Ingresos \$\s30\.000, Ganancia \$\s7\.500/);
+    expect(comparison).toContain('Categoría 5');
+    expect(comparison).not.toContain('Categoría 6');
   });
 
   it('ventas por método de pago', async () => {

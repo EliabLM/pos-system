@@ -241,6 +241,9 @@ tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la 
   abre en los últimos 30 días. El calendario no deja pasar de hoy ni de los 366 días que lee la API.
 - **Cifras:** las de la API, sin recalcular. Los totales de los reportes por producto, categoría,
   método y vendedor son la suma de las filas, igual que en la web, porque la API no los manda.
+- **Gráficas:** `LineChart` y `BarChart` de `src/ui/charts/`
+  ([ADR 0069](../../adr/0069-las-graficas-de-la-app-son-de-gifted-charts.md)), con `labels` y `series`
+  cuando comparan ingresos y ganancia. La comparación de categorías muestra las 5 con más ingresos.
 - **Exportar:** `use-excel-export.ts` baja el archivo con la sesión de la app, lo guarda en la caché
   (uno a la vez) y abre el menú de compartir. Cambiar un filtro o salir del reporte cancela la
   exportación, para no compartir un archivo que ya no es el de la pantalla.

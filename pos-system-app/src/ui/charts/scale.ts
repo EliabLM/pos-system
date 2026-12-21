@@ -8,9 +8,23 @@ export function niceScale(largest: number, sections: number) {
   return { max: step * sections, step };
 }
 
+export function chartScale(values: readonly number[], sections: number) {
+  const highest = Math.max(0, ...values);
+  const lowest = Math.min(0, ...values);
+  const { max, step } = niceScale(Math.max(highest, -lowest), sections);
+  const below = Math.ceil(Math.abs(lowest) / step);
+  return {
+    max,
+    lowest: 0 - step * below,
+    below,
+    labels: Array.from({ length: below + sections + 1 }, (_, index) => shortMoney(step * (index - below))),
+  };
+}
+
 const oneDecimal = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
-export function shortMoney(value: number) {
+export function shortMoney(value: number): string {
+  if (value < 0) return `-${shortMoney(-value)}`;
   if (value >= 1000000) return `$${oneDecimal.format(value / 1000000)} M`;
   if (value >= 1000) return `$${oneDecimal.format(value / 1000)} mil`;
   return value === 0 ? '0' : `$${oneDecimal.format(value)}`;

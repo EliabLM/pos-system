@@ -3,6 +3,7 @@ import type { SalesByCategoryReport } from '@pos/dto-types';
 
 import { price } from '@/features/products/format';
 import { api } from '@/features/session/app-session';
+import { BarChart } from '@/ui/charts';
 import { Bars, ReportList, Section, Stat, Stats, toneOfProfit } from '../blocks';
 import { count, percent, sumOf } from '../format';
 import { defineReport } from '../report-screen';
@@ -12,9 +13,12 @@ import { marginBadge } from './margin-badge';
 const categories = (total: number) => count(total, 'categoría', 'categorías');
 const keyOf = (category: { categoryId: string | null }) => category.categoryId ?? 'none';
 
+const COMPARED = 5;
+
 function Content({ data: { data } }: { data: SalesByCategoryReport }) {
   const revenue = price.format(sumOf(data, (category) => category.revenue));
   const profit = sumOf(data, (category) => category.profit);
+  const compared = data.slice(0, COMPARED);
   return (
     <>
       <Stats>
@@ -28,6 +32,23 @@ function Content({ data: { data } }: { data: SalesByCategoryReport }) {
             data.map((category) => ({ key: keyOf(category), label: category.categoryName, percentage: category.percentage })),
             (hidden) => `Otras ${categories(hidden)}`,
           )}
+        />
+      </Section>
+      <Section
+        title="Comparación de categorías"
+        description={
+          data.length > COMPARED
+            ? `Ingresos y ganancias de las ${COMPARED} categorías con más ingresos`
+            : 'Ingresos y ganancias por categoría'
+        }>
+        <BarChart
+          labels={compared.map((category) => category.categoryName)}
+          series={[
+            { name: 'Ingresos', color: 'blue', values: compared.map((category) => category.revenue) },
+            { name: 'Ganancia', color: 'green', values: compared.map((category) => category.profit) },
+          ]}
+          formatValue={price.format}
+          accessibilityLabel="Gráfica de la comparación de categorías"
         />
       </Section>
       <Section
