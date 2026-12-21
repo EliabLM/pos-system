@@ -2886,6 +2886,8 @@ export interface components {
             } | null;
             /** @description Hasta cuándo se puede aceptar (ISO 8601) */
             expiresAt: string;
+            /** @description Enlace de invitación en la web, el que se comparte con la persona invitada */
+            url: string;
         };
         InvitationList: {
             data: components["schemas"]["Invitation"][];

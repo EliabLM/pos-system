@@ -27,6 +27,7 @@ const invitation = component(
       .nullable()
       .describe('Tienda que operará; `null` en invitaciones antiguas'),
     expiresAt: z.string().describe('Hasta cuándo se puede aceptar (ISO 8601)'),
+    url: z.string().describe('Enlace de invitación en la web, el que se comparte con la persona invitada'),
   }),
   'Invitación pendiente de un administrador',
 );
@@ -43,18 +44,18 @@ const createRequest = component(
 
 const invitationParams = z.object({ id: z.uuid().describe('Identificador de la invitación') });
 
-const toInvitation = ({ id, email, store, expiresAt }: Invitation): z.output<typeof invitation> => ({
-  id,
-  email,
-  role: 'ADMIN',
-  store,
-  expiresAt: expiresAt.toISOString(),
-});
-
 const TAG = 'Usuarios';
 const OWNER = { roles: ['OWNER'] } as const;
 
-export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAuth) => {
+export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAuth, webUrl: string) => {
+  const toInvitation = ({ id, email, store, expiresAt }: Invitation): z.output<typeof invitation> => ({
+    id,
+    email,
+    role: 'ADMIN',
+    store,
+    expiresAt: expiresAt.toISOString(),
+    url: new URL(`/invitacion/${id}`, webUrl).href,
+  });
   const requireOwner = (req: Request) => actors.requireActor(fromNodeHeaders(req.headers), OWNER);
   const sessionOf = (req: Request) => ({ auth, headers: fromNodeHeaders(req.headers) });
   return [

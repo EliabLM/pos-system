@@ -84,6 +84,7 @@ describe('invitaciones por HTTP', () => {
         role: 'ADMIN',
         store: { id: alpha.store.id, name: alpha.store.name },
         expiresAt: expect.any(String),
+        url: `http://localhost:3000/invitacion/${res.body.id}`,
       });
       const days = (Date.parse(res.body.expiresAt) - Date.now()) / 86_400_000;
       expect(days).toBeGreaterThan(6.9);
@@ -252,6 +253,7 @@ describe('invitaciones por HTTP', () => {
         role: 'ADMIN',
         store: { id: alpha.store.id, name: alpha.store.name },
         expiresAt: expect.any(String),
+        url: `http://localhost:3000/invitacion/${last.id}`,
       });
       expect(idsOf(await list(betaOwner))).toEqual([foreign.id]);
     });
