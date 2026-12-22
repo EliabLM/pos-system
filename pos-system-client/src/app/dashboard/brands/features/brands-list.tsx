@@ -13,7 +13,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { Brand } from '@pos/core/prisma/browser';
+import type { Brand } from '@pos/dto-types';
 import { useAllBrands } from '@/hooks/useBrands';
 
 import NewBrand from './new-brand';

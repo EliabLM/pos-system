@@ -51,16 +51,11 @@ export const ProductActionComponent = ({
       showLoaderOnConfirm: true,
       preConfirm: async () => {
         try {
-          const response = await softDeleteMutation.mutateAsync({
+          await softDeleteMutation.mutateAsync({
             productId: item.id,
           });
 
-          if (response.status !== 200) {
-            Swal.showValidationMessage(response.message);
-            return false;
-          }
-
-          return response;
+          return true;
         } catch (error) {
           console.error('Error eliminando el producto:', error);
           const errorMessage = error instanceof Error ? error.message : 'Ha ocurrido un error eliminando el producto';

@@ -1,12 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createUnitMeasure,
-  getUnitMeasures,
-  type CreateUnitMeasureInput,
-  type UpdateUnitMeasureInput,
-  updateUnitMeasure,
-  softDeleteUnitMeasure,
-} from '@/actions/unit-measure';
+import type { UnitMeasureRequest, UpdateUnitMeasureRequest } from '@pos/dto-types'
+import { api } from '@/lib/api/client'
+import { CATALOG_PAGE_SIZE, callCatalogApi as call, fetchAllPages, toStatusQuery } from '@/lib/api/catalog'
 import { useStore } from '@/store';
 
 export const useUnitMeasures = (isActive?: boolean) => {
@@ -19,13 +14,9 @@ export const useUnitMeasures = (isActive?: boolean) => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getUnitMeasures(isActive);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return fetchAllPages((cursor) =>
+        call(api.GET('/api/v1/unit-measures', { params: { query: { status: toStatusQuery(isActive), cursor, limit: CATALOG_PAGE_SIZE } } })),
+      )
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -39,19 +30,13 @@ export const useCreateUnitMeasure = () => {
 
   return useMutation({
     mutationFn: async (
-      unitMeasureData: CreateUnitMeasureInput
+      unitMeasureData: UnitMeasureRequest
     ) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await createUnitMeasure(unitMeasureData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return call(api.POST('/api/v1/unit-measures', { body: unitMeasureData }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -74,19 +59,15 @@ export const useUpdateUnitMeasure = () => {
       unitMeasureData,
     }: {
       unitMeasureId: string;
-      unitMeasureData: UpdateUnitMeasureInput;
+      unitMeasureData: UpdateUnitMeasureRequest;
     }) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await updateUnitMeasure(unitMeasureId, unitMeasureData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return call(
+        api.PATCH('/api/v1/unit-measures/{id}', { params: { path: { id: unitMeasureId } }, body: unitMeasureData }),
+      )
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -109,13 +90,7 @@ export const useSoftDeleteUnitMeasure = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await softDeleteUnitMeasure(unitMeasureId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response;
+      await call(api.DELETE('/api/v1/unit-measures/{id}', { params: { path: { id: unitMeasureId } } }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

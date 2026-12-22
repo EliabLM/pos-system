@@ -28,7 +28,8 @@ import {
   useCreatePaymentMethod,
   useUpdatePaymentMethod,
 } from '@/hooks/usePaymentMethods';
-import { PaymentMethod, PaymentType } from '@pos/core/prisma/browser';
+import type { PaymentMethod } from '@pos/dto-types';
+import { PaymentType } from '@pos/core/prisma/browser';
 import {
   Select,
   SelectContent,

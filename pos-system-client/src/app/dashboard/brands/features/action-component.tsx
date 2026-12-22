@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteBrand } from '@/hooks/useBrands';
-import { Brand } from '@pos/core/prisma/browser';
+import type { Brand } from '@pos/dto-types';
 
 export const BrandActionComponent = ({
   item,
@@ -50,16 +50,11 @@ export const BrandActionComponent = ({
         showLoaderOnConfirm: true,
         preConfirm: async () => {
           try {
-            const result = await softDeleteMutation.mutateAsync({
+            await softDeleteMutation.mutateAsync({
               brandId: item.id,
             });
 
-            if (result.status !== 200) {
-              Swal.showValidationMessage(result.message);
-              return false;
-            }
-
-            return result;
+            return true;
           } catch (error) {
             console.error('🚀 ~ handleSoftDelete ~ error:', error);
             const errorMessage =

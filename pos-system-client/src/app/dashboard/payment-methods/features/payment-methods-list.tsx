@@ -13,7 +13,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { PaymentMethod } from '@pos/core/prisma/browser';
+import type { PaymentMethod } from '@pos/dto-types';
 import { useAllPaymentMethods } from '@/hooks/usePaymentMethods';
 
 import NewPaymentMethod from './new-payment-method';
