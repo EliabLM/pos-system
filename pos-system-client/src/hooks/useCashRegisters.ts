@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createCashRegister, getCashRegisters, updateCashRegister } from '@/actions/cash-register';
-import type { CreateCashRegisterInput, UpdateCashRegisterInput } from '@/actions/cash-register/cash-register.schemas';
+import type { CreateCashRegisterRequest, UpdateCashRegisterRequest } from '@pos/dto-types';
+import { api } from '@/lib/api/client';
+import { callApi as call } from '@/lib/api/call';
+import { fetchAllPages } from '@/lib/api/catalog';
+import { toCashRegistersQuery, toWebCashRegister } from '@/lib/api/configuration';
 import { useStore } from '@/store';
 
 export const useCashRegisters = (storeId?: string) => {
@@ -13,13 +16,10 @@ export const useCashRegisters = (storeId?: string) => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getCashRegisters(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const registers = await fetchAllPages((cursor) =>
+        call(api.GET('/api/v1/cash-registers', { params: { query: toCashRegistersQuery(storeId, cursor) } })),
+      );
+      return registers.map(toWebCashRegister);
     },
     enabled: !!user?.organizationId,
     staleTime: 60 * 1000,
@@ -32,14 +32,8 @@ export const useCreateCashRegister = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async (input: CreateCashRegisterInput) => {
-      const response = await createCashRegister(input);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+    mutationFn: async (input: CreateCashRegisterRequest) => {
+      return call(api.POST('/api/v1/cash-registers', { body: input }));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cash-registers', user?.organizationId] });
@@ -55,14 +49,10 @@ export const useUpdateCashRegister = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ cashRegisterId, input }: { cashRegisterId: string; input: UpdateCashRegisterInput }) => {
-      const response = await updateCashRegister(cashRegisterId, input);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+    mutationFn: async ({ cashRegisterId, input }: { cashRegisterId: string; input: UpdateCashRegisterRequest }) => {
+      return call(
+        api.PATCH('/api/v1/cash-registers/{id}', { params: { path: { id: cashRegisterId } }, body: input }),
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cash-registers', user?.organizationId] });

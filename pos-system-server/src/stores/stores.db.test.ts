@@ -252,6 +252,48 @@ describe('administrar tiendas por HTTP', () => {
     });
   });
 
+  describe('GET /stores/{id}', () => {
+    it('el propietario lee una tienda con sus datos y el administrador solo la suya', async () => {
+      const created = await send('post', STORES, owner, { name: 'Para leer', address: 'Calle 9', phone: '3001112233' });
+      const id = created.body.id as string;
+
+      const asOwner = await send('get', STORE, owner, undefined, id);
+      expect(asOwner.status).toBe(200);
+      expect(asOwner.body).toMatchObject({ id, name: 'Para leer', phone: '3001112233' });
+
+      expect((await send('get', STORE, admin, undefined, id)).status).toBe(404);
+      const own = await send('get', STORE, admin, undefined, alpha.store.id);
+      expect(own.status).toBe(200);
+      expect(own.body.id).toBe(alpha.store.id);
+    });
+
+    it('otra organización y una tienda borrada responden 404', async () => {
+      const created = await send('post', STORES, owner, { name: 'Para borrar al leer', address: 'Calle 10' });
+      const id = created.body.id as string;
+      expect((await send('get', STORE, betaOwner, undefined, id)).status).toBe(404);
+      await send('delete', STORE, owner, undefined, id);
+      expect((await send('get', STORE, owner, undefined, id)).status).toBe(404);
+    });
+  });
+
+  describe('GET /stores con includeDeleted', () => {
+    it('el propietario ve también las tiendas borradas y el administrador no', async () => {
+      const created = await send('post', STORES, owner, { name: 'Borrada con gastos', address: 'Calle 11' });
+      const id = created.body.id as string;
+      await send('delete', STORE, owner, undefined, id);
+
+      const list = async (cookie: string, query: string) => {
+        const res = await request(app).get(`${STORES}?${query}`).set('cookie', cookie);
+        assertMatchesContract(contract, res, 'get', STORES);
+        return (res.body.data as { id: string }[]).map((row) => row.id);
+      };
+
+      expect(await list(owner, 'status=all&limit=100')).not.toContain(id);
+      expect(await list(owner, 'status=all&includeDeleted=true&limit=100')).toContain(id);
+      expect(await list(admin, 'status=all&includeDeleted=true&limit=100')).toEqual([alpha.store.id]);
+    });
+  });
+
   it('la lista trae lo que muestra la pantalla de tiendas de la web: descripción, prefijo y ventas', async () => {
     await send('post', STORES, owner, {
       name: 'Con detalle',

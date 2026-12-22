@@ -52,6 +52,13 @@ const catalogQuery = z.object({
     .describe('Cuáles traer según su estado. El administrador siempre recibe solo los activos'),
 });
 
+const storeQuery = catalogQuery.extend({
+  includeDeleted: z
+    .enum(['true', 'false'])
+    .optional()
+    .describe('Con `true`, el propietario recibe también las tiendas eliminadas, para filtrar datos viejos. El administrador no las recibe'),
+});
+
 const cashRegisterQuery = catalogQuery.extend({
   status: z
     .enum(['active', 'inactive', 'all'])
@@ -119,12 +126,15 @@ export const createCatalogRoutes = (actors: ActorResolver) => [
     summary: 'Tiendas por nombre: todas las de la organización para el propietario, solo la suya para el administrador',
     access: 'session',
     paginated: true,
-    query: catalogQuery,
+    query: storeQuery,
     responses: { 200: { description: 'Una página de tiendas', schema: pageOf('StorePage', store) } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
-    const page = await listStores(prisma, actor, filters, { cursor, limit });
+    const { cursor, limit, includeDeleted, ...filters } = validate(
+      pageQuerySchema.extend(storeQuery.shape),
+      req.query,
+    );
+    const page = await listStores(prisma, actor, { ...filters, includeDeleted: includeDeleted === 'true' }, { cursor, limit });
     return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
   }),
   defineRoute({

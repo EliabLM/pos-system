@@ -2,7 +2,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { prisma } from '@pos/core/db';
-import { createStore, deleteStore, updateStore } from '@pos/core/stores';
+import { createStore, deleteStore, getStore, updateStore } from '@pos/core/stores';
 import { store } from '../catalogs/catalogs.route.js';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
@@ -66,6 +66,20 @@ const TAG = 'Catálogo';
 const OWNER = { roles: ['OWNER'] } as const;
 
 export const createStoreRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/stores/:id',
+    operationId: 'getStore',
+    tag: TAG,
+    summary: 'Una tienda. El propietario lee cualquiera; el administrador, solo la suya',
+    access: 'session',
+    params: storeParams,
+    responses: { 200: { description: 'La tienda', schema: storeDetail } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(storeParams, req.params);
+    return { status: 200, body: toStore(await getStore(prisma, actor, id)) };
+  }),
   defineRoute({
     method: 'post',
     path: '/stores',

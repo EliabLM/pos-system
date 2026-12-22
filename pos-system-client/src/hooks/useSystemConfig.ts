@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBusinessType } from '@/actions/system-config';
+import { api } from '@/lib/api/client';
+import { callApi as call } from '@/lib/api/call';
 import { useStore } from '@/store';
 
 export function useBusinessType() {
@@ -9,9 +10,8 @@ export function useBusinessType() {
   return useQuery({
     queryKey: ['business-type', organizationId],
     queryFn: async () => {
-      const response = await getBusinessType();
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data;
+      const config = await call(api.GET('/api/v1/business-config'));
+      return config.businessType;
     },
     enabled: !!organizationId,
     staleTime: 1000 * 60 * 5,
