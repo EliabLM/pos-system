@@ -1,7 +1,7 @@
 "use client"
 
 import { IconDotsVertical, IconEdit, IconTrash } from "@tabler/icons-react"
-import type { ExpenseView } from "@/actions/expense"
+import type { ExpenseView } from "@/hooks/useExpenses"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

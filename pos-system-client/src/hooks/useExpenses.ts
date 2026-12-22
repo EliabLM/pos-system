@@ -1,21 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createExpense,
-  createExpenseCategory,
-  deleteExpenseCategory,
-  updateExpenseCategory,
-  deleteExpense,
-  getExpenseCategories,
-  getExpenses,
-  updateExpense,
-  type ExpenseCategoryChangesInput,
-  type ExpenseFiltersInput,
-  type RecordExpenseInput,
-  type UpdateExpenseInput,
-} from '@/actions/expense';
+import { ApiClientError, unwrap } from '@pos/api-client';
+import type {
+  Expense,
+  ExpenseCategory,
+  RecordExpenseRequest,
+  UpdateExpenseCategoryRequest,
+  UpdateExpenseRequest,
+} from '@pos/dto-types';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
+import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
 
-type ExpenseFilters = Pick<NonNullable<ExpenseFiltersInput>, 'from' | 'to' | 'categoryId' | 'storeId'>;
+export type ExpenseView = Expense;
+export type ExpenseCategoryItem = ExpenseCategory;
+export type RecordExpenseInput = RecordExpenseRequest;
+export type UpdateExpenseInput = UpdateExpenseRequest;
+export type ExpenseCategoryChangesInput = UpdateExpenseCategoryRequest;
+
+interface ExpenseFilters {
+  from?: string | undefined;
+  to?: string | undefined;
+  categoryId?: string | undefined;
+  storeId?: string | undefined;
+}
+
+const PAGE_SIZE = 100;
 
 export const useExpenses = (filters: ExpenseFilters) => {
   const user = useStore((state) => state.user);
@@ -23,9 +32,8 @@ export const useExpenses = (filters: ExpenseFilters) => {
   return useQuery({
     queryKey: ['expenses', user?.organizationId, filters],
     queryFn: async () => {
-      const response = await getExpenses(filters);
-      if (response.status !== 200 || !response.data) throw new Error(response.message);
-      return response.data;
+      const page = await unwrap(api.GET('/api/v1/expenses', { params: { query: { ...filters, limit: PAGE_SIZE } } }));
+      return { data: page.data, nextCursor: page.pageInfo.nextCursor, summary: page.summary };
     },
     enabled: !!user?.organizationId,
     staleTime: 0,
@@ -38,9 +46,16 @@ export const useExpenseCategories = (status: 'active' | 'all' = 'active') => {
   return useQuery({
     queryKey: ['expense-categories', user?.organizationId, status],
     queryFn: async () => {
-      const response = await getExpenseCategories(status);
-      if (response.status !== 200 || !response.data) throw new Error(response.message);
-      return response.data;
+      const categories: ExpenseCategoryItem[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await unwrap(
+          api.GET('/api/v1/expense-categories', { params: { query: { status, cursor, limit: PAGE_SIZE } } }),
+        );
+        categories.push(...page.data);
+        cursor = page.pageInfo.nextCursor ?? undefined;
+      } while (cursor);
+      return categories;
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -51,14 +66,13 @@ export const useCreateExpense = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
 
-  return useMutation({
-    mutationFn: async (input: RecordExpenseInput) => {
-      const response = await createExpense(input);
-      if (response.status !== 201 || !response.data) throw new Error(response.message);
-      return response.data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),
-  });
+  return useIdempotentMutation(
+    (input: RecordExpenseInput, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/expenses', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body: input }),
+      ),
+    { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }) },
+  );
 };
 
 export const useUpdateExpense = () => {
@@ -66,11 +80,8 @@ export const useUpdateExpense = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ id, changes }: { id: string; changes: UpdateExpenseInput }) => {
-      const response = await updateExpense(id, changes);
-      if (response.status !== 200 || !response.data) throw new Error(response.message);
-      return response.data;
-    },
+    mutationFn: ({ id, changes }: { id: string; changes: UpdateExpenseInput }) =>
+      unwrap(api.PATCH('/api/v1/expenses/{id}', { params: { path: { id } }, body: changes })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),
   });
 };
@@ -80,11 +91,7 @@ export const useDeleteExpense = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await deleteExpense(id);
-      if (response.status !== 200 || !response.data) throw new Error(response.message);
-      return response.data;
-    },
+    mutationFn: (id: string) => unwrap(api.DELETE('/api/v1/expenses/{id}', { params: { path: { id } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['expenses', user?.organizationId] }),
   });
 };
@@ -96,6 +103,15 @@ export class ExpenseCategoryError extends Error {
   ) {
     super(message);
     this.name = 'ExpenseCategoryError';
+  }
+}
+
+async function asCategoryError<Data>(call: Promise<Data>): Promise<Data> {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof ApiClientError) throw new ExpenseCategoryError(error.message, error.status);
+    throw error;
   }
 }
 
@@ -114,11 +130,8 @@ export const useCreateExpenseCategory = () => {
   const refresh = useRefreshCategories();
 
   return useMutation({
-    mutationFn: async (name: string) => {
-      const response = await createExpenseCategory(name);
-      if (response.status !== 201 || !response.data) throw new ExpenseCategoryError(response.message, response.status);
-      return response.data;
-    },
+    mutationFn: (name: string) =>
+      asCategoryError(unwrap(api.POST('/api/v1/expense-categories', { body: { name } }))),
     onSuccess: refresh,
   });
 };
@@ -127,11 +140,8 @@ export const useUpdateExpenseCategory = () => {
   const refresh = useRefreshCategories();
 
   return useMutation({
-    mutationFn: async ({ id, changes }: { id: string; changes: ExpenseCategoryChangesInput }) => {
-      const response = await updateExpenseCategory(id, changes);
-      if (response.status !== 200 || !response.data) throw new ExpenseCategoryError(response.message, response.status);
-      return response.data;
-    },
+    mutationFn: ({ id, changes }: { id: string; changes: ExpenseCategoryChangesInput }) =>
+      asCategoryError(unwrap(api.PATCH('/api/v1/expense-categories/{id}', { params: { path: { id } }, body: changes }))),
     onSuccess: refresh,
   });
 };
@@ -140,11 +150,8 @@ export const useDeleteExpenseCategory = () => {
   const refresh = useRefreshCategories();
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await deleteExpenseCategory(id);
-      if (response.status !== 200 || !response.data) throw new ExpenseCategoryError(response.message, response.status);
-      return response.data;
-    },
+    mutationFn: (id: string) =>
+      asCategoryError(unwrap(api.DELETE('/api/v1/expense-categories/{id}', { params: { path: { id } } }))),
     onSuccess: refresh,
   });
 };

@@ -31,23 +31,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { IconChevronDown } from "@tabler/icons-react"
-import { Purchase, PurchaseStatus } from "@pos/core/prisma/browser"
-import type { Serialized } from "@/interfaces"
+import type { PurchaseRow } from "@/hooks/usePurchases"
+
+type PurchaseStatus = PurchaseRow["status"]
 import PurchaseActions from "./purchase-actions"
 
-type PurchaseWithRelations = Serialized<Purchase> & {
-  supplier?: {
-    id: string
-    name: string
-  }
-  createdBy?: {
-    id: string
-    name: string
-  }
-  _count?: {
-    purchaseItems: number
-  }
-}
+type PurchaseWithRelations = PurchaseRow
 
 interface DataTableProps {
   data: PurchaseWithRelations[]
@@ -122,7 +111,7 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       accessorKey: "purchaseDate",
       header: "Fecha de compra",
       cell: ({ row }) => {
-        const date = row.getValue("purchaseDate") as Date
+        const date = row.getValue("purchaseDate") as string
         return format(new Date(date), "dd/MM/yyyy", { locale: es })
       },
     },
@@ -146,7 +135,7 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       accessorKey: "receivedDate",
       header: "Fecha de recepción",
       cell: ({ row }) => {
-        const date = row.getValue("receivedDate") as Date | null
+        const date = row.getValue("receivedDate") as string | null
         if (!date) return "-"
         return format(new Date(date), "dd/MM/yyyy", { locale: es })
       },

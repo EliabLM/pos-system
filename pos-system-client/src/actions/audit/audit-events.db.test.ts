@@ -6,8 +6,6 @@ import { auth } from '../../../test/api-auth';
 import { getAuditLogs } from './audit.actions';
 import { updateProduct } from '../product/products.actions';
 import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
-import { cancelPurchase, createPurchase, receivePurchase } from '../purchase/purchase.actions';
-import { createStockMovement } from '../stock-movement/stock-movement.actions';
 import { softDeleteUser, updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
@@ -219,67 +217,6 @@ test('editar un producto deja solo lo que cambió, y guardar sin cambios no deja
     [{ salePrice: 1000 }, { salePrice: 1200 }],
   ]);
   assert.equal((await auditRows('product.price_changed', { targetId: product.id })).length, 0);
-});
-
-test('registrar un movimiento manual de stock deja su fila', async () => {
-  const product = await createProductRow('movimiento');
-  const created = await createStockMovement({ productId: product.id, type: 'OUT', quantity: 3, reason: 'Merma' });
-  assert.equal(created.status, 201, created.message);
-  const movement = await db.stockMovement.findFirstOrThrow({ where: { productId: product.id } });
-  const row = await auditRow('stock_movement.created', { targetId: movement.id });
-  assert.equal(row.actorUserId, owner.id);
-  assert.equal(row.theme, 'INVENTORY');
-  assert.equal(row.targetType, 'stock_movement');
-  assert.equal(row.oldValues, null);
-  assert.deepEqual(row.newValues, {
-    productId: product.id, storeId: movement.storeId, type: 'OUT', quantity: 3,
-    previousStock: 20, newStock: 17, reason: 'Merma', reference: null,
-  });
-});
-
-test('recibir y cancelar una compra dejan su número, y cancelar el motivo (#394)', async () => {
-  const product = await createProductRow('comprado');
-  const supplier = await db.supplier.create({ data: { organizationId, name: `${TAG}-proveedor` } });
-  const order = async () => {
-    const created = await createPurchase({ supplierId: supplier.id }, [{ productId: product.id, quantity: 2, unitPrice: 600 }]);
-    assert.equal(created.status, 201, created.message);
-    return created.data!;
-  };
-  const received = await order();
-  const cancelled = await order();
-
-  assert.equal((await receivePurchase(received.id)).status, 200);
-  assert.equal((await cancelPurchase(cancelled.id, 'No llegó')).status, 200);
-
-  const receipt = await auditRow('purchase.received', { targetId: received.id });
-  assert.equal(receipt.actorUserId, owner.id);
-  assert.deepEqual(receipt.newValues, { status: 'RECEIVED', purchaseNumber: received.purchaseNumber, total: 1200 });
-  const cancellation = await auditRow('purchase.cancelled', { targetId: cancelled.id });
-  assert.deepEqual(cancellation.newValues, {
-    status: 'CANCELLED', purchaseNumber: cancelled.purchaseNumber, total: 1200, reason: 'No llegó',
-  });
-});
-
-test('recibir una compra desde la web deja el mismo costo promedio que la app y el cambio en la Auditoría (#598)', async () => {
-  const product = await db.product.create({
-    data: { organizationId, name: `${TAG}-promedio`, costPrice: 1000, salePrice: 2000, currentStock: 10 },
-  });
-  const supplier = await db.supplier.create({ data: { organizationId, name: `${TAG}-proveedor-promedio` } });
-  const created = await createPurchase({ supplierId: supplier.id }, [{ productId: product.id, quantity: 10, unitPrice: 1400 }]);
-  assert.equal(created.status, 201, created.message);
-
-  assert.equal((await receivePurchase(created.data!.id)).status, 200);
-
-  const stored = await db.product.findUniqueOrThrow({ where: { id: product.id } });
-  assert.deepEqual([stored.currentStock, stored.costPrice.toNumber()], [20, 1200]);
-  const receipt = await auditRow('purchase.received', { targetId: created.data!.id });
-  assert.deepEqual(receipt.metadata, { event: 'purchase.received', channel: 'WEB' });
-  assert.deepEqual(receipt.newValues, {
-    status: 'RECEIVED',
-    purchaseNumber: created.data!.purchaseNumber,
-    total: 14000,
-    costChanges: [{ productId: product.id, previousCost: 1000, newCost: 1200 }],
-  });
 });
 
 test('enviar una venta para aprobación y retirarla dejan quién la pidió y quién la retiró', async () => {

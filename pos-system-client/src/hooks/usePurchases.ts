@@ -1,85 +1,110 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  createPurchase,
-  getPurchases,
-  getPurchaseById,
-  receivePurchase,
-  cancelPurchase,
-} from '@/actions/purchase';
+import { unwrap } from '@pos/api-client';
+import type { Purchase as ApiPurchase, PurchaseSummary, ReceivedPurchase } from '@pos/dto-types';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
+import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
-import { Purchase, PurchaseItem, PurchaseStatus } from '@pos/core/prisma/browser';
-import { Serialized } from '@/interfaces';
+
+type PurchaseStatus = PurchaseSummary['status'];
 
 interface PurchaseFilters {
   supplierId?: string;
   status?: PurchaseStatus;
-  dateFrom?: Date;
-  dateTo?: Date;
-  search?: string;
-  minAmount?: number;
-  maxAmount?: number;
+  from?: string;
+  to?: string;
 }
 
 interface PurchasePagination {
-  page?: number;
   limit?: number;
 }
 
-interface CreatePurchaseParams {
-  purchaseData: Omit<
-    Serialized<Purchase>,
-    | 'id'
-    | 'organizationId'
-    | 'purchaseNumber'
-    | 'createdAt'
-    | 'updatedAt'
-    | 'isDeleted'
-    | 'deletedAt'
-  >;
-  purchaseItems: Omit<
-    Serialized<PurchaseItem>,
-    | 'id'
-    | 'organizationId'
-    | 'purchaseId'
-    | 'createdAt'
-    | 'updatedAt'
-    | 'isDeleted'
-    | 'deletedAt'
-  >[];
+export interface PurchaseRow {
+  id: string;
+  purchaseNumber: string;
+  status: PurchaseStatus;
+  total: number;
+  purchaseDate: string;
+  receivedDate: string | null;
+  supplier: { id: string; name: string };
+  _count: { purchaseItems: number };
 }
 
-export const usePurchases = (
-  filters?: PurchaseFilters,
-  includeDeleted: boolean = false,
-  pagination?: PurchasePagination
-) => {
+export interface PurchaseDetail {
+  id: string;
+  purchaseNumber: string;
+  status: PurchaseStatus;
+  total: number;
+  purchaseDate: string;
+  receivedDate: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  supplier: ApiPurchase['supplier'];
+  purchaseItems: {
+    id: string;
+    quantity: number;
+    unitPrice: number;
+    product: { id: string; name: string };
+  }[];
+}
+
+export type ReceivedPurchaseView = PurchaseDetail & { belowCost: ReceivedPurchase['belowCost'] };
+
+interface CreatePurchaseParams {
+  purchaseData: { supplierId: string; purchaseDate: Date; notes: string | null };
+  purchaseItems: { productId: string; quantity: number; unitPrice: number }[];
+}
+
+const PAGE_LIMIT = 100;
+
+const toRow = (purchase: PurchaseSummary): PurchaseRow => ({
+  id: purchase.id,
+  purchaseNumber: purchase.purchaseNumber,
+  status: purchase.status,
+  total: purchase.total,
+  purchaseDate: purchase.purchaseDate,
+  receivedDate: purchase.receivedDate,
+  supplier: purchase.supplier,
+  _count: { purchaseItems: purchase.itemCount },
+});
+
+const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
+  id: purchase.id,
+  purchaseNumber: purchase.purchaseNumber,
+  status: purchase.status,
+  total: purchase.total,
+  purchaseDate: purchase.purchaseDate,
+  receivedDate: purchase.receivedDate,
+  notes: purchase.notes,
+  createdAt: purchase.createdAt,
+  updatedAt: purchase.updatedAt,
+  supplier: purchase.supplier,
+  purchaseItems: purchase.items.map((item) => ({
+    id: item.id,
+    quantity: item.quantity,
+    unitPrice: item.unitCost,
+    product: { id: item.productId, name: item.productName },
+  })),
+});
+
+export const usePurchases = (filters?: PurchaseFilters, pagination?: PurchasePagination) => {
   const user = useStore((state) => state.user);
 
   return useQuery({
-    queryKey: [
-      'purchases',
-      user?.organizationId,
-      filters,
-      includeDeleted,
-      pagination,
-    ],
+    queryKey: ['purchases', user?.organizationId, filters, pagination],
     queryFn: async () => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getPurchases(
-        filters,
-        includeDeleted,
-        pagination
+      const page = await unwrap(
+        api.GET('/api/v1/purchases', {
+          params: { query: { ...filters, limit: pagination?.limit ?? PAGE_LIMIT } },
+        }),
       );
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const purchases = page.data.map(toRow);
+      return { purchases, total: purchases.length };
     },
     enabled: !!user?.organizationId,
     staleTime: 2 * 60 * 1000,
@@ -95,13 +120,7 @@ export const usePurchaseById = (purchaseId: string | null) => {
         return null;
       }
 
-      const response = await getPurchaseById(purchaseId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toDetail(await unwrap(api.GET('/api/v1/purchases/{id}', { params: { path: { id: purchaseId } } })));
     },
     enabled: !!purchaseId,
     staleTime: 3 * 60 * 1000,
@@ -113,86 +132,88 @@ export const useCreatePurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
 
-  return useMutation({
-    mutationFn: async ({ purchaseData, purchaseItems }: CreatePurchaseParams) => {
+  return useIdempotentMutation(
+    async ({ purchaseData, purchaseItems }: CreatePurchaseParams, idempotencyKey) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await createPurchase(
-        purchaseData,
-        purchaseItems
-      );
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', user?.organizationId],
-      });
-
-      toast.success('Compra creada exitosamente');
-    },
-    onError: (error) => {
-      console.error('Error creando la compra:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al crear la compra'
+      return toDetail(
+        await unwrap(
+          api.POST('/api/v1/purchases', {
+            params: { header: { 'Idempotency-Key': idempotencyKey } },
+            body: {
+              supplierId: purchaseData.supplierId,
+              purchaseDate: purchaseData.purchaseDate.toISOString(),
+              notes: purchaseData.notes,
+              items: purchaseItems.map((item) => ({
+                productId: item.productId,
+                quantity: item.quantity,
+                unitCost: item.unitPrice,
+              })),
+            },
+          }),
+        ),
       );
     },
-  });
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: ['purchases', user?.organizationId],
+        });
+
+        toast.success('Compra creada exitosamente');
+      },
+      onError: (error) => {
+        console.error('Error creando la compra:', error);
+        toast.error(error.message || 'Error al crear la compra');
+      },
+    },
+  );
 };
 
 export const useReceivePurchase = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
 
-  return useMutation({
-    mutationFn: async ({ purchaseId }: { purchaseId: string }) => {
+  return useIdempotentMutation(
+    async ({ purchaseId }: { purchaseId: string }, idempotencyKey) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await receivePurchase(purchaseId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['purchases', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['purchase', variables.purchaseId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['products', user?.organizationId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['stockMovements'],
-      });
-
-      toast.success('Compra recibida exitosamente. Stock actualizado.');
-    },
-    onError: (error) => {
-      console.error('Error recibiendo la compra:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al recibir la compra'
+      const received = await unwrap(
+        api.POST('/api/v1/purchases/{id}/receive', {
+          params: { path: { id: purchaseId }, header: { 'Idempotency-Key': idempotencyKey } },
+        }),
       );
+      return { ...toDetail(received), belowCost: received.belowCost } satisfies ReceivedPurchaseView;
     },
-  });
+    {
+      onSuccess: (data, variables) => {
+        queryClient.invalidateQueries({
+          queryKey: ['purchases', user?.organizationId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['purchase', variables.purchaseId],
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: ['products', user?.organizationId],
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: ['stockMovements'],
+        });
+
+        toast.success('Compra recibida exitosamente. Stock actualizado.');
+      },
+      onError: (error) => {
+        console.error('Error recibiendo la compra:', error);
+        toast.error(error.message || 'Error al recibir la compra');
+      },
+    },
+  );
 };
 
 export const useCancelPurchase = () => {
@@ -205,13 +226,14 @@ export const useCancelPurchase = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await cancelPurchase(purchaseId, reason);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toDetail(
+        await unwrap(
+          api.POST('/api/v1/purchases/{id}/cancel', {
+            params: { path: { id: purchaseId } },
+            body: { reason: reason ?? '' },
+          }),
+        ),
+      );
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
@@ -225,11 +247,7 @@ export const useCancelPurchase = () => {
     },
     onError: (error) => {
       console.error('Error cancelando la compra:', error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Error al cancelar la compra'
-      );
+      toast.error(error.message || 'Error al cancelar la compra');
     },
   });
 };

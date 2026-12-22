@@ -39,8 +39,8 @@ const salida = () =>
     previousStock: 4,
     newStock: 2,
     reason: 'Dos bandejas rotas',
-    product: { id: 'p-Huevos', name: 'Huevos' },
-    user: { id: 'u2', name: 'Beto Vendedor' },
+    product: { id: 'p-Huevos', name: 'Huevos', sku: null, imageUrl: null },
+    user: { id: 'u2', name: 'Beto Vendedor', email: 'beto@pos.test' },
     createdAt: daysAgo(1),
   });
 const venta = () =>
@@ -51,7 +51,7 @@ const venta = () =>
     newStock: 117,
     reason: 'Venta SC-000052',
     reference: '0f0e0d0c-0000-4000-8000-000000000001',
-    product: { id: 'p-Arroz', name: 'Arroz' },
+    product: { id: 'p-Arroz', name: 'Arroz', sku: null, imageUrl: null },
     source: { type: 'sale', id: '0f0e0d0c-0000-4000-8000-000000000001', number: 'SC-000052' },
     deletion: {
       allowed: false,

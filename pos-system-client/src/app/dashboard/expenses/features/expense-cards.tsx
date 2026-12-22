@@ -1,6 +1,6 @@
 "use client"
 
-import type { ExpenseView } from "@/actions/expense"
+import type { ExpenseView } from "@/hooks/useExpenses"
 import { formatExpenseDay, formatExpenseMoney, WHOLE_BUSINESS } from "./expense-format"
 
 interface ExpenseCardsProps {

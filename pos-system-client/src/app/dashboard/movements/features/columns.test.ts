@@ -2,16 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { StockMovementWithRelations } from '@pos/core/stock-movements';
+import type { StockMovementRow } from '@/hooks/useStockMovement';
 import { getColumns } from './columns';
 
 Object.assign(globalThis, { React });
 
-const renderUserCell = (user: StockMovementWithRelations['user']) => {
+const renderUserCell = (user: StockMovementRow['user']) => {
   const column = getColumns().find((c) => c.header === 'Usuario');
   assert.ok(column && typeof column.cell === 'function');
   const cell = column.cell as unknown as (context: {
-    row: { original: { user: StockMovementWithRelations['user'] } };
+    row: { original: { user: StockMovementRow['user'] } };
   }) => React.ReactElement;
   return renderToStaticMarkup(cell({ row: { original: { user } } }));
 };

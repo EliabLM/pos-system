@@ -3,21 +3,13 @@
 import { type AppColumnDef } from '@/lib/table-features';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { StockMovement } from '@pos/core/prisma/browser';
-import type { StockMovementWithRelations as QueriedStockMovement } from '@pos/core/stock-movements';
+import type { StockMovementRow } from '@/hooks/useStockMovement';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MovementTypeBadge } from './movement-type-badge';
 import { StockChangeIndicator } from './stock-change-indicator';
 import { MovementActions } from './movement-actions';
 
-export type StockMovementWithRelations = StockMovement & {
-  product?: {
-    id: string;
-    name: string;
-    image?: string | null;
-    sku?: string | null;
-  };
-  user?: QueriedStockMovement['user'];
+export type StockMovementWithRelations = StockMovementRow & {
   store?: {
     id: string;
     name: string;
