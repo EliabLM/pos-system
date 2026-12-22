@@ -1,0 +1,18 @@
+Consulta: SELECT a.action, a.metadata->>'channel' AS canal, a.ip_address, u.email FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id WHERE a.action IN ('LOGIN','LOGOUT','LOGIN_FAILED') ORDER BY a.sequence
+
+    action    | canal |  ip_address  |         email          
+--------------+-------+--------------+------------------------
+ LOGIN        |       |              | propietario@pos.test
+ LOGIN        | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGIN        | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGIN        | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGOUT       | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGIN_FAILED | WEB   | 127.0.0.1    | turno@pos.test
+ LOGIN        | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGOUT       | WEB   | 127.0.0.1    | propietario@pos.test
+ LOGIN_FAILED | WEB   | 127.0.0.1    | turno@pos.test
+ LOGIN        | WEB   | 203.0.113.50 | administrador@pos.test
+ LOGIN        | APP   | 127.0.0.1    | administrador@pos.test
+ LOGIN_FAILED | WEB   | 203.0.113.51 | administrador@pos.test
+(12 rows)
+
