@@ -72,8 +72,10 @@ export const listSelect = {
   store: { select: { id: true, name: true } },
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
+  user: { select: { id: true, name: true } },
   salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
   pendingSale: { select: { id: true } },
+  _count: { select: { saleItems: { where: { isDeleted: false } } } },
 } satisfies Prisma.SaleSelect;
 
 export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> & SaleBalance;
@@ -87,6 +89,10 @@ export interface SaleListFilters {
   to?: string | undefined;
   status?: SaleListStatus | undefined;
   storeId?: string | undefined;
+  customerId?: string | undefined;
+  search?: string | undefined;
+  minTotal?: number | undefined;
+  maxTotal?: number | undefined;
 }
 
 function statusWhere(status: SaleListStatus): Prisma.SaleWhereInput {
@@ -104,6 +110,28 @@ const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
         },
       }
     : {};
+
+const totalWhere = ({ minTotal, maxTotal }: SaleListFilters): Prisma.SaleWhereInput =>
+  minTotal !== undefined || maxTotal !== undefined
+    ? {
+        total: {
+          ...(minTotal !== undefined ? { gte: minTotal } : {}),
+          ...(maxTotal !== undefined ? { lte: maxTotal } : {}),
+        },
+      }
+    : {};
+
+function searchWhere(search: string | undefined): Prisma.SaleWhereInput {
+  if (!search) return {};
+  const contains = { contains: search, mode: 'insensitive' as const };
+  return {
+    OR: [
+      { saleNumber: contains },
+      { notes: contains },
+      { customer: { OR: [{ firstName: contains }, { lastName: contains }, { email: contains }] } },
+    ],
+  };
+}
 
 const NEWEST_FIRST: Prisma.SaleOrderByWithRelationInput[] = [{ saleDate: 'desc' }, { id: 'desc' }];
 
@@ -149,7 +177,13 @@ export async function listSales(
     db.sale.findMany({
       where: {
         ...scope,
-        AND: [dateWhere(filters), filters.status ? statusWhere(filters.status) : {}],
+        ...(filters.customerId ? { customerId: filters.customerId } : {}),
+        AND: [
+          dateWhere(filters),
+          filters.status ? statusWhere(filters.status) : {},
+          totalWhere(filters),
+          searchWhere(filters.search),
+        ],
       },
       select: listSelect,
       ...paging,
@@ -158,66 +192,12 @@ export async function listSales(
   return { data: data.map((sale) => ({ ...sale, ...balanceOf(sale) })), nextCursor };
 }
 
-export interface SaleSearchFilters {
-  storeId?: string | undefined;
-  customerId?: string | undefined;
-  userId?: string | undefined;
-  status?: SaleStatus | undefined;
-  dateFrom?: Date | undefined;
-  dateTo?: Date | undefined;
-  search?: string | undefined;
-  minAmount?: number | undefined;
-  maxAmount?: number | undefined;
-}
-
-function searchWhere(scope: Prisma.SaleWhereInput, filters: SaleSearchFilters): Prisma.SaleWhereInput {
-  const { customerId, userId, status, dateFrom, dateTo, search, minAmount, maxAmount } = filters;
-  const where: Prisma.SaleWhereInput = { ...scope };
-  if (customerId) where.customerId = customerId;
-  if (userId) where.userId = userId;
-  if (status) where.AND = statusWhere(status === 'PENDING' ? 'CREDIT' : status);
-  if (dateFrom || dateTo) {
-    where.saleDate = { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) };
-  }
-  if (minAmount !== undefined || maxAmount !== undefined) {
-    where.total = {
-      ...(minAmount !== undefined ? { gte: minAmount } : {}),
-      ...(maxAmount !== undefined ? { lte: maxAmount } : {}),
-    };
-  }
-  if (search) {
-    const contains = { contains: search, mode: 'insensitive' as const };
-    where.OR = [
-      { saleNumber: contains },
-      { notes: contains },
-      { customer: { OR: [{ firstName: contains }, { lastName: contains }, { email: contains }] } },
-    ];
-  }
-  return where;
-}
-
 export type SaleRecord<Include extends Prisma.SaleInclude> = Prisma.SaleGetPayload<{ include: Include }> & {
   overdue: boolean;
 };
 
 function withOverdue<Include extends Prisma.SaleInclude>(sale: Parameters<typeof isOverdue>[0]): SaleRecord<Include> {
   return { ...sale, overdue: isOverdue(sale) } as unknown as SaleRecord<Include>;
-}
-
-export async function findSales<Include extends Prisma.SaleInclude>(
-  db: SaleDb,
-  actor: Actor,
-  filters: SaleSearchFilters,
-  { include, includeDeleted = false, ...page }: PageRequest & { include: Include; includeDeleted?: boolean },
-): Promise<Page<SaleRecord<Include>>> {
-  const scope: Prisma.SaleWhereInput = {
-    ...saleScope(actor, filters.storeId),
-    isDeleted: includeDeleted && actor.role === 'OWNER' ? undefined : false,
-  };
-  const { data, nextCursor } = await salesAfterCursor(db, scope, page, (paging) =>
-    db.sale.findMany({ where: searchWhere(scope, filters), include, ...paging }),
-  );
-  return { data: data.map((sale) => withOverdue<Include>(sale)), nextCursor };
 }
 
 export async function findSaleRecord<Include extends Prisma.SaleInclude>(
@@ -235,12 +215,37 @@ export async function findSaleRecord<Include extends Prisma.SaleInclude>(
 export const saleDetailInclude = {
   store: { select: { id: true, name: true } },
   seller: { select: { id: true, name: true } },
-  customer: { select: { id: true, firstName: true, lastName: true } },
+  customer: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      document: true,
+      documentType: true,
+    },
+  },
   user: { select: { id: true, name: true } },
   pendingSale: { select: { id: true } },
   saleItems: {
     where: { isDeleted: false },
-    include: { product: { select: { id: true, name: true, sku: true } } },
+    include: {
+      product: {
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          image: true,
+          description: true,
+          volume: true,
+          alcoholGrade: true,
+          size: true,
+          color: true,
+          unitMeasure: { select: { abbreviation: true } },
+        },
+      },
+    },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
   salePayments: {

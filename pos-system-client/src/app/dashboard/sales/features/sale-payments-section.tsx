@@ -5,6 +5,7 @@ import { NumericFormat } from 'react-number-format';
 import { IconCreditCard, IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
 import { toast } from 'sonner';
 
+import type { Sale } from '@pos/dto-types';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useDeleteSalePayment } from '@/hooks/useSalePayments';
@@ -13,15 +14,7 @@ import { useStore } from '@/store';
 import { canManageSalePayments } from '@/lib/rbac';
 import { SalePaymentFormDialog, type EditablePayment } from './sale-payment-form-dialog';
 
-export interface SectionPayment {
-  id: string;
-  amount: number;
-  reference: string | null;
-  notes: string | null;
-  paymentDate: string | Date;
-  paymentMethod: { name: string; type: string };
-  shift: { status: string; openedById: string };
-}
+type SectionPayment = Sale['payments'][number];
 
 interface SalePaymentsSectionProps {
   saleId: string;
@@ -39,22 +32,6 @@ const money = (value: number) => (
     displayType="text"
   />
 );
-
-export const paymentLockReason = (
-  payment: Pick<SectionPayment, 'shift'>,
-  actor: { id?: string; role: string }
-): string | null => {
-  if (payment.shift.status === 'CLOSING') {
-    return 'Este turno está en cierre: sus abonos ya no se pueden modificar.';
-  }
-  if (payment.shift.status !== 'OPEN') {
-    return 'Este abono es de un turno cerrado y no se puede modificar. Registra la corrección en tu turno abierto.';
-  }
-  if (actor.role === 'ADMIN' && payment.shift.openedById !== actor.id) {
-    return 'Solo puedes modificar los abonos de tu propio turno abierto.';
-  }
-  return null;
-};
 
 export function SalePaymentsSection({
   saleId,
@@ -97,7 +74,7 @@ export function SalePaymentsSection({
 
   const handleDelete = async (payment: SectionPayment) => {
     try {
-      await deleteMutation.mutateAsync({ paymentId: payment.id });
+      await deleteMutation.mutateAsync({ saleId, paymentId: payment.id });
       toast.success('Abono eliminado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo eliminar el abono');
@@ -145,7 +122,7 @@ export function SalePaymentsSection({
       ) : (
         <ul className="flex flex-col gap-2">
           {payments.map((payment) => {
-            const lock = paymentLockReason(payment, { id: user?.id, role });
+            const lock = payment.lockReason;
             return (
               <li
                 key={payment.id}

@@ -87,6 +87,7 @@ function SalePaymentForm({
     try {
       if (payment) {
         await updateMutation.mutateAsync({
+          saleId,
           paymentId: payment.id,
           updateData: { amount, reference: reference || null, notes: notes || null },
         });

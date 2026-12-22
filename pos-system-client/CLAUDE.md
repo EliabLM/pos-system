@@ -78,8 +78,6 @@ src/
 │   ├── organization/  # Organization management actions
 │   ├── payment-methods/ # Payment methods actions
 │   ├── product/       # Product CRUD actions
-│   ├── sale/          # Sales transaction actions
-│   ├── sale-payment/  # Sale payment records actions
 │   ├── stock-movement/ # Inventory tracking actions
 │   ├── store/         # Store management actions
 │   ├── user/          # User management actions
@@ -345,8 +343,6 @@ The following server action modules are available:
 - `product` - Product CRUD with stock tracking
 - `payment-methods` - Payment method configuration
 - `customer` - Customer management
-- `sale` - Sales transactions
-- `sale-payment` - Sale payment records
 - `stock-movement` - Inventory movement tracking
 - `dashboard` - Dashboard analytics (KPIs, sales by period, cash status, top products, stock alerts)
 
@@ -399,8 +395,8 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useProducts` - Product CRUD with stock
 - `useCustomers` - Customer management
 - `useUsers` - User administration
-- `useSales` - Sales transactions
-- `useSalePayments` - Payment records
+- `useSales` - Sales (list, detail, create, cancel) through `@pos/api-client` (`src/lib/api/sales.ts`), with an `Idempotency-Key` per attempt
+- `useSalePayments` - Abonos: add, correct and delete through the API, with an `Idempotency-Key`
 - `useStockMovement` - Inventory tracking
 - `useOrganizations` - Organization settings
 - `useDashboard` - Dashboard analytics (KPIs, sales data, top products, stock alerts)

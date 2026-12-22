@@ -64,9 +64,23 @@ export const saleRequestFields = z.strictObject({
     .default([]),
 });
 
+const saleLine = saleRequestFields.shape.items.element;
+
 const saleRequest = component(
   'CreateSaleRequest',
   saleRequestFields.extend({
+    storeId: z
+      .uuid()
+      .optional()
+      .describe('Tienda donde se vende; debe ser la del turno abierto propio. Sin ella, la de ese turno. El administrador solo la suya (403)'),
+    items: z
+      .array(
+        saleLine.extend({
+          unitMeasureId: z.uuid().nullish().describe('Unidad de medida en que se vende la línea, si se quiere guardar'),
+        }),
+      )
+      .min(1, 'La venta debe tener al menos un artículo')
+      .max(500),
     approveWithoutStock: z
       .boolean()
       .optional()
@@ -93,6 +107,8 @@ const summaryFields = {
   store: reference,
   seller: reference,
   customer: reference.nullable(),
+  createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
+  itemsCount: z.int().describe('Cuántas líneas de producto tiene'),
 };
 
 export const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
@@ -101,13 +117,21 @@ export const saleSchema = component(
   'Sale',
   z.object({
     ...summaryFields,
+    customer: reference
+      .extend({
+        email: z.string().nullable(),
+        phone: z.string().nullable(),
+        document: z.string().nullable(),
+        documentType: z.string().nullable(),
+      })
+      .nullable(),
+    subtotal: z.number().describe('Suma de las líneas antes de ajustes'),
     notes: z.string().nullable(),
     paid: z.number().describe('Lo que suman sus pagos'),
     shiftId: z.string(),
     cashInClosedShifts: z
       .number()
       .describe('Efectivo cobrado en turnos ya cerrados: lo que saldría como devolución al anularla; 0 si está anulada'),
-    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
     items: z.array(
       z.object({
         id: z.string(),
@@ -116,6 +140,17 @@ export const saleSchema = component(
         quantity: z.int(),
         unitPrice: z.number(),
         subtotal: z.number(),
+        product: z
+          .object({
+            image: z.string().nullable(),
+            description: z.string().nullable(),
+            unitMeasure: z.object({ abbreviation: z.string() }).nullable(),
+            volume: z.number().nullable(),
+            alcoholGrade: z.number().nullable(),
+            size: z.string().nullable(),
+            color: z.string().nullable(),
+          })
+          .describe('Lo que se muestra del producto, nunca su costo'),
       }),
     ),
     payments: z.array(
@@ -166,15 +201,25 @@ export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof sale
     id: sale.customer.id,
     name: `${sale.customer.firstName} ${sale.customer.lastName}`.trim(),
   },
+  createdBy: sale.user,
+  itemsCount: '_count' in sale ? sale._count.saleItems : sale.saleItems.length,
 });
 
 export const toSale = (sale: SaleDetail): SaleBody => ({
   ...toSummary(sale),
+  customer: sale.customer && {
+    id: sale.customer.id,
+    name: `${sale.customer.firstName} ${sale.customer.lastName}`.trim(),
+    email: sale.customer.email,
+    phone: sale.customer.phone,
+    document: sale.customer.document,
+    documentType: sale.customer.documentType,
+  },
+  subtotal: sale.subtotal.toNumber(),
   notes: sale.notes,
   paid: sale.paid.toNumber(),
   shiftId: sale.shiftId,
   cashInClosedShifts: sale.cashInClosedShifts.toNumber(),
-  createdBy: sale.user,
   items: sale.saleItems.map((item) => ({
     id: item.id,
     productId: item.productId,
@@ -182,6 +227,15 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     quantity: item.quantity,
     unitPrice: item.unitPrice.toNumber(),
     subtotal: item.subtotal.toNumber(),
+    product: {
+      image: item.product.image,
+      description: item.product.description,
+      unitMeasure: item.product.unitMeasure,
+      volume: item.product.volume,
+      alcoholGrade: item.product.alcoholGrade,
+      size: item.product.size,
+      color: item.product.color,
+    },
   })),
   payments: sale.salePayments.map((payment) => ({
     id: payment.id,
@@ -205,6 +259,15 @@ const listFilters = z.object({
     .optional()
     .describe('`PAID` pagadas, `CREDIT` a crédito (incluye las vencidas), `OVERDUE` vencidas, `CANCELLED` anuladas'),
   storeId: z.uuid().optional().describe('Solo las de esta tienda; el administrador solo puede pedir la suya'),
+  customerId: z.uuid().optional().describe('Solo las de este cliente'),
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .describe('Busca en el número de la venta, las notas y el nombre o correo del cliente, sin distinguir mayúsculas'),
+  minTotal: z.coerce.number().nonnegative().optional().describe('Total desde este monto, incluido'),
+  maxTotal: z.coerce.number().nonnegative().optional().describe('Total hasta este monto, incluido'),
 });
 
 const listQuery = pageQuerySchema.extend(listFilters.shape);
@@ -278,6 +341,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     return runIdempotent(prisma, actor, { key, operation: 'createSale', payload: input }, async (tx) => {
       const create = input.approveWithoutStock ? createSaleApprovingShortages : createSale;
       const { id } = await create(tx, actor, {
+        storeId: input.storeId,
         sellerId: input.sellerId,
         customerId: input.customerId,
         status: input.status === 'CREDIT' ? 'PENDING' : 'PAID',

@@ -1,9 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  addSalePayment,
-  updateSalePayment,
-  deleteSalePayment,
-} from '@/actions/sale-payment';
+import { useQueryClient } from '@tanstack/react-query';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
+import { api } from '@/lib/api/client';
+import { callSalesApi as call, toUpdateSalePaymentRequest } from '@/lib/api/sales';
 import { useStore } from '@/store';
 import type { SalePaymentInput, UpdateSalePaymentInput } from '@/actions/sale/sale.schemas';
 
@@ -12,110 +10,62 @@ interface AddSalePaymentParams {
   paymentData: SalePaymentInput;
 }
 
-interface UpdateSalePaymentParams {
+interface SalePaymentRef {
+  saleId: string;
   paymentId: string;
+}
+
+interface UpdateSalePaymentParams extends SalePaymentRef {
   updateData: UpdateSalePaymentInput;
 }
 
-export const useAddSalePayment = () => {
+const useRefreshSale = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ saleId, paymentData }: AddSalePaymentParams) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await addSalePayment(saleId, paymentData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['sale', variables.saleId],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ['sales', user?.organizationId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error agregando pago a la venta:', error);
-    },
-  });
+  return async (_data: unknown, { saleId }: { saleId: string }) => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['sale', saleId] }),
+      queryClient.invalidateQueries({ queryKey: ['sales', user?.organizationId] }),
+    ]);
+  };
 };
 
-export const useUpdateSalePayment = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
+export const useAddSalePayment = () =>
+  useIdempotentMutation(
+    ({ saleId, paymentData }: AddSalePaymentParams, key: string) =>
+      call(
+        api.POST('/api/v1/sales/{id}/payments', {
+          params: { path: { id: saleId }, header: { 'Idempotency-Key': key } },
+          body: {
+            paymentMethodId: paymentData.paymentMethodId,
+            amount: paymentData.amount,
+            reference: paymentData.reference,
+            notes: paymentData.notes,
+          },
+        }),
+      ),
+    { onSuccess: useRefreshSale() },
+  );
 
-  return useMutation({
-    mutationFn: async ({ paymentId, updateData }: UpdateSalePaymentParams) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
+export const useUpdateSalePayment = () =>
+  useIdempotentMutation(
+    ({ saleId, paymentId, updateData }: UpdateSalePaymentParams, key: string) =>
+      call(
+        api.PATCH('/api/v1/sales/{id}/payments/{paymentId}', {
+          params: { path: { id: saleId, paymentId }, header: { 'Idempotency-Key': key } },
+          body: toUpdateSalePaymentRequest(updateData),
+        }),
+      ),
+    { onSuccess: useRefreshSale() },
+  );
 
-      const response = await updateSalePayment(paymentId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data) => {
-      if (data?.saleId) {
-        queryClient.invalidateQueries({
-          queryKey: ['sale', data.saleId],
-        });
-      }
-
-      queryClient.invalidateQueries({
-        queryKey: ['sales', user?.organizationId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error actualizando pago de venta:', error);
-    },
-  });
-};
-
-export const useDeleteSalePayment = () => {
-  const queryClient = useQueryClient();
-  const user = useStore((state) => state.user);
-
-  return useMutation({
-    mutationFn: async ({ paymentId }: { paymentId: string }) => {
-      if (!user?.id) {
-        throw new Error('Usuario no autenticado');
-      }
-
-      const response = await deleteSalePayment(paymentId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data) => {
-      if (data?.saleId) {
-        queryClient.invalidateQueries({
-          queryKey: ['sale', data.saleId],
-        });
-      }
-
-      queryClient.invalidateQueries({
-        queryKey: ['sales', user?.organizationId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error eliminando pago de venta:', error);
-    },
-  });
-};
+export const useDeleteSalePayment = () =>
+  useIdempotentMutation(
+    ({ saleId, paymentId }: SalePaymentRef, key: string) =>
+      call(
+        api.DELETE('/api/v1/sales/{id}/payments/{paymentId}', {
+          params: { path: { id: saleId, paymentId }, header: { 'Idempotency-Key': key } },
+        }),
+      ),
+    { onSuccess: useRefreshSale() },
+  );

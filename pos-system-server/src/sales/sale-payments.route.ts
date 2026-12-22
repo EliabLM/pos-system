@@ -33,6 +33,10 @@ const abonoChange = component(
       amount: abonoAmount.optional().describe('No puede superar el saldo por cobrar'),
       reference: optionalText(255),
       notes: optionalText(2000),
+      paymentDate: z.iso
+        .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
+        .optional()
+        .describe('Fecha en que se recibió el abono'),
     })
     .refine((change) => Object.values(change).some((value) => value !== undefined), 'Envía lo que quieres cambiar'),
   'Lo que cambia de un abono; lo que no se envía se queda como está',
@@ -102,7 +106,10 @@ export const createSalePaymentRoutes = (actors: ActorResolver) => [
       actor,
       { key, operation: 'updateSalePayment', payload: { saleId: id, paymentId, ...input } },
       async (tx) => {
-        await updateSalePayment(tx, actor, { saleId: id, paymentId }, input);
+        await updateSalePayment(tx, actor, { saleId: id, paymentId }, {
+          ...input,
+          paymentDate: input.paymentDate === undefined ? undefined : new Date(input.paymentDate),
+        });
         return { status: 200 as const, body: await saleAfter(tx, actor, id) };
       },
     );

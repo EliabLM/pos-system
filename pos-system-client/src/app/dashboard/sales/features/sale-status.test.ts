@@ -16,3 +16,8 @@ test('los demás estados se muestran como están', () => {
     assert.equal(shownSaleStatus({ status, overdue: false }), status);
   }
 });
+
+test('una venta a crédito de la API se muestra Pendiente, o Vencida si ya venció', () => {
+  assert.equal(shownSaleStatus({ status: 'CREDIT', overdue: false }), 'PENDING');
+  assert.equal(shownSaleStatus({ status: 'CREDIT', overdue: true }), 'OVERDUE');
+});

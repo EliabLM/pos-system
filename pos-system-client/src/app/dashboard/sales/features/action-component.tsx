@@ -6,8 +6,7 @@ import {
   IconEye,
   IconBan,
 } from '@tabler/icons-react';
-import { Sale } from '@pos/core/prisma/browser';
-import type { Serialized } from '@/interfaces';
+import type { SaleSummary } from '@pos/dto-types';
 import Swal from 'sweetalert2';
 import { CANCEL_REASON_MAX_LENGTH } from '@pos/core/cancel-reason';
 import { toast } from 'sonner';
@@ -30,34 +29,8 @@ import {
 } from './cancel-sale-prompt';
 import { CancelSaleDialog } from './cancel-sale-dialog';
 
-type SaleWithRelations = Serialized<Sale> & {
-  user?: {
-    id: string;
-    username?: string | null;
-    email?: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-  };
-  store?: {
-    id: string;
-    name: string;
-  };
-  customer?: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  } | null;
-  saleItems?: unknown[];
-  salePayments?: unknown[];
-  _count?: {
-    saleItems: number;
-    salePayments: number;
-  };
-};
-
 interface SaleActionComponentProps {
-  item: SaleWithRelations;
+  item: SaleSummary;
 }
 
 export const SaleActionComponent = ({ item }: SaleActionComponentProps) => {

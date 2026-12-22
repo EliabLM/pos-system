@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import { businessDayStart } from '@pos/core/business-day';
 import { useSaleById } from '@/hooks/useSales';
 import { SalePaymentsSection } from './sale-payments-section';
 import { shownSaleStatus } from './sale-status';
@@ -194,7 +195,7 @@ export function SaleDetailDialog({
   }
 
   const statusBadge = getStatusBadge(shownSaleStatus(sale));
-  const totalItems = sale.saleItems.reduce(
+  const totalItems = sale.items.reduce(
     (sum, item) => sum + item.quantity,
     0
   );
@@ -215,7 +216,7 @@ export function SaleDetailDialog({
               <DialogDescription className="text-sm sm:text-base line-clamp-2">
                 Detalles completos de la transacción de venta
               </DialogDescription>
-              {sale.pendingSale && (
+              {sale.approvedWithoutStock && (
                 <Badge variant="outline">Aprobada sin stock</Badge>
               )}
             </div>
@@ -247,7 +248,7 @@ export function SaleDetailDialog({
                     <span>Tienda</span>
                   </div>
                   <p className="font-medium">
-                    {sale.store?.name || 'Sin tienda'}
+                    {sale.store.name}
                   </p>
                 </div>
                 <div className="space-y-1">
@@ -256,7 +257,7 @@ export function SaleDetailDialog({
                     <span>Vendedor</span>
                   </div>
                   <p className="font-medium">
-                    {sale.seller ? sale.seller.name : 'Sin vendedor'}
+                    {sale.seller.name}
                   </p>
                 </div>
                 <div className="space-y-1">
@@ -265,7 +266,7 @@ export function SaleDetailDialog({
                     <span>Registró la venta</span>
                   </div>
                   <p className="font-medium">
-                    {sale.user ? sale.user.name : 'Sin usuario'}
+                    {sale.createdBy.name}
                   </p>
                 </div>
                 <div className="space-y-1">
@@ -290,7 +291,7 @@ export function SaleDetailDialog({
                       <span>Fecha de Vencimiento</span>
                     </div>
                     <p className="font-medium">
-                      {new Date(sale.dueDate).toLocaleDateString('es-ES', {
+                      {businessDayStart(sale.dueDate).toLocaleDateString('es-ES', {
                         day: '2-digit',
                         month: 'long',
                         year: 'numeric',
@@ -316,7 +317,7 @@ export function SaleDetailDialog({
                       Nombre Completo
                     </p>
                     <p className="font-medium">
-                      {sale.customer.firstName} {sale.customer.lastName}
+                      {sale.customer.name}
                     </p>
                   </div>
                   {sale.customer.email && (
@@ -353,7 +354,7 @@ export function SaleDetailDialog({
               </h3>
 
               <div className="flex flex-col gap-3 sm:hidden">
-                {sale.saleItems.map((item) => (
+                {sale.items.map((item) => (
                   <div
                     key={item.id}
                     className="border rounded-lg p-3 space-y-3 bg-card"
@@ -363,13 +364,13 @@ export function SaleDetailDialog({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.product.image}
-                          alt={item.product.name}
+                          alt={item.productName}
                           className="size-12 rounded-md object-cover shrink-0"
                         />
                       )}
                       <div className="flex flex-col min-w-0 flex-1">
                         <span className="font-medium text-sm">
-                          {item.product.name}
+                          {item.productName}
                         </span>
                         {item.product.description && (
                           <span className="text-xs text-muted-foreground line-clamp-2">
@@ -457,7 +458,7 @@ export function SaleDetailDialog({
                 <Table loading={false} refreshing={isFetching}>
                   <SaleItemsHeader />
                   <TableBody columns={4}>
-                    {sale.saleItems.map((item) => (
+                    {sale.items.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -465,13 +466,13 @@ export function SaleDetailDialog({
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={item.product.image}
-                                alt={item.product.name}
+                                alt={item.productName}
                                 className="size-10 rounded-md object-cover"
                               />
                             )}
                             <div className="flex flex-col min-w-0">
                               <span className="font-medium">
-                                {item.product.name}
+                                {item.productName}
                               </span>
                               {item.product.description && (
                                 <span className="text-xs text-muted-foreground line-clamp-1">
@@ -556,7 +557,7 @@ export function SaleDetailDialog({
               saleId={sale.id}
               saleStatus={sale.status}
               saleTotal={sale.total}
-              payments={sale.salePayments}
+              payments={sale.payments}
             />
 
             <section className="space-y-2 sm:space-y-3">
