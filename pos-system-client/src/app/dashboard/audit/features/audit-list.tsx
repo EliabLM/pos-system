@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { IconLoader2 } from '@tabler/icons-react';
-import type { AuditEntry } from '@/actions/audit';
+import type { AuditEntry } from '@/lib/api/audit';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

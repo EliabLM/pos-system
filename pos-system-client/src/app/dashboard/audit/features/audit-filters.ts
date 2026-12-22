@@ -52,7 +52,7 @@ export function auditApiFilters({ theme, who, from, to }: AuditScreenFilters) {
   };
 }
 
-export function groupByDay<Entry extends { createdAt: Date }>(entries: Entry[]): { day: string; entries: Entry[] }[] {
+export function groupByDay<Entry extends { createdAt: Date | string }>(entries: Entry[]): { day: string; entries: Entry[] }[] {
   const groups: { day: string; entries: Entry[] }[] = [];
   for (const entry of entries) {
     const day = businessDayKey(new Date(entry.createdAt));
