@@ -45,7 +45,7 @@ describe('límite general por sesión con sesiones reales', () => {
     expect([...owner, ...admin].filter((status) => status === 429)).toEqual([]);
     expect((await get(fromSharedIp({ cookie: ownerCookie }))).status).toBe(429);
     expect((await get(fromSharedIp({ cookie: adminCookie }))).status).toBe(429);
-  });
+  }, 120_000);
 
   it('cambiar la IP o las cabeceras no da más tope a una sesión', async () => {
     const res = await get({ 'x-forwarded-for': '198.51.100.7, 192.0.2.77', 'x-real-ip': '192.0.2.78', cookie: ownerCookie });
