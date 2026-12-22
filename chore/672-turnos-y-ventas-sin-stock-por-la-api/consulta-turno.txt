@@ -1,0 +1,7 @@
+Consulta: SELECT u.name AS responsable, cr.name AS caja, s.status, s.base, s.counted_cash, s.expected_cash, s.difference, s.forced, s.closing_note FROM cash_shifts s JOIN users u ON u.id = s.opened_by_id JOIN cash_registers cr ON cr.id = s.cash_register_id WHERE u.email = 'turno@pos.test' ORDER BY s.opened_at
+
+ responsable |    caja     | status |   base    | counted_cash | expected_cash | difference | forced |      closing_note       
+-------------+-------------+--------+-----------+--------------+---------------+------------+--------+-------------------------
+ Tina Turnos | Caja turnos | CLOSED | 100000.00 |     98000.00 |      98000.00 |       0.00 | f      | Sobraron 98000 contados
+(1 row)
+
