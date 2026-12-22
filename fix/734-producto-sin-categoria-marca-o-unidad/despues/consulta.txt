@@ -1,0 +1,7 @@
+Consulta: SELECT name, sale_price, cost_price, category_id, brand_id, unit_measure_id FROM products WHERE name = 'Cuaderno sin referencias'
+
+           name           | sale_price | cost_price | category_id | brand_id | unit_measure_id 
+--------------------------+------------+------------+-------------+----------+-----------------
+ Cuaderno sin referencias |    3100.00 |    1000.00 |             |          | 
+(1 row)
+
