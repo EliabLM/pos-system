@@ -1,0 +1,7 @@
+Consulta: SELECT s.name, s.is_active, s.is_deleted FROM suppliers s WHERE s.name = 'Lácteos del Sur'
+
+      name       | is_active | is_deleted 
+-----------------+-----------+------------
+ Lácteos del Sur | t         | f
+(1 row)
+
