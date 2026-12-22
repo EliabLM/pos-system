@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCOP } from '@/lib/money';
 import {
   IconUser,
   IconMail,
@@ -294,7 +295,7 @@ export default function CustomerDetailSheet({
                           Total Gastado
                         </p>
                         <p className="text-xl sm:text-2xl font-bold">
-                          ${(statistics.totalSpent ?? 0).toLocaleString()}
+                          {formatCOP(statistics.totalSpent)}
                         </p>
                       </div>
                     </div>
@@ -310,14 +311,7 @@ export default function CustomerDetailSheet({
                           Compra Promedio
                         </p>
                         <p className="text-xl sm:text-2xl font-bold">
-                          $
-                          {(statistics.averagePurchase ?? 0).toLocaleString(
-                            'es-CO',
-                            {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 0,
-                            }
-                          )}
+                          {formatCOP(statistics.averagePurchase)}
                         </p>
                       </div>
                     </div>
@@ -396,7 +390,7 @@ export default function CustomerDetailSheet({
                         </div>
                         <div className="text-right shrink-0">
                           <p className="font-bold text-sm sm:text-base">
-                            ${Number(sale.total ?? 0).toLocaleString()}
+                            {formatCOP(sale.total)}
                           </p>
                           <Badge
                             variant={

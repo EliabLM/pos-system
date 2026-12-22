@@ -34,7 +34,7 @@ const CategoriesList = () => {
                 <span className='hidden @[540px]/card:block'>
                   Listado de todas las categorías
                 </span>
-                <span className='@[540px]/card:hidden'>Last 3 months</span>
+                <span className='@[540px]/card:hidden'>Listado de categorías</span>
               </CardDescription>
 
               <CardAction>
