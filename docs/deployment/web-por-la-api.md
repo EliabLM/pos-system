@@ -37,3 +37,11 @@ Primer paso del spec 7 (#666, [ADR 0068](../adr/0068-la-web-entra-por-la-api-con
 5. Comprobar en la Bitácora que un inicio de sesión en la web sale con canal Web y la IP de quien entró, no la del contenedor de la web, y que el log de la API no muestra «Rate limiting could not determine a client IP».
 
 Vuelta atrás: volver a la imagen anterior de la web y de la API. La columna `channel` puede quedarse; la versión anterior no la lee. Todos tendrían que iniciar sesión otra vez.
+
+## Compras, inventario y gastos (#673)
+
+Segundo módulo de la web que pasa a la API. Los hooks `usePurchases`, `useStockMovement` y `useExpenses` llaman a `/api/v1/purchases`, `/stock-movements`, `/expenses` y `/expense-categories` con `@pos/api-client`; las server actions de esos tres módulos y sus pruebas de base y de acceso se borraron. Crear y recibir una compra, registrar una Entrada, Salida o Ajuste y registrar un gasto mandan su `Idempotency-Key`.
+
+- **La API ganó lo que la web usaba:** `GET /stock-movements?page=` salta a una página por su número (la tabla de la web tiene primera y última página), el movimiento trae el SKU, la imagen y el correo de quien lo registró, y la compra trae los datos de contacto del proveedor y `updatedAt`. Cambios aditivos al contrato.
+- **Despliegue (Ops):** API primero, luego la web. No hay migración ni variables nuevas. Una web nueva con la API anterior no muestra la lista de movimientos paginada ni el detalle de una compra completo.
+
