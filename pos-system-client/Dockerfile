@@ -51,6 +51,9 @@ RUN pnpm install --frozen-lockfile --filter pos-system-client...
 # ---- stage 2: build ----
 FROM deps AS builder
 WORKDIR /app/pos-system-client
+COPY packages/dto-types /app/packages/dto-types
+COPY packages/api-client /app/packages/api-client
+RUN pnpm --filter @pos/dto-types build && pnpm --filter @pos/api-client build
 COPY pos-system-client/ ./
 # Regenera el cliente Prisma, compila el núcleo y compila Next.
 RUN pnpm build

@@ -7,7 +7,6 @@ const SRC = new URL('../src', import.meta.url).pathname;
 const CORE_SRC = new URL('../../packages/core/src', import.meta.url).pathname;
 
 const ALLOWED = {
-  'actions/auth/getCurrentUser.ts': 'vista del usuario de la sesión, filtrada por su id',
   'lib/auth/invitation-view.ts': 'enlace público de invitación, por su id secreto',
   'core/adapters/auth/actor.ts': 'resuelve la organización del actor',
   'core/adapters/auth/auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',

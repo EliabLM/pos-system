@@ -36,6 +36,7 @@ function setup(
       signInMaxAttempts: MAX_ATTEMPTS,
       signUpMaxAttempts: opts.signUpMaxAttempts,
       generateId: 'uuid',
+      channelOf: () => 'WEB',
       canSignIn: async (userId) => denials[userId] ?? null,
       activeOrganizationFor: async (userId) =>
         (db.membership.find((m) => m.userId === userId)?.organizationId as string | undefined) ?? null,

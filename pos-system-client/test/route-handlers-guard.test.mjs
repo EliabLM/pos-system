@@ -10,10 +10,9 @@ const GUARDS = new Set(['getActor', 'requireActor']);
 const HTTP_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 const PUBLIC = {
-  'api/auth/[...all]/route.ts': {
-    GET: 'Better Auth (get-session y similares): cada endpoint valida la cookie',
-    POST: 'Better Auth (sign-in, sign-up, sign-out): credenciales, sesión y límite de intentos',
-  },
+  'api/[...path]/route.ts': Object.fromEntries(
+    [...HTTP_METHODS].map((method) => [method, 'reenvío a la API (#669, ADR 0068): la API valida la sesión de cada petición']),
+  ),
   'api/images/[...key]/route.ts': {
     GET: 'imágenes de producto con clave aleatoria; ver docs/deployment/imagenes-producto.md',
   },

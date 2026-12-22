@@ -25,12 +25,11 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { getCurrentUser } from '@/actions/auth';
 import { authClient } from '@/lib/auth/auth-client';
 import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage } from '@/lib/auth/auth-messages';
+import { fetchCurrentUser } from '@/lib/api/current-user';
 import { useStore } from '@/store';
-import { User } from '@/interfaces';
 import { loginSchema, type LoginFormData } from './login-schema';
 
 export function LoginForm({
@@ -73,13 +72,16 @@ export function LoginForm({
         return;
       }
 
-      const current = await getCurrentUser();
-      const user = current.status === 200 ? current.data?.user : undefined;
-      if (user) setUser(user as unknown as User);
+      const current = await fetchCurrentUser();
+      if (current.status === 'unauthenticated') {
+        toast.error(authErrorMessage(null));
+        return;
+      }
+      if (current.status === 'ok') setUser(current.user);
 
       toast.success('Inicio de sesión exitoso');
 
-      window.location.href = returnTo ?? (user?.organizationId ? '/dashboard' : '/onboarding');
+      window.location.href = returnTo ?? (current.status === 'ok' ? '/dashboard' : '/onboarding');
     } catch (error) {
       if (error && typeof error === 'object' && 'digest' in error) {
         throw error;

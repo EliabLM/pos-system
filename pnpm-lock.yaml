@@ -270,9 +270,15 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.10
         version: 7.0.10(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(effect@3.22.4)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(yup@1.7.1)(zod@4.6.7)
+      '@pos/api-client':
+        specifier: workspace:*
+        version: link:../packages/api-client
       '@pos/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@pos/dto-types':
+        specifier: workspace:*
+        version: link:../packages/dto-types
       '@prisma/client':
         specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3)

@@ -174,13 +174,10 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 |----------|----------|
 | `DATABASE_URL` | Conexión a Postgres como `pos_app` (runtime) |
 | `DIRECT_URL` | Misma conexión para Prisma (sin pooler) |
-| `BETTER_AUTH_SECRET` | Firma de cookies de sesión (≥ 32 caracteres) |
-| `BETTER_AUTH_URL` | Origen público real (`https://…`); sin él no arranca en producción |
+| `API_INTERNAL_URL` | Dirección interna de la API (`http://<servicio>:3001`): la web le reenvía `/api/*` (#669, [`web-por-la-api.md`](./web-por-la-api.md)). Sin ella nadie inicia sesión |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas sigue con el volumen, como antes ([`imagenes-producto.md`](./imagenes-producto.md)) |
 | `UPLOADS_DIR` | `/app/uploads` (volumen de imágenes de antes de #347): con el bucket, solo para leer lo que no se copió. Se quita al retirar el volumen |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida (por defecto 5) |
-| `NEXT_PUBLIC_API_URL` | Todavía sin uso: la web no llama a la API |
-| `HTTPS_ENABLED` | Sin definir en producción (Better Auth marca la cookie `Secure`) |
 | `PORT` / `HOSTNAME` | `3000` / `0.0.0.0` |
 
 **server**
@@ -189,16 +186,16 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 |----------|----------|
 | `DATABASE_URL` | Conexión con el rol `pos_app` (sesiones, `/me` y readiness) |
 | `DIRECT_URL` | Si está definida, también con `pos_app`; nunca con el migrador ni el superusuario |
-| `BETTER_AUTH_SECRET` | El **mismo** valor que el client: comparten las sesiones. Sin él no arranca |
+| `BETTER_AUTH_SECRET` | Firma de las cookies de sesión (≥ 32 caracteres); desde #669 la única Better Auth es la de la API. Sin él no arranca |
 | `BETTER_AUTH_URL` | `https://api.posagil.com`, el origen público de la API. Sin él no arranca |
-| `WEB_URL` | `https://pos.posagil.com`, el origen público de la web: sin bucket, la API arma con él las URL de imagen de producto (#291). Sin él no arranca |
+| `WEB_URL` | `https://pos.posagil.com`, el origen público de la web: origen de confianza de Better Auth y canal Web de las sesiones que se inician ahí (#669); sin bucket, la API arma con él las URL de imagen de producto (#291). Sin él no arranca |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas responde 503 a subir y servir imágenes y avisa en el log ([`imagenes-producto.md`](./imagenes-producto.md)) |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida de imágenes (por defecto 5) |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
 
 - **No se define `BETTER_AUTH_TRUSTED_ORIGINS`.** La API ya confía en su propio
-  origen y en el esquema de la app móvil; ningún otro origen la consume.
+  origen, en el de la web (`WEB_URL`) y en el esquema de la app móvil.
 - **`JWT_SECRET` ya no existe** (se quitó en #242). Si queda en el recurso, se
   borra.
 

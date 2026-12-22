@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
+import { SESSION_COOKIE_PREFIX } from '@pos/core/session-cookie';
 
-const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/invitacion/', '/api/health', '/api/ready'];
+const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/api/v1/', '/invitacion/', '/api/health', '/api/ready'];
 
 const isPublicRoute = (pathname: string) => PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
 
@@ -13,7 +14,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!getSessionCookie(request)) {
+  if (!getSessionCookie(request, { cookiePrefix: SESSION_COOKIE_PREFIX })) {
     const loginUrl = new URL('/auth/login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);

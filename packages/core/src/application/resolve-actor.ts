@@ -10,10 +10,10 @@ import { openTenantScope } from './tenant-context.js';
 export interface SessionIdentity {
   userId: string;
   activeOrganizationId: string | null;
+  channel: EntryChannel;
 }
 
 export interface ActorPorts {
-  channel?: EntryChannel | undefined;
   readSession: (headers: Headers) => Promise<SessionIdentity | null>;
   isActiveUser: (userId: string) => Promise<boolean>;
   findActiveMembership: (
@@ -54,9 +54,9 @@ export function buildActorResolver(ports: ActorPorts) {
 
   async function getActor(headers: HeadersSource): Promise<Actor> {
     const tenant = openTenantScope();
-    const { userId, activeOrganizationId } = await requireActiveSession(headers);
+    const { userId, activeOrganizationId, channel } = await requireActiveSession(headers);
     const actor = await actorOf(tenant, userId, activeOrganizationId);
-    return ports.channel ? { ...actor, channel: { kind: ports.channel } } : actor;
+    return { ...actor, channel: { kind: channel } };
   }
 
   async function getConnectionActor(identity: { userId: string; organizationId: string }): Promise<Actor> {

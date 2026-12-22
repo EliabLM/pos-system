@@ -1,6 +1,6 @@
 # La web entra por la API con un reenvío y una sola sesión
 
-> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill del spec 7 (#666). Se implementa en el primer ticket de ese spec.
+> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill del spec 7 (#666). Implementada en #669 ([web-por-la-api.md](../deployment/web-por-la-api.md)).
 > **Aplica a:** el inicio de sesión de la web y de la API, el servidor Next de la web y `auth/` de la API y del núcleo. Complementa [0036](./0036-la-api-tiene-su-propia-cookie.md).
 
 La web deja las server actions y pasa a la API ([0002](./0002-nucleo-unico-con-dos-entradas.md)). Hoy cada una tiene su Better Auth, sobre las mismas tablas, pero con cookies distintas, y la API no acepta la cookie de la web ni tiene CORS ([0036](./0036-la-api-tiene-su-propia-cookie.md)). La web tenía que poder llamar a la API sin abrir esa puerta.

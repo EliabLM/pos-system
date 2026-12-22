@@ -1,7 +1,7 @@
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { MembershipStatus } from '../../generated/prisma/enums.js';
-import type { EntryChannel } from '../../domain/actor.js';
+import { sessionChannel, type EntryChannel } from '../../domain/actor.js';
 import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
@@ -12,14 +12,16 @@ import { createOwnSeller, ensureOwnSellers } from '../prisma/own-seller.js';
 import {
   assertAuthEnv,
   buildAuthOptions,
+  channelFromOrigin,
   secureCookiesFromEnv,
+  type AcceptedInvitation,
   type AuthSessionInfo,
   type FailedSignIn,
   type SignInDenial,
 } from './options.js';
 
 export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
-  channel: EntryChannel;
+  webOrigins?: readonly string[];
   plugins: Plugins;
   cookiePrefix?: string;
   trustedOrigins?: string[];
@@ -43,7 +45,7 @@ function signUpMaxAttempts(): number | undefined {
 export const SUSPENDED_MEMBERSHIP_MESSAGE =
   'Su acceso a la organización fue suspendido. Por favor contacte al propietario';
 
-async function canSignIn(channel: EntryChannel, userId: string): Promise<SignInDenial | null> {
+async function canSignIn(userId: string, channel: EntryChannel): Promise<SignInDenial | null> {
   const user = await systemDb.user.findUnique({
     where: { id: userId },
     select: {
@@ -88,12 +90,13 @@ async function activeOrganizationFor(userId: string): Promise<string | null> {
   return membership?.organizationId ?? null;
 }
 
-async function auditSession(channel: EntryChannel, event: 'auth.login' | 'auth.logout', session: AuthSessionInfo) {
+async function auditSession(event: 'auth.login' | 'auth.logout', session: AuthSessionInfo) {
   const organizationId =
     typeof session.activeOrganizationId === 'string'
       ? session.activeOrganizationId
       : await activeOrganizationFor(session.userId).catch(() => null);
-  await auditSafely(systemDb, { userId: session.userId, organizationId, channel: { kind: channel } }, event, {
+  const channel = { kind: sessionChannel(session.channel) };
+  await auditSafely(systemDb, { userId: session.userId, organizationId, channel }, event, {
     targetType: 'session',
     targetId: session.id,
     ipAddress: session.ipAddress || null,
@@ -111,7 +114,7 @@ async function organizationOfAttempt(userId: string): Promise<string | null> {
   return membership?.organizationId ?? null;
 }
 
-async function recordFailedSignIn(channel: EntryChannel, attempt: FailedSignIn) {
+async function recordFailedSignIn(attempt: FailedSignIn) {
   try {
     const user = await systemDb.user.findFirst({
       where: { email: attempt.email.trim().toLowerCase() },
@@ -121,7 +124,7 @@ async function recordFailedSignIn(channel: EntryChannel, attempt: FailedSignIn) 
     const organizationId = user ? await organizationOfAttempt(user.id) : null;
     await auditSafely(
       systemDb,
-      { userId: user?.id ?? null, organizationId, channel: { kind: channel } },
+      { userId: user?.id ?? null, organizationId, channel: { kind: attempt.channel } },
       'auth.login_failed',
       {
         targetType: 'user',
@@ -152,18 +155,7 @@ async function canAcceptInvitation({
   return null;
 }
 
-async function recordAcceptedInvitation(
-  channel: EntryChannel,
-  {
-    memberId,
-    invitationId,
-    inviterId,
-  }: {
-    memberId: string;
-    invitationId: string;
-    inviterId: string;
-  },
-) {
+async function recordAcceptedInvitation({ memberId, invitationId, inviterId, channel }: AcceptedInvitation) {
   const accepted = await systemDb.$transaction(async (tx) => {
     const membership = await tx.membership.update({
       where: { id: memberId },
@@ -194,7 +186,7 @@ async function recordAcceptedInvitation(
 }
 
 export function createAuth<Plugins extends BetterAuthPlugin[]>({
-  channel,
+  webOrigins = [],
   plugins,
   cookiePrefix,
   trustedOrigins,
@@ -211,13 +203,14 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     signInMaxAttempts: signInMaxAttempts(),
     signUpMaxAttempts: signUpMaxAttempts(),
     generateId: false,
-    canSignIn: (userId) => canSignIn(channel, userId),
+    channelOf: channelFromOrigin(webOrigins),
+    canSignIn,
     activeOrganizationFor,
     canAcceptInvitation,
-    onInvitationAccepted: (invitation) => recordAcceptedInvitation(channel, invitation),
-    onSessionCreated: (session) => auditSession(channel, 'auth.login', session),
-    onSignOut: (session) => auditSession(channel, 'auth.logout', session),
-    onSignInFailed: (attempt) => recordFailedSignIn(channel, attempt),
+    onInvitationAccepted: recordAcceptedInvitation,
+    onSessionCreated: (session) => auditSession('auth.login', session),
+    onSignOut: (session) => auditSession('auth.logout', session),
+    onSignInFailed: recordFailedSignIn,
   });
 
   const auth = betterAuth({
@@ -227,5 +220,5 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     disabledPaths: [PASSWORD_CHANGE_PATH, ...(disabledPaths ?? [])],
     plugins: [...options.plugins, problemContentType, ...plugins],
   });
-  return Object.assign(auth, { entryChannel: channel });
+  return auth;
 }

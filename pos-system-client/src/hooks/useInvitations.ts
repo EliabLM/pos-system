@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cancelInvitation, createInvitation, getPendingInvitations } from '@/actions/invitation';
+import { unwrap } from '@pos/api-client';
+import { getPendingInvitations } from '@/actions/invitation';
+import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
 
 export const usePendingInvitations = () => {
@@ -25,11 +27,8 @@ export const useCreateInvitation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ email, storeId }: CreateInvitationInput) => {
-      const response = await createInvitation({ email, storeId });
-      if (response.status !== 201 || !response.data) throw new Error(response.message);
-      return response.data;
-    },
+    mutationFn: ({ email, storeId }: CreateInvitationInput) =>
+      unwrap(api.POST('/api/v1/invitations', { body: { email, storeId } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations'] }),
   });
 };
@@ -39,8 +38,7 @@ export const useCancelInvitation = () => {
 
   return useMutation({
     mutationFn: async (invitationId: string) => {
-      const response = await cancelInvitation(invitationId);
-      if (response.status !== 200) throw new Error(response.message);
+      await unwrap(api.DELETE('/api/v1/invitations/{id}', { params: { path: { id: invitationId } } }));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations'] }),
   });

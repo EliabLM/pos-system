@@ -2,6 +2,8 @@
 
 Desde #19 el client usa Better Auth. Esto es lo que hay que configurar y revisar al desplegarlo (Coolify, #24).
 
+> **Desde #669 la única Better Auth es la de la API.** La web inicia sesión a través de su reenvío de `/api/*` y ya no usa las variables de abajo: ver [web-por-la-api.md](./web-por-la-api.md). Esta página queda por la sección de la API y la de la IP del cliente.
+
 ## Variables del client
 
 | Variable | Obligatoria | Para qué |
@@ -17,8 +19,8 @@ Sin `BETTER_AUTH_URL` o sin `BETTER_AUTH_SECRET`, el servidor no arranca en prod
 Monta el mismo Better Auth en `/api/auth`, sobre la misma base. Necesita `BETTER_AUTH_SECRET` (el **mismo** que el client) y `BETTER_AUTH_URL` (el origen público de la API); sin ellas no arranca en producción.
 
 - Necesita además `WEB_URL`: el origen público de la web (`https://pos.posagil.com`), que sirve las imágenes de producto. La API devuelve la URL absoluta de cada imagen a partir de él (#291). Es obligatoria en producción: sin ella no arranca. En local vale `http://localhost:3000`.
-- Su cookie se llama `pos-api.session_token` (`__Secure-pos-api.session_token` con https). `/api/v1` no acepta la cookie de la web.
-- Confía además en el esquema de la app móvil, `possystemapp://`.
+- Su cookie se llama `pos-api.session_token` (`__Secure-pos-api.session_token` con https). Desde #669 es también la de la web, en su dominio.
+- Confía además en el esquema de la app móvil, `possystemapp://`, y en `WEB_URL`.
 - Borrar la sesión en la base (cambio de contraseña desde la web, por ejemplo) la cierra también en la API.
 - El límite de intentos es el mismo de abajo, con un contador propio del proceso de la API.
 

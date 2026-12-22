@@ -27,6 +27,14 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useStore } from '@/store';
+import { authClient } from '@/lib/auth/auth-client';
+
+interface SessionAccount {
+  isActive?: unknown;
+  emailVerified?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+}
 
 interface UserProfileModalProps {
   open: boolean;
@@ -38,6 +46,9 @@ export function UserProfileModal({
   onOpenChange,
 }: UserProfileModalProps) {
   const user = useStore((state) => state.user);
+  const { data: session } = authClient.useSession();
+  const account: SessionAccount = session?.user ?? {};
+  const isActive = account.isActive !== false;
 
   const getUserInitials = (): string => {
     if (!user?.name) return 'U';
@@ -151,15 +162,15 @@ export function UserProfileModal({
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Estado</span>
                 <Badge
-                  variant={user.isActive ? 'default' : 'destructive'}
+                  variant={isActive ? 'default' : 'destructive'}
                   className="gap-1"
                 >
-                  {user.isActive ? (
+                  {isActive ? (
                     <IconCircleCheck className="h-3 w-3" />
                   ) : (
                     <IconCircleX className="h-3 w-3" />
                   )}
-                  {user.isActive ? 'Activo' : 'Inactivo'}
+                  {isActive ? 'Activo' : 'Inactivo'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
@@ -167,15 +178,15 @@ export function UserProfileModal({
                   Email Verificado
                 </span>
                 <Badge
-                  variant={user.emailVerified ? 'default' : 'outline'}
+                  variant={account.emailVerified ? 'default' : 'outline'}
                   className="gap-1"
                 >
-                  {user.emailVerified ? (
+                  {account.emailVerified ? (
                     <IconCircleCheck className="h-3 w-3" />
                   ) : (
                     <IconCircleX className="h-3 w-3" />
                   )}
-                  {user.emailVerified ? 'Verificado' : 'No verificado'}
+                  {account.emailVerified ? 'Verificado' : 'No verificado'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
@@ -184,7 +195,7 @@ export function UserProfileModal({
                   Fecha de Creación
                 </span>
                 <span className="text-sm font-medium">
-                  {formatDate(user.createdAt)}
+                  {formatDate(account.createdAt)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -193,7 +204,7 @@ export function UserProfileModal({
                   Última Actualización
                 </span>
                 <span className="text-sm font-medium">
-                  {formatDate(user.updatedAt)}
+                  {formatDate(account.updatedAt)}
                 </span>
               </div>
             </div>

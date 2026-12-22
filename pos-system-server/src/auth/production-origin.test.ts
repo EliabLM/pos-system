@@ -14,13 +14,18 @@ const { createApiAuth } = await import('./auth.js');
 const { createApp } = await import('../app.js');
 
 describe('orígenes de confianza en producción', () => {
-  it('son solo el de la API y el esquema de la app', async () => {
+  it('son solo el de la API, el de la web y el esquema de la app', async () => {
     const { trustedOrigins } = await createApiAuth({
       baseURL: 'https://api.pos.test',
+      webUrl: 'https://pos.pos.test/',
       resource: 'https://api.pos.test/mcp',
     }).$context;
 
-    expect([...new Set(trustedOrigins)].sort()).toEqual(['https://api.pos.test', 'possystemapp://']);
+    expect([...new Set(trustedOrigins)].sort()).toEqual([
+      'https://api.pos.test',
+      'https://pos.pos.test',
+      'possystemapp://',
+    ]);
   });
 
   it('Expo Go no puede cerrar una sesión', async () => {

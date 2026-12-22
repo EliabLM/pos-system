@@ -3715,6 +3715,7 @@ export const SessionScalarFieldEnum = {
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
   deviceId: 'deviceId',
+  channel: 'channel',
   lastActivityAt: 'lastActivityAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -4499,6 +4500,20 @@ export type EnumCashShiftStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$
  * Reference to a field of type 'CashShiftStatus[]'
  */
 export type ListEnumCashShiftStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CashShiftStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SessionChannel'
+ */
+export type EnumSessionChannelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SessionChannel'>
+    
+
+
+/**
+ * Reference to a field of type 'SessionChannel[]'
+ */
+export type ListEnumSessionChannelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SessionChannel[]'>
     
 
 

@@ -19,7 +19,7 @@ function request(pathname, cookie) {
   return { url: url.toString(), nextUrl: url, headers };
 }
 
-const SESSION = 'better-auth.session_token=abc.signature';
+const SESSION = 'pos-api.session_token=abc.signature';
 
 test('middleware: con cookie de sesión deja pasar sin añadir cabeceras x-user-* ni reenviar las del cliente', async () => {
   const res = await middleware(request('/dashboard/sales', SESSION));
@@ -43,6 +43,17 @@ test('middleware: sin cookie, las rutas protegidas redirigen al login con la rut
   }
   const old = await middleware(request('/dashboard', 'auth-token=jwt-viejo'));
   assert.equal(old.kind, 'redirect', 'la cookie del JWT anterior ya no cuenta');
+});
+
+test('middleware: la cookie de la Better Auth que tenía la web ya no cuenta; solo la de la API (#669)', async () => {
+  const res = await middleware(request('/dashboard', 'better-auth.session_token=abc.signature'));
+  assert.equal(res.kind, 'redirect');
+});
+
+test('middleware: /api/v1/* pasa sin cookie al reenvío; la API responde 401 por su cuenta (#669)', async () => {
+  for (const path of ['/api/v1/me', '/api/v1/products']) {
+    assert.equal((await middleware(request(path))).kind, 'next', path);
+  }
 });
 
 test('middleware: login, registro y /api/auth/* son públicos', async () => {

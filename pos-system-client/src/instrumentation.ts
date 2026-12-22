@@ -1,5 +1,5 @@
-import { assertAuthEnv } from '@pos/core/auth/env';
+import { assertApiEnv } from '@/lib/api/forward';
 
 export function register() {
-  assertAuthEnv(process.env);
+  assertApiEnv(process.env);
 }

@@ -1,12 +1,12 @@
 import { headers } from 'next/headers';
 import { createActorResolver } from '@pos/core/actor';
 import { ActorError, type Actor, type ActorRole, type BlockedMembershipReason } from '@pos/core/actor-error';
-import { auth } from './better-auth';
+import { apiSession } from './api-session';
 
 export { ActorError, type ActorErrorCode } from '@pos/core/actor-error';
 export type { Actor, ActorRole, BlockedMembershipReason };
 
-const actors = createActorResolver(auth);
+const actors = createActorResolver(apiSession);
 
 export const requireSessionUserId = (): Promise<string> => actors.requireSessionUserId(headers());
 

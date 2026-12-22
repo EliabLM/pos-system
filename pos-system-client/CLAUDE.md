@@ -117,7 +117,7 @@ src/
 ├── lib/              # Utility functions
 │   ├── auth/         # Authentication utilities
 │   │   ├── actor.ts        # getActor/requireActor: web entry of the core's actor
-│   │   ├── better-auth.ts  # Better Auth instance of the web (config in @pos/core)
+│   │   ├── api-session.ts  # reads the session from the API's get-session
 │   │   ├── auth-client.ts  # Browser client (signIn, signUp)
 │   │   └── auth-messages.ts # Spanish messages for auth errors
 │   ├── rbac.ts       # Role-based access control
@@ -277,10 +277,10 @@ The system includes comprehensive authentication tables:
 
 The custom JWT was replaced by Better Auth (email and password).
 
-- Endpoints `/api/auth/*` (`src/app/api/auth/[...all]/route.ts`); login and register call them from the browser with `authClient` so the per-IP attempt limit applies (5 per minute, `AUTH_SIGN_IN_MAX_ATTEMPTS`).
-- Sessions are rows in `sessions` (cookie `better-auth.session_token`, `__Secure-` prefix under HTTPS). Logout or deleting the row revokes the session at once (no cookie cache).
+- Since #669 (ADR 0068) the only Better Auth is the API's: `src/app/api/[...path]/route.ts` forwards `/api/*` to it (`API_INTERNAL_URL`); login and register call it from the browser with `authClient` through that forward so the per-IP attempt limit applies (5 per minute, `AUTH_SIGN_IN_MAX_ATTEMPTS` of the API).
+- Sessions are rows in `sessions` (cookie `pos-api.session_token`, `__Secure-` prefix under HTTPS), with the `channel` (WEB/APP) the API set at sign-in. Logout or deleting the row revokes the session at once (no cookie cache).
 - Passwords: bcrypt in `accounts.password` (provider `credential`). The user module (OWNER changes an ADMIN's password, never an owner's, #183) and the seed write that account directly.
-- Env: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `HTTPS_ENABLED`.
+- Env of the web: `API_INTERNAL_URL` (the `BETTER_AUTH_*` variables belong to the API now).
 
 ### Middleware and redirects
 
@@ -623,7 +623,7 @@ Helper functions for date formatting and manipulation using date-fns.
 
 Comprehensive authentication utilities:
 - `actor.ts` - `getActor()`/`requireActor({ roles })`: user, organization, role and store from the session (the only identity source for server actions), `actorErrorResponse()`, `requireOnboardingUser()`
-- `better-auth.ts` - Better Auth instance of the web (configuration in `@pos/core`, `packages/core/src/adapters/auth/`)
+- `api-session.ts` - reads the session (user, active organization, channel) from the API's `get-session`; `session.ts` - `signOut()` and the session person
 - `auth-client.ts` - Browser client; `auth-messages.ts` - Spanish error messages
 - Email and password validation: `@pos/core/validation`
 

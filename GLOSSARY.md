@@ -169,6 +169,10 @@ _Evitar_: categoría (a secas, que es de productos), rubro, concepto
 Lo que pasó en el negocio: cada cosa que alguien registró, cambió o borró, quién, cuándo, sobre qué y qué cambió (el antes y el después), además de cada exportación a Excel, la entrada, la salida y los intentos fallidos de entrar. Cada acción queda junto con su registro, o no queda ninguna de las dos, y lo registrado no se reescribe. Solo la ve el propietario, en la web y en la app.
 _Evitar_: auditoría (nombre anterior de la pantalla), log, historial
 
+**Canal**:
+Desde dónde se hizo algo: la web, la app o el asistente. El de la web y el de la app se fija al iniciar sesión, según desde dónde se entra, y vale para todo lo que se haga con esa sesión; ninguna petición lo cambia. La Bitácora lo muestra en cada registro.
+_Evitar_: origen, plataforma, dispositivo
+
 ### Más
 
 **Inicio**:

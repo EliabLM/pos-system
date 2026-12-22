@@ -67,6 +67,7 @@ docs/
 | Documento | Descripción |
 |-----------|-------------|
 | [estrategia-despliegue.md](./deployment/estrategia-despliegue.md) | Estrategia global: local (docker-compose) + producción (imágenes ARM64 en GHCR + Coolify + Postgres propio), publicación de la API, orden migrador → API → web, secretos y despliegue manual aprobado |
+| [web-por-la-api.md](./deployment/web-por-la-api.md) | La web entra por la API (#669): reenvío de `/api/*`, una sola Better Auth, canal Web/App en la sesión, IP real, `API_INTERNAL_URL` y orden de despliegue (todos inician sesión una vez) |
 | [auth-better-auth.md](./deployment/auth-better-auth.md) | Variables de Better Auth, cookie `Secure` e IP del cliente para el límite de intentos |
 | [docker-local.md](./deployment/docker-local.md) | Levantar el stack completo local con `docker compose up` (solo local) |
 | [docker-produccion.md](./deployment/docker-produccion.md) | Imágenes de producción (standalone, no root), health checks y servicio de migraciones |

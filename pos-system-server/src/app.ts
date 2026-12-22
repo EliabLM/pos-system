@@ -61,8 +61,10 @@ export function createApp(deps: AppDependencies = {}) {
   const checkDatabase = deps.checkDatabase ?? createDatabaseCheck(env.DATABASE_URL);
   const apiUrl = deps.apiUrl ?? env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`;
   const resource = new URL('/mcp', apiUrl).toString();
+  const webUrl = deps.webUrl ?? env.WEB_URL;
   const auth = createApiAuth({
     baseURL: apiUrl,
+    webUrl,
     resource,
     ...(deps.fetchClientMetadata ? { fetchClientMetadata: deps.fetchClientMetadata } : {}),
   });
@@ -74,7 +76,7 @@ export function createApp(deps: AppDependencies = {}) {
     actors,
     auth,
     checkDatabase,
-    webUrl: deps.webUrl ?? env.WEB_URL,
+    webUrl,
     apiUrl,
     imageStorage,
     maxImageUploadBytes: deps.maxImageUploadBytes ?? maxUploadBytes(),

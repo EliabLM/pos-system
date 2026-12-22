@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { getCurrentUser, logoutUser } from '@/actions/auth';
 import { authClient } from '@/lib/auth/auth-client';
+import { fetchCurrentUser } from '@/lib/api/current-user';
+import { signOut } from '@/lib/auth/session';
 import { authErrorMessage } from '@/lib/auth/auth-messages';
 import { clearZustandStorage } from '@/lib/logout-cleanup';
 import { useStore } from '@/store';
-import { User } from '@/interfaces';
 
 export function AcceptInvitation({ invitationId }: { invitationId: string }) {
   const setUser = useStore((state) => state.setUser);
@@ -22,8 +22,8 @@ export function AcceptInvitation({ invitationId }: { invitationId: string }) {
         toast.error(authErrorMessage(error));
         return;
       }
-      const current = await getCurrentUser();
-      if (current.status === 200 && current.data?.user) setUser(current.data.user as unknown as User);
+      const current = await fetchCurrentUser();
+      if (current.status === 'ok') setUser(current.user);
       toast.success('Invitación aceptada');
       window.location.href = '/dashboard';
     } finally {
@@ -41,15 +41,15 @@ export function AcceptInvitation({ invitationId }: { invitationId: string }) {
 export function SignOutAndRetry({ invitationId }: { invitationId: string }) {
   const [loading, setLoading] = useState(false);
 
-  const signOut = async () => {
+  const signOutAndRetry = async () => {
     setLoading(true);
-    await logoutUser();
+    await signOut();
     clearZustandStorage();
     window.location.href = `/auth/login?invitacion=${invitationId}`;
   };
 
   return (
-    <Button variant="outline" onClick={signOut} disabled={loading}>
+    <Button variant="outline" onClick={signOutAndRetry} disabled={loading}>
       Cerrar sesión y entrar con otro correo
     </Button>
   );

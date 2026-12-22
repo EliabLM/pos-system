@@ -33,6 +33,7 @@ export type SessionMinAggregateOutputType = {
   ipAddress: string | null
   userAgent: string | null
   deviceId: string | null
+  channel: $Enums.SessionChannel | null
   lastActivityAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -47,6 +48,7 @@ export type SessionMaxAggregateOutputType = {
   ipAddress: string | null
   userAgent: string | null
   deviceId: string | null
+  channel: $Enums.SessionChannel | null
   lastActivityAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -61,6 +63,7 @@ export type SessionCountAggregateOutputType = {
   ipAddress: number
   userAgent: number
   deviceId: number
+  channel: number
   lastActivityAt: number
   createdAt: number
   updatedAt: number
@@ -77,6 +80,7 @@ export type SessionMinAggregateInputType = {
   ipAddress?: true
   userAgent?: true
   deviceId?: true
+  channel?: true
   lastActivityAt?: true
   createdAt?: true
   updatedAt?: true
@@ -91,6 +95,7 @@ export type SessionMaxAggregateInputType = {
   ipAddress?: true
   userAgent?: true
   deviceId?: true
+  channel?: true
   lastActivityAt?: true
   createdAt?: true
   updatedAt?: true
@@ -105,6 +110,7 @@ export type SessionCountAggregateInputType = {
   ipAddress?: true
   userAgent?: true
   deviceId?: true
+  channel?: true
   lastActivityAt?: true
   createdAt?: true
   updatedAt?: true
@@ -192,6 +198,7 @@ export type SessionGroupByOutputType = {
   ipAddress: string | null
   userAgent: string | null
   deviceId: string | null
+  channel: $Enums.SessionChannel
   lastActivityAt: Date
   createdAt: Date
   updatedAt: Date
@@ -227,6 +234,7 @@ export type SessionWhereInput = {
   ipAddress?: Prisma.StringNullableFilter<"Session"> | string | null
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   deviceId?: Prisma.StringNullableFilter<"Session"> | string | null
+  channel?: Prisma.EnumSessionChannelFilter<"Session"> | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Session"> | Date | string
@@ -245,6 +253,7 @@ export type SessionOrderByWithRelationInput = {
   ipAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   deviceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  channel?: Prisma.SortOrder
   lastActivityAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -266,6 +275,7 @@ export type SessionWhereUniqueInput = Prisma.AtLeast<{
   ipAddress?: Prisma.StringNullableFilter<"Session"> | string | null
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   deviceId?: Prisma.StringNullableFilter<"Session"> | string | null
+  channel?: Prisma.EnumSessionChannelFilter<"Session"> | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Session"> | Date | string
@@ -284,6 +294,7 @@ export type SessionOrderByWithAggregationInput = {
   ipAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   deviceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  channel?: Prisma.SortOrder
   lastActivityAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -304,6 +315,7 @@ export type SessionScalarWhereWithAggregatesInput = {
   ipAddress?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
   userAgent?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
   deviceId?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
+  channel?: Prisma.EnumSessionChannelWithAggregatesFilter<"Session"> | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeWithAggregatesFilter<"Session"> | Date | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Session"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Session"> | Date | string
@@ -316,6 +328,7 @@ export type SessionCreateInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -334,6 +347,7 @@ export type SessionUncheckedCreateInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -348,6 +362,7 @@ export type SessionUpdateInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -366,6 +381,7 @@ export type SessionUncheckedUpdateInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -382,6 +398,7 @@ export type SessionCreateManyInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -394,6 +411,7 @@ export type SessionUpdateManyMutationInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -408,6 +426,7 @@ export type SessionUncheckedUpdateManyInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -432,6 +451,7 @@ export type SessionCountOrderByAggregateInput = {
   ipAddress?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   deviceId?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   lastActivityAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -446,6 +466,7 @@ export type SessionMaxOrderByAggregateInput = {
   ipAddress?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   deviceId?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   lastActivityAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -460,6 +481,7 @@ export type SessionMinOrderByAggregateInput = {
   ipAddress?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   deviceId?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   lastActivityAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -554,6 +576,10 @@ export type SessionUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.SessionScalarWhereInput | Prisma.SessionScalarWhereInput[]
 }
 
+export type EnumSessionChannelFieldUpdateOperationsInput = {
+  set?: $Enums.SessionChannel
+}
+
 export type SessionCreateNestedOneWithoutOauthRefreshTokensInput = {
   create?: Prisma.XOR<Prisma.SessionCreateWithoutOauthRefreshTokensInput, Prisma.SessionUncheckedCreateWithoutOauthRefreshTokensInput>
   connectOrCreate?: Prisma.SessionCreateOrConnectWithoutOauthRefreshTokensInput
@@ -593,6 +619,7 @@ export type SessionCreateWithoutActiveOrganizationInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -609,6 +636,7 @@ export type SessionUncheckedCreateWithoutActiveOrganizationInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -654,6 +682,7 @@ export type SessionScalarWhereInput = {
   ipAddress?: Prisma.StringNullableFilter<"Session"> | string | null
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   deviceId?: Prisma.StringNullableFilter<"Session"> | string | null
+  channel?: Prisma.EnumSessionChannelFilter<"Session"> | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Session"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Session"> | Date | string
@@ -666,6 +695,7 @@ export type SessionCreateWithoutUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -682,6 +712,7 @@ export type SessionUncheckedCreateWithoutUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -722,6 +753,7 @@ export type SessionCreateWithoutOauthRefreshTokensInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -739,6 +771,7 @@ export type SessionUncheckedCreateWithoutOauthRefreshTokensInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -768,6 +801,7 @@ export type SessionUpdateWithoutOauthRefreshTokensInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -785,6 +819,7 @@ export type SessionUncheckedUpdateWithoutOauthRefreshTokensInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -798,6 +833,7 @@ export type SessionCreateWithoutOauthAccessTokensInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -815,6 +851,7 @@ export type SessionUncheckedCreateWithoutOauthAccessTokensInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -844,6 +881,7 @@ export type SessionUpdateWithoutOauthAccessTokensInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -861,6 +899,7 @@ export type SessionUncheckedUpdateWithoutOauthAccessTokensInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -875,6 +914,7 @@ export type SessionCreateManyActiveOrganizationInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -887,6 +927,7 @@ export type SessionUpdateWithoutActiveOrganizationInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -903,6 +944,7 @@ export type SessionUncheckedUpdateWithoutActiveOrganizationInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -918,6 +960,7 @@ export type SessionUncheckedUpdateManyWithoutActiveOrganizationInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -931,6 +974,7 @@ export type SessionCreateManyUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   deviceId?: string | null
+  channel?: $Enums.SessionChannel
   lastActivityAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -943,6 +987,7 @@ export type SessionUpdateWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -959,6 +1004,7 @@ export type SessionUncheckedUpdateWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -974,6 +1020,7 @@ export type SessionUncheckedUpdateManyWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.EnumSessionChannelFieldUpdateOperationsInput | $Enums.SessionChannel
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1028,6 +1075,7 @@ export type SessionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   ipAddress?: boolean
   userAgent?: boolean
   deviceId?: boolean
+  channel?: boolean
   lastActivityAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1047,6 +1095,7 @@ export type SessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   ipAddress?: boolean
   userAgent?: boolean
   deviceId?: boolean
+  channel?: boolean
   lastActivityAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1063,6 +1112,7 @@ export type SessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   ipAddress?: boolean
   userAgent?: boolean
   deviceId?: boolean
+  channel?: boolean
   lastActivityAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1079,12 +1129,13 @@ export type SessionSelectScalar = {
   ipAddress?: boolean
   userAgent?: boolean
   deviceId?: boolean
+  channel?: boolean
   lastActivityAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "token" | "expiresAt" | "activeOrganizationId" | "ipAddress" | "userAgent" | "deviceId" | "lastActivityAt" | "createdAt" | "updatedAt", ExtArgs["result"]["session"]>
+export type SessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "token" | "expiresAt" | "activeOrganizationId" | "ipAddress" | "userAgent" | "deviceId" | "channel" | "lastActivityAt" | "createdAt" | "updatedAt", ExtArgs["result"]["session"]>
 export type SessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   activeOrganization?: boolean | Prisma.Session$activeOrganizationArgs<ExtArgs>
@@ -1118,6 +1169,7 @@ export type $SessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     ipAddress: string | null
     userAgent: string | null
     deviceId: string | null
+    channel: $Enums.SessionChannel
     lastActivityAt: Date
     createdAt: Date
     updatedAt: Date
@@ -1556,6 +1608,7 @@ export interface SessionFieldRefs {
   readonly ipAddress: Prisma.FieldRef<"Session", 'String'>
   readonly userAgent: Prisma.FieldRef<"Session", 'String'>
   readonly deviceId: Prisma.FieldRef<"Session", 'String'>
+  readonly channel: Prisma.FieldRef<"Session", 'SessionChannel'>
   readonly lastActivityAt: Prisma.FieldRef<"Session", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Session", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Session", 'DateTime'>
