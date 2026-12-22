@@ -14,6 +14,7 @@ import {
   IconPackage,
 } from '@tabler/icons-react';
 import { useProducts } from '@/hooks/useProducts';
+import { productSearchFilters } from '@/lib/product-search';
 import { cn } from '@/lib/utils';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
@@ -23,6 +24,7 @@ interface ProductFilterComboboxProps {
   disabled?: boolean;
   className?: string;
   screen?: 'sale' | 'products';
+  activeOnly?: boolean;
 }
 
 export function ProductFilterCombobox({
@@ -31,6 +33,7 @@ export function ProductFilterCombobox({
   disabled = false,
   className,
   screen = 'products',
+  activeOnly = false,
 }: ProductFilterComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = React.useState('');
@@ -54,9 +57,7 @@ export function ProductFilterCombobox({
   }, [searchTerm]);
 
   const { data: products, isLoading } = useProducts(
-    {
-      search: debouncedSearchTerm || undefined,
-    },
+    productSearchFilters(debouncedSearchTerm, activeOnly),
     false,
     { screen }
   );
