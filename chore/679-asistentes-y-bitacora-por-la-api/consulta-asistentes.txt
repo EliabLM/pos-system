@@ -1,0 +1,7 @@
+Consulta: SELECT c.client_id, c.name, count(k.id) AS conexiones FROM oauth_clients c LEFT JOIN oauth_consents k ON k.client_id = c.client_id GROUP BY 1,2
+
+                   client_id                    |      name      | conexiones 
+------------------------------------------------+----------------+------------
+ https://asistente-demo.example.com/client.json | Asistente Demo |          0
+(1 row)
+
