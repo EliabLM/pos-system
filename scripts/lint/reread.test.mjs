@@ -71,6 +71,26 @@ describe('relecturas que ocultan un fallo', () => {
     test(`acepta ${title}`, () => assert.deepEqual(ids(code), []));
   }
 
+  for (const [title, code] of [
+    ['catch fuera de una función reread', 'const refresh = () => reread(KEY).catch(() => null);'],
+    ['catch tras un then', 'async function load() { await reread(KEY).then(done).catch(() => null); }'],
+    ['catch sobre reread de otro objeto', 'const refresh = () => session.reread(KEY).catch(ignore);'],
+    ['try que no relanza fuera de una función reread', 'async function discard() { try { await reread(KEY); } catch { notify(); } }'],
+    ['try que no relanza con reread dentro de Promise.all', 'async function discard() { try { await Promise.all([reread(A), reread(B)]); } catch { notify(); } }'],
+  ]) {
+    test(`rechaza en cualquier función un ${title}`, () => assert.deepEqual(ids(code), ['swallowed']));
+  }
+
+  for (const [title, code] of [
+    ['catch que vuelve a lanzar', 'async function discard() { try { await reread(KEY); } catch (error) { log(); throw error; } }'],
+    ['try sin reread', 'async function save() { try { await submit(); } catch { notify(); } }'],
+    ['reread esperado sin captura', 'async function discard() { await reread(KEY); }'],
+    ['catch de otra promesa', 'const send = () => submit().catch(() => null);'],
+    ['reread dentro de un callback del try', 'async function save() { try { list.forEach(() => reread(KEY)); } catch { notify(); } }'],
+  ]) {
+    test(`acepta fuera de reread un ${title}`, () => assert.deepEqual(ids(code), []));
+  }
+
   test('el mensaje dice qué usar y cita el ADR 0051', () => {
     const [{ message }] = messages('const rereadA = () => queryClient.invalidateQueries();');
     assert.match(message, /reread\(\)/);
