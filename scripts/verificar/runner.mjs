@@ -94,6 +94,8 @@ export async function ejecutar() {
       publish('preparando', 'Instalando dependencias (pnpm install)');
       await run('pnpm install', 'pnpm', ['install', '--frozen-lockfile']);
     }
+    publish('preparando', 'Compilando los tipos y el cliente de la API');
+    await run('paquetes de la API', 'pnpm', ['--filter', '@pos/dto-types', '--filter', '@pos/api-client', 'build']);
 
     publish('preparando', 'Creando la base de datos de prueba');
     const pgPort = await freePort();
