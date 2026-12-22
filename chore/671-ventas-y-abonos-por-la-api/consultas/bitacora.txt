@@ -1,0 +1,8 @@
+Consulta: SELECT a.created_at, a.action, a.target_type, a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal, u.name AS persona FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id JOIN organizations o ON o.id=a.organization_id WHERE o.name='Pos Demo Org' AND a.target_type IN ('sales','sale_payments','Sale','SalePayment','sale','sale_payment') ORDER BY a.created_at DESC LIMIT 10
+
+         created_at         | action | target_type  |        evento        | canal |      persona       
+----------------------------+--------+--------------+----------------------+-------+--------------------
+ 2026-12-21 22:13:09.476-05 | CREATE | sale_payment | sale_payment.created | WEB   | Ada Administradora
+ 2026-12-21 22:13:08.506-05 | CREATE | sale         | sale.created         | WEB   | Ada Administradora
+(2 rows)
+
