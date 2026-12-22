@@ -1,0 +1,7 @@
+Consulta: SELECT p.name, p.sku, regexp_replace(p.image, '[0-9a-f-]{36}', '<uuid>', 'g') AS image FROM products p WHERE p.name = 'Camiseta con foto'
+
+       name        |   sku    |                  image                  
+-------------------+----------+-----------------------------------------
+ Camiseta con foto | FOTO-001 | /api/images/<uuid>/products/<uuid>.webp
+(1 row)
+
