@@ -28,7 +28,11 @@ describe('el canal de la sesión se decide al iniciar sesión (#669)', { timeout
     (await db.session.findFirstOrThrow({ where: { userId: member.id }, orderBy: { createdAt: 'desc' } })).channel;
 
   const eventsAt = (ip: string) =>
-    db.auditLog.findMany({ where: { ipAddress: ip }, select: { action: true, metadata: true, ipAddress: true } });
+    db.auditLog.findMany({
+      where: { ipAddress: ip },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { action: true, metadata: true, ipAddress: true },
+    });
 
   const eventOf = async (userId: string, event: string) =>
     db.auditLog.findFirst({

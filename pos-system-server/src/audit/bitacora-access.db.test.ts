@@ -77,7 +77,8 @@ describe('la Bitácora registra las exportaciones y los intentos de entrar (#601
       .set({ ...APP_HEADERS, 'x-forwarded-for': ip, 'user-agent': 'prueba-601' })
       .send({ email, password });
 
-  const byIp = (ip: string) => db.auditLog.findMany({ where: { ipAddress: ip } }) as Promise<Row[]>;
+  const byIp = (ip: string) =>
+    db.auditLog.findMany({ where: { ipAddress: ip }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }) as Promise<Row[]>;
 
   beforeAll(async () => {
     alpha = await fixtures.createTenant('bitacora-acceso');

@@ -200,10 +200,10 @@ describe('dar de baja a la vez que la persona vende, mueve stock o abre un turno
   const UNCLOSED = 'No se puede eliminar el usuario. Tiene un turno sin cerrar: primero hay que cerrarlo';
   const personState = async () => ({
     user: await db.user.findUniqueOrThrow({ where: { id: person.id } }),
-    memberships: await db.membership.findMany({ where: { userId: person.id } }),
+    memberships: await db.membership.findMany({ where: { userId: person.id }, orderBy: { id: 'asc' } }),
     seller: await db.seller.findUniqueOrThrow({ where: { id: person.sellerId } }),
     sessions: await db.session.count({ where: { userId: person.id } }),
-    shifts: await db.cashShift.findMany({ where: { openedById: person.id } }),
+    shifts: await db.cashShift.findMany({ where: { openedById: person.id }, orderBy: { id: 'asc' } }),
     audits: await db.auditLog.count({ where: { targetId: person.id } }),
   });
 
