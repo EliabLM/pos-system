@@ -10,7 +10,8 @@ import {
   listUnclosedShifts,
   type ClosedShift,
 } from '@pos/core/shift-close';
-import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
+import { getCurrentShiftContext } from '@pos/core/shift-movements';
+import { getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
@@ -62,10 +63,28 @@ const shiftCloseResult = component(
   'Turno recién cerrado',
 );
 
+const currentMovement = z.object({
+  id: z.string(),
+  type: z
+    .enum(['WITHDRAWAL', 'DEPOSIT', 'REFUND'])
+    .describe('`WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución'),
+  amount: z.number().describe('Siempre positivo; el tipo dice si entra o sale'),
+  reason: z.string(),
+  createdAt: z.string().describe('Fecha y hora del registro (ISO 8601)'),
+  createdBy: reference,
+});
+
 const currentShift = component(
   'CurrentShift',
   z.object({
     shift: shift.nullable().describe('El turno abierto o en cierre de quien pregunta; `null` si no tiene'),
+    lastSellerId: z
+      .string()
+      .nullable()
+      .describe('Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas'),
+    movements: z
+      .array(currentMovement)
+      .describe('Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente; vacío sin turno'),
   }),
 );
 
@@ -179,8 +198,24 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     responses: { 200: { description: 'El turno sin cerrar, o `null`', schema: currentShift } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    const found = await findCurrentShift(prisma, actor);
-    return { status: 200, body: { shift: found && toShift(found) } };
+    const found = await getCurrentShiftContext(prisma, actor);
+    return {
+      status: 200,
+      body: {
+        shift: found && toShift(found.shift),
+        lastSellerId: found?.lastSellerId ?? null,
+        movements: found
+          ? found.movements.map((movement) => ({
+              id: movement.id,
+              type: movement.type,
+              amount: movement.amount.toNumber(),
+              reason: movement.reason,
+              createdAt: movement.createdAt.toISOString(),
+              createdBy: movement.createdBy,
+            }))
+          : [],
+      },
+    };
   }),
   defineRoute({
     method: 'get',

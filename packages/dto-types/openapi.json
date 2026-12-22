@@ -23290,6 +23290,19 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 9999999999.99
+                },
+                "unitMeasureId": {
+                  "description": "Unidad de medida en que se vende la línea, si se quiere guardar",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -23922,6 +23935,36 @@
               "name"
             ],
             "description": "Responsable del turno"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countedCash": {
+                    "type": "number",
+                    "description": "Efectivo contado: fijo desde que se registra"
+                  },
+                  "expectedCash": {
+                    "type": "number",
+                    "description": "Efectivo que debería haber en la caja"
+                  },
+                  "difference": {
+                    "type": "number",
+                    "description": "Descuadre: contado menos esperado"
+                  }
+                },
+                "required": [
+                  "countedCash",
+                  "expectedCash",
+                  "difference"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El arqueo ya registrado de un turno en cierre, para cerrarlo sin volver a contar; `null` en los demás"
           }
         },
         "required": [
@@ -23932,7 +23975,8 @@
           "forced",
           "cashRegister",
           "store",
-          "openedBy"
+          "openedBy",
+          "count"
         ]
       },
       "ClosedShift": {
@@ -24510,10 +24554,74 @@
               }
             ],
             "description": "El turno abierto o en cierre de quien pregunta; `null` si no tiene"
+          },
+          "lastSellerId": {
+            "description": "Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "WITHDRAWAL",
+                    "DEPOSIT",
+                    "REFUND"
+                  ],
+                  "description": "`WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "Siempre positivo; el tipo dice si entra o sale"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "description": "Fecha y hora del registro (ISO 8601)"
+                },
+                "createdBy": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "amount",
+                "reason",
+                "createdAt",
+                "createdBy"
+              ]
+            },
+            "description": "Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente; vacío sin turno"
           }
         },
         "required": [
-          "shift"
+          "shift",
+          "lastSellerId",
+          "movements"
         ]
       },
       "UnclosedShiftList": {

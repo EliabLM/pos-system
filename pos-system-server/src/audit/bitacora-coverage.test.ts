@@ -412,6 +412,7 @@ const READS_AND_LOCKS = new Set([
   'shift-history:buildShiftReport',
   'shift-history:getShiftReport',
   'shift-history:listShifts',
+  'shift-movements:getCurrentShiftContext',
   'shift-movements:getCurrentShiftSummary',
   'shift-status:getShiftStatus',
   'shifts:findCurrentShift',

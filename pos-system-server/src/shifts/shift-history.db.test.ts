@@ -101,8 +101,9 @@ describe('turnos: historial y reporte de cierre', () => {
         cashRegister: { id: caja2.id, name: 'Caja 2' },
         store: { id: alpha.store.id, name: alpha.store.name },
         openedBy: { id: alpha.owner.id, name: alpha.owner.name },
+        count: null,
       });
-      expect(res.body.data[0]).toMatchObject({ status: 'OPEN', closedAt: null });
+      expect(res.body.data[0]).toMatchObject({ status: 'OPEN', closedAt: null, count: null });
     });
 
     it('el administrador solo ve sus turnos', async () => {
@@ -160,6 +161,34 @@ describe('turnos: historial y reporte de cierre', () => {
       for (const query of [{ date: '2026-02-30' }, { date: '10/03/2026' }, { cashRegisterId: 'nada' }]) {
         expect((await history(alpha.owner, query as Record<string, string>)).status).toBe(422);
       }
+    });
+
+    it('un turno en cierre trae su conteo ya registrado; los demás, null', async () => {
+      const betaCaja = await register(beta, 'Caja en cierre');
+      const closing = await db.cashShift.create({
+        data: {
+          organizationId: beta.organization.id,
+          cashRegisterId: betaCaja.id,
+          openedById: beta.admin.id,
+          openedAt: bogota('2026-03-12T08:00:00'),
+          base: 1000,
+          status: 'CLOSING',
+          countedCash: 900,
+          expectedCash: 1000,
+          difference: -100,
+        },
+        select: { id: true },
+      });
+
+      const res = await history(beta.owner, { date: '2026-03-12' });
+
+      expect(res.body.data).toEqual([
+        expect.objectContaining({
+          id: closing.id,
+          status: 'CLOSING',
+          count: { countedCash: 900, expectedCash: 1000, difference: -100 },
+        }),
+      ]);
     });
 
     it('sin sesión responde 401', async () => {

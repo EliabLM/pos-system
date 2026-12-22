@@ -3,7 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { audit, auditValues } from './audit.js';
 import { expectedCash, lockShift } from './shift-cash.js';
-import { findCurrentShift, SHIFT_IN_CLOSING_MESSAGE } from './shifts.js';
+import { findCurrentShift, SHIFT_IN_CLOSING_MESSAGE, type ShiftWithRelations } from './shifts.js';
 
 export const SHIFT_NOT_FOUND_MESSAGE = 'Turno no encontrado';
 export const NOT_RESPONSIBLE_MESSAGE = 'Solo el responsable del turno puede registrar retiros e ingresos';
@@ -92,4 +92,31 @@ export async function getCurrentShiftSummary(
     withdrawals: totalOf(CashMovementType.WITHDRAWAL),
     salesCount,
   };
+}
+
+export interface CurrentShiftContext {
+  shift: ShiftWithRelations;
+  lastSellerId: string | null;
+  movements: CashMovementWithCreator[];
+}
+
+export async function getCurrentShiftContext(
+  db: Pick<PrismaClient, 'cashShift' | 'cashMovement' | 'sale'>,
+  actor: Actor,
+): Promise<CurrentShiftContext | null> {
+  const shift = await findCurrentShift(db, actor);
+  if (!shift) return null;
+  const [lastSale, movements] = await Promise.all([
+    db.sale.findFirst({
+      where: { organizationId: actor.organizationId, shiftId: shift.id, isDeleted: false },
+      orderBy: { createdAt: 'desc' },
+      select: { sellerId: true },
+    }),
+    db.cashMovement.findMany({
+      where: { organizationId: actor.organizationId, shiftId: shift.id },
+      include: movementInclude,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    }),
+  ]);
+  return { shift, lastSellerId: lastSale?.sellerId ?? null, movements };
 }

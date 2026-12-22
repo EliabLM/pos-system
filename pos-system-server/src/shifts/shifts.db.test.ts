@@ -97,7 +97,7 @@ describe('turnos: actual, opciones de caja y apertura', () => {
       const res = await current(alpha.admin);
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ shift: null });
+      expect(res.body).toEqual({ shift: null, lastSellerId: null, movements: [] });
     });
 
     it('devuelve el turno abierto de quien pregunta, nunca el de otro', async () => {
@@ -121,7 +121,56 @@ describe('turnos: actual, opciones de caja y apertura', () => {
         openedBy: { id: cashier.id, name: cashier.name },
         count: null,
       });
-      expect((await current(alpha.owner)).body).toEqual({ shift: null });
+      expect(res.body.lastSellerId).toBeNull();
+      expect(res.body.movements).toEqual([]);
+      expect((await current(alpha.owner)).body).toEqual({ shift: null, lastSellerId: null, movements: [] });
+    });
+
+    it('trae el vendedor de la última venta y los movimientos del turno, del más antiguo al más reciente', async () => {
+      const caja = await register(alpha, 'Caja contexto');
+      const cashier = await admin(alpha, 'alfa-cajero-contexto');
+      const opened = await open(cashier, { cashRegisterId: caja.id, base: 80000 });
+      const organizationId = alpha.organization.id;
+      const first = await db.seller.create({ data: { organizationId, name: 'Primera vendedora' } });
+      const last = await db.seller.create({ data: { organizationId, name: 'Última vendedora' } });
+      const sale = (sellerId: string, createdAt: Date) =>
+        db.sale.create({
+          data: {
+            organizationId,
+            sellerId,
+            storeId: alpha.store.id,
+            userId: cashier.id,
+            shiftId: opened.body.id,
+            saleNumber: randomUUID().slice(0, 18),
+            status: 'PAID',
+            subtotal: 1000,
+            total: 1000,
+            createdAt,
+          },
+        });
+      await sale(first.id, new Date('2026-12-01T10:00:00Z'));
+      await sale(last.id, new Date('2026-12-01T11:00:00Z'));
+      const movement = (type: 'WITHDRAWAL' | 'DEPOSIT', amount: number, reason: string, createdAt: Date) =>
+        db.cashMovement.create({
+          data: { organizationId, shiftId: opened.body.id, createdById: cashier.id, type, amount, reason, createdAt },
+        });
+      await movement('DEPOSIT', 5000, 'Cambio', new Date('2026-12-01T10:30:00Z'));
+      await movement('WITHDRAWAL', 2000, 'Caja fuerte', new Date('2026-12-01T10:10:00Z'));
+
+      const res = await current(cashier);
+
+      expect(res.body.lastSellerId).toBe(last.id);
+      expect(res.body.movements).toEqual([
+        {
+          id: expect.any(String),
+          type: 'WITHDRAWAL',
+          amount: 2000,
+          reason: 'Caja fuerte',
+          createdAt: '2026-12-01T10:10:00.000Z',
+          createdBy: { id: cashier.id, name: cashier.name },
+        },
+        expect.objectContaining({ type: 'DEPOSIT', amount: 5000, reason: 'Cambio' }),
+      ]);
     });
 
     it('sin sesión responde 401', async () => {

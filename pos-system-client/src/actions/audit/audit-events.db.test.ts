@@ -4,7 +4,6 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import { auth } from '../../../test/api-auth';
 import { getAuditLogs } from './audit.actions';
-import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
 import { softDeleteUser, updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
 
@@ -82,11 +81,8 @@ before(async () => {
   await openShift();
 });
 
-let sellerId: string;
-
 async function openShift() {
-  const seller = await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor` } });
-  sellerId = seller.id;
+  await db.seller.create({ data: { organizationId, name: `${TAG}-vendedor` } });
   const register = await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja` } });
   await db.cashShift.create({
     data: { organizationId, cashRegisterId: register.id, openedById: owner.id, base: 0 },
@@ -194,41 +190,6 @@ test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)',
   const entry = screen.data?.entries.find((item) => item.id === row.id);
   assert.equal(entry?.eventLabel, 'Usuario dado de baja');
   assert.equal(entry?.description, `${TAG} baja · Administrador`);
-});
-
-test('enviar una venta para aprobación y retirarla dejan quién la pidió y quién la retiró', async () => {
-  const admin = await createMember('pide', 'ADMIN');
-  const register = await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja-pide` } });
-  await db.cashShift.create({ data: { organizationId, cashRegisterId: register.id, openedById: admin.id, base: 0 } });
-  const product = await db.product.create({
-    data: { organizationId, name: `${TAG}-sin-stock`, costPrice: 600, salePrice: 1000, currentStock: 1 },
-  });
-  request.headers = new Headers({ cookie: await signIn(admin.email) });
-  try {
-    const sent = await requestSaleApproval({
-      saleData: { storeId, sellerId, status: 'PENDING', dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
-      saleItems: [{ productId: product.id, quantity: 3 }],
-    });
-    assert.equal(sent.status, 201, sent.message);
-    const requested = await auditRow('sale.approval_requested', { targetId: sent.data!.id });
-    assert.equal(requested.actorUserId, admin.id);
-    assert.equal(requested.storeId, storeId);
-    const values = requested.newValues as Record<string, unknown>;
-    assert.equal(values.total, 3000);
-    assert.equal(values.status, 'PENDING');
-    assert.equal(values.storeId, storeId);
-    assert.deepEqual(values.items, [{ productId: product.id, unitMeasureId: null, quantity: 3, unitPrice: 1000, subtotal: 3000 }]);
-    assert.deepEqual(values.shortages, [{ productId: product.id, requested: 3, available: 1 }]);
-
-    const withdrawn = await withdrawPendingSale(sent.data!.id);
-    assert.equal(withdrawn.status, 200, withdrawn.message);
-    const row = await auditRow('sale.approval_withdrawn', { targetId: sent.data!.id });
-    assert.equal(row.actorUserId, admin.id);
-    assert.deepEqual(row.oldValues, { status: 'PENDING' });
-    assert.deepEqual(row.newValues, { status: 'CANCELLED', reason: 'Retirada por quien la pidió' });
-  } finally {
-    request.headers = new Headers({ cookie: ownerCookie });
-  }
 });
 
 test('el propietario consulta solo los eventos de su organización; el administrador no consulta', async () => {

@@ -460,7 +460,7 @@ export function fakeApi() {
       }
       if (pathname === '/api/v1/shifts/current') {
         if (!valid) return problem(401, 'No autenticado');
-        return Response.json({ shift: api.staleShiftReads ? null : api.currentShift });
+        return Response.json({ shift: api.staleShiftReads ? null : api.currentShift, lastSellerId: null, movements: [] });
       }
       if (pathname === '/api/v1/shifts/unclosed') {
         if (!valid) return problem(401, 'No autenticado');
@@ -2041,6 +2041,7 @@ export const pastShift = (cashRegister: string, fields: Partial<ShiftHistoryItem
   cashRegister: { id: `r-${cashRegister}`, name: cashRegister },
   store: { id: 'st1', name: 'Tienda Centro' },
   openedBy: { id: 'u9', name: 'Carlos Ruiz' },
+  count: null,
   ...fields,
 });
 
