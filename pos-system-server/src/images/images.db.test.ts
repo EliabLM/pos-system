@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import sharp from 'sharp';
-import { ApiClientError, createApiClient, uploadImage } from '@pos/api-client';
+import { ApiClientError, createApiClient, discardImage, uploadImage } from '@pos/api-client';
 import { MemoryImageStorage } from '@pos/core/images';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
@@ -46,6 +46,14 @@ describe('imágenes de producto en la API', () => {
     if (email) req.set('cookie', await as(email));
     const res = await req.attach('file', file, name);
     assertMatchesContract(contract, res, 'post', UPLOAD);
+    return res;
+  };
+
+  const discard = async (email: string | null, key: string) => {
+    const req = request(app).delete(`/api/v1/images/${key}`);
+    if (email) req.set('cookie', await as(email));
+    const res = await req;
+    assertMatchesContract(contract, res, 'delete', IMAGE);
     return res;
   };
 
@@ -221,9 +229,50 @@ describe('imágenes de producto en la API', () => {
       ).catch((reason: unknown) => reason);
       expect(denied).toBeInstanceOf(ApiClientError);
       expect(denied).toMatchObject({ status: 403 });
+
+      await discardImage(api, uploaded.key);
+      expect(await storage.exists(uploaded.key)).toBe(false);
     } finally {
       await server.close();
     }
+  });
+
+  it('el propietario descarta una imagen recién subida y deja de existir', async () => {
+    const { key } = (await upload(alpha.owner.email, await png())).body as { key: string };
+
+    const res = await discard(alpha.owner.email, key);
+
+    expect(res.status).toBe(204);
+    expect(await storage.exists(key)).toBe(false);
+    expect((await read(`/api/v1/images/${key}`)).status).toBe(404);
+  });
+
+  it('no descarta una imagen que ya usa un producto', async () => {
+    const { key } = (await upload(alpha.owner.email, await png())).body as { key: string };
+    await fixtures.db.product.create({
+      data: { organizationId: alpha.organization.id, name: 'Foto en uso', costPrice: 1, salePrice: 2, image: `/api/images/${key}` },
+    });
+
+    const res = await discard(alpha.owner.email, key);
+
+    expect(res.status).toBe(204);
+    expect(await storage.exists(key)).toBe(true);
+  });
+
+  it('un administrador no descarta imágenes y sin sesión responde 401', async () => {
+    const { key } = (await upload(alpha.owner.email, await png())).body as { key: string };
+
+    expect((await discard(alpha.admin.email, key)).status).toBe(403);
+    expect((await discard(null, key)).status).toBe(401);
+    expect(await storage.exists(key)).toBe(true);
+  });
+
+  it('no descarta la imagen de otra organización ni una clave inválida', async () => {
+    const { key } = (await upload(beta.owner.email, await png())).body as { key: string };
+
+    expect((await discard(alpha.owner.email, key)).status).toBe(404);
+    expect((await discard(alpha.owner.email, `${alpha.organization.id}/products/..%2Fx.webp`)).status).toBe(404);
+    expect(await storage.exists(key)).toBe(true);
   });
 
   it('los productos traen la URL de su imagen servida por la API', async () => {

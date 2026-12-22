@@ -81,3 +81,11 @@ export function uploadImage(api: ApiClient, file: Blob | NativeFile, name = 'ima
   else form.append('file', file as unknown as Blob);
   return unwrap(api.POST('/api/v1/images', { body: form as unknown as { file: string } }));
 }
+
+export async function discardImage(api: ApiClient, key: string): Promise<void> {
+  const { error, response } = await api.DELETE('/api/v1/images/{key}', {
+    params: { path: { key } },
+    pathSerializer: (pathname) => pathname.replace('{key}', key.split('/').map(encodeURIComponent).join('/')),
+  });
+  if (!response.ok) throw new ApiClientError(toProblem(error, response.status));
+}

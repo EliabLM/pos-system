@@ -4,16 +4,20 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
+import { prisma } from '@pos/core/db';
 import {
   IMAGE_CACHE_CONTROL,
   IMAGE_UPLOADS_PER_HOUR,
   createImageUploadQuota,
   imageEtag,
+  isOrgProductImageKey,
   isValidKey,
+  productImagePath,
   readUploadedImage,
   uploadProductImage,
   type ImageStorage,
 } from '@pos/core/images';
+import { discardUnusedProductImage } from '@pos/core/product-writes';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { NotFoundError, UnavailableError } from '../shared/domain/errors.js';
@@ -100,6 +104,28 @@ export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOpt
     };
     if (req.headers['if-none-match'] === etag) return { status: 304, body: undefined, headers };
     return { status: 200, body: image.data, headers: { ...headers, 'content-type': 'image/webp' } };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/images/*key',
+    operationId: 'discardImage',
+    tag: 'Catálogo',
+    summary: 'Descartar una imagen recién subida (solo el propietario). Si un producto ya la usa, no la borra',
+    access: 'session',
+    params: z.object({
+      key: z.string().describe('Clave de la imagen, con sus `/`: `<organización>/products/<uuid>.webp`'),
+    }),
+    problems: [404, 503],
+    responses: { 204: { description: 'La imagen ya no está guardada sin uso', empty: true } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
+    if (!options.storage) throw new UnavailableError(NOT_CONFIGURED);
+    const key = keyOf(req);
+    if (!isValidKey(key) || !isOrgProductImageKey(key, actor.organizationId)) {
+      throw new NotFoundError('No existe esa imagen');
+    }
+    await discardUnusedProductImage(prisma, actor, productImagePath(key), options.storage);
+    return { status: 204, body: undefined };
   }),
 ];
 };
