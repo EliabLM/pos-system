@@ -591,7 +591,7 @@ describe('movimientos de stock por HTTP', () => {
       const stored = () =>
         Promise.all([
           stockOf(productId),
-          db.stockMovement.findMany({ where: { productId } }),
+          db.stockMovement.findMany({ where: { productId }, orderBy: { id: 'asc' } }),
           db.auditLog.count({ where: { targetId: productId } }),
         ]);
       const before = await stored();
