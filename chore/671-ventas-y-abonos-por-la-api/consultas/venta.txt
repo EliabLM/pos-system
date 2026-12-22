@@ -1,0 +1,8 @@
+Consulta: SELECT s.sale_number, s.status, s.total, s.due_date, s.notes, pm.name AS metodo, p.amount, p.reference FROM sales s JOIN sale_payments p ON p.sale_id=s.id JOIN payment_methods pm ON pm.id=p.payment_method_id JOIN organizations o ON o.id=s.organization_id WHERE o.name='Pos Demo Org' AND s.sale_number LIKE '%000002' AND p.is_deleted=false ORDER BY p.created_at
+
+ sale_number | status  |  total   |        due_date        |      notes       |    metodo     |  amount  | reference 
+-------------+---------+----------+------------------------+------------------+---------------+----------+-----------
+ SC-000002   | PENDING | 36000.00 | 2027-01-15 00:00:00-05 | Paga la quincena | Efectivo      | 10000.00 | 
+ SC-000002   | PENDING | 36000.00 | 2027-01-15 00:00:00-05 | Paga la quincena | Transferencia |  6000.00 | TRF-0042
+(2 rows)
+
