@@ -147,6 +147,11 @@ describe('escrituras de productos en /api/v1', () => {
         category: { id: category.id, name: 'Granos' },
         brand: { id: brand.id, name: 'Diana' },
         unitMeasure: { id: unit.id, name: 'Kilogramo', abbreviation: 'kg' },
+        categoryId: category.id,
+        brandId: brand.id,
+        unitMeasureId: unit.id,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
       const read = await request(app)
         .get(`${PATH}/${res.body.id}`)

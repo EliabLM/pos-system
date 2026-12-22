@@ -1,5 +1,5 @@
 import type { Prisma, Product } from "@pos/core/prisma/client";
-import type { AdminProduct } from "@/actions/product/product.include";
+import type { WebProduct } from "@/lib/api/catalog";
 
 export type Serialized<T> = T extends Prisma.Decimal
   ? number
@@ -108,41 +108,21 @@ export type CreateProductInput = Omit<
   salePrice: number | string;
 };
 
-export const productInclude: Prisma.ProductInclude = {
-  organization: true,
-  brand: true,
-  category: true,
-  unitMeasure: true,
-  saleItems: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  purchaseItems: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  stockMovements: {
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-  },
-  _count: {
-    select: {
-      saleItems: true,
-      purchaseItems: true,
-      stockMovements: true,
-    },
-  },
+export type ProductMovement = {
+  id: string;
+  type: 'IN' | 'OUT' | 'ADJUSTMENT';
+  quantity: number;
+  reason: string | null;
+  createdAt: Date;
 };
 
-export type ProductWithIncludes = Prisma.ProductGetPayload<{
-  include: typeof productInclude;
-}>;
+export type ProductWithIncludes = WebProduct & { costPrice: number; stockMovements?: ProductMovement[] };
 
-export type ProductWithIncludesNumberPrice = Serialized<ProductWithIncludes>;
+export type ProductWithIncludesNumberPrice = WebProduct & { costPrice: number };
 
-export type AdminProductNumberPrice = Serialized<AdminProduct>;
+export type AdminProductNumberPrice = Omit<WebProduct, 'costPrice' | 'lossPerUnit'>;
 
-export type CatalogProduct = ProductWithIncludesNumberPrice | AdminProductNumberPrice;
+export type CatalogProduct = WebProduct;
 
 export const hasProductDetail = (product: CatalogProduct): product is ProductWithIncludesNumberPrice =>
   'costPrice' in product;

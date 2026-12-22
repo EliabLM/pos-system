@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createBrand, updateBrand, getBrands, softDeleteBrand, type CreateBrandInput, type UpdateBrandInput } from '@/actions/brand'
+import type { BrandRequest, UpdateBrandRequest } from '@pos/dto-types'
+import { api } from '@/lib/api/client'
+import { CATALOG_PAGE_SIZE, callCatalogApi as call, fetchAllPages, toStatusQuery } from '@/lib/api/catalog'
 import { useStore } from '@/store'
 
 export const useBrands = (isActive?: boolean) => {
@@ -12,13 +14,9 @@ export const useBrands = (isActive?: boolean) => {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await getBrands(isActive)
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return fetchAllPages((cursor) =>
+        call(api.GET('/api/v1/brands', { params: { query: { status: toStatusQuery(isActive), cursor, limit: CATALOG_PAGE_SIZE } } })),
+      )
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -31,18 +29,12 @@ export const useCreateBrand = () => {
   const user = useStore(state => state.user);
 
   return useMutation({
-    mutationFn: async (brandData: CreateBrandInput) => {
+    mutationFn: async (brandData: BrandRequest) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await createBrand(brandData)
-
-      if (response.status !== 201) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return call(api.POST('/api/v1/brands', { body: brandData }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -73,13 +65,7 @@ export const useSoftDeleteBrand = () => {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await softDeleteBrand(brandId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response
+      await call(api.DELETE('/api/v1/brands/{id}', { params: { path: { id: brandId } } }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -98,19 +84,15 @@ export const useUpdateBrand = () => {
 
   return useMutation({
     mutationFn: async ({ brandId, brandData }: {
-      brandId: string, brandData: UpdateBrandInput
+      brandId: string, brandData: UpdateBrandRequest
     }) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await updateBrand(brandId, brandData)
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return call(
+        api.PATCH('/api/v1/brands/{id}', { params: { path: { id: brandId } }, body: brandData }),
+      )
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

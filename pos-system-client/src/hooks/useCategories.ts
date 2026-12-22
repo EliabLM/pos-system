@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createCategory, getCategories, softDeleteCategory, updateCategory, type CreateCategoryInput, type UpdateCategoryInput } from '@/actions/category'
+import type { CategoryRequest, UpdateCategoryRequest } from '@pos/dto-types'
+import { api } from '@/lib/api/client'
+import { CATALOG_PAGE_SIZE, callCatalogApi as call, fetchAllPages, toStatusQuery } from '@/lib/api/catalog'
 import { useStore } from '@/store'
 
 export const useCategories = (isActive?: boolean) => {
@@ -12,13 +14,9 @@ export const useCategories = (isActive?: boolean) => {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await getCategories(isActive)
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return fetchAllPages((cursor) =>
+        call(api.GET('/api/v1/categories', { params: { query: { status: toStatusQuery(isActive), cursor, limit: CATALOG_PAGE_SIZE } } })),
+      )
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -31,18 +29,12 @@ export const useCreateCategory = () => {
   const user = useStore(state => state.user);
 
   return useMutation({
-    mutationFn: async (categoryData: CreateCategoryInput) => {
+    mutationFn: async (categoryData: CategoryRequest) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await createCategory(categoryData)
-
-      if (response.status !== 201) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return call(api.POST('/api/v1/categories', { body: categoryData }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -73,13 +65,7 @@ export const useSoftDeleteCategory = () => {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await softDeleteCategory(categoryId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response
+      await call(api.DELETE('/api/v1/categories/{id}', { params: { path: { id: categoryId } } }))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -102,7 +88,7 @@ export const useUpdateCategory = () => {
         categoryData }:
         {
           categoryId: string,
-          categoryData: UpdateCategoryInput
+          categoryData: UpdateCategoryRequest
 
         }) => {
 
@@ -110,13 +96,9 @@ export const useUpdateCategory = () => {
         throw new Error('Usuario no tiene organización asignada')
       }
 
-      const response = await updateCategory(categoryId, categoryData)
-
-      if (response.status !== 200) {
-        throw new Error(response.message)
-      }
-
-      return response.data
+      return call(
+        api.PATCH('/api/v1/categories/{id}', { params: { path: { id: categoryId } }, body: categoryData }),
+      )
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

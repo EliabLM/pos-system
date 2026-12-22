@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PaymentMethod } from '@pos/core/prisma/browser';
+import type { PaymentMethod } from '@pos/dto-types';
 import { PaymentMethodActionComponent } from './action-component';
 import { paymentTypeLabel } from '@/lib/labels';
 

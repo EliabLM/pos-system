@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeletePaymentMethod } from '@/hooks/usePaymentMethods';
-import { PaymentMethod } from '@pos/core/prisma/browser';
+import type { PaymentMethod } from '@pos/dto-types';
 
 export const PaymentMethodActionComponent = ({
   item,
@@ -50,16 +50,11 @@ export const PaymentMethodActionComponent = ({
         showLoaderOnConfirm: true,
         preConfirm: async () => {
           try {
-            const response = await softDeleteMutation.mutateAsync({
+            await softDeleteMutation.mutateAsync({
               paymentMethodId: item.id,
             });
 
-            if (response.status !== 200) {
-              Swal.showValidationMessage(response.message);
-              return false;
-            }
-
-            return response;
+            return true;
           } catch (error) {
             console.error('🚀 ~ handleSoftDelete ~ error:', error);
             const errorMessage =

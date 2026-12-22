@@ -4,7 +4,6 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import { auth } from '../../../test/api-auth';
 import { getAuditLogs } from './audit.actions';
-import { updateProduct } from '../product/products.actions';
 import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
 import { softDeleteUser, updateUser } from '../user/user.actions';
 import { ownerDb } from '../../../test/db-clients';
@@ -82,12 +81,6 @@ before(async () => {
   request.headers = new Headers({ cookie: ownerCookie });
   await openShift();
 });
-
-async function createProductRow(label: string) {
-  return db.product.create({
-    data: { organizationId, name: `${TAG}-${label}`, costPrice: 600, salePrice: 1000, currentStock: 20 },
-  });
-}
 
 let sellerId: string;
 
@@ -203,22 +196,6 @@ test('dar de baja a un miembro queda registrado y se lee en la pantalla (#402)',
   assert.equal(entry?.description, `${TAG} baja · Administrador`);
 });
 
-test('editar un producto deja solo lo que cambió, y guardar sin cambios no deja nada (#600)', async () => {
-  const product = await createProductRow('precio');
-  assert.equal((await updateProduct(product.id, { name: `${TAG}-precio-2` })).status, 200);
-  assert.equal((await updateProduct(product.id, { salePrice: 1200 })).status, 200);
-  assert.equal((await updateProduct(product.id, { salePrice: 1200 })).status, 200);
-
-  const rows = await auditRows('product.updated', { targetId: product.id });
-  assert.equal(rows.length, 2);
-  assert.ok(rows.every((row) => row.actorUserId === owner.id && row.theme === 'CATALOG'));
-  assert.deepEqual(rows.map((row) => [row.oldValues, row.newValues]), [
-    [{ name: `${TAG}-precio` }, { name: `${TAG}-precio-2` }],
-    [{ salePrice: 1000 }, { salePrice: 1200 }],
-  ]);
-  assert.equal((await auditRows('product.price_changed', { targetId: product.id })).length, 0);
-});
-
 test('enviar una venta para aprobación y retirarla dejan quién la pidió y quién la retiró', async () => {
   const admin = await createMember('pide', 'ADMIN');
   const register = await db.cashRegister.create({ data: { organizationId, storeId, name: `${TAG}-caja-pide` } });
@@ -268,10 +245,6 @@ test('el propietario consulta solo los eventos de su organización; el administr
   const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.user?.name === `${TAG} owner`);
   assert.ok(login, 'la consulta trae el nombre del actor');
   assert.equal(login.channel, 'WEB');
-  const price = result.data!.entries.find((entry) => entry.event === 'product.updated');
-  assert.equal(price?.channel, 'WEB');
-  assert.equal(price?.eventLabel, 'Producto modificado');
-  assert.ok(price?.description.startsWith(`${TAG}-precio-2: `), price?.description);
 
   const admin = await createMember('consulta', 'ADMIN');
   request.headers = new Headers({ cookie: await signIn(admin.email) });

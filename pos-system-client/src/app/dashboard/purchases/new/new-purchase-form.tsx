@@ -45,19 +45,15 @@ import { useActiveProducts } from '@/hooks/useProducts';
 import { useCreatePurchase, useReceivePurchase } from '@/hooks/usePurchases';
 import type { ReceivedBelowCostProduct } from '@pos/core/purchases';
 import { ReceivedPurchaseDialog } from '../features/below-cost-received';
-import type { Product } from '@pos/core/prisma/browser';
-import { hasProductDetail, type Serialized } from '@/interfaces';
+import { hasProductDetail } from '@/interfaces';
 
 import SupplierCombobox from './features/supplier-combobox';
 import CreateSupplierDialog from './features/create-supplier-dialog';
 import CreateProductDialog from './features/create-product-dialog';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
+import type { WebProduct } from '@/lib/api/catalog';
 
-type ProductWithRelations = Serialized<Product> & {
-  unitMeasure?: { id: string; name: string; abbreviation: string } | null;
-  brand?: { id: string; name: string } | null;
-  category?: { id: string; name: string } | null;
-};
+type ProductWithRelations = WebProduct;
 
 const schema = yup.object().shape({
   purchaseDate: yup

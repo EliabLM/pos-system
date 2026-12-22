@@ -65,7 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Brand } from '@pos/core/prisma/browser';
+import type { Brand } from '@pos/dto-types';
 import { BrandActionComponent } from './action-component';
 
 const getColumns = ({

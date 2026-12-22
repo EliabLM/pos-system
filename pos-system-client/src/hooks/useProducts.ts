@@ -1,24 +1,25 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api/client';
 import {
-  createProduct,
-  updateProduct,
-  getProducts,
-  getProductById,
-  softDeleteProduct,
+  callCatalogApi as call,
+  fetchAllPages,
+  toCreateProductRequest,
+  toProductQuery,
+  toUpdateProductRequest,
+  toWebProduct,
   type CreateProductInput,
+  type ProductFilters,
   type UpdateProductInput,
-} from '@/actions/product';
+  type WebProduct,
+} from '@/lib/api/catalog';
 import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
 
-interface ProductFilters {
-  isActive?: boolean;
-  categoryId?: string;
-  brandId?: string;
-  lowStock?: boolean;
-  belowCost?: boolean;
-  search?: string;
-}
+export type { CreateProductInput, ProductFilters, UpdateProductInput };
+
+const byNewest = (a: WebProduct, b: WebProduct) => b.createdAt.getTime() - a.createdAt.getTime();
+
+const RECENT_MOVEMENTS = 5;
 
 interface ProductsRefresh {
   screen?: 'sale' | 'products';
@@ -40,13 +41,13 @@ export const useProducts = (
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getProducts(filters, includeDeleted);
+      const products = (
+        await fetchAllPages((cursor) =>
+          call(api.GET('/api/v1/products', { params: { query: toProductQuery(filters, cursor) } })),
+        )
+      ).map(toWebProduct);
 
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return filters?.belowCost ? products : products.sort(byNewest);
     },
     enabled: enabled && !!user?.organizationId,
     gcTime: 10 * 60 * 1000,
@@ -63,13 +64,18 @@ export const useProductById = (productId: string, enabled: boolean = true) => {
         throw new Error('ID de producto requerido');
       }
 
-      const response = await getProductById(productId);
+      const [product, movements] = await Promise.all([
+        call(api.GET('/api/v1/products/{id}', { params: { path: { id: productId } } })),
+        call(api.GET('/api/v1/stock-movements', { params: { query: { productId, limit: RECENT_MOVEMENTS } } })),
+      ]);
 
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return {
+        ...toWebProduct(product),
+        stockMovements: movements.data.map(({ createdAt, ...movement }) => ({
+          ...movement,
+          createdAt: new Date(createdAt),
+        })),
+      };
     },
     enabled: enabled && !!productId,
     gcTime: 5 * 60 * 1000,
@@ -87,13 +93,9 @@ export const useCreateProduct = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await createProduct(productData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toWebProduct(
+        await call(api.POST('/api/v1/products', { body: toCreateProductRequest(productData) })),
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -122,13 +124,14 @@ export const useUpdateProduct = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await updateProduct(productId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toWebProduct(
+        await call(
+          api.PATCH('/api/v1/products/{id}', {
+            params: { path: { id: productId } },
+            body: toUpdateProductRequest(updateData),
+          }),
+        ),
+      );
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
@@ -154,13 +157,7 @@ export const useSoftDeleteProduct = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await softDeleteProduct(productId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response;
+      await call(api.DELETE('/api/v1/products/{id}', { params: { path: { id: productId } } }));
     },
     onError: (error) => {
       console.error('Error eliminando el producto:', error);

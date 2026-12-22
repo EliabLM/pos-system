@@ -71,13 +71,9 @@ shadcn/ui configuration (`components.json`):
 src/
 ├── actions/           # Server actions (grouped by entity)
 │   ├── auth/          # Authentication actions
-│   ├── brand/         # Brand CRUD actions
-│   ├── category/      # Category CRUD actions
 │   ├── customer/      # Customer CRUD actions
 │   ├── dashboard/     # Dashboard analytics actions
 │   ├── organization/  # Organization management actions
-│   ├── payment-methods/ # Payment methods actions
-│   ├── product/       # Product CRUD actions
 │   ├── stock-movement/ # Inventory tracking actions
 │   ├── store/         # Store management actions
 │   ├── user/          # User management actions
@@ -338,10 +334,6 @@ The following server action modules are available:
 - `user` - User CRUD operations
 - `organization` - Organization management (create, get, update)
 - `store` - Store CRUD operations
-- `category` - Category management (create, update, delete, get list/id)
-- `brand` - Brand management
-- `product` - Product CRUD with stock tracking
-- `payment-methods` - Payment method configuration
 - `customer` - Customer management
 - `stock-movement` - Inventory movement tracking
 - `dashboard` - Dashboard analytics (KPIs, sales by period, cash status, top products, stock alerts)
@@ -388,11 +380,9 @@ Located in `src/hooks/`, named by entity (e.g., `useCategories.ts`, `useBrands.t
 ### Available Custom Hooks
 
 All hooks use TanStack Query (React Query) for data fetching and mutations:
-- `useCategories` - Category CRUD operations
-- `useBrands` - Brand management
-- `usePaymentMethods` - Payment method operations
+- `useBrands`, `useCategories`, `useUnitMeasures`, `usePaymentMethods` - Catalogues through `@pos/api-client` (`src/lib/api/catalog.ts`), every page of the API in one list
 - `useStores` - Store management
-- `useProducts` - Product CRUD with stock
+- `useProducts` - Products through the API (`src/lib/api/catalog.ts`): list with its filters, detail with the last stock movements, create, edit, deactivate and delete
 - `useCustomers` - Customer management
 - `useUsers` - User administration
 - `useSales` - Sales (list, detail, create, cancel) through `@pos/api-client` (`src/lib/api/sales.ts`), with an `Idempotency-Key` per attempt
@@ -776,7 +766,7 @@ feature-name/
 5. Return `ActionResponse<T>` type
 6. Handle errors with try-catch: `actorErrorResponse(error)` for 401/403, otherwise `internalError()`
 
-Real reference: `src/actions/brand/brand.actions.ts` (schemas in `brand.schemas.ts`).
+Real reference: `src/actions/store/store.actions.ts` (schemas in `store.schemas.ts`).
 
 Example:
 ```typescript

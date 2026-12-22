@@ -286,7 +286,7 @@ export function QuickSaleDialog({
   const onSubmit = async (data: QuickSaleFormData) => {
     try {
       const cashPaymentMethod = paymentMethods?.find(
-        (pm) => pm.type === 'CASH' && pm.isActive && !pm.isDeleted
+        (pm) => pm.type === 'CASH' && pm.isActive
       );
 
       if (!cashPaymentMethod) {

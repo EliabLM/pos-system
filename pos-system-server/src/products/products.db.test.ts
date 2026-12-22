@@ -9,6 +9,7 @@ import { createTenantFixtures, signIn, type Tenant } from '../test/fixtures.js';
 
 const WEB_URL = 'https://pos.example.test';
 const PATH = '/api/v1/products';
+const ISO = /^\d{4}-\d{2}-\d{2}T/;
 
 describe('GET /api/v1/products', () => {
   const app = createApp({ webUrl: WEB_URL });
@@ -97,6 +98,20 @@ describe('GET /api/v1/products', () => {
       minStock: 5,
       isActive: true,
       imageUrl: `${WEB_URL}/api/images/org/products/arroz.webp`,
+      description: null,
+      categoryId: null,
+      brandId: null,
+      unitMeasureId: null,
+      category: null,
+      brand: null,
+      unitMeasure: null,
+      alcoholGrade: null,
+      volume: null,
+      size: null,
+      color: null,
+      model: null,
+      createdAt: expect.stringMatching(ISO),
+      updatedAt: expect.stringMatching(ISO),
     });
     expect(res.body.pageInfo).toEqual({ nextCursor: null });
   });
@@ -106,6 +121,36 @@ describe('GET /api/v1/products', () => {
 
     expect(names(res)).toEqual(['Arroz', 'Café']);
     for (const item of res.body.data) expect(item).not.toHaveProperty('costPrice');
+  });
+
+  it('cada producto trae su categoría, marca, unidad y atributos para mostrarlo y editarlo', async () => {
+    const licores = await fixtures.createTenant('licores');
+    const category = await fixtures.db.category.create({
+      data: { organizationId: licores.organization.id, name: 'Licores' },
+    });
+    const unit = await fixtures.db.unitMeasure.create({
+      data: { organizationId: licores.organization.id, name: 'Botella', abbreviation: 'bt' },
+    });
+    await product(licores, 'Aguardiente', { categoryId: category.id });
+    await fixtures.db.product.updateMany({
+      where: { organizationId: licores.organization.id, name: 'Aguardiente' },
+      data: { unitMeasureId: unit.id, alcoholGrade: 29, volume: 750, description: 'Anisado' },
+    });
+
+    const res = await list(licores.owner.email, { search: 'Aguardiente' });
+
+    expect(res.body.data).toEqual([
+      expect.objectContaining({
+        description: 'Anisado',
+        categoryId: category.id,
+        category: { id: category.id, name: 'Licores' },
+        unitMeasureId: unit.id,
+        unitMeasure: { id: unit.id, name: 'Botella', abbreviation: 'bt' },
+        brand: null,
+        alcoholGrade: 29,
+        volume: 750,
+      }),
+    ]);
   });
 
   it('sin imagen el campo viene vacío', async () => {
@@ -407,6 +452,11 @@ describe('GET /api/v1/products/{id}', () => {
       size: null,
       color: null,
       model: null,
+      categoryId: expect.any(String),
+      brandId: expect.any(String),
+      unitMeasureId: expect.any(String),
+      createdAt: expect.stringMatching(ISO),
+      updatedAt: expect.stringMatching(ISO),
     });
   });
 

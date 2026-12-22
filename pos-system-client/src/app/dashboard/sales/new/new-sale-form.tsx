@@ -56,8 +56,7 @@ import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
 import { useActiveSellers } from '@/hooks/useSellers';
-import type { Product, UnitMeasure } from '@pos/core/prisma/browser';
-import type { Serialized, StockShortage } from '@/interfaces';
+import type { StockShortage } from '@/interfaces';
 import { missingLabel, shortLines } from '@/lib/sale-cart';
 import { StockApprovalDialog } from '@/components/stock-approval-dialog';
 import { useRequestSaleApproval } from '@/hooks/usePendingSales';
@@ -71,12 +70,9 @@ import { useSaleStore } from '@/hooks/useSaleStore';
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
+import type { WebProduct } from '@/lib/api/catalog';
 
-type ProductWithRelations = Omit<Serialized<Product>, 'costPrice' | 'deletedAt'> & {
-  unitMeasure?: UnitMeasure | null;
-  brand?: { id: string; name: string } | null;
-  category?: { id: string; name: string } | null;
-};
+type ProductWithRelations = WebProduct;
 
 const SALE_STATUS_LABELS: Record<string, string> = {
   PAID: 'Pagado',

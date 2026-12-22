@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 
 import { useStore } from '@/store';
 import { useSoftDeleteUnitMeasure } from '@/hooks/useUnitMeasures';
-import { UnitMeasure } from '@pos/core/prisma/browser';
+import type { UnitMeasure } from '@pos/dto-types';
 
 export const ActionComponent = ({
   item,
@@ -50,16 +50,11 @@ export const ActionComponent = ({
         showLoaderOnConfirm: true,
         preConfirm: async () => {
           try {
-            const response = await softDeleteMutation.mutateAsync({
+            await softDeleteMutation.mutateAsync({
               unitMeasureId: item.id,
             });
 
-            if (response.status !== 200) {
-              Swal.showValidationMessage(response.message);
-              return false;
-            }
-
-            return response;
+            return true;
           } catch (error) {
             console.error('🚀 ~ handleSoftDelete ~ error:', error);
             const errorMessage =

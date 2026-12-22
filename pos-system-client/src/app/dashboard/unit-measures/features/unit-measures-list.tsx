@@ -13,7 +13,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { UnitMeasure } from '@pos/core/prisma/browser';
+import type { UnitMeasure } from '@pos/dto-types';
 import { useAllUnitMeasures } from '@/hooks/useUnitMeasures';
 
 import NewUnitMeasure from './new-unit-measure';

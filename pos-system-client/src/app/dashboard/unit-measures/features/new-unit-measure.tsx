@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { useCreateUnitMeasure, useUpdateUnitMeasure } from '@/hooks/useUnitMeasures';
-import { UnitMeasure } from '@pos/core/prisma/browser';
+import type { UnitMeasure } from '@pos/dto-types';
 
 const schema = yup.object().shape({
   name: yup

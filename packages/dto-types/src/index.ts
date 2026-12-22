@@ -3026,26 +3026,10 @@ export interface components {
             isActive: boolean;
             /** @description URL absoluta de la imagen, pública; `null` sin imagen */
             imageUrl: string | null;
-        };
-        ProductDetail: {
-            id: string;
-            name: string;
-            sku: string | null;
-            barcode: string | null;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Costo, en pesos. Solo lo recibe el propietario */
-            costPrice?: number;
-            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
-            lossPerUnit?: number | null;
-            /** @description Unidades en la organización (no por tienda) */
-            currentStock: number;
-            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
-            minStock: number;
-            isActive: boolean;
-            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
-            imageUrl: string | null;
             description: string | null;
+            categoryId: string | null;
+            brandId: string | null;
+            unitMeasureId: string | null;
             category: {
                 id: string;
                 name: string;
@@ -3069,6 +3053,60 @@ export interface components {
             color: string | null;
             /** @description Modelo (calzado) */
             model: string | null;
+            /** @description Fecha de creación (ISO 8601) */
+            createdAt: string;
+            /** @description Última actualización (ISO 8601) */
+            updatedAt: string;
+        };
+        ProductDetail: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
+            lossPerUnit?: number | null;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+            description: string | null;
+            categoryId: string | null;
+            brandId: string | null;
+            unitMeasureId: string | null;
+            category: {
+                id: string;
+                name: string;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+            } | null;
+            unitMeasure: {
+                id: string;
+                name: string;
+                abbreviation: string;
+            } | null;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade: number | null;
+            /** @description Volumen (licoreras) */
+            volume: number | null;
+            /** @description Talla (calzado) */
+            size: string | null;
+            /** @description Color (calzado) */
+            color: string | null;
+            /** @description Modelo (calzado) */
+            model: string | null;
+            /** @description Fecha de creación (ISO 8601) */
+            createdAt: string;
+            /** @description Última actualización (ISO 8601) */
+            updatedAt: string;
         };
         ProductRequest: {
             name: string;
@@ -4547,7 +4585,7 @@ export interface components {
             password: string;
         };
         ProductPage: {
-            data: components["schemas"]["Product"][];
+            data: components["schemas"]["ProductDetail"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         PaymentMethodPage: {

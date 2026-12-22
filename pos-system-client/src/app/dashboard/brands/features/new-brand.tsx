@@ -26,7 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 
 import { useCreateBrand, useUpdateBrand } from '@/hooks/useBrands';
-import { Brand } from '@pos/core/prisma/browser';
+import type { Brand } from '@pos/dto-types';
 
 const schema = yup.object().shape({
   name: yup
