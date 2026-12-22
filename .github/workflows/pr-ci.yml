@@ -184,7 +184,6 @@ jobs:
       - name: Build client (Next producción, solo runner GitHub)
         working-directory: pos-system-client
         run: pnpm build
-      # #669: la web inicia sesión por su reenvío a la API (ADR 0068).
       - name: Build API
         run: pnpm --filter @pos/server build
       - *migrate
