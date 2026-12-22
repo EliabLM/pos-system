@@ -1,0 +1,7 @@
+Consulta: select name, sale_price, cost_price, current_stock, is_active, is_deleted from products where name = 'Mango E2E'
+
+   name    | sale_price | cost_price | current_stock | is_active | is_deleted 
+-----------+------------+------------+---------------+-----------+------------
+ Mango E2E |    2500.00 |    1500.00 |             8 | f         | f
+(1 row)
+
