@@ -1,0 +1,8 @@
+Consulta: SELECT s.name, s.address, s.is_active, s.sale_number_prefix, c.name AS caja FROM stores s JOIN cash_registers c ON c.store_id = s.id WHERE s.name = 'Sucursal Verificada' ORDER BY c.name
+
+        name         |      address      | is_active | sale_number_prefix  |        caja        
+---------------------+-------------------+-----------+---------------------+--------------------
+ Sucursal Verificada | Carrera 7 # 99-00 | t         | sucursal-verificada | Caja del mostrador
+ Sucursal Verificada | Carrera 7 # 99-00 | t         | sucursal-verificada | Caja principal
+(2 rows)
+
