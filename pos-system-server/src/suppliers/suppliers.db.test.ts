@@ -49,7 +49,7 @@ describe('proveedores por HTTP', () => {
     await db.supplier.createMany({
       data: [
         { ...org, name: 'Andina', contactName: 'Marta', taxId: '900-1', email: 'andina@pos.test', phone: '3001' },
-        { ...org, name: 'Bavaria', taxId: '900-2' },
+        { ...org, name: 'Bavaria', taxId: '900-2', city: 'Bogotá', department: 'Cundinamarca' },
         { ...org, name: 'Caribe' },
         { ...org, name: 'Dormido', isActive: false },
         { ...org, name: 'Borrado', isDeleted: true, deletedAt: new Date() },
@@ -87,6 +87,12 @@ describe('proveedores por HTTP', () => {
     it('filtra por estado', async () => {
       expect(names(await list(owner, { status: 'inactive' }))).toEqual(['Dormido']);
       expect(names(await list(owner, { status: 'all' }))).toEqual(['Andina', 'Bavaria', 'Caribe', 'Dormido']);
+    });
+
+    it('filtra por ciudad y por departamento', async () => {
+      expect(names(await list(owner, { city: 'Bogotá' }))).toEqual(['Bavaria']);
+      expect(names(await list(owner, { department: 'Cundinamarca' }))).toEqual(['Bavaria']);
+      expect(names(await list(owner, { city: 'Bogotá', department: 'Valle' }))).toEqual([]);
     });
 
     it.each(['andi', 'MARTA', 'andina@', '3001', '900-1'])('busca «%s» en nombre, contacto, correo, teléfono y NIT', async (search) => {

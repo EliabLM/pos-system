@@ -45,3 +45,9 @@ Segundo módulo de la web que pasa a la API. Los hooks `usePurchases`, `useStock
 - **La API ganó lo que la web usaba:** `GET /stock-movements?page=` salta a una página por su número (la tabla de la web tiene primera y última página), el movimiento trae el SKU, la imagen y el correo de quien lo registró, y la compra trae los datos de contacto del proveedor y `updatedAt`. Cambios aditivos al contrato.
 - **Despliegue (Ops):** API primero, luego la web. No hay migración ni variables nuevas. Una web nueva con la API anterior no muestra la lista de movimientos paginada ni el detalle de una compra completo.
 
+## Clientes y proveedores (#675)
+
+Tercer módulo de la web que pasa a la API. Los hooks `useCustomers` y `useSuppliers` llaman a `/api/v1/customers` y `/api/v1/suppliers` (con sus `/statistics` y `/purchases`) con `@pos/api-client`; se borraron las server actions `customer` y `supplier` con sus pruebas de acceso. Crear un cliente manda su `Idempotency-Key`; editar, desactivar, reactivar y eliminar no la llevan (ADR 0003).
+
+- **La API ganó lo que la web usaba:** los filtros `city` y `department` en `GET /customers` y `GET /suppliers`, y en cada cliente de la lista y del detalle, `address`, `city`, `department`, `createdAt` y `updatedAt`. Cambios aditivos al contrato.
+- **Despliegue (Ops):** API primero, luego la web. No hay migración ni variables nuevas. Una web nueva con la API anterior no filtra por ciudad ni departamento y no muestra las fechas de un cliente.

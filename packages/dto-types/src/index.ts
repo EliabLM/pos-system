@@ -2585,6 +2585,10 @@ export interface components {
             address: string | null;
             city: string | null;
             department: string | null;
+            /** @description ISO 8601 */
+            createdAt: string;
+            /** @description ISO 8601 */
+            updatedAt: string;
         };
         CustomerBalance: {
             /** @description Saldo por cobrar: la suma de los saldos de sus ventas a crédito */
@@ -4664,7 +4668,7 @@ export interface components {
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPage: {
-            data: components["schemas"]["Customer"][];
+            data: components["schemas"]["CustomerDetail"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         CustomerPurchasePage: {
@@ -7901,6 +7905,10 @@ export interface operations {
                 search?: string;
                 /** @description Cuáles traer según su estado */
                 status?: "active" | "inactive" | "all";
+                /** @description Solo los de esa ciudad, con el nombre exacto */
+                city?: string;
+                /** @description Solo los de ese departamento, con el nombre exacto */
+                department?: string;
             };
             header?: never;
             path?: never;
@@ -10124,6 +10132,10 @@ export interface operations {
                 search?: string;
                 /** @description Qué clientes traer según su estado. El administrador siempre recibe solo los activos */
                 status?: "active" | "inactive" | "all";
+                /** @description Solo los de esa ciudad, con el nombre exacto */
+                city?: string;
+                /** @description Solo los de ese departamento, con el nombre exacto */
+                department?: string;
             };
             header?: never;
             path?: never;

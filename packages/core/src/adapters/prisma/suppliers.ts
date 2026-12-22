@@ -86,13 +86,23 @@ function afterCursor(cursor: string | undefined): Prisma.SupplierWhereInput {
 export async function listSuppliers(
   db: Pick<PrismaClient, 'supplier'>,
   actor: Actor,
-  { search, status = 'active' }: { search?: string | undefined; status?: 'active' | 'inactive' | 'all' | undefined },
+  {
+    search,
+    status = 'active',
+    city,
+    department,
+  }: {
+    search?: string | undefined;
+    status?: 'active' | 'inactive' | 'all' | undefined;
+    city?: string | undefined;
+    department?: string | undefined;
+  },
   page: PageRequest,
 ): Promise<Page<SupplierListItem>> {
   assertOwner(actor);
   const isActive = status === 'all' ? undefined : status === 'active';
   const rows = await db.supplier.findMany({
-    where: { AND: [supplierWhere(actor, { search, isActive }), afterCursor(page.cursor)] },
+    where: { AND: [supplierWhere(actor, { search, isActive, city, department }), afterCursor(page.cursor)] },
     select: listSelect,
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     take: page.limit + 1,

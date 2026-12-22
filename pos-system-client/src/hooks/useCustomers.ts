@@ -1,15 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createCustomer,
-  getCustomers,
-  updateCustomer,
-  softDeleteCustomer,
-  toggleCustomerActiveStatus,
-  getCustomerPurchaseHistory,
-  getCustomerStatistics,
-} from '@/actions/customer';
+import { unwrap } from '@pos/api-client';
+import type { CreateCustomerRequest, CustomerDetail, UpdateCustomerRequest } from '@pos/dto-types';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
+import { api } from '@/lib/api/client';
+import { ALL_PAGES_SIZE, collectPages, newestFirst } from '@/lib/api/pages';
 import { useStore } from '@/store';
-import { Customer } from '@pos/core/prisma/browser';
+
+export type CustomerView = CustomerDetail;
 
 interface CustomerFilters {
   search?: string;
@@ -23,32 +20,19 @@ interface CustomerPagination {
   limit?: number;
 }
 
+type CustomerData = CreateCustomerRequest & { isActive?: boolean };
+
 interface CreateCustomerParams {
-  customerData: Omit<
-    Customer,
-    | 'id'
-    | 'organizationId'
-    | 'createdAt'
-    | 'updatedAt'
-    | 'isDeleted'
-    | 'deletedAt'
-  >;
+  customerData: CustomerData;
 }
 
 interface UpdateCustomerParams {
   customerId: string;
-  updateData: Partial<
-    Omit<
-      Customer,
-      | 'id'
-      | 'organizationId'
-      | 'createdAt'
-      | 'updatedAt'
-      | 'isDeleted'
-      | 'deletedAt'
-    >
-  >;
+  updateData: UpdateCustomerRequest;
 }
+
+const statusOf = (isActive: boolean | undefined): 'all' | 'active' | 'inactive' =>
+  isActive === undefined ? 'all' : isActive ? 'active' : 'inactive';
 
 export const useCustomers = (
   filters?: CustomerFilters,
@@ -60,29 +44,23 @@ export const useCustomers = (
 
   return useQuery({
     placeholderData: keepPrevious ? keepPreviousData : undefined,
-    queryKey: [
-      'customers',
-      user?.organizationId,
-      filters,
-      includeDeleted,
-      pagination,
-    ],
+    queryKey: ['customers', user?.organizationId, filters, includeDeleted, pagination],
     queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
+      const query = {
+        ...(filters?.search ? { search: filters.search } : {}),
+        status: statusOf(filters?.isActive),
+        ...(filters?.city ? { city: filters.city } : {}),
+        ...(filters?.department ? { department: filters.department } : {}),
+      };
+      const fetchPage = (cursor: string | undefined, limit: number) =>
+        unwrap(api.GET('/api/v1/customers', { params: { query: { ...query, limit, ...(cursor ? { cursor } : {}) } } }));
+
+      if (pagination?.limit) {
+        const page = await fetchPage(undefined, pagination.limit);
+        return { customers: page.data, total: page.data.length };
       }
-
-      const response = await getCustomers(
-        filters,
-        includeDeleted,
-        pagination
-      );
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const customers = newestFirst(await collectPages((cursor) => fetchPage(cursor, ALL_PAGES_SIZE)));
+      return { customers, total: customers.length };
     },
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000,
@@ -94,29 +72,23 @@ export const useCreateCustomer = () => {
   const queryClient = useQueryClient();
   const user = useStore((state) => state.user);
 
-  return useMutation({
-    mutationFn: async ({ customerData }: CreateCustomerParams) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await createCustomer(customerData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+  return useIdempotentMutation(
+    async ({ customerData }: CreateCustomerParams, idempotencyKey) => {
+      const { isActive, ...fields } = customerData;
+      const created = await unwrap(
+        api.POST('/api/v1/customers', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body: fields }),
+      );
+      if (isActive !== false) return created;
+      return unwrap(
+        api.PATCH('/api/v1/customers/{id}', { params: { path: { id: created.id } }, body: { isActive: false } }),
+      );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['customers', user?.organizationId],
-      });
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['customers', user?.organizationId] });
+      },
     },
-    onError: (error) => {
-      console.error('Error creando el customer:', error);
-    },
-  });
+  );
 };
 
 export const useUpdateCustomer = () => {
@@ -124,29 +96,11 @@ export const useUpdateCustomer = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ customerId, updateData }: UpdateCustomerParams) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await updateCustomer(customerId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['customers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['customer', variables.customerId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error actualizando el customer:', error);
+    mutationFn: ({ customerId, updateData }: UpdateCustomerParams) =>
+      unwrap(api.PATCH('/api/v1/customers/{id}', { params: { path: { id: customerId } }, body: updateData })),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['customers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['customer', variables.customerId] });
     },
   });
 };
@@ -156,29 +110,11 @@ export const useSoftDeleteCustomer = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ customerId }: { customerId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await softDeleteCustomer(customerId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response
-    },
+    mutationFn: ({ customerId }: { customerId: string }) =>
+      unwrap(api.DELETE('/api/v1/customers/{id}', { params: { path: { id: customerId } } })),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['customers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['customer', variables.customerId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error eliminando el customer:', error);
+      queryClient.invalidateQueries({ queryKey: ['customers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['customer', variables.customerId] });
     },
   });
 };
@@ -188,51 +124,27 @@ export const useToggleCustomerActiveStatus = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ customerId }: { customerId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await toggleCustomerActiveStatus(customerId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    mutationFn: ({ customerId, isActive }: { customerId: string; isActive: boolean }) =>
+      unwrap(
+        api.PATCH('/api/v1/customers/{id}', { params: { path: { id: customerId } }, body: { isActive: !isActive } }),
+      ),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['customers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['customer', variables.customerId],
-      });
-    },
-    onError: (error) => {
-      console.error('Error cambiando estado del customer:', error);
+      queryClient.invalidateQueries({ queryKey: ['customers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['customer', variables.customerId] });
     },
   });
 };
 
-export const useCustomerPurchaseHistory = (
-  customerId: string,
-  pagination?: CustomerPagination
-) => {
+export const useCustomerPurchaseHistory = (customerId: string, pagination?: CustomerPagination) => {
   return useQuery({
     queryKey: ['customer', customerId, 'purchases', pagination],
     queryFn: async () => {
-      if (!customerId) {
-        throw new Error('ID de cliente requerido');
-      }
-
-      const response = await getCustomerPurchaseHistory(customerId, pagination);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const page = await unwrap(
+        api.GET('/api/v1/customers/{id}/purchases', {
+          params: { path: { id: customerId }, query: { limit: pagination?.limit ?? 20 } },
+        }),
+      );
+      return { sales: page.data, total: page.data.length };
     },
     enabled: !!customerId,
     staleTime: 2 * 60 * 1000,
@@ -243,19 +155,7 @@ export const useCustomerPurchaseHistory = (
 export const useCustomerStatistics = (customerId: string) => {
   return useQuery({
     queryKey: ['customer', customerId, 'statistics'],
-    queryFn: async () => {
-      if (!customerId) {
-        throw new Error('ID de cliente requerido');
-      }
-
-      const response = await getCustomerStatistics(customerId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    queryFn: () => unwrap(api.GET('/api/v1/customers/{id}/statistics', { params: { path: { id: customerId } } })),
     enabled: !!customerId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -269,9 +169,6 @@ export const useActiveCustomers = (
   return useCustomers({ ...filters, isActive: true }, false, pagination);
 };
 
-export const useAllCustomers = (
-  filters?: CustomerFilters,
-  pagination?: CustomerPagination
-) => {
+export const useAllCustomers = (filters?: CustomerFilters, pagination?: CustomerPagination) => {
   return useCustomers(filters, false, pagination, true);
 };

@@ -1,15 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createSupplier,
-  getSuppliers,
-  updateSupplier,
-  softDeleteSupplier,
-  toggleSupplierActiveStatus,
-  getSupplierPurchaseHistory,
-  getSupplierStatistics,
-} from '@/actions/supplier';
+import { unwrap } from '@pos/api-client';
+import type { CreateSupplierRequest, Supplier, UpdateSupplierRequest } from '@pos/dto-types';
+import { api } from '@/lib/api/client';
+import { ALL_PAGES_SIZE, collectPages, newestFirst } from '@/lib/api/pages';
 import { useStore } from '@/store';
-import { Supplier } from '@pos/core/prisma/browser';
+
+export type SupplierView = Supplier;
 
 interface SupplierFilters {
   search?: string;
@@ -24,31 +20,16 @@ interface SupplierPagination {
 }
 
 interface CreateSupplierParams {
-  supplierData: Omit<
-    Supplier,
-    | 'id'
-    | 'organizationId'
-    | 'createdAt'
-    | 'updatedAt'
-    | 'isDeleted'
-    | 'deletedAt'
-  >;
+  supplierData: CreateSupplierRequest;
 }
 
 interface UpdateSupplierParams {
   supplierId: string;
-  updateData: Partial<
-    Omit<
-      Supplier,
-      | 'id'
-      | 'organizationId'
-      | 'createdAt'
-      | 'updatedAt'
-      | 'isDeleted'
-      | 'deletedAt'
-    >
-  >;
+  updateData: UpdateSupplierRequest;
 }
+
+const statusOf = (isActive: boolean | undefined): 'all' | 'active' | 'inactive' =>
+  isActive === undefined ? 'all' : isActive ? 'active' : 'inactive';
 
 export const useSuppliers = (
   filters?: SupplierFilters,
@@ -58,29 +39,23 @@ export const useSuppliers = (
   const user = useStore((state) => state.user);
 
   return useQuery({
-    queryKey: [
-      'suppliers',
-      user?.organizationId,
-      filters,
-      includeDeleted,
-      pagination,
-    ],
+    queryKey: ['suppliers', user?.organizationId, filters, includeDeleted, pagination],
     queryFn: async () => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
+      const query = {
+        ...(filters?.search ? { search: filters.search } : {}),
+        status: statusOf(filters?.isActive),
+        ...(filters?.city ? { city: filters.city } : {}),
+        ...(filters?.department ? { department: filters.department } : {}),
+      };
+      const fetchPage = (cursor: string | undefined, limit: number) =>
+        unwrap(api.GET('/api/v1/suppliers', { params: { query: { ...query, limit, ...(cursor ? { cursor } : {}) } } }));
+
+      if (pagination?.limit) {
+        const page = await fetchPage(undefined, pagination.limit);
+        return { suppliers: page.data, total: page.data.length };
       }
-
-      const response = await getSuppliers(
-        filters,
-        includeDeleted,
-        pagination
-      );
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const suppliers = newestFirst(await collectPages((cursor) => fetchPage(cursor, ALL_PAGES_SIZE)));
+      return { suppliers, total: suppliers.length };
     },
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000,
@@ -93,23 +68,10 @@ export const useCreateSupplier = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ supplierData }: CreateSupplierParams) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await createSupplier(supplierData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    mutationFn: ({ supplierData }: CreateSupplierParams) =>
+      unwrap(api.POST('/api/v1/suppliers', { body: supplierData })),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['suppliers', user?.organizationId],
-      });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', user?.organizationId] });
     },
   });
 };
@@ -119,26 +81,11 @@ export const useUpdateSupplier = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ supplierId, updateData }: UpdateSupplierParams) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await updateSupplier(supplierId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    mutationFn: ({ supplierId, updateData }: UpdateSupplierParams) =>
+      unwrap(api.PATCH('/api/v1/suppliers/{id}', { params: { path: { id: supplierId } }, body: updateData })),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['suppliers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['supplier', variables.supplierId],
-      });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['supplier', variables.supplierId] });
     },
   });
 };
@@ -148,26 +95,11 @@ export const useSoftDeleteSupplier = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ supplierId }: { supplierId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await softDeleteSupplier(supplierId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response;
-    },
+    mutationFn: ({ supplierId }: { supplierId: string }) =>
+      unwrap(api.DELETE('/api/v1/suppliers/{id}', { params: { path: { id: supplierId } } })),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['suppliers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['supplier', variables.supplierId],
-      });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['supplier', variables.supplierId] });
     },
   });
 };
@@ -177,48 +109,27 @@ export const useToggleSupplierActiveStatus = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async ({ supplierId }: { supplierId: string }) => {
-      if (!user?.organizationId) {
-        throw new Error('Usuario no tiene organización asignada');
-      }
-
-      const response = await toggleSupplierActiveStatus(supplierId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    mutationFn: ({ supplierId, isActive }: { supplierId: string; isActive: boolean }) =>
+      unwrap(
+        api.PATCH('/api/v1/suppliers/{id}', { params: { path: { id: supplierId } }, body: { isActive: !isActive } }),
+      ),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ['suppliers', user?.organizationId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['supplier', variables.supplierId],
-      });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', user?.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['supplier', variables.supplierId] });
     },
   });
 };
 
-export const useSupplierPurchaseHistory = (
-  supplierId: string,
-  pagination?: SupplierPagination
-) => {
+export const useSupplierPurchaseHistory = (supplierId: string, pagination?: SupplierPagination) => {
   return useQuery({
     queryKey: ['supplier', supplierId, 'purchases', pagination],
     queryFn: async () => {
-      if (!supplierId) {
-        throw new Error('ID de supplier requerido');
-      }
-
-      const response = await getSupplierPurchaseHistory(supplierId, pagination);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const page = await unwrap(
+        api.GET('/api/v1/suppliers/{id}/purchases', {
+          params: { path: { id: supplierId }, query: { limit: pagination?.limit ?? 20 } },
+        }),
+      );
+      return { purchases: page.data, total: page.data.length };
     },
     enabled: !!supplierId,
     staleTime: 2 * 60 * 1000,
@@ -229,19 +140,7 @@ export const useSupplierPurchaseHistory = (
 export const useSupplierStatistics = (supplierId: string) => {
   return useQuery({
     queryKey: ['supplier', supplierId, 'statistics'],
-    queryFn: async () => {
-      if (!supplierId) {
-        throw new Error('ID de supplier requerido');
-      }
-
-      const response = await getSupplierStatistics(supplierId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+    queryFn: () => unwrap(api.GET('/api/v1/suppliers/{id}/statistics', { params: { path: { id: supplierId } } })),
     enabled: !!supplierId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -255,9 +154,6 @@ export const useActiveSuppliers = (
   return useSuppliers({ ...filters, isActive: true }, false, pagination);
 };
 
-export const useAllSuppliers = (
-  filters?: SupplierFilters,
-  pagination?: SupplierPagination
-) => {
+export const useAllSuppliers = (filters?: SupplierFilters, pagination?: SupplierPagination) => {
   return useSuppliers(filters, false, pagination);
 };

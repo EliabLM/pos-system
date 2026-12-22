@@ -65,16 +65,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Supplier } from '@pos/core/prisma/browser';
+import type { SupplierView } from '@/hooks/useSuppliers';
 import { SupplierActions } from './supplier-actions';
 import SupplierDetailSheet from './supplier-detail-sheet';
 
-type SupplierWithIncludes = Supplier & {
-  purchases?: unknown[];
-  _count?: {
-    purchases: number;
-  };
-};
+type SupplierWithIncludes = SupplierView;
 
 const getColumns = ({
   setItemSelected,

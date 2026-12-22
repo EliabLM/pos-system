@@ -1975,7 +1975,15 @@ export const customerDetail = (
   firstName: string,
   lastName: string,
   fields: Partial<CustomerDetail> = {},
-): CustomerDetail => ({ ...customer(firstName, lastName), address: null, city: null, department: null, ...fields });
+): CustomerDetail => ({
+  ...customer(firstName, lastName),
+  address: null,
+  city: null,
+  department: null,
+  createdAt: '2026-12-01T15:00:00.000Z',
+  updatedAt: '2026-12-01T15:00:00.000Z',
+  ...fields,
+});
 
 export const shop = (name: string, fields: Partial<Store> = {}): Store => ({
   id: `s-${name}`,

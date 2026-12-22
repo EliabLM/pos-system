@@ -65,16 +65,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Customer } from '@pos/core/prisma/browser';
+import type { CustomerView } from '@/hooks/useCustomers';
 import { CustomerActions } from './customer-actions';
 import CustomerDetailSheet from './customer-detail-sheet';
 
-type CustomerWithIncludes = Customer & {
-  sales?: unknown[];
-  _count?: {
-    sales: number;
-  };
-};
+type CustomerWithIncludes = CustomerView;
 
 const getColumns = ({
   setItemSelected,

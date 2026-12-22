@@ -25,14 +25,9 @@ import {
   useSoftDeleteCustomer,
   useToggleCustomerActiveStatus,
 } from '@/hooks/useCustomers';
-import { Customer } from '@pos/core/prisma/browser';
+import type { CustomerView } from '@/hooks/useCustomers';
 
-type CustomerWithIncludes = Customer & {
-  sales?: unknown[];
-  _count?: {
-    sales: number;
-  };
-};
+type CustomerWithIncludes = CustomerView;
 
 export const CustomerActions = ({
   item,
@@ -87,6 +82,7 @@ export const CustomerActions = ({
             () =>
               toggleActiveStatusMutation.mutateAsync({
                 customerId: item.id,
+                isActive: item.isActive,
               }),
             'Ha ocurrido un error al cambiar el estado del cliente'
           ),
@@ -126,11 +122,6 @@ export const CustomerActions = ({
             const response = await softDeleteMutation.mutateAsync({
               customerId: item.id,
             });
-
-            if (response.status !== 200) {
-              Swal.showValidationMessage(response.message);
-              return false;
-            }
 
             return response;
           } catch (error) {

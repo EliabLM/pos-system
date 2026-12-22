@@ -49,17 +49,14 @@ const mocks = {
       };
     };
   `,
-  '@/actions/supplier': `
-    const write = (status) => async () => globalThis.screen.failure
-      ? { status: 500, message: globalThis.screen.failure, data: null }
-      : { status, message: 'ok', data: { id: 'x', isActive: false } };
-    export const createSupplier = write(201);
-    export const updateSupplier = write(200);
-    export const softDeleteSupplier = write(200);
-    export const toggleSupplierActiveStatus = write(200);
-    export const getSuppliers = write(200);
-    export const getSupplierPurchaseHistory = write(200);
-    export const getSupplierStatistics = write(200);
+  '@/lib/api/client': `
+    const answer = async () => globalThis.screen.failure
+      ? {
+          error: { type: 'about:blank', title: 'Error', status: 500, detail: globalThis.screen.failure },
+          response: new Response(null, { status: 500 }),
+        }
+      : { data: { id: 'x', isActive: false }, response: new Response(null, { status: 200 }) };
+    export const api = { GET: answer, POST: answer, PATCH: answer, DELETE: answer };
   `,
   sonner: `
     export const toast = {
