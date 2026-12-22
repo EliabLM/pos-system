@@ -12,7 +12,8 @@ const invalidateCashRegisters = (queryClient: QueryClient, organizationId?: stri
 
 export const useStores = (
   isActive?: boolean,
-  includeDeleted: boolean = false
+  includeDeleted: boolean = false,
+  enabled: boolean = true
 ) => {
   const user = useStore((state) => state.user);
 
@@ -27,7 +28,7 @@ export const useStores = (
         call(api.GET('/api/v1/stores', { params: { query: toStoresQuery(isActive, includeDeleted, cursor) } })),
       );
     },
-    enabled: !!user?.organizationId,
+    enabled: !!user?.organizationId && enabled,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -135,8 +136,8 @@ export const useSoftDeleteStore = () => {
   });
 };
 
-export const useActiveStores = () => {
-  return useStores(true);
+export const useActiveStores = (options?: { enabled?: boolean }) => {
+  return useStores(true, false, options?.enabled ?? true);
 };
 
 export const useAllStores = () => {

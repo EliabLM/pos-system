@@ -4,7 +4,7 @@ import { api } from '@/lib/api/client'
 import { CATALOG_PAGE_SIZE, callCatalogApi as call, fetchAllPages, toStatusQuery } from '@/lib/api/catalog'
 import { useStore } from '@/store'
 
-export const usePaymentMethods = (isActive?: boolean) => {
+export const usePaymentMethods = (isActive?: boolean, enabled: boolean = true) => {
   const user = useStore(state => state.user);
 
   return useQuery({
@@ -18,7 +18,7 @@ export const usePaymentMethods = (isActive?: boolean) => {
         call(api.GET('/api/v1/payment-methods', { params: { query: { status: toStatusQuery(isActive), cursor, limit: CATALOG_PAGE_SIZE } } })),
       )
     },
-    enabled: !!user?.organizationId,
+    enabled: !!user?.organizationId && enabled,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   })
@@ -47,8 +47,8 @@ export const useCreatePaymentMethod = () => {
   })
 }
 
-export const useActivePaymentMethods = () => {
-  return usePaymentMethods(true)
+export const useActivePaymentMethods = (options?: { enabled?: boolean }) => {
+  return usePaymentMethods(true, options?.enabled ?? true)
 }
 
 export const useAllPaymentMethods = () => {

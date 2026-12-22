@@ -63,12 +63,12 @@ export const useShiftOptions = (storeId?: string) => {
   });
 };
 
-export const useMyOpenShift = () => {
+export const useMyOpenShift = (options?: { enabled?: boolean }) => {
   const user = useStore((state) => state.user);
   return useQuery({
     queryKey: ['shifts', 'open', user?.organizationId, user?.id],
     queryFn: async () => toOpenShiftContext(await call(api.GET('/api/v1/shifts/current'))),
-    enabled: !!user?.organizationId && !!user?.id,
+    enabled: !!user?.organizationId && !!user?.id && (options?.enabled ?? true),
     staleTime: 15 * 1000,
   });
 };
