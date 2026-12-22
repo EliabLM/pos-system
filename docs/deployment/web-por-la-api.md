@@ -1,0 +1,39 @@
+# La web entra por la API: reenvío y una sola sesión (#669)
+
+Primer paso del spec 7 (#666, [ADR 0068](../adr/0068-la-web-entra-por-la-api-con-reenvio-y-una-sola-sesion.md)). Desde aquí la web inicia y cierra sesión con la Better Auth de la API: su servidor Next reenvía `/api/*` a la API por la red interna y el navegador solo habla con `pos.posagil.com`.
+
+## Qué cambia
+
+- **El reenvío.** `pos-system-client/src/app/api/[...path]/route.ts` manda a la API todo lo que llega a `/api/*` y la web no atiende ella misma (`/api/health`, `/api/ready` e `/api/images` siguen siendo de la web). Pasa método, ruta, consulta, cuerpo, cookie y origen; devuelve estado, cuerpo y todas las cookies, sin seguir redirecciones. Si la API no responde, contesta 502 en formato RFC 9457.
+- **La IP real.** El reenvío manda en `X-Forwarded-For` solo el último salto de la petición que recibió (el que agregó Traefik) y descarta lo demás que mande el cliente. La API confía en un solo salto (`trust proxy` = 1): ve la IP de la persona, no la del contenedor de la web, en el límite de intentos y en la Bitácora.
+- **Una sola Better Auth.** La web ya no tiene la suya (ni su handler ni sus variables `BETTER_AUTH_*`). La cookie es la de la API, `__Secure-pos-api.session_token`, y queda en el dominio de la web porque la API responde a través del reenvío. Las actions que siguen en la web leen la sesión pidiéndole `get-session` a la API.
+- **El canal en la sesión.** Al iniciar sesión, la API guarda en `sessions.channel` si es `WEB` (la petición viene del origen `WEB_URL`) o `APP` (cualquier otro, como el esquema de la app). El vendedor propio, la Bitácora de inicio y cierre de sesión, la invitación aceptada y cada acción toman el canal de ahí. Ninguna cabecera de una petición lo cambia. Un intento fallido no tiene sesión: toma el canal del origen de esa petición.
+- **Orígenes de confianza.** La API acepta `WEB_URL` como origen de confianza de Better Auth, además del suyo y del esquema de la app.
+- **`get-session` sin límite por IP.** La web la pide en cada action; con el límite general (100 por minuto e IP) varias personas detrás de una misma IP se quedarían sin sesión. Leer la sesión no sirve para adivinar credenciales: el inicio de sesión mantiene su límite.
+
+## Variables
+
+**client**
+
+| Variable | Valor |
+|----------|-------|
+| `API_INTERNAL_URL` | **Nueva, obligatoria.** Dirección de la API dentro de la red de Docker/Coolify, por ejemplo `http://<servicio-de-la-api>:3001`. Nunca la URL pública. Sin ella, el reenvío responde 503 y nadie puede iniciar sesión |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `HTTPS_ENABLED` | Ya no se usan en la web: se pueden quitar del recurso |
+| `NEXT_PUBLIC_API_URL` | Sin uso: se puede quitar |
+
+**server**
+
+| Variable | Valor |
+|----------|-------|
+| `WEB_URL` | Ya existe: `https://pos.posagil.com`. Ahora además decide el canal Web y es origen de confianza. Si cambia el dominio de la web, se cambia aquí |
+| `BETTER_AUTH_SECRET` | Sigue igual. Ya no tiene que coincidir con el de la web |
+
+## Despliegue (Ops)
+
+1. **Migrador** (`20261221120000_session_channel`): agrega `sessions.channel` con valor `APP` por defecto. No borra filas ni columnas.
+2. **API** con la imagen del mismo commit. Antes de seguir: `/api/v1/ready` en 200.
+3. **Web**, con `API_INTERNAL_URL` ya definida en su recurso. Comprobar que `https://pos.posagil.com/api/v1/me` responde 401 en formato RFC 9457 sin sesión (lo contesta la API a través del reenvío).
+4. **Todos inician sesión una vez.** Las sesiones que la web abrió con su Better Auth dejan de valer: la web ahora busca la cookie de la API. Avisar a los negocios antes de desplegar. Las sesiones de la app siguen vivas.
+5. Comprobar en la Bitácora que un inicio de sesión en la web sale con canal Web y la IP de quien entró, no la del contenedor de la web, y que el log de la API no muestra «Rate limiting could not determine a client IP».
+
+Vuelta atrás: volver a la imagen anterior de la web y de la API. La columna `channel` puede quedarse; la versión anterior no la lee. Todos tendrían que iniciar sesión otra vez.
