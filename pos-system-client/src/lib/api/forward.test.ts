@@ -55,6 +55,42 @@ test('la IP real es el último salto de X-Forwarded-For: lo que agregue el clien
   assert.equal(calls[0].headers.get('host'), null);
 });
 
+test('los enlaces de fotos guardados como /api/images llegan a las imágenes de la API', async () => {
+  const { calls, fetch } = recorder();
+  const key = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b/products/0193a1b2-c3d4-7e5f-8a9b-ffffffffffff.webp';
+
+  await forwardToApi(
+    new Request(`https://pos.example.test/api/images/${key}`, { headers: { 'if-none-match': '"abc"' } }),
+    { apiUrl: API, fetch },
+  );
+  await forwardToApi(new Request('https://pos.example.test/api/images-otra/x'), { apiUrl: API, fetch });
+
+  assert.equal(calls[0].url, `http://server:3001/api/v1/images/${key}`);
+  assert.equal(calls[0].headers.get('if-none-match'), '"abc"');
+  assert.equal(calls[1].url, 'http://server:3001/api/images-otra/x');
+});
+
+test('el cuerpo va con su Content-Length: la API lo exige en las subidas de fotos', async () => {
+  const { calls, fetch } = recorder();
+  const form = new FormData();
+  form.append('file', new File([new Uint8Array(100)], 'foto.png', { type: 'image/png' }));
+  const encoded = new Response(form);
+  const body = await encoded.arrayBuffer();
+
+  await forwardToApi(
+    new Request('https://pos.example.test/api/v1/images', {
+      method: 'POST',
+      headers: { 'content-type': encoded.headers.get('content-type') ?? '' },
+      body,
+    }),
+    { apiUrl: API, fetch },
+  );
+  await forwardToApi(new Request('https://pos.example.test/api/v1/me'), { apiUrl: API, fetch });
+
+  assert.equal(calls[0].headers.get('content-length'), String(body.byteLength));
+  assert.equal(calls[1].headers.get('content-length'), null);
+});
+
 test('sin X-Forwarded-For no inventa una IP', () => {
   assert.equal(clientIpOf(new Headers()), null);
   assert.equal(clientIpOf(new Headers({ 'x-forwarded-for': ' 203.0.113.7 ' })), '203.0.113.7');

@@ -13,9 +13,6 @@ const PUBLIC = {
   'api/[...path]/route.ts': Object.fromEntries(
     [...HTTP_METHODS].map((method) => [method, 'reenvío a la API (#669, ADR 0068): la API valida la sesión de cada petición']),
   ),
-  'api/images/[...key]/route.ts': {
-    GET: 'imágenes de producto con clave aleatoria; ver docs/deployment/imagenes-producto.md',
-  },
   'api/health/route.ts': {
     GET: 'liveness para Docker/Coolify: solo dice que el proceso responde, sin datos',
   },
