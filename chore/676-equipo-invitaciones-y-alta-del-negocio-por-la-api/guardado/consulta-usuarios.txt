@@ -1,0 +1,8 @@
+Consulta: SELECT u.name, u.email, m.role, m.status FROM users u JOIN memberships m ON m.user_id=u.id WHERE u.email IN ('administrador@pos.test','duena.guardado@pos.test') ORDER BY u.email
+
+       name       |          email          | role  | status 
+------------------+-------------------------+-------+--------
+ Ada Verificación | administrador@pos.test  | ADMIN | ACTIVE
+ Dueña Guardado   | duena.guardado@pos.test | OWNER | ACTIVE
+(2 rows)
+
