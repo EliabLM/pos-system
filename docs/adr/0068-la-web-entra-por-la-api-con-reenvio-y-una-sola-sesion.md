@@ -25,3 +25,4 @@ La web deja las server actions y pasa a la API ([0002](./0002-nucleo-unico-con-d
 - Cada petición de la web da un salto más (Next → API), dentro de la misma red.
 - La sesión gana un campo de canal (migración sin pérdida de datos).
 - Un cambio de dominio de la web obliga a actualizar los orígenes de confianza de la API.
+- Una sesión cerrada por la API (por ejemplo, el propietario desactiva a la persona con la sesión abierta) llega a la web como un 401 de `/me/access` y el login se ve sin motivo: el 401 no dice quién era, y decirlo sería revelar si la cuenta existe. El motivo se ve al volver a entrar con la clave correcta (#753).
