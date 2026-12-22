@@ -1,13 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  createStore,
-  updateStore,
-  getStores,
-  getStoreById,
-  softDeleteStore,
-} from '@/actions/store';
-import type { CreateStoreInput, UpdateStoreInput } from '@/actions/store/store.schemas';
+import type { CreateStoreRequest, UpdateStoreRequest } from '@pos/dto-types';
+import { api } from '@/lib/api/client';
+import { callApi as call } from '@/lib/api/call';
+import { fetchAllPages } from '@/lib/api/catalog';
+import { toStoresQuery } from '@/lib/api/configuration';
 import { useStore } from '@/store';
 
 const invalidateCashRegisters = (queryClient: QueryClient, organizationId?: string | null) =>
@@ -26,13 +23,9 @@ export const useStores = (
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getStores(isActive, includeDeleted);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return fetchAllPages((cursor) =>
+        call(api.GET('/api/v1/stores', { params: { query: toStoresQuery(isActive, includeDeleted, cursor) } })),
+      );
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -48,13 +41,7 @@ export const useStoreById = (storeId: string) => {
         throw new Error('ID de tienda requerido');
       }
 
-      const response = await getStoreById(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return call(api.GET('/api/v1/stores/{id}', { params: { path: { id: storeId } } }));
     },
     enabled: !!storeId,
     staleTime: 3 * 60 * 1000,
@@ -67,18 +54,12 @@ export const useCreateStore = () => {
   const user = useStore((state) => state.user);
 
   return useMutation({
-    mutationFn: async (storeData: CreateStoreInput) => {
+    mutationFn: async (storeData: CreateStoreRequest) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await createStore(storeData);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return call(api.POST('/api/v1/stores', { body: storeData }));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -102,19 +83,15 @@ export const useUpdateStore = () => {
       storeData,
     }: {
       storeId: string;
-      storeData: UpdateStoreInput;
+      storeData: UpdateStoreRequest;
     }) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await updateStore(storeId, storeData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return call(
+        api.PATCH('/api/v1/stores/{id}', { params: { path: { id: storeId } }, body: storeData }),
+      );
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
@@ -141,13 +118,7 @@ export const useSoftDeleteStore = () => {
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await softDeleteStore(storeId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response;
+      return call(api.DELETE('/api/v1/stores/{id}', { params: { path: { id: storeId } } }));
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({

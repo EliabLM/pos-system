@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import type { CashRegisterWithStore } from '@/actions/cash-register/cash-register.actions';
+import type { WebCashRegister as CashRegisterWithStore } from '@/lib/api/configuration';
 import { useCreateCashRegister, useUpdateCashRegister, useCashRegisters } from '@/hooks/useCashRegisters';
 import { useAllStores } from '@/hooks/useStores';
 import { useStore } from '@/store';

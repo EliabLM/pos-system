@@ -13,7 +13,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { Store } from '@pos/core/prisma/browser';
+import type { WebStore as Store } from '@/lib/api/configuration';
 import { useAllStores } from '@/hooks/useStores';
 
 import NewStore from './new-store';

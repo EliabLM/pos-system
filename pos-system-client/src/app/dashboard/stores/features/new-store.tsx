@@ -30,7 +30,7 @@ import {
   useStoreById,
   useUpdateStore,
 } from '@/hooks/useStores';
-import { Store } from '@pos/core/prisma/browser';
+import type { WebStore as Store } from '@/lib/api/configuration';
 
 const schema = yup.object().shape({
   name: yup
