@@ -8,9 +8,9 @@ import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { NotFoundError } from '../shared/domain/errors.js';
 import { validate } from '../shared/infra/http/validate.js';
 
-const product = component(
-  'Product',
-  z.object({
+const reference = z.object({ id: z.string(), name: z.string() });
+
+const productShape = z.object({
     id: z.string(),
     name: z.string(),
     sku: z.string().nullable(),
@@ -29,23 +29,25 @@ const product = component(
     minStock: z.int().describe('Stock mínimo: en él o por debajo, el stock está bajo'),
     isActive: z.boolean(),
     imageUrl: z.string().nullable().describe('URL absoluta de la imagen, pública; `null` sin imagen'),
-  }),
-);
-
-export const productDetail = component(
-  'ProductDetail',
-  product.extend({
     description: z.string().nullable(),
-    category: z.object({ id: z.string(), name: z.string() }).nullable(),
-    brand: z.object({ id: z.string(), name: z.string() }).nullable(),
-    unitMeasure: z.object({ id: z.string(), name: z.string(), abbreviation: z.string() }).nullable(),
+    categoryId: z.string().nullable(),
+    brandId: z.string().nullable(),
+    unitMeasureId: z.string().nullable(),
+    category: reference.nullable(),
+    brand: reference.nullable(),
+    unitMeasure: reference.extend({ abbreviation: z.string() }).nullable(),
     alcoholGrade: z.number().nullable().describe('Grado de alcohol (licoreras)'),
     volume: z.number().nullable().describe('Volumen (licoreras)'),
     size: z.string().nullable().describe('Talla (calzado)'),
     color: z.string().nullable().describe('Color (calzado)'),
     model: z.string().nullable().describe('Modelo (calzado)'),
-  }),
-);
+    createdAt: z.string().describe('Fecha de creación (ISO 8601)'),
+    updatedAt: z.string().describe('Última actualización (ISO 8601)'),
+});
+
+const product = component('Product', productShape);
+
+export const productDetail = component('ProductDetail', productShape);
 
 const productQuery = z.object({
   search: z
@@ -73,9 +75,11 @@ const listQuery = pageQuerySchema.extend(productQuery.shape);
 
 export const withImageUrl =
   (imageUrl: (stored: string) => string) =>
-  <Item extends { image: string | null }>({ image, ...item }: Item) => ({
+  <Item extends { image: string | null; createdAt: Date; updatedAt: Date }>({ image, createdAt, updatedAt, ...item }: Item) => ({
     ...item,
     imageUrl: image ? imageUrl(image) : null,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
   });
 
 export const createProductRoutes = (actors: ActorResolver, imageUrl: (stored: string) => string) => {

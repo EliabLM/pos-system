@@ -20318,79 +20318,26 @@
               "string",
               "null"
             ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "sku",
-          "barcode",
-          "salePrice",
-          "currentStock",
-          "minStock",
-          "isActive",
-          "imageUrl"
-        ]
-      },
-      "ProductDetail": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "sku": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "barcode": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "salePrice": {
-            "type": "number",
-            "description": "Precio de venta, en pesos"
-          },
-          "costPrice": {
-            "description": "Costo, en pesos. Solo lo recibe el propietario",
-            "type": "number"
-          },
-          "lossPerUnit": {
-            "description": "Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario",
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "currentStock": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Unidades en la organización (no por tienda)"
-          },
-          "minStock": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Stock mínimo: en él o por debajo, el stock está bajo"
-          },
-          "isActive": {
-            "type": "boolean"
-          },
-          "imageUrl": {
-            "description": "URL absoluta de la imagen, pública; `null` sin imagen",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brandId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitMeasureId": {
             "type": [
               "string",
               "null"
@@ -20500,6 +20447,14 @@
               "string",
               "null"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha de creación (ISO 8601)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Última actualización (ISO 8601)"
           }
         },
         "required": [
@@ -20513,6 +20468,9 @@
           "isActive",
           "imageUrl",
           "description",
+          "categoryId",
+          "brandId",
+          "unitMeasureId",
           "category",
           "brand",
           "unitMeasure",
@@ -20520,7 +20478,231 @@
           "volume",
           "size",
           "color",
-          "model"
+          "model",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ProductDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "salePrice": {
+            "type": "number",
+            "description": "Precio de venta, en pesos"
+          },
+          "costPrice": {
+            "description": "Costo, en pesos. Solo lo recibe el propietario",
+            "type": "number"
+          },
+          "lossPerUnit": {
+            "description": "Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currentStock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Unidades en la organización (no por tienda)"
+          },
+          "minStock": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Stock mínimo: en él o por debajo, el stock está bajo"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "description": "URL absoluta de la imagen, pública; `null` sin imagen",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brandId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitMeasureId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitMeasure": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "abbreviation": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "abbreviation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alcoholGrade": {
+            "description": "Grado de alcohol (licoreras)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "description": "Volumen (licoreras)",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "size": {
+            "description": "Talla (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "description": "Color (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "description": "Modelo (calzado)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha de creación (ISO 8601)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Última actualización (ISO 8601)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "barcode",
+          "salePrice",
+          "currentStock",
+          "minStock",
+          "isActive",
+          "imageUrl",
+          "description",
+          "categoryId",
+          "brandId",
+          "unitMeasureId",
+          "category",
+          "brand",
+          "unitMeasure",
+          "alcoholGrade",
+          "volume",
+          "size",
+          "color",
+          "model",
+          "createdAt",
+          "updatedAt"
         ]
       },
       "ProductRequest": {
@@ -25851,7 +26033,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Product"
+              "$ref": "#/components/schemas/ProductDetail"
             }
           },
           "pageInfo": {

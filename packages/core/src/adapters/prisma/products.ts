@@ -164,6 +164,20 @@ export interface ProductListItem {
   minStock: number;
   isActive: boolean;
   lossPerUnit?: number | null;
+  description: string | null;
+  categoryId: string | null;
+  brandId: string | null;
+  unitMeasureId: string | null;
+  category: { id: string; name: string } | null;
+  brand: { id: string; name: string } | null;
+  unitMeasure: { id: string; name: string; abbreviation: string } | null;
+  alcoholGrade: number | null;
+  volume: number | null;
+  size: string | null;
+  color: string | null;
+  model: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const listSelect = {
@@ -176,6 +190,20 @@ const listSelect = {
   currentStock: true,
   minStock: true,
   isActive: true,
+  description: true,
+  categoryId: true,
+  brandId: true,
+  unitMeasureId: true,
+  alcoholGrade: true,
+  volume: true,
+  size: true,
+  color: true,
+  model: true,
+  createdAt: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true } },
+  brand: { select: { id: true, name: true } },
+  unitMeasure: { select: { id: true, name: true, abbreviation: true } },
 } satisfies Prisma.ProductSelect;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -262,36 +290,13 @@ export async function findProduct(db: ProductDb, actor: Actor, id: string): Prom
     : db.product.findFirst({ where, select: adminProductSelect });
 }
 
-export interface ProductDetail extends ProductListItem {
-  description: string | null;
-  category: { id: string; name: string } | null;
-  brand: { id: string; name: string } | null;
-  unitMeasure: { id: string; name: string; abbreviation: string } | null;
-  alcoholGrade: number | null;
-  volume: number | null;
-  size: string | null;
-  color: string | null;
-  model: string | null;
-}
-
-const detailSelect = {
-  ...listSelect,
-  description: true,
-  alcoholGrade: true,
-  volume: true,
-  size: true,
-  color: true,
-  model: true,
-  category: { select: { id: true, name: true } },
-  brand: { select: { id: true, name: true } },
-  unitMeasure: { select: { id: true, name: true, abbreviation: true } },
-} satisfies Prisma.ProductSelect;
+export type ProductDetail = ProductListItem;
 
 export async function getProductDetail(db: ProductDb, actor: Actor, id: string): Promise<ProductDetail | null> {
   const owner = isOwner(actor);
   const row = await db.product.findFirst({
     where: oneProductWhere(db, actor, id),
-    select: { ...detailSelect, costPrice: owner },
+    select: { ...listSelect, costPrice: owner },
   });
   if (!row) return null;
   return priced(owner, row);
