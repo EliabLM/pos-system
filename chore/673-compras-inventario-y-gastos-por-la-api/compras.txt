@@ -1,0 +1,7 @@
+Consulta: SELECT p.purchase_number, p.status, p.total, p.received_date IS NOT NULL AS recibida FROM purchases p JOIN suppliers s ON s.id=p.supplier_id WHERE s.name='Mayorista SA' ORDER BY p.created_at DESC LIMIT 3
+
+  purchase_number   |  status  |  total   | recibida 
+--------------------+----------+----------+----------
+ COMP-20261221-0001 | RECEIVED | 50000.00 | t
+(1 row)
+
