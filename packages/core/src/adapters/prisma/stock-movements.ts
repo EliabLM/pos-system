@@ -36,18 +36,11 @@ export const stockMovementSelect = {
   reference: true,
   storeId: true,
   createdAt: true,
-  product: { select: { id: true, name: true } },
-  user: { select: { id: true, name: true } },
+  product: { select: { id: true, name: true, sku: true, image: true } },
+  user: { select: { id: true, name: true, email: true } },
 } satisfies Prisma.StockMovementSelect;
 
 export type StockMovementView = Prisma.StockMovementGetPayload<{ select: typeof stockMovementSelect }>;
-
-export const stockMovementInclude = {
-  product: { include: { brand: true, category: true, unitMeasure: true } },
-  user: { select: { id: true, email: true, name: true } },
-} satisfies Prisma.StockMovementInclude;
-
-export type StockMovementWithRelations = Prisma.StockMovementGetPayload<{ include: typeof stockMovementInclude }>;
 
 export interface StockMovementItem {
   productId: string;
@@ -357,12 +350,12 @@ export async function listStockMovements(
   db: Pick<PrismaClient, 'stockMovement'>,
   actor: Actor,
   filters: StockMovementFilters,
-  page: PageRequest,
+  page: PageRequest & { pageNumber?: number | undefined },
 ): Promise<Page<StockMovementView> & { total: number }> {
   assertOwner(actor);
   const scope = { organizationId: actor.organizationId };
   let after: string | undefined;
-  if (page.cursor) {
+  if (page.cursor && page.pageNumber === undefined) {
     const [id = ''] = decodeCursor(page.cursor, 1);
     const anchor = UUID.test(id)
       ? await db.stockMovement.findFirst({ where: { ...scope, id }, select: { id: true } })
@@ -370,6 +363,7 @@ export async function listStockMovements(
     if (!anchor) throw new InvalidCursorError();
     after = anchor.id;
   }
+  const skip = page.pageNumber === undefined ? 0 : (page.pageNumber - 1) * page.limit;
   const where: Prisma.StockMovementWhereInput = {
     ...scope,
     ...(filters.productId ? { productId: filters.productId } : {}),
@@ -386,66 +380,11 @@ export async function listStockMovements(
       orderBy: [...LAST_MOVEMENT_FIRST],
       take: page.limit + (after ? 2 : 1),
       ...(after ? { cursor: { id: after } } : {}),
+      ...(skip > 0 ? { skip } : {}),
     }),
   ]);
   const next = rows[0]?.id === after ? rows.slice(1) : rows;
   const data = next.slice(0, page.limit);
   const last = data.at(-1);
   return { data, nextCursor: next.length > page.limit && last ? encodeCursor([last.id]) : null, total };
-}
-
-export interface StockMovementSearch {
-  productId?: string | undefined;
-  type?: StockMovementKind | undefined;
-  userId?: string | undefined;
-  storeId?: string | undefined;
-  dateFrom?: Date | undefined;
-  dateTo?: Date | undefined;
-  search?: string | undefined;
-}
-
-export async function findStockMovements(
-  db: Pick<PrismaClient, 'stockMovement'>,
-  actor: Actor,
-  filters: StockMovementSearch,
-  { page, limit }: { page: number; limit: number },
-): Promise<{ movements: StockMovementWithRelations[]; total: number }> {
-  assertOwner(actor);
-  const where: Prisma.StockMovementWhereInput = { organizationId: actor.organizationId };
-  if (filters.productId) where.productId = filters.productId;
-  if (filters.type) where.type = filters.type;
-  if (filters.userId) where.userId = filters.userId;
-  if (filters.storeId) where.storeId = filters.storeId;
-  if (filters.dateFrom || filters.dateTo) {
-    where.createdAt = {
-      ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
-      ...(filters.dateTo ? { lte: filters.dateTo } : {}),
-    };
-  }
-  Object.assign(where, searchWhere(filters.search));
-  const [total, movements] = await Promise.all([
-    db.stockMovement.count({ where }),
-    db.stockMovement.findMany({
-      where,
-      include: stockMovementInclude,
-      orderBy: [...LAST_MOVEMENT_FIRST],
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-  ]);
-  return { movements, total };
-}
-
-export async function findStockMovement(
-  db: Pick<PrismaClient, 'stockMovement'>,
-  actor: Actor,
-  id: string,
-): Promise<StockMovementWithRelations> {
-  assertOwner(actor);
-  const movement = await db.stockMovement.findFirst({
-    where: { id, organizationId: actor.organizationId },
-    include: stockMovementInclude,
-  });
-  if (!movement) throw new RuleError('NOT_FOUND', STOCK_MOVEMENT_NOT_FOUND_MESSAGE);
-  return movement;
 }
