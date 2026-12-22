@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { createTenantFixtures, signIn, type Tenant } from './test/fixtures.js';
 
 const API_LIMIT = 300;
+const PERSON_LIMIT = 1000;
 const LIGHT_PATH = '/api/v1/no-existe';
 const SHARED_IP = '203.0.113.50';
 
@@ -38,8 +39,8 @@ describe('límite general por sesión con sesiones reales', () => {
   }
 
   it('dos sesiones desde la misma IP superan juntas el tope de una sin 429', async () => {
-    const owner = await send(API_LIMIT, fromSharedIp({ cookie: ownerCookie }));
-    const admin = await send(API_LIMIT, fromSharedIp({ cookie: adminCookie }));
+    const owner = await send(PERSON_LIMIT, fromSharedIp({ cookie: ownerCookie }));
+    const admin = await send(PERSON_LIMIT, fromSharedIp({ cookie: adminCookie }));
 
     expect([...owner, ...admin].filter((status) => status === 429)).toEqual([]);
     expect((await get(fromSharedIp({ cookie: ownerCookie }))).status).toBe(429);

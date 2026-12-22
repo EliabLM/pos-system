@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import express from 'express';
 import request from 'supertest';
-import { createGeneralLimit } from './generalLimit.js';
+import { ANONYMOUS_LIMIT, PERSON_LIMIT, createGeneralLimit } from './generalLimit.js';
 
 const LIMIT = 5;
 const sessions = new Map([
@@ -9,12 +9,13 @@ const sessions = new Map([
   ['valid-b', 'user-b'],
 ]);
 
-function build(readSession?: (token: string | undefined) => Promise<string | null>) {
+function build(readSession?: (token: string | undefined) => Promise<string | null>, options: { userLimit?: number } = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(
     createGeneralLimit({
       limit: LIMIT,
+      userLimit: options.userLimit ?? LIMIT,
       windowMs: 60_000,
       skip: (req) => req.path === '/free',
       readSession: async (headers) => {
@@ -106,5 +107,21 @@ describe('límite general de la API', () => {
     expect(limited.headers['content-type']).toMatch(/^application\/problem\+json/);
     expect(limited.body).toMatchObject({ type: 'urn:pos-agil:problem:rate-limited', status: 429 });
     expect((await request(app).get('/free').set({ 'x-forwarded-for': '203.0.113.9', 'x-token': 'valid-a' })).status).toBe(200);
+  });
+
+  it('una persona con sesión tiene un tope mayor que quien no la trae', async () => {
+    const app = build(undefined, { userLimit: LIMIT * 3 });
+
+    const person = await burst(app, '203.0.113.10', LIMIT * 3, 'valid-a');
+    const anonymous = await burst(app, '203.0.113.11', LIMIT + 1);
+
+    expect(person).toEqual(Array(LIMIT * 3).fill(200));
+    expect((await send(app, '203.0.113.10', 'valid-a')).status).toBe(429);
+    expect(anonymous).toEqual([...Array(LIMIT).fill(200), 429]);
+  });
+
+  it('por defecto una persona tiene 1000 por minuto y sin sesión 300', () => {
+    expect(PERSON_LIMIT).toBe(1000);
+    expect(ANONYMOUS_LIMIT).toBe(300);
   });
 });
