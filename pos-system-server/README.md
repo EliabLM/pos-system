@@ -226,8 +226,8 @@ cambiar ese número.
 
 - **IP:** la API sobrescribe `x-real-ip` con esa IP, así que el límite de intentos no depende de lo que
   mande el cliente ni de que el proxy limpie la cabecera.
-- **Límites de peticiones:** 300 por minuto e IP en todo lo que no es `/api/auth`; `/health` y `/ready`
-  quedan fuera. `/api/auth` usa los de Better Auth (5 inicios de sesión por minuto e IP). Además,
+- **Límites de peticiones:** 300 por minuto en todo lo que no es `/api/auth`, por persona si la petición trae una sesión válida
+  y por IP si no (#745, ADR 0034); `/health` y `/ready` quedan fuera. `/api/auth` usa los de Better Auth (5 inicios de sesión por minuto e IP). Además,
   `POST /api/v1/organizations` admite 10 intentos por hora, por persona y por IP (#405). Los contadores
   viven en la memoria del proceso.
 - **Cuerpo:** 100 KB como máximo, también en `/api/auth`.
