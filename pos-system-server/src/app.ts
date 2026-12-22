@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import { toNodeHandler } from 'better-auth/node';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { createActorResolver } from '@pos/core/actor';
 import { IMAGE_UPLOADS_PER_HOUR, maxUploadBytes, type ImageStorage } from '@pos/core/images';
 import { apiImageStorageFromEnv } from './images/storage-from-env.js';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
+import { createGeneralLimit } from './shared/infra/http/generalLimit.js';
 import { forwardClientIp } from './shared/infra/http/clientIp.js';
 import { errorHandler } from './shared/infra/http/errorHandler.js';
 import { hideUrlSecrets } from './shared/infra/http/logUrl.js';
@@ -122,13 +122,12 @@ export function createApp(deps: AppDependencies = {}) {
 
   const unlimited = new Set(routes.filter((route) => route.unlimited).map((route) => `/api/v1${route.path}`));
   app.use(
-    rateLimit({
+    createGeneralLimit({
       skip: (req) => unlimited.has(req.path),
-      windowMs: 60 * 1000,
-      limit: 300,
-      standardHeaders: true,
-      legacyHeaders: false,
-      handler: (_req, res) => sendProblem(res, 429, 'Espera un momento antes de volver a intentar'),
+      readSession: async (headers) => {
+        const session = await auth.api.getSession({ headers: fromNodeHeaders(headers) });
+        return session ? { userId: session.user.id } : null;
+      },
     }),
   );
   app.get(
