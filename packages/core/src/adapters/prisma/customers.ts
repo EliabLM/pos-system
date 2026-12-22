@@ -55,6 +55,11 @@ export interface CustomerListItem {
   document: string | null;
   documentType: string | null;
   isActive: boolean;
+  address: string | null;
+  city: string | null;
+  department: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const listSelect = {
@@ -66,6 +71,11 @@ const listSelect = {
   document: true,
   documentType: true,
   isActive: true,
+  address: true,
+  city: true,
+  department: true,
+  createdAt: true,
+  updatedAt: true,
 } satisfies Prisma.CustomerSelect;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,18 +113,9 @@ export async function listCustomers(
   );
 }
 
-export interface CustomerDetail extends CustomerListItem {
-  address: string | null;
-  city: string | null;
-  department: string | null;
-}
+export type CustomerDetail = CustomerListItem;
 
-const detailSelect = {
-  ...listSelect,
-  address: true,
-  city: true,
-  department: true,
-} satisfies Prisma.CustomerSelect;
+const detailSelect = listSelect;
 
 export function getCustomerDetail(db: CustomerDb, actor: Actor, id: string): Promise<CustomerDetail | null> {
   return db.customer.findFirst({

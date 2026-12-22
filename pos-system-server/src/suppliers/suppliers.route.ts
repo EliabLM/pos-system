@@ -74,6 +74,8 @@ const supplierQuery = z.object({
     .optional()
     .describe('Busca en nombre, contacto, correo, teléfono y NIT, sin distinguir mayúsculas'),
   status: z.enum(['active', 'inactive', 'all']).default('active').describe('Cuáles traer según su estado'),
+  city: z.string().trim().max(255).optional().describe('Solo los de esa ciudad, con el nombre exacto'),
+  department: z.string().trim().max(255).optional().describe('Solo los de ese departamento, con el nombre exacto'),
 });
 
 const toSupplier = (row: SupplierListItem): z.output<typeof supplier> => ({

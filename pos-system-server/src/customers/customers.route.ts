@@ -45,6 +45,8 @@ const customerDetail = component(
     address: z.string().nullable(),
     city: z.string().nullable(),
     department: z.string().nullable(),
+    createdAt: z.string().describe('ISO 8601'),
+    updatedAt: z.string().describe('ISO 8601'),
   }),
 );
 
@@ -170,6 +172,8 @@ const toCustomer = (row: CustomerDetail): z.output<typeof customerDetail> => ({
   address: row.address,
   city: row.city,
   department: row.department,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
 });
 
 const TAG = 'Clientes';
@@ -188,6 +192,8 @@ const customerQuery = z.object({
     .enum(['active', 'inactive', 'all'])
     .default('active')
     .describe('Qué clientes traer según su estado. El administrador siempre recibe solo los activos'),
+  city: z.string().trim().max(255).optional().describe('Solo los de esa ciudad, con el nombre exacto'),
+  department: z.string().trim().max(255).optional().describe('Solo los de ese departamento, con el nombre exacto'),
 });
 
 const listQuery = pageQuerySchema.extend(customerQuery.shape);
@@ -202,12 +208,12 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     access: 'session',
     paginated: true,
     query: customerQuery,
-    responses: { 200: { description: 'Una página de clientes', schema: pageOf('CustomerPage', customer) } },
+    responses: { 200: { description: 'Una página de clientes', schema: pageOf('CustomerPage', customerDetail) } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listCustomers(prisma, actor, filters, { cursor, limit });
-    return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+    return { status: 200, body: { data: page.data.map(toCustomer), pageInfo: { nextCursor: page.nextCursor } } };
   }),
   defineRoute({
     method: 'get',
@@ -223,7 +229,7 @@ export const createCustomerRoutes = (actors: ActorResolver) => [
     const { id } = validate(customerParams, req.params);
     const found = await getCustomerDetail(prisma, actor, id);
     if (!found) throw new NotFoundError('No existe ese cliente');
-    return { status: 200, body: found };
+    return { status: 200, body: toCustomer(found) };
   }),
   defineRoute({
     method: 'get',

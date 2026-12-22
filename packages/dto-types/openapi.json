@@ -4237,6 +4237,26 @@
                 "all"
               ]
             }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "Solo los de esa ciudad, con el nombre exacto",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "description": "Solo los de ese departamento, con el nombre exacto",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
           }
         ],
         "responses": {
@@ -7202,6 +7222,26 @@
                 "inactive",
                 "all"
               ]
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "Solo los de esa ciudad, con el nombre exacto",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "description": "Solo los de ese departamento, con el nombre exacto",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -18732,6 +18772,14 @@
               "string",
               "null"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO 8601"
           }
         },
         "required": [
@@ -18745,7 +18793,9 @@
           "isActive",
           "address",
           "city",
-          "department"
+          "department",
+          "createdAt",
+          "updatedAt"
         ]
       },
       "CustomerBalance": {
@@ -26357,7 +26407,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Customer"
+              "$ref": "#/components/schemas/CustomerDetail"
             }
           },
           "pageInfo": {

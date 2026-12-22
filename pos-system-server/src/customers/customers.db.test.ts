@@ -93,8 +93,20 @@ describe('GET /api/v1/customers', () => {
       document: '1020304050',
       documentType: 'CC',
       isActive: true,
+      address: 'Calle 1 # 2-3',
+      city: 'Cali',
+      department: 'Valle',
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
     });
     expect(res.body.pageInfo).toEqual({ nextCursor: null });
+  });
+
+  it('filtra por ciudad y por departamento', async () => {
+    expect(names(await list(alpha.owner.email, { city: 'Cali' }))).toEqual(['Ana Ruiz']);
+    expect(names(await list(alpha.owner.email, { department: 'Valle' }))).toEqual(['Ana Ruiz']);
+    expect(names(await list(alpha.owner.email, { city: 'Cali', department: 'Antioquia' }))).toEqual([]);
+    expect(names(await list(alpha.admin.email, { city: 'Bogotá' }))).toEqual([]);
   });
 
   it('ninguna organización ve clientes de otra', async () => {
@@ -271,6 +283,8 @@ describe('GET /api/v1/customers/{id}', () => {
         city: 'Cali',
         department: 'Valle',
         isActive: true,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
     }
   });

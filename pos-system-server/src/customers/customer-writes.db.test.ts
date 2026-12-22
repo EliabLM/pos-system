@@ -116,6 +116,8 @@ describe('clientes: escrituras por HTTP', { timeout: 20_000 }, () => {
         city: 'Medellín',
         department: null,
         isActive: true,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
       expect(await stored(res.body.id)).toMatchObject({ organizationId: alpha.organization.id, email: null });
       expect(await events(res.body.id)).toEqual([
