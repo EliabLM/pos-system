@@ -1,0 +1,10 @@
+Consulta: select created_at::timestamp(0) as hora, metadata->>'event' as evento, metadata->>'channel' as canal, target_type, old_values, new_values from audit_logs where metadata->>'event' in ('product.created','product.updated','category.created') or target_type in ('Product','Category') order by created_at desc limit 8
+
+        hora         |      evento      | canal | target_type |     old_values      |                                                                                                                                                           new_values                                                                                                                                                            
+---------------------+------------------+-------+-------------+---------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 2026-12-22 00:57:37 | product.updated  | WEB   | product     | {"isActive": true}  | {"isActive": false}
+ 2026-12-22 00:57:36 | product.updated  | WEB   | product     | {"salePrice": 1200} | {"salePrice": 2500}
+ 2026-12-22 00:57:35 | product.created  | WEB   | product     |                     | {"sku": null, "name": "Mango E2E", "size": null, "color": null, "image": null, "model": null, "volume": null, "barcode": null, "brandId": null, "isActive": true, "minStock": 2, "costPrice": 1500, "salePrice": 1200, "categoryId": null, "description": null, "alcoholGrade": null, "currentStock": 8, "unitMeasureId": null}
+ 2026-12-22 00:57:32 | category.created | WEB   | category    |                     | {"name": "Frutas frescas", "isActive": true, "description": "Fruta de temporada"}
+(4 rows)
+
