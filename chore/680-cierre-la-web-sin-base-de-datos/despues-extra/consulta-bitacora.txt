@@ -1,0 +1,8 @@
+Consulta: SELECT action, theme, metadata->>'channel' AS canal, target_type, created_at::date AS dia FROM audit_logs WHERE metadata->>'channel' IS NOT NULL ORDER BY sequence DESC LIMIT 6
+
+ action |  theme  | canal | target_type |    dia     
+--------+---------+-------+-------------+------------
+ CREATE | CATALOG | WEB   | category    | 2026-12-22
+ LOGIN  | USERS   | WEB   | session     | 2026-12-22
+(2 rows)
+
