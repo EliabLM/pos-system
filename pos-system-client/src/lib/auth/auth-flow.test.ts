@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { assertAuthEnv, buildAuthOptions, secureCookiesFromEnv, type SignInDenial } from '@pos/core/auth/options';
-import { authErrorMessage, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
+import { authErrorMessage, deniedSignInMessage, INVALID_CREDENTIALS_MESSAGE } from './auth-messages';
 
 const BASE_URL = 'http://localhost:3000';
 const PASSWORD = 'Panela#2026';
@@ -401,4 +401,12 @@ test('ninguna ruta HTTP permite unirse o cambiar de organización sin invitació
   assert.equal(db.membership.filter((m) => m.userId === outsiderId).length, 0);
   assert.equal(db.organization.length, 1);
   assert.equal(db.invitation.length, 0);
+});
+
+test('deniedSignInMessage solo da el motivo de un acceso negado, nunca el de una clave incorrecta', () => {
+  const reason = 'Su cuenta ha sido desactivada. Por favor contacte a soporte';
+  assert.equal(deniedSignInMessage({ status: 403, code: 'SIGN_IN_DENIED', message: reason }), reason);
+  assert.equal(deniedSignInMessage({ status: 401, code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' }), null);
+  assert.equal(deniedSignInMessage({ status: 403, code: 'INVALID_ORIGIN', message: 'Invalid origin' }), null);
+  assert.equal(deniedSignInMessage(null), null);
 });

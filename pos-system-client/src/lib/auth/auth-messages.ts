@@ -1,4 +1,8 @@
-import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '@pos/core/auth/messages';
+import {
+  ALREADY_IN_ORGANIZATION_MESSAGE,
+  INVALID_CREDENTIALS_MESSAGE,
+  SIGN_IN_DENIED_CODE,
+} from '@pos/core/auth/messages';
 
 export { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE };
 export const TOO_MANY_ATTEMPTS_MESSAGE = 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo';
@@ -35,4 +39,11 @@ export function authErrorMessage(error: AuthClientError | null | undefined): str
   if (error.code && BY_CODE[error.code]) return BY_CODE[error.code];
   if (error.message && isOwnMessage(error.message)) return error.message;
   return GENERIC_MESSAGE;
+}
+
+export function deniedSignInMessage(error: AuthClientError | null | undefined): string | null {
+  if (error?.status === 403 && error.code === SIGN_IN_DENIED_CODE && error.message && isOwnMessage(error.message)) {
+    return error.message;
+  }
+  return null;
 }

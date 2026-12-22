@@ -8,6 +8,7 @@ export interface Credentials {
 export const OWNER: Credentials = { email: 'propietario@pos.test', password: 'Propietario123!' };
 export const ADMIN: Credentials = { email: 'administrador@pos.test', password: 'Administrador123!' };
 export const CONFLICT: Credentials = { email: 'conflict@pos.test', password: 'Conflict123!' };
+export const LOCK: Credentials = { email: 'lock@pos.test', password: 'Lock123!' };
 export const TURNO: Credentials = { email: 'turno@pos.test', password: 'Turno123!' };
 
 export const isSessionCookie = (name: string): boolean => /(^|\.)session_token$/.test(name);

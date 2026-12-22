@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/form';
 import { authClient } from '@/lib/auth/auth-client';
 import { invitationReturnPath } from '@/lib/auth/invitation-link';
-import { authErrorMessage } from '@/lib/auth/auth-messages';
+import { authErrorMessage, deniedSignInMessage } from '@/lib/auth/auth-messages';
 import { fetchCurrentUser } from '@/lib/api/current-user';
 import { useStore } from '@/store';
 import { loginSchema, type LoginFormData } from './login-schema';
@@ -44,6 +44,7 @@ export function LoginForm({
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingGoogle] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [denied, setDenied] = useState<string | null>(null);
 
   const form = useForm<LoginFormData>({
     criteriaMode: 'firstError',
@@ -61,6 +62,7 @@ export function LoginForm({
   const handleLoginWithEmailAndPassword = async (data: LoginFormData) => {
     try {
       setIsLoading(true);
+      setDenied(null);
 
       const { error } = await authClient.signIn.email({
         email: data.email.trim().toLowerCase(),
@@ -68,7 +70,9 @@ export function LoginForm({
       });
 
       if (error) {
-        toast.error(authErrorMessage(error));
+        const reason = deniedSignInMessage(error);
+        if (reason) setDenied(reason);
+        else toast.error(authErrorMessage(error));
         return;
       }
 
@@ -96,6 +100,11 @@ export function LoginForm({
 
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
+      {denied && (
+        <p role="alert" className="border-destructive/50 text-destructive rounded-md border bg-background p-3 text-sm">
+          {denied}
+        </p>
+      )}
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Bienvenido</CardTitle>
