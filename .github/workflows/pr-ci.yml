@@ -184,6 +184,9 @@ jobs:
       - name: Build client (Next producción, solo runner GitHub)
         working-directory: pos-system-client
         run: pnpm build
+      # #669: la web inicia sesión por su reenvío a la API (ADR 0068).
+      - name: Build API
+        run: pnpm --filter @pos/server build
       - *migrate
       # Cada shard tiene su PostgreSQL, recién sembrado.
       - name: Sembrar PostgreSQL efímero
@@ -202,7 +205,7 @@ jobs:
         run: |
           ./node_modules/.bin/playwright test --project=chromium --grep='P0' --list --reporter=json > ../e2e-tests.json
           node ../scripts/ci/assert-tests.mjs ../e2e-tests.json playwright
-      - name: Levantar Next con el rol de aplicación y correr P0
+      - name: Levantar la API y Next con el rol de aplicación y correr P0
         working-directory: pos-system-client
         env:
           POS_SEED_ALLOW_RESET: '1'
@@ -210,14 +213,25 @@ jobs:
           # The P0 suite signs in many times from one IP; the 5-per-minute limit
           # is tested in src/lib/auth/auth-flow.test.ts (#19).
           AUTH_SIGN_IN_MAX_ATTEMPTS: '1000'
+          API_INTERNAL_URL: http://127.0.0.1:3001
           # Repartir por número de pruebas deja casi todas las lentas (refresco y
           # stock) en un shard. Pesos medidos el 2026-12-08; solo equilibran el
           # tiempo: cualquier valor corre todas las pruebas entre los 3.
           PWTEST_SHARD_WEIGHTS: '46:4:23'
         run: |
+          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" NODE_ENV=production PORT=3001 LOG_LEVEL=warn \
+            BETTER_AUTH_URL=http://127.0.0.1:3001 WEB_URL="$E2E_BASE_URL" \
+            node ../pos-system-server/dist/server.js > /dev/null 2>&1 &
+          api_pid=$!
           DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm start > /dev/null 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$app_pid" "$api_pid" 2>/dev/null || true; wait "$app_pid" "$api_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail --output /dev/null http://127.0.0.1:3001/api/v1/ready; then break; fi
+            if ! kill -0 "$api_pid" 2>/dev/null; then echo 'La API terminó antes de readiness'; exit 1; fi
+            if [ "$attempt" -eq 90 ]; then echo 'La API no respondió en 90 intentos'; exit 1; fi
+            sleep 2
+          done
           for attempt in $(seq 1 90); do
             if curl --silent --fail --output /dev/null "$E2E_BASE_URL/auth/login"; then break; fi
             if ! kill -0 "$app_pid" 2>/dev/null; then echo 'Next terminó antes de readiness'; exit 1; fi
@@ -276,8 +290,7 @@ jobs:
           timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1 -U pos_ci -d pos_test; do sleep 2; done'
           docker run --rm --network smoke -e DATABASE_URL="$url" -e DIRECT_URL="$url" pos-system-server:migrate-pr
           docker run -d --name client --network smoke -e DATABASE_URL="$url" \
-            -e BETTER_AUTH_SECRET=synthetic-ci-auth-secret-not-for-any-real-deployment-123456 \
-            -e BETTER_AUTH_URL=http://127.0.0.1:3000 pos-system-client:pr
+            -e API_INTERNAL_URL=http://server:3001 pos-system-client:pr
           docker run -d --name server --network smoke -e DATABASE_URL="$url" \
             -e BETTER_AUTH_SECRET=synthetic-ci-auth-secret-not-for-any-real-deployment-123456 \
             -e BETTER_AUTH_URL=http://127.0.0.1:3001 -e WEB_URL=http://127.0.0.1:3000 pos-system-server:pr
