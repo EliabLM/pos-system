@@ -7,9 +7,9 @@ export function apiErrorMessage(error: unknown): string {
 }
 
 export function saveErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiClientError && error.status < 500) {
-    const detail = error.problem.detail?.trim();
-    if (detail) return detail;
+  if (error instanceof ApiClientError) {
+    return error.problem.detail?.trim() || fallback;
   }
+  if (error instanceof Error && error.constructor === Error) return error.message.trim() || fallback;
   return fallback;
 }
