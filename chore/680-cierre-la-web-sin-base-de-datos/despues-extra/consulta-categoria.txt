@@ -1,0 +1,7 @@
+Consulta: SELECT name, is_active, is_deleted FROM categories WHERE name = 'Categoría cierre 680'
+
+         name         | is_active | is_deleted 
+----------------------+-----------+------------
+ Categoría cierre 680 | t         | f
+(1 row)
+
