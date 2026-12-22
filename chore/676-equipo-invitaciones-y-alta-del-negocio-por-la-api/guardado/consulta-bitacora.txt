@@ -1,0 +1,10 @@
+Consulta: SELECT a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal, a.target_type AS objetivo FROM audit_logs a WHERE a.metadata->>'event' IN ('seller.created','user.updated','organization.created','invitation.created') ORDER BY a.sequence DESC LIMIT 10
+
+        evento        | canal |   objetivo   
+----------------------+-------+--------------
+ organization.created | WEB   | organization
+ invitation.created   | WEB   | invitation
+ user.updated         | WEB   | user
+ seller.created       | WEB   | seller
+(4 rows)
+
