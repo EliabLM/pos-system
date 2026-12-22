@@ -36,6 +36,7 @@ import {
 } from '@/hooks/useSuppliers';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 type SupplierWithIncludes = SupplierView;
 
@@ -434,11 +435,7 @@ export default function SupplierDetailSheet({
                     <span>Creado</span>
                   </div>
                   <p className="font-medium text-sm">
-                    {new Date(supplier.createdAt).toLocaleDateString('es-ES', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
+                    {formatBusinessDateTime(supplier.createdAt, 'longDay')}
                   </p>
                 </div>
                 <div className="space-y-1">

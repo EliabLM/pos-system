@@ -6,8 +6,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
 import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 import { toast } from 'sonner';
 import {
   IconBolt,
@@ -365,9 +364,7 @@ export function QuickSaleDialog({
     if (open && shiftStoreId) form.setValue('storeId', shiftStoreId);
   }, [open, form, shiftStoreId]);
 
-  const currentDateTime = format(new Date(), 'dd/MM/yyyy HH:mm', {
-    locale: es,
-  });
+  const currentDateTime = formatBusinessDateTime(new Date(), 'numericDateTime');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

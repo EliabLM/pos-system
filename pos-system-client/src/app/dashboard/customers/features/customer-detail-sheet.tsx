@@ -38,6 +38,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { documentTypeLabel } from '@/lib/labels';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 type CustomerWithIncludes = CustomerView;
 
@@ -441,11 +442,7 @@ export default function CustomerDetailSheet({
                     <span>Creado</span>
                   </div>
                   <p className="font-medium text-sm">
-                    {new Date(customer.createdAt).toLocaleDateString('es-ES', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
+                    {formatBusinessDateTime(customer.createdAt, 'longDay')}
                   </p>
                 </div>
                 <div className="space-y-1">

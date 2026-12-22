@@ -36,12 +36,12 @@ import {
 } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { businessDayStart } from '@pos/core/business-day';
 import { useSaleById } from '@/hooks/useSales';
 import { SalePaymentsSection } from './sale-payments-section';
 import { shownSaleStatus } from './sale-status';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { documentTypeLabel } from '@/lib/labels';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface SaleDetailDialogProps {
   open: boolean;
@@ -275,13 +275,7 @@ export function SaleDetailDialog({
                     <span>Fecha de Venta</span>
                   </div>
                   <p className="font-medium">
-                    {new Date(sale.saleDate).toLocaleDateString('es-ES', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {formatBusinessDateTime(sale.saleDate, 'longDateTime')}
                   </p>
                 </div>
                 {sale.dueDate && (
@@ -291,11 +285,7 @@ export function SaleDetailDialog({
                       <span>Fecha de Vencimiento</span>
                     </div>
                     <p className="font-medium">
-                      {businessDayStart(sale.dueDate).toLocaleDateString('es-ES', {
-                        day: '2-digit',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
+                      {formatBusinessDateTime(sale.dueDate, 'longDay')}
                     </p>
                   </div>
                 )}

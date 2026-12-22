@@ -80,6 +80,7 @@ import {
 import { ProductActionMenu } from './product-action-menu';
 import { BelowCostLossBadge } from './below-cost';
 import { ProductWithIncludesNumberPrice } from '@/interfaces';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 const getStockStatus = (stock: number, minStock: number) => {
   if (stock < minStock) return { color: 'bg-red-500', status: 'low' };
@@ -343,7 +344,7 @@ const getColumns = ({
       header: 'Última actualización',
       enableHiding: true,
       cell: ({ row }) => {
-        return row.original.updatedAt?.toLocaleDateString();
+        return formatBusinessDateTime(row.original.updatedAt, 'numericDay');
       },
     },
     {

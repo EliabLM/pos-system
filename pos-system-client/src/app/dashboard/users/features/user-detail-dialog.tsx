@@ -31,6 +31,7 @@ import { useUserById } from '@/hooks/useUsers';
 import { RoleBadge } from './role-badge';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface UserDetailDialogProps {
   open: boolean;
@@ -310,11 +311,7 @@ export function UserDetailDialog({
                     <span>Creado</span>
                   </div>
                   <p className="font-medium text-sm">
-                    {new Date(user.createdAt).toLocaleDateString('es-ES', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
+                    {formatBusinessDateTime(user.createdAt, 'longDay')}
                   </p>
                 </div>
                 <div className="space-y-1">

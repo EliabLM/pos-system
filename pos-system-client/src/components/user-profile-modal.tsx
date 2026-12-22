@@ -1,8 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   IconUser,
   IconMail,
@@ -28,6 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useStore } from '@/store';
 import { authClient } from '@/lib/auth/auth-client';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface SessionAccount {
   isActive?: unknown;
@@ -61,8 +60,7 @@ export function UserProfileModal({
   const formatDate = (date: Date | string | null | undefined): string => {
     if (!date) return 'N/A';
     try {
-      const dateObj = typeof date === 'string' ? new Date(date) : date;
-      return format(dateObj, "d 'de' MMMM 'de' yyyy", { locale: es });
+      return formatBusinessDateTime(date, 'longDay');
     } catch {
       return 'Fecha inválida';
     }
