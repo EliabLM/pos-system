@@ -1,0 +1,11 @@
+Consulta: SELECT a.action, a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal, u.email FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id ORDER BY a.sequence DESC LIMIT 6
+
+ action |            evento            | canal |        email         
+--------+------------------------------+-------+----------------------
+ DELETE | assistant_connection.deleted | WEB   | propietario@pos.test
+ LOGIN  | auth.login                   | WEB   | propietario@pos.test
+ LOGIN  | auth.login                   | WEB   | propietario@pos.test
+ LOGIN  | auth.login                   | WEB   | propietario@pos.test
+ LOGIN  |                              |       | propietario@pos.test
+(5 rows)
+
