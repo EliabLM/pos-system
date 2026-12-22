@@ -12,7 +12,7 @@ import type { OpenApiDocument } from '../contract/openapi.js';
 import { createContractRouter } from '../contract/route.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
 import { errorHandler } from '../shared/infra/http/errorHandler.js';
-import { APP_HEADERS, createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
+import { APP_HEADERS, PASSWORD, cookieOf, createTenantFixtures, nextIp, signIn, type Member } from '../test/fixtures.js';
 import { createOrganizationRoute } from './organizations.route.js';
 
 const ORGANIZATIONS = '/api/v1/organizations';
@@ -391,10 +391,33 @@ describe('crear la organización por HTTP', () => {
     expect((await create(person.cookie, body)).status).toBe(201);
   }, 20_000);
 
+  it('quien se registra desde la web crea la organización y la Bitácora la registra como Web', async () => {
+    const webUrl = 'https://pos.alta.test';
+    const web = createApp({ webUrl });
+    const person = await fixtures.createUser(`web-${++people}`);
+    const signed = await request(web)
+      .post('/api/auth/sign-in/email')
+      .set({ origin: webUrl, 'x-forwarded-for': nextIp() })
+      .send({ email: person.email, password: PASSWORD });
+    const body = input();
+
+    const res = await request(web)
+      .post(ORGANIZATIONS)
+      .set({ cookie: cookieOf(signed), 'x-forwarded-for': nextIp() })
+      .send(body);
+
+    expect(res.status).toBe(201);
+    const event = await db.auditLog.findFirstOrThrow({
+      where: { organizationId: res.body.id, metadata: { path: ['event'], equals: 'organization.created' } },
+      select: { metadata: true },
+    });
+    expect(event.metadata).toMatchObject({ channel: 'WEB' });
+  });
+
   it('con todas las conexiones del pool ocupadas, responde 503 y no 500', async () => {
     const person = await newcomer();
     const body = input();
-    const actors = { requireOnboardingUser: async () => ({ userId: person.id }) } as unknown as ActorResolver;
+    const actors = { requireOnboardingUser: async () => ({ userId: person.id, channel: 'APP' as const }) } as unknown as ActorResolver;
     const route = express().use(express.json(), createContractRouter([createOrganizationRoute(actors)]), errorHandler);
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));

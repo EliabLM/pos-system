@@ -6,6 +6,7 @@ import { prisma } from '@pos/core/db';
 import {
   cancelInvitation,
   createInvitation,
+  findInvitationLinkView,
   findPendingInvitations,
   type Invitation,
   type InvitationAuth,
@@ -30,6 +31,17 @@ const invitation = component(
     url: z.string().describe('Enlace de invitación en la web, el que se comparte con la persona invitada'),
   }),
   'Invitación pendiente de un administrador',
+);
+
+const invitationPreview = component(
+  'InvitationPreview',
+  z.object({
+    id: z.string(),
+    email: z.string().describe('Correo con el que hay que entrar para aceptar'),
+    organizationName: z.string(),
+    storeName: z.string().nullable().describe('Tienda que operará; `null` si ya no está disponible'),
+  }),
+  'Lo que ve quien abre el enlace de una invitación, antes de iniciar sesión',
 );
 
 const invitationList = component('InvitationList', z.object({ data: z.array(invitation) }));
@@ -86,6 +98,20 @@ export const createInvitationRoutes = (actors: ActorResolver, auth: InvitationAu
       const actor = await requireOwner(req);
       const input = validate(createRequest, req.body);
       return { status: 201, body: toInvitation(await createInvitation(prisma, actor, sessionOf(req), input)) };
+    }),
+    defineRoute({
+      method: 'get',
+      path: '/invitations/:id/preview',
+      operationId: 'previewInvitation',
+      tag: TAG,
+      summary:
+        'Ver a qué organización y tienda invita un enlace, sin sesión: el id secreto del enlace es la credencial. 404 si venció, se revocó o ya se usó',
+      access: 'public',
+      params: invitationParams,
+      responses: { 200: { description: 'La invitación vigente', schema: invitationPreview } },
+    }).handle(async (req) => {
+      const { id } = validate(invitationParams, req.params);
+      return { status: 200, body: await findInvitationLinkView(id) };
     }),
     defineRoute({
       method: 'delete',

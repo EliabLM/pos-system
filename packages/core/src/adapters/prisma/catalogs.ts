@@ -1,6 +1,7 @@
 import type { PaymentType } from '../../generated/prisma/enums.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { ActorError, type Actor } from '../../domain/actor.js';
+import { RuleError } from '../../domain/errors.js';
 import { decodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
 
 type CatalogDb = Pick<
@@ -84,6 +85,18 @@ export function findActiveSellers(db: CatalogDb, actor: Actor) {
     where: { organizationId: actor.organizationId, isActive: true, isDeleted: false, ...ofLiveAccount() },
     orderBy: { name: 'asc' },
   });
+}
+
+export const OWN_SELLER_MISSING_MESSAGE = 'Tu usuario no tiene un vendedor propio. Pide al propietario que lo cree';
+
+export async function findOwnSeller(db: CatalogDb, actor: Actor): Promise<SellerListItem> {
+  const seller = await db.seller.findFirst({
+    where: { organizationId: actor.organizationId, userId: actor.userId, isActive: true, isDeleted: false },
+    select: sellerSelect,
+  });
+  if (!seller) throw new RuleError('NOT_FOUND', OWN_SELLER_MISSING_MESSAGE);
+  const { userId, ...rest } = seller;
+  return { ...rest, hasAccount: userId !== null };
 }
 
 const ofLiveAccount = (): Prisma.SellerWhereInput => ({ OR: [{ userId: null }, { user: { isDeleted: false } }] });

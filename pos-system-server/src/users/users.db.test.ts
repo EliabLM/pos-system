@@ -151,6 +151,8 @@ describe('usuarios y membresías por HTTP', () => {
         store: { id: alpha.store.id, name: alpha.store.name },
         lastLoginAt: expect.any(String),
         createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+        passwordChangedAt: null,
       });
       expect(res.body.data.find((item: { id: string }) => item.id === alpha.owner.id)).toMatchObject({
         role: 'OWNER',

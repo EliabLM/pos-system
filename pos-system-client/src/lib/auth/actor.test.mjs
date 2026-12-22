@@ -132,7 +132,7 @@ test('usuario sin membresía: no tiene ningún rol (ni OWNER ni ADMIN)', async (
 
 test('requireOnboardingUser: solo el usuario con sesión y SIN membresía activa', async () => {
   reset(); state.membership = null;
-  assert.deepEqual(await requireOnboardingUser(), { userId: 'user-a' });
+  assert.deepEqual(await requireOnboardingUser(), { userId: 'user-a', channel: 'APP' });
   reset();
   assert.equal(await codeOf(requireOnboardingUser()), 'FORBIDDEN', 'quien ya tiene organización no crea otra');
   reset(); state.token = null; state.membership = null;

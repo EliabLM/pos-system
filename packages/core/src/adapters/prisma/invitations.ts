@@ -4,6 +4,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { audit, auditSafely } from './audit.js';
+import { systemDb } from './db.js';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
 
 export interface InvitationAuth {
@@ -186,4 +187,38 @@ export async function cancelInvitation(
     storeId: invitation.storeId,
     oldValues: { role: invitation.role, storeId: invitation.storeId },
   });
+}
+
+export interface InvitationLinkView {
+  id: string;
+  email: string;
+  organizationName: string;
+  storeName: string | null;
+}
+
+export const INVITATION_LINK_INVALID_MESSAGE = 'Esta invitación ya no es válida. Venció, fue revocada o ya se usó';
+
+export async function findInvitationLinkView(id: string): Promise<InvitationLinkView> {
+  const invitation = await systemDb.invitation.findFirst({
+    where: {
+      id,
+      status: 'pending',
+      expiresAt: { gt: new Date() },
+      organization: { isActive: true, isDeleted: false },
+    },
+    select: {
+      id: true,
+      email: true,
+      organization: { select: { name: true } },
+      store: { select: { name: true, isActive: true, isDeleted: true } },
+    },
+  });
+  if (!invitation) throw new RuleError('NOT_FOUND', INVITATION_LINK_INVALID_MESSAGE);
+  const { store } = invitation;
+  return {
+    id: invitation.id,
+    email: invitation.email,
+    organizationName: invitation.organization.name,
+    storeName: store && store.isActive && !store.isDeleted ? store.name : null,
+  };
 }
