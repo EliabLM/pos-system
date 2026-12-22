@@ -9,7 +9,7 @@ import {
   IconPercentage,
   IconCash,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -35,7 +35,6 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitabilityReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 
 
 export default function ProfitabilityReportPage(): React.ReactElement {
@@ -52,7 +51,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'financialProfitability'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -86,23 +85,7 @@ export default function ProfitabilityReportPage(): React.ReactElement {
 
 
   const handleExportExcel = (): void => {
-    if (!reportData) return;
-
-    const productData = reportData.byProduct.map((p): ReportRow<'financialProfitability'> => ({
-      producto: p.productName,
-      unidades: p.units,
-      ingresos: formatCurrency(p.revenue),
-      costo: formatCurrency(p.cost),
-      ganancia: formatCurrency(p.profit),
-      margen: `${p.margin.toFixed(2)}%`,
-    }));
-
-    exportToExcel(productData, {
-      filename: `rentabilidad-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Rentabilidad por Producto',
-      columns: REPORT_COLUMNS.financialProfitability,
-      includeHeaders: true,
-    }, { report: 'financial.profitability', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'financial.profitability', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

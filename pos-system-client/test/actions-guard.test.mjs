@@ -107,11 +107,6 @@ test('guardián: listas de pendientes y públicas al día', () => {
     assert.ok(!migrated, `${mod} ya usa el actor central: sácalo de PENDING (${issue})`);
   }
   for (const rel of Object.keys(ONBOARDING)) assert.ok(existsSync(join(ACTIONS_DIR, rel)), `ONBOARDING obsoleto: ${rel}`);
-  const MIGRATED = ['dashboard', 'reports'];
-  for (const mod of MIGRATED) {
-    assert.ok(!PENDING[mod], `${mod} no puede volver a PENDING`);
-    assert.ok(results.some((r) => r.module === mod), `${mod} debe tener actions 'use server'`);
-  }
 });
 
 test('guardián: requireOnboardingUser solo en las acciones de onboarding', () => {

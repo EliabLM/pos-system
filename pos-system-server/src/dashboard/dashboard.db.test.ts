@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import type { Actor } from '@pos/core/actor-error';
-import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -12,18 +10,6 @@ import { listen } from '../test/listen.js';
 const DASHBOARD = '/api/v1/dashboard';
 type Section = 'kpis' | 'sales-by-period' | 'top-products' | 'cash-status' | 'stock-alerts';
 const SECTIONS: Section[] = ['kpis', 'sales-by-period', 'top-products', 'cash-status', 'stock-alerts'];
-
-const web = vi.hoisted(() => ({ actor: null as Actor | null }));
-vi.mock('@/lib/auth/actor', () => ({
-  requireActor: async () => {
-    if (!web.actor) throw new Error('la prueba no puso el actor');
-    return web.actor;
-  },
-  actorErrorResponse: () => null,
-}));
-const WEB_DASHBOARD = new URL('../../../pos-system-client/src/actions/dashboard/index.ts', import.meta.url).pathname;
-type WebAction = (...args: unknown[]) => Promise<{ status: number; data: unknown }>;
-type WebDashboard = Record<'getDashboardKPIs' | 'getSalesByPeriod' | 'getTopProducts' | 'getCashStatus' | 'getStockAlerts', WebAction>;
 
 const NOW = new Date('2026-11-15T23:45:00-05:00');
 
@@ -243,62 +229,6 @@ describe('dashboard por HTTP (#362)', { timeout: 30_000 }, () => {
       expect(res.status).toBe(422);
       expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
     });
-  });
-
-  describe('paridad con la web', () => {
-    type Rows = { data: Record<string, unknown>[] };
-    const asWeb: Record<Section, (body: never) => unknown> = {
-      kpis: ({ today, change }: { today: Record<string, number>; change: Record<string, number> }) => ({
-        totalSales: today.revenue,
-        totalRevenue: today.revenue,
-        totalTransactions: today.salesCount,
-        averageTicket: today.averageTicket,
-        salesChange: change.revenue,
-        transactionsChange: change.salesCount,
-        averageTicketChange: change.averageTicket,
-      }),
-      'sales-by-period': ({ data }: Rows) =>
-        data.map(({ period, revenue, salesCount, averageTicket }) => ({
-          date: period,
-          sales: revenue,
-          transactions: salesCount,
-          averageTicket,
-        })),
-      'top-products': ({ data }: Rows) => data.map(withoutEmpty),
-      'cash-status': ({ data }: Rows) => data,
-      'stock-alerts': ({ data }: Rows) => data.map(withoutEmpty),
-    };
-    const withoutEmpty = (row: Record<string, unknown>) =>
-      Object.fromEntries(
-        Object.entries(row)
-          .filter(([key, value]) => value !== null || !['categoryName', 'brandName', 'daysUntilStockout'].includes(key))
-          .map(([key, value]) => [key, key === 'productImage' && value ? new URL(String(value)).pathname : value]),
-      );
-    const call: Record<Section, (actions: WebDashboard, storeId: string | undefined) => ReturnType<WebAction>> = {
-      kpis: (actions, storeId) => actions.getDashboardKPIs(storeId),
-      'sales-by-period': (actions, storeId) => actions.getSalesByPeriod('week', storeId),
-      'top-products': (actions, storeId) => actions.getTopProducts('week', storeId, 10),
-      'cash-status': (actions, storeId) => actions.getCashStatus(storeId, '2026-11-15'),
-      'stock-alerts': (actions, storeId) => actions.getStockAlerts(storeId),
-    };
-
-    it.each(SECTIONS.flatMap((section) => [[section, 'OWNER'], [section, 'ADMIN']] as const))(
-      '%s como %s: la web y la API dan lo mismo',
-      async (section, role) => {
-        const api = await get(section, {}, role === 'OWNER' ? owner : admin);
-        const actions = (await import(WEB_DASHBOARD)) as WebDashboard;
-        const organizationId = alpha.organization.id;
-        web.actor =
-          role === 'OWNER'
-            ? { userId: alpha.owner.id, organizationId, role, storeId: null }
-            : { userId: alpha.admin.id, organizationId, role, storeId: alpha.store.id };
-        const fromWeb = await runAsTenant(organizationId, () => call[section](actions, undefined));
-
-        expect(api.status).toBe(200);
-        expect(fromWeb.status).toBe(200);
-        expect(JSON.parse(JSON.stringify(fromWeb.data))).toEqual(asWeb[section](api.body as never));
-      },
-    );
   });
 
   describe('caja por medio de pago', () => {

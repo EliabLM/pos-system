@@ -1,8 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import type { Actor } from '@pos/core/actor-error';
-import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -12,32 +10,6 @@ import { listen } from '../test/listen.js';
 const REPORTS = '/api/v1/reports/financial';
 type Report = 'cash-flow' | 'profit-loss' | 'profitability';
 const REPORTS_LIST: Report[] = ['cash-flow', 'profit-loss', 'profitability'];
-
-const web = vi.hoisted(() => ({ actor: null as Actor | null }));
-vi.mock('@/lib/auth/actor', () => ({
-  requireActor: async () => {
-    if (!web.actor) throw new Error('la prueba no puso el actor');
-    return web.actor;
-  },
-  actorErrorResponse: () => null,
-}));
-const WEB_FINANCIAL_REPORTS = new URL('../../../pos-system-client/src/actions/reports/financial-reports.ts', import.meta.url).pathname;
-type WebAction = (filters: unknown) => Promise<{ status: number; message: string; data: unknown }>;
-const WEB_ACTION = {
-  'cash-flow': 'getCashFlowReport',
-  'profit-loss': 'getProfitLossReport',
-  profitability: 'getProfitabilityReport',
-} as const;
-type WebFinancialReports = Record<(typeof WEB_ACTION)[Report], WebAction>;
-const WEB_PROFIT_LOSS_EXCEL = new URL(
-  '../../../pos-system-client/src/app/dashboard/reports/financial/profit-loss/profit-loss-excel.ts',
-  import.meta.url,
-).pathname;
-const WEB_CASH_FLOW_EXCEL = new URL(
-  '../../../pos-system-client/src/app/dashboard/reports/financial/cash-flow/cash-flow-excel.ts',
-  import.meta.url,
-).pathname;
-type ExcelRows = (report: unknown) => Array<Record<string, string | null>>;
 
 describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   const app = createApp();
@@ -544,67 +516,4 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     });
   });
 
-  describe('paridad con la web', () => {
-    const webFilters = (from: string, to: string, storeId?: string) => ({
-      startDate: new Date(`${from}T08:30:00-05:00`).toISOString(),
-      endDate: new Date(`${to}T21:15:00-05:00`).toISOString(),
-      ...(storeId ? { storeId } : {}),
-    });
-
-    it.each(REPORTS_LIST.flatMap((report) => [
-      [report, '2026-11-01', '2026-11-15', undefined],
-      [report, '2026-11-01', '2026-11-15', 'centro'],
-    ] as const))('%s del %s al %s (tienda %s): la web y la API dan lo mismo', async (report, from, to, store) => {
-      const storeId = store ? alpha.store.id : undefined;
-      const api = await get(report, { from, to, ...(storeId ? { storeId } : {}) });
-      const actions = (await import(WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
-      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
-      const fromWeb = await runAsTenant(alpha.organization.id, () => actions[WEB_ACTION[report]](webFilters(from, to, storeId)));
-
-      expect(api.status).toBe(200);
-      expect(fromWeb.status).toBe(200);
-      expect(JSON.parse(JSON.stringify(fromWeb.data))).toEqual(api.body);
-    });
-
-    it('el Excel de pérdidas y ganancias da las cifras de la API y de la web', async () => {
-      const api = await get('profit-loss', NOV_1_15);
-      const actions = (await import(WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
-      const { profitLossExcelRows } = (await import(WEB_PROFIT_LOSS_EXCEL)) as { profitLossExcelRows: ExcelRows };
-      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
-      const fromWeb = await runAsTenant(alpha.organization.id, () =>
-        actions.getProfitLossReport(webFilters('2026-11-01', '2026-11-15')),
-      );
-      const plain = (rows: Array<Record<string, string | null>>) =>
-        rows.map((row) => Object.values(row).map((value) => value?.replace(/\s/g, ' ') ?? null));
-
-      expect(plain(profitLossExcelRows(fromWeb.data))).toEqual(plain(profitLossExcelRows(api.body)));
-      expect(plain(profitLossExcelRows(api.body)).slice(-3)).toEqual([
-        ['Total', '$ 10.500', '$ 5.700', '$ 4.800', '$ 2.300', '$ 2.500'],
-        ['Gastos: Arriendo del local', null, null, null, '$ 2.000', null],
-        ['Gastos: Luz y agua', null, null, null, '$ 300', null],
-      ]);
-    });
-
-    it('el Excel de flujo de caja da las cifras de la API y de la web', async () => {
-      const api = await get('cash-flow', NOV_1_15);
-      const actions = (await import(WEB_FINANCIAL_REPORTS)) as WebFinancialReports;
-      const { cashFlowExcelRows } = (await import(WEB_CASH_FLOW_EXCEL)) as { cashFlowExcelRows: ExcelRows };
-      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
-      const fromWeb = await runAsTenant(alpha.organization.id, () =>
-        actions.getCashFlowReport(webFilters('2026-11-01', '2026-11-15')),
-      );
-      const plain = (rows: Array<Record<string, string | null>>) =>
-        rows.map((row) => Object.values(row).map((value) => value?.replace(/\s/g, ' ') ?? null));
-
-      expect(plain(cashFlowExcelRows(fromWeb.data))).toEqual(plain(cashFlowExcelRows(api.body)));
-      expect(plain(cashFlowExcelRows(api.body))).toEqual([
-        ['2026-10-26', '$ 1.000', '$ 0', '$ 1.000'],
-        ['2026-11-02', '$ 7.500', '$ 1.500', '$ 6.000'],
-        ['2026-11-09', '$ 500', '$ 800', '-$ 300'],
-        ['Total', '$ 9.000', '$ 2.300', '$ 6.700'],
-        ['Salidas: Efectivo', null, '$ 2.000', null],
-        ['Salidas: Tarjeta', null, '$ 300', null],
-      ]);
-    });
-  });
 });

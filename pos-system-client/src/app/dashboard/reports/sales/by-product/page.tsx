@@ -7,7 +7,7 @@ import {
   IconTrendingUp,
   IconChartBar,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -39,7 +39,6 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByProduct } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS } from '@pos/core/report-columns';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
@@ -78,7 +77,7 @@ export default function SalesByProductReportPage(): React.ReactElement {
   const { data: businessType } = useBusinessType();
 
   const { exportToExcel, isExporting } =
-    useExport<Record<string, string | number>>();
+    useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -113,48 +112,9 @@ export default function SalesByProductReportPage(): React.ReactElement {
     };
   }, [products]);
 
-  const excelData = useMemo(() => {
-    if (!products) return [];
-    return products.map((product) => {
-      const baseData: Record<string, string | number> = {
-        producto: product.productName,
-        categoria: product.category || 'Sin categoría',
-        unidad: product.unitMeasure || '-',
-        marca: product.brand || 'Sin marca',
-      };
-
-      const specificData: Record<string, string | number> =
-        businessType === 'liquor_store'
-          ? {
-              volumen: product.volume ? `${product.volume}ml` : '-',
-              graduacion: product.alcoholGrade
-                ? `${product.alcoholGrade}%`
-                : '-',
-            }
-          : businessType === 'shoe_store'
-          ? {
-              talla: product.size || '-',
-              color: product.color || '-',
-            }
-          : {};
-
-      return {
-        ...baseData,
-        ...specificData,
-        cantidad: product.quantity,
-        ingresos: formatCurrency(product.revenue),
-        ganancia: formatCurrency(product.profit),
-        margen: `${product.profitMargin.toFixed(2)}%`,
-      };
-    });
-  }, [products, businessType]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `ventas-por-producto-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Ventas por Producto',
-      columns: REPORT_COLUMNS.salesByProduct,
-    }, { report: 'sales.by_product', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'sales.by_product', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

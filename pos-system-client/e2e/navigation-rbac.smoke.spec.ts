@@ -23,12 +23,12 @@ test.describe('Navigation RBAC — seller redirigido (P0)', () => {
     '/dashboard/pending-sales',
   ];
 
-  for (const route of forbiddenRoutes) {
-    test(`E162+ — Seller no accede a ${route}`, async ({ page }) => {
+  test('E162+ — Seller no accede a las rutas del propietario', async ({ page }) => {
+    for (const route of forbiddenRoutes) {
       await page.goto(route);
-      await expect(page).toHaveURL(/\/dashboard(\?|$)/);
-    });
-  }
+      await expect(page, route).toHaveURL(/\/dashboard(\?|$)/);
+    }
+  });
 
   test('E158/E159 — Seller SÍ accede a /dashboard y /dashboard/sales', async ({ page }) => {
     await page.goto('/dashboard');

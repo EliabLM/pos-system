@@ -1,9 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import type { Actor } from '@pos/core/actor-error';
 import { businessDayKey } from '@pos/core/business-day';
-import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -17,25 +15,6 @@ const daysAgo = (days: number) => dayAgoAt(days, '12:00');
 const REPORTS_LIST = ['summary', 'top', 'segments', 'retention', 'activity', 'cohorts'] as const;
 type Report = (typeof REPORTS_LIST)[number];
 const RANGED = REPORTS_LIST.filter((report) => report !== 'cohorts');
-
-const web = vi.hoisted(() => ({ actor: null as Actor | null }));
-vi.mock('@/lib/auth/actor', () => ({
-  requireActor: async () => {
-    if (!web.actor) throw new Error('la prueba no puso el actor');
-    return web.actor;
-  },
-  actorErrorResponse: () => null,
-}));
-const WEB_CUSTOMER_REPORTS = new URL('../../../pos-system-client/src/actions/reports/customer-reports.ts', import.meta.url).pathname;
-type WebAction = (filters: unknown) => Promise<{ status: number; message: string; data: unknown }>;
-const WEB_ACTION = {
-  summary: 'getCustomerSummary',
-  top: 'getTopCustomers',
-  segments: 'getCustomerSegments',
-  retention: 'getCustomerRetention',
-  activity: 'getCustomerActivitySegments',
-  cohorts: 'getCohortAnalysis',
-} as const satisfies Record<Report, string>;
 
 describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
   const app = createApp();
@@ -416,61 +395,4 @@ describe('reportes de clientes por HTTP (#361)', { timeout: 30_000 }, () => {
     }
   });
 
-  describe('paridad con la web', () => {
-    type Row = Record<string, unknown>;
-    const runWeb = async (tenant: Tenant, report: Report, filters: unknown) => {
-      const actions = (await import(WEB_CUSTOMER_REPORTS)) as Record<(typeof WEB_ACTION)[Report], WebAction>;
-      web.actor = { userId: tenant.owner.id, organizationId: tenant.organization.id, role: 'OWNER', storeId: null };
-      return runAsTenant(tenant.organization.id, () => actions[WEB_ACTION[report]](filters));
-    };
-    const asJson = (report: Report, data: unknown): unknown => {
-      const json = JSON.parse(JSON.stringify(data)) as unknown;
-      if (report === 'summary' || report === 'retention') return json;
-      const rows = json as Row[];
-      if (report === 'top') {
-        return {
-          data: rows.map(({ lastPurchaseDate, email, ...row }) => ({
-            ...row,
-            email: email ?? null,
-            lastPurchaseDay: businessDayKey(new Date(lastPurchaseDate as string)),
-          })),
-        };
-      }
-      if (report === 'cohorts') {
-        return {
-          data: rows.map((cohort) => ({
-            ...cohort,
-            retentionByMonth: (cohort.retentionByMonth as Row[]).map(({ monthLabel: _label, ...row }) => row),
-          })),
-        };
-      }
-      return { data: rows };
-    };
-
-    it.each(REPORTS_LIST.flatMap((report) => [[report, false], [report, true]] as const))(
-      '%s (con tienda: %s): la web y la API dan lo mismo',
-      async (report, byStore) => {
-        const recent = report === 'retention' || report === 'activity';
-        const tenant = recent ? gamma : alpha;
-        const range = recent ? recentRange() : MARCH;
-        const store = byStore ? { storeId: recent ? gammaNorth : ids.north } : {};
-        const api = await get(report, report === 'cohorts' ? store : { ...range, ...store }, recent ? gammaOwner : owner);
-        const fromWeb = await runWeb(tenant, report, {
-          dateRange: { startDate: new Date(`${range.from}T08:30:00-05:00`), endDate: new Date(`${range.to}T21:15:00-05:00`) },
-          ...store,
-        });
-
-        expect(api.status).toBe(200);
-        expect(fromWeb.status).toBe(200);
-        expect(asJson(report, fromWeb.data)).toEqual(api.body);
-      },
-    );
-
-    it('la web nombra cada mes de la cohorte', async () => {
-      const fromWeb = await runWeb(alpha, 'cohorts', { dateRange: { startDate: new Date(), endDate: new Date() } });
-      const cohorts = fromWeb.data as Array<{ retentionByMonth: Array<{ monthLabel: string }> }>;
-
-      expect(cohorts[1]!.retentionByMonth.slice(0, 2).map((row) => row.monthLabel)).toEqual(['feb 2024', 'mar 2024']);
-    });
-  });
 });

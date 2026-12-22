@@ -8,7 +8,7 @@ import {
   IconChartPie,
   IconChartBar,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -40,7 +40,6 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByCategory } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
@@ -67,7 +66,7 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'salesByCategory'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -106,24 +105,9 @@ export default function SalesByCategoryReportPage(): React.ReactElement {
     };
   }, [categories]);
 
-  const excelData = useMemo(() => {
-    if (!categories) return [];
-    return categories.map((cat): ReportRow<'salesByCategory'> => ({
-      categoria: cat.categoryName,
-      ventas: cat.salesCount,
-      ingresos: formatCurrency(cat.revenue),
-      ganancia: formatCurrency(cat.profit),
-      margen: `${cat.profitMargin.toFixed(2)}%`,
-      porcentaje: `${cat.percentage.toFixed(2)}%`,
-    }));
-  }, [categories]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `ventas-por-categoria-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Ventas por Categoría',
-      columns: REPORT_COLUMNS.salesByCategory,
-    }, { report: 'sales.by_category', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'sales.by_category', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

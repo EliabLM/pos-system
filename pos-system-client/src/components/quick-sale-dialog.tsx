@@ -107,13 +107,13 @@ export function QuickSaleDialog({
   );
 
   const { data: products } = useActiveProducts(undefined, { screen: 'sale', enabled: open });
-  const { data: stores, isLoading: isLoadingStores } = useActiveStores();
+  const { data: stores, isLoading: isLoadingStores } = useActiveStores({ enabled: open });
   const { data: paymentMethods, isLoading: isLoadingPaymentMethods } =
-    useActivePaymentMethods();
-  const { data: businessType } = useBusinessType();
+    useActivePaymentMethods({ enabled: open });
+  const { data: businessType } = useBusinessType({ enabled: open });
   const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers({ enabled: open });
   const mySeller = useMySeller({ enabled: open });
-  const openShift = useMyOpenShift();
+  const openShift = useMyOpenShift({ enabled: open });
   const createSaleMutation = useCreateSale();
 
   const [selectedProduct, setSelectedProduct] = useState<{

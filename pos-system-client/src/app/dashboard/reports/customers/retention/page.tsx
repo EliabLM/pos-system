@@ -48,7 +48,6 @@ import {
 import { useExport } from '@/hooks/useExport';
 import { chartCohort, cohortColumns } from '@/lib/cohorts';
 import { toBusinessDayKey } from '@/lib/time';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const SEGMENT_COLORS = [
@@ -87,7 +86,7 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
   const cohortLabel = (cohortMonth: string): string =>
     format(parseISO(`${cohortMonth}-01`), 'MMM yyyy', { locale: es });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'customersRetention'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const activityPieData = useMemo(() => {
     if (!activitySegments) return [];
@@ -98,23 +97,9 @@ export default function CustomerRetentionReportPage(): React.ReactElement {
     }));
   }, [activitySegments]);
 
-  const excelData = useMemo(() => {
-    if (!activitySegments) return [];
-    return activitySegments.map((segment): ReportRow<'customersRetention'> => ({
-      segmento: segment.segment,
-      clientes: segment.customerCount,
-      porcentaje: `${segment.percentage.toFixed(2)}%`,
-      promedio_gastado: segment.averageSpent,
-      dias_ultima_compra: segment.daysSinceLastPurchase ?? 'N/A',
-    }));
-  }, [activitySegments]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `retencion-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Retención de Clientes',
-      columns: REPORT_COLUMNS.customersRetention,
-    }, { report: 'customers.retention', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'customers.retention', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   const isLoading = isLoadingRetention || isLoadingCohorts || isLoadingSegments;

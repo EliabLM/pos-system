@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { PieLegend } from '@/components/charts/pie-legend';
-import { formatProfitLossMoney } from './profit-loss-excel';
+import { formatProfitLossMoney } from './profit-loss-money';
 
 export interface TrendPoint {
   period: string;

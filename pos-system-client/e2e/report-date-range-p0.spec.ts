@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import ExcelJS from 'exceljs';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { loginUI } from './fixtures/auth';
+import { readFirstSheet } from './fixtures/xlsx';
 import { createReportsBusiness, removeReportsBusiness, type ReportsBusiness } from './fixtures/reports';
 
 const DAY = 86_400_000;
@@ -86,13 +86,10 @@ test('P0 reportes: un rango propio cuenta las ventas de los dos extremos y no la
     page.waitForEvent('download'),
     page.getByRole('button', { name: /excel/i }).click(),
   ]);
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile(await download.path());
-  const rows: string[] = [];
-  workbook.worksheets[0].eachRow((row) => rows.push(String(row.values)));
+  const rows = readFirstSheet(await download.path()).map((row) => row.join(','));
   const days = rows.filter((row) => /\d{2}\/\d{2}\/\d{4},1,/.test(row));
   const spanish = (day: string) => day.split('-').reverse().join('/');
-  expect(days.map((row) => row.slice(1, 11)).sort()).toEqual([spanish(FROM), spanish(TO)].sort());
+  expect(days.map((row) => row.slice(0, 10)).sort()).toEqual([spanish(FROM), spanish(TO)].sort());
 
   const exported = await db.auditLog.findMany({
     where: { organizationId: business!.organizationId, metadata: { path: ['event'], equals: 'report.exported' } },

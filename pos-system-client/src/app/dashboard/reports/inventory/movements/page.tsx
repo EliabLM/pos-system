@@ -29,7 +29,6 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useStockMovementsReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { buildMovementsChartData } from './chart-data';
 import { formatDailyAverage } from './daily-average';
@@ -44,7 +43,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryMovements'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const getTypeBadge = (type: 'IN' | 'OUT' | 'ADJUSTMENT'): React.ReactElement => {
     if (type === 'IN') {
@@ -73,27 +72,9 @@ export default function StockMovementsReportPage(): React.ReactElement {
 
   const chartData = useMemo(() => buildMovementsChartData(reportData?.data ?? []), [reportData]);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'inventoryMovements'> => ({
-      fecha: format(new Date(item.date), 'dd/MM/yyyy HH:mm', { locale: es }),
-      producto: item.productName,
-      tipo: item.type === 'IN' ? 'Entrada' : item.type === 'OUT' ? 'Salida' : 'Ajuste',
-      cantidad: item.quantity,
-      stock_anterior: item.previousStock,
-      stock_nuevo: item.newStock,
-      razon: item.reason,
-      usuario: item.userName,
-    }));
-  }, [reportData]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `movimientos-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Movimientos',
-      columns: REPORT_COLUMNS.inventoryMovements,
-      includeHeaders: true,
-    }, { report: 'inventory.movements', startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'inventory.movements', startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

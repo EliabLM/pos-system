@@ -12,7 +12,7 @@ import {
   IconArrowDown,
   IconReceipt,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Area,
   AreaChart,
@@ -33,9 +33,8 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useCashFlowReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
-import { cashFlowExcelRows, formatCashFlowMoney } from './cash-flow-excel';
+import { formatCashFlowMoney } from './cash-flow-money';
 
 const STORE_NOTE = 'No incluye los gastos generales del negocio';
 const NOT_COUNTED = 'Las compras, los retiros de caja y las devoluciones no cuentan como salidas.';
@@ -54,7 +53,7 @@ export default function CashFlowReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'financialCashFlow'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = formatCashFlowMoney;
   const outflowsByMethod = reportData?.summary?.outflowsByMethod ?? [];
@@ -81,18 +80,9 @@ export default function CashFlowReportPage(): React.ReactElement {
     'hsl(24 95% 53%)',
   ];
 
-  const excelData = useMemo(
-    (): ReportRow<'financialCashFlow'>[] => (reportData?.data ? cashFlowExcelRows(reportData) : []),
-    [reportData]
-  );
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `flujo-caja-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Flujo de Caja',
-      columns: REPORT_COLUMNS.financialCashFlow,
-      includeHeaders: true,
-    }, { report: 'financial.cash_flow', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'financial.cash_flow', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

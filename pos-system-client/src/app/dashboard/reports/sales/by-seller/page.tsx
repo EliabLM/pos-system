@@ -9,7 +9,7 @@ import {
   IconChartBar,
   IconTrophy,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -36,7 +36,6 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesBySeller } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const CHART_COLORS = [
@@ -65,7 +64,7 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'salesBySeller'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -101,23 +100,9 @@ export default function SalesBySellerReportPage(): React.ReactElement {
     };
   }, [sellers]);
 
-  const excelData = useMemo(() => {
-    if (!sellers) return [];
-    return sellers.map((seller): ReportRow<'salesBySeller'> => ({
-      vendedor: seller.sellerName,
-      ventas: seller.salesCount,
-      ingresos: formatCurrency(seller.totalRevenue),
-      ticketPromedio: formatCurrency(seller.averageTicket),
-      articulos: seller.totalItems,
-    }));
-  }, [sellers]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `ventas-por-vendedor-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Ventas por Vendedor',
-      columns: REPORT_COLUMNS.salesBySeller,
-    }, { report: 'sales.by_seller', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'sales.by_seller', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

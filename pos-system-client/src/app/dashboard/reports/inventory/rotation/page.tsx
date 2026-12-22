@@ -10,7 +10,7 @@ import {
   IconChartPie,
   IconPackage,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -33,7 +33,6 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useInventoryRotationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const ABC_COLORS = {
@@ -52,7 +51,7 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryRotation'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const getClassificationBadge = (classification: 'A' | 'B' | 'C'): React.ReactElement => {
     if (classification === 'A') {
@@ -107,30 +106,9 @@ export default function InventoryRotationReportPage(): React.ReactElement {
     ].filter((item) => item.value > 0);
   }, [reportData]);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'inventoryRotation'> => ({
-      producto: item.productName,
-      sku: item.sku,
-      stock_actual: item.currentStock,
-      total_vendido: item.totalSold,
-      tasa_rotacion: item.rotationRate,
-      dias_inventario: item.daysInInventory,
-      clasificacion: `${item.classification} - ${
-        item.classification === 'A' ? 'Rápida' : item.classification === 'B' ? 'Media' : 'Lenta'
-      }`,
-      categoria: item.category || 'Sin Categoría',
-      marca: item.brand || 'Sin Marca',
-    }));
-  }, [reportData]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `rotacion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Rotación',
-      columns: REPORT_COLUMNS.inventoryRotation,
-      includeHeaders: true,
-    }, { report: 'inventory.rotation', startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'inventory.rotation', startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

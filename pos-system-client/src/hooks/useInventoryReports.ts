@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { liveQuery } from '@/lib/refresh';
+import { shown } from '@/hooks/reportRequest';
 import {
   getStockStatusReport,
   getStockMovementsReport,
   getInventoryValuationReport,
   getInventoryRotationReport,
-} from '@/actions/reports';
+} from '@/lib/api/report-requests';
 import { InventoryReportFilters } from '@/interfaces/reports';
 
 export function useStockStatusReport() {
@@ -16,14 +16,7 @@ export function useStockStatusReport() {
   return useQuery({
     queryKey: ['reports', 'inventory', 'stock-status', organizationId],
     queryFn: async () => {
-      const response = await getStockStatusReport();
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getStockStatusReport());
     },
     enabled: Boolean(organizationId),
     ...liveQuery('inventory'),
@@ -39,14 +32,7 @@ export function useStockMovementsReport(
   return useQuery({
     queryKey: ['reports', 'inventory', 'movements', organizationId, filters],
     queryFn: async () => {
-      const response = await getStockMovementsReport(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getStockMovementsReport(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -64,14 +50,7 @@ export function useInventoryValuationReport() {
   return useQuery({
     queryKey: ['reports', 'inventory', 'valuation', organizationId],
     queryFn: async () => {
-      const response = await getInventoryValuationReport();
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getInventoryValuationReport());
     },
     enabled: Boolean(organizationId),
     staleTime: 0,
@@ -88,14 +67,7 @@ export function useInventoryRotationReport(
   return useQuery({
     queryKey: ['reports', 'inventory', 'rotation', organizationId, filters],
     queryFn: async () => {
-      const response = await getInventoryRotationReport(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getInventoryRotationReport(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&

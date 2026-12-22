@@ -28,7 +28,6 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesReport } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 export default function DetailedSalesReportPage(): React.ReactElement {
@@ -45,7 +44,7 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     period: 'day',
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'salesDetailed'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -65,25 +64,9 @@ export default function DetailedSalesReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'salesDetailed'> => ({
-      periodo: format(parseISO(item.period), 'dd/MM/yyyy', { locale: es }),
-      ventas: item.salesCount,
-      ingresos: formatCurrency(item.revenue),
-      costo: formatCurrency(item.cost),
-      ganancia: formatCurrency(item.profit),
-      margen: `${item.profitMargin.toFixed(2)}%`,
-    }));
-  }, [reportData]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `ventas-detalladas-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Ventas',
-      columns: REPORT_COLUMNS.salesDetailed,
-      includeHeaders: true,
-    }, { report: 'sales.detailed', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate, period: 'day' });
+    exportToExcel({ report: 'sales.detailed', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate, period: 'day' });
   };
 
   return (

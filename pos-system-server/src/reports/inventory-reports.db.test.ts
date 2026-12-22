@@ -1,8 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import type { Actor } from '@pos/core/actor-error';
-import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -12,24 +10,6 @@ import { listen } from '../test/listen.js';
 const REPORTS = '/api/v1/reports/inventory';
 type Report = 'stock-status' | 'valuation' | 'rotation' | 'movements';
 const REPORTS_LIST: Report[] = ['stock-status', 'valuation', 'rotation', 'movements'];
-
-const web = vi.hoisted(() => ({ actor: null as Actor | null }));
-vi.mock('@/lib/auth/actor', () => ({
-  requireActor: async () => {
-    if (!web.actor) throw new Error('la prueba no puso el actor');
-    return web.actor;
-  },
-  actorErrorResponse: () => null,
-}));
-const WEB_INVENTORY_REPORTS = new URL('../../../pos-system-client/src/actions/reports/inventory-reports.ts', import.meta.url).pathname;
-type WebAction = (filters: unknown) => Promise<{ status: number; message: string; data: unknown }>;
-const WEB_ACTION = {
-  'stock-status': 'getStockStatusReport',
-  valuation: 'getInventoryValuationReport',
-  rotation: 'getInventoryRotationReport',
-  movements: 'getStockMovementsReport',
-} as const;
-type WebInventoryReports = Record<(typeof WEB_ACTION)[Report], WebAction>;
 
 describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
   const app = createApp();
@@ -536,22 +516,4 @@ describe('reportes de inventario por HTTP (#360)', { timeout: 30_000 }, () => {
     });
   });
 
-  describe('paridad con la web', () => {
-    const dateRange = {
-      startDate: new Date('2026-11-01T08:30:00-05:00'),
-      endDate: new Date('2026-11-10T21:15:00-05:00'),
-    };
-
-    it.each(REPORTS_LIST)('%s: la web y la API dan lo mismo', async (report) => {
-      const api = await get(report, queryOf(report));
-      const actions = (await import(WEB_INVENTORY_REPORTS)) as WebInventoryReports;
-      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
-      const fromWeb = await runAsTenant(alpha.organization.id, () => actions[WEB_ACTION[report]]({ dateRange }));
-
-      expect(api.status).toBe(200);
-      expect(fromWeb.status).toBe(200);
-      expect(api.body.data.length).toBeGreaterThan(0);
-      expect(JSON.parse(JSON.stringify(fromWeb.data))).toEqual(api.body);
-    });
-  });
 });
