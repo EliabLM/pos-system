@@ -1,0 +1,9 @@
+Consulta: SELECT action, metadata->>'event' AS evento, metadata->>'channel' AS canal FROM audit_logs ORDER BY sequence DESC LIMIT 3
+
+ action |     evento      | canal 
+--------+-----------------+-------
+ CREATE | product.created | WEB
+ LOGIN  | auth.login      | WEB
+ LOGIN  |                 | 
+(3 rows)
+
