@@ -72,6 +72,15 @@ function outcomes({ body }, keys) {
   });
 }
 
+function readsAgain(node) {
+  let current = node;
+  while (current?.type === 'CallExpression') {
+    if (nameOf(current.callee) === 'reread') return true;
+    current = current.callee.type === 'MemberExpression' ? current.callee.object : null;
+  }
+  return false;
+}
+
 const rethrows = (handler, keys) => [...ownNodes(handler.body, keys)].some((node) => node.type === 'ThrowStatement');
 
 const rule = {
@@ -90,17 +99,23 @@ const rule = {
   create(context) {
     const keys = context.sourceCode.visitorKeys;
     const checked = new Set();
+    const reported = new Set();
+    const report = (descriptor) => {
+      if (reported.has(descriptor.node)) return;
+      reported.add(descriptor.node);
+      context.report(descriptor);
+    };
 
     function check(node) {
       if (checked.has(node)) return;
       checked.add(node);
       const found = outcomes(node, keys);
-      if (found.length === 0) context.report({ node, messageId: 'nothing' });
-      for (const call of found.filter(swallows)) context.report({ node: call, messageId: 'swallowed' });
+      if (found.length === 0) report({ node, messageId: 'nothing' });
+      for (const call of found.filter(swallows)) report({ node: call, messageId: 'swallowed' });
       if (node.body.type !== 'BlockStatement') return;
       for (const inner of ownNodes(node.body, keys)) {
         if (inner.type === 'TryStatement' && inner.handler && !rethrows(inner.handler, keys)) {
-          context.report({ node: inner.handler, messageId: 'swallowed' });
+          report({ node: inner.handler, messageId: 'swallowed' });
         }
       }
     }
@@ -115,6 +130,16 @@ const rule = {
     }
 
     return {
+      'CallExpression[callee.property.name="catch"]': (call) => {
+        if (readsAgain(call.callee.object)) report({ node: call, messageId: 'swallowed' });
+      },
+      TryStatement: (node) => {
+        if (!node.handler || rethrows(node.handler, keys)) return;
+        const awaitsReread = [...ownNodes(node.block, keys)].some(
+          (inner) => inner.type === 'AwaitExpression' && calls(inner.argument, keys).some(readsAgain),
+        );
+        if (awaitsReread) report({ node: node.handler, messageId: 'swallowed' });
+      },
       'FunctionDeclaration[id.name=/^reread/]': check,
       'VariableDeclarator[id.name=/^reread/]': ({ init }) => isFunction(init) && check(init),
       'Property[key.name="reread"]': ({ value, parent }) => parent.type === 'ObjectExpression' && checkPassed(value),
