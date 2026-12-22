@@ -1,0 +1,3 @@
+ventas-detallado: ventas-detalladas-2026-11-22_2026-12-22.xlsx
+inv-valoracion: valoracion-inventario-2026-12-22.xlsx
+clientes-top: mejores-clientes-2026-11-22_2026-12-22.xlsx
