@@ -386,7 +386,7 @@ export default function SupplierDetailSheet({
                         </div>
                         <div className="text-right shrink-0">
                           <p className="font-bold text-sm sm:text-base">
-                            {formatCOP(purchase.total)}
+                            {formatCOP(Number(purchase.total ?? 0))}
                           </p>
                           <Badge
                             variant={
