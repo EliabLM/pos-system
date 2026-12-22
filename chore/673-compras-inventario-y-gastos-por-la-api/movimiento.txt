@@ -1,0 +1,7 @@
+Consulta: SELECT p.name, m.type, m.quantity, m.previous_stock, m.new_stock FROM stock_movements m JOIN products p ON p.id=m.product_id WHERE p.name='Producto D' ORDER BY m.created_at
+
+    name    | type | quantity | previous_stock | new_stock 
+------------+------+----------+----------------+-----------
+ Producto D | IN   |       10 |              0 |        10
+(1 row)
+
