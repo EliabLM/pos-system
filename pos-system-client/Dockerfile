@@ -4,11 +4,13 @@
 # pos-system-client — imagen de producción (Next.js standalone)
 #
 # BUILD CONTEXT = raíz del repo: instala con el lockfile único del workspace y
-# necesita packages/core (el núcleo, #241) y pos-system-server/prisma/ para
-# `prisma generate` (el server es dueño del schema desde Fase 1). El build usa el layout del monorepo en /app; en
-# runtime solo queda el output standalone.
+# necesita packages/core (el núcleo, #241): la web solo importa sus tipos,
+# enums y funciones puras, así que compila el núcleo con tsc sobre el cliente
+# Prisma ya generado del repo y no corre `prisma generate` (#680, ADR 0002).
+# El build usa el layout del monorepo en /app; en runtime solo queda el output
+# standalone, sin base de datos ni almacenamiento: habla solo con la API.
 #
-# Debian (bookworm-slim), no Alpine: bcrypt y sharp traen binarios para glibc.
+# Debian (bookworm-slim), no Alpine: sharp trae binarios para glibc.
 # Node y pnpm siguen la versión fijada en .nvmrc / package.json.
 #
 # La app NO aplica migraciones: las corre el servicio `migrate`
@@ -42,11 +44,8 @@ COPY pos-system-server/package.json pos-system-server/
 COPY packages/dto-types/package.json packages/dto-types/
 COPY packages/api-client/package.json packages/api-client/
 COPY pos-system-app/package.json pos-system-app/
-# El núcleo y el schema deben existir antes del install: el postinstall de
-# @pos/core corre `prisma generate` y lo compila.
 COPY packages/core packages/core
-COPY pos-system-server/prisma pos-system-server/prisma
-RUN pnpm install --frozen-lockfile --filter pos-system-client...
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter pos-system-client...
 
 # ---- stage 2: build ----
 FROM deps AS builder
@@ -55,7 +54,7 @@ COPY packages/dto-types /app/packages/dto-types
 COPY packages/api-client /app/packages/api-client
 RUN pnpm --filter @pos/dto-types build && pnpm --filter @pos/api-client build
 COPY pos-system-client/ ./
-# Regenera el cliente Prisma, compila el núcleo y compila Next.
+# Compila el núcleo (solo tsc) y Next.
 RUN pnpm build
 
 # ---- stage 3: runner (sin devDependencies, usuario no root) ----
@@ -64,10 +63,6 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-
-# Volumen de imágenes de producto (UPLOADS_DIR=/app/uploads en compose): el
-# usuario node debe poder escribir.
-RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 # `output: 'standalone'` reproduce el layout del monorepo dentro de
 # .next/standalone (pos-system-client/server.js + el node_modules raíz trazado,

@@ -106,18 +106,13 @@ services:
   client:
     build:
       # Contexto raíz: el Dockerfile necesita pos-system-client/, el núcleo
-      # packages/core y el schema Prisma de pos-system-server/prisma/.
+      # packages/core (solo sus tipos y enums) y los paquetes de la API.
       context: .
       dockerfile: pos-system-client/Dockerfile
       args:
         NODE_VERSION: "${NODE_VERSION:?export NODE_VERSION=$(cat .nvmrc)}"
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
-      # Las migraciones corren una vez, antes de arrancar server y client.
-      migrate:
-        condition: service_completed_successfully
       server:
         condition: service_healthy
     environment:
@@ -125,28 +120,11 @@ services:
       # Next.js
       PORT: 3000
       HOSTNAME: 0.0.0.0
-      # Prisma — mismo DB local, sin pooling. Migrations las aplica el server.
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
-      DIRECT_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
       # La web reenvía /api/* a la API por la red interna (#669, ADR 0068): el
       # navegador solo habla con la web y la sesión es la de la API.
       API_INTERNAL_URL: http://server:3001
-      # Imágenes de producto: el bucket si hay variables S3_*; el volumen sigue
-      # montado para leer lo que aún no se copió (o para todo, sin bucket).
-      UPLOADS_DIR: /app/uploads
-      MAX_IMAGE_UPLOAD_MB: ${MAX_IMAGE_UPLOAD_MB:-5}
-      # Bucket de imágenes (OCI Object Storage, #347): las cinco o ninguna. Sin
-      # ellas la web sigue con el volumen y la API responde 503 al subir o servir.
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
-      S3_REGION: ${S3_REGION:-}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-    volumes:
-      - uploads:/app/uploads
     ports:
       - "3000:3000"
 
 volumes:
   pgdata:
-  uploads:

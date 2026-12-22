@@ -174,7 +174,7 @@ export async function ejecutar() {
       'client',
       node,
       [join(ROOT, 'pos-system-client', 'node_modules', 'next', 'dist', 'bin', 'next'), 'dev', '--turbopack', '-H', '127.0.0.1', '-p', String(web)],
-      { ...common, NODE_ENV: 'development', API_INTERNAL_URL: `http://127.0.0.1:${api}` },
+      { NODE_ENV: 'development', HTTPS_ENABLED: 'false', API_INTERNAL_URL: `http://127.0.0.1:${api}` },
       join(ROOT, 'pos-system-client'),
     );
     await waitFor('client', async () => (await fetch(`http://127.0.0.1:${web}/auth/login`)).ok, {

@@ -21,10 +21,6 @@ docs
 **/.env.local
 **/.env*.local
 
-# Cliente Prisma generado en el host (Windows/macOS): la imagen lo regenera para
-# su propia plataforma en el stage de deps/build.
-packages/core/src/generated
-
 # Artefactos de Playwright y del cliente que ningún build usa.
 pos-system-client/e2e/.report
 pos-system-client/e2e/.results
