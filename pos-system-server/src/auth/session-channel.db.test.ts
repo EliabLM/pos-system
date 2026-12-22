@@ -159,6 +159,32 @@ describe('el canal de la sesión se decide al iniciar sesión (#669)', { timeout
       }
     });
 
+    it('organización desactivada', async () => {
+      await db.organization.update({ where: { id: tenant.organization.id }, data: { isActive: false } });
+      try {
+        await denied('Su organización ha sido desactivada. Por favor contacte a soporte');
+      } finally {
+        await db.organization.update({ where: { id: tenant.organization.id }, data: { isActive: true } });
+      }
+    });
+
+    it('con una clave incorrecta no dice nada de la cuenta: 401 y el mensaje genérico', async () => {
+      await db.user.update({ where: { id: tenant.admin.id }, data: { isActive: false } });
+      await db.membership.updateMany({ where: { userId: tenant.admin.id }, data: { status: 'REVOKED' } });
+      try {
+        const res = await request(app)
+          .post('/api/auth/sign-in/email')
+          .set({ ...WEB_HEADERS, 'x-forwarded-for': nextIp() })
+          .send({ email: tenant.admin.email, password: 'otra-clave-123' });
+
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual({ code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
+      } finally {
+        await db.user.update({ where: { id: tenant.admin.id }, data: { isActive: true } });
+        await db.membership.updateMany({ where: { userId: tenant.admin.id }, data: { status: 'ACTIVE' } });
+      }
+    });
+
     it('tienda desactivada', async () => {
       await db.store.update({ where: { id: tenant.store.id }, data: { isActive: false } });
       try {
