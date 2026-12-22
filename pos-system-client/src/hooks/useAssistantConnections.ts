@@ -1,6 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { disconnectAssistantConnection, getAssistantConnections } from '@/actions/assistant';
+import { api } from '@/lib/api/client';
+import { callApi as call } from '@/lib/api/call';
+import { toAssistantConnection } from '@/lib/api/assistant';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { useStore } from '@/store';
 
 const ASSISTANT_CONNECTIONS = ['assistant-connections'] as const;
@@ -9,11 +12,7 @@ export const useAssistantConnections = () => {
   const userId = useStore((state) => state.user?.id);
   return useQuery({
     queryKey: [...ASSISTANT_CONNECTIONS, userId],
-    queryFn: async () => {
-      const response = await getAssistantConnections();
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data ?? [];
-    },
+    queryFn: async () => (await call(api.GET('/api/v1/assistant-connections'))).data.map(toAssistantConnection),
     enabled: !!userId,
     staleTime: 0,
   });
@@ -21,14 +20,19 @@ export const useAssistantConnections = () => {
 
 export const useDisconnectAssistant = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await disconnectAssistantConnection(id);
-      if (response.status !== 200) throw new Error(response.message);
-      return response;
+  return useIdempotentMutation(
+    async (id: string, key: string) => {
+      await call(
+        api.DELETE('/api/v1/assistant-connections/{id}', {
+          params: { path: { id }, header: { 'Idempotency-Key': key } },
+        }),
+      );
+      return 'Asistente desconectado';
     },
-    onSuccess: (response) => toast.success(response.message),
-    onError: (error) => toast.error(error.message),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ASSISTANT_CONNECTIONS }),
-  });
+    {
+      onSuccess: (message) => toast.success(message),
+      onError: (error) => toast.error(error.message),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: ASSISTANT_CONNECTIONS }),
+    },
+  );
 };

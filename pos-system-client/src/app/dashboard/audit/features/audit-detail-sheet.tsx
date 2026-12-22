@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { IconExternalLink } from '@tabler/icons-react';
-import type { AuditDetail } from '@/actions/audit';
+import type { AuditDetail } from '@/lib/api/audit';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
