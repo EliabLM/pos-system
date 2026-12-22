@@ -38,7 +38,7 @@ monorepo:
 ├── node_modules/.pnpm/        # dependencias trazadas (sin devDependencies)
 └── pos-system-client/
     ├── server.js              # entrypoint
-    ├── .next/server/          # incluye el cliente Prisma compilado
+    ├── .next/server/          # sin cliente Prisma: la web no toca la base
     └── node_modules/          # enlaces al node_modules raíz
 ```
 
@@ -46,17 +46,17 @@ El runner copia `.next/standalone/` a `/app` y arranca `node server.js` desde
 `/app/pos-system-client`, con `.next/static` y `public` copiados aparte (Next no
 los incluye).
 
-`UPLOADS_DIR=/app/uploads` (el volumen de imágenes de antes del bucket, #347): el
-Dockerfile crea el directorio con dueño `node`, y el volumen de compose/Coolify
-hereda ese dueño en su primera inicialización. Desde #347 la web lee y escribe
-en el bucket; el volumen queda para leer lo que no se copió
+El contenedor de la web arranca solo con `API_INTERNAL_URL` (más `PORT` y
+`HOSTNAME`): sin `DATABASE_URL`, `DIRECT_URL`, `S3_*` ni `UPLOADS_DIR`, y sin
+directorio de imágenes (#680, [ADR 0002](../adr/0002-nucleo-unico-con-dos-entradas.md)).
+Las imágenes de producto las suben y sirven la API y su bucket
 ([`imagenes-producto.md`](./imagenes-producto.md)).
 
-El `postinstall` de `@pos/core` y el `build` del client regeneran el cliente
-Prisma en `packages/core` y compilan el núcleo (#241). El schema es del server
-desde Fase 1, así que la imagen del client copia `packages/core` y
-`pos-system-server/prisma/` antes de instalar. Next empaqueta el núcleo en su
-salida: el runner no lleva `packages/core`.
+La imagen del client no genera Prisma (#680): instala con `--ignore-scripts`,
+compila el núcleo con `tsc` sobre el cliente Prisma que ya está en el repo
+(`packages/core/src/generated`) y compila Next, que solo importa del núcleo tipos,
+enums y funciones puras. No copia `pos-system-server/prisma/`. Next empaqueta lo
+que usa: el runner no lleva `packages/core`.
 
 ## Server (Express)
 
@@ -84,7 +84,7 @@ convierte una imagen a WebP.
 | Ruta | Tipo | Qué comprueba | Respuesta |
 |------|------|---------------|-----------|
 | `GET /api/health` (client) | liveness | el proceso responde | siempre 200 `{status:"ok"}` |
-| `GET /api/ready` (client) | readiness | `SELECT 1` contra Postgres | 200 `{status:"ready"}` / 503 `{status:"unavailable"}` |
+| `GET /api/ready` (client) | readiness | la API contesta `/api/v1/ready` (3 s de plazo); la web no tiene base | 200 `{status:"ready"}` / 503 `{status:"unavailable"}` |
 | `GET /api/v1/health` (server) | liveness | el proceso responde | 200 `{status:"ok"}` |
 | `GET /api/v1/ready` (server) | readiness | `SELECT 1` contra Postgres | 200 `{status:"ready"}` / 503 `{status:"unavailable"}` |
 
@@ -103,7 +103,7 @@ convierte una imagen a WebP.
 
 Ninguna app aplica migraciones. El servicio `migrate` de `docker-compose.yml`
 (target `migrate` de la imagen del server) corre `prisma migrate deploy` una vez
-y `server`/`client` esperan a que termine (`service_completed_successfully`).
+y `server` espera a que termine (`service_completed_successfully`); `client` espera a que `server` esté sano.
 
 - **Local:** el mismo servicio usa el usuario de `POSTGRES_*`.
 - **Producción:** el recurso `migrate` apunta `DATABASE_URL` al rol migrador

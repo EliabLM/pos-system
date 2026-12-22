@@ -30,7 +30,7 @@ App de POS lista
 
 1. Un PostgreSQL propio y desechable en un puerto libre de `127.0.0.1`, con una clave aleatoria por corrida. Es la base `pos_test` que usan también las pruebas de integración y el CI; nada se conecta a las bases de producción ni se leen sus credenciales.
 2. Los roles `pos_app` y `pos_migrator` (`rls-roles.sql`), las migraciones y la semilla de `pos-system-client/prisma/seed.ts`.
-3. La API (`tsx src/server.ts`) y la web (`next dev`), ambas con el rol `pos_app`, es decir, con RLS como en producción.
+3. La API (`tsx src/server.ts`), con el rol `pos_app`, es decir, con RLS como en producción, y la web (`next dev`), que desde #680 arranca sin variables de la base ni del almacenamiento: solo `API_INTERNAL_URL`.
 
 Todo cuelga de un proceso (el PID impreso). `apagar` le manda SIGTERM, espera a que cierre la base y los servidores, y a lo que quede vivo de ese árbol lo mata. Al apagar se borra la base. Nunca usa `pkill -f` ni `killall`, y se niega a apagar un PID que no sea una verificación de este comando.
 

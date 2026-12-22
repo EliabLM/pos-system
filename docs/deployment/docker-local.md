@@ -56,13 +56,11 @@ URLs locales:
 
 ## Cómo se conecta cada contenedor (network internals)
 
-- Tanto el `client` como el `server` resuelven la DB por el nombre de servicio `db`
-  dentro de la red del compose (`postgresql://pos:pos@db:5432/pos`).
-- El `client` no usa pooler externo → `DATABASE_URL == DIRECT_URL` ambas a `db:5432`
-  sin `?pgbouncer`. Prisma lo acepta (pooler solo es necesario con PgBouncer real).
-- Cuando Fase 2 exponga la API, el `client` llamará a `server` por `http://server:3001`
-  (interno) o por `http://localhost:3001` desde tu navegador. El server expone
-  `/api/v1/*`.
+- Solo el `server` (y el `migrate` de una vez) resuelven la DB por el nombre de
+  servicio `db` dentro de la red del compose (`postgresql://pos:pos@db:5432/pos`).
+- El `client` no recibe `DATABASE_URL`, `DIRECT_URL`, `S3_*` ni `UPLOADS_DIR` (#680):
+  llama a `server` por `http://server:3001` (`API_INTERNAL_URL`) y reenvía `/api/*`.
+  Su readiness consulta la de la API, así que espera a que `server` esté sano.
 
 ## Limitaciones conocidas
 

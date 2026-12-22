@@ -1,6 +1,6 @@
 # El Excel de los reportes se arma en el servidor
 
-> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill de #605. Implementada en el servidor con #631 (`GET /reports/<familia>/<reporte>/export`); la app la consume desde #632, con los reportes de ventas; la web sigue con [0039](./0039-los-reportes-se-exportan-en-el-navegador.md) hasta que pase a la API en el spec #666, que la cambia a este endpoint.
+> **Fecha:** 2026-12-20 · **Estado:** Aceptada en el grill de #605. Implementada en el servidor con #631 (`GET /reports/<familia>/<reporte>/export`); la app la consume desde #632 y la web desde #678 (spec #666), que reemplazó a [0039](./0039-los-reportes-se-exportan-en-el-navegador.md).
 > **Aplica a:** `reports/` de la API, la exportación de la app y, más adelante, `pos-system-client/src/lib/export/`.
 
 La app necesita exportar los mismos reportes que la web ([0066](./0066-la-web-y-la-app-tienen-las-mismas-funciones.md)). Hoy la web arma el Excel en el navegador con ExcelJS, y `POST /reports/exports` de la API solo registra la exportación en la Bitácora: no devuelve el archivo.
@@ -18,5 +18,5 @@ La app necesita exportar los mismos reportes que la web ([0066](./0066-la-web-y-
 
 ## Consecuencias
 
-- La web y la app arman el Excel en lugares distintos mientras la web no se cambie. Pasar la web al endpoint queda fuera de #605 y se hace en el spec #666; mientras tanto, quien cambie las columnas de un reporte revisa los dos lados.
+- La web y la app piden el mismo archivo al endpoint `/export` de cada reporte (la web desde #678, la app desde #632): las columnas y encabezados viven una sola vez, en `@pos/core/report-columns`, y quien las cambia ya no revisa dos lados. La web dejó de cargar `exceljs`.
 - La API carga ExcelJS y las versiones que fija la raíz también la cubren.

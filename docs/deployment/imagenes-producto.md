@@ -1,6 +1,6 @@
 # Imágenes de producto (Object Storage)
 
-Desde #347 ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-api.md)) las imágenes de producto viven en un **bucket privado de OCI Object Storage**, al que la web y la API llegan por su API compatible con S3. La API las sube y las sirve; la web sube y sirve contra el mismo bucket, a través del núcleo. Antes vivían en un volumen de Coolify de la web (decisión 9 de #23); ese volumen queda solo para leer lo que aún no se copió, hasta que se retire.
+Desde #347 ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-api.md)) las imágenes de producto viven en un **bucket privado de OCI Object Storage**, al que solo la API llega por su API compatible con S3. La API las sube y las sirve; la web no tiene almacenamiento ni claves (#680): sube con `POST /api/v1/images` y ve las fotos por el reenvío. Antes vivían en un volumen de Coolify de la web (decisión 9 de #23); ese volumen ya no se monta en la web y lo borra Eliab cuando lo apruebe.
 
 **Solo el propietario sube imágenes**, en la web y en la API. El administrador no puede (403).
 
@@ -16,7 +16,7 @@ Desde #347 ([ADR 0005](../adr/0005-imagenes-en-object-storage-servidas-por-la-ap
 | Copia del volumen al bucket | `packages/core/src/adapters/images/copy.ts` y `src/scripts/copy-images-to-bucket.ts` (va en la imagen de la API) |
 | Barrido de imágenes sin producto | `packages/core/src/adapters/images/sweep.ts` y `src/scripts/sweep-orphan-images.ts` (va en la imagen de la API) |
 | API: subir y servir | `POST /api/v1/images`, `GET /api/v1/images/<clave>` (`pos-system-server/src/images/`) |
-| Web: subir, ver y descartar | Ninguna ruta propia (#670): sube con `POST /api/v1/images` y descarta con `DELETE /api/v1/images/<clave>` por `src/lib/images/upload-client.ts`; el reenvío convierte `/api/images/<clave>` en `/api/v1/images/<clave>`. `src/lib/storage/` solo lo usan las actions de producto hasta #674 |
+| Web: subir, ver y descartar | Ninguna ruta propia (#670): sube con `POST /api/v1/images` y descarta con `DELETE /api/v1/images/<clave>` por `src/lib/images/upload-client.ts`; el reenvío convierte `/api/images/<clave>` en `/api/v1/images/<clave>`. Desde #680 la web no tiene `src/lib/storage/` ni acceso al bucket |
 
 - **Subida:** multipart con un campo `file`. Exige `Content-Length` (411 si falta) y corta la lectura del cuerpo al superar el límite. Solo un propietario activo. Descartar una foto recién subida es `DELETE /api/v1/images/<clave>` (solo propietario, 204; no borra una imagen que ya usa un producto, 404 con la de otra organización). Tipos permitidos por contenido real: JPEG, PNG y WebP (SVG, GIF, HEIC… se rechazan con 415). Límite de entrada `MAX_IMAGE_UPLOAD_MB` (5 MB por defecto, 413 si se supera). Límite de 24 MP (422), para que una bomba de descompresión o varias subidas a la vez no agoten la memoria del VPS. La API admite 60 subidas por hora y organización (429 con `Retry-After`), contadas en memoria: un reinicio pone la cuenta en cero. La API responde los errores en RFC 9457 y `201 { key, url }`; la web arma con la `key` la ruta `/api/images/<clave>` que guarda el producto. Sin las variables `S3_*`, la API guarda en la carpeta `UPLOADS_DIR` si está definida (desarrollo, `pnpm verificar` y la E2E); sin ninguna responde 503. La subida no lleva `Idempotency-Key` (ADR 0005).
 - **Procesado:** la imagen se decodifica una sola vez; se aplica la orientación EXIF, se quitan metadatos, se redimensiona a un máximo de 1600 px y se guarda en **WebP** por debajo de 400 KB (baja la calidad 80→50 y luego el tamaño si hace falta).
@@ -38,19 +38,19 @@ Las mismas en los dos recursos de Coolify. Los valores van **solo en Coolify** (
 | `S3_BUCKET` | — | Nombre del bucket privado. |
 | `S3_ACCESS_KEY_ID` | — | Customer Secret Key: el id. |
 | `S3_SECRET_ACCESS_KEY` | — | Customer Secret Key: el secreto. |
-| `MAX_IMAGE_UPLOAD_MB` | `5` | Opcional, en las dos. |
-| `UPLOADS_DIR` | `/app/uploads` | Solo la web, mientras el volumen siga montado: lee de él lo que no está en el bucket. Se quita al retirar el volumen. |
+| `MAX_IMAGE_UPLOAD_MB` | `5` | Opcional, solo en la API. |
+| `UPLOADS_DIR` | — | Solo desarrollo y pruebas, en la API (`pnpm verificar` y los E2E). La web ya no la lee desde #680; en producción se quita de su recurso. |
 
-**Las cinco `S3_*` o ninguna.** Con algunas pero no todas, la web y la API no arrancan y el log nombra las que faltan.
+**Las cinco `S3_*` o ninguna.** Con algunas pero no todas, la API no arranca y el log nombra las que faltan.
 
-**Sin las variables:** nada se rompe. La web sigue guardando y leyendo en el volumen (`UPLOADS_DIR`, como antes de #347) y avisa en el log `Imágenes en el disco (...): faltan las variables ...`. La API arranca, avisa en el log `Imágenes: faltan las variables S3_*`, responde 503 a `POST` y `GET /api/v1/images` y sigue dando las URL de imagen de la web (`WEB_URL`), como antes.
+**Sin las variables:** nada se rompe. La API arranca, avisa en el log `Imágenes: faltan las variables S3_*`, responde 503 a `POST` y `GET /api/v1/images` y sigue dando las URL de imagen de la web (`WEB_URL`), como antes.
 
 `STORAGE_DRIVER` ya no existe: bórrala de Coolify si está.
 
 ## Despliegue (orden)
 
-1. Ops (#346): el bucket privado, las claves y las cinco variables cargadas en la web y en la API.
-2. Desplegar migrador, API y web con el mismo SHA, como siempre ([`estrategia-despliegue.md`](./estrategia-despliegue.md)). La web conserva el volumen montado y `UPLOADS_DIR`: las imágenes viejas siguen saliendo del volumen y las nuevas van al bucket.
+1. Ops (#346): el bucket privado, las claves y las cinco variables cargadas en la API (la web ya no las lleva, #680).
+2. Desplegar migrador, API y web con el mismo SHA, como siempre ([`estrategia-despliegue.md`](./estrategia-despliegue.md)). Las fotos viejas solo se ven si la copia del paso siguiente ya se hizo: tras #680 la web no lee del volumen y la API solo sirve el bucket.
 3. Copiar el volumen al bucket. El script va en la **imagen de la API** (la de la web empaqueta el núcleo y no lo trae). En el VPS, un contenedor de un solo uso de esa imagen, con el mismo SHA desplegado, monta el volumen de la web **en solo lectura** y toma las variables `S3_*` del contenedor de la API, sin escribirlas en la línea de comandos ni en disco:
 
    ```bash
@@ -65,7 +65,7 @@ Las mismas en los dos recursos de Coolify. Los valores van **solo en Coolify** (
 
    Solo descarga la imagen; no compila. Necesita salida a internet para llegar a OCI (la red por defecto de Docker basta). Copia cada imagen de `/app/uploads` con su misma clave. Es idempotente: lo que ya está en el bucket no se vuelve a escribir, así que se puede correr otra vez si algo falla. Nunca cambia ni borra el volumen. Termina con un resumen: `Copiadas: N. Ya existentes: N. Borradas (no se vuelven a subir): N. Fallidas: N. Ignoradas (no son imágenes): N.` y sale con código 1 si alguna falló (se listan con su error).
 4. Qa verifica: las fotos viejas y nuevas en la web y en la app; `GET https://api.posagil.com/api/v1/images/<clave>` responde `image/webp`.
-5. **Pendiente de Eliab, irreversible:** cuando Qa lo confirme, retirar el volumen `pos-uploads` de la web y quitar `UPLOADS_DIR`. No es parte de #347.
+5. **Pendiente de Eliab, irreversible:** cuando Qa lo confirme, borrar el volumen `pos-uploads` de la web. Desde #680 la web ya no lo monta ni lee `UPLOADS_DIR`; el volumen sigue en el servidor, sin uso, hasta que Eliab lo apruebe.
 
 Para revisar el adaptador real contra el bucket (fuera de la CI, con las variables exportadas): `pnpm --filter @pos/server test:oci` sube, lee, comprueba y borra un objeto.
 
@@ -97,7 +97,7 @@ Necesita que las claves del bucket permitan **listar** objetos, además de leer,
 ## Pruebas
 
 ```bash
-pnpm -C pos-system-client test:images          # subida, procesado, claves y almacenamiento de la web
+pnpm -C pos-system-client test                  # incluye el cliente de subida de la web (upload-client)
 pnpm --filter @pos/server test                 # adaptador S3 contra un servidor local, configuración y copia
 pnpm --filter @pos/server test:db              # POST y GET /api/v1/images por HTTP y el barrido (images.db.test.ts, sweep-images.db.test.ts)
 ```
