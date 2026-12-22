@@ -56,6 +56,33 @@ beforeEach(async () => {
   api.customers = [customer('Ana', 'Pérez')];
 });
 
+describe('productos inactivos en la venta', () => {
+  it('el buscador pide solo los activos y no ofrece un producto inactivo', async () => {
+    api.role = 'OWNER';
+    api.products = [
+      product('Arroz', { salePrice: 2500, currentStock: 10 }),
+      product('Arroz viejo', { salePrice: 2000, currentStock: 5, isActive: false }),
+    ];
+    await openSell();
+    await fireEvent.changeText(await screen.findByLabelText('Buscar producto'), 'arr');
+    await screen.findByRole('button', { name: 'Agregar Arroz' });
+
+    expect(screen.queryByRole('button', { name: 'Agregar Arroz viejo' })).toBeNull();
+    expect(api.productQueries.filter((query) => query.has('search')).every((query) => query.get('status') === 'active')).toBe(true);
+  });
+
+  it('si la API rechaza un producto que se desactivó, muestra el motivo y no registra la venta', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    api.refuseNextWrite = { status: 422, detail: 'Uno o más productos no existen o están inactivos' };
+    await press('Cobrar');
+
+    await screen.findByText('Uno o más productos no existen o están inactivos');
+    expect(api.sales).toHaveLength(0);
+  });
+});
+
 describe('sin turno para vender', () => {
   it('sin turno abierto pide abrirlo y lleva a la pestaña Turno', async () => {
     api.currentShift = null;

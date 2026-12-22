@@ -492,6 +492,7 @@ export function QuickSaleDialog({
               <ProductFilterCombobox
                 selectedProductId={productId}
                 screen="sale"
+                activeOnly
                 onProductSelect={handleProductSelect}
                 className="w-full"
               />

@@ -12,7 +12,7 @@ export const useProductSearch = (search: string) =>
   useQuery({
     queryKey: ['products', 'sell', search],
     queryFn: async () =>
-      (await unwrap(api.GET('/api/v1/products', { params: { query: { limit: RESULTS, search } } }))).data,
+      (await unwrap(api.GET('/api/v1/products', { params: { query: { limit: RESULTS, search, status: 'active' } } }))).data,
     enabled: search.length > 0,
     placeholderData: keepPreviousData,
   });

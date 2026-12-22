@@ -34,8 +34,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { DashboardFreshness } from '@/components/dashboard/dashboard-freshness';
+import { hasRouteAccess } from '@/lib/rbac';
 import { useStore } from '@/store';
 import { useActiveStores } from '@/hooks/useStores';
+
+const REPORTS_HREF = '/dashboard/reports';
 
 interface DashboardHeaderProps {
   onRefresh?: () => void;
@@ -55,6 +58,7 @@ export function DashboardHeader({
 
   const isOwner = user?.role === 'OWNER';
   const isAdmin = user?.role === 'ADMIN';
+  const canOpenReports = hasRouteAccess(user?.role ?? '', REPORTS_HREF);
   const userStoreName = user?.store?.name;
 
   const handleRefresh = async () => {
@@ -174,13 +178,15 @@ export function DashboardHeader({
             </Link>
           </Button>
 
-          <Button asChild variant="outline" className="gap-2">
-            <Link href="/dashboard/reports">
-              <IconFileAnalytics className="h-4 w-4" />
-              <span className="hidden sm:inline">Ver Reportes</span>
-              <span className="sm:hidden">Reportes</span>
-            </Link>
-          </Button>
+          {canOpenReports && (
+            <Button asChild variant="outline" className="gap-2">
+              <Link href={REPORTS_HREF}>
+                <IconFileAnalytics className="h-4 w-4" />
+                <span className="hidden sm:inline">Ver Reportes</span>
+                <span className="sm:hidden">Reportes</span>
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     </div>
