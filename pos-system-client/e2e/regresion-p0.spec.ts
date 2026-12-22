@@ -65,7 +65,7 @@ test('P0 sesión A rechaza proveedor de B y no escribe compras ni stock', async 
   await loginUI(page, OWNER);
   await selectPurchaseItems(page);
   let tampered = 0;
-  await page.route('**/dashboard/purchases/new', async route => {
+  await page.route('**/api/v1/purchases', async route => {
     const request = route.request();
     const body = request.postData() ?? '';
     if (request.method() !== 'POST' || !body.includes(supplierA.id)) return route.continue();

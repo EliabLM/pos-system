@@ -11,24 +11,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { IconDots, IconEye, IconCheck, IconX } from "@tabler/icons-react"
-import { Purchase } from "@pos/core/prisma/browser"
-import type { Serialized } from "@/interfaces"
-import { useCancelPurchase } from "@/hooks/usePurchases"
+import { useCancelPurchase, type PurchaseRow } from "@/hooks/usePurchases"
 import PurchaseDetailDialog from "./purchase-detail-dialog"
 
-type PurchaseWithRelations = Serialized<Purchase> & {
-  supplier?: {
-    id: string
-    name: string
-  }
-  createdBy?: {
-    id: string
-    name: string
-  }
-  _count?: {
-    purchaseItems: number
-  }
-}
+type PurchaseWithRelations = PurchaseRow
 
 interface PurchaseActionsProps {
   purchase: PurchaseWithRelations

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { IconCheck, IconPencil, IconTrash, IconX } from "@tabler/icons-react"
-import type { ExpenseCategoryItem } from "@/actions/expense"
+import type { ExpenseCategoryItem } from "@/hooks/useExpenses"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

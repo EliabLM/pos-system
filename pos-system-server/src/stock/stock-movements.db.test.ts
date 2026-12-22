@@ -128,8 +128,8 @@ describe('movimientos de stock por HTTP', () => {
           reference: null,
           storeId: null,
           createdAt: expect.any(String),
-          product: { id: productId, name: expect.any(String) },
-          user: { id: alpha.owner.id, name: alpha.owner.name },
+          product: { id: productId, name: expect.any(String), sku: null, imageUrl: null },
+          user: { id: alpha.owner.id, name: alpha.owner.name, email: alpha.owner.email },
         },
       ]);
       expect(await stockOf(productId)).toBe(7);
@@ -635,6 +635,42 @@ describe('movimientos de stock por HTTP', () => {
       expect([...first.body.data, ...second.body.data]).toEqual(all.body.data);
       expect(second.body.pageInfo).toEqual({ nextCursor: null });
       expect((await list({ cursor: 'no-es-un-cursor' })).status).toBe(422);
+    });
+
+    it('salta a una página por su número, con el total, y no admite page con cursor', async () => {
+      const productId = await newProduct(0);
+      await write(ENTRIES, { items: [{ productId, quantity: 5 }] });
+      await write(EXITS, { items: [{ productId, quantity: 1 }] });
+      await write(ENTRIES, { items: [{ productId, quantity: 2 }] });
+
+      const all = await list({ productId });
+      const second = await list({ productId, limit: 1, page: 2 });
+      const last = await list({ productId, limit: 1, page: 3 });
+      const beyond = await list({ productId, limit: 1, page: 4 });
+
+      expect(second.body.data).toEqual([all.body.data[1]]);
+      expect(second.body.summary).toEqual({ count: 3 });
+      expect(second.body.pageInfo.nextCursor).not.toBeNull();
+      expect(last.body.data).toEqual([all.body.data[2]]);
+      expect(last.body.pageInfo).toEqual({ nextCursor: null });
+      expect(beyond.body.data).toEqual([]);
+      expect((await list({ productId, limit: 1, page: 2, cursor: second.body.pageInfo.nextCursor })).status).toBe(422);
+      expect((await list({ productId, page: 0 })).status).toBe(422);
+    });
+
+    it('trae el SKU y la imagen del producto y el correo de quien lo registró', async () => {
+      const productId = await newProduct(0);
+      await db.product.update({ where: { id: productId }, data: { sku: 'SKU-MOV-1', image: '/uploads/foto.webp' } });
+      await write(ENTRIES, { items: [{ productId, quantity: 1 }] });
+
+      const { body } = await list({ productId });
+
+      expect(body.data[0].product).toMatchObject({
+        id: productId,
+        sku: 'SKU-MOV-1',
+        imageUrl: expect.stringMatching(/\/uploads\/foto\.webp$/),
+      });
+      expect(body.data[0].user).toMatchObject({ email: alpha.owner.email });
     });
 
     it('filtra por fecha en días de Colombia', async () => {

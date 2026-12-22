@@ -3144,6 +3144,13 @@ export interface components {
             id: string;
             name: string;
         };
+        PurchaseSupplierDetail: {
+            id: string;
+            name: string;
+            contactName: string | null;
+            taxId: string | null;
+            email: string | null;
+        };
         PurchaseItem: {
             id: string;
             productId: string;
@@ -3169,10 +3176,12 @@ export interface components {
             receivedDate: string | null;
             /** @description Al cancelarla, termina con `CANCELADO: <motivo>` */
             notes: string | null;
-            supplier: components["schemas"]["PurchaseSupplier"];
+            supplier: components["schemas"]["PurchaseSupplierDetail"];
             items: components["schemas"]["PurchaseItem"][];
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         PurchaseSummary: {
             id: string;
@@ -3221,10 +3230,12 @@ export interface components {
             receivedDate: string | null;
             /** @description Al cancelarla, termina con `CANCELADO: <motivo>` */
             notes: string | null;
-            supplier: components["schemas"]["PurchaseSupplier"];
+            supplier: components["schemas"]["PurchaseSupplierDetail"];
             items: components["schemas"]["PurchaseItem"][];
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
             /** @description Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero */
             belowCost: components["schemas"]["PurchaseBelowCostProduct"][];
         };
@@ -4248,11 +4259,15 @@ export interface components {
             product: {
                 id: string;
                 name: string;
+                sku: string | null;
+                /** @description URL absoluta de la imagen del producto; `null` sin imagen */
+                imageUrl: string | null;
             };
             /** @description Quién lo registró */
             user: {
                 id: string;
                 name: string;
+                email: string;
             } | null;
         };
         RecordedStockMovements: {
@@ -4334,11 +4349,15 @@ export interface components {
             product: {
                 id: string;
                 name: string;
+                sku: string | null;
+                /** @description URL absoluta de la imagen del producto; `null` sin imagen */
+                imageUrl: string | null;
             };
             /** @description Quién lo registró */
             user: {
                 id: string;
                 name: string;
+                email: string;
             } | null;
             /** @description La venta o la compra que lo generó; `null` si se registró a mano */
             source: {
@@ -8287,6 +8306,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
+                /** @description Número de página, desde 1, para saltar a una página sin recorrer las anteriores; no se combina con `cursor` */
+                page?: number;
                 /** @description Solo los de este producto */
                 productId?: string;
                 /** @description Solo los de este tipo */
@@ -16766,6 +16787,7 @@ export type PurchaseItem = components['schemas']['PurchaseItem'];
 export type PurchasePage = components['schemas']['PurchasePage'];
 export type PurchaseSummary = components['schemas']['PurchaseSummary'];
 export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
+export type PurchaseSupplierDetail = components['schemas']['PurchaseSupplierDetail'];
 export type Ready = components['schemas']['Ready'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];

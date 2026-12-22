@@ -27,6 +27,16 @@ const statusSchema = z
 
 const supplierRef = component('PurchaseSupplier', z.object({ id: z.string(), name: z.string() }));
 
+const supplierDetail = component(
+  'PurchaseSupplierDetail',
+  supplierRef.extend({
+    contactName: z.string().nullable(),
+    taxId: z.string().nullable(),
+    email: z.string().nullable(),
+  }),
+  'Proveedor de una compra con sus datos de contacto',
+);
+
 const purchaseItem = component(
   'PurchaseItem',
   z.object({
@@ -49,9 +59,10 @@ const purchaseSchema = component(
     purchaseDate: z.iso.datetime(),
     receivedDate: z.iso.datetime().nullable(),
     notes: z.string().nullable().describe('Al cancelarla, termina con `CANCELADO: <motivo>`'),
-    supplier: supplierRef,
+    supplier: supplierDetail,
     items: z.array(purchaseItem),
     createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
   }),
   'Compra a un proveedor con sus productos',
 );
@@ -148,7 +159,13 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
   purchaseDate: purchase.purchaseDate.toISOString(),
   receivedDate: purchase.receivedDate?.toISOString() ?? null,
   notes: purchase.notes,
-  supplier: { id: purchase.supplier.id, name: purchase.supplier.name },
+  supplier: {
+    id: purchase.supplier.id,
+    name: purchase.supplier.name,
+    contactName: purchase.supplier.contactName,
+    taxId: purchase.supplier.taxId,
+    email: purchase.supplier.email,
+  },
   items: purchase.purchaseItems.map((item) => ({
     id: item.id,
     productId: item.productId,
@@ -158,6 +175,7 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
     subtotal: item.subtotal.toNumber(),
   })),
   createdAt: purchase.createdAt.toISOString(),
+  updatedAt: purchase.updatedAt.toISOString(),
 });
 
 const toReceived = (purchase: ReceivedPurchase): z.output<typeof receivedPurchaseSchema> => ({

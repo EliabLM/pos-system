@@ -1160,8 +1160,8 @@ export function fakeApi() {
           reference: body.reference ?? null,
           storeId: null,
           createdAt: new Date().toISOString(),
-          product: { id: productId, name: api.details.get(productId)?.name ?? '' },
-          user: { id: ME.user.id, name: ME.user.name },
+          product: { id: productId, name: api.details.get(productId)?.name ?? '', sku: null, imageUrl: null },
+          user: { id: ME.user.id, name: ME.user.name, email: ME.user.email },
         }));
         api.movementLog.push(...movements.map((movement) => ({ ...movement, source: null, deletion: { allowed: true, reason: null } })));
         stockReplies.set(key, { body: JSON.stringify(body), movements });
@@ -1503,9 +1503,10 @@ export function fakeApi() {
       purchaseDate: body.purchaseDate ?? '2026-12-21T15:00:00.000Z',
       receivedDate: null,
       notes: body.notes ?? null,
-      supplier: { id: supplier.id, name: supplier.name },
+      supplier: { id: supplier.id, name: supplier.name, contactName: null, taxId: null, email: null },
       items,
       createdAt: '2026-12-21T15:00:00.000Z',
+      updatedAt: '2026-12-21T15:00:00.000Z',
     };
     api.purchases = [saved, ...api.purchases];
     purchaseReplies.set(key, { body: sent, purchase: saved });
@@ -1918,8 +1919,8 @@ export const stockMovement = (id: string, fields: Partial<StockMovementDetail> =
   reference: null,
   storeId: null,
   createdAt: new Date().toISOString(),
-  product: { id: 'p-Aceite', name: 'Aceite' },
-  user: { id: 'u1', name: 'Ana Propietaria' },
+  product: { id: 'p-Aceite', name: 'Aceite', sku: null, imageUrl: null },
+  user: { id: 'u1', name: 'Ana Propietaria', email: 'ana@pos.test' },
   source: null,
   deletion: { allowed: true, reason: null },
   ...fields,
@@ -2166,7 +2167,7 @@ export const purchase = (
   purchaseDate: '2026-12-10T15:00:00.000Z',
   receivedDate: null,
   notes: null,
-  supplier: { id: `su-${supplier}`, name: supplier },
+  supplier: { id: `su-${supplier}`, name: supplier, contactName: null, taxId: null, email: null },
   items: lines.map((line, index) => ({
     id: `${purchaseNumber}-${index}`,
     productId: `p-${line.product}`,
@@ -2176,6 +2177,7 @@ export const purchase = (
     subtotal: line.quantity * line.unitCost,
   })),
   createdAt: '2026-12-10T15:00:00.000Z',
+  updatedAt: '2026-12-10T15:00:00.000Z',
   ...fields,
 });
 

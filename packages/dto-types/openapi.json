@@ -4837,6 +4837,17 @@
             "$ref": "#/components/parameters/Limit"
           },
           {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1, para saltar a una página sin recorrer las anteriores; no se combina con `cursor`",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
             "name": "productId",
             "in": "query",
             "required": false,
@@ -20900,6 +20911,42 @@
           "name"
         ]
       },
+      "PurchaseSupplierDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contactName",
+          "taxId",
+          "email"
+        ]
+      },
       "PurchaseItem": {
         "type": "object",
         "properties": {
@@ -20982,7 +21029,7 @@
             ]
           },
           "supplier": {
-            "$ref": "#/components/schemas/PurchaseSupplier"
+            "$ref": "#/components/schemas/PurchaseSupplierDetail"
           },
           "items": {
             "type": "array",
@@ -20991,6 +21038,11 @@
             }
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -21006,7 +21058,8 @@
           "notes",
           "supplier",
           "items",
-          "createdAt"
+          "createdAt",
+          "updatedAt"
         ]
       },
       "PurchaseSummary": {
@@ -21161,7 +21214,7 @@
             ]
           },
           "supplier": {
-            "$ref": "#/components/schemas/PurchaseSupplier"
+            "$ref": "#/components/schemas/PurchaseSupplierDetail"
           },
           "items": {
             "type": "array",
@@ -21170,6 +21223,11 @@
             }
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -21193,6 +21251,7 @@
           "supplier",
           "items",
           "createdAt",
+          "updatedAt",
           "belowCost"
         ]
       },
@@ -24557,11 +24616,26 @@
               },
               "name": {
                 "type": "string"
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "imageUrl": {
+                "description": "URL absoluta de la imagen del producto; `null` sin imagen",
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "sku",
+              "imageUrl"
             ]
           },
           "user": {
@@ -24574,11 +24648,15 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "id",
-                  "name"
+                  "name",
+                  "email"
                 ]
               },
               {
@@ -24927,11 +25005,26 @@
               },
               "name": {
                 "type": "string"
+              },
+              "sku": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "imageUrl": {
+                "description": "URL absoluta de la imagen del producto; `null` sin imagen",
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "sku",
+              "imageUrl"
             ]
           },
           "user": {
@@ -24944,11 +25037,15 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "id",
-                  "name"
+                  "name",
+                  "email"
                 ]
               },
               {

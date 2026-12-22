@@ -535,6 +535,14 @@ describe('compras por HTTP', () => {
       const res = await send('get', PURCHASE, owner, { id: purchase.id, key: null });
       expect(res.status).toBe(200);
       expect(res.body).toEqual(purchase);
+      expect(res.body.supplier).toEqual({
+        id: expect.any(String),
+        name: 'Distribuidora Andina',
+        contactName: null,
+        taxId: null,
+        email: null,
+      });
+      expect(new Date(res.body.updatedAt).getTime()).toBeGreaterThanOrEqual(new Date(res.body.createdAt).getTime());
 
       const foreign = await send('get', PURCHASE, betaOwner, { id: purchase.id, key: null });
       expect(foreign.status).toBe(404);

@@ -20,14 +20,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { PurchaseStatus } from "@pos/core/prisma/browser"
-import { usePurchaseById } from "@/hooks/usePurchases"
+import { usePurchaseById, type PurchaseRow } from "@/hooks/usePurchases"
 
 interface PurchaseDetailDialogProps {
   purchaseId: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
+
+type PurchaseStatus = PurchaseRow["status"]
 
 const getStatusBadge = (status: PurchaseStatus) => {
   switch (status) {

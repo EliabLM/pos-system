@@ -214,6 +214,7 @@ export async function removeReportsBusiness(db: PrismaClient, business: ReportsB
   await db.expenseCategory.deleteMany({ where });
   await db.paymentMethod.deleteMany({ where });
   await db.auditLog.deleteMany({ where });
+  await db.idempotencyKey.deleteMany({ where });
   await db.session.deleteMany({ where: { userId: business.userId } });
   await db.membership.deleteMany({ where });
   await db.account.deleteMany({ where: { userId: business.userId } });
