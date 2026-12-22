@@ -58,6 +58,7 @@ import { productNameExample } from '@/lib/product-name-example';
 import { ProductFieldsLiquor } from './product-fields-liquor';
 import { ProductFieldsFootwear } from './product-fields-footwear';
 import { BelowCostFormWarning } from './below-cost';
+import { productReferenceFields, referenceOrNull } from './product-references';
 
 const baseSchema = {
   name: yup
@@ -68,9 +69,7 @@ const baseSchema = {
   image: yup.string().nullable().notRequired().defined(),
   barcode: yup.string().nullable().notRequired().defined(),
   sku: yup.string().nullable().notRequired().defined(),
-  categoryId: yup.string().required('La categoría es requerida'),
-  brandId: yup.string().required('La marca es requerida'),
-  unitMeasureId: yup.string().required('La unidad de medida es requerida'),
+  ...productReferenceFields,
   costPrice: yup
     .number()
     .typeError('Debe ingresar un valor válido')
@@ -272,9 +271,9 @@ const NewProduct = ({
           image: imageUrl ?? data.image ?? null,
           barcode: data.barcode,
           sku: data.sku,
-          categoryId: data.categoryId,
-          brandId: data.brandId,
-          unitMeasureId: data.unitMeasureId,
+          categoryId: referenceOrNull(data.categoryId),
+          brandId: referenceOrNull(data.brandId),
+          unitMeasureId: referenceOrNull(data.unitMeasureId),
           costPrice: data.costPrice,
           salePrice: data.salePrice,
           isActive: data.active,
@@ -298,14 +297,14 @@ const NewProduct = ({
           description: data.description,
           barcode: data.barcode,
           sku: data.sku,
-          categoryId: data.categoryId,
-          brandId: data.brandId,
+          categoryId: referenceOrNull(data.categoryId),
+          brandId: referenceOrNull(data.brandId),
           costPrice: data.costPrice,
           salePrice: data.salePrice,
           currentStock: data.currentStock,
           minStock: data.minStock,
           image: imageUrl ?? null,
-          unitMeasureId: data.unitMeasureId,
+          unitMeasureId: referenceOrNull(data.unitMeasureId),
           isActive: data.active,
           alcoholGrade: (businessType === 'liquor_store' && 'alcoholGrade' in data ? data.alcoholGrade : null) as number | null,
           volume: (businessType === 'liquor_store' && 'volume' in data ? data.volume : null) as number | null,
@@ -499,7 +498,7 @@ const NewProduct = ({
                     name="categoryId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Categoría <span className="text-destructive">*</span></FormLabel>
+                        <FormLabel>Categoría</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value ?? undefined}
@@ -527,7 +526,7 @@ const NewProduct = ({
                     name="brandId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Marca *</FormLabel>
+                        <FormLabel>Marca</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value ?? undefined}
@@ -556,7 +555,7 @@ const NewProduct = ({
                   name="unitMeasureId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Unidad de Medida *</FormLabel>
+                      <FormLabel>Unidad de Medida</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value ?? undefined}

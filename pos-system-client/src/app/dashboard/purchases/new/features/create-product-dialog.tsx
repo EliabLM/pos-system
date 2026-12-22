@@ -9,6 +9,7 @@ import * as yup from 'yup';
 import { footwearFields } from '@/lib/footwear-fields';
 import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { toast } from 'sonner';
+import { productReferenceFields, referenceOrNull } from '../../../products/features/product-references';
 import {
   IconPackage,
   IconTag,
@@ -90,9 +91,7 @@ const baseSchema = {
     .required('El nombre es requerido')
     .min(2, 'El nombre debe tener al menos 2 caracteres')
     .max(100, 'El nombre debe tener máximo 100 caracteres'),
-  categoryId: yup.string().required('La categoría es requerida'),
-  brandId: yup.string().required('La marca es requerida'),
-  unitMeasureId: yup.string().required('La unidad de medida es requerida'),
+  ...productReferenceFields,
   costPrice: yup
     .number()
     .required('El precio de costo es requerido')
@@ -259,9 +258,9 @@ export default function CreateProductDialog({
 
       const productData = {
         name: data.name,
-        categoryId: data.categoryId,
-        brandId: data.brandId,
-        unitMeasureId: data.unitMeasureId,
+        categoryId: referenceOrNull(data.categoryId),
+        brandId: referenceOrNull(data.brandId),
+        unitMeasureId: referenceOrNull(data.unitMeasureId),
         costPrice: data.costPrice,
         salePrice: data.salePrice,
         barcode: data.barcode ?? null,
@@ -410,7 +409,6 @@ export default function CreateProductDialog({
                           className="flex items-center gap-1"
                         >
                           Categoría
-                          <span className="text-destructive">*</span>
                         </Label>
                         <Select
                           onValueChange={(value) =>
@@ -457,7 +455,6 @@ export default function CreateProductDialog({
                           className="flex items-center gap-1"
                         >
                           Marca
-                          <span className="text-destructive">*</span>
                         </Label>
                         <Select
                           onValueChange={(value) => setValue('brandId', value)}
@@ -500,7 +497,6 @@ export default function CreateProductDialog({
                         >
                           <IconRulerMeasure className="h-4 w-4" />
                           Unidad de Medida
-                          <span className="text-destructive">*</span>
                         </Label>
                         <Select
                           onValueChange={(value) =>
