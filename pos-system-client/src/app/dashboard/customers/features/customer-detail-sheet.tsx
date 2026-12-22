@@ -28,22 +28,18 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Customer, type SaleStatus } from '@pos/core/prisma/browser';
+import { type SaleStatus } from '@pos/core/prisma/browser';
 import { shownSaleStatus } from '../../sales/features/sale-status';
 import {
   useCustomerStatistics,
   useCustomerPurchaseHistory,
+  type CustomerView,
 } from '@/hooks/useCustomers';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { documentTypeLabel } from '@/lib/labels';
 
-type CustomerWithIncludes = Customer & {
-  sales?: unknown[];
-  _count?: {
-    sales: number;
-  };
-};
+type CustomerWithIncludes = CustomerView;
 
 interface CustomerDetailSheetProps {
   open: boolean;

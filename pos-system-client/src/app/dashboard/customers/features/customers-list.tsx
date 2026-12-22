@@ -23,17 +23,12 @@ import {
 import { IconX, IconSearch } from '@tabler/icons-react';
 
 import { useAllCustomers } from '@/hooks/useCustomers';
-import { Customer } from '@pos/core/prisma/browser';
+import type { CustomerView } from '@/hooks/useCustomers';
 
 import CustomerForm from './customer-form';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
-type CustomerWithIncludes = Customer & {
-  sales?: unknown[];
-  _count?: {
-    sales: number;
-  };
-};
+type CustomerWithIncludes = CustomerView;
 
 const CustomersList = () => {
   const [searchTerm, setSearchTerm] = useState('');

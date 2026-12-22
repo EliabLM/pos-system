@@ -25,14 +25,9 @@ import {
   useSoftDeleteSupplier,
   useToggleSupplierActiveStatus,
 } from '@/hooks/useSuppliers';
-import { Supplier } from '@pos/core/prisma/browser';
+import type { SupplierView } from '@/hooks/useSuppliers';
 
-type SupplierWithIncludes = Supplier & {
-  purchases?: unknown[];
-  _count?: {
-    purchases: number;
-  };
-};
+type SupplierWithIncludes = SupplierView;
 
 export const SupplierActions = ({
   item,
@@ -87,6 +82,7 @@ export const SupplierActions = ({
             () =>
               toggleActiveStatusMutation.mutateAsync({
                 supplierId: item.id,
+                isActive: item.isActive,
               }),
             'Ha ocurrido un error al cambiar el estado del proveedor'
           ),
@@ -128,11 +124,6 @@ export const SupplierActions = ({
             const response = await softDeleteMutation.mutateAsync({
               supplierId: item.id,
             });
-
-            if (response.status !== 200) {
-              Swal.showValidationMessage(response.message);
-              return false;
-            }
 
             return response;
           } catch (error) {

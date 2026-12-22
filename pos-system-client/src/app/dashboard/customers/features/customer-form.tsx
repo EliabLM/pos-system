@@ -31,8 +31,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { useCreateCustomer, useUpdateCustomer } from '@/hooks/useCustomers';
-import { Customer } from '@pos/core/prisma/browser';
+import { useCreateCustomer, useUpdateCustomer, type CustomerView } from '@/hooks/useCustomers';
 
 const schema = yup.object().shape({
   firstName: yup.string().required('Nombre es requerido'),
@@ -73,8 +72,8 @@ const CustomerForm = ({
   setItemSelected,
 }: {
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setItemSelected: React.Dispatch<React.SetStateAction<Customer | null>>;
-  itemSelected: Customer | null;
+  setItemSelected: React.Dispatch<React.SetStateAction<CustomerView | null>>;
+  itemSelected: CustomerView | null;
 }) => {
   const createMutation = useCreateCustomer();
   const updateMutation = useUpdateCustomer();

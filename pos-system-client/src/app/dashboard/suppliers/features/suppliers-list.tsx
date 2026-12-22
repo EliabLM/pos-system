@@ -12,7 +12,7 @@ import { DataTable } from '../features/data-table';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 
-import { Supplier } from '@pos/core/prisma/browser';
+import type { SupplierView } from '@/hooks/useSuppliers';
 import { useAllSuppliers } from '@/hooks/useSuppliers';
 
 import SupplierForm from './supplier-form';
@@ -20,7 +20,7 @@ import SupplierForm from './supplier-form';
 const SuppliersList = () => {
   const { data: suppliersData, isLoading, isFetching } = useAllSuppliers();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [itemSelected, setItemSelected] = useState<Supplier | null>(null);
+  const [itemSelected, setItemSelected] = useState<SupplierView | null>(null);
 
   const suppliers = suppliersData?.suppliers || [];
 

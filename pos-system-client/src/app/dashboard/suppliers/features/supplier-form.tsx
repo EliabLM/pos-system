@@ -24,8 +24,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { useCreateSupplier, useUpdateSupplier } from '@/hooks/useSuppliers';
-import { Supplier } from '@pos/core/prisma/browser';
+import { useCreateSupplier, useUpdateSupplier, type SupplierView } from '@/hooks/useSuppliers';
 
 const schema = yup.object().shape({
   name: yup.string().required('Nombre es requerido'),
@@ -57,8 +56,8 @@ const SupplierForm = ({
   setItemSelected,
 }: {
   setSheetOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setItemSelected: React.Dispatch<React.SetStateAction<Supplier | null>>;
-  itemSelected: Supplier | null;
+  setItemSelected: React.Dispatch<React.SetStateAction<SupplierView | null>>;
+  itemSelected: SupplierView | null;
 }) => {
   const createMutation = useCreateSupplier();
   const updateMutation = useUpdateSupplier();

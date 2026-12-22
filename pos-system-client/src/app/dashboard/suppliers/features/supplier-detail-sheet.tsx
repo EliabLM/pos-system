@@ -29,7 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Supplier } from '@pos/core/prisma/browser';
+import type { SupplierView } from '@/hooks/useSuppliers';
 import {
   useSupplierStatistics,
   useSupplierPurchaseHistory,
@@ -37,12 +37,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-type SupplierWithIncludes = Supplier & {
-  purchases?: unknown[];
-  _count?: {
-    purchases: number;
-  };
-};
+type SupplierWithIncludes = SupplierView;
 
 interface SupplierDetailSheetProps {
   open: boolean;
