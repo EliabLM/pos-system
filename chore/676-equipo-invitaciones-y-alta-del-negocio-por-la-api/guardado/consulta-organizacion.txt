@@ -1,0 +1,7 @@
+Consulta: SELECT o.name AS organizacion, m.role FROM organizations o JOIN memberships m ON m.organization_id=o.id JOIN users u ON u.id=m.user_id WHERE u.email='duena.guardado@pos.test'
+
+   organizacion   | role  
+------------------+-------
+ Calzado Guardado | OWNER
+(1 row)
+
