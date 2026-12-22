@@ -5,8 +5,7 @@ import { IconCheck, IconX } from '@tabler/icons-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import type { PendingSaleView } from '@/actions/pending-sale';
-import { useDecidePendingSale, useSalesToApprove } from '@/hooks/usePendingSales';
+import { useDecidePendingSale, useSalesToApprove, type PendingSaleView } from '@/hooks/usePendingSales';
 import { missingLabel } from '@/lib/sale-cart';
 
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
@@ -53,9 +52,9 @@ function PendingSaleToApprove({ sale }: { sale: PendingSaleView }) {
           <span>{money.format(sale.total)}</span>
         </CardTitle>
         <CardDescription>
-          {sale.store.name} · {when.format(new Date(sale.createdAt))} ·{' '}
+          {sale.store.name} · {when.format(new Date(sale.requestedAt))} ·{' '}
           {sale.saleStatus === 'PAID' ? 'pagada' : 'a crédito'}
-          {sale.customer && ` · ${sale.customer.firstName} ${sale.customer.lastName}`}
+          {sale.customer && ` · ${sale.customer.name}`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -64,7 +63,7 @@ function PendingSaleToApprove({ sale }: { sale: PendingSaleView }) {
           return (
             <div key={item.id} className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-medium">{item.product.name}</p>
+                <p className="font-medium">{item.productName}</p>
                 <p className="text-muted-foreground">
                   {item.quantity} × {money.format(item.unitPrice)}
                 </p>

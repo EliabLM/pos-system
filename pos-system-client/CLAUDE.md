@@ -387,6 +387,8 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useUsers` - User administration
 - `useSales` - Sales (list, detail, create, cancel) through `@pos/api-client` (`src/lib/api/sales.ts`), with an `Idempotency-Key` per attempt
 - `useSalePayments` - Abonos: add, correct and delete through the API, with an `Idempotency-Key`
+- `useShifts` - Shifts (current, options, history, report, open, count, close, retiros and ingresos) through the API with an `Idempotency-Key` per money write (`src/lib/api/shifts.ts`)
+- `usePendingSales` - Ventas pendientes de aprobación: send, withdraw, approve and reject through the API (`src/lib/api/pending-sales.ts`)
 - `useStockMovement` - Inventory tracking
 - `useOrganizations` - Organization settings
 - `useDashboard` - Dashboard analytics (KPIs, sales data, top products, stock alerts)

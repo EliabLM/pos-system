@@ -114,7 +114,7 @@ la app. Cada una dice en qué issue se implementa.
 - Reglas compartidas, en `packages/core/src/adapters/prisma/`: `shifts.ts`
   (apertura), `shift-movements.ts` y `shift-cash.ts` (retiros, ingresos y
   efectivo esperado) y `shift-history.ts` (historial y reporte).
-- Servicio y acciones: `pos-system-client/src/actions/shift/`.
+- Web: `pos-system-client/src/hooks/useShifts.ts` llama a la API con `@pos/api-client` (`src/lib/api/shifts.ts` adapta las respuestas a lo que pintan las pantallas); ya no tiene actions (#672).
 - API: `pos-system-server/src/shifts/`. App: `pos-system-app/src/features/shift/`.
 - Pantalla: `/dashboard/shifts`.
 - Integración con la venta: `src/actions/sale/sale-transaction.ts`.

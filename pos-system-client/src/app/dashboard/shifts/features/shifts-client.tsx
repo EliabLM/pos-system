@@ -539,7 +539,7 @@ export const ShiftsClient = () => {
                         {shift.forced && <Badge variant="destructive">Cierre forzado</Badge>}
                         {shift.status !== 'CLOSED' &&
                           user?.role === 'OWNER' &&
-                          shift.openedById !== user.id && (
+                          shift.openedBy.id !== user.id && (
                             <Button
                               type="button"
                               variant="outline"
@@ -548,7 +548,7 @@ export const ShiftsClient = () => {
                                 setForceTarget({
                                   id: shift.id,
                                   label: `${shift.openedBy.name} (${shift.cashRegister.name})`,
-                                  count: storedCount(shift),
+                                  count: shift.count,
                                 });
                                 setCloseOpen(true);
                               }}

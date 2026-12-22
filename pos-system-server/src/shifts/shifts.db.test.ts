@@ -163,7 +163,6 @@ describe('turnos: actual, opciones de caja y apertura', () => {
       expect(res.body.movements).toEqual([
         {
           id: expect.any(String),
-          shiftId: opened.body.id,
           type: 'WITHDRAWAL',
           amount: 2000,
           reason: 'Caja fuerte',

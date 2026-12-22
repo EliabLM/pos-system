@@ -15,8 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { PendingSaleView } from '@/actions/pending-sale';
-import { usePendingSales, useWithdrawPendingSale } from '@/hooks/usePendingSales';
+import { usePendingSales, useWithdrawPendingSale, type PendingSaleView } from '@/hooks/usePendingSales';
 import { missingLabel } from '@/lib/sale-cart';
 import { isAdmin } from '@/lib/rbac';
 import { useStore } from '@/store';
@@ -33,7 +32,7 @@ const BADGE: Record<PendingSaleView['status'], 'default' | 'secondary' | 'destru
 };
 
 const productsOf = (pending: PendingSaleView) =>
-  pending.items.map((item) => `${item.quantity} ${item.product.name}`).join(', ');
+  pending.items.map((item) => `${item.quantity} ${item.productName}`).join(', ');
 
 export const PendingSalesCard = () => {
   const user = useStore((state) => state.user);
@@ -68,7 +67,7 @@ export const PendingSalesCard = () => {
           <TableBody columns={5}>
             {pending.data.map((item) => (
               <TableRow key={item.id}>
-                <TableCell>{when.format(new Date(item.createdAt))}</TableCell>
+                <TableCell>{when.format(new Date(item.requestedAt))}</TableCell>
                 <TableCell className="max-w-xs truncate">{productsOf(item)}</TableCell>
                 <TableCell className="text-right">{money.format(item.total)}</TableCell>
                 <TableCell>
@@ -110,7 +109,7 @@ function PendingSaleDialog({ pending, onClose }: { pending: PendingSaleView | nu
           <DialogHeader>
             <DialogTitle>Venta pendiente de aprobación</DialogTitle>
             <DialogDescription>
-              {pendingStatusLabel(pending.status)} · enviada el {when.format(new Date(pending.createdAt))} ·{' '}
+              {pendingStatusLabel(pending.status)} · enviada el {when.format(new Date(pending.requestedAt))} ·{' '}
               {pending.saleStatus === 'PAID' ? 'pagada' : 'a crédito'}
             </DialogDescription>
           </DialogHeader>
@@ -123,7 +122,7 @@ function PendingSaleDialog({ pending, onClose }: { pending: PendingSaleView | nu
               return (
                 <div key={item.id} className="flex items-start justify-between gap-4 text-sm">
                   <div>
-                    <p className="font-medium">{item.product.name}</p>
+                    <p className="font-medium">{item.productName}</p>
                     <p className="text-muted-foreground">
                       {item.quantity} × {money.format(item.unitPrice)}
                     </p>

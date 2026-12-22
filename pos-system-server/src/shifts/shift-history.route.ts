@@ -23,9 +23,32 @@ const summaryFields = {
   openedBy: reference.describe('Responsable del turno'),
 };
 
-const historyItem = component('ShiftHistoryItem', z.object(summaryFields), 'Turno del historial');
+const historyItem = component(
+  'ShiftHistoryItem',
+  z.object({
+    ...summaryFields,
+    count: z
+      .object({
+        countedCash: z.number().describe('Efectivo contado: fijo desde que se registra'),
+        expectedCash: z.number().describe('Efectivo que debería haber en la caja'),
+        difference: z.number().describe('Descuadre: contado menos esperado'),
+      })
+      .nullable()
+      .describe('El arqueo ya registrado de un turno en cierre, para cerrarlo sin volver a contar; `null` en los demás'),
+  }),
+  'Turno del historial',
+);
 
-const toHistoryItem = (found: ShiftWithRelations): z.output<typeof historyItem> => ({
+const storedCount = ({ status, countedCash, expectedCash, difference }: ShiftWithRelations) =>
+  status === 'CLOSING' && countedCash && expectedCash && difference
+    ? {
+        countedCash: countedCash.toNumber(),
+        expectedCash: expectedCash.toNumber(),
+        difference: difference.toNumber(),
+      }
+    : null;
+
+const toShiftSummary = (found: ShiftWithRelations) => ({
   id: found.id,
   status: found.status,
   openedAt: found.openedAt.toISOString(),
@@ -34,6 +57,11 @@ const toHistoryItem = (found: ShiftWithRelations): z.output<typeof historyItem> 
   cashRegister: { id: found.cashRegister.id, name: found.cashRegister.name },
   store: found.cashRegister.store,
   openedBy: found.openedBy,
+});
+
+const toHistoryItem = (found: ShiftWithRelations): z.output<typeof historyItem> => ({
+  ...toShiftSummary(found),
+  count: storedCount(found),
 });
 
 const closedShift = component(
@@ -111,7 +139,7 @@ function arqueo(value: { toNumber(): number } | null): number {
 
 const toReport = ({ shift, salesCount, paymentTotals, cancelledSales, movements }: ShiftReport) => ({
   shift: {
-    ...toHistoryItem(shift),
+    ...toShiftSummary(shift),
     closedBy: shift.closedBy,
     base: shift.base.toNumber(),
     lastCountedCash: shift.proposedBase?.toNumber() ?? null,

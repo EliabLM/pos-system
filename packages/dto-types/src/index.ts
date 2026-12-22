@@ -4042,6 +4042,15 @@ export interface components {
                 id: string;
                 name: string;
             };
+            /** @description El arqueo ya registrado de un turno en cierre, para cerrarlo sin volver a contar; `null` en los demás */
+            count: {
+                /** @description Efectivo contado: fijo desde que se registra */
+                countedCash: number;
+                /** @description Efectivo que debería haber en la caja */
+                expectedCash: number;
+                /** @description Descuadre: contado menos esperado */
+                difference: number;
+            } | null;
         };
         ClosedShift: {
             id: string;
@@ -4213,8 +4222,24 @@ export interface components {
             shift: components["schemas"]["Shift"] | null;
             /** @description Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas */
             lastSellerId: string | null;
-            /** @description Retiros e ingresos del turno, del más antiguo al más reciente; vacío sin turno */
-            movements: components["schemas"]["CashMovement"][];
+            /** @description Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente; vacío sin turno */
+            movements: {
+                id: string;
+                /**
+                 * @description `WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución
+                 * @enum {string}
+                 */
+                type: "WITHDRAWAL" | "DEPOSIT" | "REFUND";
+                /** @description Siempre positivo; el tipo dice si entra o sale */
+                amount: number;
+                reason: string;
+                /** @description Fecha y hora del registro (ISO 8601) */
+                createdAt: string;
+                createdBy: {
+                    id: string;
+                    name: string;
+                };
+            }[];
         };
         UnclosedShiftList: {
             data: components["schemas"]["Shift"][];

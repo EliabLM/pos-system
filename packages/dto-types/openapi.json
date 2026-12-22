@@ -23922,6 +23922,36 @@
               "name"
             ],
             "description": "Responsable del turno"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countedCash": {
+                    "type": "number",
+                    "description": "Efectivo contado: fijo desde que se registra"
+                  },
+                  "expectedCash": {
+                    "type": "number",
+                    "description": "Efectivo que debería haber en la caja"
+                  },
+                  "difference": {
+                    "type": "number",
+                    "description": "Descuadre: contado menos esperado"
+                  }
+                },
+                "required": [
+                  "countedCash",
+                  "expectedCash",
+                  "difference"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El arqueo ya registrado de un turno en cierre, para cerrarlo sin volver a contar; `null` en los demás"
           }
         },
         "required": [
@@ -23932,7 +23962,8 @@
           "forced",
           "cashRegister",
           "store",
-          "openedBy"
+          "openedBy",
+          "count"
         ]
       },
       "ClosedShift": {
@@ -24521,9 +24552,57 @@
           "movements": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CashMovement"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "WITHDRAWAL",
+                    "DEPOSIT",
+                    "REFUND"
+                  ],
+                  "description": "`WITHDRAWAL` retiro, `DEPOSIT` ingreso, `REFUND` devolución"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "Siempre positivo; el tipo dice si entra o sale"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "description": "Fecha y hora del registro (ISO 8601)"
+                },
+                "createdBy": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "amount",
+                "reason",
+                "createdAt",
+                "createdBy"
+              ]
             },
-            "description": "Retiros e ingresos del turno, del más antiguo al más reciente; vacío sin turno"
+            "description": "Retiros, ingresos y devoluciones del turno, del más antiguo al más reciente; vacío sin turno"
           }
         },
         "required": [
