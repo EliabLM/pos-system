@@ -2397,6 +2397,8 @@ export interface components {
                 quantity: number;
                 /** @description Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403 */
                 unitPrice?: number;
+                /** @description Unidad de medida en que se vende la línea, si se quiere guardar */
+                unitMeasureId?: string | null;
             }[];
             /** @default [] */
             payments: {
@@ -2408,6 +2410,11 @@ export interface components {
                 amount: number;
                 reference?: string | null;
             }[];
+            /**
+             * Format: uuid
+             * @description Tienda donde se vende; debe ser la del turno abierto propio. Sin ella, la de ese turno. El administrador solo la suya (403)
+             */
+            storeId?: string;
             /** @description Solo el propietario: aprueba vender lo que falte. Se crea una Entrada automática por venta sin stock y la venta queda «Aprobada sin stock». Sin ella, un faltante es 409 con `shortages` */
             approveWithoutStock?: boolean;
         };
@@ -2443,6 +2450,13 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description Quién la registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** @description Cuántas líneas de producto tiene */
+            itemsCount: number;
         };
         Sale: {
             id: string;
@@ -2475,18 +2489,26 @@ export interface components {
             customer: {
                 id: string;
                 name: string;
+                email: string | null;
+                phone: string | null;
+                document: string | null;
+                documentType: string | null;
             } | null;
+            /** @description Quién la registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** @description Cuántas líneas de producto tiene */
+            itemsCount: number;
+            /** @description Suma de las líneas antes de ajustes */
+            subtotal: number;
             notes: string | null;
             /** @description Lo que suman sus pagos */
             paid: number;
             shiftId: string;
             /** @description Efectivo cobrado en turnos ya cerrados: lo que saldría como devolución al anularla; 0 si está anulada */
             cashInClosedShifts: number;
-            /** @description Quién la registró */
-            createdBy: {
-                id: string;
-                name: string;
-            };
             items: {
                 id: string;
                 productId: string;
@@ -2494,6 +2516,18 @@ export interface components {
                 quantity: number;
                 unitPrice: number;
                 subtotal: number;
+                /** @description Lo que se muestra del producto, nunca su costo */
+                product: {
+                    image: string | null;
+                    description: string | null;
+                    unitMeasure: {
+                        abbreviation: string;
+                    } | null;
+                    volume: number | null;
+                    alcoholGrade: number | null;
+                    size: string | null;
+                    color: string | null;
+                };
             }[];
             payments: {
                 id: string;
@@ -3887,6 +3921,11 @@ export interface components {
             amount?: number;
             reference?: string | null;
             notes?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha en que se recibió el abono
+             */
+            paymentDate?: string;
         };
         CashMovement: {
             id: string;
@@ -11492,6 +11531,14 @@ export interface operations {
                 status?: "PAID" | "CREDIT" | "OVERDUE" | "CANCELLED";
                 /** @description Solo las de esta tienda; el administrador solo puede pedir la suya */
                 storeId?: string;
+                /** @description Solo las de este cliente */
+                customerId?: string;
+                /** @description Busca en el número de la venta, las notas y el nombre o correo del cliente, sin distinguir mayúsculas */
+                search?: string;
+                /** @description Total desde este monto, incluido */
+                minTotal?: number;
+                /** @description Total hasta este monto, incluido */
+                maxTotal?: number;
             };
             header?: never;
             path?: never;

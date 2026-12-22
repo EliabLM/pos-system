@@ -46,7 +46,15 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
       .send({ cashRegisterId: caja.id, base: 100_000 });
     if (opened.status !== 201) throw new Error(`open ${opened.status}: ${opened.text}`);
     const product = await db.product.create({
-      data: { organizationId, name: `Arroz ${label}`, costPrice: 1_000, salePrice: 2_500, currentStock: 1_000 },
+      data: {
+        organizationId,
+        name: `Arroz ${label}`,
+        description: 'Grano largo',
+        size: '500 g',
+        costPrice: 1_000,
+        salePrice: 2_500,
+        currentStock: 1_000,
+      },
     });
     const seller = await db.seller.create({ data: { organizationId, name: `Vendedora ${label}` } });
     const cash = await db.paymentMethod.create({ data: { organizationId, name: `Efectivo ${label}`, type: 'CASH' } });
@@ -56,9 +64,15 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
   const sellOn = async (
     counter: Counter,
     day: string,
-    { dueDate, paid, customerId }: { dueDate?: string; paid?: number; customerId?: string } = {},
+    {
+      dueDate,
+      paid,
+      customerId,
+      notes,
+      quantity = 2,
+    }: { dueDate?: string; paid?: number; customerId?: string; notes?: string; quantity?: number } = {},
   ) => {
-    const amount = paid ?? (dueDate ? 0 : 5_000);
+    const amount = paid ?? (dueDate ? 0 : 2_500 * quantity);
     const res = await request(app)
       .post(SALES)
       .set('cookie', await as(counter.cashier))
@@ -68,8 +82,9 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
         customerId,
         status: dueDate ? 'CREDIT' : 'PAID',
         dueDate,
+        notes,
         saleDate: `${day}T10:00:00-05:00`,
-        items: [{ productId: counter.productId, quantity: 2 }],
+        items: [{ productId: counter.productId, quantity }],
         payments: amount > 0 ? [{ paymentMethodId: counter.cashId, amount }] : [],
       });
     if (res.status !== 201) throw new Error(`sell ${res.status}: ${res.text}`);
@@ -105,7 +120,17 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
     north = await counterIn(alpha, northStore.id, 'alfa-lista-norte');
     foreign = await counterIn(beta, beta.store.id, 'beta-lista-caja');
     customerId = (
-      await db.customer.create({ data: { organizationId: alpha.organization.id, firstName: 'Ana', lastName: 'Pérez' } })
+      await db.customer.create({
+        data: {
+          organizationId: alpha.organization.id,
+          firstName: 'Ana',
+          lastName: 'Pérez',
+          email: 'ana.perez@pos.test',
+          phone: '3001234567',
+          document: '1020304050',
+          documentType: 'CC',
+        },
+      })
     ).id;
 
     sales.paid = (await sellOn(main, '2026-03-01')).id;
@@ -140,6 +165,8 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
         store: { id: alpha.store.id, name: alpha.store.name },
         seller: { id: main.sellerId, name: 'Vendedora alfa-lista-centro' },
         customer: { id: customerId, name: 'Ana Pérez' },
+        createdBy: { id: main.cashier.id, name: main.cashier.name },
+        itemsCount: 1,
       });
     });
 
@@ -204,6 +231,33 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
 
     it('combina fecha y estado', async () => {
       expect(idsOf(await list(alpha.owner, { from: '2026-03-02', status: 'PAID' }))).toEqual([sales.north]);
+    });
+
+    it('filtra por cliente', async () => {
+      expect(idsOf(await list(alpha.owner, { customerId }))).toEqual([sales.credit]);
+      expect(idsOf(await list(alpha.owner, { customerId: randomUUID() }))).toEqual([]);
+    });
+
+    it('busca por número de venta, por el nombre o el correo del cliente y por las notas', async () => {
+      const counter = await counterIn(beta, beta.store.id, 'beta-lista-busca');
+      const noted = await sellOn(counter, '2025-06-01', { notes: 'Pedido de la Panadería Sol' });
+      const plain = await sellOn(counter, '2025-06-02');
+
+      expect(idsOf(await list(alpha.owner, { search: 'pérez' }))).toEqual([sales.credit]);
+      expect(idsOf(await list(alpha.owner, { search: 'ANA.PEREZ@' }))).toEqual([sales.credit]);
+      expect(idsOf(await list(beta.owner, { search: 'panadería' }))).toEqual([noted.id]);
+      expect(idsOf(await list(beta.owner, { search: plain.saleNumber }))).toEqual([plain.id]);
+    });
+
+    it('filtra por monto mínimo y máximo del total, ambos incluidos', async () => {
+      const counter = await counterIn(beta, beta.store.id, 'beta-lista-montos');
+      const small = (await sellOn(counter, '2025-07-01', { quantity: 1 })).id;
+      const large = (await sellOn(counter, '2025-07-02', { quantity: 4 })).id;
+      const range = { from: '2025-07-01', to: '2025-07-02' };
+
+      expect(idsOf(await list(beta.owner, { ...range, minTotal: 2_500.01 }))).toEqual([large]);
+      expect(idsOf(await list(beta.owner, { ...range, maxTotal: 2_500 }))).toEqual([small]);
+      expect(idsOf(await list(beta.owner, { ...range, minTotal: 2_500, maxTotal: 10_000 }))).toEqual([large, small]);
     });
 
     it('el propietario filtra por tienda', async () => {
@@ -280,6 +334,10 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
       [{ to: '2026-13-01' }, 'to'],
       [{ storeId: 'x' }, 'storeId'],
       [{ limit: '0' }, 'limit'],
+      [{ customerId: 'x' }, 'customerId'],
+      [{ minTotal: '-1' }, 'minTotal'],
+      [{ maxTotal: 'mucho' }, 'maxTotal'],
+      [{ search: 'x'.repeat(101) }, 'search'],
     ])('valida los filtros (422): %o', async (query, field) => {
       const res = await list(alpha.owner, query);
       expect(res.status).toBe(422);
@@ -302,9 +360,33 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
         balance: 4_000,
         store: { id: alpha.store.id, name: alpha.store.name },
         seller: { id: main.sellerId, name: 'Vendedora alfa-lista-centro' },
-        customer: { id: customerId, name: 'Ana Pérez' },
+        subtotal: 5_000,
+        customer: {
+          id: customerId,
+          name: 'Ana Pérez',
+          email: 'ana.perez@pos.test',
+          phone: '3001234567',
+          document: '1020304050',
+          documentType: 'CC',
+        },
         createdBy: { id: main.cashier.id, name: main.cashier.name },
-        items: [{ productName: 'Arroz alfa-lista-centro', quantity: 2, unitPrice: 2_500, subtotal: 5_000 }],
+        items: [
+          {
+            productName: 'Arroz alfa-lista-centro',
+            quantity: 2,
+            unitPrice: 2_500,
+            subtotal: 5_000,
+            product: {
+              image: null,
+              description: 'Grano largo',
+              unitMeasure: null,
+              volume: null,
+              alcoholGrade: null,
+              size: '500 g',
+              color: null,
+            },
+          },
+        ],
         payments: [{ amount: 1_000, paymentMethod: { type: 'CASH' } }],
       });
     });

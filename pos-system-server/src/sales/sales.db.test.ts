@@ -148,8 +148,8 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
     });
     expect(res.body.items).toEqual(
       expect.arrayContaining([
-        { id: expect.any(String), productId: alphaShop.rice.id, productName: 'Arroz', quantity: 2, unitPrice: 2_500, subtotal: 5_000 },
-        { id: expect.any(String), productId: alphaShop.oil.id, productName: 'Aceite', quantity: 1, unitPrice: 12_000.5, subtotal: 12_000.5 },
+        expect.objectContaining({ productId: alphaShop.rice.id, productName: 'Arroz', quantity: 2, unitPrice: 2_500, subtotal: 5_000 }),
+        expect.objectContaining({ productId: alphaShop.oil.id, productName: 'Aceite', quantity: 1, unitPrice: 12_000.5, subtotal: 12_000.5 }),
       ]),
     );
     expect(res.body.payments.map((p: { amount: number; paymentMethod: { type: string } }) => [p.paymentMethod.type, p.amount]))
@@ -157,6 +157,37 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
     expect(await stockOf(alphaShop.rice.id)).toBe(rice - 2);
     expect(await stockOf(alphaShop.oil.id)).toBe(oil - 1);
     expect(await db.salePayment.count({ where: { saleId: res.body.id, shiftId } })).toBe(2);
+  });
+
+  it('la web indica la tienda y la unidad de cada línea, como hasta ahora', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-tienda-unidad');
+    const unit = await db.unitMeasure.create({
+      data: { organizationId: alpha.organization.id, name: 'Kilo alfa-tienda-unidad', abbreviation: 'kg' },
+    });
+    const body = paidSale(alphaShop, {
+      storeId: alpha.store.id,
+      items: [{ productId: alphaShop.rice.id, unitMeasureId: unit.id, quantity: 2 }],
+      payments: [{ paymentMethodId: alphaShop.cash, amount: 5_000 }],
+    });
+
+    const res = await sell(cashier, body);
+
+    expect(res.status).toBe(201);
+    expect(res.body.shiftId).toBe(shiftId);
+    const [line] = await db.saleItem.findMany({ where: { saleId: res.body.id }, select: { unitMeasureId: true } });
+    expect(line?.unitMeasureId).toBe(unit.id);
+  });
+
+  it('una tienda distinta de la del turno no vende: el administrador recibe 403', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-otra-tienda');
+    const other = await db.store.create({
+      data: { organizationId: alpha.organization.id, name: 'Tienda sur', address: 'Calle 9', saleNumberPrefix: 'S' },
+    });
+
+    const res = await sell(cashier, paidSale(alphaShop, { storeId: other.id }));
+
+    expect(res.status).toBe(403);
+    expect(await salesOf(shiftId)).toBe(0);
   });
 
   it('deja una venta a crédito con fecha de vencimiento y un pago inicial', async () => {
@@ -420,7 +451,7 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       const { cashier } = await cashierWithShift(alpha, 'alfa-cliente');
       const res = await sell(cashier, paidSale(alphaShop, { customerId: alphaShop.customer }));
       expect(res.status).toBe(201);
-      expect(res.body.customer).toEqual({ id: alphaShop.customer, name: 'Ana Pérez' });
+      expect(res.body.customer).toMatchObject({ id: alphaShop.customer, name: 'Ana Pérez' });
     });
 
     it('cada organización numera y vende lo suyo', async () => {

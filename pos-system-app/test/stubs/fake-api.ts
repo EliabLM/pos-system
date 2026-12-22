@@ -833,16 +833,20 @@ export function fakeApi() {
           cashInClosedShifts: 0,
           store: shift.store,
           seller: { id: body.sellerId, name: seller?.name ?? '' },
-          customer: buyer ? { id: buyer.id, name: `${buyer.firstName} ${buyer.lastName}` } : null,
+          customer: buyer ? saleCustomer({ id: buyer.id, name: `${buyer.firstName} ${buyer.lastName}` }) : null,
           createdBy: { id: ME.user.id, name: ME.user.name },
-          items: lines.map(({ item, product }, index) => ({
-            id: `i-${index}`,
-            productId: product.id,
-            productName: product.name,
-            quantity: item.quantity,
-            unitPrice: product.salePrice,
-            subtotal: item.quantity * product.salePrice,
-          })),
+          itemsCount: lines.length,
+          subtotal: total,
+          items: lines.map(({ item, product }, index) =>
+            saleLine({
+              id: `i-${index}`,
+              productId: product.id,
+              productName: product.name,
+              quantity: item.quantity,
+              unitPrice: product.salePrice,
+              subtotal: item.quantity * product.salePrice,
+            }),
+          ),
           payments: body.payments.map((payment, index) => ({
             id: `pg-${index}`,
             amount: payment.amount,
@@ -2046,10 +2050,31 @@ export const closeReport = (
 export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
   openShift(cashRegister, { status: 'CLOSING', count });
 
-const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer }: Sale): SaleSummary =>
-  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer });
+const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer, createdBy, itemsCount }: Sale): SaleSummary =>
+  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer: customer && { id: customer.id, name: customer.name }, createdBy, itemsCount });
 
-export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
+type SaleCustomer = NonNullable<Sale['customer']>;
+type SaleLine = Sale['items'][number];
+
+const saleCustomer = (customer: Pick<SaleCustomer, 'id' | 'name'>): SaleCustomer => ({
+  email: null,
+  phone: null,
+  document: null,
+  documentType: null,
+  ...customer,
+});
+
+const saleLine = (line: Omit<SaleLine, 'product'>): SaleLine => ({
+  product: { image: null, description: null, unitMeasure: null, volume: null, alcoholGrade: null, size: null, color: null },
+  ...line,
+});
+
+type SaleFields = Partial<Omit<Sale, 'customer' | 'items'>> & {
+  customer?: Pick<SaleCustomer, 'id' | 'name'> | null;
+  items?: Omit<SaleLine, 'product'>[];
+};
+
+export const sale = (saleNumber: string, { customer, items, ...fields }: SaleFields = {}): Sale => ({
   id: `v-${saleNumber}`,
   saleNumber,
   status: 'PAID',
@@ -2065,9 +2090,11 @@ export const sale = (saleNumber: string, fields: Partial<Sale> = {}): Sale => ({
   cashInClosedShifts: 0,
   store: { id: 's1', name: 'Centro' },
   seller: { id: 'v1', name: 'Marta Vendedora' },
-  customer: null,
+  customer: customer ? saleCustomer(customer) : null,
   createdBy: { id: ME.user.id, name: ME.user.name },
-  items: [{ id: 'i1', productId: 'p1', productName: 'Arroz', quantity: 2, unitPrice: 2500, subtotal: 5000 }],
+  itemsCount: (items ?? [null]).length,
+  subtotal: fields.total ?? 5000,
+  items: (items ?? [{ id: 'i1', productId: 'p1', productName: 'Arroz', quantity: 2, unitPrice: 2500, subtotal: 5000 }]).map(saleLine),
   payments: [
     {
       id: 'pg1',

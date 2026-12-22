@@ -441,6 +441,21 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       expect(await expectedCashOf(cashier, shiftId)).toBe(102_000);
     });
 
+    it('corrige también las notas y la fecha del abono, como en la web', async () => {
+      const { cashier, saleId, paymentId } = await saleWithAbono('alfa-edita-fecha');
+
+      const res = await edit(cashier, saleId, paymentId, {
+        notes: 'Pagó en la tarde',
+        paymentDate: '2026-12-01T15:30:00-05:00',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.payments).toEqual([
+        expect.objectContaining({ id: paymentId, notes: 'Pagó en la tarde', paymentDate: '2026-12-01T20:30:00.000Z' }),
+      ]);
+      expect((await edit(cashier, saleId, paymentId, { paymentDate: '01/12/2026' })).status).toBe(422);
+    });
+
     it('borrar un abono vuelve a dejar el saldo por cobrar y lo saca del efectivo esperado', async () => {
       const { cashier, shiftId, saleId, paymentId } = await saleWithAbono('alfa-borra', 10_000);
 

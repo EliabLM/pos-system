@@ -389,7 +389,6 @@ const READS_AND_LOCKS = new Set([
   'sale-queries:balanceOf',
   'sale-queries:findSale',
   'sale-queries:findSaleRecord',
-  'sale-queries:findSales',
   'sale-queries:isOverdue',
   'sale-queries:listSales',
   'sale-queries:overdueWhere',
