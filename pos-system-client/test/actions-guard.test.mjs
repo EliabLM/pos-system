@@ -13,9 +13,7 @@ const PENDING = {};
 const PUBLIC = {
 };
 
-const ONBOARDING = {
-  'organization/organization.action.ts': ['createOrganization'],
-};
+const ONBOARDING = {};
 const ONBOARDING_GUARD = 'requireOnboardingUser';
 
 function walk(dir) {
@@ -109,7 +107,7 @@ test('guardián: listas de pendientes y públicas al día', () => {
     assert.ok(!migrated, `${mod} ya usa el actor central: sácalo de PENDING (${issue})`);
   }
   for (const rel of Object.keys(ONBOARDING)) assert.ok(existsSync(join(ACTIONS_DIR, rel)), `ONBOARDING obsoleto: ${rel}`);
-  const MIGRATED = ['user', 'organization',
+  const MIGRATED = [
     'store', 'system-config', 'dashboard', 'reports'];
   for (const mod of MIGRATED) {
     assert.ok(!PENDING[mod], `${mod} no puede volver a PENDING`);

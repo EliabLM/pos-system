@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { unwrap } from '@pos/api-client';
-import { getPendingInvitations } from '@/actions/invitation';
+import { callCatalogApi as call } from '@/lib/api/catalog';
 import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
 
@@ -9,11 +8,7 @@ export const usePendingInvitations = () => {
 
   return useQuery({
     queryKey: ['invitations', user?.organizationId],
-    queryFn: async () => {
-      const response = await getPendingInvitations();
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data ?? [];
-    },
+    queryFn: async () => (await call(api.GET('/api/v1/invitations'))).data,
     enabled: !!user?.organizationId && user.role === 'OWNER',
   });
 };
@@ -28,7 +23,7 @@ export const useCreateInvitation = () => {
 
   return useMutation({
     mutationFn: ({ email, storeId }: CreateInvitationInput) =>
-      unwrap(api.POST('/api/v1/invitations', { body: { email, storeId } })),
+      call(api.POST('/api/v1/invitations', { body: { email, storeId } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations'] }),
   });
 };
@@ -38,7 +33,7 @@ export const useCancelInvitation = () => {
 
   return useMutation({
     mutationFn: async (invitationId: string) => {
-      await unwrap(api.DELETE('/api/v1/invitations/{id}', { params: { path: { id: invitationId } } }));
+      await call(api.DELETE('/api/v1/invitations/{id}', { params: { path: { id: invitationId } } }));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations'] }),
   });

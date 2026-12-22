@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import type { Seller } from '@pos/core/prisma/browser';
+import type { Seller } from '@pos/dto-types';
 import Swal from 'sweetalert2';
 import { useDeleteSeller, useUpdateSeller } from '@/hooks/useSellers';
 

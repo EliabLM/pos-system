@@ -111,8 +111,8 @@ export function QuickSaleDialog({
   const { data: paymentMethods, isLoading: isLoadingPaymentMethods } =
     useActivePaymentMethods();
   const { data: businessType } = useBusinessType();
-  const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers();
-  const mySeller = useMySeller();
+  const { data: sellers, isLoading: isLoadingSellers } = useActiveSellers({ enabled: open });
+  const mySeller = useMySeller({ enabled: open });
   const openShift = useMyOpenShift();
   const createSaleMutation = useCreateSale();
 

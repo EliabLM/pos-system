@@ -331,8 +331,6 @@ interface ActionResponse<T = any> {
 
 The following server action modules are available:
 - `auth` - Login, register, logout, password reset, email verification, token refresh, get current user
-- `user` - User CRUD operations
-- `organization` - Organization management (create, get, update)
 - `store` - Store CRUD operations
 - `customer` - Customer management
 - `stock-movement` - Inventory movement tracking
@@ -384,13 +382,12 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useStores` - Store management
 - `useProducts` - Products through the API (`src/lib/api/catalog.ts`): list with its filters, detail with the last stock movements, create, edit, deactivate and delete
 - `useCustomers` - Customer management
-- `useUsers` - User administration
+- `useUsers`, `useSellers`, `useInvitations`, `useOrganizations` - Team, invitations and the business sign-up through `@pos/api-client` (`src/lib/api/team.ts`)
 - `useSales` - Sales (list, detail, create, cancel) through `@pos/api-client` (`src/lib/api/sales.ts`), with an `Idempotency-Key` per attempt
 - `useSalePayments` - Abonos: add, correct and delete through the API, with an `Idempotency-Key`
 - `useShifts` - Shifts (current, options, history, report, open, count, close, retiros and ingresos) through the API with an `Idempotency-Key` per money write (`src/lib/api/shifts.ts`)
 - `usePendingSales` - Ventas pendientes de aprobación: send, withdraw, approve and reject through the API (`src/lib/api/pending-sales.ts`)
 - `useStockMovement` - Inventory tracking
-- `useOrganizations` - Organization settings
 - `useDashboard` - Dashboard analytics (KPIs, sales data, top products, stock alerts)
 - `use-mobile` - Responsive breakpoint detection
 

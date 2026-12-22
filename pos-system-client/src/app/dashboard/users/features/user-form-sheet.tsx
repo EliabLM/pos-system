@@ -47,7 +47,7 @@ import {
 
 import { useUpdateUser } from '@/hooks/useUsers';
 import { useActiveStores } from '@/hooks/useStores';
-import type { UserWithTenancy } from '@/actions/user/user.actions';
+import type { WebUser as UserWithTenancy } from '@/lib/api/team';
 import { editUserSchema, type EditUserFormData } from './edit-user-schema';
 
 interface UserFormSheetProps {

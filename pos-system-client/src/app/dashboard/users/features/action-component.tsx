@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useStore } from '@/store';
 import { confirmWrite } from '@/lib/confirm-write';
 import { useSoftDeleteUser, useToggleUserStatus } from '@/hooks/useUsers';
-import type { UserWithTenancy as User } from '@/actions/user/user.actions';
+import type { WebUser as User } from '@/lib/api/team';
 
 interface UserActionComponentProps {
   item: User;
@@ -125,16 +125,11 @@ export const UserActionComponent = ({
         confirmButtonColor: '#dc2626',
         preConfirm: async () => {
           try {
-            const response = await softDeleteMutation.mutateAsync({
+            await softDeleteMutation.mutateAsync({
               userId: item.id,
             });
 
-            if (response.status !== 200) {
-              Swal.showValidationMessage(response.message);
-              return false;
-            }
-
-            return response;
+            return true;
           } catch (error) {
             console.error('🚀 ~ handleSoftDelete ~ error:', error);
             const errorMessage =

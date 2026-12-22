@@ -25,7 +25,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import type { Seller } from '@pos/core/prisma/browser';
+import type { Seller } from '@pos/dto-types';
 import { useCreateSeller, useUpdateSeller } from '@/hooks/useSellers';
 
 const schema = yup.object().shape({

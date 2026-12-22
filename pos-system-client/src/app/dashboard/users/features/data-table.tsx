@@ -42,7 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { UserWithTenancy as User } from '@/actions/user/user.actions';
+import type { WebUser as User } from '@/lib/api/team';
 import { getColumns } from './columns';
 
 interface DataTableProps {

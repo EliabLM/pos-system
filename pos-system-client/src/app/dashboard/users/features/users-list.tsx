@@ -16,7 +16,7 @@ import { IconFilter } from '@tabler/icons-react';
 
 import { useUsers } from '@/hooks/useUsers';
 import { MembershipRole } from '@pos/core/prisma/browser';
-import type { UserWithTenancy } from '@/actions/user/user.actions';
+import type { WebUser as UserWithTenancy } from '@/lib/api/team';
 import { useStore } from '@/store';
 
 import UserFormSheet from './user-form-sheet';
