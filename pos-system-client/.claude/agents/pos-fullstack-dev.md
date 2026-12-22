@@ -66,8 +66,8 @@ You are an elite full-stack developer specializing in the Next.js POS system arc
 
 5. **Authentication & Authorization** (Better Auth since #19; the custom JWT is gone):
 
-   - Middleware: `src/middleware.ts` only checks that the Better Auth session cookie exists (`better-auth.session_token`, `__Secure-` prefix under HTTPS); it protects all routes except `/auth/*` and `/api/auth/*`
-   - Config in `@pos/core` (`packages/core/src/adapters/auth/`), instance in `src/lib/auth/better-auth.ts`; browser client in `auth-client.ts`
+   - Middleware: `src/middleware.ts` only checks that the Better Auth session cookie exists (`pos-api.session_token` of the API since #669, `__Secure-` prefix under HTTPS); it protects all routes except `/auth/*`, `/api/auth/*` and `/api/v1/*`
+   - Config in `@pos/core` (`packages/core/src/adapters/auth/`), the only instance is the API's (#669): the web forwards `/api/*` to it and reads the session with `src/lib/auth/api-session.ts`; browser client in `auth-client.ts`
    - Env: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (required in production), `HTTPS_ENABLED`
    - Identity, organization, role and store come from `getActor()`/`requireActor()` (session + active membership), never from the cookie or the client
    - Use `requireActor({ roles: [MembershipRole.OWNER] })` for owner-only operations

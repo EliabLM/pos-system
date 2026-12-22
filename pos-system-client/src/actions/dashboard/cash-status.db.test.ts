@@ -2,7 +2,7 @@ import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
-import { auth } from '@/lib/auth/better-auth';
+import { auth } from '../../../test/api-auth';
 import { getCashStatus } from './get-cash-status';
 import { getCashFlowReport } from '../reports/financial-reports';
 import { ownerDb } from '../../../test/db-clients';

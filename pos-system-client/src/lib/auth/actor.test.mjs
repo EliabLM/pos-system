@@ -16,26 +16,26 @@ const DB_MOCK = `export const systemDb = {
   } },
 };`;
 
-const AUTH_MOCK = `export const auth = { api: { getSession: async ({ headers }) => {
+const AUTH_MOCK = `export const apiSession = { api: { getSession: async ({ headers }) => {
   const s = globalThis.__actorTest;
   if (s.sessionError) throw s.sessionError;
   s.cookie = headers.get('cookie');
   if (!headers.get('cookie')) return null;
   return s.session
-    ? { session: { userId: s.session.userId, activeOrganizationId: s.session.activeOrganizationId ?? null }, user: { id: s.session.userId } }
+    ? { session: { userId: s.session.userId, activeOrganizationId: s.session.activeOrganizationId ?? null, channel: s.session.channel }, user: { id: s.session.userId } }
     : null;
 } } };`;
 
 const { getActor, requireActor, requireOnboardingUser, requireSessionUserId, actorErrorResponse, ActorError, blockedMembershipReason } = await loadWithMocks('src/lib/auth/actor.ts', {
-  'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "better-auth.session_token=" + globalThis.__actorTest.token } : {});',
-  './better-auth': AUTH_MOCK,
+  'next/headers': 'export const headers = async () => new Headers(globalThis.__actorTest.token ? { cookie: "pos-api.session_token=" + globalThis.__actorTest.token } : {});',
+  './api-session': AUTH_MOCK,
   '../prisma/db.js': DB_MOCK,
 });
 
 const { createActorResolver } = await loadWithMocks('../packages/core/src/adapters/auth/actor.ts', {
   '../prisma/db.js': DB_MOCK,
 });
-const { auth: fakeAuth } = await import('data:text/javascript,' + encodeURIComponent(AUTH_MOCK));
+const { apiSession: fakeAuth } = await import('data:text/javascript,' + encodeURIComponent(AUTH_MOCK));
 
 function reset() {
   Object.assign(state, {
@@ -98,7 +98,16 @@ test('sin membresía activa (o revocada, u org inactiva): FORBIDDEN', async () =
 
 test('actor sale de la sesión y la membresía, nunca de la cookie ni del cliente', async () => {
   reset();
-  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
+  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a', channel: { kind: 'APP' } });
+});
+
+test('el canal del actor sale de la sesión que guardó la API, nunca de la petición (#669)', async () => {
+  reset(); state.session.channel = 'WEB';
+  assert.deepEqual((await getActor()).channel, { kind: 'WEB' });
+  reset(); state.session.channel = 'APP';
+  assert.deepEqual((await getActor()).channel, { kind: 'APP' });
+  reset(); state.session.channel = 'ASSISTANT';
+  assert.deepEqual((await getActor()).channel, { kind: 'APP' });
 });
 
 test('requireActor aplica roles', async () => {
@@ -149,7 +158,7 @@ test('organización desactivada con la sesión abierta: no puede crear otra en e
 
 test('organización activa de la sesión: el actor sale de la membresía en ESA organización', async () => {
   reset(); state.session.activeOrganizationId = 'org-a';
-  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
+  assert.deepEqual(await getActor(), { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a', channel: { kind: 'APP' } });
   const membershipQuery = state.queries.filter(([model]) => model === 'membership').at(-1)[1];
   assert.deepEqual(membershipQuery.where, {
     userId: 'user-a', organizationId: 'org-a', deletedAt: null, status: 'ACTIVE', organization: { isDeleted: false, isActive: true },
@@ -202,9 +211,9 @@ test('#26: sin actor no queda organización y dos peticiones simultáneas no se 
 test('#241: el núcleo resuelve el actor con las cabeceras que recibe, sin next/headers', async () => {
   reset(); state.token = 'la-de-next';
   const actors = createActorResolver(fakeAuth);
-  const actor = await actors.getActor(new Headers({ cookie: 'better-auth.session_token=la-de-la-peticion' }));
-  assert.deepEqual(actor, { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a' });
-  assert.equal(state.cookie, 'better-auth.session_token=la-de-la-peticion');
+  const actor = await actors.getActor(new Headers({ cookie: 'pos-api.session_token=la-de-la-peticion' }));
+  assert.deepEqual(actor, { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN', storeId: 'store-a', channel: { kind: 'APP' } });
+  assert.equal(state.cookie, 'pos-api.session_token=la-de-la-peticion');
   assert.equal(callerTenant(), 'org-a');
   await assert.rejects(actors.getActor(new Headers()), { code: 'UNAUTHENTICATED' });
 });

@@ -44,8 +44,8 @@ import {
 import { useCreateOrganization } from '@/hooks/useOrganizations';
 
 import { GENERIC_ERROR_MESSAGE } from '@/constants';
-import { getCurrentUser, logoutUser } from '@/actions/auth';
-import { User } from '@pos/core/prisma/browser';
+import { fetchCurrentUser } from '@/lib/api/current-user';
+import { sessionPerson, signOut, type SessionPerson } from '@/lib/auth/session';
 import { useStore } from '@/store';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { NIT_DUPLICATE_MESSAGE, normalizeNit } from '@/lib/nit';
@@ -101,17 +101,16 @@ const RegisterOrganizationPage = () => {
   const createOrgMutation = useCreateOrganization();
   const queryClient = useQueryClient();
 
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<SessionPerson | null>(null);
   const [isLoadingUser, setIsLoadingUser] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const result = await getCurrentUser();
-        if (result.status === 200 && result.data?.user) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          setCurrentUser(result.data.user as any);
+        const person = await sessionPerson();
+        if (person) {
+          setCurrentUser(person);
         } else {
           window.location.href = '/auth/login';
         }
@@ -170,10 +169,8 @@ const RegisterOrganizationPage = () => {
         return;
       }
 
-      const current = await getCurrentUser();
-      if (current.status === 200 && current.data?.user) {
-        setUser(current.data.user as unknown as Parameters<typeof setUser>[0]);
-      }
+      const current = await fetchCurrentUser();
+      if (current.status === 'ok') setUser(current.user);
 
       toast.success('¡Organización creada exitosamente!');
 
@@ -192,16 +189,14 @@ const RegisterOrganizationPage = () => {
 
   const handleLogout = async () => {
     try {
-      const result = await logoutUser();
-
-      if (result.status === 200) {
+      if (await signOut()) {
         performLogoutCleanup(queryClient);
 
         toast.success('Sesión cerrada exitosamente');
 
         window.location.href = '/auth/login';
       } else {
-        toast.error(result.message || 'Error al cerrar sesión');
+        toast.error('Error al cerrar sesión. Por favor intente nuevamente');
       }
     } catch (error) {
       console.error('Logout error:', error);

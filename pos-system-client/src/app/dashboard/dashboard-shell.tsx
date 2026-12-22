@@ -8,7 +8,8 @@ import { SiteHeader } from '@/components/site-header';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
 import { useStore } from '@/store';
-import { getCurrentUser } from '@/actions/auth';
+import { fetchCurrentUser } from '@/lib/api/current-user';
+import { sessionPerson } from '@/lib/auth/session';
 import { hasRouteAccess, getUnauthorizedRedirect } from '@/lib/rbac';
 import type { ActorRole } from '@/lib/auth/actor';
 
@@ -32,24 +33,15 @@ const DashboardShell = ({
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const result = await getCurrentUser();
+        const [result] = await Promise.all([fetchCurrentUser(), sessionPerson()]);
 
-        if (result.status === 401) {
+        if (result.status !== 'ok') {
           setUser(null);
           window.location.href = '/auth/login';
           return;
         }
 
-        if (result.status === 403) {
-          setUser(null);
-          window.location.href = '/auth/login';
-          return;
-        }
-
-        if (result.status === 200 && result.data?.user) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          setUser(result.data.user as any);
-        }
+        setUser(result.user);
       } catch (error) {
         console.error('Error fetching user:', error);
         setUser(null);

@@ -11,8 +11,6 @@ const GUARDS = new Set(['getActor', 'requireActor']);
 const PENDING = {};
 
 const PUBLIC = {
-  'auth/logout.ts': 'cierra en Better Auth la sesión de la cookie',
-  'auth/getCurrentUser.ts': 'lee la sesión con requireSessionUserId()',
 };
 
 const ONBOARDING = {

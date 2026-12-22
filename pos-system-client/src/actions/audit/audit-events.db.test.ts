@@ -2,9 +2,8 @@ import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
-import { auth } from '@/lib/auth/better-auth';
+import { auth } from '../../../test/api-auth';
 import { getAuditLogs } from './audit.actions';
-import { cancelInvitation, createInvitation } from '../invitation/invitation.actions';
 import { updateProduct } from '../product/products.actions';
 import { requestSaleApproval, withdrawPendingSale } from '../pending-sale/pending-sale.actions';
 import { cancelPurchase, createPurchase, receivePurchase } from '../purchase/purchase.actions';
@@ -151,36 +150,6 @@ test('cerrar sesión deja una fila con actor y organización', async () => {
   await call('/sign-out', {}, cookie);
   const row = await auditRow('auth.logout', { actorUserId: member.id });
   assert.equal(row.action, 'LOGOUT');
-});
-
-test('invitar y revocar la invitación dejan sus filas', async () => {
-  const email = `${TAG}-revocado@pos.test`;
-  const created = await createInvitation({ email, storeId });
-  assert.equal(created.status, 201, created.message);
-  const invitationId = created.data!.id;
-
-  const invited = await auditRow('invitation.created', { actorUserId: owner.id, targetId: invitationId });
-  assert.equal(invited.storeId, storeId);
-  assert.deepEqual(invited.newValues, { role: 'ADMIN', storeId });
-
-  assert.equal((await cancelInvitation(invitationId)).status, 200);
-  const cancelled = await auditRow('invitation.cancelled', { actorUserId: owner.id, targetId: invitationId });
-  assert.deepEqual(cancelled.oldValues, { role: 'ADMIN', storeId });
-});
-
-test('aceptar una invitación deja una fila con el invitado como actor', async () => {
-  const email = `${TAG}-invitado@pos.test`;
-  const created = await createInvitation({ email, storeId });
-  const invitationId = created.data!.id;
-
-  const cookie = await call('/sign-up/email', { name: 'Invitado', email, password: PASSWORD });
-  const user = await db.user.findFirstOrThrow({ where: { email } });
-  userIds.push(user.id);
-  await call('/organization/accept-invitation', { invitationId }, cookie);
-
-  const row = await auditRow('invitation.accepted', { actorUserId: user.id, targetId: invitationId });
-  assert.equal(row.storeId, storeId);
-  assert.deepEqual(row.newValues, { role: 'ADMIN', storeId, invitedBy: owner.id });
 });
 
 test('cambiar el rol de un miembro suspendido también queda registrado', async () => {

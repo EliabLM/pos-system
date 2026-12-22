@@ -1,7 +1,7 @@
 import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { auth } from '@/lib/auth/better-auth';
+import { auth } from '../../../test/api-auth';
 import { updateUser } from './user.actions';
 import { ownerDb } from '../../../test/db-clients';
 

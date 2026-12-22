@@ -1,4 +1,4 @@
-import { TempUser, User } from "@/interfaces";
+import { SessionUser, TempUser } from "@/interfaces";
 
 export type LoginSlice = {
     stepIndex: number
@@ -15,8 +15,8 @@ export type UiSlice = {
 };
 
 export type AuthSlice = {
-    user: User | null;
-    setUser: (user: User | null) => void;
+    user: SessionUser | null;
+    setUser: (user: SessionUser | null) => void;
 }
 
 export type AppState = LoginSlice & AuthSlice

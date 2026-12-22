@@ -159,7 +159,7 @@ export async function ejecutar() {
       'server',
       join(ROOT, 'pos-system-server', 'node_modules', '.bin', 'tsx'),
       [join(ROOT, 'pos-system-server', 'src', 'server.ts')],
-      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}` },
+      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000' },
       join(ROOT, 'pos-system-server'),
     );
     await waitFor('server', async () => (await fetch(`http://127.0.0.1:${api}/api/v1/health`)).ok, {
@@ -172,7 +172,7 @@ export async function ejecutar() {
       'client',
       node,
       [join(ROOT, 'pos-system-client', 'node_modules', 'next', 'dist', 'bin', 'next'), 'dev', '--turbopack', '-H', '127.0.0.1', '-p', String(web)],
-      { ...common, NODE_ENV: 'development', BETTER_AUTH_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000' },
+      { ...common, NODE_ENV: 'development', API_INTERNAL_URL: `http://127.0.0.1:${api}` },
       join(ROOT, 'pos-system-client'),
     );
     await waitFor('client', async () => (await fetch(`http://127.0.0.1:${web}/auth/login`)).ok, {

@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiClientError, createApiClient } from '@pos/api-client';
+import { apiErrorMessage } from './errors';
+import { IdempotencyKeys } from './idempotency';
+import { fetchCurrentUser, userFromMe } from './current-user';
+
+const ME = {
+  user: { id: 'u-1', name: 'Dueña Inventada', email: 'duena@pos.test' },
+  organization: { id: 'o-1', name: 'Negocio Inventado' },
+  role: 'ADMIN' as const,
+  store: { id: 's-1', name: 'Tienda Centro' },
+};
+
+const problem = (status: number, detail: string) =>
+  new ApiClientError({ type: 'urn:pos-agil:problem:x', title: detail, status, detail });
+
+test('el aviso de un error de la API es su detalle en español (RFC 9457), como el mensaje de las actions', () => {
+  assert.equal(apiErrorMessage(problem(409, 'Ya existe una categoría con ese nombre')), 'Ya existe una categoría con ese nombre');
+  assert.equal(apiErrorMessage(problem(403, 'Acción no autorizada')), 'Acción no autorizada');
+});
+
+test('un fallo que no es de la API da el aviso genérico de hoy', () => {
+  assert.equal(apiErrorMessage(new TypeError('Failed to fetch')), 'Ha ocurrido un error inesperado, intente nuevamente o consulte con soporte.');
+  assert.equal(apiErrorMessage(undefined), 'Ha ocurrido un error inesperado, intente nuevamente o consulte con soporte.');
+});
+
+test('la clave de idempotencia se repite al reintentar lo mismo y cambia con otra operación o tras el éxito', () => {
+  const keys = new IdempotencyKeys();
+  const first = keys.keyFor({ amount: 1000 });
+
+  assert.equal(keys.keyFor({ amount: 1000 }), first, 'un reintento de lo mismo reusa la clave');
+  const other = keys.keyFor({ amount: 2000 });
+  assert.notEqual(other, first);
+  keys.settle();
+  assert.notEqual(keys.keyFor({ amount: 2000 }), other, 'tras el éxito, la siguiente operación es otra');
+  assert.match(first, /^[0-9a-f-]{36}$/);
+});
+
+test('el usuario de la sesión sale de /me', () => {
+  assert.deepEqual(userFromMe(ME), {
+    id: 'u-1',
+    name: 'Dueña Inventada',
+    email: 'duena@pos.test',
+    role: 'ADMIN',
+    organizationId: 'o-1',
+    storeId: 's-1',
+    organization: { id: 'o-1', name: 'Negocio Inventado' },
+    store: { id: 's-1', name: 'Tienda Centro' },
+  });
+  assert.equal(userFromMe({ ...ME, role: 'OWNER', store: null }).storeId, null);
+});
+
+function apiAnswering(status: number, body: unknown) {
+  const calls: Request[] = [];
+  const api = createApiClient({
+    baseUrl: 'https://pos.example.test',
+    fetch: async (request) => {
+      calls.push(request);
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  return { api, calls };
+}
+
+test('fetchCurrentUser: 200 trae el usuario; 401 es sin sesión; 403 es sin organización', async () => {
+  const ok = apiAnswering(200, ME);
+  assert.deepEqual(await fetchCurrentUser(ok.api), { status: 'ok', user: userFromMe(ME) });
+  assert.equal(new URL(ok.calls[0].url).pathname, '/api/v1/me');
+
+  const anonymous = apiAnswering(401, { type: 'x', title: 'No autenticado', status: 401, detail: 'No autenticado' });
+  assert.deepEqual(await fetchCurrentUser(anonymous.api), { status: 'unauthenticated' });
+
+  const forbidden = apiAnswering(403, { type: 'x', title: 'Acción no autorizada', status: 403, detail: 'Acción no autorizada' });
+  assert.deepEqual(await fetchCurrentUser(forbidden.api), { status: 'no-organization' });
+});
+
+test('fetchCurrentUser: otro error de la API se lanza para que la pantalla avise', async () => {
+  const broken = apiAnswering(500, { type: 'x', title: 'Error', status: 500, detail: 'Error interno del servidor' });
+  await assert.rejects(fetchCurrentUser(broken.api), ApiClientError);
+});

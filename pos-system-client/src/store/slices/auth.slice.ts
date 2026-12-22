@@ -1,9 +1,9 @@
 import { StateCreator } from 'zustand';
 import { AppState, AuthSlice } from '../types';
-import { User } from '@/interfaces';
+import { SessionUser } from '@/interfaces';
 
 export const createAuthSlice: StateCreator<AppState, [], [], AuthSlice> =
     (set) => ({
         user: null,
-        setUser: (user: User | null) => set({ user })
+        setUser: (user: SessionUser | null) => set({ user })
     });

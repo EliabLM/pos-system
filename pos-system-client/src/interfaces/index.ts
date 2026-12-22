@@ -21,6 +21,17 @@ export interface TempUser {
   organizationId: string;
 }
 
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'OWNER' | 'ADMIN';
+  organizationId: string;
+  storeId: string | null;
+  organization: { id: string; name: string };
+  store: { id: string; name: string } | null;
+}
+
 export interface User {
   id: string;
   organizationId: string | null;

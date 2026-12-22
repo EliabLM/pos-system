@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { auth } from '@/lib/auth/better-auth';
+import { apiSession } from '@/lib/auth/api-session';
 import { getInvitationLinkView } from '@/lib/auth/invitation-view';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +9,7 @@ import { AcceptInvitation, SignOutAndRetry } from './accept-invitation';
 export default async function InvitationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const invitation = await getInvitationLinkView(id);
-  const session = invitation ? await auth.api.getSession({ headers: await headers() }) : null;
+  const session = invitation ? await apiSession.api.getSession({ headers: await headers() }) : null;
   const sessionEmail = session?.user.email.toLowerCase() ?? null;
 
   return (

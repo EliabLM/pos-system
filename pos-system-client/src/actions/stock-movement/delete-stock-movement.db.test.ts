@@ -2,7 +2,7 @@ import { request } from '../../../test/request-headers';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
-import { auth } from '@/lib/auth/better-auth';
+import { auth } from '../../../test/api-auth';
 import { createStockMovement, deleteStockMovement, getStockMovementById } from './stock-movement.actions';
 import { ownerDb } from '../../../test/db-clients';
 

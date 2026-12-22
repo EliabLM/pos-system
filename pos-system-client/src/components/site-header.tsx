@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useStore } from '@/store';
-import { logoutUser } from '@/actions/auth';
+import { signOut } from '@/lib/auth/session';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { toast } from 'sonner';
 import { UserProfileModal } from '@/components/user-profile-modal';
@@ -36,16 +36,14 @@ export function SiteHeader() {
 
   const handleLogout = async () => {
     try {
-      const result = await logoutUser();
-
-      if (result.status === 200) {
+      if (await signOut()) {
         performLogoutCleanup(queryClient);
 
         toast.success('Sesión cerrada exitosamente');
 
         window.location.href = '/auth/login';
       } else {
-        toast.error(result.message || 'Error al cerrar sesión');
+        toast.error('Error al cerrar sesión. Por favor intente nuevamente');
       }
     } catch (error) {
       console.error('Logout error:', error);

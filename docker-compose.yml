@@ -72,13 +72,14 @@ services:
       NODE_ENV: production
       PORT: 3001
       LOG_LEVEL: info
-      # Better Auth: el mismo secreto que la web (comparten sesiones) y el
-      # origen público de la API.
+      # Better Auth, la única desde #669 (ADR 0068): la web inicia sesión por su
+      # reenvío. Origen público de la API.
       BETTER_AUTH_SECRET: ${CLIENT_AUTH_SECRET}
       BETTER_AUTH_URL: ${SERVER_AUTH_URL:-http://localhost:3001}
-      # Origen público de la web: sin bucket, la API devuelve las imágenes de
-      # producto con esta URL, como antes de #347.
+      # Origen público de la web: origen de confianza de Better Auth, decide el
+      # canal Web de la sesión y, sin bucket, la URL de las imágenes (#347).
       WEB_URL: ${CLIENT_AUTH_URL:-http://localhost:3000}
+      AUTH_SIGN_IN_MAX_ATTEMPTS: ${AUTH_SIGN_IN_MAX_ATTEMPTS:-}
       MAX_IMAGE_UPLOAD_MB: ${MAX_IMAGE_UPLOAD_MB:-5}
       # Bucket de imágenes (OCI Object Storage, #347): las cinco o ninguna. Sin
       # ellas la web sigue con el volumen y la API responde 503 al subir o servir.
@@ -127,10 +128,9 @@ services:
       # Prisma — mismo DB local, sin pooling. Migrations las aplica el server.
       DATABASE_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
       DIRECT_URL: "postgresql://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos}@db:5432/${POSTGRES_DB:-pos}?schema=public"
-      # Auth (Better Auth, #19)
-      BETTER_AUTH_SECRET: ${CLIENT_AUTH_SECRET}
-      BETTER_AUTH_URL: ${CLIENT_AUTH_URL:-http://localhost:3000}
-      HTTPS_ENABLED: "false"
+      # La web reenvía /api/* a la API por la red interna (#669, ADR 0068): el
+      # navegador solo habla con la web y la sesión es la de la API.
+      API_INTERNAL_URL: http://server:3001
       # Imágenes de producto: el bucket si hay variables S3_*; el volumen sigue
       # montado para leer lo que aún no se copió (o para todo, sin bucket).
       UPLOADS_DIR: /app/uploads
@@ -142,8 +142,6 @@ services:
       S3_BUCKET: ${S3_BUCKET:-}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      # Cuando Fase 2 exponga la API, aca ira NEXT_PUBLIC_API_URL apuntando al server.
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api/v1}
     volumes:
       - uploads:/app/uploads
     ports:
