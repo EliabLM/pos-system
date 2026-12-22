@@ -1,0 +1,7 @@
+Consulta: SELECT s.name AS vendedor, s.is_active AS activo, (s.user_id IS NOT NULL) AS con_cuenta FROM sellers s WHERE s.name LIKE 'Vendedora Verificaci%' AND NOT s.is_deleted
+
+        vendedor        | activo | con_cuenta 
+------------------------+--------+------------
+ Vendedora Verificación | t      | f
+(1 row)
+
