@@ -1,0 +1,10 @@
+Consulta: SELECT u.email, s.channel, s.ip_address, s.user_agent FROM sessions s JOIN users u ON u.id = s.user_id ORDER BY s.created_at
+
+         email          | channel |  ip_address  |                                                    user_agent                                                    
+------------------------+---------+--------------+------------------------------------------------------------------------------------------------------------------
+ propietario@pos.test   | WEB     | 127.0.0.1    | curl/8.5.0
+ propietario@pos.test   | WEB     | 127.0.0.1    | Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36
+ administrador@pos.test | WEB     | 203.0.113.50 | verificacion-669-web
+ administrador@pos.test | APP     | 127.0.0.1    | verificacion-669-app
+(4 rows)
+
