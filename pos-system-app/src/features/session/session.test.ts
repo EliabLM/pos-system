@@ -116,6 +116,7 @@ describe('cuando no puede iniciar sesión', () => {
   it.each([
     [429, undefined, 'Too many requests. Please try again later.', 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo'],
     [403, 'SIGN_IN_DENIED', 'Tu acceso fue suspendido', 'Tu acceso fue suspendido'],
+    [403, 'SIGN_IN_DENIED', 'Su organización ha sido desactivada. Por favor contacte a soporte', 'Su organización ha sido desactivada. Por favor contacte a soporte'],
     [403, 'INVALID_ORIGIN', 'Invalid origin', GENERIC],
     [500, undefined, 'No database connection', GENERIC],
   ])('ante un %i (%s) muestra un mensaje en español', async (status, code, message, shown) => {
