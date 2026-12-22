@@ -70,7 +70,8 @@ export function useTopProducts(
   organizationId?: string,
   period: 'today' | 'week' | 'month' | 'year' = 'week',
   storeId?: string | null,
-  limit: number = 10
+  limit: number = 10,
+  visible: boolean = true
 ) {
   return useQuery({
     placeholderData: keepPreviousData,
@@ -87,7 +88,7 @@ export function useTopProducts(
         )
       );
     },
-    enabled: !!organizationId,
+    enabled: !!organizationId && visible,
     ...liveQuery('dashboard'),
   });
 }
@@ -130,7 +131,8 @@ export function useBelowCost(organizationId: string, enabled: boolean) {
 export function useCashStatus(
   organizationId?: string,
   storeId?: string | null,
-  date?: string
+  date?: string,
+  visible: boolean = true
 ) {
   return useQuery({
     queryKey: ['dashboard', 'cash-status', organizationId, storeId, date],
@@ -146,7 +148,7 @@ export function useCashStatus(
         )
       );
     },
-    enabled: !!organizationId,
+    enabled: !!organizationId && visible,
     ...liveQuery('dashboard'),
   });
 }

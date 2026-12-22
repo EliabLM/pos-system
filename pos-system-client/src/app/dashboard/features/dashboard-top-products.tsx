@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import { useStore } from '@/store';
 import { useTopProducts } from '@/hooks/useDashboard';
+import { useNearViewport } from '@/hooks/useNearViewport';
 import {
   PeriodSelector,
   type PeriodValue,
@@ -119,20 +120,23 @@ export function DashboardTopProducts({ selectedStoreId }: DashboardTopProductsPr
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
   const apiPeriod = mapPeriodToApiPeriod(period);
+  const { ref, seen } = useNearViewport();
   const {
     data: topProducts,
-    isLoading,
+    isLoading: isQueryLoading,
     isFetching,
     error,
   } = useTopProducts(
     organizationId,
     apiPeriod,
     storeId,
-    10
+    10,
+    seen
   );
+  const isLoading = isQueryLoading || !seen;
 
   return (
-    <Card>
+    <Card ref={ref}>
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>

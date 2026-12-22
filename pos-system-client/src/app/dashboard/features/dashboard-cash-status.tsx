@@ -14,6 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { useStore } from '@/store';
 import { useCashStatus } from '@/hooks/useDashboard';
+import { useNearViewport } from '@/hooks/useNearViewport';
 import {
   Card,
   CardContent,
@@ -153,11 +154,13 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
 
   const storeId = user?.role === 'ADMIN' ? user?.storeId : selectedStoreId;
 
+  const { ref, seen } = useNearViewport();
   const {
     data: cashStatusData,
-    isLoading,
+    isLoading: isQueryLoading,
     error,
-  } = useCashStatus(organizationId, storeId, selectedDate);
+  } = useCashStatus(organizationId, storeId, selectedDate, seen);
+  const isLoading = isQueryLoading || !seen;
 
   const totalAmount =
     cashStatusData?.reduce((sum, method) => sum + method.totalAmount, 0) || 0;
@@ -176,7 +179,7 @@ export function DashboardCashStatus({ selectedStoreId }: DashboardCashStatusProp
     totalTransactions > 0 ? totalAmount / totalTransactions : 0;
 
   return (
-    <Card>
+    <Card ref={ref}>
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
