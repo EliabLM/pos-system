@@ -9,7 +9,6 @@ import {
   IconChartPie,
   IconChartBar,
 } from '@tabler/icons-react';
-import { format } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -30,7 +29,6 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useInventoryValuationReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 
 const CHART_COLORS = [
   '#3b82f6',
@@ -48,7 +46,7 @@ const CHART_COLORS = [
 export default function InventoryValuationReportPage(): React.ReactElement {
   const { data: reportData, isLoading, isPlaceholderData, error } = useInventoryValuationReport();
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryValuation'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -84,26 +82,9 @@ export default function InventoryValuationReportPage(): React.ReactElement {
 
   const nameAxis = useNameAxis(brandChartData.length);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'inventoryValuation'> => ({
-      producto: item.productName,
-      sku: item.sku,
-      stock_actual: item.currentStock,
-      costo_promedio: formatCurrency(item.costPrice),
-      valor_total: formatCurrency(item.totalValue),
-      categoria: item.category || 'Sin Categoría',
-      marca: item.brand || 'Sin Marca',
-    }));
-  }, [reportData]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `valoracion-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Valoración',
-      columns: REPORT_COLUMNS.inventoryValuation,
-      includeHeaders: true,
-    }, { report: 'inventory.valuation' });
+    exportToExcel({ report: 'inventory.valuation' });
   };
 
   return (

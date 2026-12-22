@@ -7,7 +7,7 @@ import {
   IconReceipt,
   IconChartPie,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Cell,
   Pie,
@@ -32,7 +32,6 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useSalesByPayment } from '@/hooks/useSalesReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { paymentTypeLabel } from '@/lib/labels';
 
@@ -58,7 +57,7 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'salesByPayment'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -93,24 +92,9 @@ export default function SalesByPaymentReportPage(): React.ReactElement {
     };
   }, [paymentMethods]);
 
-  const excelData = useMemo(() => {
-    if (!paymentMethods) return [];
-    return paymentMethods.map((pm): ReportRow<'salesByPayment'> => ({
-      metodo: pm.paymentMethodName,
-      tipo: paymentTypeLabel(pm.paymentType),
-      transacciones: pm.transactionCount,
-      monto: formatCurrency(pm.totalAmount),
-      ticketPromedio: formatCurrency(pm.averageTicket),
-      porcentaje: `${pm.percentage.toFixed(2)}%`,
-    }));
-  }, [paymentMethods]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `ventas-por-pago-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Ventas por Método de Pago',
-      columns: REPORT_COLUMNS.salesByPayment,
-    }, { report: 'sales.by_payment_method', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'sales.by_payment_method', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

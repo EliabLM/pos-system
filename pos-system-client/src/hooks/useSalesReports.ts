@@ -1,13 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useStore } from '@/store';
+import { shown } from '@/hooks/reportRequest';
 import {
   getSalesReport,
   getSalesByProduct,
   getSalesByCategory,
   getSalesByPayment,
   getSalesBySeller,
-} from '@/actions/reports';
+} from '@/lib/api/report-requests';
 import {
   SalesReportFilters,
 } from '@/interfaces/reports';
@@ -21,14 +21,7 @@ export function useSalesReport(
   return useQuery({
     queryKey: ['reports', 'sales', 'detailed', organizationId, filters],
     queryFn: async () => {
-      const response = await getSalesReport(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getSalesReport(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -50,14 +43,7 @@ export function useSalesByProduct(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'sales', 'by-product', organizationId, filters],
     queryFn: async () => {
-      const response = await getSalesByProduct(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getSalesByProduct(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -79,14 +65,7 @@ export function useSalesByCategory(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'sales', 'by-category', organizationId, filters],
     queryFn: async () => {
-      const response = await getSalesByCategory(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getSalesByCategory(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -108,14 +87,7 @@ export function useSalesByPayment(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'sales', 'by-payment', organizationId, filters],
     queryFn: async () => {
-      const response = await getSalesByPayment(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getSalesByPayment(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -137,14 +109,7 @@ export function useSalesBySeller(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'sales', 'by-seller', organizationId, filters],
     queryFn: async () => {
-      const response = await getSalesBySeller(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getSalesBySeller(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&

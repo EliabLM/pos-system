@@ -7,7 +7,7 @@ import {
   IconChartPie,
   IconChartBar,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -38,7 +38,6 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useCustomerSegments, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import type { DateRangeFilter } from '@/interfaces/reports';
 
 const COLORS = [
@@ -66,7 +65,7 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     dateRange,
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'customersSegments'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -102,23 +101,9 @@ export default function CustomerSegmentsReportPage(): React.ReactElement {
     };
   }, [segments]);
 
-  const excelData = useMemo(() => {
-    if (!segments) return [];
-    return segments.map((segment): ReportRow<'customersSegments'> => ({
-      segmento: segment.segment,
-      clientes: segment.customerCount,
-      ingresos: formatCurrency(segment.totalRevenue),
-      promedio_gastado: formatCurrency(segment.averageSpent),
-      porcentaje: `${segment.percentage.toFixed(2)}%`,
-    }));
-  }, [segments]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `segmentos-clientes-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Segmentos de Clientes',
-      columns: REPORT_COLUMNS.customersSegments,
-    }, { report: 'customers.segments', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'customers.segments', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   const isLoading = isLoadingSegments || isLoadingSummary;

@@ -9,7 +9,6 @@ import {
   IconChartBar,
   IconBoxOff,
 } from '@tabler/icons-react';
-import { format } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -26,12 +25,11 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { useStockStatusReport } from '@/hooks/useInventoryReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 
 export default function StockStatusReportPage(): React.ReactElement {
   const { data: reportData, isLoading, isPlaceholderData, error } = useStockStatusReport();
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'inventoryStockStatus'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('es-CO', {
@@ -73,29 +71,9 @@ export default function StockStatusReportPage(): React.ReactElement {
 
   const nameAxis = useNameAxis(chartData.length);
 
-  const excelData = useMemo(() => {
-    if (!reportData?.data) return [];
-    return reportData.data.map((item): ReportRow<'inventoryStockStatus'> => ({
-      producto: item.productName,
-      sku: item.sku,
-      unidad: item.unitMeasure || '-',
-      stock_actual: item.currentStock,
-      stock_minimo: item.minStock,
-      costo: formatCurrency(item.costPrice),
-      valor_stock: formatCurrency(item.stockValue),
-      estado: item.status === 'OUT' ? 'Agotado' : item.status === 'LOW' ? 'Bajo Stock' : 'Normal',
-      categoria: item.category || 'Sin Categoría',
-      marca: item.brand || 'Sin Marca',
-    }));
-  }, [reportData]);
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `estado-inventario-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Estado Inventario',
-      columns: REPORT_COLUMNS.inventoryStockStatus,
-      includeHeaders: true,
-    }, { report: 'inventory.stock_status' });
+    exportToExcel({ report: 'inventory.stock_status' });
   };
 
   return (

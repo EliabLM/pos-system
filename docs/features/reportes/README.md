@@ -17,22 +17,21 @@ asistente dan lo mismo:
 | `@pos/core/inventory-reports` | Estado del stock, valorización, rotación y movimientos (#360). |
 | `@pos/core/customer-reports` | Los 6 reportes de clientes (#361), igual: casos de uso solo del propietario. |
 
-La web los llama desde sus server actions (`pos-system-client/src/actions/reports/`)
-y la API desde `pos-system-server/src/reports/`. La web exporta a Excel en el navegador
-([ADR 0039](../../adr/0039-los-reportes-se-exportan-en-el-navegador.md)); la API arma el
-Excel en el servidor ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-servidor.md), #631).
-No hay exportación a PDF.
+La API los sirve desde `pos-system-server/src/reports/` y la web los pide con `@pos/api-client`
+(`pos-system-client/src/lib/api/report-requests.ts`, #678). El Excel lo arma la API en el
+servidor y la web lo descarga ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-servidor.md),
+#631 y #678). No hay exportación a PDF.
 
 ## Exportar a Excel deja su registro (#601)
 
 Cada exportación a Excel de uno de los 15 reportes que la tienen queda en la
 [Bitácora](../auditoria/README.md) como `report.exported`, con el reporte y sus filtros
 (`from`, `to`, `storeId` y, en el detallado, `period`). El archivo se arma solo si el
-registro se confirma: la web llama primero a `recordReportExport` (que escribe por
-`exportReport` de `@pos/core/report-exports`, en una transacción) y solo con su 201 arma
-y descarga el Excel; si el registro falla, avisa y no hay archivo. Por la API, un cliente
-que exporte llama antes a `POST /api/v1/reports/exports` (con `Idempotency-Key`) y arma
-el archivo solo con su 201. Los códigos de los reportes están en
+registro se confirma. Desde #631 el endpoint `/export` de cada reporte registra y arma el
+archivo en la misma operación (por `exportReport` de `@pos/core/report-exports`); la web
+lo descarga sin registrar aparte (#678), y si el registro falla, avisa y no hay archivo.
+`POST /api/v1/reports/exports` (con `Idempotency-Key`) queda para quien arma el archivo
+por su cuenta. Los códigos de los reportes están en
 `@pos/core/report-export`.
 
 ## El Excel que arma la API (#631)
@@ -192,9 +191,9 @@ Reglas:
 
 El dashboard es de **cualquier miembro**. El propietario ve todas las tiendas o la que
 elija con `storeId`; el administrador recibe siempre la suya, pida la que pida, y sin
-tienda asignada recibe 403. El cálculo está en `@pos/core/dashboard`, que llaman las
-server actions de la web (`pos-system-client/src/actions/dashboard/`) y la API
-(`pos-system-server/src/dashboard/`).
+tienda asignada recibe 403. El cálculo está en `@pos/core/dashboard`, que llama la API
+(`pos-system-server/src/dashboard/`); la web la pide con `@pos/api-client`
+(`pos-system-client/src/lib/api/dashboard.ts`, #678).
 
 | Endpoint | Qué da | Filtros propios |
 |----------|--------|-----------------|

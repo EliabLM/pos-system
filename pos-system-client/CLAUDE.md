@@ -332,7 +332,6 @@ The following server action modules are available:
 - `auth` - Login, register, logout, password reset, email verification, token refresh, get current user
 - `customer` - Customer management
 - `stock-movement` - Inventory movement tracking
-- `dashboard` - Dashboard analytics (KPIs, sales by period, cash status, top products, stock alerts)
 
 ### Shared Prisma Instance
 
@@ -386,7 +385,7 @@ All hooks use TanStack Query (React Query) for data fetching and mutations:
 - `useShifts` - Shifts (current, options, history, report, open, count, close, retiros and ingresos) through the API with an `Idempotency-Key` per money write (`src/lib/api/shifts.ts`)
 - `usePendingSales` - Ventas pendientes de aprobación: send, withdraw, approve and reject through the API (`src/lib/api/pending-sales.ts`)
 - `useStockMovement` - Inventory tracking
-- `useDashboard` - Dashboard analytics (KPIs, sales data, top products, stock alerts)
+- `useDashboard`, `useSalesReports`, `useFinancialReports`, `useInventoryReports`, `useCustomerReports`, `useExport` - Dashboard and reports through the API (`src/lib/api/dashboard.ts`, `reports.ts`); the Excel comes from the API
 - `use-mobile` - Responsive breakpoint detection
 
 Pattern:
@@ -551,12 +550,7 @@ The main dashboard page includes:
 - **Cash Status**: Current cash position
 - **Period Selector**: Filter data by week, month, or year
 
-Dashboard actions available in `src/actions/dashboard/`:
-- `getKpis` - Fetch key performance indicators
-- `getSalesByPeriod` - Get sales data filtered by period
-- `getTopProducts` - Retrieve best-selling products
-- `getStockAlerts` - Get low stock warnings
-- `getCashStatus` - Current cash position
+The dashboard and the 15 reports read the API (`src/lib/api/dashboard.ts`, `reports.ts`, `report-requests.ts`; hooks `useDashboard` and `use*Reports`). Each report's Excel is downloaded from the API's `/export` endpoint (`src/lib/api/report-download.ts`, `useExport`); the web builds no workbook.
 
 ## Data Models Overview
 

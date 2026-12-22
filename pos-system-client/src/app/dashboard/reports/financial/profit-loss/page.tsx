@@ -12,7 +12,7 @@ import {
   IconArrowUp,
   IconReceipt,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   CartesianGrid,
   ResponsiveContainer,
@@ -28,10 +28,9 @@ import { ReportHeader } from '@/app/dashboard/reports/components/report-header';
 import { ReportFilters } from '@/app/dashboard/reports/components/report-filters';
 import { useProfitLossReport } from '@/hooks/useFinancialReports';
 import { useExport } from '@/hooks/useExport';
-import { REPORT_COLUMNS, type ReportRow } from '@pos/core/report-columns';
 import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/name-axis';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
-import { formatProfitLossMoney, profitLossExcelRows } from './profit-loss-excel';
+import { formatProfitLossMoney } from './profit-loss-money';
 import { ProfitLossTrendChart } from './profit-loss-trend';
 
 const STORE_NOTE = 'No incluye los gastos generales del negocio';
@@ -50,7 +49,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
     endDate: dateRange.endDate.toISOString(),
   });
 
-  const { exportToExcel, isExporting } = useExport<ReportRow<'financialProfitLoss'>>();
+  const { exportToExcel, isExporting } = useExport();
 
   const formatCurrency = formatProfitLossMoney;
   const expensesByCategory = reportData?.summary.expensesByCategory ?? [];
@@ -70,18 +69,9 @@ export default function ProfitLossReportPage(): React.ReactElement {
     }));
   }, [reportData]);
 
-  const excelData = useMemo(
-    (): ReportRow<'financialProfitLoss'>[] => (reportData ? profitLossExcelRows(reportData) : []),
-    [reportData]
-  );
 
   const handleExportExcel = (): void => {
-    exportToExcel(excelData, {
-      filename: `estado-resultados-${format(new Date(), 'yyyy-MM-dd')}`,
-      sheetName: 'Estado de Resultados',
-      columns: REPORT_COLUMNS.financialProfitLoss,
-      includeHeaders: true,
-    }, { report: 'financial.profit_loss', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
+    exportToExcel({ report: 'financial.profit_loss', storeId, startDate: dateRange.startDate, endDate: dateRange.endDate });
   };
 
   return (

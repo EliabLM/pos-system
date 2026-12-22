@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useStore } from '@/store';
+import { shown } from '@/hooks/reportRequest';
 import {
   getCustomerSummary,
   getTopCustomers,
@@ -8,7 +8,7 @@ import {
   getCustomerRetention,
   getCohortAnalysis,
   getCustomerActivitySegments,
-} from '@/actions/reports';
+} from '@/lib/api/report-requests';
 import {
   CustomerReportFilters,
 } from '@/interfaces/reports';
@@ -23,14 +23,7 @@ export function useCustomerSummary(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'summary', organizationId, filters],
     queryFn: async () => {
-      const response = await getCustomerSummary(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getCustomerSummary(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -52,14 +45,7 @@ export function useTopCustomers(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'top', organizationId, filters],
     queryFn: async () => {
-      const response = await getTopCustomers(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getTopCustomers(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -81,14 +67,7 @@ export function useCustomerSegments(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'segments', organizationId, filters],
     queryFn: async () => {
-      const response = await getCustomerSegments(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getCustomerSegments(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -109,14 +88,7 @@ export function useCustomerRetention(
   return useQuery({
     queryKey: ['reports', 'customers', 'retention', organizationId, filters],
     queryFn: async () => {
-      const response = await getCustomerRetention(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getCustomerRetention(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -138,14 +110,7 @@ export function useCohortAnalysis(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'cohort', organizationId, filters],
     queryFn: async () => {
-      const response = await getCohortAnalysis(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getCohortAnalysis(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
@@ -167,14 +132,7 @@ export function useCustomerActivitySegments(
     placeholderData: keepPreviousData,
     queryKey: ['reports', 'customers', 'activity-segments', organizationId, filters],
     queryFn: async () => {
-      const response = await getCustomerActivitySegments(filters);
-
-      if (response.status !== 200 || !response.data) {
-        toast.error(response.message);
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return shown(() => getCustomerActivitySegments(filters));
     },
     enabled: enabled && Boolean(
       organizationId &&
