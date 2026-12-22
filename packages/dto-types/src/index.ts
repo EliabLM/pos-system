@@ -3867,6 +3867,8 @@ export interface components {
                 quantity: number;
                 /** @description Solo el propietario cambia el precio; el administrador vende a precio de lista y otro precio es 403 */
                 unitPrice?: number;
+                /** @description Unidad de medida en que se vende la línea, si se quiere guardar */
+                unitMeasureId?: string | null;
             }[];
             /** @default [] */
             payments: {

@@ -26,7 +26,16 @@ import { saleRequestFields } from './sales.route.js';
 
 const pendingSaleRequest = component(
   'CreatePendingSaleRequest',
-  saleRequestFields.omit({ saleDate: true }),
+  saleRequestFields.omit({ saleDate: true }).extend({
+    items: z
+      .array(
+        saleRequestFields.shape.items.element.extend({
+          unitMeasureId: z.uuid().nullish().describe('Unidad de medida en que se vende la línea, si se quiere guardar'),
+        }),
+      )
+      .min(1, 'La venta debe tener al menos un artículo')
+      .max(500),
+  }),
   'La misma venta que `POST /sales`, sin fecha: queda pendiente hasta que el propietario la apruebe',
 );
 

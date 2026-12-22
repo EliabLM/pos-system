@@ -176,6 +176,24 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
     expect(res.body).toMatchObject({ saleStatus: 'CREDIT', dueDate: '2027-01-15', total: 12_000 });
   });
 
+  it('guarda la unidad de medida de cada línea, como la venta de la web', async () => {
+    const { cashier } = await cashierWithShift(alpha, 'alfa-unidad');
+    const unit = await db.unitMeasure.create({
+      data: { organizationId: alpha.organization.id, name: 'Libra', abbreviation: 'lb' },
+    });
+    const res = await send(
+      cashier,
+      shortSale(alphaShop, {
+        items: [{ productId: alphaShop.scarce.id, quantity: 3, unitMeasureId: unit.id }],
+        payments: [{ paymentMethodId: alphaShop.cash, amount: 9_000 }],
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    const saved = await db.pendingSaleItem.findMany({ where: { pendingSaleId: res.body.id } });
+    expect(saved.map((item) => item.unitMeasureId)).toEqual([unit.id]);
+  });
+
   it('un campo desconocido, en el cuerpo, en un ítem o en un pago, responde 422 y no deja nada pendiente', async () => {
     const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-campo-de-mas');
     const { items, payments } = shortSale(alphaShop);
