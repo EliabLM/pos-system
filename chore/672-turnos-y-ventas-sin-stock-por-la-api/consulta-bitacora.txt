@@ -1,0 +1,13 @@
+Consulta: SELECT metadata->>'event' AS evento, metadata->>'channel' AS canal FROM audit_logs WHERE metadata->>'event' IN ('shift.opened','cash_movement.created','shift.counted','shift.closed','sale.approval_requested','sale.approval_cancelled') ORDER BY created_at
+
+         evento          | canal 
+-------------------------+-------
+ shift.opened            | WEB
+ cash_movement.created   | WEB
+ sale.approval_requested | WEB
+ shift.counted           | WEB
+ sale.approval_cancelled | WEB
+ shift.closed            | WEB
+ sale.approval_requested | WEB
+(7 rows)
+
