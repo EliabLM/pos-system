@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SaleStatus } from '@pos/core/prisma/browser';
-import { parseLocalDateStart, parseLocalDateEnd } from '@/lib/date-utils';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -57,8 +56,8 @@ export const SaleList = () => {
     status: filters.status,
     storeId: filters.storeId,
     customerId: filters.customerId,
-    dateFrom: filters.dateFrom ? parseLocalDateStart(filters.dateFrom) : undefined,
-    dateTo: filters.dateTo ? parseLocalDateEnd(filters.dateTo) : undefined,
+    dateFrom: filters.dateFrom,
+    dateTo: filters.dateTo,
     minAmount: filters.minTotal,
     maxAmount: filters.maxTotal,
   };

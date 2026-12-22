@@ -63,7 +63,7 @@ test('P0 venta: sesión A con tienda de B se rechaza y no escribe ventas ni stoc
   await loginUI(page, OWNER);
   await fillSaleOfProductA(page, String(product.salePrice.toNumber()));
   let tampered = 0;
-  await page.route('**/dashboard/sales/new', async (route) => {
+  await page.route('**/api/v1/sales', async (route) => {
     const request = route.request();
     const body = request.postData() ?? '';
     if (request.method() !== 'POST' || !body.includes(storeA.id)) return route.continue();

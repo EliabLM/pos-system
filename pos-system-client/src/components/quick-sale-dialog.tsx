@@ -310,7 +310,6 @@ export function QuickSaleDialog({
           storeId: data.storeId,
           sellerId,
           customerId: null,
-          saleDate: new Date(),
           status: 'PAID' as const,
           dueDate: null,
           notes: 'Venta rápida',

@@ -24,7 +24,6 @@ const actorMock = `
   export const actorErrorResponse = (error) => { throw error; };`;
 
 const entry = `
-  export * as sale from '@/actions/sale/sale.actions';
   export * as purchase from '@/actions/purchase/purchase.actions';
   export * as stock from '@/actions/stock-movement/stock-movement.actions';
   export * as customer from '@/actions/customer/customer.actions';
@@ -71,11 +70,6 @@ const [ctx] = await prisma.$queryRaw`
   JOIN stores s ON s.id = cr.store_id
   WHERE u.email = 'propietario@pos.test' LIMIT 1`;
 globalThis.__benchActor = { userId: ctx.userId, organizationId: ctx.organizationId, role: 'OWNER', storeId: null };
-const products = await prisma.product.findMany({
-  where: { organizationId: ctx.organizationId, sku: { startsWith: 'PERF-' } },
-  select: { id: true },
-  take: 10,
-});
 
 const today = new Date().toISOString().slice(0, 10);
 const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
@@ -83,7 +77,6 @@ const year = { dateRange: { startDate: yearAgo, endDate: today }, period: 'month
 const fin = { startDate: yearAgo, endDate: today };
 
 const cases = {
-  'Listado ventas (pág. 1)': () => m.sale.getSales(undefined, false, { page: 1, limit: 50 }),
   'Listado compras (pág. 1)': () => m.purchase.getPurchases(undefined, false, { page: 1, limit: 50 }),
   'Listado movimientos (pág. 1)': () => m.stock.getStockMovements(undefined, { page: 1, limit: 50 }),
   'Listado clientes (pág. 1)': () => m.customer.getCustomers(undefined, false, { page: 1, limit: 50 }),
@@ -106,11 +99,6 @@ const cases = {
   'Pérdidas y ganancias (1 año)': () => m.reports.getProfitLossReport(fin),
   'Rentabilidad (1 año)': () => m.reports.getProfitabilityReport(fin),
   'Flujo de caja (1 año)': () => m.reports.getCashFlowReport(fin),
-  'Crear venta de 10 ítems': () =>
-    m.sale.createSale({
-      saleData: { storeId: ctx.storeId, sellerId: ctx.sellerId, status: 'PAID' },
-      saleItems: products.map((p) => ({ productId: p.id, quantity: 1 })),
-    }),
 };
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];

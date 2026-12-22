@@ -69,40 +69,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Sale } from '@pos/core/prisma/browser';
-import type { Serialized } from '@/interfaces';
+import type { SaleSummary } from '@pos/dto-types';
 import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
-
-type SaleWithRelations = Serialized<Sale> & {
-  overdue: boolean;
-  pendingSale?: { id: string } | null;
-  user?: {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-  };
-  seller?: {
-    id: string;
-    name: string;
-  };
-  store?: {
-    id: string;
-    name: string;
-  };
-  customer?: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  } | null;
-  saleItems?: unknown[];
-  salePayments?: unknown[];
-  _count?: {
-    saleItems: number;
-    salePayments: number;
-  };
-};
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -144,7 +113,7 @@ const getStatusBadge = (status: string) => {
   }
 };
 
-const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
+const getColumns = (): AppColumnDef<SaleSummary>[] => {
   return [
     {
       id: 'select',
@@ -184,7 +153,7 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
           <div className="flex flex-col">
             <span className="font-medium">{sale.saleNumber}</span>
             <span className="text-xs text-muted-foreground">
-              {sale.store?.name}
+              {sale.store.name}
             </span>
           </div>
         );
@@ -199,9 +168,9 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
 
         return (
           <div className="flex flex-col">
-            <span className="font-medium">{sale.seller?.name}</span>
+            <span className="font-medium">{sale.seller.name}</span>
             <span className="text-xs text-muted-foreground">
-              Registró: {sale.user?.name}
+              Registró: {sale.createdBy.name}
             </span>
           </div>
         );
@@ -213,7 +182,7 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
       enableHiding: true,
       cell: ({ row }) => {
         const total = Number(row.original.total);
-        const itemsCount = row.original._count?.saleItems || 0;
+        const itemsCount = row.original.itemsCount;
 
         return (
           <div className="flex flex-col">
@@ -274,7 +243,7 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
               {statusData.icon}
               {statusData.label}
             </Badge>
-            {row.original.pendingSale && (
+            {row.original.approvedWithoutStock && (
               <Badge variant="outline" className="text-muted-foreground px-1.5">
                 Aprobada sin stock
               </Badge>
@@ -299,7 +268,7 @@ const getColumns = (): AppColumnDef<SaleWithRelations>[] => {
   ];
 };
 
-function DraggableRow({ row }: { row: AppRow<SaleWithRelations> }) {
+function DraggableRow({ row }: { row: AppRow<SaleSummary> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id ?? 0,
   });
@@ -336,7 +305,7 @@ export function DataTable({
   loadingMore,
   onLoadMore,
 }: {
-  data: SaleWithRelations[];
+  data: SaleSummary[];
   loading: boolean;
   filtered?: boolean;
   filtersKey: string;
