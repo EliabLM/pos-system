@@ -1,0 +1,12 @@
+Consulta: SELECT a.created_at, a.action, a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal FROM audit_logs a WHERE a.metadata->>'event' IN ('store.created','store.updated','cash_register.created') ORDER BY a.sequence DESC LIMIT 6
+
+         created_at         | action |        evento         | canal 
+----------------------------+--------+-----------------------+-------
+ 2026-12-22 06:22:29.386-05 | CREATE | cash_register.created | WEB
+ 2026-12-22 06:22:17.942-05 | UPDATE | store.updated         | WEB
+ 2026-12-22 06:11:53.727-05 | CREATE | cash_register.created | WEB
+ 2026-12-22 06:11:53.722-05 | CREATE | store.created         | WEB
+ 2026-12-22 06:02:11.805-05 | UPDATE | store.updated         | WEB
+ 2026-12-22 06:02:07.307-05 | CREATE | cash_register.created | WEB
+(6 rows)
+
