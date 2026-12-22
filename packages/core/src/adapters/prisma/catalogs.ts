@@ -272,13 +272,15 @@ const emptyPage = <Item>(): Page<Item> => ({ data: [], nextCursor: null });
 export async function listStores(
   db: CatalogDb,
   actor: Actor,
-  filters: CatalogFilters,
+  { includeDeleted = false, ...filters }: CatalogFilters & { includeDeleted?: boolean | undefined },
   page: PageRequest,
 ): Promise<Page<StoreListItem>> {
   if (!isOwner(actor) && !actor.storeId) return emptyPage();
+  const { isDeleted, ...where } = baseWhere(actor, filters);
+  const scope = isOwner(actor) && includeDeleted ? where : { ...where, isDeleted };
   const rows = await db.store.findMany({
     where: {
-      AND: [baseWhere(actor, filters), afterCursor(page.cursor), isOwner(actor) ? {} : { id: actor.storeId ?? '' }],
+      AND: [scope, afterCursor(page.cursor), isOwner(actor) ? {} : { id: actor.storeId ?? '' }],
     },
     select: storeSelect,
     orderBy: [...byName],
