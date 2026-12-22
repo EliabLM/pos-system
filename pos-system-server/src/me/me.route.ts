@@ -1,5 +1,6 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
+import { ActorError } from '@pos/core/actor-error';
 import type { ActorResolver } from '@pos/core/actor';
 import { getActorProfile } from '@pos/core/actor-profile';
 import { defineRoute } from '../contract/route.js';
@@ -29,4 +30,42 @@ export const createMeRoute = (actors: ActorResolver) =>
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     return { status: 200, body: await getActorProfile(actor) };
+  });
+
+const access = component(
+  'MeAccess',
+  z.discriminatedUnion('state', [
+    z.object({ state: z.literal('member'), role: z.enum(['OWNER', 'ADMIN']) }),
+    z.object({ state: z.literal('onboarding') }),
+    z.object({
+      state: z.literal('blocked'),
+      reason: z.enum(['organizacion-desactivada', 'membresia-suspendida']),
+    }),
+  ]),
+);
+
+export const createMeAccessRoute = (actors: ActorResolver) =>
+  defineRoute({
+    method: 'get',
+    path: '/me/access',
+    operationId: 'getMeAccess',
+    tag: 'Cuenta',
+    summary: 'Dónde debe entrar quien tiene sesión: al sistema, al alta del negocio o bloqueado',
+    access: 'session',
+    responses: { 200: { description: 'El acceso de la persona de la sesión', schema: access } },
+  }).handle(async (req) => {
+    const headers = fromNodeHeaders(req.headers);
+    try {
+      const actor = await actors.requireActor(headers);
+      return { status: 200, body: { state: 'member' as const, role: actor.role } };
+    } catch (error) {
+      if (!(error instanceof ActorError) || error.code !== 'FORBIDDEN') throw error;
+    }
+    try {
+      await actors.requireOnboardingUser(headers);
+      return { status: 200, body: { state: 'onboarding' as const } };
+    } catch (error) {
+      if (!(error instanceof ActorError) || error.code !== 'FORBIDDEN') throw error;
+    }
+    return { status: 200, body: { state: 'blocked' as const, reason: await actors.blockedMembershipReason(headers) } };
   });

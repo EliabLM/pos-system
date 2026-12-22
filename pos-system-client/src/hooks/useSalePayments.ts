@@ -3,7 +3,7 @@ import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
 import { callSalesApi as call, toUpdateSalePaymentRequest } from '@/lib/api/sales';
 import { useStore } from '@/store';
-import type { SalePaymentInput, UpdateSalePaymentInput } from '@/actions/sale/sale.schemas';
+import type { SalePaymentInput, UpdateSalePaymentInput } from '@/lib/schemas/sale.schemas';
 
 interface AddSalePaymentParams {
   saleId: string;

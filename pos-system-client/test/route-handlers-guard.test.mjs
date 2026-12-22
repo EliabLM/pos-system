@@ -17,7 +17,7 @@ const PUBLIC = {
     GET: 'liveness para Docker/Coolify: solo dice que el proceso responde, sin datos',
   },
   'api/ready/route.ts': {
-    GET: 'readiness para Docker/Coolify: SELECT 1 y 200/503, sin datos de negocio',
+    GET: 'readiness para Docker/Coolify: pregunta a la API si está lista y responde 200/503, sin datos de negocio',
   },
 };
 

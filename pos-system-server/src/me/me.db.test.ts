@@ -147,4 +147,55 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
     const logins = { actorUserId: beta.admin.id, organizationId: beta.organization.id, action: 'LOGIN' as const };
     expect(await fixtures.db.auditLog.count({ where: { ...logins, ipAddress: ip } })).toBe(1);
   });
+
+  describe('GET /api/v1/me/access', () => {
+    const access = (cookie?: string) => {
+      const req = request(app).get('/api/v1/me/access');
+      return cookie ? req.set('cookie', cookie) : req;
+    };
+
+    it('un miembro entra al sistema con su rol', async () => {
+      for (const [member, role] of [
+        [alpha.owner, 'OWNER'],
+        [alpha.admin, 'ADMIN'],
+      ] as const) {
+        const res = await access(await signIn(app, member.email));
+
+        expect(res.status).toBe(200);
+        assertMatchesContract(contract, res, 'get', '/api/v1/me/access');
+        expect(res.body).toEqual({ state: 'member', role });
+      }
+    });
+
+    it('quien aún no tiene negocio va al alta', async () => {
+      const user = await fixtures.createUser('acceso-sin-negocio');
+
+      const res = await access(await signIn(app, user.email));
+
+      expect(res.status).toBe(200);
+      assertMatchesContract(contract, res, 'get', '/api/v1/me/access');
+      expect(res.body).toEqual({ state: 'onboarding' });
+    });
+
+    it('una membresía suspendida o una organización desactivada quedan bloqueadas con su motivo', async () => {
+      const tenant = await fixtures.createTenant('acceso-bloqueado');
+      const cookie = await signIn(app, tenant.admin.email);
+
+      await fixtures.db.membership.updateMany({ where: { userId: tenant.admin.id }, data: { status: 'REVOKED' } });
+      const suspended = await access(cookie);
+      assertMatchesContract(contract, suspended, 'get', '/api/v1/me/access');
+      expect(suspended.body).toEqual({ state: 'blocked', reason: 'membresia-suspendida' });
+
+      await fixtures.db.organization.update({ where: { id: tenant.organization.id }, data: { isActive: false } });
+      expect((await access(cookie)).body).toEqual({ state: 'blocked', reason: 'organizacion-desactivada' });
+    });
+
+    it('sin sesión responde 401 en formato RFC 9457', async () => {
+      const res = await access();
+
+      expect(res.status).toBe(401);
+      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+      assertMatchesContract(contract, res, 'get', '/api/v1/me/access');
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SEARCH_MAX_LENGTH } from '../../lib/search-limit';
+import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 const id = z.string().regex(/^[0-9a-f-]{36}$/i, 'ID inválido');
 const money = z

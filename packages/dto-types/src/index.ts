@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dónde debe entrar quien tiene sesión: al sistema, al alta del negocio o bloqueado */
+        get: operations["getMeAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations": {
         parameters: {
             query?: never;
@@ -3019,6 +3036,20 @@ export interface components {
                 name: string;
             } | null;
         };
+        MeAccess: {
+            /** @constant */
+            state: "member";
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN";
+        } | {
+            /** @constant */
+            state: "onboarding";
+        } | {
+            /** @constant */
+            state: "blocked";
+            /** @enum {string} */
+            reason: "organizacion-desactivada" | "membresia-suspendida";
+        };
         CreateOrganizationRequest: {
             name: string;
             /** @description Se guarda sin puntos ni espacios: `900.123.456-7` queda `900123456-7` */
@@ -4941,6 +4972,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMeAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El acceso de la persona de la sesión */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeAccess"];
                 };
             };
             /** @description No autenticado */
@@ -17095,6 +17182,7 @@ export type Invitation = components['schemas']['Invitation'];
 export type InvitationList = components['schemas']['InvitationList'];
 export type InvitationPreview = components['schemas']['InvitationPreview'];
 export type Me = components['schemas']['Me'];
+export type MeAccess = components['schemas']['MeAccess'];
 export type Member = components['schemas']['Member'];
 export type MemberPage = components['schemas']['MemberPage'];
 export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];

@@ -1,16 +1,15 @@
 # Las pruebas guardián leen el código de la web
 
 > **Fecha:** 2026-12-12 · **Estado:** Aceptada. Escrita en la limpieza de comentarios (#436, spec #424).
-> **Aplica a:** `pos-system-client/test/*-guard.test.mjs`.
+> **Aplica a:** `pos-system-client/test/*-guard.test.mjs`. Revisada en #680: la guardián de actions pasó a vigilar que la web no tenga base de datos y se borró la de stock.
 
 Algunas reglas no las ve ni el tipo ni una prueba de comportamiento: una action nueva que no pide sesión funciona perfecto. Las pruebas guardián leen el código fuente y fallan cuando alguien se salta la regla. Sus excepciones están listadas en cada archivo: agregar una es una decisión que se ve en la revisión.
 
 ## Quién puede ejecutar qué
 
-- **Server actions** (`actions-guard`): toda función exportada de un archivo `'use server'` de `src/actions` llama a `getActor()` o `requireActor()`. Las excepciones son cerrar sesión, leer el usuario actual y `createOrganization`, la única que puede usar `requireOnboardingUser`. Re-exportar desde un archivo `'use server'` cuenta como falta: escondería actions al guardián, y `export type {…}` además hace que `pnpm dev` responda 500 con Turbopack (#194).
-- **Route handlers** (`route-handlers-guard`): cada método de un `route.ts` comprueba la sesión, él o una función de su archivo. El middleware no basta: su `matcher` deja fuera las rutas que terminan en `.png`, `.webp`, `.css`, `.js` y similares, y esas peticiones llegan al handler sin pasar por él. Son públicas las de Better Auth, leer una imagen y las dos de estado; subir una imagen pide sesión.
+- **La web no toca la base** (`actions-guard`, desde #680): falla si aparece un `'use server'` en `src`, si existe la carpeta `src/actions`, si un archivo importa Prisma de servidor (`@prisma/*`, `pg`, `@pos/core/db`, `@pos/core/prisma/client`, `@pos/core/prisma-client`, `@pos/core/actor`, `@pos/core/tenant-db`) o si el código lee `DATABASE_URL`, `DIRECT_URL`, `UPLOADS_DIR` o `S3_*`. También falla si el servicio `client` de `docker-compose.yml` o el `Dockerfile` de la web vuelven a recibirlos o a generar Prisma. De `@pos/core` la web importa tipos, enums (`@pos/core/prisma/browser`) y funciones puras. Antes vigilaba que cada action llamara a `getActor()`: ya no hay actions.
+- **Route handlers** (`route-handlers-guard`): cada método de un `route.ts` comprueba la sesión, él o una función de su archivo. El middleware no basta: su `matcher` deja fuera las rutas que terminan en `.png`, `.webp`, `.css`, `.js` y similares, y esas peticiones llegan al handler sin pasar por él. Son públicas el reenvío a la API y las dos de estado (la readiness pregunta a la API si está lista).
 - **`systemDb`** (`system-db-guard`): ver [0016](./0016-el-actor-abre-el-aislamiento.md).
-- **Stock** (`stock-writes-guard`): ninguna action actualiza `products.current_stock` ([0014](./0014-el-stock-es-una-cadena-de-movimientos.md)); el `create` del producto pasa.
 
 ## Cómo se ve
 

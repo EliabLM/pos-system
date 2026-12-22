@@ -106,9 +106,6 @@ const BETTER_AUTH_EVENTS: readonly AuditEvent[] = [
   'invitation.accepted',
 ];
 
-const CLIENT_WRITES: Record<string, readonly AuditEvent[]> = {
-};
-
 const INNER_WRITES: Record<string, string> = {
   'adapters/auth/member-guard:withMembershipRules': 'auth:createAuth',
   'auth:recordAcceptedInvitation': 'auth:createAuth',
@@ -227,7 +224,6 @@ const scannedWriteSites = () => {
   );
   const sites = writeSites(ROOT, [
     { path: 'packages/core/src/adapters', label: '' },
-    { path: 'pos-system-client/src/actions', label: 'client:' },
     { path: 'pos-system-server/src', label: 'server:', skip: ['test'] },
   ]);
   return Object.fromEntries(
@@ -481,7 +477,6 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
   it('todo evento que se escribe hoy lo declara alguna escritura o Better Auth', () => {
     const written = new Set([
       ...Object.values(WRITES).flat(),
-      ...Object.values(CLIENT_WRITES).flat(),
       ...Object.values(BETTER_AUTH).flat(),
     ]);
     const readOnly: readonly string[] = READ_ONLY_EVENTS;
@@ -492,20 +487,18 @@ describe('toda escritura del núcleo declara su evento de la Bitácora (#599, AD
     expect(scannedWriteSites()).toEqual(WRITE_SITES);
   });
 
-  it('toda función que escribe está clasificada, o es un paso de una que lo está; las acciones de la web declaran su evento', () => {
+  it('toda función que escribe está clasificada, o es un paso de una que lo está', () => {
     const classified = new Set([
       ...Object.keys(WRITES),
       ...Object.keys(BETTER_AUTH),
       ...Object.keys(STEPS),
       ...NOT_BUSINESS_WRITES,
-      ...Object.keys(CLIENT_WRITES),
     ]);
     const unclassified = Object.keys(WRITE_SITES).filter(
       (site) => !classified.has(site) && !classified.has(INNER_WRITES[site] ?? ''),
     );
     expect(unclassified).toEqual([]);
     expect(Object.keys(WRITE_SITES).filter((site) => site.startsWith('server:'))).toEqual([]);
-    for (const events of Object.values(CLIENT_WRITES)) for (const event of events) expect(AUDIT_EVENTS).toContain(event);
   });
 
   it('no quedan pendientes: fuera de la regla solo está lo que escribe Better Auth, con sus eventos declarados (#601, ADR 0019)', () => {

@@ -1,17 +1,10 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ActorError, getActor } from '@/lib/auth/actor';
-
-async function landingPath(): Promise<string> {
-  try {
-    await getActor();
-    return '/dashboard';
-  } catch (error) {
-    if (error instanceof ActorError && error.code === 'FORBIDDEN') return '/onboarding';
-    if (error instanceof ActorError) return '/auth/login';
-    throw error;
-  }
-}
+import { RateLimitedNotice } from '@/components/rate-limited-notice';
+import { currentAccess, landingFor } from '@/lib/api/access';
 
 export default async function Home() {
-  redirect(await landingPath());
+  const path = landingFor(await currentAccess(await headers()));
+  if (!path) return <RateLimitedNotice />;
+  redirect(path);
 }

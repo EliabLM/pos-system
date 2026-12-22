@@ -39,8 +39,8 @@ inyectado, que podría fijar las mismas variables de sesión.
 
 ## Cómo verificarlo (lo ejecuta Ops)
 
-1. En Coolify, el usuario de `DATABASE_URL` y `DIRECT_URL` de `pos-client` y
-   `pos-server` es `pos_app`.
+1. En Coolify, el usuario de `DATABASE_URL` y `DIRECT_URL` de `pos-server` es
+   `pos_app` (`pos-client` ya no tiene variables de la base desde #680).
 2. El rol no puede saltarse las políticas. Las dos columnas deben dar `f`:
 
    ```sql
@@ -163,10 +163,10 @@ después para que las tablas nuevas queden con el dueño y los permisos correcto
 # base ya migrada; <owner> es el usuario de POSTGRES_*
 POS_APP_PASSWORD=pos_app_local POS_MIGRATOR_PASSWORD=pos_migrator_local \
   psql "<url owner>" -X -f pos-system-server/scripts/db/rls-roles.sql
-cd pos-system-client
+cd pos-system-server
 NODE_ENV=test DATABASE_URL="postgresql://pos_app:pos_app_local@localhost:5432/pos" \
   DIRECT_URL="<url owner>" pnpm test:db
 ```
 
 El compose local sigue conectando las apps con el usuario de `POSTGRES_*`; CI es
-quien corre `test:db` y el E2E P0 con `pos_app`.
+quien corre `test:db` (de la API) y el E2E P0 con `pos_app`.

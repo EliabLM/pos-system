@@ -1,18 +1,12 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ActorError, getActor, type Actor } from '@/lib/auth/actor';
+import { RateLimitedNotice } from '@/components/rate-limited-notice';
+import { currentAccess, landingFor } from '@/lib/api/access';
 import DashboardShell from './dashboard-shell';
 
-async function dashboardActor(): Promise<Actor> {
-  try {
-    return await getActor();
-  } catch (error) {
-    if (error instanceof ActorError && error.code === 'FORBIDDEN') redirect('/onboarding');
-    if (error instanceof ActorError) redirect('/auth/login');
-    throw error;
-  }
-}
-
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const actor = await dashboardActor();
-  return <DashboardShell role={actor.role}>{children}</DashboardShell>;
+  const access = await currentAccess(await headers());
+  if (access.kind === 'busy') return <RateLimitedNotice />;
+  if (access.kind !== 'member') redirect(landingFor(access) ?? '/auth/login');
+  return <DashboardShell role={access.role}>{children}</DashboardShell>;
 }

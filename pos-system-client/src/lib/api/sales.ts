@@ -1,6 +1,6 @@
 import { ApiClientError, unwrap } from '@pos/api-client';
 import type { CreateSaleRequest, StockShortage, UpdateSalePaymentRequest } from '@pos/dto-types';
-import type { CreateSaleInput, UpdateSalePaymentInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput, UpdateSalePaymentInput } from '@/lib/schemas/sale.schemas';
 import { apiErrorMessage } from './errors';
 
 export interface SaleListFilters {

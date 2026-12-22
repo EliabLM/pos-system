@@ -14,19 +14,6 @@ Los `*.db.test.ts` corren la app contra un PostgreSQL descartable y migrado. La 
 - **Una carrera que depende del orden se provoca con un bloqueo, no con una espera fija.** Una transacción de la prueba toma la fila, la prueba mira en `pg_stat_activity` que la petición ya está esperando, y entonces confirma. Si la petición se lanza dentro de esa transacción, su respuesta se devuelve **en un objeto** (`{ response }`): devolver la promesa sola haría que la transacción la esperara, y la petición espera a la transacción.
 - **El asistente se prueba con el cliente oficial de MCP**, que habla HTTP: la API escucha en un puerto real. El navegador de esa prueba usa `node:http`, porque el `fetch` de Node manda siempre `sec-fetch-mode: cors` y el servidor de autorización le respondería JSON en lugar de redirigir.
 
-## Las pruebas de base de la web
+## Las pruebas de base de la web y la paridad (historia)
 
-Corren con `pnpm test:db` en `pos-system-client`, con las mismas dos conexiones. Ampliado en la limpieza de comentarios (#433).
-
-- **El código bajo prueba corre con el rol de la app.** A una función que recibe el cliente de Prisma se le pasa `appDb()`, o el `prisma` de la app dentro de `runAsTenant`. Con `ownerDb()` la prueba no probaría RLS; ese queda para sembrar, comprobar y limpiar. La excepción es `own-seller-backfill.db.test.ts`, que prueba el `INSERT` de una migración.
-- **Una carrera que no se provoca con un bloqueo se repite varias rondas** (dos altas con el mismo código), porque en una sola las dos peticiones pueden no cruzarse.
-- **Una espera que demuestra un límite tiene que superarlo.** La prueba de ajustes sobre un producto ocupado retiene el bloqueo más de los 5 segundos que Prisma da por defecto a una transacción. Con menos pasaría aunque la action perdiera su `TRANSACTION_OPTIONS`.
-
-- **Sin Next no hay cabeceras.** `test/request-headers.ts` reemplaza `headers()` de `next/headers` y se importa antes que las actions: un módulo ES lee las exportaciones de `next/headers` una sola vez, al cargarlo. Ampliado en la limpieza de comentarios (#436).
-
-## La paridad con la web
-
-Las pruebas de reportes y del dashboard llaman también a las server actions reales de la web y comparan. Solo se reemplaza la sesión, porque ahí no hay Next. De ahí salen dos rarezas:
-
-- `vitest.config.ts` resuelve `@/` hacia el código de la web. El código de la API no usa ese alias.
-- Las actions se importan con una ruta variable, para que el typecheck de la API no compile la web. Va sin `@vite-ignore`: Vitest ya calla el aviso de Vite sobre esas importaciones (#454).
+Hasta #680 la web tenía pruebas de base (`pnpm test:db` en `pos-system-client`) y las pruebas de reportes y dashboard de la API comparaban con las server actions de la web. Se borraron con las actions: lo que comprobaban lo cubren las pruebas de la API (`pnpm test:db` en `pos-system-server`). La web no tiene pruebas con base de datos; sus pruebas de pantallas y hooks usan dobles ([0058](./0058-las-pruebas-de-la-web-sin-base-usan-dobles.md)).

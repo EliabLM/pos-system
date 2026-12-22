@@ -326,6 +326,72 @@
         }
       }
     },
+    "/api/v1/me/access": {
+      "get": {
+        "operationId": "getMeAccess",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Dónde debe entrar quien tiene sesión: al sistema, al alta del negocio o bloqueado",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El acceso de la persona de la sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeAccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations": {
       "post": {
         "operationId": "createOrganization",
@@ -20438,6 +20504,62 @@
           "organization",
           "role",
           "store"
+        ]
+      },
+      "MeAccess": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "member"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "OWNER",
+                  "ADMIN"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "role"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "onboarding"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "blocked"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "organizacion-desactivada",
+                  "membresia-suspendida"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "reason"
+            ]
+          }
         ]
       },
       "CreateOrganizationRequest": {

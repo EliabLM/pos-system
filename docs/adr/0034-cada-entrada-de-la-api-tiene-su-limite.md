@@ -1,9 +1,9 @@
 # Cada entrada de la API tiene su propio límite de peticiones
 
-> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #244, #333, #405 y #745; escrita aquí en la limpieza de comentarios (#429, spec #424).
+> **Fecha:** 2026-12-12 · **Estado:** Aceptada. Implementada en #244, #333, #405, #745 y #680; escrita aquí en la limpieza de comentarios (#429, spec #424).
 > **Aplica a:** `pos-system-server/src/app.ts`, `pos-system-server/src/shared/infra/http/generalLimit.ts`, `pos-system-server/src/assistant/mcp.ts` y `pos-system-server/src/organizations/organizations.route.ts`.
 
-El límite general de la API es de 300 peticiones por minuto, por persona con sesión y, sin sesión, por IP (el siguiente apartado). No sirve para todo: el asistente de muchas organizaciones llega desde las mismas IP, y un alta de organización ocupa mucho más que una lectura. Por eso **el orden de los middlewares en `createApp` importa**:
+El límite general de la API es de 1000 peticiones por minuto por persona con sesión y de 300 por IP sin sesión (el siguiente apartado). No sirve para todo: el asistente de muchas organizaciones llega desde las mismas IP, y un alta de organización ocupa mucho más que una lectura. Por eso **el orden de los middlewares en `createApp` importa**:
 
 1. `/api/auth` va antes del límite general, porque Better Auth trae los suyos.
 2. `/mcp` también va antes, con los suyos.
@@ -14,11 +14,13 @@ El límite general de la API es de 300 peticiones por minuto, por persona con se
 
 Desde que la web entra por la API ([0068](./0068-la-web-entra-por-la-api-con-reenvio-y-una-sola-sesion.md)) todos los cajeros de un local llegan con la misma IP y cada pantalla hace varias peticiones; contados por IP se gastaban el tope entre todos (#745).
 
-- Si la petición trae una sesión que Better Auth da por válida, se cuenta contra `user:<id de la persona>`. Se cuenta la persona y no la sesión para que iniciar sesión otra vez, o abrir otro dispositivo, no dé más tope.
-- Si no hay sesión, o no es válida (cookie inventada, vencida, sin firma o de una sesión borrada), se cuenta contra `ip:<IP>`. La clave de persona solo sale de una sesión que la base confirma, así que quien no la tiene no puede hacerse pasar por otra ni abrir contadores propios: la memoria del contador queda acotada por las personas reales más las IP.
+- Si la petición trae una sesión que Better Auth da por válida, se cuenta contra `user:<id de la persona>`, con tope de 1000 por minuto (`PERSON_LIMIT`). Se cuenta la persona y no la sesión para que iniciar sesión otra vez, o abrir otro dispositivo, no dé más tope.
+- Si no hay sesión, o no es válida (cookie inventada, vencida, sin firma o de una sesión borrada), se cuenta contra `ip:<IP>`, con tope de 300 por minuto (`ANONYMOUS_LIMIT`). La clave de persona solo sale de una sesión que la base confirma, así que quien no la tiene no puede hacerse pasar por otra ni abrir contadores propios: la memoria del contador queda acotada por las personas reales más las IP.
 - Si la base falla al leer la sesión, también se cuenta por IP.
 - Una petición con sesión no gasta el tope de su IP, ni la frena que otros lo hayan gastado. Cambiar `x-forwarded-for` o `x-real-ip` no cambia la clave de una sesión.
 - Las rutas sin sesión conservan su límite por IP: el inicio de sesión y el registro siguen en `/api/auth` con los de Better Auth, y la vista pública de una invitación cuenta por IP porque no lleva sesión.
+- **Por qué 1000.** Con la web entera por la API, una pantalla hace de 6 a 12 peticiones del navegador (el panel 12, vender 11, ventas 9, turnos 7, productos 10, clientes 6, medidas en #680) más una de su servidor Next que valida el acceso (`/me/access`). Con 300 por minuto bastaban unas 30 pantallas por minuto para recibir 429; con 1000 caben unas 100, el doble de lo que hace una persona usando todo el rato. El tope de quien no trae sesión no cambia: inicio de sesión, registro y la vista pública de una invitación siguen con los suyos.
+- La web no trata un 429 como sesión perdida: su servidor y su navegador muestran el aviso de espera y reintentan, y solo un 401 manda a iniciar sesión.
 - Costo: una petición con cookie firmada lee la sesión en el límite y otra vez en la ruta. Una cookie sin firma válida no toca la base.
 
 ## El asistente

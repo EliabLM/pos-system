@@ -11,19 +11,16 @@ This project uses **pnpm** as the package manager (version 10.7.1+):
 pnpm dev          # Start Next.js dev server with Turbopack
 
 # Build & Production
-pnpm build        # Build for production (prisma generate + core build first)
+pnpm build        # Build for production (core build with tsc, then next build; no Prisma generate)
 pnpm start        # Start production server
 
 # Code Quality
 pnpm lint         # Run ESLint
 
-# Database Operations
-# ⚠️ Fase 1: the Prisma schema lives in ../pos-system-server/prisma/schema.prisma
-# (the server owns it). The client is generated in ../packages/core and consumed from @pos/core.
-pnpm db:generate          # Generate the Prisma client and recompile the core
-# Migrations run from ../pos-system-server/:
-#   pnpm db:migrate -- --name <change>   (prisma migrate dev)
-#   pnpm db:deploy                       (prisma migrate deploy)
+# Database
+# The web has no database access (#680): it talks to the API only.
+# The Prisma schema lives in ../pos-system-server/prisma/schema.prisma (the server owns it);
+# migrations run from ../pos-system-server/ (pnpm db:migrate -- --name <change>, pnpm db:deploy).
 ```
 
 ## Architecture Overview
@@ -32,14 +29,14 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
 
 - **Framework**: Next.js 15.4.6 (App Router) with React 19.1.0
 - **Authentication**: Better Auth 1.7 (email and password, sessions in the DB; replaced the custom JWT in #19)
-- **Database**: PostgreSQL 17 (recurso propio de Coolify) with Prisma ORM 7.10.1 (driver adapter `@prisma/adapter-pg`)
+- **Data**: only the API (`@pos/api-client`); the database, Prisma and the image bucket belong to `pos-system-server`
 - **UI Components**: shadcn/ui (New York style) + Radix UI primitives
 - **State Management**: Zustand 5.0.7 with sessionStorage persistence
 - **Data Fetching**: TanStack Query (React Query) 5.85.6
 - **Forms**: React Hook Form 7.62.0 + Yup 1.7.0 / Zod 4.0.17 validation
 - **Styling**: Tailwind CSS v4 with tw-animate-css
 - **Icons**: Tabler Icons React 3.34.1 (not Lucide)
-- **File Uploads**: the core's `ImageStorage` port (`@pos/core/images`, OCI Object Storage over S3) through `src/lib/storage/`, + `sharp` (WebP) in the core
+- **File Uploads**: through the API (`POST /api/v1/images`, `src/lib/images/upload-client.ts`)
 - **Notifications**: Sonner 2.0.7 & SweetAlert2 11.22.4
 - **Tables**: TanStack Table 9 — `useTable` with the shared `features` of `src/lib/table-features.ts` (a feature or function not registered there does nothing, with no error); column types are `AppColumnDef<T>`
 - **Charts**: Recharts 3.11.3
@@ -49,7 +46,6 @@ This is a **multi-tenant Point of Sale (POS) system** with the following stack:
   - react-number-format 5.4.4 (number formatting)
   - next-themes 0.4.6 (theme management)
   - vaul 1.1.2 (drawer component)
-  - bcrypt 6.0.0 (password hashing)
   - better-auth 1.7.28 (authentication)
 
 ## Project Structure
@@ -69,14 +65,6 @@ shadcn/ui configuration (`components.json`):
 
 ```
 src/
-├── actions/           # Server actions (grouped by entity)
-│   ├── auth/          # Authentication actions
-│   ├── customer/      # Customer CRUD actions
-│   ├── dashboard/     # Dashboard analytics actions
-│   ├── organization/  # Organization management actions
-│   ├── stock-movement/ # Inventory tracking actions
-│   ├── user/          # User management actions
-│   └── utils.ts       # Shared Prisma instance and helper utilities
 ├── app/              # Next.js App Router pages
 │   ├── api/          # forward to the API, health, ready
 │   ├── auth/         # Authentication pages (login, register, etc.)
@@ -108,9 +96,8 @@ src/
 │   └── (entity hooks)  # useBrands, useCategories, etc.
 ├── interfaces/       # TypeScript interfaces
 ├── lib/              # Utility functions
+│   ├── api/          # @pos/api-client wrappers per module, access.ts (/me/access for the layouts), current-user.ts
 │   ├── auth/         # Authentication utilities
-│   │   ├── actor.ts        # getActor/requireActor: web entry of the core's actor
-│   │   ├── api-session.ts  # reads the session from the API's get-session
 │   │   ├── auth-client.ts  # Browser client (signIn, signUp)
 │   │   └── auth-messages.ts # Spanish messages for auth errors
 │   ├── rbac.ts       # Role-based access control
@@ -125,92 +112,11 @@ src/
 
 ## Database & Prisma
 
-### Custom Prisma Client Location
-
-**CRITICAL**: The Prisma client is generated to `packages/core/src/generated/prisma` (not the default `node_modules/.prisma/client`).
-
-Always import from `@pos/core/prisma/client` (server) or `@pos/core/prisma/browser` (client components):
-```typescript
-import { Prisma } from '@pos/core/prisma/client'
-```
-Build a client only with `createPrismaClient()` from `@pos/core/prisma-client`.
+The web does not query the database (#680). Types and enums come from `@pos/core/prisma/browser`; never import `@prisma/client`, `@pos/core/db`, `@pos/core/prisma/client` or `@pos/core/prisma-client` in `src` (`test/actions-guard.test.mjs` fails). The generated client is in `packages/core/src/generated/prisma` and the schema is `../pos-system-server/prisma/schema.prisma`.
 
 ### ⛔ CRITICAL RESTRICTION: PRISMA SCHEMA FIELDS ONLY
 
-**ABSOLUTELY FORBIDDEN - ZERO TOLERANCE POLICY:**
-
-**YOU MUST NEVER, UNDER ANY CIRCUMSTANCES, INVENT OR CREATE FIELDS THAT DO NOT EXIST IN THE PRISMA SCHEMA.**
-
-This is a **STRICT** and **NON-NEGOTIABLE** rule that applies to:
-- ✅ All Claude Code interactions
-- ✅ All subagents (ui-ux-designer, pos-fullstack-dev, database-architect, etc.)
-- ✅ All code generation
-- ✅ All database operations
-- ✅ All TypeScript interfaces for database models
-
-**Rules:**
-1. **ALWAYS** reference `../pos-system-server/prisma/schema.prisma` (schema owned by the server since Fase 1) before working with any database model
-2. **ONLY** use fields that are explicitly defined in the Prisma schema
-3. **NEVER** assume a field exists - verify it in the schema first
-4. **NEVER** create "helpful" or "logical" fields that seem to make sense
-5. **NEVER** add fields based on business logic assumptions
-
-**Why this is critical:**
-- Invented fields cause runtime errors in production
-- TypeScript type safety is compromised
-- Database operations fail silently
-- Data integrity is violated
-- Migrations become impossible
-
-**Example of FORBIDDEN behavior:**
-```typescript
-// ❌ FORBIDDEN - "presentation" field does NOT exist in Product schema
-const productData = {
-  name: "Cerveza Corona",
-  presentation: "Botella de vidrio"  // THIS FIELD DOESN'T EXIST!
-}
-
-// ❌ FORBIDDEN - "maxStock" field does NOT exist in Product schema
-const productData = {
-  name: "Nike Air Max",
-  maxStock: 1000  // THIS FIELD DOESN'T EXIST!
-}
-```
-
-**Correct approach:**
-```typescript
-// ✅ CORRECT - Only use fields defined in prisma/schema.prisma
-// Product model fields: name, categoryId, brandId, unitMeasureId,
-// costPrice, salePrice, minStock, currentStock, image, barcode, sku,
-// description, alcoholGrade, volume, size, color, model, isActive, etc.
-
-const productData = {
-  name: "Cerveza Corona",
-  volume: 355,           // ✅ EXISTS in schema
-  alcoholGrade: 4.5,     // ✅ EXISTS in schema
-  // NO "presentation" field - it doesn't exist!
-}
-```
-
-**How to verify fields:**
-1. Open `../pos-system-server/prisma/schema.prisma`
-2. Find the model (e.g., `model Product`)
-3. Check ONLY the fields listed in that model
-4. If a field is not there, you CANNOT use it
-
-**Consequences of violating this rule:**
-- Code will fail in production
-- Pull requests will be rejected
-- Critical bugs will be introduced
-- Data corruption may occur
-
-**This applies to ALL models:** User, Organization, Product, Category, Brand, Sale, Purchase, StockMovement, etc.
-
-**If you need a new field:**
-1. Do NOT create it in code
-2. Ask the user if they want to add it to the Prisma schema
-3. Wait for schema update and migration
-4. THEN use the field in code
+**YOU MUST NEVER INVENT OR CREATE FIELDS THAT DO NOT EXIST IN THE PRISMA SCHEMA.** Before working with a model, read `../pos-system-server/prisma/schema.prisma` and use only fields listed there; if one is missing, ask the user to add it to the schema first. This applies to all Claude Code interactions, subagents, generated code and TypeScript interfaces for database models.
 
 ### Soft Delete Pattern
 
@@ -278,9 +184,9 @@ The custom JWT was replaced by Better Auth (email and password).
 ### Middleware and redirects
 
 1. `src/middleware.ts` only checks that the session cookie exists; without it, protected routes redirect to `/auth/login`.
-2. `src/app/dashboard/layout.tsx` (server) calls `getActor()`: no session → login, no membership → `/onboarding`. The client shell redirects by role (`lib/rbac.ts`) for UI only.
+2. `src/app/dashboard/layout.tsx` (server) asks the API `GET /api/v1/me/access` (`currentAccess()`): no session → login, no membership → `/onboarding`, blocked → login with its reason, a 429 → wait notice and retry (never login). The client shell redirects by role (`lib/rbac.ts`) for UI only.
 3. `src/app/onboarding/layout.tsx` sends users who already have a membership to `/dashboard`.
-4. No identity headers are added (`x-user-*` removed in #11); server code uses `getActor()` from `@/lib/auth/actor`.
+4. No identity headers are added (`x-user-*` removed in #11); the web has no server-side identity: the API reads the session.
 
 ### User Roles
 
@@ -297,57 +203,13 @@ Defined in Prisma schema (`UserRole` enum):
 - Last login tracking (`lastLoginAt`)
 - Soft delete support with unique constraints on `deletedAt`
 
-### Role Checking Pattern
+### Role checking
 
-Every exported server action gets identity, organization and role from the session with `requireActor()` (`src/lib/auth/actor.ts`). Never take `organizationId`/`userId` from parameters; `test/actions-guard.test.mjs` enforces it for every module (no pending modules since #15), and `test/route-handlers-guard.test.mjs` does the same for route handlers (`src/app/**/route.ts` must check the session themselves). `checkAdminRole`, `checkAdminOrSellerRole`, `checkOrgId` and `emptyOrgIdResponse` are gone: the guard test rejects them, so never use them in new code.
+Roles and tenant are checked by the API (403 to the administrator where the web does not allow, `organizationId` from the session). The web only hides what the role cannot use (`src/lib/rbac.ts`, `DashboardShell`). Server layouts get the role from `currentAccess()` (`src/lib/api/access.ts`, `GET /api/v1/me/access`).
 
-```typescript
-import { MembershipRole } from '@pos/core/prisma/client'
-import { actorErrorResponse, requireActor } from '@/lib/auth/actor'
+## Calling the API
 
-const actor = await requireActor({ roles: [MembershipRole.OWNER] }) // throws 401/403
-// filter every query and every update/delete by actor.organizationId
-// in catch: const denied = actorErrorResponse(error); if (denied) return denied
-```
-
-## Server Actions Pattern
-
-All server actions follow this structure:
-
-1. Located in `src/actions/{entity}/*.ts`
-2. Exported from `src/actions/{entity}/index.ts`
-3. Return type: `ActionResponse` from `@/interfaces`
-
-```typescript
-interface ActionResponse<T = any> {
-  status: number      // HTTP status code
-  message: string     // User-friendly message
-  data: T | null      // Response data (typed)
-}
-```
-
-### Available Action Modules
-
-The following server action modules are available:
-- `auth` - Login, register, logout, password reset, email verification, token refresh, get current user
-- `customer` - Customer management
-- `stock-movement` - Inventory movement tracking
-
-### Shared Prisma Instance
-
-Import the shared Prisma client from `src/actions/utils.ts`:
-```typescript
-import { prisma } from '@/actions/utils'
-```
-
-Do NOT create new `PrismaClient` instances in actions.
-
-PostgreSQL also isolates by organization (#26): `prisma` runs every query with the organization set by `getActor()`/`requireActor()` (call the guard directly in the action). `systemDb` from `@pos/core/db` is only for auth and onboarding. See `../docs/deployment/aislamiento-bd.md`.
-
-### Helper Utilities
-
-- `src/actions/common.schemas.ts` - shared Zod pieces (`idSchema`, `name`, `optionalText`, `businessDateInput`...), `scopedStoreId()` (an ADMIN only reads its assigned store; without one it reads nothing) and `invalidInput()`/`internalError()` responses
-- `src/actions/utils.ts` - `prisma`, `serializeDecimals()`
+There are no server actions (#680). Each module has wrappers in `src/lib/api/<module>.ts` over `api` (`src/lib/api/client.ts`); errors arrive as RFC 9457 (`ApiClientError`) and `apiErrorMessage()` gives the Spanish notice; money writes send an `Idempotency-Key` (`useIdempotentMutation`). A missing endpoint is created in the core and the API, never as a server action.
 
 ## State Management
 
@@ -437,11 +299,10 @@ categories/
 
 ## Image Uploads
 
-Product images live behind the core's `ImageStorage` port (`@pos/core/images`, ADR 0005, #347); `getStorage()` in `src/lib/storage/` picks the bucket of the `S3_*` variables (reading from the old `UPLOADS_DIR` volume what is not copied yet) or, without them, the volume as before. Business code never touches disk paths or the bucket.
-- Upload and discard go through the API (#670): `POST /api/v1/images` (OWNER only; the core's `readUploadedImage` + `uploadProductImage`, magic bytes, `sharp` → WebP ≤1600 px) and `DELETE /api/v1/images/<key>`, with `uploadImage`/`discardImage` of `@pos/api-client`. Keys are `<orgId>/products/<uuid>.webp`; a product stores `/api/images/<key>`.
-- Serve: the web has no image routes; the forward (`src/lib/api/forward.ts`) maps `/api/images/<key>` to `/api/v1/images/<key>`, so saved links keep working.
-- Product actions validate that `image` belongs to the org and delete the old file via `src/lib/images/product-image-refs.ts`.
-- Client helper: `src/lib/images/upload-client.ts` (`uploadProductImageFile`, `discardUploadedProductImage`). See `../docs/deployment/imagenes-producto.md`.
+Product images live in the API's bucket (ADR 0005); the web has no storage, keys or volume.
+- Upload and discard go through the API (#670): `POST /api/v1/images` (OWNER only) and `DELETE /api/v1/images/<key>`, with `uploadImage`/`discardImage` of `@pos/api-client`. A product stores `/api/images/<key>`.
+- Serve: the forward (`src/lib/api/forward.ts`) maps `/api/images/<key>` to `/api/v1/images/<key>`.
+- Client helper: `src/lib/images/upload-client.ts`. See `../docs/deployment/imagenes-producto.md`.
 
 ## UI Component Library
 
@@ -599,8 +460,7 @@ Helper functions for date formatting and manipulation using date-fns.
 ### Authentication Library (`src/lib/auth/`)
 
 Comprehensive authentication utilities:
-- `actor.ts` - `getActor()`/`requireActor({ roles })`: user, organization, role and store from the session (the only identity source for server actions), `actorErrorResponse()`, `requireOnboardingUser()`
-- `api-session.ts` - reads the session (user, active organization, channel) from the API's `get-session`; `session.ts` - `signOut()` and the session person
+- `session.ts` - `signOut()` and the session person; who is signed in comes from the API: `src/lib/api/access.ts` and `current-user.ts`
 - `auth-client.ts` - Browser client; `auth-messages.ts` - Spanish error messages
 - Email and password validation: `@pos/core/validation`
 
@@ -719,18 +579,7 @@ This is a **ZERO TOLERANCE** policy. Type safety is critical for the reliability
 
 ## Environment Variables
 
-Required in `.env`:
-- `DATABASE_URL` - Postgres runtime URL (role `pos_app`; no external pooler)
-- `DIRECT_URL` - Direct Postgres connection for migrations
-- `BETTER_AUTH_SECRET` - Better Auth secret (≥ 32 chars); `BETTER_AUTH_URL` - public origin of the app
-- `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` - Product images' bucket (all five or none)
-- `UPLOADS_DIR` - The old images volume: read-only fallback with the bucket; the storage without it (required in production then)
-- `MAX_IMAGE_UPLOAD_MB` - Upload size limit in MB (default 5)
-
-**Deprecated** (Clerk migration - remove these if still present):
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-- `CLERK_SECRET_KEY`
-- `CLERK_WEBHOOK_SECRET`
+The web needs only `API_INTERNAL_URL` (internal address of the API, required in production), `PORT` and `HOSTNAME`. `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_*`, `S3_*`, `UPLOADS_DIR` and `MAX_IMAGE_UPLOAD_MB` belong to the API.
 
 ## Common Patterns & Best Practices
 
@@ -748,55 +597,6 @@ feature-name/
     └── data-table.tsx          # TanStack Table integration
 ```
 
-### Server Action Pattern
-
-1. Always use `"use server"` directive
-2. Import shared Prisma instance from `@/actions/utils`
-3. Call `requireActor({ roles? })` first; identity, organization and role come only from it, never from parameters
-4. Validate every input with Zod (whitelist, no spreading client objects); IDs with `idSchema`
-5. Return `ActionResponse<T>` type
-6. Handle errors with try-catch: `actorErrorResponse(error)` for 401/403, otherwise `internalError()`
-
-Real reference: `src/actions/customer/customer.actions.ts`.
-
-Example:
-```typescript
-"use server"
-
-import { ActionResponse } from "@/interfaces"
-import { MembershipRole } from "@pos/core/prisma/client"
-import { actorErrorResponse, requireActor } from "@/lib/auth/actor"
-import { prisma } from "@/actions/utils"
-import { firstIssue, internalError, invalidInput } from "@/actions/common.schemas"
-
-export async function createEntity(input: EntityInput): Promise<ActionResponse<Entity>> {
-  try {
-    const actor = await requireActor({ roles: [MembershipRole.OWNER] })
-    const parsed = entityInputSchema.safeParse(input) // Zod whitelist
-    if (!parsed.success) return invalidInput(firstIssue(parsed.error))
-    const data = { ...parsed.data, organizationId: actor.organizationId }
-
-    const entity = await prisma.entity.create({ data })
-
-    return {
-      status: 201,
-      message: "Entity created successfully",
-      data: entity
-    }
-  } catch (error) {
-    const denied = actorErrorResponse(error)
-    if (denied) return denied
-    console.error("Error creating entity:", error)
-    return internalError()
-  }
-}
-
-// By id: validate with idSchema before querying, and filter by organization
-// const id = idSchema.safeParse(entityId)
-// if (!id.success) return invalidInput("ID requerido")
-// prisma.entity.findFirst({ where: { id: id.data, organizationId: actor.organizationId, isDeleted: false } })
-```
-
 ### TanStack Query Hook Pattern
 
 ```typescript
@@ -808,7 +608,7 @@ export function useEntities() {
   // Fetch query
   const { data, isLoading, error } = useQuery({
     queryKey: ['entities'],
-    queryFn: () => getEntities() // the action reads the organization from the session
+    queryFn: () => listEntities() // wrapper in src/lib/api/, the API reads the organization from the session
   })
 
   // Create mutation
@@ -900,10 +700,10 @@ const entities = await prisma.entity.findMany({
 1. **Database Changes**:
    - Edit `../pos-system-server/prisma/schema.prisma` (the server owns the schema)
    - Run `pnpm db:migrate -- --name description_of_change` from `../pos-system-server/`
-   - Regenerate the client here with `pnpm db:generate` (outputs to `packages/core/src/generated/prisma`)
+   - Regenerate the client with `pnpm --filter @pos/core db:generate` (outputs to `packages/core/src/generated/prisma`)
 
 2. **Adding New Features**:
-   - Create server actions in `src/actions/entity-name/`
+   - Add the endpoint to the core and the API if it does not exist, then a wrapper in `src/lib/api/`
    - Create custom hook in `src/hooks/useEntityName.ts`
    - Create page components in `src/app/dashboard/entity-name/`
    - Add navigation link in `src/components/app-sidebar.tsx`
@@ -914,7 +714,7 @@ const entities = await prisma.entity.findMany({
    - Import and use: `import { Component } from '@/components/ui/component'`
 
 4. **Building for Production**:
-   - Run `pnpm build` (generates the Prisma client and compiles the core first)
+   - Run `pnpm build` (compiles the core with tsc, then Next; it does not generate Prisma)
    - Migrations are applied by the `migrate` image (`prisma migrate deploy`), never by the app entrypoint.
 
 5. **Troubleshooting Charts (Recharts)**:

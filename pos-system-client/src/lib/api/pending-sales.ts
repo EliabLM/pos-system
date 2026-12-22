@@ -1,5 +1,5 @@
 import type { CreatePendingSaleRequest } from '@pos/dto-types';
-import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/lib/schemas/sale.schemas';
 import { toCreateSaleRequest } from './sales';
 
 export const PENDING_SALES_SHOWN = 50;

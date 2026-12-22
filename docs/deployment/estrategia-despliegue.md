@@ -99,14 +99,15 @@ VPS (Oracle Cloud, ARM64)
     ├── server        Docker Image  → api.posagil.com
     ├── migrate       Docker Image  → one-shot, sin puerto ni dominio
     ├── PostgreSQL 17 recurso de Coolify → red privada, sin puerto público
-    └── volumen pos-uploads → /app/uploads del client
+    └── volumen pos-uploads (sin uso desde #680; lo borra Eliab)
 ```
 
 - **Un recurso por contenedor** (tipo *Docker Image*). No se usa el
   `docker-compose.yml` en producción: es solo local.
 - **Red:** los recursos comparten la red de Coolify. El client y el server
   resuelven Postgres por el nombre interno del recurso. Sin pooler. La web
-  todavía no llama a la API.
+  no se conecta a Postgres desde #680: habla solo con la API por su dirección
+  interna (`API_INTERNAL_URL`).
 - **TLS y dominios:** los gestiona el proxy de Coolify (Traefik, con Let's
   Encrypt). Ver [`auth-better-auth.md`](./auth-better-auth.md) para
   `BETTER_AUTH_URL`.
@@ -148,7 +149,7 @@ Tras cada despliegue de la API se comprueba:
 
 | Recurso | Tipo | Imagen | Puerto | Volumen | Health check |
 |---------|------|--------|--------|---------|--------------|
-| `pos-client` | Docker Image | `…/pos-system-client:<sha>` | 3000 | `pos-uploads` → `/app/uploads` | `/api/ready` (readiness) |
+| `pos-client` | Docker Image | `…/pos-system-client:<sha>` | 3000 | — (`pos-uploads` ya no se monta) | `/api/ready` (readiness: depende de la API) |
 | `pos-server` | Docker Image | `…/pos-system-server:<sha>` | 3001 | — | `/api/v1/ready` (readiness) |
 | `pos-migrate` | Docker Image (one-shot) | `…/pos-system-migrate:<sha>` | — | — | — |
 | `pos-db` | PostgreSQL 17 (recurso de Coolify) | — | 5432 (interno) | volumen de datos | `pg_isready` |
@@ -158,8 +159,7 @@ Tras cada despliegue de la API se comprueba:
   configura el health check del recurso con la **readiness** (`/api/ready` y
   `/api/v1/ready`): retira tráfico mientras Postgres no responde. Detalle en
   [`docker-produccion.md`](./docker-produccion.md).
-- El client corre como `node` (uid 1000) y el Dockerfile crea `/app/uploads`
-  con ese dueño; el volumen debe montarse en `/app/uploads`.
+- El client corre como `node` (uid 1000) y no guarda nada en disco.
 - Sin dominio en `migrate` ni `pos-db`. Ni ellos ni `server` publican un puerto
   en el host.
 
@@ -172,12 +172,7 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 
 | Variable | Para qué |
 |----------|----------|
-| `DATABASE_URL` | Conexión a Postgres como `pos_app` (runtime) |
-| `DIRECT_URL` | Misma conexión para Prisma (sin pooler) |
 | `API_INTERNAL_URL` | Dirección interna de la API (`http://<servicio>:3001`): la web le reenvía `/api/*` (#669, [`web-por-la-api.md`](./web-por-la-api.md)). Sin ella nadie inicia sesión |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas sigue con el volumen, como antes ([`imagenes-producto.md`](./imagenes-producto.md)) |
-| `UPLOADS_DIR` | `/app/uploads` (volumen de imágenes de antes de #347): con el bucket, solo para leer lo que no se copió. Se quita al retirar el volumen |
-| `MAX_IMAGE_UPLOAD_MB` | Límite de subida (por defecto 5) |
 | `PORT` / `HOSTNAME` | `3000` / `0.0.0.0` |
 
 **server**
