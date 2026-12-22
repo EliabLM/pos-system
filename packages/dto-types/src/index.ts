@@ -4211,6 +4211,10 @@ export interface components {
         CurrentShift: {
             /** @description El turno abierto o en cierre de quien pregunta; `null` si no tiene */
             shift: components["schemas"]["Shift"] | null;
+            /** @description Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas */
+            lastSellerId: string | null;
+            /** @description Retiros e ingresos del turno, del más antiguo al más reciente; vacío sin turno */
+            movements: components["schemas"]["CashMovement"][];
         };
         UnclosedShiftList: {
             data: components["schemas"]["Shift"][];

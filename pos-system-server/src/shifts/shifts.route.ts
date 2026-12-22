@@ -10,9 +10,11 @@ import {
   listUnclosedShifts,
   type ClosedShift,
 } from '@pos/core/shift-close';
-import { findCurrentShift, getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
+import { getCurrentShiftContext } from '@pos/core/shift-movements';
+import { getShiftOptions, openShift, type ShiftWithRelations } from '@pos/core/shifts';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
+import { cashMovement, toMovement } from './movements.route.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
@@ -66,6 +68,13 @@ const currentShift = component(
   'CurrentShift',
   z.object({
     shift: shift.nullable().describe('El turno abierto o en cierre de quien pregunta; `null` si no tiene'),
+    lastSellerId: z
+      .string()
+      .nullable()
+      .describe('Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas'),
+    movements: z
+      .array(cashMovement)
+      .describe('Retiros e ingresos del turno, del más antiguo al más reciente; vacío sin turno'),
   }),
 );
 
@@ -179,8 +188,15 @@ export const createShiftRoutes = (actors: ActorResolver) => [
     responses: { 200: { description: 'El turno sin cerrar, o `null`', schema: currentShift } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    const found = await findCurrentShift(prisma, actor);
-    return { status: 200, body: { shift: found && toShift(found) } };
+    const found = await getCurrentShiftContext(prisma, actor);
+    return {
+      status: 200,
+      body: {
+        shift: found && toShift(found.shift),
+        lastSellerId: found?.lastSellerId ?? null,
+        movements: found ? found.movements.map(toMovement) : [],
+      },
+    };
   }),
   defineRoute({
     method: 'get',

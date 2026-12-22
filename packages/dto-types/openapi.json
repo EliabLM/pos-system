@@ -24510,10 +24510,26 @@
               }
             ],
             "description": "El turno abierto o en cierre de quien pregunta; `null` si no tiene"
+          },
+          "lastSellerId": {
+            "description": "Vendedor de la última venta del turno, para proponerlo en la siguiente; `null` sin ventas",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashMovement"
+            },
+            "description": "Retiros e ingresos del turno, del más antiguo al más reciente; vacío sin turno"
           }
         },
         "required": [
-          "shift"
+          "shift",
+          "lastSellerId",
+          "movements"
         ]
       },
       "UnclosedShiftList": {

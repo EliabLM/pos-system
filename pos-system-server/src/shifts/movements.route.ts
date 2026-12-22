@@ -15,7 +15,7 @@ import { validate } from '../shared/infra/http/validate.js';
 
 const movementType = z.enum(['WITHDRAWAL', 'DEPOSIT']).describe('`WITHDRAWAL` retiro, `DEPOSIT` ingreso');
 
-const cashMovement = component(
+export const cashMovement = component(
   'CashMovement',
   z.object({
     id: z.string(),
@@ -61,7 +61,7 @@ const currentShiftSummary = component(
 
 const shiftParams = z.object({ id: z.uuid().describe('Turno abierto de quien pregunta') });
 
-const toMovement = (found: CashMovementWithCreator): z.output<typeof cashMovement> => ({
+export const toMovement = (found: CashMovementWithCreator): z.output<typeof cashMovement> => ({
   id: found.id,
   shiftId: found.shiftId,
   type: found.type as z.output<typeof movementType>,
