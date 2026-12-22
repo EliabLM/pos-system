@@ -8,7 +8,6 @@ import {
   createProduct as createProductUseCase,
   deleteProduct,
   discardUnusedProductImage,
-  isOrgProductImage,
   updateProduct as updateProductUseCase,
 } from '@pos/core/product-writes';
 import { findProduct, findProducts } from '@pos/core/products';
@@ -42,19 +41,6 @@ const handleError = (error: unknown, context: string) => {
   }
   console.error(`Error ${context}:`, error);
   return internalError();
-};
-
-export const discardUploadedProductImage = async (imageUrl: string): Promise<ActionResponse> => {
-  try {
-    const actor = await requireActor(OWNER_ONLY);
-    if (!imageUrl || !isOrgProductImage(imageUrl, actor.organizationId)) {
-      return invalidInput('La imagen no es válida');
-    }
-    await discardUnusedProductImage(prisma, actor, imageUrl, webProductImages);
-    return { status: 200, message: 'Imagen descartada', data: null };
-  } catch (error) {
-    return handleError(error, 'discarding product image');
-  }
 };
 
 export const createProduct = async (

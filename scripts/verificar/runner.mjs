@@ -152,7 +152,7 @@ export async function ejecutar() {
 
     const appUrl = connection('pos_app', appPassword);
     const authSecret = secret();
-    const common = { DATABASE_URL: appUrl, DIRECT_URL: appUrl, BETTER_AUTH_SECRET: authSecret, HTTPS_ENABLED: 'false' };
+    const common = { DATABASE_URL: appUrl, DIRECT_URL: appUrl, BETTER_AUTH_SECRET: authSecret, HTTPS_ENABLED: 'false', UPLOADS_DIR: join(datos, 'uploads') };
 
     publish('preparando', `Levantando la API en el puerto ${api}`);
     const server = serve(

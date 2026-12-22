@@ -40,8 +40,7 @@ import {
 } from '@tabler/icons-react';
 
 import { useCreateProduct, useUpdateProduct } from '@/hooks/useProducts';
-import { discardUploadedProductImage } from '@/actions/product';
-import { uploadProductImageFile } from '@/lib/images/upload-client';
+import { discardUploadedProductImage, uploadProductImageFile } from '@/lib/images/upload-client';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { useActiveBrands } from '@/hooks/useBrands';
 import { useActiveUnitMeasures } from '@/hooks/useUnitMeasures';

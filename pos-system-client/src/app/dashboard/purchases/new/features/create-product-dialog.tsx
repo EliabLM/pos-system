@@ -57,8 +57,7 @@ import { useActiveBrands } from '@/hooks/useBrands';
 import { useActiveUnitMeasures } from '@/hooks/useUnitMeasures';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { productNameExample } from '@/lib/product-name-example';
-import { discardUploadedProductImage } from '@/actions/product';
-import { uploadProductImageFile } from '@/lib/images/upload-client';
+import { discardUploadedProductImage, uploadProductImageFile } from '@/lib/images/upload-client';
 import { BelowCostFormWarning } from '@/app/dashboard/products/features/below-cost';
 
 interface CreateProductDialogProps {

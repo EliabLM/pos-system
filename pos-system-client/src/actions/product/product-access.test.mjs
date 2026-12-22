@@ -13,7 +13,6 @@ const actions = {
   getProductById: { run: () => product.getProductById(ID.product), expectA: 404, adminOnly: true },
   updateProduct: { run: () => product.updateProduct(ID.product, { name: 'x', ...foreign }), expectA: 404, adminOnly: true },
   softDeleteProduct: { run: () => product.softDeleteProduct(ID.product), expectA: 404, adminOnly: true },
-  discardUploadedProductImage: { run: () => product.discardUploadedProductImage('/api/images/org-b/x.webp'), expectA: 400, adminOnly: true },
 };
 
 for (const [name, spec] of Object.entries(actions)) assertContract(test, `product.${name}`, spec);

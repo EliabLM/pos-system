@@ -4,7 +4,8 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { createActorResolver } from '@pos/core/actor';
-import { IMAGE_UPLOADS_PER_HOUR, imageStorageFromEnv, maxUploadBytes, type ImageStorage } from '@pos/core/images';
+import { IMAGE_UPLOADS_PER_HOUR, maxUploadBytes, type ImageStorage } from '@pos/core/images';
+import { apiImageStorageFromEnv } from './images/storage-from-env.js';
 import type { DestinationStream, Level } from 'pino';
 import { pinoHttp, type Options } from 'pino-http';
 import { env } from './config/env.js';
@@ -71,7 +72,7 @@ export function createApp(deps: AppDependencies = {}) {
   const actors = createActorResolver(auth);
   const app = express();
 
-  const imageStorage = deps.imageStorage === undefined ? imageStorageFromEnv() : deps.imageStorage;
+  const imageStorage = deps.imageStorage === undefined ? apiImageStorageFromEnv() : deps.imageStorage;
   const routes = createV1Routes({
     actors,
     auth,

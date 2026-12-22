@@ -85,7 +85,7 @@ src/
 │   ├── user/          # User management actions
 │   └── utils.ts       # Shared Prisma instance and helper utilities
 ├── app/              # Next.js App Router pages
-│   ├── api/          # API routes (images upload/serve)
+│   ├── api/          # forward to the API, health, ready
 │   ├── auth/         # Authentication pages (login, register, etc.)
 │   ├── dashboard/    # Main app (protected routes)
 │   │   ├── brands/
@@ -456,10 +456,10 @@ categories/
 ## Image Uploads
 
 Product images live behind the core's `ImageStorage` port (`@pos/core/images`, ADR 0005, #347); `getStorage()` in `src/lib/storage/` picks the bucket of the `S3_*` variables (reading from the old `UPLOADS_DIR` volume what is not copied yet) or, without them, the volume as before. Business code never touches disk paths or the bucket.
-- Upload: `POST /api/images` (multipart `file`, OWNER only) → `src/lib/images/upload-product-image.ts`, which runs the core's `readUploadedImage` + `uploadProductImage` (magic-byte check, size limit, `sharp` → WebP ≤1600 px). Keys are `<orgId>/products/<uuid>.webp`; a product stores `/api/images/<key>`.
-- Serve: `GET /api/images/<key>` with immutable cache headers, read through the core (old links keep working). The API serves the same images at `/api/v1/images/<key>`.
+- Upload and discard go through the API (#670): `POST /api/v1/images` (OWNER only; the core's `readUploadedImage` + `uploadProductImage`, magic bytes, `sharp` → WebP ≤1600 px) and `DELETE /api/v1/images/<key>`, with `uploadImage`/`discardImage` of `@pos/api-client`. Keys are `<orgId>/products/<uuid>.webp`; a product stores `/api/images/<key>`.
+- Serve: the web has no image routes; the forward (`src/lib/api/forward.ts`) maps `/api/images/<key>` to `/api/v1/images/<key>`, so saved links keep working.
 - Product actions validate that `image` belongs to the org and delete the old file via `src/lib/images/product-image-refs.ts`.
-- Client helper: `src/lib/images/upload-client.ts`. See `../docs/deployment/imagenes-producto.md`.
+- Client helper: `src/lib/images/upload-client.ts` (`uploadProductImageFile`, `discardUploadedProductImage`). See `../docs/deployment/imagenes-producto.md`.
 
 ## UI Component Library
 
@@ -485,7 +485,7 @@ The project includes these shadcn/ui components:
 
 ### Custom UI Components
 
-- `image-picker.tsx` - Image picker (upload goes through `/api/images`)
+- `image-picker.tsx` - Image picker (upload goes through the API's `/api/v1/images`)
 - `sonner.tsx` - Toast notifications configured from 'sonner' library
 - `product-filter-combobox.tsx` - Product search/filter dropdown
 - `dashboard/kpi-card.tsx` - KPI metric display card

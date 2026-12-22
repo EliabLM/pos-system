@@ -64,6 +64,12 @@ export function apiRequestHeaders(incoming: Headers): Headers {
   return headers;
 }
 
+const SAVED_IMAGES = '/api/images/';
+
+function apiPathOf(pathname: string): string {
+  return pathname.startsWith(SAVED_IMAGES) ? `/api/v1/images/${pathname.slice(SAVED_IMAGES.length)}` : pathname;
+}
+
 function problem(status: number, title: string, detail: string): Response {
   return new Response(JSON.stringify({ type: 'about:blank', title, status, detail }), {
     status,
@@ -86,17 +92,13 @@ export async function forwardToApi(request: Request, { apiUrl, fetch = globalThi
     return problem(503, 'Servidor no disponible', 'El servicio no está disponible. Por favor intente más tarde');
   }
   const url = new URL(request.url);
-  const target = new URL(`${url.pathname}${url.search}`, apiUrl);
+  const target = new URL(`${apiPathOf(url.pathname)}${url.search}`, apiUrl);
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   try {
-    const upstream = await fetch(
-      new Request(target, {
-        method: request.method,
-        headers: apiRequestHeaders(request.headers),
-        body: hasBody ? await request.arrayBuffer() : undefined,
-        redirect: 'manual',
-      }),
-    );
+    const body = hasBody ? await request.arrayBuffer() : undefined;
+    const headers = apiRequestHeaders(request.headers);
+    if (body) headers.set('content-length', String(body.byteLength));
+    const upstream = await fetch(new Request(target, { method: request.method, headers, body, redirect: 'manual' }));
     return responseFrom(upstream);
   } catch (error) {
     console.error('No se pudo reenviar la petición a la API:', error);

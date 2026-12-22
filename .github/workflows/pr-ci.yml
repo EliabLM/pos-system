@@ -219,10 +219,10 @@ jobs:
           PWTEST_SHARD_WEIGHTS: '46:4:23'
         run: |
           DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" NODE_ENV=production PORT=3001 LOG_LEVEL=warn \
-            BETTER_AUTH_URL=http://127.0.0.1:3001 WEB_URL="$E2E_BASE_URL" \
+            BETTER_AUTH_URL=http://127.0.0.1:3001 WEB_URL="$E2E_BASE_URL" UPLOADS_DIR="$RUNNER_TEMP/uploads" \
             node ../pos-system-server/dist/server.js > /dev/null 2>&1 &
           api_pid=$!
-          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" pnpm start > /dev/null 2>&1 &
+          DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" UPLOADS_DIR="$RUNNER_TEMP/uploads" pnpm start > /dev/null 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" "$api_pid" 2>/dev/null || true; wait "$app_pid" "$api_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 90); do
